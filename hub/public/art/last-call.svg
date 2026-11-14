@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="Georgia,'Times New Roman',serif">
+  <defs>
+    <radialGradient id="room" cx="50%" cy="18%" r="85%"><stop offset="0" stop-color="#5a3414"/><stop offset=".5" stop-color="#2a1608"/><stop offset="1" stop-color="#0d0704"/></radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffc35a" stop-opacity=".85"/><stop offset="1" stop-color="#ffc35a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="felt" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#2f6b3a"/><stop offset="1" stop-color="#173a20"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a8"/><stop offset="1" stop-color="#c8923a"/></linearGradient>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000" flood-opacity=".6"/></filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#room)"/>
+  <!-- wall planks -->
+  <g stroke="#000" stroke-opacity=".25" stroke-width="3"><path d="M100 0v330M240 0v330M380 0v330M520 0v330M660 0v330"/></g>
+  <!-- lantern -->
+  <circle cx="400" cy="120" r="210" fill="url(#glow)"/>
+  <path d="M400 0v60" stroke="#1a0e06" stroke-width="5"/>
+  <path d="M372 60h56l10 22h-76z" fill="#1a0e06"/>
+  <path d="M366 82h68l-10 78h-48z" fill="#ffc35a"/><path d="M366 82h68l-10 78h-48z" fill="none" stroke="#1a0e06" stroke-width="5"/>
+  <path d="M400 82v78" stroke="#1a0e06" stroke-width="4"/><path d="M372 160h56v12h-56z" fill="#1a0e06"/>
+  <text x="400" y="246" text-anchor="middle" font-size="22" letter-spacing="9" fill="#d9a85a">THE CROOKED LANTERN</text>
+  <!-- table -->
+  <ellipse cx="400" cy="520" rx="390" ry="170" fill="#4a2410"/>
+  <ellipse cx="400" cy="506" rx="360" ry="150" fill="#6a3418"/>
+  <ellipse cx="400" cy="500" rx="300" ry="116" fill="url(#felt)"/>
+  <!-- cards -->
+  <g filter="url(#sh)" font-weight="700" text-anchor="middle">
+    <g transform="translate(300 446) rotate(-18)"><rect x="-44" y="-62" width="88" height="124" rx="9" fill="#f6ecd6"/><text y="14" font-size="54" fill="#8a1c1c">K</text></g>
+    <g transform="translate(372 432) rotate(-5)"><rect x="-44" y="-62" width="88" height="124" rx="9" fill="#f6ecd6"/><text y="14" font-size="54" fill="#1b1410">Q</text></g>
+    <g transform="translate(446 438) rotate(9)"><rect x="-44" y="-62" width="88" height="124" rx="9" fill="#f6ecd6"/><text y="14" font-size="54" fill="#8a1c1c">A</text></g>
+    <g transform="translate(540 470) rotate(24)"><rect x="-44" y="-62" width="88" height="124" rx="9" fill="#7a1f1f"/><rect x="-34" y="-52" width="68" height="104" rx="5" fill="none" stroke="#d9a85a" stroke-width="3"/><path d="M0-22l18 22-18 22-18-22z" fill="#d9a85a"/></g>
+  </g>
+  <!-- shot glass + chamber -->
+  <g transform="translate(170 470)" filter="url(#sh)"><path d="M-22-34h44l-7 62h-30z" fill="#ffffff" fill-opacity=".22" stroke="#f0d9a8" stroke-width="3"/><path d="M-19-8h38l-4 34h-30z" fill="#c8731c" opacity=".9"/></g>
+  <g transform="translate(640 392)" filter="url(#sh)">
+    <circle r="40" fill="#3a3a40"/><circle r="40" fill="none" stroke="#8a8a94" stroke-width="4"/>
+    <g fill="#0d0d10"><circle cx="0" cy="-22" r="9"/><circle cx="19" cy="-11" r="9"/><circle cx="19" cy="11" r="9"/><circle cx="0" cy="22" r="9"/><circle cx="-19" cy="11" r="9"/><circle cx="-19" cy="-11" r="9"/></g>
+    <circle cx="0" cy="-22" r="6" fill="#d9a85a"/><circle r="5" fill="#8a8a94"/>
+  </g>
+  <text x="400" y="330" text-anchor="middle" font-size="92" font-weight="700" letter-spacing="8" fill="url(#gold)" filter="url(#sh)">LAST CALL</text>
+</svg>

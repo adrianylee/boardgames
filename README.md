@@ -11,7 +11,8 @@ that links to every game.
 | `machi-koro-2/` | Machi Koro 2 | `machikoro2` |
 | `quacks/` | Quacks All In | `quacks` |
 | `wits-and-wagers/` | Wits & Wagers | `wits-and-wagers` |
-| `hub/` | Game hub landing site | `board-games` |
+| `ra/` | Ra (with Traders expansion) | `ra` |
+| `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game
 

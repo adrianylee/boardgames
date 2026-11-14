@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070b1d">
+<meta name="description" content="Ra — a private online auction table for 2–5 players.">
+<title>Ra</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%23121a44'/%3E%3Ccircle cx='24' cy='24' r='10' fill='%23ffb53a'/%3E%3Cg stroke='%23ffb53a' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M24 5v5M24 38v5M5 24h5M38 24h5M11 11l3.5 3.5M33.5 33.5L37 37M37 11l-3.5 3.5M14.5 33.5L11 37'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="stars" aria-hidden="true"></div>
+
+<!-- Home -->
+<main id="home" class="screen" hidden>
+  <div class="home-card">
+    <div class="sunmark" aria-hidden="true"></div>
+    <h1 class="logo big">RA</h1>
+    <p class="lede">Three epochs. One sun. Bid wisely, pharaoh.</p>
+    <p class="sub">A private auction table for 2–5 players.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Nefertari"></label>
+      <label id="codeLabel">Room code <span class="opt">(leave blank to host a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}"></label>
+      <button class="btn gold" id="seatBtn" type="submit">Create table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<!-- Lobby -->
+<main id="lobby" class="screen" hidden>
+  <div class="home-card wide">
+    <h1 class="logo">RA</h1>
+    <p class="sub">Room <b id="lobbyCode" class="code"></b></p>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn ghost" id="copyBtn" type="button">Copy invite</button></div>
+    <h2 class="label">At the table</h2>
+    <ul id="lobbyPlayers" class="lobby-players"></ul>
+    <h2 class="label">Options</h2>
+    <label class="toggle" id="tradersToggle">
+      <input type="checkbox" id="tradersInput">
+      <span class="switch" aria-hidden="true"></span>
+      <span><b>Traders expansion</b><small>Adds 20 Trader tiles. When someone claims a Trader, everyone else earns a Goods Crate for each Trader they hold. Traders and crates score 1 point each, every epoch.</small></span>
+    </label>
+    <button class="btn gold" id="startBtn" type="button">Start game</button>
+    <p class="sub" id="lobbyNote"></p>
+  </div>
+</main>
+
+<!-- Table -->
+<div id="game" hidden>
+  <header class="top">
+    <div class="logo">RA</div>
+    <div class="room" id="roomTag"></div>
+    <div class="epoch" id="epoch"></div>
+    <button class="icon-btn" id="bagBtn" type="button" title="Tiles left in the bag"></button>
+    <button class="icon-btn" id="rulesBtn" type="button">Rules</button>
+    <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
+  </header>
+  <section class="opps" id="opps" aria-label="Other players"></section>
+  <section class="table">
+    <p class="label">Journey of the Sun Boat</p>
+    <div id="ra"></div>
+    <div class="mid">
+      <div>
+        <p class="label">Auction track</p>
+        <div id="auction"></div>
+      </div>
+      <div id="sun"></div>
+    </div>
+    <div id="bidbar"></div>
+    <p id="status" class="status" aria-live="polite"></p>
+  </section>
+  <section class="dock">
+    <div id="me"></div>
+    <div id="actions"></div>
+  </section>
+  <ul class="log" id="log" aria-label="Game log"></ul>
+</div>
+
+<div id="banner" class="banner" hidden aria-hidden="true"><div class="rays"></div><div class="banner-text"><b id="bannerBig"></b><span id="bannerSmall"></span></div></div>
+<div id="fly" aria-hidden="true"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+
+<script src="/tiles.js"></script>
+<script src="/sound.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

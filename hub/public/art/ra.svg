@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0f2c"/><stop offset=".6" stop-color="#2a2370"/><stop offset="1" stop-color="#7a3a6a"/></linearGradient>
+    <radialGradient id="sun" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff2b8"/><stop offset=".55" stop-color="#ffb53a"/><stop offset="1" stop-color="#c26a00"/></radialGradient>
+    <radialGradient id="halo" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb53a" stop-opacity=".7"/><stop offset="1" stop-color="#ffb53a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f5fd0"/><stop offset="1" stop-color="#0d1c5a"/></linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#sky)"/>
+  <g fill="#fff"><circle cx="90" cy="70" r="2"/><circle cx="210" cy="130" r="1.5"/><circle cx="330" cy="50" r="2"/><circle cx="560" cy="90" r="1.6"/><circle cx="700" cy="60" r="2.2"/><circle cx="740" cy="190" r="1.5"/><circle cx="60" cy="220" r="1.5"/><circle cx="640" cy="160" r="1.3"/></g>
+  <circle cx="400" cy="250" r="260" fill="url(#halo)"/>
+  <g stroke="#ffcf7a" stroke-width="6" stroke-linecap="round" opacity=".8">
+    <path d="M400 70v40M400 390v40M220 250h40M540 250h40M273 123l28 28M499 349l28 28M527 123l-28 28M301 349l-28 28"/>
+  </g>
+  <circle cx="400" cy="250" r="104" fill="url(#sun)"/>
+  <circle cx="400" cy="250" r="104" fill="none" stroke="#fff2b8" stroke-width="4"/>
+  <!-- pyramids -->
+  <path d="M0 470L150 300l110 170z" fill="#3b2a7a"/><path d="M150 300l110 170h-60z" fill="#2a1d5c"/>
+  <path d="M520 470l150-190 130 190z" fill="#3b2a7a"/><path d="M670 280l130 190h-70z" fill="#2a1d5c"/>
+  <!-- river and boat -->
+  <rect y="460" width="800" height="140" fill="url(#river)"/>
+  <g fill="none" stroke="#8fb8ff" stroke-width="4" stroke-linecap="round" opacity=".6">
+    <path d="M40 510q20-14 40 0t40 0 40 0M560 540q20-14 40 0t40 0 40 0M300 566q20-14 40 0t40 0"/>
+  </g>
+  <path d="M250 440c50 40 100 52 150 52s100-12 150-52c-6 64-60 96-150 96s-144-32-150-96z" fill="#e8c26a"/>
+  <path d="M250 440c50 40 100 52 150 52s100-12 150-52" fill="none" stroke="#fff2b8" stroke-width="4"/>
+  <path d="M400 356v136" stroke="#e8c26a" stroke-width="8"/>
+  <text x="400" y="292" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="120" letter-spacing="14" fill="#7a2a08" opacity=".85">RA</text>
+</svg>

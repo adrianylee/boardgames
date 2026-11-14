@@ -1,0 +1,90 @@
+[
+  {
+    "id": "beananza",
+    "name": "Beananza",
+    "kind": "Trading",
+    "blurb": "Trade, plant and harvest beans around a private table.",
+    "players": "3–7",
+    "time": "45 min",
+    "url": "https://bean-table.adrianylee.workers.dev/",
+    "bg": "linear-gradient(160deg,#f6efdc,#e3d6b4)",
+    "cover": { "type": "fan", "card": "#fbf5e6", "images": ["beananza-sailor.jpg", "beananza-flower.jpg", "beananza-chili.jpg"] }
+  },
+  {
+    "id": "decrypto",
+    "name": "Decrypto",
+    "kind": "Team deduction",
+    "blurb": "Send three clues, crack the code, keep your words secret.",
+    "players": "3–12",
+    "time": "30 min",
+    "url": "https://decrypto.adrianylee.workers.dev/",
+    "bg": "#202122",
+    "cover": { "type": "image", "src": "decrypto.svg" }
+  },
+  {
+    "id": "machi-koro-2",
+    "name": "Machi Koro 2",
+    "kind": "City building",
+    "blurb": "Earn coins on every roll and race to three landmarks.",
+    "players": "2–5",
+    "time": "45 min",
+    "url": "https://machikoro2.adrianylee.workers.dev/",
+    "bg": "linear-gradient(160deg,#bfe8ff,#7cc4f2)",
+    "cover": { "type": "fan", "card": "#fff7ea", "images": ["machi-wheat-field.webp", "machi-radio-tower.webp", "machi-cafe.webp"] }
+  },
+  {
+    "id": "quacks",
+    "name": "Quacks All In",
+    "kind": "Push your luck",
+    "blurb": "Pull ingredients from your bag and brew without blowing up.",
+    "players": "2–8",
+    "time": "45 min",
+    "url": "https://quacks.adrianylee.workers.dev/",
+    "bg": "#2a1745",
+    "cover": { "type": "image", "src": "quacks.svg" }
+  },
+  {
+    "id": "wits-and-wagers",
+    "name": "Wits & Wagers",
+    "kind": "Party trivia",
+    "blurb": "Trivia where you don't need the answer — just who has it.",
+    "players": "2–20",
+    "time": "25 min",
+    "url": "https://wits-and-wagers.adrianylee.workers.dev/",
+    "bg": "#15382c",
+    "cover": { "type": "image", "src": "wits.svg" }
+  },
+  {
+    "id": "ra",
+    "name": "Ra",
+    "kind": "Auction",
+    "blurb": "Bid your sun disks across three epochs of ancient Egypt.",
+    "players": "2–5",
+    "time": "45 min",
+    "url": "https://ra.adrianylee.workers.dev/",
+    "bg": "#121a44",
+    "cover": { "type": "image", "src": "ra.svg" }
+  },
+  {
+    "id": "cliffhoof",
+    "name": "Cliffhoof",
+    "kind": "Dice climbing",
+    "blurb": "Roll, group your dice, and race your goats to the peaks.",
+    "players": "2–4",
+    "time": "30 min",
+    "url": "https://cliffhoof.jasonxyz.workers.dev/",
+    "bg": "#101a3a",
+    "cover": { "type": "image", "src": "cliffhoof.svg" }
+  },
+  {
+    "id": "last-call",
+    "name": "Last Call",
+    "kind": "Bluffing",
+    "blurb": "Four chairs, twenty cards and a revolver with a single round.",
+    "players": "1–4",
+    "time": "20 min",
+    "url": "https://last-call.jasonxyz.workers.dev/",
+    "bg": "#2a1608",
+    "cover": { "type": "image", "src": "last-call.svg" }
+  }
+]
