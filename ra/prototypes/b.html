@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ra · Prototype B · Night on the Nile</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#070b1d; --lapis:#121a44; --gold:#e8c26a; --gold2:#b8862c; --text:#eef0ff; --muted:#9aa2c9; --sun:#ffb53a; --line:rgba(232,194,106,.28); }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; color:var(--text); font-family:Inter,system-ui,sans-serif; font-size:15px;
+    background: radial-gradient(1200px 500px at 50% -10%, #3a2a6e 0, transparent 60%), radial-gradient(#fff 0.8px, transparent 1px) 0 0/90px 90px, radial-gradient(rgba(255,255,255,.5) .6px, transparent 1px) 40px 55px/130px 130px, var(--bg); }
+  .wrap { max-width:1320px; margin:0 auto; padding:16px 22px 150px; }
+  .top { display:flex; align-items:center; gap:16px; }
+  .logo { font-family:Cinzel,serif; font-weight:900; font-size:34px; letter-spacing:.3em; background:linear-gradient(180deg,#fff0c0,var(--gold) 50%,var(--gold2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .room { color:var(--muted); font-size:12px; letter-spacing:.18em; text-transform:uppercase; }
+  .epoch { margin-left:auto; display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; letter-spacing:.14em; text-transform:uppercase; }
+  .epoch i { font-style:normal; font-family:Cinzel; width:30px; height:30px; display:grid; place-items:center; border-radius:50%; border:1px solid var(--line); color:var(--muted); }
+  .epoch i.cur { background:var(--gold); color:#1a1200; box-shadow:0 0 24px rgba(232,194,106,.7); } .epoch i.done { color:var(--gold); }
+  .opps { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; margin:18px 0; }
+  .player { border:1px solid var(--line); background:linear-gradient(180deg,rgba(26,36,92,.75),rgba(12,17,46,.75)); border-radius:16px; padding:12px 14px; backdrop-filter:blur(6px); }
+  .player header { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+  .avatar { width:28px; height:28px; border-radius:50%; display:grid; place-items:center; background:var(--pc); font-family:Cinzel; font-weight:700; font-size:13px; color:#fff; box-shadow:0 0 0 2px var(--bg), 0 0 0 3px var(--pc); }
+  .pname { font-family:Cinzel; font-weight:700; letter-spacing:.08em; } .turnflag { font-size:10.5px; letter-spacing:.14em; text-transform:uppercase; color:#1a1200; background:var(--gold); border-radius:99px; padding:3px 9px; font-weight:600; }
+  .disks { margin-left:auto; display:flex; gap:6px; }
+  .disk { display:inline-grid; place-items:center; width:32px; height:32px; border-radius:50%; font-family:Cinzel; font-weight:700; font-size:14px; color:#2a1700; background:radial-gradient(circle at 35% 30%,#fff2b8,var(--sun) 55%,#c26a00); box-shadow:0 0 14px rgba(255,181,58,.55); }
+  .disk.used { background:#1b234f; box-shadow:inset 0 0 0 1px var(--line); } .disk.big { width:74px; height:74px; font-size:30px; display:grid; margin:8px auto 0; box-shadow:0 0 50px rgba(255,181,58,.8); animation:pulse 3s ease-in-out infinite; }
+  @keyframes pulse { 50% { box-shadow:0 0 80px rgba(255,181,58,1); } }
+  .hold { display:flex; flex-wrap:wrap; gap:8px 12px; } .hg { display:flex; align-items:center; gap:5px; } .hg b { color:var(--gold); font-weight:600; font-size:13px; }
+  .hg .tile { width:38px; } .hg .tn { display:none; }
+  .table { position:relative; border:1px solid var(--line); border-radius:26px; padding:22px; background:linear-gradient(180deg,rgba(18,26,68,.9),rgba(7,11,29,.9)); box-shadow:0 40px 100px -40px #000, inset 0 0 80px rgba(60,80,200,.15); }
+  .label { font-family:Cinzel; font-size:12px; letter-spacing:.3em; text-transform:uppercase; color:var(--gold); margin:0 0 12px; display:flex; align-items:center; gap:12px; } .label::after { content:""; flex:1; height:1px; background:var(--line); }
+  .ratrack { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:10px; padding-bottom:26px; margin-bottom:8px; border-bottom:2px solid rgba(90,150,255,.35); }
+  .rs { position:relative; aspect-ratio:1.5; border-radius:12px; border:1px solid var(--line); display:grid; place-items:center; color:var(--muted); }
+  .rs.on { background:radial-gradient(circle at 50% 40%,#a8231a,#4a0d10); border-color:#ff8f6a; color:#ffcf7a; box-shadow:0 0 22px rgba(255,90,60,.35); } .rs svg { height:70%; }
+  .rs.end { border-color:var(--gold); } .ep { font-size:22px; }
+  .boat { position:absolute; width:60%; bottom:-34px; color:var(--gold); filter:drop-shadow(0 0 12px rgba(255,181,58,.8)); animation:sail 4s ease-in-out infinite; }
+  @keyframes sail { 50% { transform:translateY(-3px) rotate(2deg); } }
+  .mid { display:grid; grid-template-columns:1fr 150px; gap:22px; align-items:center; margin-top:20px; }
+  .auction { display:grid; grid-template-columns:repeat(8,1fr); gap:10px; }
+  .slot { aspect-ratio:3/4; border-radius:12px; border:1px dashed var(--line); display:grid; }
+  .tile { --tile-bg:#f5ecd4; position:relative; aspect-ratio:3/4; background:linear-gradient(160deg,var(--tile-bg),color-mix(in srgb,var(--tile-bg) 78%,#000)); border-radius:10px; display:grid; place-items:center; padding:14% 12% 26%; box-shadow:0 0 0 1px rgba(255,255,255,.25) inset, 0 10px 24px -8px #000; transition:transform .25s; }
+  .slot .tile:hover { transform:translateY(-8px) scale(1.04); } .tile svg { width:100%; }
+  .tn { position:absolute; bottom:7%; left:0; right:0; text-align:center; font-size:9.5px; letter-spacing:.14em; text-transform:uppercase; font-weight:600; opacity:.85; }
+  .c-pharaoh { --tile-bg:#1f8a5b; color:#eafff3; } .c-nile { --tile-bg:#2f7fd0; color:#eaf5ff; } .c-flood { --tile-bg:#1c4fae; color:#d7e9ff; }
+  .c-gold { --tile-bg:#f2c94c; color:#5a3b00; } .c-god { --tile-bg:#ef8a3a; color:#3a1500; } .c-civ { --tile-bg:#efe3c2; color:#5a3f1a; }
+  .c-mon { --tile-bg:#6d46c9; color:#ffe7a3; } .c-dis { --tile-bg:#c5281f; color:#fff; box-shadow:0 0 24px rgba(255,60,40,.6), 0 0 0 1px #ff9a8a inset; }
+  .tile.new { animation:flip .8s cubic-bezier(.2,.8,.2,1) both; } @keyframes flip { from { transform:rotateY(90deg) translateY(-30px); opacity:0; } }
+  .centersun { text-align:center; color:var(--muted); font-size:10.5px; letter-spacing:.2em; text-transform:uppercase; }
+  .dock { position:fixed; left:0; right:0; bottom:0; padding:14px 22px; background:linear-gradient(180deg,transparent,rgba(7,11,29,.96) 30%); display:flex; justify-content:center; }
+  .dock > div { width:min(1280px,100%); display:grid; grid-template-columns:1fr auto; gap:16px; align-items:end; }
+  .dock .player { border-color:var(--gold); box-shadow:0 0 40px -10px rgba(232,194,106,.6); } .dock .hg .tile { width:44px; } .dock .disk { width:40px; height:40px; font-size:17px; }
+  .actions { display:flex; gap:10px; }
+  .act { font:inherit; cursor:pointer; color:var(--text); border:1px solid var(--line); background:rgba(255,255,255,.05); border-radius:14px; padding:12px 18px; text-align:left; transition:.25s; min-width:150px; }
+  .act span { display:block; font-family:Cinzel; font-weight:700; letter-spacing:.08em; font-size:15px; } .act small { color:var(--muted); font-size:11.5px; }
+  .act:hover { transform:translateY(-3px); border-color:var(--gold); box-shadow:0 14px 30px -12px rgba(232,194,106,.7); }
+  .act.draw { background:linear-gradient(180deg,#f1d489,var(--gold2)); color:#1a1200; border-color:transparent; } .act.draw small { color:#4a3400; }
+  .act.invoke { border-color:#ff8f6a; color:#ffd0c0; }
+  .log { list-style:none; margin:14px 0 0; padding:0; display:flex; gap:18px; color:var(--muted); font-size:12.5px; flex-wrap:wrap; } .log b { color:var(--gold); font-weight:600; }
+  @media (max-width:980px) { .opps { grid-template-columns:1fr; } .auction { grid-template-columns:repeat(4,1fr); } .mid { grid-template-columns:1fr; } .dock > div { grid-template-columns:1fr; } .wrap { padding-bottom:300px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="logo">RA</div><div class="room">Room NILE · 3 players</div><div id="epoch" style="margin-left:auto"></div></div>
+  <div class="opps" id="opps"></div>
+  <div class="table">
+    <p class="label">Journey of the Sun Boat</p><div id="ra"></div>
+    <div class="mid"><div><p class="label">Auction</p><div id="auction"></div></div><div id="sun"></div></div>
+    <div id="log"></div>
+  </div>
+</div>
+<div class="dock"><div><div id="me"></div><div id="actions"></div></div></div>
+<script src="mock.js"></script>
+<script>
+  ra.innerHTML = raTrackHTML(); auction.innerHTML = auctionHTML(); sun.innerHTML = sunHTML(); epoch.innerHTML = epochHTML();
+  opps.innerHTML = MOCK.players.filter(p => !p.me).map(playerHTML).join(""); me.innerHTML = playerHTML(MOCK.players[0]);
+  actions.innerHTML = actionsHTML(); log.innerHTML = logHTML();
+</script>
+</body>
+</html>
