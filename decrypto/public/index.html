@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#202122" />
+    <title>Decrypto</title>
+    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="header-title">
+        <a class="brand" href="/">DE<span>CR</span>YPTO</a>
+        <span id="room-heading" hidden></span>
+        <span id="round-heading" hidden></span>
+      </div>
+      <div class="header-actions">
+        <span id="seat-heading" hidden></span>
+        <button id="copy-invite" class="small" hidden>Copy invite link</button>
+        <button
+          id="sound-toggle"
+          class="square-toggle"
+          aria-label="Mute sounds"
+          title="Mute sounds"
+        >
+          ♪
+        </button>
+        <button
+          id="theme-toggle"
+          class="square-toggle"
+          aria-label="Switch to light mode"
+          title="Switch to light mode"
+        >
+          ☀
+        </button>
+        <button id="how-to-play" class="square-toggle" aria-label="How to play" title="How to play">?</button>
+        <button id="leave-room" class="square-toggle" aria-label="Exit to home" title="Exit to home" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h7m1-8h8m-4-4 4 4-4 4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <main id="app"></main>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <dialog id="notes" aria-labelledby="note-title"></dialog>
+    <div id="event-banners" aria-live="polite"></div>
+    <dialog id="full-rules" aria-labelledby="rules-title">
+      <div class="rules-top">
+        <h2 id="rules-title">Full Rules</h2>
+        <button id="close-rules" aria-label="Close full rules">×</button>
+      </div>
+      <div class="rules-content">
+        <nav class="rulebook-links" aria-label="Official rulebooks">
+          <a
+            href="https://www.scorpionmasque.com/sites/scorpionmasque.com/files/decrypto_en_rules_20sep2019.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Standard Decrypto rules (PDF) ↗</a
+          >
+          <a
+            href="https://www.scorpionmasque.com/sites/scorpionmasque.com/files/dec0ext_rules_en_web.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Laser Drive 01 rules (PDF) ↗</a
+          >
+        </nav>
+        <p class="muted">
+          Official publisher rulebooks. The house rules explained below take
+          precedence at this table.
+        </p>
+        <p>
+          Give clues your teammates understand while keeping your four secret
+          words hidden from the other team. White tokens reward interceptions;
+          black tokens mark miscommunication.
+        </p>
+        <h3>1 · Set up your table</h3>
+        <p>
+          Create a room with your name and an optional password. Share its
+          invite link. Up to 12 players may join. Players are placed on the
+          smaller team, randomly when tied. Choose your own team, take the
+          highlighted first clue-giver seat, or let the host shuffle and move
+          players. Teammates or the host may rename teams before starting.
+        </p>
+        <p>
+          Everyone must be ready. Standard play needs at least two players on
+          each team. The three-player checkbox is available only when exactly
+          three players are in the lobby; put two on White and the lone
+          interceptor on Black.
+        </p>
+        <h3>2 · Choose your starting words</h3>
+        <p>
+          Only your team sees its four numbered words. Click a word to vote to
+          replace it; your colored pointer appears above it. Or press the red
+          Pass / skip button. You can change your choice until the final
+          eligible player at the table votes. Then both teams lock together. A
+          strict majority of your team must select the same slot to replace it
+          once. A tie leaves the word unchanged. The replacement is random and
+          unused.
+        </p>
+        <h3>3 · Write clues for your secret code</h3>
+        <p>
+          Each team has its own deck of 24 codes. A code contains three
+          different numbers from 1–4. Codes are drawn without replacement. Only
+          the current clue giver sees the vertical code beside the three clue
+          boxes.
+        </p>
+        <div class="rules-example">
+          <div>
+            <b>Secret words</b>
+            <p>1 · Moon<br />2 · Bread<br />3 · River<br />4 · Crown</p>
+          </div>
+          <div>
+            <b>Code → example clue</b>
+            <p>3 → flowing<br />1 → lunar<br />4 → royalty</p>
+          </div>
+        </div>
+        <p>
+          Give one clue per code number, in that order, using up to 50
+          characters each. Sentences are allowed. Clues must refer to the word’s
+          meaning, not its spelling, pronunciation, number of letters, or
+          position. Use public information. Do not repeat a clue, use a secret
+          word as a clue, or translate a secret word. These meaning-based rules
+          are enforced by the players.
+        </p>
+        <p>
+          Press Finished giving clues when done. The first finished clue giver
+          can manually click the hourglass to give the other exactly
+          <b>35 seconds</b>. The hourglass can be flipped once per round. No click means unlimited time. When time ends, the
+          latest draft received by the server is submitted as written, including
+          blanks. Finished clues cannot be edited.
+        </p>
+        <h3>4 · Decode your own team</h3>
+        <p>
+          Once both clue sets are locked, each teammate except the clue giver
+          submits three numbers. Your team can see one another’s ballots.
+          Everyone eligible must choose the same sequence before someone
+          confirms. A lone guesser submits directly. The Team chat tab is
+          private to that team’s guessers. The Chat tab is visible to all players.
+        </p>
+        <h3>5 · Intercept the other team</h3>
+        <p>
+          After both own-team guesses lock, the opposing clues are shown exactly
+          as written. Every teammate, including your clue giver, participates in
+          the unanimous interception guess. There is
+          <b>no interception in round one</b>. Codes and correctness remain
+          hidden until the guessing stage finishes.
+        </p>
+        <h3>6 · Reveal and score</h3>
+        <p>
+          A correct interception earns a white antenna token. Any incorrect
+          own-code sequence earns one black crossed-signal token—whether one,
+          two, or all three positions were wrong. A team receives at most
+          <b>one miscommunication token per round</b>, including a Laser
+          category penalty. Large notices announce token awards and fade after
+          five seconds.
+        </p>
+        <p>
+          Two interceptions win; two miscommunications lose. Finish resolving
+          both teams before checking. If outcomes conflict, compare white minus
+          black. If neither team reaches an ending condition, play up to eight
+          rounds. If the teams enter Final chance tied, the team with more
+          accepted word guesses wins. Equal counts are a shared victory.
+        </p>
+        <p>
+          The sheets preserve each round’s clues, guesses, and true code. Flip
+          the sheet for yourself to see either team. The bank below groups all
+          revealed clues by keyword number. Hover a clue to see its team comment
+          and click + to add or edit it. A colored dot identifies each teammate
+          who contributed. Use Pen for temporary four-pixel
+          marks; teammates see completed strokes, and marks fade away after five
+          seconds.
+        </p>
+        <h3>7 · Final chance house rule</h3>
+        <p>
+          Both teams simultaneously prepare four guesses for the opposing word
+          slots, left to right. Each team must unanimously approve a set.
+          Guesses remain sealed until both teams commit, then both are revealed.
+        </p>
+        <p>
+          Check the challenger (the team that would normally lose) first. The
+          opposing team’s <b>next clue giver</b> alone marks each word correct,
+          close enough, or rejected. Other teammates wait while that person
+          verifies. If any challenger word is rejected, the provisional winner
+          wins. If all four are accepted, check the provisional winner’s
+          already-sealed guesses. If both teams got all four, the provisional
+          winner keeps the win; otherwise the challenger wins.
+        </p>
+        <h3>Three-player variant</h3>
+        <p>
+          The two White players alternate giving clues. Black has no stand and
+          only intercepts, from round two onward. Correct interception or failed
+          White communication earns Black a white token. Black wins at two;
+          White wins if Black has fewer after five rounds. A losing Black
+          interceptor gets the final four-word chance, without a counterguess
+          because Black has no stand. A normal Black victory stands.
+        </p>
+        <p>
+          If a fourth player joins during a three-player game, finish the
+          current round under its existing rules. If it continues, the next
+          round becomes standard play and Black receives a new private stand.
+          Later rounds use the standard eight-round limit. Late arrivals join
+          the smaller team and enter the clue-giving order without changing the
+          current encryptor.
+        </p>
+        <h3>Laser Drive 01 Expansion — the simple version</h3>
+        <p>
+          Think of this as a little extra challenge on top of the normal game.
+          You still write three clues and try to guess codes. Now the table also
+          gives you a “kind of clue” to use. The red tokens are bonus counters;
+          they are <b>not</b> the drawing Pen.
+        </p>
+        <h4>Step 1: Read the category</h4>
+        <p>
+          Both clue givers see the same category. Suppose it says
+          <b>“An animal.”</b> A clue like “otter” fits. “Bicycle” does not. Your
+          clues must still help your teammates find your secret words in code
+          order. The category does not replace your secret code.
+        </p>
+        <h4>Step 2: Try to make your clues fit</h4>
+        <p>
+          At least one clue must fit the category. If all three fit, you earn a
+          red token. A clue must fully fit: for a movie-title category, use a
+          real complete title, not an invented title or a fragment.
+        </p>
+        <h4>Step 3: Tell the app which clues fit</h4>
+        <p>
+          When you reach <b>category review</b>, the clue giver checks
+          <b>Fits</b> beside each matching clue. Check each clue separately. If
+          none fit, click <b>Declare: none fit</b>. Example: “otter / bicycle /
+          fox” gets checks beside otter and fox only.
+        </p>
+        <h4>Step 4: Sort out disagreements</h4>
+        <p>
+          Think a clue was marked incorrectly? Click <b>Contest</b> beside that
+          clue. Another person must click <b>Second contest</b>. One person
+          complaining alone does not start a vote.
+        </p>
+        <p>
+          After a second person agrees to review it, everyone chooses
+          <b>Fits category</b> or <b>Does not fit</b>. More than half of all
+          players must say it fits. With six players, that means four yes votes.
+          A 3–3 tie rejects the match. These category votes do not have the
+          kick/draw vote’s 30-second timer.
+        </p>
+        <p>
+          When the marks are correct and all seconded votes are finished,
+          <b>every player clicks Confirm category review</b>. Do not confirm
+          early: the first confirmation freezes ordinary checkbox edits. A
+          contest can still reopen review. A contest that nobody seconds is
+          dropped when everyone confirms.
+        </p>
+        <h4>Step 5: Count the matching clues</h4>
+        <table class="laser-rules-table">
+          <thead>
+            <tr>
+              <th>Clues that fit</th>
+              <th>What your team gets</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>0 of 3</td>
+              <td>A black miscommunication token.</td>
+            </tr>
+            <tr>
+              <td>1 or 2 of 3</td>
+              <td>No category reward or penalty.</td>
+            </tr>
+            <tr>
+              <td>3 of 3</td>
+              <td>
+                One red laser token, even if your team guessed its code wrong.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          You may hold at most three red tokens. <b>Our house rule:</b> a
+          category penalty and a wrong own-code guess together still give at
+          most one black token that round.
+        </p>
+        <h4>Step 6: Save red tokens, or spend two</h4>
+        <p>
+          At round end, two red tokens buy one attempt to name an opposing
+          keyword. Both teams decide whether to spend before guesses are
+          revealed. A correct exact word earns one white interception token. An
+          incorrect guess earns nothing; the two red tokens stay spent.
+        </p>
+        <p>
+          In the app, talk with your team first. One teammate clicks
+          <b>Spend 2 laser tokens</b> or <b>Pass</b> for everyone. Wait for the
+          other team’s decision. If you spent tokens, choose the opponent’s word
+          slot, type your guess, and click <b>Commit keyword guess</b>. For
+          example: slot 2, “castle.” You are guessing one secret word here,
+          <b>not a three-number code</b>.
+        </p>
+        <p>
+          “Close enough” is available in the final-chance challenge, not this
+          attack. The app ignores capitalization and spaces at the ends of your
+          guess. In this adaptation, a slot your team has already identified
+          cannot earn more white tokens again.
+        </p>
+        <h4>What happens if the game is tied?</h4>
+        <p>
+          If the teams enter Final chance tied, compare the accepted guesses
+          from Final chance. If the counts match, share the win.
+        </p>
+        <h4>Our table’s extra rules</h4>
+        <p>
+          This app uses 40 broad categories, human review and voting, a
+          35-second manual timer, and the one-black-token cap described above.
+          Those are adaptation choices. Your final-chance house rule still
+          applies after a normal winner is found.
+        </p>
+        <p>
+          For the three-player house combination, Black has no words. A failed
+          category gives Black a white token; attacks using red tokens are
+          skipped because there is no Black stand to guess. White may collect
+          red tokens, but cannot spend them in this mode.
+        </p>
+        <h3>Late joins, rejoining, kick votes, and draws</h3>
+        <p>
+          New players can join at any time up to 12, including while a game is
+          running. They join unlocked decisions; already-locked decisions remain
+          locked. Use Ongoing games on the original browser to reclaim your
+          saved seat after a disconnect.
+        </p>
+        <p>
+          Below chat, select a player, click Vote kick, and confirm to start a
+          vote. Or propose a draw during play. The proposer votes yes automatically.
+          A majority of connected players passes the vote. Uncast votes become
+          no after 30 seconds.
+        </p>
+        <p>
+          A passed kick removes that player’s current seat, pending ballots, and
+          turn-order position. Nobody waits for that removed seat to vote,
+          guess, or confirm. The person may use the invite link or Join tab to
+          join again, even in the same browser, with a new seat. Their old saved
+          seat cannot resume because it no longer exists.
+        </p>
+        <p>
+          A standard game pauses whenever either team has fewer than two
+          players. In three-player mode, the minimum is two White players and
+          one Black interceptor. Chat, kick votes, and draw votes remain
+          available during the pause. There is no automatic wrong-guess penalty
+          for being short of players. Play resumes automatically when joining
+          players restore the required team sizes. A running clue timer is
+          suspended for the pause. A replacement encryptor starts with blank
+          clues and inherits the remaining time.
+        </p>
+        <p>
+          A passed draw ends the game immediately. Anyone can return the table
+          to the lobby. Rooms are deleted 60 seconds after the server detects
+          that everyone has disconnected; silent network failures require
+          additional detection time.
+        </p>
+      </div>
+    </dialog>
+    <script type="module" src="/preferences.js"></script>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

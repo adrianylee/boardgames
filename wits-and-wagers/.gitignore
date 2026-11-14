@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars*
+.env*
+!.env.example
+.question-cache/
+__pycache__/
+playwright-report/
+test-results/

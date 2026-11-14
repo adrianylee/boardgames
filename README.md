@@ -1,0 +1,35 @@
+# Board Games
+
+A monorepo of private online board game tables. Each game lives in its own
+folder and deploys as its own Cloudflare Worker. `hub/` is the landing site
+that links to every game.
+
+| Folder | Game | Worker |
+| --- | --- | --- |
+| `beananza/` | Beananza | `bean-table` |
+| `decrypto/` | Decrypto | `decrypto` |
+| `machi-koro-2/` | Machi Koro 2 | `machikoro2` |
+| `quacks/` | Quacks All In | `quacks` |
+| `wits-and-wagers/` | Wits & Wagers | `wits-and-wagers` |
+| `hub/` | Game hub landing site | `board-games` |
+
+## Working on a game
+
+```bash
+cd <folder>
+npm install
+npm run dev      # local table
+npm test
+npm run deploy   # wrangler deploy to that game's Worker
+```
+
+## Adding a new game
+
+1. Create a new folder for the game with its own `wrangler.jsonc`.
+2. Deploy it as its own Worker.
+3. Add an entry to `hub/games.json` (name, URL, tagline, art) and redeploy the hub.
+
+The games were imported from their original standalone repositories
+(`bean-table`, `eucalyptus-mosquito`, `machikoro2`, `quacks`, `wits-and-wagers`).
+The per-game `.github/workflows` files are kept for reference; GitHub only runs
+workflows from the repository root, so they are inactive here.

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+.env.*
+test-results/
+playwright-report/
+.question-cache/
+*:Zone.Identifier
+.DS_Store

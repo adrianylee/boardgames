@@ -1,0 +1,19 @@
+{
+  "name": "bean-table",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js",
+    "check": "node --check src/worker.js && node --check src/engine.js && node --check public/app.js && node --check public/rules.js && node --check src/table-controls.js",
+    "test:integration": "node test/integration.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.158.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
