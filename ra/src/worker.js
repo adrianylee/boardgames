@@ -51,8 +51,25 @@ export class Room {
   broadcast() {
     const online = this.online();
     for (const w of this.ctx.getWebSockets()) {
-      try { w.send(JSON.stringify({ type: "state", state: view(this.s, w.deserializeAttachment().id, online) })); } catch {}
+      try { w.send(this.frame(w.deserializeAttachment().id, online)); } catch {}
     }
+  }
+  // The game view plus table talk (chat and the latest nudge), which live outside the rules engine.
+  frame(id, online = this.online()) {
+    const idx = (pid) => this.s.players.findIndex((p) => p.id === pid), n = this.record.nudge;
+    return JSON.stringify({ type: "state", state: {
+      ...view(this.s, id, online),
+      chat: (this.record.chat ?? []).map((m) => ({ id: m.id, p: idx(m.from), text: m.text })),
+      nudge: n ? { id: n.id, from: idx(n.from), to: idx(n.to), count: n.count } : null,
+    } });
+  }
+  waitingOn() {
+    const s = this.s;
+    if (s.phase === "play") return s.players[s.turn]?.id;
+    if (s.phase === "auction") return s.players[s.auction.order[s.auction.pos]]?.id;
+    if (s.phase === "disaster") return s.players[s.pending.player]?.id;
+    if (s.phase === "scoring") return s.host;
+    return null;
   }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
   async fetch(req) {
@@ -112,6 +129,25 @@ export class Room {
       if (now - rate.time > 10000) { rate.time = now; rate.n = 0; }
       this.rate.set(id, rate);
       if (++rate.n > 60) throw Error("Please slow down.");
+      if (a?.type === "sync") return ws.send(this.frame(id));
+      if (a?.type === "chat") {
+        const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+        if (!text) return;
+        const chat = (this.record.chat ??= []);
+        chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, from: id, text });
+        if (chat.length > 120) chat.splice(0, chat.length - 120);
+        await this.persist();
+        return this.broadcast();
+      }
+      if (a?.type === "nudge") {
+        const to = this.waitingOn();
+        if (!to) throw Error("Nobody to nudge right now.");
+        if (to === id) throw Error("It is your move.");
+        const prev = this.record.nudge;
+        this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 2000 ? prev.count + 1 : 1 };
+        await this.persist();
+        return this.broadcast();
+      }
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;

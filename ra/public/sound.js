@@ -30,6 +30,8 @@
     discard() { noise({ dur: 0.35, gain: 0.2, freq: 600 }); },
     crate() { tone(392, { dur: 0.1, type: "square", gain: 0.05 }); tone(523, { at: 0.07, dur: 0.12, type: "square", gain: 0.05 }); },
     epoch() { [196, 247, 294, 392].forEach((f) => tone(f, { dur: 1.8, gain: 0.09 })); [392, 494, 587].forEach((f, i) => tone(f, { at: 0.5 + i * 0.14, dur: 0.9, type: "triangle", gain: 0.08 })); },
+    bell() { [0, 0.18].forEach((s) => { tone(1046, { at: s, dur: 0.5, gain: 0.16 }); tone(1568, { at: s + 0.01, dur: 0.45, gain: 0.08 }); tone(2093, { at: s + 0.02, dur: 0.3, gain: 0.05 }); }); },
+    chat() { tone(880, { dur: 0.08, gain: 0.07 }); },
     turn() { tone(880, { dur: 0.16, gain: 0.1 }); tone(1175, { at: 0.12, dur: 0.24, gain: 0.1 }); },
     fanfare() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * 0.12, dur: 0.6, type: "triangle", gain: 0.13 })); },
   };

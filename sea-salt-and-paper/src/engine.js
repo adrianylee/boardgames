@@ -2,19 +2,20 @@
 // Pure functions over a plain JSON state.
 
 // type -> list of colours, one entry per copy. 58 cards in total.
-// Counts per type are from the rulebook; the colour of each copy is from memory of the
-// printed deck (the rulebook does not list it) — see README.
+// Counts per type are from the rulebook. Colour totals match the published ColorADD chart:
+// dark blue 9, light blue 9, black 8, yellow 8, green 6, white 4, purple 4, grey 4,
+// light orange 3, pink 2, orange 1. Which type carries each colour is from the printed deck — see README.
 export const DECK = {
   crab: ["navy", "navy", "sky", "sky", "yellow", "yellow", "black", "green", "grey"],
   boat: ["navy", "navy", "sky", "sky", "black", "black", "yellow", "yellow"],
   fish: ["navy", "navy", "black", "black", "sky", "yellow", "green"],
-  swimmer: ["navy", "sky", "black", "yellow", "orange"],
+  swimmer: ["navy", "sky", "black", "yellow", "lorange"],
   shark: ["navy", "sky", "black", "green", "purple"],
   shell: ["navy", "sky", "black", "yellow", "green", "grey"],
   octopus: ["sky", "yellow", "green", "purple", "grey"],
-  penguin: ["pink", "orange", "purple"],
+  penguin: ["pink", "lorange", "purple"],
   sailor: ["pink", "orange"],
-  lighthouse: ["purple"], shoal: ["grey"], colony: ["green"], captain: ["orange"],
+  lighthouse: ["purple"], shoal: ["grey"], colony: ["green"], captain: ["lorange"],
   mermaid: ["white", "white", "white", "white"],
 };
 export const TARGET = { 2: 40, 3: 35, 4: 30 };

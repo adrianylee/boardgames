@@ -145,7 +145,7 @@ function renderTable() {
     const click = (canDraw && d.n) || (crabPick && d.n), fresh = !first && d.top && d.top.id !== prevTops[k];
     return `<div class="pile ${click ? "can" : ""}" ${click ? `data-pile="${k}" role="button" tabindex="0"` : ""}>${d.top ? cardHTML(d.top, fresh ? "new" : "") : '<div class="card empty"></div>'}<small>Discard · ${d.n}</small></div>`;
   }).join("");
-  $("#table").innerHTML = `<div class="pile deck ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b>${S.deckCount}</b><small>Deck</small></div>${piles}`;
+  $("#table").innerHTML = `<div class="pile deck ${S.deckCount <= 8 ? "low" : ""} ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b aria-hidden="true">${S.deckCount}<i>left</i></b><small>Draw pile</small><span class="deckleft" aria-live="polite">${S.deckCount} card${S.deckCount === 1 ? "" : "s"} left</span></div>${piles}`;
 }
 function renderHand() {
   if (S.you < 0) return;

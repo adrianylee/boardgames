@@ -154,6 +154,17 @@ function scoreBody(game: GameView, me: PublicPlayer, decide: (choice: string) =>
 // ---------- shop ----------
 
 type Pick = { color: Color; value: number };
+export function OwnedTokens({ game }: { game: GameView }) {
+  const owned = game.me?.owned ?? [];
+  return <>
+    <div className="row"><h3 className="grow">Tokens in bag</h3><span className="muted small">{owned.reduce((sum, entry) => sum + entry.count, 0)} tokens you own</span></div>
+    <div className="bag-strip" style={{ marginTop: 8 }}>
+      {owned.map(entry => <span key={`${entry.color}${entry.value}`} className="bag-item" title={`${entry.count}x ${tokenLabel(entry.color, entry.value)}`}>
+        <Token color={entry.color} value={entry.value} size={40} /><span className="count">{entry.count}</span></span>)}
+    </div>
+  </>;
+}
+
 export function Shop({ game, me, mode, budget, onBuy, spectating }: {
   game: GameView; me: PublicPlayer; mode: 'turn' | 'bonus' | 'single'; budget?: number;
   onBuy: (payload: { items?: Pick[]; witch?: string; copy?: number; upgrades?: { id: number; to: number }[]; color?: Color; value?: number } | null) => void;
@@ -196,6 +207,8 @@ export function Shop({ game, me, mode, budget, onBuy, spectating }: {
         <p className="muted">{finalRound && mode !== 'single' ? 'Every 5 money buys 1 victory point.' : mode === 'single' ? 'Pick one token up to your budget.' : 'Buy 1 or 2 tokens of different colors. Leftover money is lost.'}</p></div>
       <div className="budget" aria-live="polite"><Coin n={finalRound && mode !== 'single' ? total : total - spent} /> {finalRound && mode !== 'single' && <span className="muted"> → <Star n={Math.floor(total / 5)} /></span>}</div>
     </div>
+    {mode === 'turn' && !finalRound && canShop && !spectating && <p className="shop-reminder" role="note"><b>Remember:</b> you can buy <b>two</b> tokens on your turn, as long as they are two different colours{picks.length === 1 ? '. You have room for one more.' : '.'}</p>}
+    {mode === 'turn' && (game.me?.owned.length ?? 0) > 0 && <div className="shop-owned"><OwnedTokens game={game} /></div>}
     {!canShop && <p className="badge warn" style={{ marginBottom: 10 }}>You took victory points this round{bronze.some(w => w.id === 'b-upgrade') ? ', but you can still call the Upgrade Witch.' : '.'}</p>}
     {bronze.length > 0 && <div className="choice-row" style={{ marginTop: 0, marginBottom: 12 }}>
       <span className="muted small">Bronze witch:</span>

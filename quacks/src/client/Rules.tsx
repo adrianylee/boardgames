@@ -19,7 +19,7 @@ export function RulesModal({ onClose, books }: { onClose: () => void; books?: [C
         <li>Boomberries (white) add up. Go <b>over 7</b> and your cauldron explodes: place that token and stop.</li>
         <li>Stop any time after placing a token. Reaching the last space also stops you.</li>
         <li>Your <b>flask</b> can return the boomberry you just placed — but never one that exploded you. Refill it for 2 rubies.</li>
-        <li>You can never look in your bag — but the app shows what's left so you can judge the odds.</li>
+        <li>You can never look in your bag while you brew, so remember what you bought. When the shop opens you can review every token you own.</li>
       </ul></section>
       <section><h3>Exploding</h3><p>After exploding you choose <b>either</b> the victory points <b>or</b> the money of your final space, and you can't roll the bonus die. Rubies, spider, ghost and moth effects still happen.</p></section>
       <section><h3>Your final space</h3><p>The space right after your last token. Its large number is money to spend, the star is victory points, and a gem means a bonus ruby.</p></section>

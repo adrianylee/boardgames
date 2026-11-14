@@ -7,6 +7,7 @@ const GROUPS = [["Pharaohs", ["pharaoh"]], ["River", ["nile", "flood"]], ["Gods 
 const TRACK = 8;
 
 let S = null, ws = null, seat = null, lastSeq = 0, first = true, godMode = false, picks = [], retry = 0, dismissedScoring = 0;
+let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, nudgeAt = 0;
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
@@ -24,22 +25,41 @@ function enter(j) {
   history.replaceState(null, "", "/?room=" + j.code);
   connect();
 }
+let retryT = 0, lastMsg = Date.now();
 function connect() {
+  clearTimeout(retryT);
+  const old = ws;
+  if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch {} }
   const proto = location.protocol === "https:" ? "wss:" : "ws:";
-  ws = new WebSocket(`${proto}//${location.host}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`);
-  ws.onopen = () => { retry = 0; };
-  ws.onmessage = (e) => {
+  const sock = (ws = new WebSocket(`${proto}//${location.host}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`));
+  sock.onopen = () => { retry = 0; lastMsg = Date.now(); };
+  sock.onmessage = (e) => {
+    lastMsg = Date.now();
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
     if (m.type === "state") onState(m.state);
-    else if (m.type === "error") toast(m.message, "bad");
+    else if (m.type === "error") toast(esc(m.message), "bad");
   };
-  ws.onclose = (e) => {
-    if (e.code === 4001) return toast("This seat was opened in another tab.", "bad");
-    setTimeout(connect, Math.min(8000, 600 * 2 ** retry++));
+  sock.onclose = (e) => {
+    if (ws !== sock) return;
+    if (e.code === 4001) return openModal("kicked", `<h2 class="dis">Seat opened elsewhere</h2><p>This seat is now being played from another tab or window. Tabs in the same browser share one seat, so use a private window or a different browser to seat a second player.</p><div class="modal-foot"><button class="btn gold" data-act="retake">Play here instead</button></div>`);
+    retryT = setTimeout(connect, Math.min(8000, 600 * 2 ** retry++));
   };
 }
-setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 25000);
+// Heartbeat: a socket that stops answering is replaced instead of silently going stale.
+setInterval(() => {
+  if (!seat || ws?.readyState !== 1) return;
+  ws.send("ping");
+  setTimeout(() => { if (ws?.readyState === 1 && Date.now() - lastMsg > 12000) connect(); }, 6000);
+}, 15000);
+function resync() {
+  if (!seat || document.hidden) return;
+  if (!ws || ws.readyState > 1) connect();
+  else if (ws.readyState === 1) ws.send(JSON.stringify({ type: "sync" }));
+}
+document.addEventListener("visibilitychange", resync);
+window.addEventListener("online", resync);
+window.addEventListener("pageshow", resync);
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 
 async function boot() {
@@ -78,6 +98,20 @@ function onState(next) {
   S = next;
   if (S.phase !== "play" || S.turn !== S.you || !count(me(), "god")) godMode = false;
   if (S.phase !== "disaster") picks = [];
+  if (S.seq < logSeq) { LOG = []; logSeq = 0; lastSeq = 0; }
+  const nid = S.nudge?.id ?? 0;
+  if (!first && nid > lastNudge) {
+    nudgeAt = Date.now();
+    if (S.nudge.to === S.you) {
+      sfx("bell");
+      toast(`<b>${esc(S.players[S.nudge.from]?.name ?? "Someone")}</b> nudged you${S.nudge.count > 1 ? ` &times;${S.nudge.count}` : ""} &mdash; it's your move.`, "nudge");
+      const g = $("#game"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake");
+    }
+  }
+  lastNudge = nid;
+  const cid = S.chat?.at(-1)?.id ?? 0;
+  if (!first && cid > lastChat && S.chat.at(-1).p !== S.you) sfx("chat");
+  lastChat = cid;
   render();
   const evs = S.events.filter((e) => e.seq > lastSeq);
   lastSeq = S.seq;
@@ -91,7 +125,7 @@ const myTurn = () => S.phase === "play" && S.turn === S.you;
 const myBid = () => S.phase === "auction" && S.auction.order[S.auction.pos] === S.you;
 
 function trackRects() {
-  return [...document.querySelectorAll("#auction .slot .tile")].map((el) => ({ r: el.getBoundingClientRect(), html: el.outerHTML }));
+  return [...document.querySelectorAll("#auction .slot .tile")].map((el, i) => ({ r: el.getBoundingClientRect(), html: el.outerHTML, t: S?.track[i] }));
 }
 function play(evs, rects, prev) {
   let delay = 0;
@@ -156,7 +190,7 @@ function toast(msg, kind = "") {
   setTimeout(() => t.classList.add("out"), 3800);
   setTimeout(() => t.remove(), 4300);
 }
-const panel = (i) => document.querySelector(`.player[data-p="${i}"]`);
+const panel = (i) => document.querySelector(`[data-p="${i}"]`);
 function pulse(i, cls) { const el = panel(i); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 1200); }
 function floatText(i, text) {
   const el = panel(i); if (!el) return;
@@ -165,15 +199,25 @@ function floatText(i, text) {
   $("#fly").append(f); setTimeout(() => f.remove(), 1600);
 }
 function flyTiles(rects, to) {
-  const target = panel(to)?.getBoundingClientRect(); if (!target) return;
-  rects.forEach(({ r, html }, k) => {
+  const board = panel(to); if (!board) return;
+  const used = {};
+  rects.forEach(({ r, html, t }, k) => {
+    const slot = board.querySelector(`[data-slot="${t}"]`), stack = slot ? [...slot.querySelectorAll(".stack .tile")] : [];
+    used[t] = (used[t] ?? 0) + 1;
+    const dest = stack[stack.length - used[t]] ?? slot ?? board, d = dest.getBoundingClientRect(), lands = dest.classList.contains("tile");
+    if (lands) dest.classList.add("incoming");
     const w = document.createElement("div");
     w.className = "flyer"; w.innerHTML = html;
     Object.assign(w.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
     $("#fly").append(w);
-    const dx = target.left + target.width / 2 - (r.left + r.width / 2), dy = target.top + target.height / 2 - (r.top + r.height / 2);
-    w.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 60}px) scale(1.15) rotate(${k % 2 ? 8 : -8}deg)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.35)`, opacity: 0.2 }],
-      { duration: 750, delay: k * 70, easing: "cubic-bezier(.3,.6,.3,1)", fill: "both" }).onfinish = () => w.remove();
+    const dx = d.left + d.width / 2 - (r.left + r.width / 2), dy = d.top + d.height / 2 - (r.top + r.height / 2);
+    const sc = lands ? Math.max(0.15, d.width / r.width) : 0.3;
+    w.animate([{ transform: "translate(0,0) scale(1)", opacity: 1 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 70}px) scale(1.15) rotate(${k % 2 ? 8 : -8}deg)`, opacity: 1, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: lands ? 1 : 0.1 }],
+      { duration: 800, delay: k * 90, easing: "cubic-bezier(.3,.6,.3,1)", fill: "both" }).onfinish = () => {
+      w.remove();
+      if (lands) { dest.classList.remove("incoming"); dest.classList.add("landed"); }
+      slot?.classList.add("flash"); setTimeout(() => slot?.classList.remove("flash"), 700);
+    };
   });
 }
 function dropTiles(rects) {
@@ -200,10 +244,9 @@ function render() {
   $("#roomTag").textContent = `Room ${S.code} · ${S.players.length} players${S.options.traders ? " · Traders" : ""}`;
   $("#epoch").innerHTML = [1, 2, 3].map((e) => `<i class="${e === S.epoch ? "cur" : e < S.epoch ? "done" : ""}">${["I", "II", "III"][e - 1]}</i>`).join("") + `<span>Epoch ${S.epoch} of 3</span>`;
   $("#bagBtn").textContent = `Bag · ${S.bagCount}`;
-  $("#opps").innerHTML = S.players.map((p, i) => (i === S.you ? "" : playerHTML(p, i))).join("");
-  $("#opps").style.setProperty("--n", Math.max(1, S.players.length - 1));
-  $("#me").innerHTML = S.you >= 0 ? playerHTML(me(), S.you) : "";
-  renderRa(); renderAuction(); renderBids(); renderActions(); renderStatus(); renderLog(); renderModal();
+  $("#opps").innerHTML = '<h2 class="label">Opponents</h2>' + S.players.map((p, i) => (i === S.you ? "" : `<div class="oppwrap" tabindex="0" aria-label="${esc(p.name)}'s board">${boardHTML(p, i, "mini")}${boardHTML(p, i, "pop")}</div>`)).join("");
+  $("#me").innerHTML = S.you >= 0 ? boardHTML(me(), S.you, "me") : "";
+  renderRa(); renderAuction(); renderBids(); renderActions(); renderStatus(); renderLog(); renderChat(); renderGuide(); renderModal();
 }
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
@@ -216,22 +259,50 @@ function renderLobby() {
   $("#startBtn").disabled = S.players.length < 2;
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Share the invite — Ra needs 2 to 5 players." : "Everyone here? Start when ready.") : "Waiting for the host to start the game…";
 }
-function sunsHTML(p) {
-  return [...p.suns].sort((a, b) => b.v - a.v).map((d) => `<span class="disk ${d.used ? "used" : ""}" title="${d.used ? "Face down until the next epoch" : "Available to bid"}">${d.v}</span>`).join("");
-}
-function playerHTML(p, i) {
-  const active = (S.phase === "play" && S.turn === i) || (S.phase === "auction" && S.auction.order[S.auction.pos] === i) || (S.phase === "disaster" && S.pending.player === i);
-  const groups = GROUPS.filter(([g]) => g !== "Traders" || S.options.traders).map(([label, types]) => {
-    const tiles = types.filter((t) => count(p, t)).map((t) => `<span class="hg">${tileHTML(t)}${count(p, t) > 1 ? `<b>×${count(p, t)}</b>` : ""}</span>`).join("");
-    const crates = label === "Traders" && p.crates ? `<span class="hg crate">${CRATE_SVG}<b>×${p.crates}</b></span>` : "";
-    return `<div class="grp ${tiles || crates ? "" : "none"}"><small>${label}</small><div>${tiles + crates || '<i class="dash">—</i>'}</div></div>`;
+const isActive = (i) => (S.phase === "play" && S.turn === i) || (S.phase === "auction" && S.auction.order[S.auction.pos] === i) || (S.phase === "disaster" && S.pending.player === i);
+// Sun disks. On your own board they are the bid buttons while it is your bid.
+function sunsHTML(p, live) {
+  const high = S.auction?.high;
+  return [...p.suns].sort((a, b) => b.v - a.v).map((d) => {
+    if (live && !d.used) {
+      const ok = !high || d.v > high.v;
+      return `<button class="disk bidbtn ${ok ? "live" : ""}" data-bid="${d.v}" ${ok ? "" : "disabled"} title="${ok ? `Bid sun ${d.v}` : "Too low to outbid"}">${d.v}</button>`;
+    }
+    return `<span class="disk ${d.used ? "used" : ""}" title="${d.used ? "Face down until the next epoch" : "Available to bid"}">${d.v}</span>`;
   }).join("");
-  return `<section class="player ${i === S.you ? "me" : ""} ${active ? "turn" : ""} ${p.online ? "" : "off"}" data-p="${i}" style="--pc:${p.color}">
-    <header><span class="avatar">${esc(p.name[0].toUpperCase())}</span><span class="pname">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}</span>
-      ${S.phase === "auction" && S.auction.ra === i ? '<span class="raflag" title="Ra player — bids last">Ra</span>' : ""}
+}
+// One tile type's place on a board. Tiles overlap when there are many and spread on hover.
+function slotHTML(p, t, cap, mode) {
+  const n = count(p, t);
+  let inner = "";
+  if (n && mode === "mini") inner = tileHTML(t);
+  else if (n) {
+    const step = n > 1 ? Math.max(0.3, Math.min(1.08, (cap - 1) / (n - 1))) : 1;
+    inner = Array.from({ length: n }, (_, k) => tileHTML(t, "", k ? `style="margin-left:calc(var(--tw) * ${(step - 1).toFixed(3)})"` : "")).join("");
+  }
+  return `<div class="slot2 ${n ? "has" : ""}" data-slot="${t}" title="${TILES[t].name}${n ? ` × ${n}` : ""}"><span class="gh">${tileArt(t)}</span><div class="stack">${inner}${n > 1 ? `<b class="cnt">${n}</b>` : ""}</div></div>`;
+}
+function boardHTML(p, i, mode) {
+  const mine = i === S.you, live = mine && mode === "me" && myBid(), traders = S.options.traders;
+  const slot = (t, cap) => slotHTML(p, t, cap, mode);
+  const zone = (cls, label, inner) => `<div class="zone z-${cls}"><span class="zl">${label}</span><div class="zrow">${inner}</div></div>`;
+  const crates = `<div class="slot2 ${p.crates ? "has" : ""}" data-slot="crate" title="Goods crates${p.crates ? ` × ${p.crates}` : ""}"><span class="gh">${CRATE_SVG}</span><div class="stack">${p.crates ? `<span class="cratei">${CRATE_SVG}</span>` : ""}${p.crates > 1 ? `<b class="cnt">${p.crates}</b>` : ""}</div></div>`;
+  const bid = live ? `<div class="bidnow"><b>Your bid</b><span>Click a sun disk, or</span><button class="btn ghost passbtn ${S.mustBid ? "" : "live"}" data-act="pass" ${S.mustBid ? 'disabled title="You invoked Ra and everyone passed, so you must bid."' : ""}>Pass</button></div>` : "";
+  return `<section class="board ${mode} ${mine ? "mine" : ""} ${isActive(i) ? "turn" : ""} ${p.online ? "" : "off"} ${traders ? "" : "notrade"} ${live ? "bidding" : ""}" ${mode === "pop" ? "data-pp" : "data-p"}="${i}" style="--pc:${p.color}">
+    <header class="bhead"><span class="avatar">${esc(p.name[0].toUpperCase())}</span><span class="pname">${esc(p.name)}${mine ? " <em>(you)</em>" : ""}</span>
+      ${S.phase === "auction" && S.auction.ra === i ? '<span class="raflag" title="Ra player: bids last">Ra</span>' : ""}
       ${p.online ? "" : '<span class="offflag">away</span>'}
-      <span class="score" title="Points">${p.score}<small>pts</small></span><span class="disks">${sunsHTML(p)}</span></header>
-    <div class="hold">${groups}</div></section>`;
+      <span class="score" title="Points">${p.score}<small>pts</small></span></header>
+    <div class="bgrid">
+      ${zone("pharaoh", "Pharaohs", slot("pharaoh", 3))}
+      ${zone("river", "Nile &amp; Flood", slot("nile", 2) + slot("flood", 1.6))}
+      <div class="zone z-sun"><span class="zl">Sun disks</span><div class="sunrow">${sunsHTML(p, live)}</div>${bid}</div>
+      ${zone("gods", "Gods", slot("god", 2.4))}
+      ${zone("gold", "Gold", slot("gold", 2.4))}
+      ${zone("civ", "Civilization", CIV.map((t) => slot(t, 1)).join(""))}
+      ${traders ? zone("trade", "Traders", slot("trader", 1.6) + crates) : ""}
+      ${zone("mon", "Monuments", MON.map((t) => slot(t, 1)).join(""))}
+    </div></section>`;
 }
 function renderRa() {
   let h = `<div class="rs start" data-i="0"><span>Start</span></div>`;
@@ -259,12 +330,7 @@ function renderBids() {
     const body = b ? (b.v == null ? '<span class="passed">passed</span>' : `<span class="disk">${b.v}</span>`) : cur ? '<span class="dots"><i></i><i></i><i></i></span>' : '<span class="wait">waiting</span>';
     return `<div class="bidchip ${cur ? "cur" : ""} ${a.high?.p === pi ? "high" : ""}" style="--pc:${S.players[pi].color}"><b>${pname(pi)}${pi === a.ra ? " · Ra" : ""}</b>${body}</div>`;
   }).join("");
-  let controls = "";
-  if (myBid()) {
-    const btns = [...me().suns].filter((d) => !d.used).sort((x, y) => x.v - y.v)
-      .map((d) => `<button class="disk bidbtn" data-bid="${d.v}" ${a.high && d.v <= a.high.v ? "disabled" : ""}>${d.v}</button>`).join("");
-    controls = `<div class="bidctl"><span>Your bid:</span>${btns}<button class="btn ghost" data-act="pass" ${S.mustBid ? 'disabled title="You invoked Ra and everyone passed — you must bid."' : ""}>Pass</button></div>`;
-  }
+  const controls = myBid() ? '<p class="bidhint">Your bid: use the sun disks on your board below.</p>' : "";
   const why = a.reason === "draw" ? "A Ra tile was drawn" : a.full ? "Ra invoked on a full track" : "Ra invoked";
   $("#bidbar").innerHTML = `<div class="bidbar"><p class="label">Auction · ${why}</p><div class="bidrow">${chips}</div>${controls}</div>`;
 }
@@ -285,9 +351,10 @@ function renderActions() {
 function renderStatus() {
   let t = "";
   if (S.phase === "play") t = myTurn() ? (S.godChain ? "Spend another God tile, or end your turn." : "Your turn — draw a tile, invoke Ra, or spend a God tile.") : `Waiting for ${pname(S.turn)} to take a turn.`;
-  else if (S.phase === "auction") t = myBid() ? (S.mustBid ? "Everyone passed. You invoked Ra, so you must bid." : "Your bid — choose a sun disk or pass.") : `${pname(S.auction.order[S.auction.pos])} is deciding on a bid.`;
+  else if (S.phase === "auction") t = myBid() ? (S.mustBid ? "Everyone passed. You invoked Ra, so you must bid." : "Your bid — click one of the pulsing sun disks on your board, or pass.") : `${pname(S.auction.order[S.auction.pos])} is deciding on a bid.`;
   else if (S.phase === "disaster") t = S.pending.player === S.you ? "Choose which tiles to lose." : `${pname(S.pending.player)} is resolving ${TILES[S.pending.type].name}.`;
   $("#status").innerHTML = t;
+  renderNudge();
 }
 function logLine(e) {
   const w = e.by != null ? `<b>${pname(e.by)}</b>` : "";
@@ -308,8 +375,66 @@ function logLine(e) {
     default: return "";
   }
 }
+const NEUTRAL = new Set(["start", "epochEnd", "noSale", "trackDiscard", "crates"]);
+const atBottom = (el) => el.scrollHeight - el.scrollTop - el.clientHeight < 48;
 function renderLog() {
-  $("#log").innerHTML = S.events.slice(-14).reverse().map((e) => `<li>${logLine(e)}</li>`).join("");
+  const fresh = !LOG.length;
+  for (const e of S.events) if (e.seq > logSeq) { LOG.push(e); logSeq = e.seq; }
+  if (LOG.length > 500) LOG.splice(0, LOG.length - 500);
+  const el = $("#log"), stick = fresh || atBottom(el);
+  el.innerHTML = LOG.map((e) => {
+    const line = logLine(e); if (!line) return "";
+    const pl = e.by != null && !NEUTRAL.has(e.t) && S.players[e.by];
+    return pl ? `<li class="pl" style="--pc:${pl.color}">${line}</li>` : `<li>${line}</li>`;
+  }).join("");
+  if (stick) el.scrollTop = el.scrollHeight;
+}
+function renderChat() {
+  const el = $("#chatList"), chat = S.chat ?? [], stick = atBottom(el);
+  el.innerHTML = chat.map((m) => { const p = S.players[m.p]; return `<li class="pl" style="--pc:${p?.color ?? "#999"}"><b>${m.p === S.you ? "You" : esc(p?.name ?? "?")}</b> ${esc(m.text)}</li>`; }).join("") || '<li class="none">No messages yet. Say hello.</li>';
+  if (stick) el.scrollTop = el.scrollHeight;
+  if (tab === "chat") chatSeen = chat.at(-1)?.id ?? chatSeen;
+  const unread = chat.filter((m) => m.id > chatSeen && m.p !== S.you).length, badge = $("#chatBadge");
+  badge.hidden = !unread; badge.textContent = unread;
+}
+function setTab(next) {
+  tab = next;
+  for (const b of document.querySelectorAll(".tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === tab));
+  $("#log").hidden = tab !== "log"; $("#chat").hidden = tab !== "chat";
+  const el = tab === "log" ? $("#log") : $("#chatList"); el.scrollTop = el.scrollHeight;
+  if (S) renderChat();
+  if (tab === "chat") $("#chatInput").focus({ preventScroll: true });
+}
+// Who the table is waiting on (the player a nudge would ring).
+function waitingOn() {
+  if (S.phase === "play") return S.turn;
+  if (S.phase === "auction") return S.auction.order[S.auction.pos];
+  if (S.phase === "disaster") return S.pending.player;
+  if (S.phase === "scoring") return S.players.findIndex((p) => p.host);
+  return -1;
+}
+const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
+function renderNudge() {
+  const t = waitingOn(), el = $("#nudge");
+  if (t < 0 || t === S.you || S.you < 0) return (el.innerHTML = "");
+  const n = S.nudge, mine = n && n.from === S.you && n.to === t && Date.now() - nudgeAt < 2000;
+  el.innerHTML = `<button class="btn ghost nudgebtn" data-act="nudge" title="Ring ${esc(S.players[t].name)}'s bell">${BELL}Nudge ${esc(S.players[t].name)}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}</button>`;
+}
+const GUIDE = [
+  ["The Sun", [["ra", "Moves the Sun Boat one space and starts an auction. When the boat reaches the last space the epoch ends at once."]]],
+  ["Kept all game", [["pharaoh", "Each epoch: most Pharaohs +5, fewest −2."], ["nile", "1 point each, but only in an epoch where you also hold a Flood."]]],
+  ["Lost after each epoch", [["flood", "1 point each, and switches on your Niles for this epoch."], ["gold", "3 points."], ["god", "2 points. Or spend it on your turn to take any non-God tile from the auction track."]]],
+  ["Civilization · lost after each epoch", CIV.map((t) => [t, "3, 4 or 5 different Civilization types score 5, 10 or 15. Holding none costs 5."])],
+  ["Monuments · kept, scored after Epoch 3", MON.map((t) => [t, "1 point per different Monument (7 types 10, all 8 15), plus 5, 10 or 15 for 3, 4 or 5 of the same."])],
+  ["Disasters · taken with the lot", [["funeral", "Destroys 2 of your Pharaohs."], ["drought", "Destroys 2 Floods; if you run out, Niles instead."], ["war", "Destroys 2 Civilization tiles of your choice."], ["earthquake", "Destroys 2 Monuments of your choice."]]],
+];
+let guideKey = "";
+function renderGuide() {
+  const key = `${Themes.current?.id}|${S.options.traders}`;
+  if (key === guideKey) return;
+  guideKey = key;
+  const groups = S.options.traders ? [...GUIDE, ["Traders expansion", [["trader", "1 point each. When anyone claims a Trader, every other player gains a Goods Crate (1 point) per Trader they hold. Lost after each epoch."]]]] : GUIDE;
+  $("#guideGrid").innerHTML = groups.map(([head, items]) => `<h3>${head}</h3>${items.map(([t, text]) => `<div class="gi">${tileHTML(t)}<div><b>${TILES[t].name}</b><span>${text}</span></div></div>`).join("")}`).join("");
 }
 
 // ---------- modals ----------
@@ -394,6 +519,8 @@ document.addEventListener("click", (e) => {
     else if (picks.length < S.pending.need) picks.push(t);
     return openModal("disaster", disasterHTML());
   }
+  const tb = e.target.closest("[data-tab]");
+  if (tb) return setTab(tb.dataset.tab);
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act;
@@ -402,6 +529,7 @@ document.addEventListener("click", (e) => {
   else if (a === "godMode") { godMode = true; render(); }
   else if (a === "cancelGod") { godMode = false; render(); }
   else if (a === "closeModal") closeModal();
+  else if (a === "retake") { closeModal(); connect(); }
   else if (a === "closeScoring") { dismissedScoring = S.scoring.epoch + S.phase; closeModal(); }
   else if (a === "discard") send({ type: "discard", picks });
   else send({ type: a });
@@ -419,4 +547,11 @@ $("#copyBtn").onclick = async () => {
   catch { $("#shareLink").select(); }
   setTimeout(() => { $("#copyBtn").textContent = "Copy invite"; }, 1500);
 };
+$("#chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("#chatInput").value.trim();
+  if (!text) return;
+  send({ type: "chat", text });
+  $("#chatInput").value = "";
+});
 boot();

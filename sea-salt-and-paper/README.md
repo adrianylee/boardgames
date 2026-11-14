@@ -20,9 +20,10 @@ npx wrangler deploy      # https://sea-salt-and-paper.adrianylee.workers.dev
 
 - 58 cards; counts per type, duo effects, scoring tables, STOP / LAST CHANCE and the
   40 / 35 / 30 targets are taken from the rulebook.
-- **Unverified:** the colour of each individual card. The rulebook does not list it, so
-  `DECK` in `src/engine.js` uses the distribution as remembered from the printed deck.
-  Correct it there if a card is off — nothing else depends on it.
+- Colour totals match the published ColorADD chart (dark blue 9, light blue 9, black 8,
+  yellow 8, green 6, white 4, purple 4, grey 4, light orange 3, pink 2, orange 1). Which
+  card type carries each colour is in `DECK` in `src/engine.js`; the single orange card
+  is a sailor.
 - A LAST CHANCE caller wins the bet on a tie. Their cards cannot be stolen.
 - If only one card is left in the deck, drawing takes it with no discard.
 - If the deck is empty at the end of a turn, the round ends with no scoring.

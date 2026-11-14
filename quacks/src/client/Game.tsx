@@ -5,11 +5,12 @@ import type { GameView, PublicPlayer } from '../game/view.ts';
 import type { Lobby, RoomAction } from './room.ts';
 import { Cauldron, TubeRack } from './art/Cauldron.tsx';
 import { Token } from './art/tokens.tsx';
-import { DecisionPanel, Shop } from './Decision.tsx';
+import { DecisionPanel, OwnedTokens, Shop } from './Decision.tsx';
 import { Activity, PhaseAid, Roster, currentPhaseKey, PHASES } from './Sidebar.tsx';
 import { RulesModal } from './Rules.tsx';
 import { BagIcon, Coin, Confetti, Icon, Star, colorOf, reducedMotion, usePrefs } from './ui.tsx';
-import { play } from './sound.ts';
+import { play, vibrate } from './sound.ts';
+import { ScoreBoard } from './ScoreBoard.tsx';
 
 const pct = (value: number) => `${Math.round(value * 100)}%`;
 const DIE_ICON: Record<DieFace, string> = { vp1: '★1', vp2: '★2', ruby: '💎', droplet: '💧', orange: '🎃' };
@@ -56,16 +57,13 @@ function PullStats({ game }: { game: GameView }) {
   </section>;
 }
 
-function BagStrip({ game }: { game: GameView }) {
-  if (!game.me) return null;
-  return <section className="panel">
-    <div className="row"><h3 className="grow">Your bag</h3><span className="muted small">{game.me.bag.reduce((sum, entry) => sum + entry.count, 0)} tokens</span></div>
-    <div className="bag-strip" style={{ marginTop: 8 }}>
-      {game.me.bag.map(entry => <span key={`${entry.color}${entry.value}`} className="bag-item" title={`${entry.count}× ${COLOR_NAMES[entry.color]} ${entry.value}`}>
-        <Token color={entry.color} value={entry.value} size={40} /><span className="count">{entry.count}</span></span>)}
-      {!game.me.bag.length && <span className="muted small">Empty — everything is in the cauldron.</span>}
-    </div>
+function BagStrip({ game, me }: { game: GameView; me?: PublicPlayer }) {
+  if (!game.me || !me || game.phase === 'shop') return null;
+  if (game.phase === 'brew') return <section className="panel">
+    <div className="row"><h3 className="grow">Your bag</h3><span className="muted small">{me.bagCount} token{me.bagCount === 1 ? '' : 's'} left</span></div>
+    <p className="muted small" style={{ marginTop: 6 }}>No peeking while you brew. Remember what you put in! You can review every token you own when the shop opens.</p>
   </section>;
+  return <section className="panel"><OwnedTokens game={game} /></section>;
 }
 
 function ActionBar({ game, me, send, names }: { game: GameView; me: PublicPlayer; send: (action: RoomAction) => boolean; names: Map<string, string> }) {
@@ -153,6 +151,9 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
   const [rules, setRules] = useState(false);
   const [section, setSection] = useState<'aid' | 'players' | 'chat'>('players');
   const [dice, setDice] = useState<{ id: number; playerId: string; face: DieFace }[]>([]);
+  const [stageView, setStageView] = useState<'auto' | 'pot' | 'board'>('auto');
+  const [boom, setBoom] = useState<{ id: number; playerId: string } | null>(null);
+  const seenBoom = useRef<number | undefined>(undefined);
   const seenFortune = useRef<string | null | undefined>(undefined);
   const seenRoll = useRef<number | undefined>(undefined);
   const myTurnRef = useRef(false);
@@ -192,8 +193,31 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
   }, [myTurn, game.phase]);
 
   useEffect(() => { if (game.phase === 'brew') setViewing(lobby.self); }, [game.phase, game.round, lobby.self]);
+  useEffect(() => { setStageView('auto'); }, [game.phase, game.round]);
 
-  const shopping = game.phase === 'shop';
+  // An explosion is announced to the whole table, not just the brewer.
+  useEffect(() => {
+    const latest = game.events.findLast(event => event.kind === 'explode' && !!event.playerId);
+    if (latest && seenBoom.current !== undefined && latest.id > seenBoom.current) {
+      setBoom({ id: latest.id, playerId: latest.playerId! });
+      play('boom');
+      if (prefs.vibrate) vibrate([120, 50, 220]);
+      if (!reduced) document.querySelector('main')?.animate([
+        { transform: 'translate(0,0)' }, { transform: 'translate(-16px,8px) rotate(-1.2deg)' }, { transform: 'translate(14px,-9px) rotate(1.2deg)' },
+        { transform: 'translate(-10px,-5px) rotate(-.6deg)' }, { transform: 'translate(8px,5px)' }, { transform: 'translate(-4px,2px)' }, { transform: 'translate(0,0)' },
+      ], { duration: 800 });
+    }
+    seenBoom.current = Math.max(latest?.id ?? 0, seenBoom.current ?? 0);
+  }, [game.events]);
+  useEffect(() => {
+    if (!boom) return;
+    const timer = setTimeout(() => setBoom(null), 3300);
+    return () => clearTimeout(timer);
+  }, [boom]);
+
+  const autoView = game.phase === 'shop' ? 'shop' : game.phase === 'evaluate' || game.phase === 'rubies' || game.phase === 'finished' ? 'board' : 'pot';
+  const view = stageView === 'auto' ? autoView : stageView;
+  const boomSeat = boom ? lobby.players.find(seat => seat.id === boom.playerId) : undefined;
   const myShop = game.shopTurn === lobby.self && me;
   const halo = game.phase === 'brew' ? (shown.cauldron.length ? Math.min(Math.max(...shown.cauldron.map(entry => entry.pos)) + 1, TRACK.length - 1) : null) : shown.finalSpace || null;
   const patient = PATIENTS.find(entry => entry.id === me?.patient);
@@ -205,12 +229,18 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
       {game.phase === 'finished' && <Results game={game} lobby={lobby} send={send} />}
       {me && <DecisionPanel game={game} me={me} send={send} />}
 
+      <div className="segmented stage-tabs" role="group" aria-label="What the table shows">
+        {game.phase === 'shop' && <button aria-pressed={view === 'shop'} onClick={() => setStageView('auto')}>Shop</button>}
+        <button aria-pressed={view === 'pot'} onClick={() => setStageView('pot')}>Cauldron</button>
+        <button aria-pressed={view === 'board'} onClick={() => setStageView('board')}>Scoreboard</button>
+      </div>
       <div className="stage-wrap">
         {!reduced && Array.from({ length: 10 }, (_, i) => <span key={i} className="bokeh" aria-hidden="true" style={{ width: 14 + (i * 37) % 46, height: 14 + (i * 37) % 46, left: `${(i * 61) % 100}%`, top: `${(i * 43) % 100}%`, background: ['#ff9cd0', '#a98bff', '#7fd3ff', '#ffe08a', '#9ff0c8'][i % 5], animationDelay: `${-i * .7}s` }} />)}
-        {shopping ? <div className="stage-swap shop-backdrop" key="shop">
+        {view === 'shop' ? <div className="stage-swap shop-backdrop" key="shop">
           {myShop ? <Shop game={game} me={me} mode="turn" onBuy={payload => send({ type: 'buy', version: game.version, payload })} />
             : me && <Shop game={game} me={me} mode="turn" spectating={names.get(game.shopTurn ?? '') ?? 'Someone'} onBuy={() => {}} />}
-        </div> : <div className="stage-inner stage-swap" key={`pot-${shown.id}`}>
+        </div> : view === 'board' ? <div className="stage-inner stage-swap" key="board"><ScoreBoard game={game} lobby={lobby} reduced={reduced} /></div>
+          : <div className="stage-inner stage-swap" key={`pot-${shown.id}`}>
           <div className="stage-label"><span className="dot" style={{ ['--c' as string]: colorOf(shownSeat?.color).hex }} />{shown.id === lobby.self ? 'Your cauldron' : `${shownSeat?.name}'s cauldron`}</div>
           <div className="stage-stats">
             <span className={`pill ${shown.whiteTotal >= shown.limit - 1 && !shown.exploded ? 'hot' : ''}`}>💥 {shown.whiteTotal} / {shown.limit}</span>
@@ -225,18 +255,18 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
 
       {me && game.phase !== 'finished' && <ActionBar game={game} me={me} send={send} names={names} />}
       {game.phase === 'brew' && prefs.stats && game.settings.stats && <PullStats game={game} />}
-      <BagStrip game={game} />
+      <BagStrip game={game} me={me} />
       {(patient || witchNames.length > 0) && <section className="panel">
         {patient && <p><b>Your patient — {patient.name}:</b> <span className="muted">{patient.text}</span> <span className="badge">Essence {me?.essence ?? 0}</span></p>}
         {witchNames.length > 0 && <div className="stack" style={{ marginTop: patient ? 10 : 0, gap: 6 }}>{witchNames.map(witch =>
           <p key={witch.id} className="small"><span className={`badge ${me?.witchUsed[witch.tier] ? '' : 'pink'}`} style={{ textTransform: 'capitalize' }}>{witch.tier}{me?.witchUsed[witch.tier] ? ' · used' : ''}</span> <b>{witch.name}:</b> <span className="muted">{witch.text}</span></p>)}</div>}
       </section>}
-      <MiniPots game={game} lobby={lobby} viewing={shown.id} onView={setViewing} />
+      <MiniPots game={game} lobby={lobby} viewing={shown.id} onView={id => { setViewing(id); setStageView('pot'); }} />
     </div>
 
     <aside className="game-side">
       <div className={`side-section ${section === 'aid' ? 'open' : ''}`}><PhaseAid game={game} /></div>
-      <div className={`side-section ${section === 'players' ? 'open' : ''}`}><Roster lobby={lobby} game={game} viewing={shown.id} onView={id => { setViewing(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} send={send} /></div>
+      <div className={`side-section ${section === 'players' ? 'open' : ''}`}><Roster lobby={lobby} game={game} viewing={shown.id} onView={id => { setViewing(id); setStageView('pot'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} send={send} /></div>
       <div className={`side-section ${section === 'chat' ? 'open' : ''}`}><Activity lobby={lobby} game={game} send={send} /></div>
     </aside>
 
@@ -247,6 +277,18 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
       <button onClick={() => setRules(true)}><Icon name="book" />Rules</button>
     </nav>
 
+    {boom && <div className="boom-overlay" role="alert" key={boom.id}>
+      <div className="boom-rays" aria-hidden="true" />
+      {!reduced && Array.from({ length: 28 }, (_, k) => <span key={k} className="boom-spark" aria-hidden="true" style={{
+        background: ['#FF6A8A', '#FFB347', '#FFE27A', '#B58CFF', '#8FE3FF', '#ffffff'][k % 6], width: 14 + (k % 5) * 6, height: 14 + (k % 5) * 6,
+        ['--dx' as string]: `${Math.cos(k * 1.9) * (22 + (k * 13) % 30)}vmax`, ['--dy' as string]: `${Math.sin(k * 1.9) * (22 + (k * 13) % 30)}vmax`, animationDelay: `${(k % 6) * .04}s`,
+      }} />)}
+      <div className="boom-card">
+        <div className="boom-word">BOOM!</div>
+        <div className="boom-who"><span className="dot" style={{ ['--c' as string]: colorOf(boomSeat?.color).hex }} />
+          {boom.playerId === lobby.self ? 'Your cauldron exploded!' : `${boomSeat?.name ?? 'Someone'}'s cauldron exploded!`}</div>
+      </div>
+    </div>}
     {fortune && <FortuneCard id={fortune} onClose={() => setFortune(null)} />}
     {rules && <RulesModal books={game.books} onClose={() => setRules(false)} />}
     {dice.length > 0 && <div className="die-overlay" aria-live="polite">

@@ -57,9 +57,12 @@ export function play(sound: Sound) {
     case 'draw': noise(ctx, 0, .18, .05, 1800); tone(ctx, 300, .05, .1, 'triangle', .03, 520); break;
     case 'plop': tone(ctx, 520, 0, .14, 'sine', .07, 180); tone(ctx, 900, .06, .08, 'sine', .025, 1400); break;
     case 'boom':
-      noise(ctx, 0, .9, .45, 900);
-      tone(ctx, 110, 0, .7, 'sawtooth', .09, 38);
-      tone(ctx, 70, .05, .8, 'sine', .14, 30);
+      noise(ctx, 0, 1.6, .7, 700);
+      noise(ctx, .02, .5, .5, 4200);
+      noise(ctx, .35, 1.4, .3, 320);
+      tone(ctx, 140, 0, .9, 'sawtooth', .16, 30);
+      tone(ctx, 82, .03, 1.3, 'sine', .28, 26);
+      tone(ctx, 55, .2, 1.5, 'sine', .2, 22);
       break;
     case 'ruby': [1319, 1568, 2093].forEach((f, i) => tone(ctx, f, i * .06, .22, 'sine', .04)); break;
     case 'die': for (let i = 0; i < 6; i++) tone(ctx, 180 + Math.random() * 120, i * .09, .05, 'triangle', .05); break;

@@ -20,6 +20,12 @@ test("deck: 58 cards with the rulebook's counts", () => {
   assert.ok(DECK.mermaid.every((x) => x === "white"));
 });
 
+test("deck: colour totals match the published chart", () => {
+  const tally = {};
+  for (const c of buildDeck()) tally[c.c] = (tally[c.c] ?? 0) + 1;
+  assert.deepEqual(tally, { navy: 9, sky: 9, black: 8, yellow: 8, green: 6, white: 4, purple: 4, grey: 4, lorange: 3, pink: 2, orange: 1 });
+});
+
 test("setup: two face-up discards, empty hands, 56 in the deck", () => {
   const s = table(3);
   assert.equal(s.deck.length, 56);

@@ -44,7 +44,7 @@
     mermaid: ["Mermaid", "Mermaid", "1 point per card of your largest colour (2nd mermaid: second largest…). All four win the game."],
   };
   window.COLORS = { navy: ["#27457c", "Dark blue"], sky: ["#7cc4e8", "Light blue"], black: ["#3a3f4b", "Black"], yellow: ["#f1c84b", "Yellow"], green: ["#9ccf8e", "Green"],
-    purple: ["#a58ad6", "Purple"], grey: ["#b9c0cc", "Grey"], orange: ["#f3a86a", "Orange"], pink: ["#f0a9c0", "Pink"], white: ["#f6f3ea", "White"] };
+    purple: ["#a58ad6", "Purple"], grey: ["#b9c0cc", "Grey"], lorange: ["#f6bd8c", "Light orange"], orange: ["#e8792e", "Orange"], pink: ["#f0a9c0", "Pink"], white: ["#f6f3ea", "White"] };
   window.cardHTML = (c, extra = "", attrs = "") => {
     const [name, role, rule] = CARD_INFO[c.t], [hex, colorName] = COLORS[c.c], img = window.Themes?.art(c.t);
     const art = img ? `<img class="orig" src="${img}" alt="">` : `<svg viewBox="0 0 100 100" class="orig" aria-hidden="true">${ART[c.t]}</svg>`;

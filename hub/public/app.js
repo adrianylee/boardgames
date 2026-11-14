@@ -29,10 +29,23 @@ async function main() {
   const grid = document.getElementById("grid");
   try {
     const games = await (await fetch("/games.json", { cache: "no-cache" })).json();
-    document.getElementById("count").textContent = `${games.length} games on the shelf`;
     grid.innerHTML = games.map(card).join("") + '<div class="soon">More games<br>coming soon</div>';
   } catch (err) {
     grid.innerHTML = '<p class="error">The shelf could not be loaded. Please refresh.</p>';
   }
 }
 main();
+
+const modeBtn = document.getElementById("mode");
+function syncMode() {
+  const dark = document.documentElement.dataset.mode === "dark";
+  modeBtn.setAttribute("aria-checked", String(dark));
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#15120f" : "#f5f0e6";
+}
+modeBtn.addEventListener("click", () => {
+  const next = document.documentElement.dataset.mode === "dark" ? "light" : "dark";
+  document.documentElement.dataset.mode = next;
+  try { localStorage.setItem("hub-mode", next); } catch (e) {}
+  syncMode();
+});
+syncMode();

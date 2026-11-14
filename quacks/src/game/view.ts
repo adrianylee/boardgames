@@ -43,7 +43,10 @@ export interface PublicPlayer {
 }
 
 export interface PrivateState {
+  /** Empty while brewing: the bag is secret until the shop opens. */
   bag: BagEntry[];
+  /** Every token the player owns (bag, cauldron and set aside). Empty while brewing. */
+  owned: BagEntry[];
   queue: Decision[];
   stats: PullStats | null;
   canDraw: boolean;
@@ -107,7 +110,11 @@ export function matchView(game: Game, viewerId: string): GameView {
     const last = lastPlaced(viewer);
     const free = game.fortune === 'second-wind' && viewer.whitesDrawn === 1 && !viewer.witchRound.includes('second-wind');
     me = {
-      bag,
+      bag: game.phase === 'brew' ? [] : bag,
+      owned: game.phase === 'brew' ? [] : bagEntries([
+        ...viewer.bag, ...viewer.cauldron.map(entry => entry.token), ...viewer.overflow, ...viewer.held, ...viewer.laidOut,
+        ...viewer.redAside, ...viewer.redSaved, ...viewer.redNext, ...viewer.carry,
+      ]),
       queue: viewer.queue,
       stats: game.settings.stats && game.phase === 'brew'
         ? pullStats(bag, whiteTotal(viewer), explosionLimit(game, viewer), lastPos(viewer)) : null,

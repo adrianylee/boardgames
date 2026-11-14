@@ -202,7 +202,6 @@ export const Cauldron = memo(function Cauldron({ player, accent, compact = false
       const last = player.cauldron.at(-1);
       const at = last ? position(last.pos) : { x: 0, y: 0, R: 30 };
       setTimeout(() => {
-        play('boom');
         vibrate([80, 40, 160]);
         setFx(list => [...list, { id: Date.now(), kind: 'boom', ...at }]);
         if (!reduced) stage.current?.animate([
@@ -265,8 +264,8 @@ export const Cauldron = memo(function Cauldron({ player, accent, compact = false
             style={{ ['--dx' as string]: `${Math.cos(k * 2.4) * (60 + (k * 37) % 120)}px`, ['--dy' as string]: `${Math.sin(k * 2.4) * (60 + (k * 37) % 120)}px` }} />)}
           {Array.from({ length: 36 }, (_, k) => <g key={`p${k}`} className="burst" style={{ ['--dx' as string]: `${Math.cos(k * 1.7) * (90 + (k * 53) % 240)}px`, ['--dy' as string]: `${Math.sin(k * 1.7) * (90 + (k * 53) % 240)}px` }}
             dangerouslySetInnerHTML={{ __html: sparkle(effect.x, effect.y, 5 + (k % 7), ['#FF6A8A', '#FFB347', '#FFE27A', '#B58CFF', '#8FE3FF', '#ffffff'][k % 6], '') }} />)}
-          <g className="pop"><path d={starPath(effect.x, effect.y, 96, 62, 14)} fill="#FFE27A" stroke="#FF6A3D" strokeWidth={5} strokeLinejoin="round" />
-            <text x={effect.x} y={effect.y + 13} textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight={700} fontSize={40} fill="#fff" stroke="#E0302A" strokeWidth={7} paintOrder="stroke" strokeLinejoin="round">BOOM!</text></g>
+          <g className="pop"><path d={starPath(effect.x, effect.y, 170, 108, 14)} fill="#FFE27A" stroke="#FF6A3D" strokeWidth={5} strokeLinejoin="round" />
+            <text x={effect.x} y={effect.y + 24} textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight={700} fontSize={72} fill="#fff" stroke="#E0302A" strokeWidth={11} paintOrder="stroke" strokeLinejoin="round">BOOM!</text></g>
         </g>)}
     </svg>
     {overflow && <div className="overflow-bowl" title="Overflow bowl">
