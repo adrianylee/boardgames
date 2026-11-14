@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sea Salt & Paper · Prototype C · Craft Table</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --kraft:#c9a777; --ink:#3a2c1c; --cream:#fbf5e6; --teal:#2f8f8a; --coral:#e2634a; }
+  * { box-sizing:border-box; } body { margin:0; font-family:Nunito,system-ui,sans-serif; color:var(--ink); min-height:100vh;
+    background:var(--kraft) repeating-linear-gradient(0deg,rgba(90,60,20,.05) 0 2px,transparent 2px 5px), ; background-color:var(--kraft);
+    background-image:repeating-linear-gradient(12deg,rgba(90,60,20,.06) 0 1px,transparent 1px 7px),radial-gradient(rgba(255,255,255,.18),transparent 70%); }
+  .f0 { fill:#fff; } .f1 { fill:color-mix(in srgb,var(--paper) 35%,#fff); } .f2 { fill:color-mix(in srgb,var(--paper) 75%,#fff); } .f3 { fill:var(--paper); } .ink { fill:var(--ink); }
+  .orig polygon { stroke:var(--ink); stroke-width:1.1; stroke-linejoin:round; stroke-dasharray:none; }
+  .wrap { max-width:1200px; margin:0 auto; padding:20px 24px 34px; display:grid; grid-template-columns:230px 1fr; gap:26px; }
+  .note { background:var(--cream); padding:16px 16px 18px; box-shadow:3px 5px 0 rgba(58,44,28,.25); position:relative; transform:rotate(-1.2deg); margin-bottom:22px; }
+  .note::before { content:""; position:absolute; top:-12px; left:50%; width:90px; height:24px; margin-left:-45px; background:rgba(47,143,138,.55); transform:rotate(-3deg); }
+  .note:nth-child(even) { transform:rotate(1deg); } .note:nth-child(even)::before { background:rgba(226,99,74,.55); }
+  h1 { font-family:Caveat,cursive; font-size:40px; line-height:.9; margin:0 0 6px; } h2 { font-family:Caveat,cursive; font-size:26px; margin:0 0 8px; }
+  .note p { margin:0; font-weight:700; font-size:13px; opacity:.75; }
+  .srow { display:grid; grid-template-columns:1fr 30px; font-weight:700; margin:8px 0; } .srow .bar { grid-column:1/-1; grid-row:2; height:8px; border:1.5px solid var(--ink); border-radius:9px; margin-top:3px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--teal); } .srow.me .bar i { background:var(--coral); } .srow b { text-align:right; font-family:Caveat; font-size:22px; line-height:1; }
+  .btn { font:inherit; font-weight:900; width:100%; margin-bottom:9px; padding:10px 12px; background:var(--cream); border:2px solid var(--ink); border-radius:10px 14px 10px 16px; box-shadow:3px 3px 0 var(--ink); cursor:pointer; text-align:left; transition:.15s; } .btn small { display:block; font-weight:700; opacity:.65; }
+  .btn:hover { transform:translate(-2px,-2px); box-shadow:5px 5px 0 var(--ink); } .btn.primary { background:var(--coral); color:#fff; } .btn.ghost { border-style:dashed; box-shadow:none; }
+  .opps { display:flex; gap:24px; } .opp { flex:1; border:2px dashed rgba(58,44,28,.5); border-radius:16px; padding:12px 14px; }
+  .oname { display:flex; align-items:center; gap:8px; font-weight:900; } .oname i { width:28px; height:28px; border-radius:50%; border:2px solid var(--ink); background:var(--cream); display:grid; place-items:center; font-style:normal; } .oname b { margin-left:auto; font-family:Caveat; font-size:28px; line-height:1; }
+  .ohand { display:flex; margin:8px 0 4px; } .opp small { font-weight:700; opacity:.7; }
+  .back { width:34px; height:48px; margin-right:-10px; border:2px solid var(--ink); border-radius:5px; background:var(--teal) repeating-linear-gradient(90deg,transparent 0 6px,rgba(255,255,255,.25) 6px 8px); transform:rotate(calc((var(--i) - 3) * 4deg)); }
+  .back.big { display:block; width:118px; height:164px; margin:0; border-width:3px; border-radius:10px; transform:rotate(-3deg); box-shadow:4px 4px 0 var(--ink); }
+  .sea { display:flex; justify-content:center; gap:34px; margin:26px 0; padding:26px; background:rgba(47,143,138,.2); border:2px solid var(--ink); border-radius:30px 22px 34px 20px; }
+  .pile { text-align:center; position:relative; } .pile small { display:block; margin-top:10px; font-family:Caveat; font-size:22px; } .deck b { position:absolute; top:56px; left:0; right:0; color:#fff; font-family:Caveat; font-size:40px; }
+  .card { position:relative; flex:none; width:118px; height:164px; background:var(--cream); border:3px solid var(--ink); border-radius:10px; box-shadow:4px 4px 0 var(--ink); display:grid; place-items:center; transition:transform .2s cubic-bezier(.3,1.5,.5,1); }
+  .card::before { content:""; position:absolute; inset:7px; border-radius:5px; background:color-mix(in srgb,var(--c) 55%,#fff); }
+  .pile:nth-child(2) .card { transform:rotate(2deg); } .pile:nth-child(3) .card { transform:rotate(-2deg); }
+  .orig { position:relative; width:78%; } .corner { position:absolute; top:-10px; left:-10px; z-index:2; background:var(--ink); color:var(--cream); font-weight:900; font-size:10px; padding:4px 7px; border-radius:99px; text-transform:uppercase; }
+  .cname { position:absolute; bottom:10px; left:0; right:0; text-align:center; font-family:Caveat; font-size:22px; line-height:1; }
+  .mat { background:rgba(251,245,230,.5); border:2px solid var(--ink); border-radius:20px; padding:16px 18px; display:grid; grid-template-columns:auto 1fr; gap:22px; align-items:end; }
+  .hand { display:flex; justify-content:center; gap:8px; flex-wrap:wrap; } .hand .card:nth-child(odd) { transform:rotate(-2deg); } .hand .card:nth-child(even) { transform:rotate(2deg); } .hand .card:hover { transform:translateY(-14px) rotate(0); }
+  .hand .card.pair { transform:translateY(-10px); box-shadow:4px 4px 0 var(--coral); border-color:var(--coral); }
+  .duo { display:flex; } .duo .card { width:74px; height:104px; margin-right:-22px; } .duo .cname, .duo .corner { display:none; }
+</style></head><body><div class="wrap">
+  <aside><div class="note"><h1>Sea Salt<br>&amp; Paper</h1><p>Room WAVE · round 3 · first to 35</p></div>
+    <div class="note"><h2>Scores</h2><div id="score"></div></div><div class="note"><h2>Your turn · 5 pts</h2><div id="actions"></div></div></aside>
+  <main><div class="opps" id="opps"></div><div class="sea" id="table"></div>
+    <div class="mat"><div><h2>Played</h2><div id="played"></div></div><div><h2>Your hand</h2><div class="hand" id="hand"></div></div></div></main>
+</div><script src="mock.js"></script><script>
+  opps.innerHTML = MOCK.players.filter(p => !p.me).map(oppHTML).join(""); table.innerHTML = tableHTML(); hand.innerHTML = handHTML(); played.innerHTML = playedHTML(); score.innerHTML = scoreHTML(); actions.innerHTML = actionsHTML();
+</script></body></html>
