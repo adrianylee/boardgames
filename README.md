@@ -12,6 +12,7 @@ that links to every game.
 | `quacks/` | Quacks All In | `quacks` |
 | `wits-and-wagers/` | Wits & Wagers | `wits-and-wagers` |
 | `ra/` | Ra (with Traders expansion) | `ra` |
+| `sea-salt-and-paper/` | Sea Salt & Paper | `sea-salt-and-paper` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game
