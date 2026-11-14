@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="'Courier New',ui-monospace,monospace">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="80%">
+      <stop offset="0" stop-color="#34363a"/>
+      <stop offset="1" stop-color="#17181a"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".045"/>
+    </pattern>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f1ead9"/>
+      <stop offset="1" stop-color="#d9d0ba"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e2473f"/>
+      <stop offset="1" stop-color="#b92a26"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#000" flood-opacity=".55"/>
+    </filter>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#grid)"/>
+  <!-- radio rings -->
+  <g fill="none" stroke="#e2473f" stroke-opacity=".28" stroke-width="2">
+    <circle cx="660" cy="110" r="46"/><circle cx="660" cy="110" r="84" stroke-opacity=".18"/><circle cx="660" cy="110" r="124" stroke-opacity=".1"/>
+  </g>
+  <circle cx="660" cy="110" r="9" fill="#e2473f"/>
+  <!-- code strip -->
+  <g transform="translate(86 78)" fill="#f1ead9" font-size="22" letter-spacing="6" opacity=".7">
+    <text>01 / 08 · PRIVATE FREQUENCY</text>
+  </g>
+  <!-- transmission card -->
+  <g transform="rotate(-5 400 330)" filter="url(#sh)">
+    <rect x="90" y="190" width="620" height="270" rx="16" fill="url(#card)"/>
+    <rect x="90" y="190" width="620" height="270" rx="16" fill="none" stroke="#8d8570" stroke-opacity=".5"/>
+    <text x="118" y="232" font-size="17" letter-spacing="5" fill="#5b5648">ENCRYPTED TRANSMISSION</text>
+    <text x="682" y="232" font-size="17" letter-spacing="3" fill="#5b5648" text-anchor="end">4 · 2 · 1</text>
+    <g font-weight="700" fill="#fff5e9" font-size="27" text-anchor="middle" letter-spacing="3">
+      <g transform="translate(118 256)"><rect width="134" height="170" rx="8" fill="url(#tile)"/><text x="18" y="30" font-size="18" text-anchor="start" opacity=".8">1</text><text x="67" y="98">SIGNAL</text></g>
+      <g transform="translate(264 256)"><rect width="134" height="170" rx="8" fill="url(#tile)"/><text x="18" y="30" font-size="18" text-anchor="start" opacity=".8">2</text><text x="67" y="98">ORBIT</text></g>
+      <g transform="translate(410 256)"><rect width="134" height="170" rx="8" fill="url(#tile)"/><text x="18" y="30" font-size="18" text-anchor="start" opacity=".8">3</text><text x="67" y="98">VELVET</text></g>
+      <g transform="translate(556 256)"><rect width="134" height="170" rx="8" fill="url(#tile)"/><text x="18" y="30" font-size="18" text-anchor="start" opacity=".8">4</text><text x="67" y="98">ECHO</text></g>
+    </g>
+  </g>
+  <!-- waveform -->
+  <path d="M60 540 h70 l12-26 14 52 14-70 14 88 14-62 12 34 12-16 h80 l10-18 12 36 12-18 h110 l12-30 14 60 14-80 14 64 12-14 h120" fill="none" stroke="#e2473f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" opacity=".8"/>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="'Trebuchet MS',Verdana,sans-serif">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="80%">
+      <stop offset="0" stop-color="#4a2a78"/>
+      <stop offset="1" stop-color="#1b0e30"/>
+    </radialGradient>
+    <radialGradient id="brew" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#c8ffb0"/>
+      <stop offset=".55" stop-color="#4fd97a"/>
+      <stop offset="1" stop-color="#12813f"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a5a1f"/>
+      <stop offset="1" stop-color="#4c2e0c"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#000" flood-opacity=".45"/></filter>
+    <g id="bub"><circle r="21" fill="#f4fff0" opacity=".92"/><circle r="21" fill="none" stroke="#1f9a50" stroke-width="2"/></g>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <!-- stars -->
+  <g fill="#ffd95a">
+    <path d="M110 90l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+    <path d="M700 430l5 12 12 5-12 5-5 12-5-12-12-5 12-5z" opacity=".8"/>
+    <path d="M90 470l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" opacity=".7"/>
+    <circle cx="640" cy="70" r="4"/><circle cx="210" cy="50" r="3"/><circle cx="740" cy="250" r="3"/><circle cx="60" cy="280" r="3"/>
+  </g>
+  <!-- cauldron -->
+  <circle cx="400" cy="310" r="235" fill="#5dff9a" opacity=".3" filter="url(#glow)"/>
+  <circle cx="400" cy="310" r="232" fill="url(#rim)"/>
+  <circle cx="400" cy="310" r="210" fill="url(#brew)"/>
+  <!-- spiral track -->
+  <path d="M400 310 m0 -28 a28 28 0 1 1 -28 28 a62 62 0 1 0 62 -62 a98 98 0 1 1 -98 98 a136 136 0 1 0 136 -136 a174 174 0 1 1 -174 174" fill="none" stroke="#0f6e36" stroke-opacity=".35" stroke-width="40" stroke-linecap="round"/>
+  <g font-size="17" font-weight="700" fill="#136b37" text-anchor="middle">
+    <g transform="translate(400 136)"><use href="#bub"/><text y="6">24</text></g>
+    <g transform="translate(486 158)"><use href="#bub"/><text y="6">25</text></g>
+    <g transform="translate(548 222)"><use href="#bub"/><text y="6">26</text></g>
+    <g transform="translate(574 310)"><use href="#bub"/><text y="6">27</text></g>
+    <g transform="translate(550 398)"><use href="#bub"/><text y="6">28</text></g>
+    <g transform="translate(488 462)"><use href="#bub"/><text y="6">29</text></g>
+    <g transform="translate(400 484)"><use href="#bub"/><text y="6">30</text></g>
+    <g transform="translate(312 462)"><use href="#bub"/><text y="6">31</text></g>
+    <g transform="translate(250 398)"><use href="#bub"/><text y="6">32</text></g>
+    <g transform="translate(226 310)"><use href="#bub"/><text y="6">33</text></g>
+    <g transform="translate(252 222)"><use href="#bub"/><text y="6">34</text></g>
+    <g transform="translate(314 158)"><use href="#bub"/><text y="6">35</text></g>
+    <g transform="translate(400 212)"><use href="#bub"/><text y="6">12</text></g>
+    <g transform="translate(470 240)"><use href="#bub"/><text y="6">13</text></g>
+    <g transform="translate(498 310)"><use href="#bub"/><text y="6">14</text></g>
+    <g transform="translate(470 380)"><use href="#bub"/><text y="6">15</text></g>
+    <g transform="translate(400 408)"><use href="#bub"/><text y="6">16</text></g>
+    <g transform="translate(330 380)"><use href="#bub"/><text y="6">17</text></g>
+    <g transform="translate(302 310)"><use href="#bub"/><text y="6">18</text></g>
+    <g transform="translate(330 240)"><use href="#bub"/><text y="6">19</text></g>
+  </g>
+  <!-- ingredient chips on the brew -->
+  <g filter="url(#sh)" font-size="20" font-weight="700" text-anchor="middle" fill="#fff">
+    <g transform="translate(400 310)"><circle r="30" fill="#ff6fb5" stroke="#fff" stroke-width="4"/><circle cx="-9" cy="-4" r="4" fill="#2b1430"/><circle cx="9" cy="-4" r="4" fill="#2b1430"/><path d="M-8 8q8 8 16 0" fill="none" stroke="#2b1430" stroke-width="3" stroke-linecap="round"/></g>
+    <g transform="translate(470 240)"><circle r="24" fill="#ff8a3c" stroke="#fff" stroke-width="4"/><text y="7">1</text></g>
+    <g transform="translate(330 380)"><circle r="24" fill="#4aa8ff" stroke="#fff" stroke-width="4"/><text y="7">2</text></g>
+    <g transform="translate(548 222)"><circle r="24" fill="#f4f1ff" stroke="#b9a8e6" stroke-width="4"/><text y="7" fill="#5b3fa0">3</text></g>
+    <g transform="translate(252 222)"><circle r="24" fill="#ffd23c" stroke="#fff" stroke-width="4"/><text y="7" fill="#6b4a00">4</text></g>
+  </g>
+  <!-- potion bottle -->
+  <g transform="translate(628 372) rotate(12)" filter="url(#sh)">
+    <rect x="-22" y="-112" width="44" height="26" rx="8" fill="#c58d52" stroke="#6b4318" stroke-width="7"/>
+    <path d="M-20-90v34a66 66 0 1 0 40 0v-34z" fill="#f7efff" stroke="#57288f" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M-60 10q30-18 60 0t60 0a60 60 0 0 1-120 0z" fill="#ff6fc0"/>
+    <circle cx="-18" cy="22" r="6" fill="#2b1430"/><circle cx="18" cy="22" r="6" fill="#2b1430"/>
+    <path d="M-9 36q9 9 18 0" fill="none" stroke="#2b1430" stroke-width="4" stroke-linecap="round"/>
+    <ellipse cx="-34" cy="-22" rx="7" ry="16" fill="#fff" opacity=".8" transform="rotate(24 -34 -22)"/>
+  </g>
+</svg>
