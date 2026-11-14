@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptid · C · Papercraft Wilds</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* C — PAPERCRAFT WILDS: a tilted cut-paper diorama. Bright, tactile, each space a raised paper tile. */
+:root { --font: "Fredoka"; --bg: #f4efe6; --ink: #2b2f3a; --accent: #ff5a3c; --edge: #fff; --glyph: rgba(255, 255, 255, .75); --pawn: #ff5a3c; --bear: #2b2f3a; --cougar: #e11d48;
+  --water: #55b8e8; --mountain: #a9b1c4; --forest: #5cc27a; --swamp: #a882d6; --desert: #ffcf5c; }
+#app { grid-template-columns: 320px minmax(0, 1fr); grid-template-areas: "hud hud" "panel map"; }
+.logo { font-weight: 700; font-size: 30px; letter-spacing: .02em; color: var(--accent); } .chip { background: #fff; box-shadow: 0 3px 0 #e2dccf; } .ib { background: #fff; border: 0; box-shadow: 0 3px 0 #e2dccf; }
+.mapwrap { perspective: 1500px; } .map { background: #fffdf8; box-shadow: 0 30px 50px -20px rgba(43, 47, 58, .35), 0 6px 0 #e2dccf; transform: rotateX(24deg); transform-origin: 50% 100%; }
+.cell { stroke-width: 3.5; filter: drop-shadow(0 3px 0 rgba(43, 47, 58, .22)); } .hx:hover { transform: translate(var(--tx, 0), -4px); } .hx { --from: translateY(-14px) scale(.6); transition: transform .15s; }
+.hx.sel .cell { stroke: var(--accent); stroke-width: 5; } .st, .pc { filter: drop-shadow(0 2px 0 rgba(43, 47, 58, .35)); } .glyph { stroke-width: 2.4; }
+.legend { justify-content: center; margin-top: 16px; }
+.panel > * { background: #fff; box-shadow: 0 5px 0 #e2dccf; } .clue { background: var(--accent); color: #fff; box-shadow: 0 5px 0 #c93f25; } .clue small { opacity: .9; }
+.act { background: #f4efe6; border: 0; box-shadow: 0 4px 0 #dcd5c6; } .act.on { background: #2b2f3a; color: #fff; box-shadow: 0 4px 0 #000; } .log li { border-radius: 6px; margin-bottom: 2px; }
+@media (max-width: 980px) { #app { grid-template-columns: 1fr; grid-template-areas: "hud" "map" "panel"; } .map { transform: none; } }
+</style></head>
+<body><div id="app"></div><div class="proto-tag">C · Papercraft Wilds</div><script src="mock.js"></script></body></html>

@@ -1,0 +1,25 @@
+/* Structure shared by the three Cryptid prototypes; each page supplies its own skin. */
+* { box-sizing: border-box; } body { margin: 0; min-height: 100vh; font-family: var(--font, system-ui), sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; }
+#app { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-areas: "hud hud" "map panel"; gap: 16px; max-width: 1380px; margin: 0 auto; padding: 14px 18px 30px; }
+.hud { grid-area: hud; display: flex; align-items: center; gap: 16px; } .hud-r { margin-left: auto; display: flex; gap: 8px; } .ib { width: 34px; height: 34px; border-radius: 10px; } .chip { font-size: 13px; padding: 5px 12px; border-radius: 99px; }
+.mapwrap { grid-area: map; min-width: 0; } .map { border-radius: 20px; padding: 14px; } .map svg { display: block; width: 100%; height: auto; overflow: visible; }
+.hx { cursor: pointer; outline: none; } .cell { fill: var(--f); stroke: var(--edge); stroke-width: 1.6; transition: filter .15s; }
+.t-water { --f: var(--water); } .t-mountain { --f: var(--mountain); } .t-forest { --f: var(--forest); } .t-swamp { --f: var(--swamp); } .t-desert { --f: var(--desert); }
+.glyph { fill: none; stroke: var(--glyph, rgba(0,0,0,.28)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.hx:hover .cell, .hx:focus-visible .cell { filter: brightness(1.14); } .hx.sel .cell { stroke: var(--accent); stroke-width: 4; }
+.terr { fill: none; stroke-width: 2.6; pointer-events: none; } .terr.bear { stroke: var(--bear, #1c1c1c); stroke-dasharray: 6 4; } .terr.cougar { stroke: var(--cougar, #d92d20); }
+.st { stroke: var(--st-edge, #1c1c1c); stroke-width: 2; } .s-white { fill: #f5f5f0; } .s-green { fill: #2f9e6e; } .s-blue { fill: #3b82f6; } .s-black { fill: #26262b; }
+.pc { stroke: var(--pc-edge, rgba(0,0,0,.55)); stroke-width: 1.5; } .pawn { fill: var(--pawn, #fff); stroke: #111; stroke-width: 1.5; animation: hop 1.6s ease-in-out infinite; } @keyframes hop { 50% { transform: translateY(-5px); } }
+ @keyframes rise { from { opacity: 0; transform: var(--from, translateY(8px)); } }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 13px; text-transform: capitalize; opacity: .9; } .legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 15px; height: 15px; border-radius: 4px; background: var(--f); border: 1.5px solid var(--edge); } .sw.terr { background: none; border-width: 2.5px; border-color: var(--cougar, #d92d20); } .sw.terr.bear { border-style: dashed; border-color: var(--bear, #1c1c1c); }
+.panel { grid-area: panel; display: flex; flex-direction: column; gap: 12px; } .panel > * { border-radius: 14px; padding: 13px 15px; margin: 0; }
+.panel small { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; opacity: .7; margin-bottom: 5px; } .clue b { font-size: 21px; line-height: 1.2; display: block; } .now p { margin: 0 0 10px; line-height: 1.35; }
+.acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .act { padding: 10px; border-radius: 10px; font-weight: 700; font-size: 17px; }
+.ask { display: flex; gap: 6px; align-items: center; margin-top: 10px; flex-wrap: wrap; font-size: 14px; } .who { padding: 4px 12px; border-radius: 99px; border: 2px solid var(--c); background: none; } .who.sel { background: var(--c); color: #fff; }
+.players, .log { list-style: none; } .players li { display: flex; align-items: center; gap: 9px; padding: 5px 0; } .players span { margin-left: auto; font-size: 13px; opacity: .75; } .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); } .players .turn b::after { content: " · turn"; font-weight: 400; opacity: .7; }
+.log { font-size: 13.5px; line-height: 1.3; max-height: 170px; overflow: auto; } .log li { padding: 2px 8px; border-left: 3px solid var(--c, transparent); background: color-mix(in srgb, var(--c, transparent) 15%, transparent); }
+.proto-tag { position: fixed; left: 12px; bottom: 10px; font: 600 12px system-ui; padding: 5px 12px; border-radius: 99px; background: #000c; color: #fff; z-index: 9; }
+@media (max-width: 980px) { #app { grid-template-columns: 1fr; grid-template-areas: "hud" "map" "panel"; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

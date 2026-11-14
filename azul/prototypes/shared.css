@@ -1,0 +1,27 @@
+/* Structure shared by the three Azul prototypes; each page supplies its own skin. */
+* { box-sizing: border-box; } body { margin: 0; min-height: 100vh; font-family: var(--font, system-ui), sans-serif; color: var(--ink); background: var(--bg); }
+button { font: inherit; color: inherit; cursor: pointer; }
+#app { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-areas: "hud hud" "market side" "me side"; gap: 16px; max-width: 1340px; margin: 0 auto; padding: 14px 18px 30px; }
+.hud { grid-area: hud; display: flex; align-items: center; gap: 16px; } .hud-r { margin-left: auto; display: flex; gap: 8px; align-items: center; } .ib { width: 34px; height: 34px; border-radius: 10px; } .chip { font-size: 13px; padding: 5px 12px; border-radius: 99px; }
+.tl { --s: var(--ts, 34px); width: var(--s); height: var(--s); border-radius: calc(var(--s) * .18); display: inline-grid; place-items: center; flex: none; background: var(--tc); color: var(--tm, rgba(255,255,255,.75)); box-shadow: var(--tile-shadow); transition: transform .15s, box-shadow .15s; }
+.tl svg { width: 70%; height: 70%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.c-blue { --tc: var(--blue); } .c-yellow { --tc: var(--yellow); --tm: var(--yellow-m, rgba(120, 70, 0, .55)); } .c-red { --tc: var(--red); } .c-black { --tc: var(--black); } .c-teal { --tc: var(--teal); --tm: var(--teal-m, rgba(255,255,255,.8)); }
+.tl.empty { background: var(--slot); box-shadow: var(--slot-shadow, inset 0 2px 3px rgba(0,0,0,.18)); } .tl.ghost { background: color-mix(in srgb, var(--tc) var(--ghost, 20%), var(--wall-bg)); color: color-mix(in srgb, var(--tc) 45%, transparent); box-shadow: none; }
+.tl.first { background: var(--first-bg, #fff); color: var(--first-ink, #222); font-weight: 800; font-size: calc(var(--s) * .5); }
+.market { grid-area: market; border-radius: 22px; padding: 16px; } .ring { position: relative; width: min(100%, 560px); aspect-ratio: 1; margin: 0 auto; }
+.fac { position: absolute; left: calc(50% + var(--x)); top: calc(50% + var(--y)); width: 21%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; grid-template-columns: 1fr 1fr; place-items: center; padding: 3.4%; --ts: 100%; }
+.fac .tl { width: 82%; height: auto; aspect-ratio: 1; cursor: pointer; } .fac.spent { opacity: .45; } @keyframes pop { from { scale: .4; opacity: 0; } }
+.centre { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 36%; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; --ts: 30px; } .centre .tl { cursor: pointer; }
+.tl.pick { transform: translateY(-5px) scale(1.08); box-shadow: 0 0 0 3px var(--accent), 0 8px 14px rgba(0,0,0,.3); z-index: 2; }
+.hint { text-align: center; margin: 14px 0 0; font-size: 16px; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 12px; } .mewrap { grid-area: me; }
+.pb { border-radius: 16px; padding: 12px 14px; } .pb header { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; } .pb header em { font-style: normal; font-size: 12px; padding: 1px 9px; border-radius: 99px; background: var(--pc); color: #fff; }
+.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--pc); } .score { margin-left: auto; font-weight: 800; font-size: 22px; } .score small { font-size: 11px; font-weight: 500; opacity: .7; margin-left: 3px; }
+.pbody { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; } .lines { display: grid; gap: 4px; justify-items: end; } .line, .wrow { display: flex; gap: 4px; } .wall { display: grid; gap: 4px; padding: 6px; border-radius: 10px; background: var(--wall-bg); justify-self: start; }
+.arrow { width: 0; height: 0; border-block: 8px solid transparent; border-left: 11px solid var(--arrow, currentColor); opacity: .35; }
+.floor { display: flex; gap: 4px; margin-top: 10px; } .fl { position: relative; width: var(--ts, 34px); height: var(--ts, 34px); border-radius: 6px; background: var(--slot); display: grid; place-items: center; } .fl i { position: absolute; top: -13px; left: 0; right: 0; text-align: center; font: 700 10px/1 inherit; font-style: normal; color: var(--neg, #c0392b); } .fl .tl { position: absolute; inset: 0; width: auto; height: auto; }
+.pb.mine { --ts: 44px; } .pb.mine .floor { margin-top: 22px; } .pb.mini { --ts: 21px; } .mini .floor { margin-top: 18px; } .mini .tl svg { stroke-width: 2.2; } .pb.turn { box-shadow: 0 0 0 3px var(--pc), var(--pb-shadow, 0 0 0 0 transparent); }
+.log { list-style: none; margin: 0; padding: 12px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.3; } .log li { padding: 2px 8px; border-left: 3px solid var(--c, transparent); background: color-mix(in srgb, var(--c, transparent) 15%, transparent); }
+.proto-tag { position: fixed; left: 12px; bottom: 10px; font: 600 12px system-ui; padding: 5px 12px; border-radius: 99px; background: #000c; color: #fff; z-index: 9; }
+@media (max-width: 980px) { #app { grid-template-columns: 1fr; grid-template-areas: "hud" "market" "me" "side"; } .pb.mine { --ts: 34px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

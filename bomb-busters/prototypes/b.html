@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bomb Busters · B · Night Ops</title>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* B — NIGHT OPS: a dark tactical room. Glass table, glowing wires, the bomb lit from above. Tense. */
+:root { --font: "Chakra Petch"; --bg: #070b14; --ink: #dbe7ff; --accent: #29e0c4; --ok: #29e0c4; --yel: #ffd23f; --red: #ff3b5c; --persp: 1000px; --tilt: rotateX(58deg); --up: rotateX(-58deg);
+  --rail: #0d1424; --wire: #101a30; --wire-ink: #dbe7ff; --wire-core: #29e0c4; --cut: #29e0c4; --cut-ink: #06222a; --tag: #ffd23f; --tag-ink: #1a1400;
+  --board: rgba(41, 224, 196, .07); --eq: #131d35; --eq-ink: #dbe7ff; --num: #131d35; --num-ink: #8fb0ff; --dial: #131d35; --dial-rim: #29e0c4; --wire-shadow: 0 0 8px rgba(41, 224, 196, .35); }
+body { background: radial-gradient(ellipse at 50% 0, #14213f, #070b14 60%); }
+.logo { font-weight: 700; font-size: 24px; letter-spacing: .2em; } .logo b { color: var(--accent); }
+.chip, .ib { background: #0d1424; border: 1px solid #24345c; color: #8fb0ff; }
+.stage { background: radial-gradient(ellipse at 50% 38%, rgba(41, 224, 196, .22), transparent 55%), #050810; border: 1px solid #1b2a4c; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, transparent 30%, #050810 85%); }
+.table { background: linear-gradient(rgba(41,224,196,.08) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(41,224,196,.08) 1px, transparent 1px) 0 0 / 40px 40px, #0a1122; border: 1px solid #29e0c4; box-shadow: 0 0 60px rgba(41, 224, 196, .25), inset 0 0 80px rgba(41, 224, 196, .08); }
+.board { border: 1px solid rgba(41, 224, 196, .5); backdrop-filter: blur(2px); } .eq, .n { border: 1px solid #24345c; } .eq.ready { box-shadow: 0 0 12px var(--ok); border-color: var(--ok); } .n.done { color: #06222a; }
+.w { border: 1px solid #24345c; } .w::before { box-shadow: 0 0 8px var(--wire-core); } .char .visor { background: #06222a; box-shadow: 0 0 10px var(--accent), inset 0 0 0 2px var(--accent); }
+.char .nm { background: #0d1424; border: 1px solid var(--c); color: var(--c); } .char { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 60%, transparent)); }
+.bomb { box-shadow: 0 0 40px rgba(255, 59, 92, .5); } .d-hub { fill: #0a1122; stroke: var(--accent); } .d-hand { stroke: #fff; }
+.hand, .panel > * { background: #0b1326; border: 1px solid #1b2a4c; border-radius: 14px; } .panel > * { padding: 12px 14px; } .hand-h b, .now b { letter-spacing: .04em; }
+.act { background: #0d1424; border: 1px solid #24345c; } .act.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(41, 224, 196, .35); color: #fff; }
+.nums button { background: #0d1424; border: 1px solid #24345c; } .nums .sel { background: var(--accent); color: #06222a; border-color: var(--accent); } .cta { background: var(--accent); color: #06222a; border: 0; box-shadow: 0 0 24px rgba(41, 224, 196, .5); letter-spacing: .08em; text-transform: uppercase; }
+.now b { font-size: 17px; line-height: 1.25; display: block; color: #fff; }
+</style></head>
+<body><div id="app"></div><div class="proto-tag">B · Night Ops</div><script src="mock.js"></script></body></html>

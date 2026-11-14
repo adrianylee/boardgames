@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptid · B · Night Survey</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* B — NIGHT SURVEY: a thermal-camera tracking station. Dark, luminous terrain, monospace readouts. */
+:root { --font: "Sora"; --bg: #070d12; --ink: #cfe8e2; --accent: #f4ff5c; --edge: #0b161c; --glyph: rgba(255, 255, 255, .34); --pc-edge: #fff; --st-edge: #fff; --bear: #fff; --cougar: #ff5d5d; --pawn: #f4ff5c;
+  --water: #124a6e; --mountain: #3a4654; --forest: #14573f; --swamp: #47305e; --desert: #7a5a1c; }
+body { background: radial-gradient(ellipse at 60% 10%, #0f2530, #070d12 65%); }
+.logo { font-family: "JetBrains Mono"; font-weight: 700; font-size: 24px; letter-spacing: .4em; color: var(--accent); } .chip { font-family: "JetBrains Mono"; border: 1px solid #1d3a44; color: #7fb3a8; } .ib { background: #0d1a21; border: 1px solid #1d3a44; }
+.map { background: #08131a; border: 1px solid #1d3a44; box-shadow: inset 0 0 90px rgba(40, 200, 170, .1); position: relative; overflow: hidden; }
+.map::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(transparent 0 3px, rgba(255, 255, 255, .025) 3px 4px); }
+.cell { stroke-width: 2.4; } .hx.sel .cell { filter: drop-shadow(0 0 8px var(--accent)); } .pc { filter: drop-shadow(0 0 5px currentColor); } .hx.asked .cell { filter: brightness(1.5) drop-shadow(0 0 10px var(--accent)); }
+.legend { font-family: "JetBrains Mono"; font-size: 12px; color: #7fb3a8; }
+.panel > * { background: #0b171d; border: 1px solid #1d3a44; } .panel small { font-family: "JetBrains Mono"; color: #7fb3a8; }
+.clue { border-color: var(--accent); box-shadow: 0 0 22px rgba(244, 255, 92, .14); } .clue b { color: var(--accent); }
+.act { background: #0d1a21; border: 1px solid #1d3a44; font-family: "JetBrains Mono"; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; } .act.on { background: var(--accent); color: #101400; border-color: var(--accent); }
+.who.sel { color: #06110f; } .log { font-family: "JetBrains Mono"; font-size: 12px; }
+</style></head>
+<body><div id="app"></div><div class="proto-tag">B · Night Survey</div><script src="mock.js"></script></body></html>

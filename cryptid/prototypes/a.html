@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptid · A · Field Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Caveat:wght@600;700&family=Lora:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* A — FIELD JOURNAL: a cryptozoologist's desk. Leather, parchment, typewriter notes, a pinned survey map. */
+:root { --font: "Lora"; --bg: #3a2418; --ink: #2c1d12; --accent: #b3261e; --edge: #5a4630; --glyph: rgba(60, 40, 20, .38);
+  --water: #8fb6c9; --mountain: #b9b3a6; --forest: #7fa35e; --swamp: #8a6f8f; --desert: #e3c26b; --pawn: #b3261e; }
+body { background: radial-gradient(ellipse at 30% 0, #5a3a26, #2a1810 70%); }
+.logo { font-family: "Special Elite"; font-size: 30px; letter-spacing: .12em; color: #f3e3bd; } .chip { color: #e9d7ae; border: 1px dashed #b89a68; } .ib { background: #f3e3bd; border: 0; }
+.map { background: #f1e2bd; box-shadow: 0 18px 40px rgba(0, 0, 0, .5), inset 0 0 70px rgba(120, 80, 30, .35); rotate: -.6deg; position: relative; }
+.map::before, .map::after { content: ""; position: absolute; top: 8px; width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff8a7a, #9c1c14); box-shadow: 0 3px 4px rgba(0,0,0,.4); } .map::before { left: 12px; } .map::after { right: 12px; }
+.cell { stroke-dasharray: 1 0; filter: saturate(.85); } .legend { color: #e9d7ae; font-family: "Special Elite"; }
+.panel > * { background: #f6ecd2; box-shadow: 0 10px 22px rgba(0, 0, 0, .4); } .panel > *:nth-child(odd) { rotate: .5deg; } .panel > *:nth-child(even) { rotate: -.4deg; }
+.panel small { font-family: "Special Elite"; } .clue { background: #fff6c9; border-left: 6px solid var(--accent); } .clue b { font-family: "Caveat"; font-size: 30px; color: #1f3a6b; }
+.act { background: #efe0b8; border: 2px solid #5a4630; font-family: "Special Elite"; } .act.on { background: var(--accent); color: #fff; border-color: #6e1610; } .log { font-family: "Special Elite"; font-size: 12.5px; }
+</style></head>
+<body><div id="app"></div><div class="proto-tag">A · Field Journal</div><script src="mock.js"></script></body></html>
