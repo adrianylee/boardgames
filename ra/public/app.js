@@ -43,7 +43,8 @@ setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 25000);
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 
 async function boot() {
-  $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off";
+  await Themes.init();
+  Themes.onchange = () => { render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
   const token = room && localStorage.getItem(seatKey(room));
   if (token) {
     try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); }
@@ -194,7 +195,7 @@ function moveBoat(from) {
 // ---------- rendering ----------
 function render() {
   if (!S) return;
-  if (S.phase === "lobby") { show("lobby"); renderLobby(); closeModal(); return; }
+  if (S.phase === "lobby") { show("lobby"); renderLobby(); if (modalKind !== "settings") closeModal(); return; }
   show("game");
   $("#roomTag").textContent = `Room ${S.code} · ${S.players.length} players${S.options.traders ? " · Traders" : ""}`;
   $("#epoch").innerHTML = [1, 2, 3].map((e) => `<i class="${e === S.epoch ? "cur" : e < S.epoch ? "done" : ""}">${["I", "II", "III"][e - 1]}</i>`).join("") + `<span>Epoch ${S.epoch} of 3</span>`;
@@ -236,7 +237,7 @@ function renderRa() {
   let h = `<div class="rs start" data-i="0"><span>Start</span></div>`;
   for (let i = 1; i <= S.raMax; i++) {
     const on = i <= S.raCount, last = i === S.raMax;
-    h += `<div class="rs ${on ? "on" : ""} ${last ? "end" : ""}" data-i="${i}">${on ? `<svg viewBox="0 0 48 48">${TILES.ra.g}</svg>` : last ? '<span class="ep">Epoch<br>ends</span>' : ""}</div>`;
+    h += `<div class="rs ${on ? "on" : ""} ${last ? "end" : ""}" data-i="${i}">${on ? tileArt("ra") : last ? '<span class="ep">Epoch<br>ends</span>' : ""}</div>`;
   }
   const boat = `<svg class="boat" style="left:${boatLeft(S.raCount)}" viewBox="0 0 64 44" aria-hidden="true"><path fill="currentColor" d="M2 24c8 7 16 9 30 9s22-2 30-9c-1 12-10 18-30 18S3 36 2 24z"/><circle cx="32" cy="13" r="10" fill="#ffb53a"/><circle cx="32" cy="13" r="10" fill="none" stroke="#fff2b8" stroke-width="1.5"/><path d="M32 23v8" stroke="currentColor" stroke-width="3"/></svg>`;
   $("#ra").innerHTML = `<div class="ratrack" style="--n:${S.raMax + 1}" aria-label="Ra track: ${S.raCount} of ${S.raMax}">${h}${boat}</div>`;
@@ -374,7 +375,14 @@ function bagHTML() {
 }
 
 // ---------- input ----------
+function settingsHTML() {
+  return `<h2>Settings</h2><h3>Theme</h3>${Themes.pickerHTML()}<p class="sub">Your choice is saved on this device.</p>
+    <h3>Sound</h3><button class="btn ghost" data-act="sound">${soundOn() ? "Sound is on — turn off" : "Sound is off — turn on"}</button>
+    <div class="modal-foot"><button class="btn gold" data-act="closeModal">Done</button></div>`;
+}
 document.addEventListener("click", (e) => {
+  const th = e.target.closest("[data-theme-id]");
+  if (th) return Themes.set(th.dataset.themeId);
   const god = e.target.closest("[data-god]");
   if (god) { godMode = false; return send({ type: "god", slot: Number(god.dataset.god) }); }
   const bid = e.target.closest("[data-bid]");
@@ -389,7 +397,9 @@ document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act;
-  if (a === "godMode") { godMode = true; render(); }
+  if (a === "settings") openModal("settings", settingsHTML());
+  else if (a === "sound") { toggleSound(); openModal("settings", settingsHTML()); }
+  else if (a === "godMode") { godMode = true; render(); }
   else if (a === "cancelGod") { godMode = false; render(); }
   else if (a === "closeModal") closeModal();
   else if (a === "closeScoring") { dismissedScoring = S.scoring.epoch + S.phase; closeModal(); }
@@ -398,11 +408,10 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-god]")) { e.preventDefault(); e.target.click(); }
-  if (e.key === "Escape" && (modalKind === "rules" || modalKind === "bag")) closeModal();
+  if (e.key === "Escape" && ["rules", "bag", "settings"].includes(modalKind)) closeModal();
 });
 $("#rulesBtn").onclick = () => openModal("rules", rulesHTML());
 $("#bagBtn").onclick = () => openModal("bag", bagHTML());
-$("#soundBtn").onclick = () => { const on = toggleSound(); $("#soundBtn").textContent = on ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", on); };
 $("#tradersInput").onchange = (e) => send({ type: "option", key: "traders", value: e.target.checked });
 $("#startBtn").onclick = () => send({ type: "start" });
 $("#copyBtn").onclick = async () => {

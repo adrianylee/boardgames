@@ -1,0 +1,16 @@
+[
+  {
+    "id": "papyrus",
+    "name": "Painted Papyrus",
+    "description": "Parchment, teal, red and gold — after the rulebook.",
+    "swatches": ["#f6ebc9", "#12897b", "#c9382c", "#e8960f", "#1b2a6b"]
+  },
+  {
+    "id": "basalt",
+    "name": "Basalt (sample)",
+    "description": "A sample second theme — copy this folder to build your own.",
+    "swatches": ["#23262d", "#e9e2d0", "#d9a441", "#4fb3a5", "#b8483a"],
+    "css": "/themes/basalt/theme.css",
+    "art": {}
+  }
+]

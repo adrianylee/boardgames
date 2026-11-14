@@ -1,0 +1,15 @@
+/* Night Tide — sample secondary theme. Loaded after /style.css when selected.
+   Override the custom properties, then anything else you like. */
+:root[data-theme="tide"] {
+  --table:#0a2a47; --table-grain:rgba(255,255,255,.03); --ink:#e9f4ff; --paper:#12365a; --accent:#52e0c8; --accent2:#ff8a5c;
+  --sea:rgba(82,224,200,.12); --mat:rgba(18,54,90,.6); --shadow:#04101d; --muted:rgba(233,244,255,.7);
+  --card-face:#f4f8fc; --facet-line:#12365a; --back:#1b6fa8; --tape1:rgba(82,224,200,.5); --tape2:rgba(255,138,92,.5);
+}
+[data-theme="tide"] body { background-image:radial-gradient(900px 500px at 50% 0,#12507a 0,transparent 70%); }
+[data-theme="tide"] .card { border-color:#04101d; color:#12365a; }
+[data-theme="tide"] .card .corner { background:#04101d; color:#e9f4ff; }
+[data-theme="tide"] .dot { border-color:#04101d; }
+[data-theme="tide"] .ink { fill:#12365a; }
+[data-theme="tide"] input { color:#12365a; }
+[data-theme="tide"] .btn.primary { color:#04101d; }
+[data-theme="tide"] .modal { background:rgba(2,10,20,.7); }

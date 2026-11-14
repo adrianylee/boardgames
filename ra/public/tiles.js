@@ -30,9 +30,14 @@
     earthquake:{ name: "Earthquake", cat: "dis", hits: "Monuments", g: `<g ${S} stroke-width="4"><path d="M26 3l-8 12 10 7-10 9 9 6-5 8"/></g><g ${F}><path d="M5 34h8v8H5zM35 30h8v12h-8z"/></g>` },
     trader:    { name: "Trader", cat: "trader", g: `<path ${F} d="M4 31h40l-7 11H11z"/><path ${F} d="M22 5v22H9z"/><path ${F} d="M26 11v16h12z"/>` },
   };
+  // A theme may replace any tile's drawing with an image (see /themes/README.md).
+  window.tileArt = (id) => {
+    const img = window.Themes?.art(id);
+    return img ? `<img src="${img}" alt="">` : `<svg viewBox="0 0 48 48" aria-hidden="true">${TILES[id].g}</svg>`;
+  };
   window.tileHTML = (id, extra = "", attrs = "") => {
     const t = TILES[id];
-    return `<div class="tile c-${t.cat} ${extra}" ${attrs} title="${t.name}${t.hits ? " — destroys 2 " + t.hits : ""}"><svg viewBox="0 0 48 48" aria-hidden="true">${t.g}</svg><span class="tn">${t.name}</span></div>`;
+    return `<div class="tile c-${t.cat} ${extra}" ${attrs} title="${t.name}${t.hits ? " — destroys 2 " + t.hits : ""}">${tileArt(id)}<span class="tn">${t.name}</span></div>`;
   };
   window.CRATE_SVG = `<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" d="M6 14h36v26H6z"/><path fill="none" stroke="#3a2208" stroke-width="3" d="M6 14h36v26H6zM6 22h36M16 22v18M32 22v18"/><path fill="currentColor" d="M10 8h28l4 6H6z"/></svg>`;
 })();

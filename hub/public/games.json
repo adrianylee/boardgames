@@ -66,6 +66,17 @@
     "cover": { "type": "image", "src": "ra.svg" }
   },
   {
+    "id": "sea-salt-and-paper",
+    "name": "Sea Salt & Paper",
+    "kind": "Set collection",
+    "blurb": "Fold, collect, and call the round before the tide turns.",
+    "players": "2–4",
+    "time": "30 min",
+    "url": "https://sea-salt-and-paper.adrianylee.workers.dev/",
+    "bg": "#c9a777",
+    "cover": { "type": "image", "src": "sea-salt-and-paper.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",

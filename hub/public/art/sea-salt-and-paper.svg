@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <pattern id="grain" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(12)"><path d="M0 0H14" stroke="#5a3c14" stroke-opacity=".08" stroke-width="2"/></pattern>
+    <filter id="sh" x="-20%" y="-20%" width="150%" height="150%"><feDropShadow dx="8" dy="10" stdDeviation="0" flood-color="#3a2c1c" flood-opacity=".9"/></filter>
+    <g id="boat" stroke="#3a2c1c" stroke-width="2" stroke-linejoin="round"><polygon points="50,12 50,58 18,58" fill="#fff"/><polygon points="50,12 82,58 50,58" fill="#dff0f6"/><polygon points="10,60 90,60 72,82 28,82" fill="#b7dff0"/><polygon points="10,60 50,60 28,82" fill="#7cc4e8"/></g>
+    <g id="crab" stroke="#3a2c1c" stroke-width="2" stroke-linejoin="round"><polygon points="22,50 8,34 16,30" fill="#f6d6cf"/><polygon points="8,34 4,20 16,22 16,30" fill="#fff"/><polygon points="78,50 92,34 84,30" fill="#f6d6cf"/><polygon points="92,34 96,20 84,22 84,30" fill="#fff"/><polygon points="24,72 10,86 20,68" fill="#e2634a"/><polygon points="76,72 90,86 80,68" fill="#e2634a"/><polygon points="30,45 70,45 80,60 20,60" fill="#fff"/><polygon points="20,60 80,60 70,76 30,76" fill="#ee9a88"/><circle cx="42" cy="52" r="2.6" fill="#3a2c1c"/><circle cx="58" cy="52" r="2.6" fill="#3a2c1c"/></g>
+    <g id="shell" stroke="#3a2c1c" stroke-width="2" stroke-linejoin="round"><polygon points="50,86 10,46 26,22" fill="#fff"/><polygon points="50,86 26,22 50,12" fill="#f6dc8a"/><polygon points="50,86 50,12 74,22" fill="#fff"/><polygon points="50,86 74,22 90,46" fill="#f6dc8a"/><polygon points="40,86 60,86 50,96" fill="#f1c84b"/></g>
+  </defs>
+  <rect width="800" height="600" fill="#c9a777"/><rect width="800" height="600" fill="url(#grain)"/>
+  <!-- sea panel -->
+  <path d="M40 330q0-30 30-30h660q30 0 30 30v200q0 30-30 30H70q-30 0-30-30z" fill="#2f8f8a" fill-opacity=".28" stroke="#3a2c1c" stroke-width="4"/>
+  <g fill="none" stroke="#2f8f8a" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M90 500q20-16 40 0t40 0 40 0"/><path d="M560 520q20-16 40 0t40 0 40 0"/><path d="M330 536q20-16 40 0t40 0"/></g>
+  <!-- cards -->
+  <g filter="url(#sh)">
+    <g transform="translate(150 210) rotate(-9)"><rect width="200" height="280" rx="16" fill="#fbf5e6" stroke="#3a2c1c" stroke-width="5"/><rect x="12" y="12" width="176" height="256" rx="8" fill="#f6c7bd"/><use href="#crab" transform="translate(22 60) scale(1.56)"/></g>
+    <g transform="translate(300 170)"><rect width="200" height="280" rx="16" fill="#fbf5e6" stroke="#3a2c1c" stroke-width="5"/><rect x="12" y="12" width="176" height="256" rx="8" fill="#cfe8f5"/><use href="#boat" transform="translate(22 56) scale(1.56)"/></g>
+    <g transform="translate(450 210) rotate(9)"><rect width="200" height="280" rx="16" fill="#fbf5e6" stroke="#3a2c1c" stroke-width="5"/><rect x="12" y="12" width="176" height="256" rx="8" fill="#f8e7b0"/><use href="#shell" transform="translate(22 60) scale(1.56)"/></g>
+  </g>
+  <!-- taped title note -->
+  <g transform="rotate(-3 400 80)"><rect x="210" y="34" width="380" height="96" fill="#fbf5e6"/><rect x="210" y="34" width="380" height="96" fill="none" stroke="#3a2c1c" stroke-opacity=".15" stroke-width="2"/>
+    <rect x="350" y="18" width="100" height="28" fill="#2f8f8a" fill-opacity=".6" transform="rotate(-3 400 32)"/>
+    <text x="400" y="100" text-anchor="middle" font-family="'Segoe Print','Comic Sans MS',cursive" font-weight="700" font-size="46" fill="#3a2c1c">Sea Salt &amp; Paper</text></g>
+</svg>

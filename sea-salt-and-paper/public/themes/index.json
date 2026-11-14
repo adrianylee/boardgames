@@ -1,0 +1,16 @@
+[
+  {
+    "id": "craft",
+    "name": "Craft Table",
+    "description": "Kraft paper, taped notes and outlined folds.",
+    "swatches": ["#c9a777", "#fbf5e6", "#2f8f8a", "#e2634a"]
+  },
+  {
+    "id": "tide",
+    "name": "Night Tide (sample)",
+    "description": "A sample second theme — copy this folder to build your own.",
+    "swatches": ["#0a2a47", "#e9f4ff", "#52e0c8", "#ff8a5c"],
+    "css": "/themes/tide/theme.css",
+    "art": {}
+  }
+]

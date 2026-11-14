@@ -1,0 +1,17 @@
+/* Basalt — sample secondary theme. Loaded after /style.css when selected.
+   Override the custom properties, then anything else you like. */
+:root[data-theme="basalt"] {
+  --paper:#23262d; --paper2:#3a3f4a; --card:#2e323b; --ink:#efe8d8; --muted:#a7a08f; --line:#5a606e;
+  --teal:#4fb3a5; --teal-d:#7fd6c9; --red:#d9604f; --orange:#d9a441; --maroon:#11131a; --board:#15171d; --board2:#262a33;
+  --t-civ:#e9e2d0; --t-civ-ink:#4a3a1c;
+}
+[data-theme="basalt"] body { background:var(--paper) radial-gradient(rgba(255,255,255,.04) 1px, transparent 1.4px) 0 0 / 9px 9px; }
+[data-theme="basalt"] .tile { border-color:#11131a; }
+[data-theme="basalt"] input:not([type=checkbox]), [data-theme="basalt"] .lobby-players li, [data-theme="basalt"] .toggle,
+[data-theme="basalt"] .bidchip, [data-theme="basalt"] .theme-opt, [data-theme="basalt"] .icon-btn { background:#3a3f4a; color:var(--ink); }
+[data-theme="basalt"] .btn, [data-theme="basalt"] .act { border-color:#11131a; box-shadow:0 4px 0 #11131a; }
+[data-theme="basalt"] .btn.ghost, [data-theme="basalt"] .act:not(.draw):not(.invoke):not([data-act=godMode]) { color:var(--ink); }
+[data-theme="basalt"] .logo { border-color:#11131a; }
+[data-theme="basalt"] .score, [data-theme="basalt"] .hg b, [data-theme="basalt"] .tot td { color:var(--orange); }
+[data-theme="basalt"] .centersun, [data-theme="basalt"] .table .label.dark { color:var(--ink); }
+[data-theme="basalt"] .banner span { color:var(--ink); }

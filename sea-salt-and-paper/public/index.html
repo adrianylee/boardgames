@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#c9a777">
+<meta name="description" content="Sea Salt & Paper — a private online card table for 2–4 players.">
+<title>Sea Salt &amp; Paper</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232f8f8a'/%3E%3Cpolygon points='50,14 50,58 20,58' fill='%23fff'/%3E%3Cpolygon points='50,14 80,58 50,58' fill='%23e8e2d0'/%3E%3Cpolygon points='12,62 88,62 72,84 28,84' fill='%23fbf5e6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="note big">
+    <svg class="hero-art" viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,12 50,58 18,58" class="f0"/><polygon points="50,12 82,58 50,58" class="f1"/><polygon points="10,60 90,60 72,82 28,82" class="f2"/><polygon points="10,60 50,60 28,82" class="f3"/></svg>
+    <h1>Sea Salt<br>&amp; Paper</h1>
+    <p>Fold, collect, and call it before the tide turns. A private table for 2–4 players.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Marina"></label>
+      <label>Room code <span class="opt">(blank to host a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Create table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <div class="note big">
+    <h1>Sea Salt &amp; Paper</h1>
+    <p>Room <b id="lobbyCode" class="code"></b></p>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn" id="copyBtn" type="button">Copy invite</button></div>
+    <h2>At the table</h2>
+    <ul id="lobbyPlayers" class="lobby-players"></ul>
+    <p id="lobbyTarget" class="hint"></p>
+    <button class="btn primary" id="startBtn" type="button">Start game</button>
+    <p class="hint" id="lobbyNote"></p>
+    <button class="btn ghost" data-act="settings" type="button">Settings &amp; theme</button>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <aside>
+    <div class="note title"><h1>Sea Salt<br>&amp; Paper</h1><p id="roomTag"></p>
+      <div class="tools"><button class="mini" data-act="rules" type="button">Rules</button><button class="mini" data-act="settings" type="button">Settings</button></div></div>
+    <div class="note"><h2>Scores</h2><div id="score"></div></div>
+    <div class="note"><h2 id="turnTitle"></h2><p id="status" aria-live="polite"></p><div id="actions"></div></div>
+    <ul class="log" id="log" aria-label="Game log"></ul>
+  </aside>
+  <main>
+    <section class="opps" id="opps" aria-label="Other players"></section>
+    <section class="sea" id="table" aria-label="Deck and discard piles"></section>
+    <section class="mat"><div class="playedwrap"><h2>Played</h2><div id="played"></div></div><div class="handwrap"><h2 id="handTitle">Your hand</h2><div class="hand" id="hand"></div></div></section>
+  </main>
+</div>
+
+<div id="banner" class="banner" hidden aria-hidden="true"><div><b id="bannerBig"></b><span id="bannerSmall"></span></div></div>
+<div id="confetti" aria-hidden="true"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card note" id="modalCard" role="dialog" aria-modal="true"></div></div>
+
+<script>window.GAME_ID = "ssp";</script>
+<script src="/themes.js"></script>
+<script src="/cards.js"></script>
+<script src="/sound.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
