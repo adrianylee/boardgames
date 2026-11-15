@@ -163,3 +163,48 @@ main { min-width:0; }
 .endbar:empty { display:none; } .endbar { margin:-6px 0 18px; }
 .btn.endturn.wide { width:100%; margin:0; padding:14px 20px; text-align:center; font-family:var(--font-hand); font-size:38px; line-height:1; border-width:3px; border-radius:14px 18px 12px 20px; }
 .btn.endturn.wide small { font-family:var(--font-body); font-size:13px; margin-top:4px; }
+
+/* ---------- card names: Josefin Sans capitals (font 5) ---------- */
+:root { --font-card:"Josefin Sans",system-ui,sans-serif; }
+.cname { font-family:var(--font-card); font-weight:700; font-size:14px; letter-spacing:.08em; text-transform:uppercase; bottom:11px; line-height:1.1; }
+
+/* ---------- table row: [event] [left discard] [deck] [right discard] ---------- */
+.sea.withev { justify-content:center; }
+.evpile { max-width:190px; }
+.evcard { width:170px; min-height:164px; text-align:left; background:var(--paper); border:3px solid var(--ink); border-radius:10px 14px 10px 16px; box-shadow:4px 4px 0 var(--shadow); padding:9px 11px 10px; display:grid; align-content:start; gap:5px; transform:rotate(-2deg); }
+.evcard.empty { place-content:center; opacity:.5; text-align:center; }
+.evcard b { font-family:var(--font-hand); font-size:22px; line-height:1.05; } .evcard p { margin:0; font-size:12px; line-height:1.3; font-weight:700; color:var(--muted); }
+.evtop { display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+.evtop svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; } .award { margin-left:auto; font-style:normal; padding:1px 7px; border-radius:99px; background:var(--ink); color:var(--paper); }
+.award.fewest { background:var(--accent2); }
+.evchip { font-style:normal; font-size:11px; font-weight:900; padding:1px 7px; border-radius:99px; background:var(--accent2); color:#fff; white-space:nowrap; } .evchip.reef { background:#2f8f8a; }
+.evpick { background:none; border:3px dashed transparent; border-radius:16px; padding:6px; cursor:pointer; } .evpick:hover { border-color:var(--accent2); transform:translateY(-4px); }
+.pairpick { background:none; border:2px dashed var(--ink); border-radius:12px; padding:8px; cursor:pointer; display:flex; gap:4px; } .pairpick:hover { border-color:var(--accent2); background:color-mix(in srgb,var(--accent2) 10%,transparent); }
+
+/* ---------- the bar: Play a duo (left, white) | End turn (right, red, pulsing) ---------- */
+.endbar { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.endbar .btn.half { width:100%; margin:0; padding:14px 18px; text-align:center; font-family:var(--font-hand); font-size:34px; line-height:1; border-width:3px; border-radius:14px 18px 12px 20px; }
+.endbar .btn.half small { font-family:var(--font-body); font-size:13px; margin-top:4px; }
+.endbar .btn.duo { background:#fff; color:var(--ink); }
+.endbar .btn.endturn { background:#d8432f; color:#fff; border-color:var(--ink); animation:redpulse 1.4s ease-in-out infinite; }
+.endbar .btn.endturn small { color:#ffe9e3; opacity:1; }
+@keyframes redpulse { 0%,100% { box-shadow:4px 4px 0 var(--shadow), 0 0 0 0 rgba(216,67,47,.55); } 50% { box-shadow:4px 4px 0 var(--shadow), 0 0 0 12px rgba(216,67,47,0); transform:scale(1.015); } }
+.endbar .btn.endturn:hover { animation:none; filter:brightness(1.06); }
+
+/* ---------- lobby expansion toggles ---------- */
+.toggle { display:flex; gap:12px; align-items:flex-start; cursor:pointer; margin:0 0 10px; padding:10px 12px; border:2px dashed color-mix(in srgb,var(--ink) 40%,transparent); border-radius:12px; text-align:left; font-weight:700; }
+.toggle input { position:absolute; opacity:0; } .toggle small { display:block; font-weight:600; color:var(--muted); margin-top:2px; line-height:1.35; }
+.switch { flex:none; width:44px; height:25px; border-radius:99px; background:var(--paper); border:2px solid var(--ink); position:relative; transition:.25s; margin-top:2px; }
+.switch::after { content:""; position:absolute; top:2px; left:2px; width:17px; height:17px; border-radius:50%; background:var(--ink); transition:.25s; }
+.toggle input:checked + .switch { background:var(--accent2); } .toggle input:checked + .switch::after { left:21px; background:#fff; }
+.toggle input:focus-visible + .switch { outline:3px solid var(--accent2); outline-offset:2px; }
+@media (max-width:640px) { .endbar .btn.half { font-size:26px; } .evcard { width:140px; } }
+
+/* bar + event polish */
+.endbar .btn.half small { display:block; }
+.endbar .btn.duo, .endbar .btn.duo:disabled { background:#fff; color:var(--ink); border-color:var(--ink); }
+.endbar .btn.duo:disabled { opacity:1; color:color-mix(in srgb,var(--ink) 55%,#fff); cursor:not-allowed; box-shadow:4px 4px 0 var(--shadow); }
+.endbar .btn.duo:not(:disabled) { box-shadow:4px 4px 0 var(--shadow), 0 0 0 3px var(--accent2); }
+.evtop { font-size:9.5px; gap:4px; } .evtop svg { width:13px; height:13px; } .award { padding:1px 5px; white-space:nowrap; }
+.evtop > span { white-space:nowrap; }
+.endbar .btn.half { display:flex; flex-direction:column; align-items:center; justify-content:center; }

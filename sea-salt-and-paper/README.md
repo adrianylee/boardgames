@@ -1,6 +1,6 @@
 # Sea Salt & Paper
 
-A private online table for Sea Salt & Paper (2–4 players, base game), following the
+A private online table for Sea Salt & Paper (2–4 players) with both expansions, Extra Salt and Extra Pepper, toggled in the lobby, following the
 official Bombyx rulebook. Cloudflare Worker + one SQLite Durable Object per room +
 static assets — no build step.
 
@@ -29,4 +29,14 @@ npx wrangler deploy      # https://sea-salt-and-paper.adrianylee.workers.dev
 - If the deck is empty at the end of a turn, the round ends with no scoring.
 - After a void round, the next round starts with the player left of the previous starter
   (the rulebook is silent on this case).
+- **Extra Salt** adds 8 cards (66 in all): 2 jellyfish, lobster, cast of crabs, seahorse,
+  3 starfish. Colours (my assignment, matching the chart's expansion totals): jellyfish
+  purple / light blue, lobster black, cast of crabs yellow, seahorse white, starfish dark
+  blue / green / pink. Trios = a duo + a starfish (3 points, no effect).
+- **Extra Pepper** reveals one of 12 events each round. After scoring it goes to the
+  unique most (▲) or fewest (▼) points; a tie discards it. The ▲/▼ for each card is
+  provisional (hindering rules ▲, helpful ones ▼) — set `award` in `EVENTS` to match the
+  card pictograms.
+- Shark + swimmer: the thief and the victim are told which card moved; others are not.
+- Card names use Josefin Sans capitals.
 - Card art is original; no artwork or photographs from the published game are used.

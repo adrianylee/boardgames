@@ -7,7 +7,14 @@
   const penguin = P("50,10 28,46 34,86 44,86 40,46", 3, 'style="fill:#2b3140"') + P("50,10 72,46 66,86 58,86 62,46", 3, 'style="fill:#1c212c"')
     + P("50,22 62,46 58,86 44,86 40,46", 0, 'style="fill:#fff"') + P("50,24 61,31 50,36", 0, 'style="fill:#f2a23a"') + P("36,86 48,86 40,94", 0, 'style="fill:#f2a23a"') + P("54,86 66,86 60,94", 0, 'style="fill:#f2a23a"');
   const G = (inner, t) => `<g transform="${t}">${inner}</g>`;
+  const crabSmall = P("30,45 70,45 80,60 20,60", 0) + P("20,60 80,60 70,76 30,76", 2) + P("22,50 8,34 16,30", 1) + P("78,50 92,34 84,30", 1);
   window.ART = {
+    jellyfish: P("50,12 18,48 50,44", 0) + P("50,12 82,48 50,44", 1) + P("18,48 82,48 50,58", 2) + P("26,52 22,88 32,54", 3) + P("42,56 40,94 48,57", 2) + P("58,56 60,94 52,57", 3) + P("74,52 78,88 68,54", 2),
+    lobster: P("50,30 42,40 50,86 58,40", 0) + P("50,30 58,40 50,86", 2) + P("42,40 22,20 30,16 46,36", 1) + P("22,20 10,8 24,10", 0) + P("58,40 78,20 70,16 54,36", 1) + P("78,20 90,8 76,10", 0)
+      + P("44,86 50,96 56,86", 3) + '<path d="M46 30 34 6M54 30 66 6" class="ink" fill="none" stroke-width="1.6" stroke="currentColor"/>',
+    castcrabs: G(crabSmall, "translate(2 4) scale(.5)") + G(crabSmall, "translate(48 4) scale(.5)") + G(crabSmall, "translate(25 48) scale(.5)"),
+    seahorse: P("46,14 62,12 64,24 52,26", 0) + P("52,26 64,24 66,44 54,50", 1) + P("54,50 66,44 62,66 48,64", 0) + P("48,64 62,66 52,84 42,76", 2) + P("42,76 52,84 40,92 34,84", 3) + P("46,14 38,18 46,22", 2) + P("56,32 70,36 64,44", 3),
+    starfish: P("50,8 58,40 42,40", 0) + P("92,38 60,52 58,40", 1) + P("76,90 50,66 60,52", 0) + P("24,90 40,52 50,66", 2) + P("8,38 42,40 40,52", 1) + P("42,40 58,40 60,52 50,66 40,52", 3),
     boat: P("50,12 50,58 18,58", 0) + P("50,12 82,58 50,58", 1) + P("10,60 90,60 72,82 28,82", 2) + P("10,60 50,60 28,82", 3),
     fish,
     crab: P("22,50 8,34 16,30", 1) + P("8,34 4,20 16,22 16,30", 0) + P("78,50 92,34 84,30", 1) + P("92,34 96,20 84,22 84,30", 0)
@@ -41,6 +48,11 @@
     shoal: ["Shoal of fish", "×Fish", "1 point per fish."],
     colony: ["Penguin colony", "×Penguin", "2 points per penguin."],
     captain: ["Captain", "×Sailor", "3 points per sailor."],
+    jellyfish: ["Jellyfish", "Duo", "With a swimmer: 1 point. Play both to sting: on their next turn, opponents may only draw the top card of the deck."],
+    lobster: ["Lobster", "Duo", "With a crab: 1 point. Play both to look at the top 5 cards of the deck, keep one and shuffle the rest back."],
+    castcrabs: ["Cast of crabs", "×Crab", "1 point per crab. Not a crab itself."],
+    seahorse: ["Seahorse", "Special", "Stands in for a missing octopus, shell, penguin or sailor in a collection you have started (never above its maximum)."],
+    starfish: ["Starfish", "Trio", "Play with a duo as a trio: +2 points (3 in all), but the duo's effect is cancelled."],
     mermaid: ["Mermaid", "Mermaid", "1 point per card of your largest colour (2nd mermaid: second largest…). All four win the game."],
   };
   window.COLORS = { navy: ["#27457c", "Dark blue"], sky: ["#7cc4e8", "Light blue"], black: ["#3a3f4b", "Black"], yellow: ["#f1c84b", "Yellow"], green: ["#9ccf8e", "Green"],
@@ -51,5 +63,19 @@
     return `<div class="card ${extra}" data-id="${c.id}" data-t="${c.t}" data-c="${c.c}" style="--c:${hex}" ${attrs} aria-label="${name}, ${colorName}">
       <span class="corner">${role}</span><span class="dot" title="${colorName}"></span>${art}<span class="cname">${name}</span></div>`;
   };
+  // Shrink a card name until it fits its card (fonts and long names vary).
+  window.fitNames = (root = document) => {
+    root.querySelectorAll(".card .cname").forEach((n) => {
+      if (n.dataset.fit === n.textContent + n.parentElement.clientWidth) return;
+      n.style.fontSize = "";
+      const max = n.parentElement.clientWidth - 12; let s = parseFloat(getComputedStyle(n).fontSize);
+      while (n.scrollWidth > max && s > 8) { s -= 0.5; n.style.fontSize = s + "px"; }
+      n.dataset.fit = n.textContent + n.parentElement.clientWidth;
+    });
+  };
+  // Extra Pepper event card.
+  const EV_ICON = { duo: '<path d="M6 7h5v10H6zM13 7h5v10h-5z"/>', points: '<circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/>', rule: '<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6"/>', new: '<path d="M12 4v16M4 12h16"/>' };
+  window.eventHTML = (key, info, cls = "") => `<div class="evcard ${cls}" title="${info.text}"><span class="evtop"><svg viewBox="0 0 24 24" aria-hidden="true">${EV_ICON[info.group]}</svg><span>${info.group === "duo" ? "Duo effect" : info.group === "points" ? "Points" : info.group === "rule" ? "Rule" : "New rule"}</span>
+    <i class="award ${info.award}" title="Kept by the player with the ${info.award} points">${info.award === "most" ? "▲ most" : "▼ fewest"}</i></span><b>${info.name}</b><p>${info.text}</p></div>`;
   window.backHTML = (n, cls = "") => Array.from({ length: n }, (_, i) => `<span class="back ${cls}" style="--i:${i};--n:${n}"></span>`).join("");
 })();

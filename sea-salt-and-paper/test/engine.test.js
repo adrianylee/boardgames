@@ -73,7 +73,7 @@ test("duos: boat gives another turn, fish draws, crab searches a pile, shark ste
   s.players[0].hand = [c("boat"), c("boat"), c("fish"), c("fish"), c("crab"), c("crab"), c("shark"), c("swimmer")];
   s.players[1].hand = [c("shell")];
   s.step = "play";
-  const ids = (t) => s.players[0].hand.filter((x) => x.t === t).map((x) => x.id);
+  const ids = (t) => s.players[0].hand.filter((x) => x.t === t).map((x) => x.id).slice(0, 2);
   assert.throws(() => act(s, "id0", { type: "duo", ids: [ids("boat")[0], ids("fish")[0]] }), /duo/);
   act(s, "id0", { type: "duo", ids: ids("boat") });
   act(s, "id0", { type: "duo", ids: ids("fish") });
@@ -109,7 +109,7 @@ test("STOP needs 7 points and scores everyone's cards", () => {
   assert.throws(() => act(s, "id0", { type: "stop" }), /7 points/);
   s.players[0].hand = [c("shell"), c("shell"), c("shell"), c("shell"), c("penguin")];
   s.players[1].hand = [c("octopus"), c("octopus")];
-  assert.equal(points(s.players[0]), 7);
+  assert.equal(points(s, 0), 7);
   act(s, "id0", { type: "stop" });
   assert.equal(s.phase, "roundEnd");
   assert.deepEqual(s.players.map((p) => p.score), [7, 3]);
@@ -127,7 +127,7 @@ test("LAST CHANCE won: caller scores cards + colour bonus, others only colour bo
   assert.equal(s.turn, 1);
   assert.ok(view(s, "id1").players[0].hand, "the caller's hand is revealed");
   act(s, "id1", { type: "takeDiscard", pile: 0 });
-  act(s, "id1", { type: "duo", ids: s.players[1].hand.filter((x) => x.t === "shark" || x.t === "swimmer").map((x) => x.id) });
+  act(s, "id1", { type: "duo", ids: ["shark", "swimmer"].map((t) => s.players[1].hand.find((x) => x.t === t).id) });
   assert.equal(s.step, "play", "nobody can be robbed: the caller is protected and P2 has no cards");
   assert.throws(() => act(s, "id1", { type: "stop" }), /already ending/);
   act(s, "id1", { type: "endTurn" });

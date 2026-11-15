@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&family=Josefin+Sans:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -35,6 +35,9 @@
     <h2>At the table</h2>
     <ul id="lobbyPlayers" class="lobby-players"></ul>
     <p id="lobbyTarget" class="hint"></p>
+    <h2>Expansions</h2>
+    <label class="toggle"><input type="checkbox" id="saltInput"><span class="switch" aria-hidden="true"></span><span><b>Extra Salt</b><small>8 new cards: jellyfish and lobster duos, the cast of crabs, a seahorse that fills a collection, and starfish trios.</small></span></label>
+    <label class="toggle"><input type="checkbox" id="pepperInput"><span class="switch" aria-hidden="true"></span><span><b>Extra Pepper</b><small>12 event cards: each round reveals a special rule for everyone, then the card goes to the leader or the last-place player.</small></span></label>
     <button class="btn primary" id="startBtn" type="button">Start game</button>
     <p class="hint" id="lobbyNote"></p>
     <button class="btn ghost" data-act="settings" type="button">Settings &amp; theme</button>

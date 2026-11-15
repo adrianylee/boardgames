@@ -49,11 +49,28 @@ const myTurn = () => S.phase === "play" && S.turn === S.you;
 const pname = (i) => (i === S.you ? "You" : esc(S.players[i].name));
 function duoKind(a, b) {
   if (!a || !b) return null;
+  const pair = (x, y) => (a.t === x && b.t === y) || (a.t === y && b.t === x);
   if (a.t === b.t && ["crab", "boat", "fish"].includes(a.t)) return a.t;
-  if ((a.t === "shark" && b.t === "swimmer") || (a.t === "swimmer" && b.t === "shark")) return "shark";
+  if (pair("shark", "swimmer")) return "shark";
+  if (S.options?.salt && pair("swimmer", "jellyfish")) return "jellyfish";
+  if (S.options?.salt && pair("lobster", "crab")) return "lobster";
+  if (S.myEffects?.includes("rodeo") && a.t === b.t && (a.t === "swimmer" || a.t === "shark")) return a.t === "swimmer" ? "rodeoSwim" : "rodeoShark";
   return null;
 }
-const DUO_TEXT = { crab: ["Play crab duo", "search a discard pile"], boat: ["Play boat duo", "take another turn"], fish: ["Play fish duo", "draw from the deck"], shark: ["Play shark + swimmer", "steal a card"] };
+// A selection of 2 cards (a duo) or 3 (a duo plus a starfish, with Extra Salt).
+function selectionKind() {
+  const hand = me().hand ?? [], cards = sel.map((id) => hand.find((c) => c.id === id)).filter(Boolean);
+  if (cards.length === 2) return { kind: duoKind(cards[0], cards[1]), trio: false };
+  if (cards.length === 3 && S.options?.salt) {
+    const star = cards.find((c) => c.t === "starfish"); if (!star) return null;
+    const rest = cards.filter((c) => c !== star);
+    return { kind: duoKind(rest[0], rest[1]), trio: true };
+  }
+  return null;
+}
+const DUO_TEXT = { crab: ["Play crab duo", "search a discard pile"], boat: ["Play boat duo", "take another turn"], fish: ["Play fish duo", "draw from the deck"], shark: ["Play shark + swimmer", "steal a card"],
+  jellyfish: ["Play swimmer + jellyfish", "sting your opponents"], lobster: ["Play lobster + crab", "look at the top 5 cards"], rodeoSwim: ["Play swimmer pair", "look at a hand and swap a card"], rodeoShark: ["Play shark pair", "steal a played pair"] };
+const duoText = (kind) => { const fx = S.myEffects ?? [], t = DUO_TEXT[kind]; if (!t) return t; if (kind === "crab" && fx.includes("hermit")) return [t[0], "take one card from each discard pile"]; if (kind === "fish" && fx.includes("sunfish")) return [t[0], "draw two cards from the deck"]; return t; };
 function onState(next) {
   const prev = S;
   S = next;
@@ -91,7 +108,7 @@ function playOne(e) {
     case "duo": sfx("duo"); banner(CARD_INFO[e.kind][0] + " duo!", `${who} — ${DUO_TEXT[e.kind][1]}`); break;
     case "fishDraw": sfx("card"); break;
     case "crabTake": sfx("card"); toast(`${who} took a card from a discard pile.`); break;
-    case "steal": sfx("steal"); shake(e.from); toast(`${who} stole a card from ${pname(e.from)}!`, "bad"); break;
+    case "steal": { sfx("steal"); shake(e.from); const cn = e.card ? `<b>${esc(CARD_INFO[e.card.t][0])}</b>${COLORS[e.card.c] ? ` (${esc(COLORS[e.card.c][1].toLowerCase())})` : ""}` : "a card"; if (e.from === S.you) toast(`🦈 ${who} stole your ${cn}!`, "bad"); else if (e.by === S.you) toast(`You stole ${cn} from ${pname(e.from)}.`); else toast(`${who} stole a card from ${pname(e.from)}!`, "bad"); break; }
     case "stealAim": sfx("duo"); if (e.from === S.you) toast(`${who} ${e.by === S.you ? "are" : "is"} choosing a card from your hand — shuffle it!`, "bad"); break;
     case "shuffle": sfx("shuffle"); document.querySelector(".fan")?.classList.remove("shuffling"); void document.querySelector(".fan")?.offsetWidth; document.querySelector(".fan")?.classList.add("shuffling"); break;
     case "extraTurn": toast(`${who} sail${e.by === S.you ? "" : "s"} on — another turn.`); break;
@@ -99,7 +116,15 @@ function playOne(e) {
     case "lastChance": sfx("lastChance"); banner("Last chance!", `${who} bet${e.by === S.you ? "" : "s"} — everyone else gets one more turn`); break;
     case "roundEnd": if (e.type === "void") { sfx("void"); } else { sfx("win"); confetti(); } break;
     case "mermaids": sfx("win"); banner("Four mermaids!", `${who} win${e.by === S.you ? "" : "s"} the game`); confetti(); break;
-    case "round": banner("Round " + e.n, "Shuffle up and deal", true); sfx("fold"); break;
+    case "round": banner("Round " + e.n, e.event ? `Event: ${S.eventInfo[e.event].name}` : "Shuffle up and deal", true); sfx("fold"); break;
+    case "sting": sfx("steal"); if (e.who.includes(S.you)) toast(`🪼 ${who} stung you: next turn you can only draw the top card.`, "bad"); else banner("Sting!", `${who} played a jellyfish`); break;
+    case "drawTop": sfx("card"); break;
+    case "lobsterTake": case "hermitTake": case "angelTake": case "dolphins": sfx("card"); break;
+    case "swapDone": sfx("steal"); shake(e.from); if (e.from === S.you) toast(`${who} swapped a card with you.`, "bad"); break;
+    case "pairSteal": sfx("steal"); shake(e.from); toast(`${who} took a played pair from ${pname(e.from)}.`, "bad"); break;
+    case "reef": sfx("fold"); toast(`${who} hid a shell in the coral reef — immune to attacks.`); break;
+    case "eventWon": toast(`${who} ${e.by === S.you ? "keep" : "keeps"} ${esc(S.eventInfo[e.event].name)}.`); break;
+    case "eventLost": toast(`${who} ${e.by === S.you ? "lose" : "loses"} ${esc(S.eventInfo[e.event].name)}.`); break;
   }
 }
 
@@ -130,9 +155,10 @@ function render() {
   if (S.phase === "lobby") { show("lobby"); renderLobby(); if (modalKind !== "settings") closeModal(); return; }
   show("game");
   $("#roomTag").textContent = `Room ${S.code} · round ${S.round} · first to ${S.target}`;
-  $("#score").innerHTML = S.players.map((p, i) => `<div class="srow ${i === S.you ? "me" : ""}"><span>${pname(i)}${p.online ? "" : " <em>(away)</em>"}</span><b>${p.score}</b><div class="bar"><i style="width:${Math.min(100, (p.score / S.target) * 100)}%"></i></div></div>`).join("");
+  $("#score").innerHTML = S.players.map((p, i) => `<div class="srow ${i === S.you ? "me" : ""}"><span>${pname(i)}${p.online ? "" : " <em>(away)</em>"}${p.event ? ` <i class="evchip" title="${esc(S.eventInfo[p.event].text)}">${esc(S.eventInfo[p.event].name)}</i>` : ""}${p.reef ? ` <i class="evchip reef" title="Shell in the coral reef: immune to attacks">reef</i>` : ""}</span><b>${p.score}</b><div class="bar"><i style="width:${Math.min(100, (p.score / S.target) * 100)}%"></i></div></div>`).join("");
   $("#opps").innerHTML = S.players.map((p, i) => (i === S.you ? "" : oppHTML(p, i))).join("");
   renderTable(); renderHand(); renderActions(); renderLog(); renderModal();
+  requestAnimationFrame(() => fitNames());
 }
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
@@ -140,6 +166,7 @@ function renderLobby() {
   $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}"><i>${esc(p.name[0].toUpperCase())}</i>${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? "<span>Host</span>" : ""}</li>`).join("")
     + Array.from({ length: 4 - S.players.length }, () => '<li class="empty">Open seat</li>').join("");
   $("#lobbyTarget").textContent = S.target ? `With ${S.players.length} players, the first to ${S.target} points wins.` : "2 to 4 players.";
+  $("#saltInput").checked = !!S.options?.salt; $("#pepperInput").checked = !!S.options?.pepper; $("#saltInput").disabled = $("#pepperInput").disabled = !S.isHost;
   $("#startBtn").hidden = !S.isHost; $("#startBtn").disabled = S.players.length < 2;
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Share the invite to fill the table." : "Start when everyone is here.") : "Waiting for the host to start…";
 }
@@ -148,17 +175,20 @@ function oppHTML(p, i) {
   const active = S.phase === "play" && S.turn === i, caller = S.lastChance?.caller === i;
   const hand = p.hand ? `<div class="ohand open">${miniCards(p.hand)}</div>` : `<div class="ohand">${backHTML(p.handCount)}</div>`;
   return `<div class="opp ${active ? "turn" : ""} ${p.online ? "" : "off"}" data-p="${i}" style="--pc:${p.color}">
-    <div class="oname"><i>${esc(p.name[0].toUpperCase())}</i>${esc(p.name)}${caller ? '<span class="flag">Last chance</span>' : ""}${active ? '<span class="flag go">Playing</span>' : ""}<b>${p.score}</b></div>
+    <div class="oname"><i>${esc(p.name[0].toUpperCase())}</i>${esc(p.name)}${caller ? '<span class="flag">Last chance</span>' : ""}${S.stung?.includes(i) ? '<span class="flag">Stung</span>' : ""}${p.reef ? '<span class="flag">Reef</span>' : ""}${active ? '<span class="flag go">Playing</span>' : ""}<b>${p.score}</b></div>
     ${hand}<div class="oplayed">${p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("")}</div>
     <small>${p.handCount} card${p.handCount === 1 ? "" : "s"} in hand · ${p.played.length} duo${p.played.length === 1 ? "" : "s"}${p.hand ? ` · ${p.pts} pts` : ""}</small></div>`;
 }
 function renderTable() {
-  const canDraw = myTurn() && S.step === "draw", crabPick = myTurn() && S.step === "crab" && S.crab.pile == null;
-  const piles = S.discards.map((d, k) => {
-    const click = (canDraw && d.n) || (crabPick && d.n), fresh = !first && d.top && d.top.id !== prevTops[k];
-    return `<div class="pile ${click ? "can" : ""}" ${click ? `data-pile="${k}" role="button" tabindex="0"` : ""}>${d.top ? cardHTML(d.top, fresh ? "new" : "") : '<div class="card empty"></div>'}<small>Discard · ${d.n}</small></div>`;
-  }).join("");
-  $("#table").innerHTML = `<div class="pile deck ${S.deckCount <= 8 ? "low" : ""} ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b aria-hidden="true">${S.deckCount}<i>left</i></b><small>Draw pile</small><span class="deckleft" aria-live="polite">${S.deckCount} card${S.deckCount === 1 ? "" : "s"} left</span></div>${piles}`;
+  const canDraw = myTurn() && S.step === "draw", stung = myTurn() && S.stung?.includes(S.you), crabPick = myTurn() && S.step === "crab" && S.crab.pile == null;
+  const pile = (k) => {
+    const d = S.discards[k], click = (canDraw && !stung && d.n) || (crabPick && d.n), fresh = !first && d.top && d.top.id !== prevTops[k];
+    return `<div class="pile ${click ? "can" : ""}" ${click ? `data-pile="${k}" role="button" tabindex="0"` : ""}>${d.top ? cardHTML(d.top, fresh ? "new" : "") : '<div class="card empty"></div>'}<small>${k ? "Right" : "Left"} discard · ${d.n}</small></div>`;
+  };
+  const deck = `<div class="pile deck ${S.deckCount <= 8 ? "low" : ""} ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b aria-hidden="true">${S.deckCount}<i>left</i></b><small>${stung ? "Stung: draw 1" : "Draw pile"}</small><span class="deckleft" aria-live="polite">${S.deckCount} card${S.deckCount === 1 ? "" : "s"} left</span></div>`;
+  const ev = S.options?.pepper ? `<div class="pile evpile">${S.event ? eventHTML(S.event, S.eventInfo[S.event]) : '<div class="evcard empty"><b>No event</b></div>'}<small>This round's event</small></div>` : "";
+  $("#table").innerHTML = ev + pile(0) + deck + pile(1);
+  $("#table").classList.toggle("withev", !!ev);
 }
 function renderHand() {
   if (S.you < 0) return;
@@ -174,20 +204,30 @@ function renderActions() {
   if (S.phase !== "play") { t.textContent = S.phase === "over" ? "Game over" : "Round over"; st.textContent = ""; el.innerHTML = '<button class="btn" data-act="showResult">Show results</button>' + (S.phase === "roundEnd" && !S.isHost ? nudgeHTML(S.players.findIndex((p) => p.host)) : ""); return; }
   if (!myTurn()) {
     t.textContent = S.step === "stealPick" && S.steal?.target === S.you ? `${S.players[S.turn].name} is stealing from you` : `${S.players[S.turn].name}'s turn`;
-    st.textContent = S.lastChance ? `Last chance: ${S.players[S.lastChance.caller].name} bet on their hand.` : "Waiting…";
+    st.textContent = S.lastChance ? `Last chance: ${S.players[S.lastChance.caller].name} bet on their hand.` : S.stung?.includes(S.you) ? "You were stung: next turn you can only draw the top card." : "Waiting…";
     el.innerHTML = S.you >= 0 ? nudgeHTML(S.turn) : ""; return;
   }
+  const stung = S.stung?.includes(S.you);
   t.textContent = S.lastChance ? "Your last turn" : "Your turn";
-  if (S.step === "draw") { st.textContent = "Take a card: click the deck to draw two and keep one, or take the top of a discard pile."; el.innerHTML = ""; $("#turnCard")?.classList.add("pulse"); return; }
+  if (S.step === "draw") { st.textContent = stung ? "You were stung by a jellyfish: click the deck to draw its top card. That's all this turn." : "Take a card: click the deck to draw two and keep one, or take the top of a discard pile."; el.innerHTML = ""; $("#turnCard")?.classList.add("pulse"); return; }
   if (S.step !== "play") { st.textContent = "Finish your action."; el.innerHTML = ""; return; }
-  const hand = me().hand, kind = sel.length === 2 ? duoKind(hand.find((c) => c.id === sel[0]), hand.find((c) => c.id === sel[1])) : null;
-  const canEnd = me().pts >= S.threshold && !S.lastChance;
-  st.textContent = "Select two cards to play a duo, or end your turn." + (S.extraTurns ? ` You have ${S.extraTurns} extra turn${S.extraTurns > 1 ? "s" : ""} coming.` : "");
+  const next = esc(S.players[(S.turn + 1) % S.players.length].name);
+  const endBtn = `<button class="btn endturn half" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : next}</small></button>`;
   $("#turnCard")?.classList.add("pulse");
-  el.innerHTML = `<button class="btn primary" data-act="duo" ${kind ? "" : "disabled"}>${kind ? DUO_TEXT[kind][0] : "Play a duo"}<small>${kind ? DUO_TEXT[kind][1] : sel.length === 2 ? "those two are not a duo" : "select two matching cards"}</small></button>
-    ${S.lastChance ? "" : `<button class="btn" data-act="stop" ${canEnd ? "" : "disabled"}>Stop<small>${canEnd ? "everyone scores their cards now" : `needs ${S.threshold} points`}</small></button>
-    <button class="btn" data-act="lastChance" ${canEnd ? "" : "disabled"}>Last chance<small>${canEnd ? "bet your hand stays the best" : `needs ${S.threshold} points`}</small></button>`}`;
-  $("#endbar").innerHTML = `<button class="btn endturn wide" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : esc(S.players[(S.turn + 1) % S.players.length].name)}</small></button>`;
+  if (stung) {
+    st.textContent = "Stung: you cannot play cards or end the round this turn.";
+    el.innerHTML = "";
+    $("#endbar").innerHTML = `<button class="btn duo half" disabled>Play a duo<small>not while stung</small></button>${endBtn}`;
+    return;
+  }
+  const k = selectionKind(), txt = k?.kind ? duoText(k.kind) : null;
+  const canEnd = me().pts >= S.threshold && !S.lastChance, noStop = S.myEffects?.includes("diodon");
+  const shells = (me().hand ?? []).filter((c) => c.t === "shell");
+  const reef = S.myEffects?.includes("reef") && !me().reef && shells.length ? `<button class="btn" data-act="reef" data-id="${shells[0].id}">Hide a shell in the reef<small>immune to attacks · that shell scores 0</small></button>` : "";
+  st.textContent = "Select two cards to play a duo" + (S.options?.salt ? " (add a starfish for a trio)" : "") + ", or end your turn." + (S.extraTurns ? ` You have ${S.extraTurns} extra turn${S.extraTurns > 1 ? "s" : ""} coming.` : "");
+  el.innerHTML = `${S.lastChance ? "" : `<button class="btn" data-act="stop" ${canEnd && !noStop ? "" : "disabled"}>Stop<small>${noStop ? "Diodon Fish: only Last chance" : canEnd ? "everyone scores their cards now" : `needs ${S.threshold} points`}</small></button>
+    <button class="btn" data-act="lastChance" ${canEnd ? "" : "disabled"}>Last chance<small>${canEnd ? "bet your hand stays the best" : `needs ${S.threshold} points`}</small></button>`}${reef}`;
+  $("#endbar").innerHTML = `<button class="btn duo half" data-act="duo" ${txt ? "" : "disabled"}>${txt ? (k.trio ? "Play starfish trio" : txt[0]) : "Play a duo"}<small>${txt ? (k.trio ? "+2 points · no effect" : txt[1]) : sel.length >= 2 ? "those cards are not a duo" : "select two matching cards"}</small></button>${endBtn}`;
 }
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/><path d="M2 21q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
 function nudgeHTML(w) {
@@ -201,9 +241,9 @@ function logLine(e) {
     case "drawDeck": return `${w} drew from the deck.`;
     case "keep": return `${w} discarded ${CARD_INFO[e.card.t][0]}.`;
     case "takeDiscard": return `${w} took ${CARD_INFO[e.card.t][0]} from a discard pile.`;
-    case "duo": return `${w} played a ${CARD_INFO[e.kind][0].toLowerCase()} duo.`;
+    case "duo": return `${w} played ${e.trio ? "a starfish trio" : "a duo"} (${(DUO_TEXT[e.kind]?.[0] ?? "").replace(/^Play /, "")}).`;
     case "crabTake": return `${w} searched a discard pile.`;
-    case "steal": return `${w} stole from ${pname(e.from)}.`;
+    case "steal": return `${w} stole ${e.card ? `<b>${esc(CARD_INFO[e.card.t][0].toLowerCase())}</b>` : "a card"} from ${pname(e.from)}.`;
     case "stealAim": return `${w} reached for ${pname(e.from)}'s hand.`;
     case "shuffle": return `${w} shuffled their hand.`;
     case "extraTurn": return `${w} took another turn.`;
@@ -211,7 +251,20 @@ function logLine(e) {
     case "lastChance": return `${w} called <b>LAST CHANCE</b>.`;
     case "roundEnd": return e.type === "void" ? "<b>The deck ran out — no one scores.</b>" : "<b>Round scored.</b>";
     case "round": return `<b>Round ${e.n} begins.</b>`;
-    case "mermaids": return `${w} collected all four mermaids!`;
+    case "mermaids": return `${w} collected ${e.n === 3 ? "three" : "all four"} mermaids!`;
+    case "sting": return `${w} stung ${e.who.map(pname).join(" & ") || "nobody"} with a jellyfish.`;
+    case "drawTop": return `${w} was stung and drew the top card.`;
+    case "lobsterTake": return `${w} looked at the top five cards and kept one.`;
+    case "hermitTake": return `${w} took the top of a discard pile.`;
+    case "swapDone": return `${w} swapped a card with ${pname(e.from)}.`;
+    case "swapSkip": return `${w} looked at a hand without swapping.`;
+    case "pairSteal": return `${w} stole a played pair from ${pname(e.from)}.`;
+    case "reef": return `${w} hid a shell in the coral reef.`;
+    case "angelTake": return `${w} took a matching discard (Angelfish).`;
+    case "dolphins": return `${w} drew a bonus card (Dolphins).`;
+    case "eventWon": return `${w} kept <b>${esc(S.eventInfo[e.event].name)}</b>.`;
+    case "eventLost": return `${w} lost <b>${esc(S.eventInfo[e.event].name)}</b>.`;
+    case "eventDiscard": return `<b>${esc(S.eventInfo[e.event].name)}</b> was discarded (tie).`;
     default: return "";
   }
 }
@@ -225,9 +278,14 @@ function renderModal() {
   if (myTurn() && S.step === "crab" && S.crab.pile != null) return openModal("crab", crabHTML());
   if (myTurn() && S.step === "steal") return openModal("steal", stealHTML());
   if (S.step === "stealPick" && S.steal && (myTurn() || S.steal.target === S.you)) return openModal("steal", stealPickHTML());
+  if (myTurn() && S.step === "lobster" && S.lobster) return openModal("lobster", `<h2>Lobster + crab</h2><p>The top five cards of the deck. Keep one; the rest are shuffled back.</p><div class="pickrow wrap">${S.lobster.map((c) => cardHTML(c, "can", `data-lobster="${c.id}" role="button" tabindex="0"`)).join("")}</div>`);
+  if (myTurn() && S.step === "swap") return openModal("swap", swapHTML());
+  if (myTurn() && S.step === "pairSteal") return openModal("pairSteal", `<h2>Shark pair</h2><p>Take a pair an opponent has played. It joins your played cards without its effect.</p>${S.pairTargets.map((i) => `<h3>${esc(S.players[i].name)}</h3><div class="pickrow wrap">${S.players[i].played.map((g, k) => (g.length === 2 ? `<button class="pairpick" data-pair="${i}:${k}">${miniCards(g)}</button>` : "")).join("")}</div>`).join("")}`);
+  if (myTurn() && S.step === "angel") return openModal("angel", `<h2>The Angelfish</h2><p>Both discard piles show the same colour. Take one of them.</p><div class="pickrow">${S.discards.map((d, k) => `<button class="dpile" data-angel="${k}"><span class="dstack">${cardHTML(d.top)}</span><small>${k ? "Right" : "Left"} pile</small></button>`).join("")}</div>`);
+  if (S.phase === "roundEnd" && S.eventChoice?.player === S.you) return openModal("eventChoice", `<h2>Choose your event card</h2><p>You can only keep one event card. Which one stays in front of you?</p><div class="pickrow">${S.eventChoice.cards.map((k) => `<button class="evpick" data-keepev="${k}">${eventHTML(k, S.eventInfo[k])}</button>`).join("")}</div>`);
   const key = S.phase + S.round;
   if ((S.phase === "roundEnd" || S.phase === "over") && dismissed !== key) return openModal("result", resultHTML());
-  if (["keep", "crab", "steal", "result"].includes(modalKind)) closeModal();
+  if (["keep", "crab", "steal", "result", "lobster", "swap", "pairSteal", "angel", "eventChoice"].includes(modalKind)) closeModal();
 }
 function keepHTML() {
   const empty = S.discards.map((d) => !d.n), forced = empty[0] !== empty[1] ? (empty[0] ? 0 : 1) : null;
@@ -243,6 +301,15 @@ function keepHTML() {
     <div class="keepwrap"><div><h3>1 · Keep</h3><div class="pickrow">${S.drawn.map((c) => cardHTML(c, `can ${keepId === c.id ? "sel" : ""} ${keepId == null ? "new" : ""}`, `data-keep="${c.id}" role="button" tabindex="0"`)).join("")}</div></div>
     <div><h3>2 · Discard onto</h3><div class="pickrow piles">${pile(0)}${pile(1)}</div></div></div>
     <p class="hint">${keepId == null ? "Click the card you want to keep." : `Now click the pile where the ${CARD_INFO[other.t][0].toLowerCase()} goes.`}</p>`;
+}
+let swapMine = null;
+function swapHTML() {
+  if (S.swap.target == null) return `<h2>Swimmer pair</h2><p>Choose whose hand to look at. You may then swap one of your cards with one of theirs.</p><div class="btnrow">${S.stealTargets.map((i) => `<button class="btn primary" data-swapto="${i}">${esc(S.players[i].name)}<small>${S.players[i].handCount} cards</small></button>`).join("")}</div>`;
+  const them = S.players[S.swap.target];
+  return `<h2>${esc(them.name)}'s hand</h2><p>${swapMine == null ? "First click one of your cards to give." : "Now click the card you want from their hand."}</p>
+    <h3>Yours</h3><div class="pickrow wrap">${(me().hand ?? []).map((c) => cardHTML(c, `can ${swapMine === c.id ? "sel" : ""}`, `data-swapmine="${c.id}" role="button" tabindex="0"`)).join("")}</div>
+    <h3>Theirs</h3><div class="pickrow wrap">${(S.swap.hand ?? []).map((c) => cardHTML(c, swapMine == null ? "" : "can", swapMine == null ? "" : `data-swaptheirs="${c.id}" role="button" tabindex="0"`)).join("")}</div>
+    <div class="btnrow"><button class="btn ghost" data-act="swapSkip">Don't swap</button></div>`;
 }
 function crabHTML() {
   return `<h2>Crab duo</h2><p>Take any one card from this discard pile.</p><div class="pickrow wrap">${S.crab.cards.map((c) => cardHTML(c, "can", `data-crab="${c.id}" role="button" tabindex="0"`)).join("")}</div>`;
@@ -292,7 +359,12 @@ function rulesHTML() {
     <li>Shells 0/2/4/6/8/10 · Octopuses 0/3/6/9/12 · Penguins 1/3/5 · Sailors 0/5</li>
     <li>Lighthouse 1 per boat · Shoal 1 per fish · Penguin colony 2 per penguin · Captain 3 per sailor</li>
     <li>Mermaids: 1 per card of your largest colour; a second mermaid counts your second colour, and so on. Mermaids are white. All four mermaids win the game instantly.</li></ul>
-    <p><b>Winning.</b> First to 40 / 35 / 30 points with 2 / 3 / 4 players. Ties go to whoever scored more in the last round.</p></div>
+    <p><b>Winning.</b> First to 40 / 35 / 30 points with 2 / 3 / 4 players. Ties go to whoever scored more in the last round.</p>
+    ${S?.options?.salt ? `<h3>Extra Salt</h3><ul><li><b>Swimmer + jellyfish</b> (1 point): on their next turn opponents may only draw the top card of the deck — no duos, no ending the round.</li>
+      <li><b>Lobster + crab</b> (1 point): look at the top 5 cards of the deck, keep one, shuffle the rest back.</li><li><b>Cast of crabs</b>: 1 point per crab (it is not a crab).</li>
+      <li><b>Seahorse</b>: fills a missing octopus, shell, penguin or sailor in a collection you have started.</li><li><b>Starfish</b>: play with a duo as a trio worth 3 — the duo's effect is cancelled.</li></ul>` : ""}
+    ${S?.options?.pepper ? `<h3>Extra Pepper</h3><p>Each round reveals an event that applies to everyone. After scoring, the event goes to the player with the most (▲) or fewest (▼) points — a tie discards it. Its rule then applies only to that player while they stay in that position. You can hold one event at a time.</p>
+      <ul>${Object.values(S.eventInfo).map((e) => `<li><b>${e.name}</b> ${e.award === "most" ? "▲" : "▼"} — ${e.text}</li>`).join("")}</ul>` : ""}</div>
     <div class="btnrow"><button class="btn primary" data-act="closeModal">Got it</button></div>`;
 }
 
@@ -301,7 +373,7 @@ document.addEventListener("click", (e) => {
   const th = e.target.closest("[data-theme-id]");
   if (th) return Themes.set(th.dataset.themeId);
   const hc = e.target.closest("[data-hand]");
-  if (hc) { const id = Number(hc.dataset.id); sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id].slice(-2); sfx("card"); renderHand(); renderActions(); return; }
+  if (hc) { const id = Number(hc.dataset.id); sel = sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id].slice(S.options?.salt ? -3 : -2); sfx("card"); renderHand(); renderActions(); return; }
   const kp = e.target.closest("[data-keep]");
   if (kp) { keepId = Number(kp.dataset.keep); return openModal("keep", keepHTML().replaceAll(" new", "")); }
   const kpile = e.target.closest("[data-keep-pile]");
@@ -312,6 +384,13 @@ document.addEventListener("click", (e) => {
   if (ss) { ss.classList.add("taken"); return send({ type: "stealPick", slot: Number(ss.dataset.stealSlot) }); }
   const stl = e.target.closest("[data-steal]");
   if (stl) return send({ type: "steal", target: Number(stl.dataset.steal) });
+  const lob = e.target.closest("[data-lobster]"); if (lob) return send({ type: "lobsterPick", id: Number(lob.dataset.lobster) });
+  const swt = e.target.closest("[data-swapto]"); if (swt) { swapMine = null; return send({ type: "swapTarget", target: Number(swt.dataset.swapto) }); }
+  const swm = e.target.closest("[data-swapmine]"); if (swm) { swapMine = Number(swm.dataset.swapmine); return openModal("swap", swapHTML()); }
+  const swh = e.target.closest("[data-swaptheirs]"); if (swh && swapMine != null) { const m = swapMine; swapMine = null; return send({ type: "swapPick", mine: m, theirs: Number(swh.dataset.swaptheirs) }); }
+  const pr = e.target.closest("[data-pair]"); if (pr) { const [t, k] = pr.dataset.pair.split(":").map(Number); return send({ type: "pairSteal", target: t, index: k }); }
+  const ang = e.target.closest("[data-angel]"); if (ang) return send({ type: "angelPick", pile: Number(ang.dataset.angel) });
+  const kev = e.target.closest("[data-keepev]"); if (kev) return send({ type: "keepEvent", event: kev.dataset.keepev });
   const pile = e.target.closest("[data-pile]");
   if (pile) return send({ type: S.step === "crab" ? "crabPile" : "takeDiscard", pile: Number(pile.dataset.pile) });
   const b = e.target.closest("[data-act]");
@@ -324,6 +403,8 @@ document.addEventListener("click", (e) => {
   else if (a === "closeResult") { dismissed = S.phase + S.round; closeModal(); }
   else if (a === "showResult") { dismissed = ""; openModal("result", resultHTML()); }
   else if (a === "duo") send({ type: "duo", ids: sel });
+  else if (a === "reef") send({ type: "reef", id: Number(b.dataset.id) });
+  else if (a === "swapSkip") { swapMine = null; send({ type: "swapPick", skip: true }); }
   else send({ type: a });
 });
 document.addEventListener("keydown", (e) => {
@@ -331,6 +412,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && ["rules", "settings"].includes(modalKind)) closeModal();
 });
 $("#startBtn").onclick = () => send({ type: "start" });
+$("#saltInput").onchange = (e) => send({ type: "option", key: "salt", value: e.target.checked });
+$("#pepperInput").onchange = (e) => send({ type: "option", key: "pepper", value: e.target.checked });
 $("#copyBtn").onclick = async () => {
   try { await navigator.clipboard.writeText($("#shareLink").value); $("#copyBtn").textContent = "Copied!"; } catch { $("#shareLink").select(); }
   setTimeout(() => { $("#copyBtn").textContent = "Copy invite"; }, 1500);
@@ -345,14 +428,16 @@ const DECK_COLORS = {
   shell: ["navy", "sky", "black", "yellow", "green", "grey"], octopus: ["sky", "yellow", "green", "purple", "grey"],
   penguin: ["pink", "lorange", "purple"], sailor: ["pink", "orange"],
   lighthouse: ["purple"], shoal: ["grey"], colony: ["green"], captain: ["lorange"], mermaid: ["white", "white", "white", "white"],
+  jellyfish: ["purple", "sky"], lobster: ["black"], castcrabs: ["yellow"], seahorse: ["white"], starfish: ["navy", "green", "pink"],
 };
 const LADDER = {
   crab: [["pair", 1]], boat: [["pair", 1]], fish: [["pair", 1]], swimmer: [["with a shark", 1]], shark: [["with a swimmer", 1]],
   shell: [[1, 0], [2, 2], [3, 4], [4, 6], [5, 8], [6, 10]], octopus: [[1, 0], [2, 3], [3, 6], [4, 9], [5, 12]],
   penguin: [[1, 1], [2, 3], [3, 5]], sailor: [[1, 0], [2, 5]],
   lighthouse: [["per boat", 1]], shoal: [["per fish", 1]], colony: [["per penguin", 2]], captain: [["per sailor", 3]], mermaid: [["per card of a colour", 1]],
+  jellyfish: [["with a swimmer", 1]], lobster: [["with a crab", 1]], castcrabs: [["per crab", 1]], seahorse: [["fills a gap", "+"]], starfish: [["in a trio", "+2"]],
 };
-const SET_OF = { lighthouse: "boat", shoal: "fish", colony: "penguin", captain: "sailor", swimmer: "shark", shark: "swimmer" };
+const SET_OF = { lighthouse: "boat", shoal: "fish", colony: "penguin", captain: "sailor", swimmer: "shark", shark: "swimmer", jellyfish: "swimmer", lobster: "crab", castcrabs: "crab" };
 function mineCount(t) {
   if (!S || S.you < 0) return 0;
   const p = S.players[S.you];
