@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4ead6">
+<title>Hot Streak</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Libre+Franklin:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="box home">
+    <p class="kick">Official program</p><h1>Hot Streak Downs</h1>
+    <p class="lede">Bet on three races between the world's most off-brand mascots.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="mast"><p id="mastTop"></p><h1>Hot Streak Downs</h1><p id="mastSide"></p><div class="mr"><span id="nudge"></span><button class="ib on" id="soundBtn" title="Sound">♪</button></div></header>
+  <div class="layout">
+    <aside class="field" id="field"></aside>
+    <section class="main">
+      <div class="trackwrap"><div class="track" id="track"></div><div class="flips" id="flips"></div></div>
+      <div class="panel" id="panel"></div>
+      <div class="hand" id="hand"></div>
+    </section>
+    <aside class="side"><div class="box"><h3>The punters</h3><div id="players"></div></div><div class="box"><h3>Race log</h3><ol class="log" id="log"></ol></div></aside>
+  </div>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/mascots.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
