@@ -30,14 +30,12 @@ Climate|medium|arctic ice|1979|year|Satellite records of Arctic sea ice began in
 Climate|hard|hottest temperature|56.7|degrees Celsius|In degrees Celsius, what is the highest air temperature ever officially recorded on Earth (Death Valley, 1913)?|Highest_temperature_recorded_on_Earth
 Animals & Pets|medium|akc|200|breeds|To the nearest ten, how many dog breeds did the American Kennel Club recognise in 2025?|American_Kennel_Club
 Animals & Pets|medium|ostrich|70|km/h|In kilometres per hour, about how fast can an ostrich run?|Common_ostrich
-Everyday Life|medium|sleep|26|years|If you sleep 8 hours a night, roughly how many years of an 80-year life are spent asleep?|Sleep
 Everyday Life|medium|lottery|292201338|odds|What are the odds of winning the Powerball jackpot (1 in how many)?|Powerball
 Everyday Life|hard|powerball|2.04|billion dollars|In billions of US dollars, what was the record Powerball jackpot won in November 2022?|Powerball
-Everyday Life|medium|time|525600|minutes|How many minutes are in a 365-day year (as the musical Rent famously sings)?|Seasons_of_Love
 Everyday Life|hard|pepper x|2693000|Scoville units|How many Scoville heat units did Pepper X measure when it took the hottest-chilli record in 2023?|Pepper_X
 Everyday Life|medium|gold|31.1|grams|In grams, how much does one troy ounce of gold weigh?|Troy_weight
 Everyday Life|easy|marathon|42|kilometres|To the nearest kilometre, how long is a marathon?|Marathon
-Everyday Life|medium|olympic pool|2500|cubic metres|In cubic metres (2.5 million litres), how much water does an Olympic swimming pool hold at minimum depth?|Olympic-size_swimming_pool
+Everyday Life|medium|olympic pool|2500|cubic metres|In cubic metres, how much water does an Olympic-size swimming pool hold at its minimum depth?|Olympic-size_swimming_pool
 Food & Drink|medium|coffee|95|milligrams|About how many milligrams of caffeine are in an 8 oz cup of brewed coffee?|Caffeine
 Food & Drink|medium|bananas|105|calories|About how many calories are in a medium banana?|Banana
 Food & Drink|medium|pizza|350|slices|Americans eat roughly how many slices of pizza per second, a figure often cited by the US industry?|Pizza

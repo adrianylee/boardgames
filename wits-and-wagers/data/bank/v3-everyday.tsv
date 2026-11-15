@@ -1,0 +1,204 @@
+# category|difficulty|subject|answer|unit|prompt|source
+# v3 · easy
+Food & Drink|easy|dominos|8|slices|How many slices is a large Domino's pizza usually cut into?|Domino's
+Food & Drink|easy|mcdonalds|320|calories|How many calories are in a medium order of McDonald's fries in the US?|French_fries
+Food & Drink|easy|coca-cola|140|calories|How many calories are in a 12 oz can of Coca-Cola?|Coca-Cola
+Food & Drink|easy|coca-cola|39|grams|In grams, how much sugar is in a 12 oz can of Coca-Cola?|Coca-Cola
+Food & Drink|easy|coca-cola|34|milligrams|In milligrams, how much caffeine is in a 12 oz can of Coca-Cola?|Coca-Cola
+Food & Drink|easy|starbucks|310|milligrams|In milligrams, how much caffeine is in a grande Starbucks Pike Place brewed coffee?|Starbucks
+Food & Drink|easy|baskin-robbins|31|flavours|Baskin-Robbins is famous for offering how many flavours, one for every day of the month?|Baskin-Robbins
+Food & Drink|easy|soda|12|fluid ounces|In fluid ounces, how much does a standard US soda can hold?|Beverage_can
+Food & Drink|easy|krispy kreme|190|calories|How many calories are in one Krispy Kreme Original Glazed doughnut?|Krispy_Kreme
+Food & Drink|easy|cooking|3|teaspoons|How many teaspoons are in a tablespoon?|Tablespoon
+Food & Drink|easy|cooking|16|cups|How many cups are in a US gallon?|Gallon
+Food & Drink|easy|hot dogs|150|million hot dogs|In millions, about how many hot dogs do Americans eat on the Fourth of July?|Hot_dog
+Food & Drink|easy|thanksgiving|46|million turkeys|In millions, about how many turkeys are eaten in the US on Thanksgiving?|Thanksgiving_dinner
+Food & Drink|easy|super bowl|1.45|billion wings|In billions, about how many chicken wings do Americans eat on Super Bowl weekend?|Buffalo_wing
+Food & Drink|easy|coffee|3|cups|About how many cups of coffee does the average American coffee drinker have per day?|Coffee_culture
+Food & Drink|easy|chipotle|1000|calories|About how many calories are in a typical Chipotle chicken burrito with rice, beans, cheese and salsa?|Chipotle_Mexican_Grill
+Food & Drink|easy|m&ms|6|colours|How many colours are in a standard bag of plain M&M's?|M&M's
+Food & Drink|easy|skittles|5|flavours|How many flavours are in a classic bag of original Skittles?|Skittles_(confectionery)
+Food & Drink|easy|chick-fil-a|8|nuggets|How many nuggets come in a small Chick-fil-A nuggets order?|Chick-fil-A
+Food & Drink|easy|halloween|3.5|billion dollars|In billions of US dollars, about how much do Americans spend on Halloween candy each year?|Halloween
+Everyday Life|easy|week|168|hours|How many hours are in a week?|Week
+Everyday Life|easy|hour|3600|seconds|How many seconds are in an hour?|Hour
+Everyday Life|easy|leap year|366|days|How many days are in a leap year?|Leap_year
+Everyday Life|easy|social security|9|digits|How many digits are in a US Social Security number?|Social_Security_number
+Everyday Life|easy|zip code|5|digits|How many digits are in a basic US ZIP code?|ZIP_Code
+Everyday Life|easy|phone number|10|digits|How many digits are in a US phone number, including the area code?|North_American_Numbering_Plan
+Everyday Life|easy|us flag|13|stripes|How many stripes are on the US flag?|Flag_of_the_United_States
+Everyday Life|easy|us flag|50|stars|How many stars are on the US flag?|Flag_of_the_United_States
+Everyday Life|easy|sudoku|81|squares|How many squares are on a standard sudoku grid?|Sudoku
+Everyday Life|easy|paper|500|sheets|How many sheets of paper are in a ream?|Ream
+Everyday Life|easy|federal holidays|11|holidays|How many US federal holidays are there each year?|Federal_holidays_in_the_United_States
+Everyday Life|easy|commute|27|minutes|In minutes, about how long is the average American's one-way commute to work?|Commuting
+Everyday Life|easy|home buyers|38|years old|In 2024, what was the median age of a first-time home buyer in the US, a record high?|Homebuyer
+Everyday Life|easy|toothbrush|3|months|Dentists recommend replacing your toothbrush about every how many months?|Toothbrush
+Everyday Life|easy|wedding|115|guests|About how many guests attend the average US wedding?|Wedding
+Everyday Life|easy|mount rushmore|4|presidents|How many presidents are carved into Mount Rushmore?|Mount_Rushmore
+Everyday Life|easy|time zones|6|time zones|How many standard time zones does the United States use, including Alaska and Hawaii?|Time_in_the_United_States
+Everyday Life|easy|driving test|16|years old|At what age can teens get a driver's license in most US states?|Driver's_licenses_in_the_United_States
+Animals & Pets|easy|dogs|12|years|In years, about how long does a typical dog live?|Dog
+Animals & Pets|easy|cats|15|years|In years, about how long does a typical indoor cat live?|Cat
+Animals & Pets|easy|cats|15|hours|About how many hours a day do cats sleep?|Cat
+Animals & Pets|easy|cats|30|teeth|How many teeth does an adult cat have?|Cat
+Animals & Pets|easy|french bulldog|3|years|For how many years in a row had the French Bulldog been the AKC's most popular breed by 2024?|French_Bulldog
+Animals & Pets|easy|pets|66|percent|Roughly what percentage of US households own a pet?|Pet
+Animals & Pets|easy|dogs|90|million dogs|In millions, about how many pet dogs are there in the US?|Dog
+Animals & Pets|easy|hens|300|eggs|About how many eggs does a modern laying hen produce in a year?|Chicken
+Animals & Pets|easy|koala|20|hours|About how many hours a day does a koala sleep?|Koala
+Animals & Pets|easy|cow|4|stomach compartments|How many compartments does a cow's stomach have?|Cattle
+Animals & Pets|easy|owl|270|degrees|In degrees, how far can an owl turn its head?|Owl
+Animals & Pets|easy|giraffe|18|feet|In feet, about how tall can an adult male giraffe stand?|Giraffe
+# v3 · medium: familiar things, specific numbers
+Food & Drink|medium|lucky charms|8|marshmallow shapes|How many marshmallow shapes are in Lucky Charms?|Lucky_Charms
+Food & Drink|medium|ritz|7|holes|How many holes are in a Ritz cracker?|Ritz_Crackers
+Food & Drink|medium|wine|2.6|pounds|In pounds, roughly how many grapes go into one bottle of wine?|Wine
+Food & Drink|medium|champagne|1|million bubbles|In millions, about how many bubbles are in a glass of champagne, by one scientist's estimate?|Champagne
+Food & Drink|medium|apples|7500|varieties|About how many varieties of apple are grown worldwide?|Apple
+Food & Drink|medium|potatoes|4000|varieties|About how many varieties of potato are there?|Potato
+Food & Drink|medium|tea bag|1908|year|In what year did New York merchant Thomas Sullivan accidentally popularise the tea bag?|Tea_bag
+Food & Drink|medium|sandwich|1762|year|In what year is the Earl of Sandwich said to have asked for meat between bread, giving the sandwich its name?|Sandwich
+Food & Drink|medium|pizza|1889|year|In what year was the pizza Margherita reportedly named for Queen Margherita?|Pizza_Margherita
+Food & Drink|medium|chocolate chip cookie|1938|year|In what year did Ruth Wakefield create the chocolate chip cookie at the Toll House Inn?|Chocolate_chip_cookie
+Food & Drink|medium|popsicle|1905|year|In what year did 11-year-old Frank Epperson accidentally invent the Popsicle?|Popsicle
+Food & Drink|medium|coffee|2.25|billion cups|In billions, about how many cups of coffee are drunk worldwide every day?|Coffee
+Food & Drink|medium|tea|3|billion cups|In billions, about how many cups of tea are drunk worldwide every day?|Tea
+Food & Drink|medium|water|1800|gallons|About how many gallons of water does it take to produce one pound of beef?|Water_footprint
+Food & Drink|medium|chocolate|400|cocoa beans|About how many cocoa beans does it take to make a pound of chocolate?|Cocoa_bean
+Food & Drink|medium|honey|12|bees|About how many honeybees does it take, working their whole lives, to make one teaspoon of honey?|Honey
+Food & Drink|medium|eggs|280|eggs|About how many eggs does the average American eat per year?|Egg_as_food
+Food & Drink|medium|cheese|42|pounds|In pounds, about how much cheese does the average American eat per year?|Cheese
+Food & Drink|medium|sugar|17|teaspoons|About how many teaspoons of added sugar does the average American eat per day?|Sugar
+Food & Drink|medium|pizza|3|billion pizzas|In billions, about how many pizzas are sold in the US each year?|Pizza_in_the_United_States
+Food & Drink|medium|mcdonalds|9|million pounds|In millions of pounds, about how much fries does McDonald's sell per day worldwide?|McDonald's
+Food & Drink|medium|nutella|1964|year|In what year was Nutella first sold under that name?|Nutella
+Food & Drink|medium|doritos|1966|year|In what year were Doritos introduced?|Doritos
+Food & Drink|medium|cheetos|1948|year|In what year were Cheetos invented?|Cheetos
+Food & Drink|medium|hot sauce|1868|year|In what year was Tabasco sauce first made?|Tabasco_sauce
+Food & Drink|medium|sriracha|1980|year|In what year did Huy Fong Foods start making its rooster sriracha?|Huy_Fong_Foods
+Food & Drink|medium|jalapeno|5000|Scoville units|About how many Scoville heat units does a typical jalapeño have?|Jalapeño
+Food & Drink|medium|carolina reaper|1641000|Scoville units|About how many Scoville heat units did the Carolina Reaper average in its record test?|Carolina_Reaper
+Food & Drink|medium|banana|100|billion bananas|In billions, about how many bananas are eaten worldwide each year?|Banana
+Food & Drink|medium|wine bottle|5|glasses|About how many standard glasses of wine are in a 750 ml bottle?|Wine_bottle
+Everyday Life|medium|quarter|119|ridges|How many ridges are on the edge of a US quarter?|Quarter_(United_States_coin)
+Everyday Life|medium|dime|118|ridges|How many ridges are on the edge of a US dime?|Dime_(United_States_coin)
+Everyday Life|medium|nickel|5|grams|In grams, how much does a US nickel weigh?|Nickel_(United_States_coin)
+Everyday Life|medium|penny|2.5|grams|In grams, how much does a modern US penny weigh?|Penny_(United_States_coin)
+Everyday Life|medium|dollar bill|1|gram|In grams, about how much does a US dollar bill weigh?|United_States_one-dollar_bill
+Everyday Life|medium|hundred dollar bill|22.9|years|In years, how long does a US $100 bill typically last in circulation?|United_States_one-hundred-dollar_bill
+Everyday Life|medium|mattress|8|years|In years, about how long does a mattress typically last before it should be replaced?|Mattress
+Everyday Life|medium|led bulb|25000|hours|In hours, about how long does a typical LED light bulb last?|LED_lamp
+Everyday Life|medium|microwave|1000|watts|In watts, roughly how powerful is a typical home microwave oven?|Microwave_oven
+Everyday Life|medium|pencil|35|miles|In miles, about how long a line can one standard pencil draw?|Pencil
+Everyday Life|medium|shower|8|minutes|In minutes, about how long is the average American shower?|Shower
+Everyday Life|medium|laundry|300|loads|About how many loads of laundry does the average US household do in a year?|Laundry
+Everyday Life|medium|toilet paper|141|rolls|About how many rolls of toilet paper does the average American use in a year?|Toilet_paper
+Everyday Life|medium|toilet|1.6|gallons|In gallons, what is the maximum water per flush allowed for new US toilets?|Flush_toilet
+Everyday Life|medium|faucet|2.2|gallons per minute|In gallons per minute, what is the maximum flow allowed for new US kitchen faucets?|Tap_(valve)
+Everyday Life|medium|car|12.6|years|In years, what was the average age of a car on US roads in 2024, a record high?|Car
+Everyday Life|medium|car|13500|miles|About how many miles does the average American drive per year?|Car
+Everyday Life|medium|smartphone|3|years|In years, about how long do Americans keep a smartphone before replacing it?|Smartphone
+Everyday Life|medium|email|121|emails|About how many work emails does the average office worker receive per day?|Email
+Everyday Life|medium|laughing|17|times|About how many times a day does the average adult laugh, according to one study?|Laughter
+Everyday Life|medium|words|16000|words|About how many words does the average person speak per day, according to a 2007 study?|Speech
+Everyday Life|medium|vocabulary|20000|words|About how many words are in the vocabulary of an average adult native English speaker?|Vocabulary
+Everyday Life|medium|english words|600000|words|About how many words (headwords) does the Oxford English Dictionary define?|Oxford_English_Dictionary
+Everyday Life|medium|usps|1775|year|In what year was the US Post Office founded, with Benjamin Franklin as postmaster general?|United_States_Postal_Service
+Everyday Life|medium|usps|112|billion pieces|In billions, about how many pieces of mail did USPS handle in 2024?|United_States_Postal_Service
+Everyday Life|medium|libraries|17000|libraries|About how many public library buildings are there in the US?|Public_library
+Everyday Life|medium|library of congress|178|million items|In millions, about how many items does the Library of Congress hold?|Library_of_Congress
+Everyday Life|medium|cinderella castle|189|feet|In feet, how tall is Cinderella Castle at Walt Disney World?|Cinderella_Castle
+Everyday Life|medium|statue of liberty|151|feet|In feet, how tall is the Statue of Liberty from base to torch, not counting the pedestal?|Statue_of_Liberty
+Everyday Life|medium|hollywood sign|45|feet|In feet, how tall are the letters of the Hollywood sign?|Hollywood_Sign
+Everyday Life|medium|las vegas|150000|hotel rooms|About how many hotel rooms are there in Las Vegas?|Las_Vegas
+Everyday Life|medium|las vegas sphere|2.3|billion dollars|In billions of US dollars, roughly what did the Las Vegas Sphere cost to build?|Sphere_(venue)
+Everyday Life|medium|cedar point|17|roller coasters|How many roller coasters does Ohio's Cedar Point have?|Cedar_Point
+Everyday Life|medium|six flags|20|roller coasters|About how many roller coasters does Six Flags Magic Mountain have, the most of any park?|Six_Flags_Magic_Mountain
+Everyday Life|medium|kingda ka|456|feet|In feet, how tall was Kingda Ka, the tallest roller coaster ever, before it was demolished in 2025?|Kingda_Ka
+Everyday Life|medium|formula rossa|240|km/h|In km/h, how fast is Formula Rossa in Abu Dhabi, the world's fastest roller coaster?|Formula_Rossa
+Everyday Life|medium|mega millions|5|dollars|In US dollars, what does a Mega Millions ticket cost since its April 2025 redesign?|Mega_Millions
+Everyday Life|medium|passport|10|years|For how many years is an adult US passport valid?|United_States_passport
+Everyday Life|medium|passport|165|dollars|In US dollars, what does a first-time adult US passport book cost, including the acceptance fee?|United_States_passport
+Everyday Life|medium|real id|2025|year|In what year did the US start enforcing REAL ID for domestic flights?|Real_ID_Act
+Animals & Pets|medium|labrador|31|years|For how many consecutive years was the Labrador Retriever the AKC's most popular breed before 2022?|Labrador_Retriever
+Animals & Pets|medium|cat breeds|45|breeds|About how many cat breeds does the Cat Fanciers' Association recognise?|List_of_cat_breeds
+Animals & Pets|medium|dogs|300|million receptors|In millions, about how many scent receptors does a dog's nose have?|Dog_anatomy
+Animals & Pets|medium|cats|24|whiskers|About how many whiskers does a typical cat have on its muzzle?|Whiskers
+Animals & Pets|medium|cats|32|muscles|How many muscles control each of a cat's outer ears?|Cat_anatomy
+Animals & Pets|medium|penguins|18|species|How many species of penguin are there?|Penguin
+Animals & Pets|medium|bears|8|species|How many species of bear are there?|Bear
+Animals & Pets|medium|bees|20000|species|About how many species of bee are there?|Bee
+Animals & Pets|medium|mammals|6500|species|About how many species of mammal are known?|Mammal
+Animals & Pets|medium|birds|11000|species|About how many species of bird are there?|Bird
+Animals & Pets|medium|snakes|4000|species|About how many species of snake are there?|Snake
+Animals & Pets|medium|ants|20|quadrillion ants|In quadrillions, about how many ants are on Earth, according to a 2022 study?|Ant
+Animals & Pets|medium|sloth|40|minutes|In minutes, about how long can a sloth hold its breath underwater?|Sloth
+Animals & Pets|medium|peregrine falcon|389|km/h|In km/h, how fast is the fastest recorded dive of a peregrine falcon?|Peregrine_falcon
+Animals & Pets|medium|elephants|70|years|In years, about how long can an elephant live in the wild?|Elephant
+Animals & Pets|medium|elephants|150|kilograms|In kilograms, about how much food does an adult elephant eat per day?|Elephant
+Animals & Pets|medium|elephant trunk|40000|muscles|About how many muscles are in an elephant's trunk?|Elephant_trunk
+Animals & Pets|medium|ostrich|1.4|kilograms|In kilograms, about how much does an ostrich egg weigh?|Ostrich
+Animals & Pets|medium|sea turtles|110|eggs|About how many eggs does a sea turtle lay in one nest?|Sea_turtle
+Animals & Pets|medium|blue whale|180|kilograms|In kilograms, roughly how much does a blue whale's heart weigh?|Blue_whale
+Animals & Pets|medium|sharks|30000|teeth|About how many teeth can a shark go through in its lifetime?|Shark_tooth
+Animals & Pets|medium|polar bear|450|kilograms|In kilograms, about how much does an adult male polar bear weigh?|Polar_bear
+Animals & Pets|medium|hummingbird|1260|beats per minute|About how many times a minute can a hummingbird's heart beat?|Hummingbird
+Animals & Pets|medium|dolphins|8|minutes|In minutes, about how long can a bottlenose dolphin hold its breath?|Common_bottlenose_dolphin
+Animals & Pets|medium|cheetah|3|seconds|In seconds, about how long does a cheetah take to go from 0 to 100 km/h?|Cheetah
+Animals & Pets|medium|giraffe|30|minutes|In minutes, about how long do giraffes sleep per day in the wild, among the least of any mammal?|Giraffe
+Animals & Pets|medium|cows|30|litres|In litres, about how much milk does a typical US dairy cow produce per day?|Dairy_cattle
+Animals & Pets|medium|pigs|15|years|In years, about how long can a pet pig live?|Pig
+Animals & Pets|medium|goldfish|10|years|In years, how long can a well-kept pet goldfish live?|Goldfish
+Animals & Pets|medium|parrots|60|years|In years, how long can a large parrot such as a macaw live?|Parrot
+Animals & Pets|medium|rabbits|9|years|In years, about how long does a pet rabbit live?|Rabbit
+Animals & Pets|medium|hamsters|2|years|In years, about how long does a pet hamster live?|Hamster
+Animals & Pets|medium|dog years|15|years|By the modern rule of thumb, a dog's first year of life equals about how many human years?|Aging_in_dogs
+Animals & Pets|medium|chihuahua|2|kilograms|In kilograms, about how much does a typical Chihuahua weigh?|Chihuahua_(dog)
+Animals & Pets|medium|great dane|32|inches|In inches, about how tall at the shoulder is a male Great Dane?|Great_Dane
+Animals & Pets|medium|pesto the penguin|2024|year|In what year did Pesto, the giant king penguin chick at Sea Life Melbourne, go viral?|Pesto_(penguin)
+# v3 · hard
+Animals & Pets|hard|naked mole-rat|3|kilometres|In kilometres, up to about how long can a naked mole-rat colony's tunnel system stretch?|Naked_mole-rat
+Animals & Pets|hard|naked mole-rat|300|colony members|Up to about how many naked mole-rats can live in one colony?|Naked_mole-rat
+Animals & Pets|hard|greenland shark|400|years|In years, roughly how long can a Greenland shark live, the longest of any vertebrate?|Greenland_shark
+Animals & Pets|hard|ocean quahog|507|years|In years, how old was "Ming", the ocean quahog clam found off Iceland in 2006?|Ming_(clam)
+Animals & Pets|hard|jonathan the tortoise|1832|year|Jonathan, the Seychelles giant tortoise on Saint Helena, is estimated to have hatched around what year?|Jonathan_(tortoise)
+Animals & Pets|hard|giant pacific octopus|2240|suckers|About how many suckers does a giant Pacific octopus have in total?|Giant_Pacific_octopus
+Animals & Pets|hard|blue whale|2.7|tonnes|In tonnes, roughly how much can a blue whale's tongue weigh?|Blue_whale
+Animals & Pets|hard|scallop|200|eyes|About how many eyes can a scallop have?|Scallop
+Animals & Pets|hard|snail|14000|teeth|About how many tiny teeth can a garden snail have on its radula?|Snail
+Animals & Pets|hard|flea|200|times|A flea can jump about how many times its own body length?|Flea
+Animals & Pets|hard|axolotl|10|years|In years, about how long can an axolotl live in captivity?|Axolotl
+Animals & Pets|hard|honeybee|100|flowers|About how many flowers does a honeybee visit on one collection trip?|Western_honey_bee
+Animals & Pets|hard|arctic tern|71000|kilometres|In kilometres, about how far does an Arctic tern fly each year on its round-trip migration?|Arctic_tern
+Animals & Pets|hard|bar-tailed godwit|13560|kilometres|In kilometres, how far did a bar-tailed godwit fly non-stop from Alaska to Tasmania in 2022, a record?|Bar-tailed_godwit
+Animals & Pets|hard|wombat|14|days|In days, about how long can a wombat take to digest a meal?|Wombat
+Food & Drink|hard|pringles|2008|year|In what year was Pringles can designer Fredric Baur partly buried in a Pringles can?|Fredric_Baur
+Food & Drink|hard|largest pizza|1296|square metres|In square metres, how big was the world's largest pizza, made by Pizza Hut and Airrack in 2023?|Pizza
+Food & Drink|hard|rice|7000|grains|About how many grains of uncooked long-grain rice are in one cup?|Rice
+Food & Drink|hard|vanilla|600|dollars per kilogram|In US dollars per kilogram, roughly what did Madagascar vanilla beans cost at their 2018 peak?|Vanilla
+Food & Drink|hard|saffron|150000|flowers|About how many crocus flowers does it take to produce one kilogram of saffron?|Saffron
+Everyday Life|hard|paper folding|12|folds|What is the record number of times a single sheet of paper has been folded in half, set by Britney Gallivan?|Britney_Gallivan
+Everyday Life|hard|hollywood sign|1923|year|In what year was the Hollywood sign (then "Hollywoodland") put up?|Hollywood_Sign
+Everyday Life|hard|kingda ka|3.5|seconds|In seconds, how long did Kingda Ka take to reach its top speed?|Kingda_Ka
+Animals & Pets|medium|cats|18|toes|How many toes does a typical house cat have in total?|Cat_anatomy
+Animals & Pets|medium|cats|48|km/h|In km/h, about how fast can a house cat sprint?|Cat
+Animals & Pets|medium|greyhound|72|km/h|In km/h, about how fast can a greyhound run, the fastest dog breed?|Greyhound
+Animals & Pets|medium|horses|205|bones|How many bones are in a horse's skeleton?|Equine_anatomy
+Animals & Pets|medium|dogs|12|hours|About how many hours a day does an adult dog sleep?|Dog
+Animals & Pets|medium|kittens|4|kittens|How many kittens are in a typical litter?|Kitten
+Animals & Pets|medium|labrador|7|puppies|How many puppies are in a typical Labrador Retriever litter?|Labrador_Retriever
+Animals & Pets|medium|cats|74|million cats|In millions, about how many pet cats are there in the US?|Cat
+Food & Drink|medium|pumpkin spice latte|390|calories|How many calories are in a grande Starbucks Pumpkin Spice Latte made with 2% milk and whipped cream?|Pumpkin_Spice_Latte
+Food & Drink|medium|chick-fil-a|420|calories|How many calories are in a classic Chick-fil-A Chicken Sandwich?|Chick-fil-A
+Food & Drink|medium|taco bell|530|calories|How many calories are in a Taco Bell Crunchwrap Supreme?|Crunchwrap_Supreme
+Food & Drink|medium|eggs|6|grams|In grams, about how much protein is in one large egg?|Egg_as_food
+Food & Drink|medium|eggs|72|calories|About how many calories are in one large egg?|Egg_as_food
+Food & Drink|medium|avocado|240|calories|About how many calories are in a whole medium avocado?|Avocado
+Food & Drink|medium|red bull|110|calories|How many calories are in an 8.4 oz can of Red Bull?|Red_Bull
+Food & Drink|medium|red bull|27|grams|In grams, how much sugar is in an 8.4 oz can of Red Bull?|Red_Bull
+Food & Drink|medium|gatorade|140|calories|How many calories are in a 20 oz bottle of Gatorade Thirst Quencher?|Gatorade
+Everyday Life|medium|water|8.34|pounds|In pounds, how much does one US gallon of water weigh?|Gallon
+Everyday Life|medium|pennies|1982|year|In what year did the US switch pennies from mostly copper to mostly zinc?|Penny_(United_States_coin)
+Animals & Pets|hard|dung beetle|1141|times|A dung beetle can pull about how many times its own body weight, a record for any animal?|Dung_beetle
+Animals & Pets|hard|ladybugs|6000|species|About how many species of ladybird (ladybug) beetle are there?|Coccinellidae

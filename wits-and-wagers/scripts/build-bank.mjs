@@ -46,6 +46,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith('.tsv')).sort()) {
     if (!Number.isFinite(answer) || answer < 0) throw new Error(`${file}:${n + 1}: bad answer ${answerText}`);
     if (!/^(easy|medium|hard)$/.test(difficulty)) throw new Error(`${file}:${n + 1}: bad difficulty ${difficulty}`);
     if (!prompt.includes('?')) throw new Error(`${file}:${n + 1}: prompt must be a question`);
+    if (/(^|[^"])\.\.\.|\bEnter (how|the|about|roughly)\b/.test(prompt)) throw new Error(`${file}:${n + 1}: unfinished prompt`);
+    // The prompt must not give the answer away: no answer value, no run time in brackets.
+    const nums = (prompt.match(/\d[\d,.]*/g) ?? []).map((x) => Number(x.replace(/,/g, '').replace(/\.$/, '')));
+    if (nums.includes(answer)) throw new Error(`${file}:${n + 1}: the prompt contains the answer (${answer})`);
+    if (/\(\d+:\d\d|\d+ min \d+ s|\bminute version\b/i.test(prompt)) throw new Error(`${file}:${n + 1}: the prompt gives a duration away`);
     const key = prompt.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
     const fact = `${subject}|${answer}|${unit}`;
     if (seenPrompt.has(key) || seenFact.has(fact)) { dropped.push(`${file}:${n + 1} ${prompt}`); return; }

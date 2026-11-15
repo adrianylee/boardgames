@@ -1,11 +1,11 @@
 const groups = {
   Music: 'Music', Movies: 'Culture', 'TV & Streaming': 'Culture', Games: 'Culture', History: 'Culture', Culture: 'Culture',
-  Sports: 'Sports', Business: 'Business', Technology: 'Technology',
+  Sports: 'Sports', NBA: 'NBA', Business: 'Business', Technology: 'Technology',
   Science: 'Science', Space: 'Science', Health: 'Science', Nature: 'Science', Climate: 'Science',
   'Everyday Life': 'Everyday', 'Food & Drink': 'Everyday', 'Animals & Pets': 'Everyday',
 };
 export const CATEGORY_WEIGHTS = Object.freeze({
-  Music: 10, Culture: 10, Sports: 10, Business: 10, Science: 20, Technology: 10,
+  Music: 10, Culture: 10, Sports: 10, NBA: 5, Business: 10, Science: 20, Technology: 10,
   Everyday: 15, Geography: 10, Demographics: 5,
 });
 export const DIFFICULTY_WEIGHTS = Object.freeze({ easy: 40, medium: 50, hard: 10 });

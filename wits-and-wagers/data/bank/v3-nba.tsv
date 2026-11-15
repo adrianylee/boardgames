@@ -1,0 +1,258 @@
+# category|difficulty|subject|answer|unit|prompt|source
+# NBA · easy: teams, conferences, tournaments, game numbers, jersey numbers
+NBA|easy|nba|30|teams|How many teams are in the NBA?|National_Basketball_Association
+NBA|easy|nba|15|teams|How many teams are in each NBA conference?|National_Basketball_Association
+NBA|easy|nba|6|divisions|How many divisions does the NBA have?|National_Basketball_Association
+NBA|easy|nba|5|teams|How many teams are in each NBA division?|National_Basketball_Association
+NBA|easy|nba|82|games|How many regular-season games does each NBA team play?|National_Basketball_Association
+NBA|easy|nba playoffs|16|teams|How many teams make the NBA playoffs proper, after the play-in?|NBA_playoffs
+NBA|easy|nba play-in|8|teams|How many teams in total take part in the NBA play-in tournament?|NBA_play-in_tournament
+NBA|easy|nba play-in|10|seed|What is the lowest seed in each conference that can reach the play-in tournament?|NBA_play-in_tournament
+NBA|easy|nba play-in|2020|year|In what year did the NBA first use a play-in game, in the Orlando bubble?|NBA_play-in_tournament
+NBA|easy|nba playoffs|4|rounds|How many rounds are in the NBA playoffs?|NBA_playoffs
+NBA|easy|nba playoffs|16|wins|How many playoff wins does a team need to win the NBA title?|NBA_playoffs
+NBA|easy|nba playoffs|7|games|What is the most games an NBA playoff series can last?|NBA_playoffs
+NBA|easy|nba cup|2023|year|In what year was the first NBA Cup (in-season tournament) played?|NBA_Cup
+NBA|easy|nba cup|6|groups|How many groups are in the NBA Cup group stage?|NBA_Cup
+NBA|easy|nba cup|5|teams|How many teams are in each NBA Cup group?|NBA_Cup
+NBA|easy|nba cup|4|games|How many group-stage games does each team play in the NBA Cup?|NBA_Cup
+NBA|easy|nba cup|8|teams|How many teams reach the NBA Cup knockout rounds?|NBA_Cup
+NBA|easy|nba bubble|22|teams|How many teams were invited to finish the 2019–20 season in the Orlando bubble?|2020_NBA_Bubble
+NBA|easy|basketball|4|quarters|How many quarters are in an NBA game?|Basketball
+NBA|easy|basketball|12|minutes|How many minutes long is each quarter of an NBA game?|Basketball
+NBA|easy|basketball|5|minutes|How many minutes long is an NBA overtime period?|Overtime_(sports)
+NBA|easy|shot clock|24|seconds|How many seconds are on the NBA shot clock?|Shot_clock
+NBA|easy|shot clock|14|seconds|To how many seconds does the NBA shot clock reset after an offensive rebound?|Shot_clock
+NBA|easy|basketball|6|fouls|How many personal fouls does it take to foul out of an NBA game?|Personal_foul_(basketball)
+NBA|easy|basketball|7|timeouts|How many timeouts does each NBA team get per game?|Timeout_(sports)
+NBA|easy|basketball|8|seconds|How many seconds does a team have to bring the ball past half court?|Basketball
+NBA|easy|basketball|3|seconds|How many seconds can an offensive player stay in the lane before a violation?|Three-second_violation
+NBA|easy|basketball|10|feet|In feet, how high is an NBA rim?|Basketball_court
+NBA|easy|basketball|18|inches|In inches, what is the diameter of an NBA rim?|Basketball_court
+NBA|easy|basketball|15|feet|In feet, how far is the free-throw line from the backboard?|Free_throw
+NBA|easy|basketball|94|feet|In feet, how long is an NBA court?|Basketball_court
+NBA|easy|basketball|50|feet|In feet, how wide is an NBA court?|Basketball_court
+NBA|easy|basketball|22|feet|In feet, how far is the NBA three-point line in the corners?|Three-point_field_goal
+NBA|easy|basketball|29.5|inches|In inches, what is the circumference of an official NBA ball?|Basketball_(ball)
+NBA|easy|nba roster|15|players|What is the most players an NBA team can have on its standard roster (not counting two-way players)?|NBA_roster
+NBA|easy|nba draft|2|rounds|How many rounds does the NBA Draft have?|NBA_draft
+NBA|easy|nba draft|14|teams|How many teams take part in the NBA draft lottery?|NBA_draft_lottery
+NBA|easy|nba draft|14|percent|What percentage chance at the No. 1 pick do the three worst teams each get in the NBA draft lottery?|NBA_draft_lottery
+NBA|easy|all-star|4|teams|How many teams took part in the 2025 NBA All-Star Game's new tournament format?|2025_NBA_All-Star_Game
+NBA|easy|all-nba|15|players|How many players in total are named to the three All-NBA teams each season?|All-NBA_Team
+NBA|easy|los angeles lakers|17|titles|How many NBA championships have the Los Angeles Lakers won?|Los_Angeles_Lakers
+NBA|easy|golden state warriors|7|titles|How many NBA championships have the Warriors won?|Golden_State_Warriors
+NBA|easy|chicago bulls|6|titles|How many NBA championships have the Chicago Bulls won?|Chicago_Bulls
+NBA|easy|san antonio spurs|5|titles|How many NBA championships have the San Antonio Spurs won?|San_Antonio_Spurs
+NBA|easy|miami heat|3|titles|How many NBA championships have the Miami Heat won?|Miami_Heat
+NBA|easy|milwaukee bucks|2|titles|How many NBA championships have the Milwaukee Bucks won?|Milwaukee_Bucks
+NBA|easy|oklahoma city thunder|68|wins|How many regular-season games did the Oklahoma City Thunder win in 2024–25?|2024–25_Oklahoma_City_Thunder_season
+NBA|easy|cleveland cavaliers|64|wins|How many regular-season games did the Cleveland Cavaliers win in 2024–25?|2024–25_Cleveland_Cavaliers_season
+NBA|easy|boston celtics|64|wins|How many regular-season games did the Boston Celtics win in their 2023–24 title season?|2023–24_Boston_Celtics_season
+NBA|easy|detroit pistons|14|wins|How many games did the Detroit Pistons win in 2023–24?|2023–24_Detroit_Pistons_season
+NBA|easy|detroit pistons|28|games|How many games long was the Detroit Pistons' 2023–24 losing streak, a single-season record?|2023–24_Detroit_Pistons_season
+NBA|easy|nba finals 2024|5|games|How many games did the 2024 NBA Finals between Boston and Dallas last?|2024_NBA_Finals
+NBA|easy|nba finals 2023|5|games|How many games did the 2023 NBA Finals between Denver and Miami last?|2023_NBA_Finals
+NBA|easy|nba finals 2022|6|games|How many games did the 2022 NBA Finals between Golden State and Boston last?|2022_NBA_Finals
+NBA|easy|nba finals 2021|6|games|How many games did the 2021 NBA Finals between Milwaukee and Phoenix last?|2021_NBA_Finals
+NBA|easy|texas|3|teams|How many NBA teams are based in Texas?|National_Basketball_Association
+NBA|easy|california|4|teams|How many NBA teams are based in California?|National_Basketball_Association
+NBA|easy|canada|1|team|How many NBA teams are based in Canada?|Toronto_Raptors
+NBA|easy|luka doncic|2025|year|In what year did Dallas trade Luka Dončić to the Lakers?|Luka_Dončić_trade
+NBA|easy|lebron james|23|seasons|The 2025–26 season was LeBron James's record which-numbered NBA season?|LeBron_James
+NBA|easy|lebron james|4|titles|How many NBA championships has LeBron James won?|LeBron_James
+NBA|easy|lebron james|4|MVPs|How many regular-season MVP awards has LeBron James won?|LeBron_James
+NBA|easy|lebron james|21|All-Star selections|How many All-Star selections did LeBron James have by 2025, a record?|LeBron_James
+NBA|easy|stephen curry|4|titles|How many NBA championships has Stephen Curry won?|Stephen_Curry
+NBA|easy|stephen curry|2|MVPs|How many regular-season MVP awards has Stephen Curry won?|Stephen_Curry
+NBA|easy|giannis antetokounmpo|2|MVPs|How many regular-season MVP awards has Giannis Antetokounmpo won?|Giannis_Antetokounmpo
+NBA|easy|shai gilgeous-alexander|2025|year|In what year did Shai Gilgeous-Alexander win both MVP and Finals MVP?|Shai_Gilgeous-Alexander
+NBA|easy|cooper flagg|18|years old|How old was Cooper Flagg when Dallas took him No. 1 in the 2025 NBA Draft?|Cooper_Flagg
+NBA|easy|bronny james|55|pick|With which overall pick did the Lakers draft Bronny James in 2024?|Bronny_James
+NBA|easy|stephen curry|30|jersey number|What jersey number does Stephen Curry wear?|Stephen_Curry
+NBA|easy|lebron james|23|jersey number|What jersey number did LeBron James wear for the Lakers from 2021?|LeBron_James
+NBA|easy|luka doncic|77|jersey number|What jersey number does Luka Dončić wear?|Luka_Dončić
+NBA|easy|giannis antetokounmpo|34|jersey number|What jersey number does Giannis Antetokounmpo wear?|Giannis_Antetokounmpo
+NBA|easy|nikola jokic|15|jersey number|What jersey number does Nikola Jokić wear?|Nikola_Jokić
+NBA|easy|victor wembanyama|1|jersey number|What jersey number does Victor Wembanyama wear?|Victor_Wembanyama
+NBA|easy|shai gilgeous-alexander|2|jersey number|What jersey number does Shai Gilgeous-Alexander wear?|Shai_Gilgeous-Alexander
+NBA|easy|jayson tatum|0|jersey number|What jersey number does Jayson Tatum wear?|Jayson_Tatum
+NBA|easy|anthony edwards|5|jersey number|What jersey number does Anthony Edwards wear?|Anthony_Edwards
+NBA|easy|joel embiid|21|jersey number|What jersey number does Joel Embiid wear?|Joel_Embiid
+NBA|easy|ja morant|12|jersey number|What jersey number does Ja Morant wear?|Ja_Morant
+NBA|easy|jalen brunson|11|jersey number|What jersey number does Jalen Brunson wear?|Jalen_Brunson
+NBA|easy|donovan mitchell|45|jersey number|What jersey number does Donovan Mitchell wear?|Donovan_Mitchell
+NBA|easy|cooper flagg|32|jersey number|What jersey number does Cooper Flagg wear for Dallas?|Cooper_Flagg
+NBA|easy|jaylen brown|7|jersey number|What jersey number does Jaylen Brown wear?|Jaylen_Brown
+NBA|easy|chet holmgren|7|jersey number|What jersey number does Chet Holmgren wear?|Chet_Holmgren
+NBA|easy|paolo banchero|5|jersey number|What jersey number does Paolo Banchero wear?|Paolo_Banchero
+NBA|easy|zion williamson|1|jersey number|What jersey number does Zion Williamson wear?|Zion_Williamson
+NBA|easy|trae young|11|jersey number|What jersey number does Trae Young wear?|Trae_Young
+NBA|easy|draymond green|23|jersey number|What jersey number does Draymond Green wear?|Draymond_Green
+NBA|easy|klay thompson|11|jersey number|What jersey number did Klay Thompson wear for the Warriors?|Klay_Thompson
+NBA|easy|kobe bryant|24|jersey number|What jersey number did Kobe Bryant wear for the second half of his career?|Kobe_Bryant
+NBA|easy|bronny james|9|jersey number|What jersey number does Bronny James wear for the Lakers?|Bronny_James
+NBA|easy|tyrese haliburton|0|jersey number|What jersey number does Tyrese Haliburton wear?|Tyrese_Haliburton
+NBA|easy|devin booker|1|jersey number|What jersey number does Devin Booker wear?|Devin_Booker
+NBA|easy|nba|1946|year|In what year was the league that became the NBA founded?|National_Basketball_Association
+NBA|easy|nba|1979|year|In what year did the NBA introduce the three-point line?|Three-point_field_goal
+NBA|easy|nba|2004|year|In what year did the Charlotte Bobcats begin play, the NBA's most recent expansion team?|Charlotte_Hornets
+NBA|easy|nba finals|2|titles|Counting the 1979 Seattle SuperSonics title, how many championships does the Thunder franchise have?|Oklahoma_City_Thunder
+NBA|easy|denver nuggets|2023|year|In what year did the Denver Nuggets win their first NBA title?|Denver_Nuggets
+NBA|easy|lakers|2023|year|In what year did the Lakers win the first NBA Cup?|2023_NBA_in-Season_Tournament
+NBA|easy|bill russell|11|titles|How many NBA championships did Bill Russell win as a player, the record?|Bill_Russell
+NBA|easy|michael jordan|6|titles|How many NBA championships did Michael Jordan win?|Michael_Jordan
+NBA|easy|kobe bryant|5|titles|How many NBA championships did Kobe Bryant win?|Kobe_Bryant
+# NBA · medium: all-time stats for players and teams
+NBA|medium|lebron james|42184|points|How many regular-season points had LeBron James scored by the end of the 2024–25 season, the all-time record?|List_of_National_Basketball_Association_career_scoring_leaders
+NBA|medium|lebron james|50000|points|In March 2025, LeBron James became the first player to reach how many combined regular-season and playoff points?|LeBron_James
+NBA|medium|kareem abdul-jabbar|38387|points|How many regular-season points did Kareem Abdul-Jabbar score, the record before LeBron passed him?|Kareem_Abdul-Jabbar
+NBA|medium|lebron james|2023|year|In what year did LeBron James pass Kareem Abdul-Jabbar as the NBA's all-time leading scorer?|LeBron_James
+NBA|medium|karl malone|36928|points|How many regular-season points did Karl Malone score?|Karl_Malone
+NBA|medium|kobe bryant|33643|points|How many regular-season points did Kobe Bryant score?|Kobe_Bryant
+NBA|medium|michael jordan|32292|points|How many regular-season points did Michael Jordan score?|Michael_Jordan
+NBA|medium|dirk nowitzki|31560|points|How many regular-season points did Dirk Nowitzki score?|Dirk_Nowitzki
+NBA|medium|kevin durant|30000|points|In March 2025, Kevin Durant became the eighth player to reach how many career regular-season points?|Kevin_Durant
+NBA|medium|michael jordan|30.1|points per game|What is Michael Jordan's career scoring average, the NBA record?|Michael_Jordan
+NBA|medium|john stockton|15806|assists|How many career assists did John Stockton record, the NBA record?|John_Stockton
+NBA|medium|john stockton|3265|steals|How many career steals did John Stockton record, the NBA record?|John_Stockton
+NBA|medium|hakeem olajuwon|3830|blocks|How many career blocks did Hakeem Olajuwon record, the NBA record?|Hakeem_Olajuwon
+NBA|medium|wilt chamberlain|23924|rebounds|How many career rebounds did Wilt Chamberlain grab, the NBA record?|Wilt_Chamberlain
+NBA|medium|wilt chamberlain|100|points|How many points did Wilt Chamberlain score in a single game in 1962, the NBA record?|Wilt_Chamberlain's_100-point_game
+NBA|medium|kobe bryant|81|points|How many points did Kobe Bryant score against Toronto in 2006, the second-most in a game?|Kobe_Bryant's_81-point_game
+NBA|medium|luka doncic|73|points|How many points did Luka Dončić score against Atlanta in January 2024?|Luka_Dončić
+NBA|medium|joel embiid|70|points|How many points did Joel Embiid score against San Antonio in January 2024, a 76ers record?|Joel_Embiid
+NBA|medium|damian lillard|71|points|How many points did Damian Lillard score against Houston in February 2023?|Damian_Lillard
+NBA|medium|karl-anthony towns|62|points|How many points did Karl-Anthony Towns score against Charlotte in January 2024, a Timberwolves record?|Karl-Anthony_Towns
+NBA|medium|giannis antetokounmpo|64|points|How many points did Giannis Antetokounmpo score against Indiana in December 2023, a Bucks record?|Giannis_Antetokounmpo
+NBA|medium|giannis antetokounmpo|50|points|How many points did Giannis Antetokounmpo score in Game 6 to clinch the 2021 NBA Finals?|2021_NBA_Finals
+NBA|medium|kobe bryant|60|points|How many points did Kobe Bryant score in his final NBA game in 2016?|Kobe_Bryant
+NBA|medium|michael jordan|63|points|How many points did Michael Jordan score against Boston in a 1986 playoff game, the playoff record?|Michael_Jordan
+NBA|medium|michael jordan|38|points|How many points did Michael Jordan score in the famous "Flu Game" in the 1997 Finals?|Flu_Game
+NBA|medium|wilt chamberlain|50.4|points per game|What did Wilt Chamberlain average in points per game in 1961–62, the single-season record?|Wilt_Chamberlain
+NBA|medium|wilt chamberlain|55|rebounds|How many rebounds did Wilt Chamberlain grab in one game in 1960, the NBA record?|Wilt_Chamberlain
+NBA|medium|klay thompson|14|three-pointers|How many three-pointers did Klay Thompson make in one game in 2018, the NBA record?|Klay_Thompson
+NBA|medium|klay thompson|37|points|How many points did Klay Thompson score in a single quarter in 2015, the NBA record?|Klay_Thompson
+NBA|medium|stephen curry|402|three-pointers|How many three-pointers did Stephen Curry make in 2015–16, the single-season record?|Stephen_Curry
+NBA|medium|stephen curry|2016|year|In what year did Stephen Curry become the first unanimous NBA MVP?|Stephen_Curry
+NBA|medium|ray allen|2973|three-pointers|How many career three-pointers did Ray Allen make, the record before Stephen Curry?|Ray_Allen
+NBA|medium|oscar robertson|181|triple-doubles|How many career triple-doubles did Oscar Robertson record, the record until Russell Westbrook passed him?|Oscar_Robertson
+NBA|medium|russell westbrook|2021|year|In what year did Russell Westbrook pass Oscar Robertson for the most career triple-doubles?|Russell_Westbrook
+NBA|medium|russell westbrook|4|seasons|In how many seasons did Russell Westbrook average a triple-double?|Russell_Westbrook
+NBA|medium|nikola jokic|10.2|assists per game|How many assists per game did Nikola Jokić average in 2024–25, when he averaged a triple-double?|Nikola_Jokić
+NBA|medium|shai gilgeous-alexander|32.7|points per game|How many points per game did Shai Gilgeous-Alexander average in his 2024–25 MVP season?|Shai_Gilgeous-Alexander
+NBA|medium|luka doncic|33.9|points per game|How many points per game did Luka Dončić average in 2023–24 to win the scoring title?|Luka_Dončić
+NBA|medium|joel embiid|33.1|points per game|How many points per game did Joel Embiid average in his 2022–23 MVP season?|Joel_Embiid
+NBA|medium|victor wembanyama|3.6|blocks per game|How many blocks per game did Victor Wembanyama average as a 2023–24 rookie, leading the league?|Victor_Wembanyama
+NBA|medium|tyrese haliburton|10.9|assists per game|How many assists per game did Tyrese Haliburton average in 2023–24, leading the league?|Tyrese_Haliburton
+NBA|medium|chicago bulls|72|wins|How many regular-season games did the 1995–96 Chicago Bulls win?|1995–96_Chicago_Bulls_season
+NBA|medium|golden state warriors|73|wins|How many regular-season games did the 2015–16 Warriors win, the record?|2015–16_Golden_State_Warriors_season
+NBA|medium|philadelphia 76ers|72|losses|How many games did the 2015–16 Philadelphia 76ers lose?|2015–16_Philadelphia_76ers_season
+NBA|medium|los angeles lakers|33|games|How many games long was the Lakers' 1971–72 winning streak, the NBA record?|1971–72_Los_Angeles_Lakers_season
+NBA|medium|boston celtics|8|titles|How many consecutive NBA titles did the Celtics win from 1959 to 1966?|Boston_Celtics
+NBA|medium|oklahoma city thunder|12.9|points|By how many points per game did the 2024–25 Thunder outscore opponents, a record margin?|2024–25_Oklahoma_City_Thunder_season
+NBA|medium|nba finals|1|team|How many teams have won the NBA Finals after trailing three games to one?|2016_NBA_Finals
+NBA|medium|golden state warriors|5|Finals|How many consecutive NBA Finals did the Warriors reach from 2015 to 2019?|Golden_State_Warriors
+NBA|medium|lebron james|8|Finals|How many consecutive NBA Finals did LeBron James reach from 2011 to 2018?|LeBron_James
+NBA|medium|lebron james|10|Finals|How many NBA Finals has LeBron James played in?|LeBron_James
+NBA|medium|robert horry|7|titles|How many NBA championships did role player Robert Horry win?|Robert_Horry
+NBA|medium|phil jackson|11|titles|How many NBA titles did Phil Jackson win as a head coach?|Phil_Jackson
+NBA|medium|gregg popovich|1390|wins|How many regular-season wins did Gregg Popovich record as a coach, the NBA record?|Gregg_Popovich
+NBA|medium|steve kerr|4|titles|How many NBA titles has Steve Kerr won as Warriors head coach?|Steve_Kerr
+NBA|medium|tim duncan|19|seasons|How many seasons did Tim Duncan play, all with the Spurs?|Tim_Duncan
+NBA|medium|dirk nowitzki|21|seasons|How many seasons did Dirk Nowitzki play for Dallas, the record with one team?|Dirk_Nowitzki
+NBA|medium|kareem abdul-jabbar|6|MVPs|How many regular-season MVP awards did Kareem Abdul-Jabbar win, the record?|Kareem_Abdul-Jabbar
+NBA|medium|kareem abdul-jabbar|19|All-Star selections|How many All-Star selections did Kareem Abdul-Jabbar earn?|Kareem_Abdul-Jabbar
+NBA|medium|michael jordan|10|scoring titles|How many NBA scoring titles did Michael Jordan win?|Michael_Jordan
+NBA|medium|michael jordan|6|Finals MVPs|How many Finals MVP awards did Michael Jordan win?|Michael_Jordan
+NBA|medium|robert parish|1611|games|How many regular-season games did Robert Parish play, long the NBA record?|Robert_Parish
+NBA|medium|stephen curry|55.8|million dollars|In millions of US dollars, what was Stephen Curry's 2024–25 salary, the league's highest?|Stephen_Curry
+NBA|medium|jayson tatum|314|million dollars|In millions of US dollars, what was Jayson Tatum's five-year extension signed in 2024, then the richest in NBA history?|Jayson_Tatum
+NBA|medium|jaylen brown|304|million dollars|In millions of US dollars, what was Jaylen Brown's five-year extension signed in 2023?|Jaylen_Brown
+NBA|medium|salary cap|140.6|million dollars|In millions of US dollars, what was the NBA salary cap for 2024–25?|NBA_salary_cap
+NBA|medium|nba media|76|billion dollars|In billions of US dollars, what was the 11-year NBA media rights deal signed in 2024 worth?|NBA_on_television
+NBA|medium|los angeles lakers|10|billion dollars|In billions of US dollars, at what valuation did Mark Walter agree to buy control of the Lakers in 2025?|Los_Angeles_Lakers
+NBA|medium|boston celtics|6.1|billion dollars|In billions of US dollars, what was the Boston Celtics' 2025 sale price, then a record for a US sports team?|Boston_Celtics
+NBA|medium|phoenix suns|4|billion dollars|In billions of US dollars, what did Mat Ishbia pay for the Phoenix Suns in 2023?|Phoenix_Suns
+NBA|medium|golden state warriors|8.8|billion dollars|In billions of US dollars, what did Forbes value the Warriors at in 2024, the most of any NBA team?|Golden_State_Warriors
+NBA|medium|nikola jokic|41|pick|With which pick was Nikola Jokić drafted in 2014?|Nikola_Jokić
+NBA|medium|giannis antetokounmpo|15|pick|With which pick was Giannis Antetokounmpo drafted in 2013?|Giannis_Antetokounmpo
+NBA|medium|kobe bryant|13|pick|With which pick was Kobe Bryant drafted in 1996?|Kobe_Bryant
+NBA|medium|jalen brunson|33|pick|With which pick was Jalen Brunson drafted in 2018?|Jalen_Brunson
+NBA|medium|rudy gobert|4|awards|How many Defensive Player of the Year awards has Rudy Gobert won, tied for the record?|Rudy_Gobert
+NBA|medium|sixth man|3|awards|How many Sixth Man of the Year awards did Jamal Crawford win, tied for the record?|NBA_Sixth_Man_of_the_Year_Award
+NBA|medium|50-40-90 club|9|players|How many different players have had a 50-40-90 shooting season?|50–40–90_club
+NBA|medium|shaquille o'neal|52.7|percent|What was Shaquille O'Neal's career free-throw percentage?|Shaquille_O'Neal
+NBA|medium|wilt chamberlain|28|free throws|How many free throws did Wilt Chamberlain make in his 100-point game, still the single-game record?|Wilt_Chamberlain's_100-point_game
+NBA|medium|muggsy bogues|63|inches|In inches, how tall was Muggsy Bogues, the shortest player in NBA history?|Muggsy_Bogues
+NBA|medium|gheorghe muresan|91|inches|In inches, how tall was Gheorghe Mureșan, tied for the tallest player in NBA history?|Gheorghe_Mureșan
+NBA|medium|detroit pistons|370|points|How many combined points were scored in the 1983 Pistons–Nuggets triple-overtime game, the NBA record?|Highest-scoring_NBA_games
+NBA|medium|jayson tatum|55|points|How many points did Jayson Tatum score in the 2023 All-Star Game, the record?|2023_NBA_All-Star_Game
+NBA|medium|all-star game|211|points|How many points did the East score in the 2024 All-Star Game, the most by one team?|2024_NBA_All-Star_Game
+NBA|medium|all-star game|24|points|In the All-Star Game's Elam Ending, how many points are added to the leading score to set the target, in honour of Kobe Bryant?|NBA_All-Star_Game
+NBA|medium|chase center|18064|seats|How many seats does the Warriors' Chase Center hold for basketball?|Chase_Center
+NBA|medium|intuit dome|2|billion dollars|In billions of US dollars, roughly what did the Clippers' Intuit Dome cost to build?|Intuit_Dome
+NBA|medium|intuit dome|2024|year|In what year did the Clippers open the Intuit Dome?|Intuit_Dome
+NBA|medium|crypto.com arena|700|million dollars|In millions of US dollars, how much was Crypto.com's 20-year naming deal for the Lakers' arena reported to be worth?|Crypto.com_Arena
+NBA|medium|united center|20917|seats|How many seats does Chicago's United Center hold for basketball, the most in the NBA?|United_Center
+NBA|medium|madison square garden|19812|seats|How many seats does Madison Square Garden hold for Knicks games?|Madison_Square_Garden
+NBA|medium|nba international|125|players|About how many international players were on opening-night NBA rosters in 2024–25, a record?|National_Basketball_Association
+NBA|medium|nba international|43|countries|About how many countries were represented on opening-night NBA rosters in 2024–25?|National_Basketball_Association
+NBA|medium|nba cup|514971|dollars|In US dollars, about how much did each player on the 2024 NBA Cup-winning Bucks earn in prize money?|2024_NBA_Cup
+NBA|medium|nba finals|7|games|How many games did the 2016 NBA Finals between Cleveland and Golden State last?|2016_NBA_Finals
+NBA|medium|mac mcclung|3|dunk contests|How many consecutive Slam Dunk Contests did Mac McClung win from 2023 to 2025?|Mac_McClung
+NBA|medium|damian lillard|2|three-point contests|How many Three-Point Contests did Damian Lillard win in a row (2023–24)?|Damian_Lillard
+NBA|medium|wembanyama|2024|year|In what year did Victor Wembanyama win Rookie of the Year unanimously?|Victor_Wembanyama
+# NBA · hard: bench players, G League, halftime, arenas, broadcasters
+NBA|hard|g league|31|teams|How many teams played in the NBA G League in 2024–25?|NBA_G_League
+NBA|hard|g league|2001|year|In what year did the NBA's minor league (now the G League) begin play, as the NBDL?|NBA_G_League
+NBA|hard|g league|2017|year|In what year did the NBA's minor league take the G League name, for its Gatorade sponsorship?|NBA_G_League
+NBA|hard|g league ignite|2024|year|In what year did the NBA shut down the G League Ignite?|NBA_G_League_Ignite
+NBA|hard|g league|40500|dollars|In US dollars, what was the standard G League player salary for the 2024–25 season?|NBA_G_League
+NBA|hard|two-way contracts|3|contracts|How many two-way contracts can each NBA team sign?|Two-way_contract
+NBA|hard|g league|50|games|How many games can a two-way player be active for with the NBA club in a season?|Two-way_contract
+NBA|hard|g league ignite|3|pick|With which pick was G League Ignite's Scoot Henderson drafted in 2023?|Scoot_Henderson
+NBA|hard|valley suns|2024|year|In what year did the Phoenix Suns' G League affiliate, the Valley Suns, begin play?|Valley_Suns
+NBA|hard|maine celtics|2009|year|In what year did the Celtics' G League affiliate begin play as the Maine Red Claws?|Maine_Celtics
+NBA|hard|south bay lakers|2017|year|In what year did the Lakers' G League team rebrand as the South Bay Lakers?|South_Bay_Lakers
+NBA|hard|halftime|15|minutes|How many minutes long is a standard NBA halftime?|Basketball
+NBA|hard|laker girls|1979|year|In what year were the Laker Girls cheerleaders founded?|Laker_Girls
+NBA|hard|knicks city dancers|1991|year|In what year did the Knicks City Dancers debut?|Knicks_City_Dancers
+NBA|hard|mascots|2|teams|How many NBA teams have no official mascot?|List_of_NBA_mascots
+NBA|hard|benny the bull|1969|year|In what year did Benny the Bull make his debut?|Benny_the_Bull
+NBA|hard|go the gorilla|1980|year|In what year did the Phoenix Suns' Gorilla mascot first appear?|Go_the_Gorilla
+NBA|hard|inside the nba|1989|year|In what year did Inside the NBA first air on TNT?|Inside_the_NBA
+NBA|hard|inside the nba|2000|year|In what year did Charles Barkley join Inside the NBA?|Inside_the_NBA
+NBA|hard|inside the nba|2011|year|In what year did Shaquille O'Neal join Inside the NBA after retiring?|Inside_the_NBA
+NBA|hard|nba on nbc|23|years|For how many years was the NBA off NBC before returning in the 2025–26 season?|NBA_on_NBC
+NBA|hard|chick hearn|3338|games|How many consecutive Lakers games did announcer Chick Hearn call?|Chick_Hearn
+NBA|hard|mike breen|20|Finals|How many NBA Finals did Mike Breen call for ABC from 2006 through 2025?|Mike_Breen
+NBA|hard|marv albert|2021|year|In what year did announcer Marv Albert retire?|Marv_Albert
+NBA|hard|amazon|1.8|billion dollars|In billions of US dollars, about how much per year is Amazon paying for its NBA package under the 2025–26 deal?|NBA_on_Amazon_Prime_Video
+NBA|hard|madison square garden|1968|year|In what year did the current Madison Square Garden open?|Madison_Square_Garden
+NBA|hard|ball arena|5280|feet|In feet, how high above sea level is Denver, home of the Nuggets' arena, the highest in the NBA?|Ball_Arena
+NBA|hard|shot clock|1954|year|In what year did the NBA introduce the 24-second shot clock?|Shot_clock
+NBA|hard|shot clock|2880|seconds|Danny Biasone set the shot clock by dividing a game's length by 120 shots. How many seconds are in a regulation NBA game?|Shot_clock
+NBA|hard|first nba game|134|points|How many combined points were scored in the first BAA/NBA game in 1946, Knicks v Toronto Huskies?|Toronto_Huskies
+NBA|hard|udonis haslem|20|seasons|How many seasons did Udonis Haslem play, all with the Miami Heat?|Udonis_Haslem
+NBA|hard|boban marjanovic|88|inches|In inches, how tall is Boban Marjanović, the fan-favourite bench big man?|Boban_Marjanović
+NBA|hard|micheal williams|97|free throws|How many consecutive free throws did Micheal Williams make in 1993, the NBA record?|Micheal_Williams
+NBA|hard|scott skiles|30|assists|How many assists did Scott Skiles record in one game in 1990, the NBA record?|Scott_Skiles
+NBA|hard|larry o'brien trophy|2022|year|In what year did the NBA unveil a redesigned Larry O'Brien Trophy?|Larry_O'Brien_Championship_Trophy
+NBA|hard|nba cup|2024|year|In what year did the Milwaukee Bucks win the NBA Cup?|2024_NBA_Cup
+NBA|hard|nba draft|58|picks|How many picks were made in the 2024 NBA Draft, after two teams forfeited second-rounders?|2024_NBA_draft
+NBA|hard|nba draft|2|nights|Over how many nights has the NBA Draft been held since 2024?|2024_NBA_draft
+NBA|hard|nba draft|2003|year|In what year was LeBron James drafted?|2003_NBA_draft
+NBA|hard|lebron james|18|years old|How old was LeBron James when he played his first NBA game?|LeBron_James
+NBA|hard|james family|2024|year|In what year did LeBron and Bronny James become the first father and son to play together in an NBA game?|Bronny_James
+NBA|hard|nba 2k|1999|year|In what year was the first NBA 2K video game released?|NBA_2K
+NBA|hard|space jam|2021|year|In what year was Space Jam: A New Legacy, starring LeBron James, released?|Space_Jam:_A_New_Legacy
+NBA|hard|the last dance|10|episodes|How many episodes are in The Last Dance, the 2020 documentary about Michael Jordan's Bulls?|The_Last_Dance_(miniseries)
+NBA|hard|nba top shot|2020|year|In what year did NBA Top Shot, the NBA highlight NFT marketplace, launch?|NBA_Top_Shot
+NBA|medium|nba awards|65|games|Since 2023–24, how many games must a player appear in to be eligible for MVP and All-NBA?|65-game_rule
+NBA|hard|seattle supersonics|41|seasons|How many seasons did the SuperSonics play in Seattle before moving to Oklahoma City?|Seattle_SuperSonics
+NBA|hard|oklahoma city thunder|2008|year|In what year did the SuperSonics relocate to Oklahoma City?|Seattle_SuperSonics_relocation_to_Oklahoma_City
+NBA|hard|coach's challenge|2020|year|In what year did the NBA make the coach's challenge a permanent rule?|Coach's_challenge
+NBA|hard|coach's challenge|2|challenges|Since 2024–25, what is the most coach's challenges a team can use in a game (if the first succeeds)?|Coach's_challenge
+NBA|hard|clutch player of the year|2023|year|In what year did the NBA first hand out its Clutch Player of the Year award?|NBA_Clutch_Player_of_the_Year_Award
+NBA|medium|stephen curry|62|points|How many points did Stephen Curry score against Portland in January 2021, his career high?|Stephen_Curry

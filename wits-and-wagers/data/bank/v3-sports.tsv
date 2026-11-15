@@ -1,0 +1,204 @@
+# category|difficulty|subject|answer|unit|prompt|source
+# v3 · easy
+Sports|easy|soccer|11|players|How many players does each soccer team have on the field?|Association_football
+Sports|easy|soccer|90|minutes|How many minutes long is a regulation soccer match, not counting stoppage time?|Association_football
+Sports|easy|tom brady|7|Super Bowls|How many Super Bowls did Tom Brady win?|Tom_Brady
+Sports|easy|patrick mahomes|3|Super Bowls|How many Super Bowls had Patrick Mahomes won by the end of the 2024 season?|Patrick_Mahomes
+Sports|easy|patrick mahomes|15|jersey number|What jersey number does Patrick Mahomes wear?|Patrick_Mahomes
+Sports|easy|travis kelce|87|jersey number|What jersey number does Travis Kelce wear?|Travis_Kelce
+Sports|easy|philadelphia eagles|2|Super Bowls|How many Super Bowls have the Philadelphia Eagles won?|Philadelphia_Eagles
+Sports|easy|cristiano ronaldo|5|Ballons d'Or|How many Ballon d'Or awards has Cristiano Ronaldo won?|Cristiano_Ronaldo
+Sports|easy|cristiano ronaldo|7|jersey number|What shirt number is Cristiano Ronaldo famous for wearing?|Cristiano_Ronaldo
+Sports|easy|lionel messi|10|jersey number|What shirt number does Lionel Messi wear for Inter Miami and Argentina?|Lionel_Messi
+Sports|easy|world cup|5|titles|How many men's World Cups has Brazil won, the most of any country?|Brazil_national_football_team
+Sports|easy|world cup|3|titles|How many men's World Cups has Argentina won?|Argentina_national_football_team
+Sports|easy|womens world cup|4|titles|How many Women's World Cups has the United States won?|United_States_women's_national_soccer_team
+Sports|easy|premier league|20|teams|How many teams play in the English Premier League?|Premier_League
+Sports|easy|premier league|38|matches|How many league matches does each Premier League team play in a season?|Premier_League
+Sports|easy|real madrid|15|titles|How many European Cup / Champions League titles has Real Madrid won?|Real_Madrid_CF
+Sports|easy|carlos alcaraz|6|Grand Slams|How many Grand Slam singles titles had Carlos Alcaraz won by the end of 2025?|Carlos_Alcaraz
+Sports|easy|jannik sinner|4|Grand Slams|How many Grand Slam singles titles had Jannik Sinner won by the end of 2025?|Jannik_Sinner
+Sports|easy|iga swiatek|6|Grand Slams|How many Grand Slam singles titles had Iga Świątek won by the end of 2025?|Iga_Świątek
+Sports|easy|aryna sabalenka|4|Grand Slams|How many Grand Slam singles titles had Aryna Sabalenka won by the end of 2025?|Aryna_Sabalenka
+Sports|easy|novak djokovic|7|titles|How many Wimbledon singles titles has Novak Djokovic won?|Novak_Djokovic
+Sports|easy|tennis|5|sets|Men's Grand Slam singles matches are played as best of how many sets?|Grand_Slam_(tennis)
+Sports|easy|golf|18|holes|How many holes are in a standard round of golf?|Golf
+Sports|easy|golf|72|par|What is the usual par for an 18-hole championship golf course?|Par_(golf)
+Sports|easy|nfl|6|points|How many points is a touchdown worth in American football?|Touchdown
+Sports|easy|nfl|32|teams|How many teams are in the NFL?|National_Football_League
+Sports|easy|nfl|14|teams|How many teams make the NFL playoffs each season?|NFL_playoffs
+Sports|easy|nfl|10|yards|How many yards must an NFL offense gain for a first down?|First_down
+Sports|easy|nfl|7|rounds|How many rounds does the NFL Draft have?|NFL_draft
+Sports|easy|nhl|3|periods|How many periods are in a regulation NHL game?|National_Hockey_League
+Sports|easy|nhl|6|players|How many players per team are on the ice in hockey, including the goalie?|Ice_hockey
+Sports|easy|mlb|9|innings|How many innings are in a regulation MLB game?|Inning
+Sports|easy|mlb|30|teams|How many teams are in Major League Baseball?|Major_League_Baseball
+Sports|easy|mlb|162|games|How many regular-season games does each MLB team play?|Major_League_Baseball
+Sports|easy|shohei ohtani|17|jersey number|What jersey number does Shohei Ohtani wear for the Dodgers?|Shohei_Ohtani
+Sports|easy|shohei ohtani|4|MVPs|How many MVP awards had Shohei Ohtani won through the 2025 season?|Shohei_Ohtani
+Sports|easy|los angeles dodgers|9|titles|How many World Series titles had the Dodgers won after beating Toronto in 2025?|Los_Angeles_Dodgers
+Sports|easy|aaron judge|99|jersey number|What jersey number does Aaron Judge wear for the Yankees?|Aaron_Judge
+Sports|easy|usain bolt|8|gold medals|How many Olympic gold medals did Usain Bolt win?|Usain_Bolt
+Sports|easy|michael phelps|23|gold medals|How many Olympic gold medals did Michael Phelps win?|Michael_Phelps
+Sports|easy|olympics|5|rings|How many rings are on the Olympic flag?|Olympic_symbols
+Sports|easy|lewis hamilton|7|titles|How many Formula 1 world championships has Lewis Hamilton won?|Lewis_Hamilton
+Sports|easy|formula 1|25|points|How many points does the winner of a Formula 1 Grand Prix earn?|List_of_Formula_One_World_Championship_points_scoring_systems
+Sports|easy|tadej pogacar|4|Tours|How many Tours de France had Tadej Pogačar won by 2025?|Tadej_Pogačar
+Sports|easy|boxing|12|rounds|How many rounds is a men's world championship boxing bout?|Boxing
+Sports|easy|ufc|8|sides|How many sides does the UFC Octagon have?|Octagon_(ultimate_fighting)
+Sports|easy|cricket|11|players|How many players are on a cricket team?|Cricket
+Sports|easy|rugby|15|players|How many players does each rugby union team have on the field?|Rugby_union
+Sports|easy|caitlin clark|22|jersey number|What jersey number does Caitlin Clark wear?|Caitlin_Clark
+Sports|easy|march madness|68|teams|How many teams make the men's NCAA basketball tournament?|NCAA_Division_I_men's_basketball_tournament
+# v3 · medium
+Sports|medium|golf ball|336|dimples|How many dimples does a typical golf ball have?|Golf_ball
+Sports|medium|golf|12500|odds|An amateur golfer's odds of a hole-in-one on a par-3 are often put at 1 in how many?|Hole_in_one
+Sports|medium|tiger woods|82|wins|How many PGA Tour wins does Tiger Woods have, tied for the record?|Tiger_Woods
+Sports|medium|jack nicklaus|18|majors|How many men's major championships did Jack Nicklaus win, the record?|Jack_Nicklaus
+Sports|medium|scottie scheffler|4|majors|How many major championships had Scottie Scheffler won by the end of 2025?|Scottie_Scheffler
+Sports|medium|rory mcilroy|5|majors|With his 2025 Masters win, how many majors had Rory McIlroy won?|Rory_McIlroy
+Sports|medium|ryder cup|12|players|How many players are on each Ryder Cup team?|Ryder_Cup
+Sports|medium|baseball|108|stitches|How many double stitches are on an official MLB baseball?|Baseball_(ball)
+Sports|medium|baseball|90|feet|In feet, how far apart are the bases in Major League Baseball?|Baseball_field
+Sports|medium|baseball|60.5|feet|In feet, how far is the pitcher's rubber from home plate in MLB?|Pitcher's_mound
+Sports|medium|shohei ohtani|55|home runs|How many home runs did Shohei Ohtani hit in the 2025 regular season?|Shohei_Ohtani
+Sports|medium|cal raleigh|60|home runs|How many home runs did Mariners catcher Cal Raleigh hit in 2025, a record for a catcher?|Cal_Raleigh
+Sports|medium|babe ruth|714|home runs|How many career home runs did Babe Ruth hit?|Babe_Ruth
+Sports|medium|barry bonds|762|home runs|How many career home runs did Barry Bonds hit, the MLB record?|Barry_Bonds
+Sports|medium|pete rose|4256|hits|How many career hits did Pete Rose get, the MLB record?|Pete_Rose
+Sports|medium|joe dimaggio|56|games|How many consecutive games did Joe DiMaggio get a hit in during 1941?|Joe_DiMaggio's_56-game_hitting_streak
+Sports|medium|cal ripken|2632|games|How many consecutive games did Cal Ripken Jr. play, the MLB record?|Cal_Ripken_Jr.
+Sports|medium|ichiro suzuki|262|hits|How many hits did Ichiro Suzuki get in 2004, the single-season record?|Ichiro_Suzuki
+Sports|medium|nolan ryan|5714|strikeouts|How many career strikeouts did Nolan Ryan record, the MLB record?|Nolan_Ryan
+Sports|medium|nolan ryan|7|no-hitters|How many no-hitters did Nolan Ryan throw?|Nolan_Ryan
+Sports|medium|cy young|511|wins|How many games did pitcher Cy Young win, the MLB record?|Cy_Young
+Sports|medium|rickey henderson|1406|stolen bases|How many career stolen bases did Rickey Henderson record?|Rickey_Henderson
+Sports|medium|world series|1903|year|In what year was the first World Series played?|1903_World_Series
+Sports|medium|super bowl|1967|year|In what year was the first Super Bowl played?|Super_Bowl_I
+Sports|medium|nfl|4|teams|How many current NFL teams have never played in a Super Bowl?|List_of_Super_Bowl_champions
+Sports|medium|nfl|53.3|yards|In yards, how wide is an NFL field?|American_football_field
+Sports|medium|tom brady|89214|yards|How many career regular-season passing yards did Tom Brady throw?|Tom_Brady
+Sports|medium|tom brady|649|touchdowns|How many career regular-season touchdown passes did Tom Brady throw?|Tom_Brady
+Sports|medium|tom brady|45|years old|How old was Tom Brady when he played his final NFL game?|Tom_Brady
+Sports|medium|nfl|375|million dollars|In millions of US dollars, how much is Tom Brady's 10-year Fox Sports broadcasting deal reportedly worth?|Tom_Brady
+Sports|medium|college football|12|teams|How many teams make the expanded College Football Playoff?|College_Football_Playoff
+Sports|medium|wayne gretzky|2857|points|How many career NHL points did Wayne Gretzky score?|Wayne_Gretzky
+Sports|medium|stanley cup|34.5|pounds|In pounds, how much does the Stanley Cup weigh?|Stanley_Cup
+Sports|medium|florida panthers|2|Stanley Cups|How many consecutive Stanley Cups had the Florida Panthers won by 2025?|Florida_Panthers
+Sports|medium|hockey puck|3|inches|In inches, what is the diameter of a regulation hockey puck?|Hockey_puck
+Sports|medium|soccer goal|24|feet|In feet, how wide is a regulation soccer goal?|Goal_(sports)
+Sports|medium|soccer goal|8|feet|In feet, how tall is a regulation soccer goal?|Goal_(sports)
+Sports|medium|tennis|36|inches|In inches, how high is a tennis net at its centre?|Tennis_court
+Sports|medium|tennis|7|points|In a standard tennis tiebreak, how many points must a player reach (winning by two)?|Tie-break
+Sports|medium|lionel messi|13|goals|How many World Cup goals has Lionel Messi scored?|Lionel_Messi
+Sports|medium|lionel messi|672|goals|How many official goals did Lionel Messi score for Barcelona?|Lionel_Messi
+Sports|medium|miroslav klose|16|goals|How many World Cup goals did Miroslav Klose score, the record?|Miroslav_Klose
+Sports|medium|just fontaine|13|goals|How many goals did Just Fontaine score at the 1958 World Cup, the single-tournament record?|Just_Fontaine
+Sports|medium|pele|3|World Cups|How many World Cups did Pelé win?|Pelé
+Sports|medium|cristiano ronaldo|140|goals|How many Champions League goals has Cristiano Ronaldo scored, the record?|Cristiano_Ronaldo
+Sports|medium|alan shearer|260|goals|How many Premier League goals did Alan Shearer score, the record?|Alan_Shearer
+Sports|medium|manchester city|10|titles|How many English top-flight titles had Manchester City won by 2024?|Manchester_City_F.C.
+Sports|medium|manchester united|20|titles|How many English top-flight titles have Manchester United won?|Manchester_United_F.C.
+Sports|medium|world cup|1930|year|In what year was the first men's World Cup held?|1930_FIFA_World_Cup
+Sports|medium|world cup|2034|year|Saudi Arabia was confirmed as host of the men's World Cup in which year?|2034_FIFA_World_Cup
+Sports|medium|forbes|275|million dollars|In millions of US dollars, how much did Cristiano Ronaldo earn in 2025, topping Forbes's list of highest-paid athletes?|Forbes_list_of_the_world's_highest-paid_athletes
+Sports|medium|usain bolt|19.19|seconds|In seconds, what is Usain Bolt's 200 m world record?|Usain_Bolt
+Sports|medium|florence griffith-joyner|10.49|seconds|In seconds, what is Florence Griffith-Joyner's women's 100 m world record, set in 1988?|Florence_Griffith_Joyner
+Sports|medium|long jump|8.95|metres|In metres, what is Mike Powell's long jump world record?|Long_jump
+Sports|medium|high jump|2.45|metres|In metres, what is Javier Sotomayor's high jump world record?|High_jump
+Sports|medium|sydney mclaughlin|50.37|seconds|In seconds, what world record did Sydney McLaughlin-Levrone set to win the 400 m hurdles at Paris 2024?|Sydney_McLaughlin-Levrone
+Sports|medium|eliud kipchoge|7180|seconds|In seconds, how long did Eliud Kipchoge take to run his 2019 sub-two-hour marathon in Vienna?|Ineos_1:59_Challenge
+Sports|medium|ruth chepngetich|7796|seconds|In seconds, what was Ruth Chepngetich's 2024 women's marathon world record time in Chicago?|Ruth_Chepngetich
+Sports|medium|hurdles|10|hurdles|How many hurdles are in a 110 m hurdles race?|110_metres_hurdles
+Sports|medium|olympics|1896|year|In what year were the first modern Olympic Games held?|1896_Summer_Olympics
+Sports|medium|olympics|6|grams|In grams, about how much gold plating is on an Olympic gold medal?|Olympic_medal
+Sports|medium|jesse owens|4|gold medals|How many gold medals did Jesse Owens win at the 1936 Berlin Olympics?|Jesse_Owens
+Sports|medium|nadia comaneci|1976|year|In what year did Nadia Comăneci score the first perfect 10 in Olympic gymnastics?|Nadia_Comăneci
+Sports|medium|boston marathon|1897|year|In what year was the first Boston Marathon run?|Boston_Marathon
+Sports|medium|tour de france|3400|kilometres|In kilometres, roughly how long is the Tour de France in total?|Tour_de_France
+Sports|medium|tour de france|1903|year|In what year was the first Tour de France held?|1903_Tour_de_France
+Sports|medium|formula 1|78|laps|How many laps is the Monaco Grand Prix?|Monaco_Grand_Prix
+Sports|medium|formula 1|11|teams|With Cadillac joining, how many teams are on the 2026 Formula 1 grid?|2026_Formula_One_World_Championship
+Sports|medium|formula 1|2|points|By how many points did Lando Norris beat Max Verstappen to the 2025 Formula 1 title?|2025_Formula_One_World_Championship
+Sports|medium|michael schumacher|7|titles|How many Formula 1 world championships did Michael Schumacher win?|Michael_Schumacher
+Sports|medium|ayrton senna|3|titles|How many Formula 1 world championships did Ayrton Senna win?|Ayrton_Senna
+Sports|medium|max verstappen|17|years old|How old was Max Verstappen when he started his first Formula 1 race, the youngest ever?|Max_Verstappen
+Sports|medium|daytona 500|200|laps|How many laps is the Daytona 500?|Daytona_500
+Sports|medium|richard petty|200|wins|How many NASCAR Cup Series races did Richard Petty win, the record?|Richard_Petty
+Sports|medium|triple crown|13|horses|How many horses have won US racing's Triple Crown?|Triple_Crown_of_Thoroughbred_Racing_(United_States)
+Sports|medium|secretariat|31|lengths|By how many lengths did Secretariat win the 1973 Belmont Stakes?|Secretariat_(horse)
+Sports|medium|roger federer|8|titles|How many Wimbledon singles titles did Roger Federer win, the men's record?|Roger_Federer
+Sports|medium|novak djokovic|428|weeks|How many weeks has Novak Djokovic spent ranked world No. 1, the record?|Novak_Djokovic
+Sports|medium|steffi graf|1988|year|In what year did Steffi Graf win the "Golden Slam" of all four majors plus Olympic gold?|Steffi_Graf
+Sports|medium|venus williams|5|titles|How many Wimbledon singles titles has Venus Williams won?|Venus_Williams
+Sports|medium|wimbledon|3|million pounds|In millions of pounds, roughly how much prize money did each Wimbledon singles champion receive in 2025?|2025_Wimbledon_Championships
+Sports|medium|wimbledon|1877|year|In what year was the first Wimbledon Championships held?|1877_Wimbledon_Championship
+Sports|medium|us open|1881|year|In what year was the first US Open (then the US National Championships) in tennis held?|US_Open_(tennis)
+Sports|medium|rugby world cup|4|titles|How many Rugby World Cups have South Africa won, the most of any nation?|South_Africa_national_rugby_union_team
+Sports|medium|cricket|22|yards|In yards, how long is a cricket pitch?|Cricket_pitch
+Sports|medium|sachin tendulkar|100|centuries|How many international centuries did Sachin Tendulkar score?|Sachin_Tendulkar
+Sports|medium|cricket world cup|6|titles|How many men's Cricket World Cups have Australia won?|Australia_national_cricket_team
+Sports|medium|wnba|13|teams|How many teams played in the WNBA in 2025?|Women's_National_Basketball_Association
+Sports|medium|caitlin clark|19.2|points per game|How many points per game did Caitlin Clark average in her 2024 WNBA rookie season?|Caitlin_Clark
+Sports|medium|a'ja wilson|4|MVPs|With her 2025 award, how many WNBA MVPs had A'ja Wilson won, a record?|A'ja_Wilson
+Sports|medium|simone biles|30|medals|How many World Championship medals has Simone Biles won, the most by any gymnast?|Simone_Biles
+Sports|medium|katie ledecky|14|medals|How many Olympic medals has Katie Ledecky won?|Katie_Ledecky
+Sports|medium|paris 2024|10500|athletes|About how many athletes competed at the Paris 2024 Olympics?|2024_Summer_Olympics
+Sports|medium|paris 2024|329|events|How many medal events were held at the Paris 2024 Olympics?|2024_Summer_Olympics
+Sports|medium|winter olympics|1924|year|In what year were the first Winter Olympics held, in Chamonix?|1924_Winter_Olympics
+Sports|medium|super bowl|2|times|How many times has the Super Bowl gone to overtime?|List_of_Super_Bowl_champions
+Sports|medium|super bowl|5|Super Bowl MVPs|How many Super Bowl MVP awards did Tom Brady win, the record?|Super_Bowl_Most_Valuable_Player
+Sports|medium|nfl|66|yards|In yards, how long was Justin Tucker's 2021 field goal, the NFL record at the time?|Justin_Tucker
+Sports|medium|nfl|5|MVPs|How many NFL MVP awards did Peyton Manning win, the record?|Peyton_Manning
+Sports|medium|jerry rice|22895|yards|How many career receiving yards did Jerry Rice gain, the NFL record?|Jerry_Rice
+Sports|medium|emmitt smith|18355|yards|How many career rushing yards did Emmitt Smith gain, the NFL record?|Emmitt_Smith
+Sports|medium|nfl|1920|year|In what year was the league that became the NFL founded?|National_Football_League
+Sports|medium|dallas cowboys|10.1|billion dollars|In billions of US dollars, what were the Dallas Cowboys valued at by Forbes in 2024, the most of any sports team?|Dallas_Cowboys
+Sports|medium|hot dog eating|10|minutes|How many minutes long is Nathan's Famous Hot Dog Eating Contest?|Nathan's_Hot_Dog_Eating_Contest
+Sports|medium|ironman|3.8|kilometres|In kilometres, how long is the swim in a full Ironman triathlon?|Ironman_Triathlon
+Sports|medium|shot put|7.26|kilograms|In kilograms, how heavy is the men's shot put?|Shot_put
+Sports|medium|marathon|1908|year|The modern marathon distance comes from the London Olympics of which year?|Marathon
+Sports|medium|curling|44|pounds|In pounds, what is the maximum weight of a curling stone?|Curling
+Sports|medium|badminton|16|feathers|How many feathers are on a standard badminton shuttlecock?|Shuttlecock
+Sports|medium|sumo|75|yokozuna|Onosato, promoted in 2025, became sumo's which numbered yokozuna (grand champion)?|Makuuchi
+Sports|medium|ufc|1993|year|In what year was the first UFC event held?|UFC_1
+Sports|medium|muhammad ali|56|wins|How many professional fights did Muhammad Ali win?|Muhammad_Ali
+Sports|medium|floyd mayweather|50|wins|How many professional fights did Floyd Mayweather win without a loss?|Floyd_Mayweather_Jr.
+Sports|medium|mike tyson|58|years old|How old was Mike Tyson when he fought Jake Paul in November 2024?|Jake_Paul_vs._Mike_Tyson
+Sports|medium|jake paul vs mike tyson|65|million households|In millions, how many households did Netflix say watched Jake Paul vs. Mike Tyson live?|Jake_Paul_vs._Mike_Tyson
+Sports|medium|tour de france|7|titles|How many Tour de France titles was Lance Armstrong stripped of?|Lance_Armstrong
+Sports|medium|grand national|34|horses|What is the maximum field size for the Grand National at Aintree, since it was cut in 2024?|Grand_National
+Sports|medium|kentucky derby|20|horses|What is the maximum field size for the Kentucky Derby?|Kentucky_Derby
+Sports|medium|olympic pool|50|metres|In metres, how long is an Olympic swimming pool?|Olympic-size_swimming_pool
+Sports|medium|bobsleigh|4|athletes|How many athletes are in the largest Olympic bobsleigh event?|Bobsleigh
+# v3 · hard
+Sports|hard|tennis|665|minutes|In minutes, how long did John Isner and Nicolas Mahut's 2010 Wimbledon match last, the longest in tennis history?|Isner–Mahut_match_at_the_2010_Wimbledon_Championships
+Sports|hard|tennis|138|games|How many games were played in the final set of the 2010 Isner–Mahut match at Wimbledon?|Isner–Mahut_match_at_the_2010_Wimbledon_Championships
+Sports|hard|tennis|263|km/h|In km/h, what is the fastest recorded tennis serve, by Sam Groth in 2012?|Fastest_recorded_tennis_serves
+Sports|hard|baseball|105.8|mph|In mph, what is the fastest pitch ever recorded in MLB, thrown by Aroldis Chapman?|Aroldis_Chapman
+Sports|hard|baseball|25|innings|How many innings did the longest MLB game by innings last (White Sox v Brewers, 1984)?|Chicago_White_Sox
+Sports|hard|nfl|113|points|How many combined points were scored in the highest-scoring NFL regular-season game (Washington v NY Giants, 1966)?|1966_Washington_Redskins_season
+Sports|hard|badminton|565|km/h|In km/h, what is the fastest badminton smash recorded (by Satwiksairaj Rankireddy in 2023)?|Satwiksairaj_Rankireddy
+Sports|hard|snooker|22|balls|How many balls are on the table at the start of a frame of snooker, including the cue ball?|Snooker
+Sports|hard|cricket|400|runs|What is Brian Lara's world-record individual score in a Test innings?|Brian_Lara
+Sports|hard|cricket|99.94|batting average|What was Don Bradman's career Test batting average?|Donald_Bradman
+Sports|hard|olympics|241|athletes|About how many athletes competed at the first modern Olympics in Athens?|1896_Summer_Olympics
+Sports|hard|golf|2|golf balls|How many golf balls did Alan Shepard hit on the Moon in 1971?|Apollo_14
+Sports|hard|formula 1|1.8|seconds|In seconds, what is the fastest Formula 1 pit stop on record, by McLaren in 2023?|Pit_stop
+Sports|hard|formula 1|800|kilograms|In kilograms, what was the minimum weight of a Formula 1 car (with driver) in 2025?|Formula_One_car
+Sports|hard|heisman|25|pounds|In pounds, roughly how much does the Heisman Trophy weigh?|Heisman_Trophy
+Sports|hard|jai alai|302|km/h|In km/h, what is the fastest recorded jai alai ball, the fastest ball in any sport?|Jai_alai
+Sports|hard|nascar|1949|year|In what year was the first NASCAR Strictly Stock (now Cup Series) race held?|NASCAR_Cup_Series
+Sports|hard|tour de france|21|riders|How many of the 60 starters finished the first Tour de France in 1903?|1903_Tour_de_France
+Sports|hard|olympics|1900|year|In what year did women first compete in the modern Olympics?|1900_Summer_Olympics
+Sports|hard|sumo|150|kilograms|In kilograms, roughly what is the average weight of a top-division sumo wrestler?|Sumo
+Sports|hard|chess boxing|11|rounds|How many alternating rounds of chess and boxing make up a standard chess boxing match?|Chess_boxing
+Sports|hard|rowing|2000|metres|In metres, how long is an Olympic rowing race?|Rowing_(sport)
+Sports|hard|polo|4|players|How many players are on each polo team?|Polo
+Sports|hard|wimbledon|54250|balls|About how many tennis balls are used during the Wimbledon Championships?|Wimbledon_Championships
+Sports|hard|nfl|1|team|How many NFL teams are owned by their fans as a public non-profit?|Green_Bay_Packers
+Sports|medium|max verstappen|575|points|How many points did Max Verstappen score in his record-breaking 2023 Formula 1 season?|2023_Formula_One_World_Championship
+Sports|medium|new york yankees|27|titles|How many World Series titles have the New York Yankees won, the most of any team?|New_York_Yankees
+Sports|medium|montreal canadiens|24|Stanley Cups|How many Stanley Cups have the Montreal Canadiens won, the most of any team?|Montreal_Canadiens
+Sports|medium|andy murray|3|Grand Slams|How many Grand Slam singles titles did Andy Murray win?|Andy_Murray
+Sports|medium|miami dolphins|17|wins|How many games, including the playoffs, did the 1972 Miami Dolphins win in the NFL's only perfect season?|1972_Miami_Dolphins_season

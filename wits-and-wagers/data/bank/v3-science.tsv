@@ -1,0 +1,204 @@
+# category|difficulty|subject|answer|unit|prompt|source
+# v3 · easy
+Space|easy|solar system|8|planets|How many planets are in our solar system?|Solar_System
+Space|easy|apollo|6|missions|How many Apollo missions landed astronauts on the Moon?|Apollo_program
+Space|easy|moon|27|days|To the nearest day, how long does the Moon take to orbit Earth once?|Orbit_of_the_Moon
+Space|easy|iss|7|astronauts|How many people usually live aboard the International Space Station at once?|International_Space_Station
+Space|easy|pluto|2006|year|In what year was Pluto reclassified as a dwarf planet?|Pluto
+Space|easy|universe|13.8|billion years|In billions of years, how old is the universe?|Age_of_the_universe
+Space|easy|earth|4.5|billion years|In billions of years, how old is the Earth?|Age_of_Earth
+Space|easy|mars rovers|5|rovers|How many rovers has NASA landed on Mars?|Mars_rover
+Space|easy|earth|150|million kilometres|In millions of kilometres, about how far is the Earth from the Sun?|Astronomical_unit
+Space|easy|halley's comet|2061|year|In what year will Halley's Comet next be visible from Earth?|Halley's_Comet
+Space|easy|spacex|134|launches|How many orbital launches did SpaceX make in 2024?|List_of_Falcon_9_and_Falcon_Heavy_launches
+Health|easy|heart|4|chambers|How many chambers does the human heart have?|Heart
+Health|easy|chromosomes|46|chromosomes|How many chromosomes are in a typical human cell?|Human_genome
+Health|easy|body temperature|98.6|degrees Fahrenheit|In degrees Fahrenheit, what is the traditional "normal" human body temperature?|Human_body_temperature
+Health|easy|brain|3|pounds|In pounds, about how much does an adult human brain weigh?|Human_brain
+Health|easy|body water|60|percent|Roughly what percentage of an adult human body is water?|Body_water
+Health|easy|baby bones|300|bones|About how many bones is a newborn baby born with?|Human_skeleton
+Health|easy|muscles|600|muscles|About how many skeletal muscles are in the human body?|List_of_skeletal_muscles_of_the_human_body
+Health|easy|baby teeth|20|teeth|How many baby (milk) teeth does a child usually have?|Deciduous_teeth
+Health|easy|blood types|8|types|How many common blood types are there in the ABO and Rh system?|Blood_type
+Health|easy|calories|9|calories per gram|How many calories are in one gram of fat?|Food_energy
+Health|easy|calories|4|calories per gram|How many calories are in one gram of protein?|Food_energy
+Health|easy|caffeine|400|milligrams|In milligrams, what is the daily caffeine limit the FDA says is safe for most healthy adults?|Caffeine
+Health|easy|sodium|2300|milligrams|In milligrams, what daily sodium limit do US dietary guidelines recommend?|Sodium_in_biology
+Health|easy|sleep|10|hours|What is the most hours of sleep a night recommended for teenagers (the top of the advised range)?|Sleep
+Nature|easy|spider|8|legs|How many legs does a spider have?|Spider
+Nature|easy|insect|6|legs|How many legs does an insect have?|Insect
+Nature|easy|hurricane|5|categories|How many categories are on the Saffir–Simpson hurricane scale?|Saffir–Simpson_scale
+Nature|easy|rainbow|7|colours|How many colours are traditionally named in a rainbow?|Rainbow
+Nature|easy|earth surface|71|percent|Roughly what percentage of Earth's surface is covered by water?|Earth
+Nature|easy|fresh water|3|percent|Roughly what percentage of Earth's water is fresh water?|Fresh_water
+Nature|easy|air|21|percent|Roughly what percentage of the air we breathe is oxygen?|Atmosphere_of_Earth
+Nature|easy|air|78|percent|Roughly what percentage of Earth's atmosphere is nitrogen?|Atmosphere_of_Earth
+Nature|easy|water|212|degrees Fahrenheit|In degrees Fahrenheit, at what temperature does water boil at sea level?|Boiling_point
+Nature|easy|water|32|degrees Fahrenheit|In degrees Fahrenheit, at what temperature does water freeze?|Melting_point
+Nature|easy|water|7|pH|What is the pH of pure water?|PH
+Nature|easy|hurricane season|6|months|How many months does the Atlantic hurricane season officially last?|Atlantic_hurricane_season
+Nature|easy|tornadoes|1200|tornadoes|About how many tornadoes hit the US in a typical year?|Tornadoes_in_the_United_States
+Nature|easy|trees|3|trillion trees|In trillions, about how many trees are there on Earth?|Tree
+Climate|easy|global warming|1.5|degrees Celsius|The Paris Agreement aims to limit warming to how many degrees Celsius above pre-industrial levels, ideally?|Paris_Agreement
+Climate|easy|sea level|20|centimetres|In centimetres, roughly how much has global average sea level risen since 1900?|Sea_level_rise
+Science|easy|human genes|20000|genes|About how many protein-coding genes does a human have?|Human_genome
+Science|easy|brain|86|billion neurons|In billions, about how many neurons are in the human brain?|Neuron
+Science|easy|penicillin|1928|year|In what year did Alexander Fleming discover penicillin?|Penicillin
+Science|easy|ivf|1978|year|In what year was the first "test-tube baby", Louise Brown, born?|Louise_Brown
+Science|easy|dolly the sheep|1996|year|In what year was Dolly the sheep, the first cloned mammal, born?|Dolly_(sheep)
+Science|easy|smallpox|1980|year|In what year did the World Health Organization declare smallpox eradicated?|Smallpox
+Science|easy|exoplanets|6000|planets|In September 2025, NASA's count of confirmed exoplanets passed what round number?|Exoplanet
+# v3 · medium
+Space|medium|hubble|1990|year|In what year was the Hubble Space Telescope launched?|Hubble_Space_Telescope
+Space|medium|voyager 1|1977|year|In what year was Voyager 1 launched?|Voyager_1
+Space|medium|voyager 1|25|billion kilometres|In billions of kilometres, roughly how far from Earth was Voyager 1 in 2025?|Voyager_1
+Space|medium|voyager 1|17|km per second|In kilometres per second, about how fast is Voyager 1 travelling away from the Sun?|Voyager_1
+Space|medium|space|700|people|About how many people had been to space (by the 100 km Kármán line) by 2025?|List_of_space_travelers_by_name
+Space|medium|earth|40075|kilometres|In kilometres, what is Earth's circumference at the equator?|Earth's_circumference
+Space|medium|sun|5500|degrees Celsius|In degrees Celsius, roughly how hot is the surface of the Sun?|Sun
+Space|medium|venus|465|degrees Celsius|In degrees Celsius, what is the average surface temperature on Venus, the hottest planet?|Venus
+Space|medium|olympus mons|22|kilometres|In kilometres, how tall is Mars's Olympus Mons, the tallest volcano in the solar system?|Olympus_Mons
+Space|medium|proxima centauri|4.24|light-years|In light-years, how far away is Proxima Centauri, the nearest star after the Sun?|Proxima_Centauri
+Space|medium|sun|99.8|percent|What percentage of the solar system's mass is in the Sun?|Sun
+Space|medium|jupiter|1300|Earths|About how many Earths could fit inside Jupiter?|Jupiter
+Space|medium|sun|1.3|million Earths|In millions, about how many Earths could fit inside the Sun?|Sun
+Space|medium|mercury|88|days|How many Earth days does Mercury take to orbit the Sun?|Mercury_(planet)
+Space|medium|venus|243|days|How many Earth days does Venus take to rotate once on its axis, longer than its year?|Venus
+Space|medium|saturn|29|years|To the nearest year, how long does Saturn take to orbit the Sun?|Saturn
+Space|medium|neptune|165|years|To the nearest year, how long does Neptune take to orbit the Sun?|Neptune
+Space|medium|uranus|98|degrees|In degrees, how far is Uranus tilted on its axis?|Uranus
+Space|medium|moon|1.6|metres per second squared|Moon gravity is about one-sixth of Earth's. In m/s², what is the Moon's surface gravity?|Moon
+Space|medium|mars|38|percent|Gravity on Mars is what percentage of Earth's?|Mars
+Space|medium|apollo 11|21.5|kilograms|In kilograms, how much Moon rock and soil did Apollo 11 bring back?|Apollo_11
+Space|medium|apollo|382|kilograms|In kilograms, how much lunar material did all six Apollo landings bring back?|Moon_rock
+Space|medium|neil armstrong|2.5|hours|In hours, about how long did Neil Armstrong and Buzz Aldrin spend walking on the Moon?|Apollo_11
+Space|medium|space shuttle|135|missions|How many missions did NASA's Space Shuttle program fly?|Space_Shuttle_program
+Space|medium|space shuttle|2011|year|In what year did the Space Shuttle make its final flight?|Space_Shuttle_program
+Space|medium|sputnik|1957|year|In what year was Sputnik 1 launched?|Sputnik_1
+Space|medium|yuri gagarin|108|minutes|In minutes, how long did Yuri Gagarin's first human spaceflight last?|Vostok_1
+Space|medium|valentina tereshkova|1963|year|In what year did Valentina Tereshkova become the first woman in space?|Valentina_Tereshkova
+Space|medium|iss|1998|year|In what year was the first module of the International Space Station launched?|International_Space_Station
+Space|medium|iss|150|billion dollars|In billions of US dollars, roughly how much has the ISS cost, making it the most expensive object ever built?|International_Space_Station
+Space|medium|iss|2030|year|In what year does NASA plan to deorbit the International Space Station?|International_Space_Station
+Space|medium|blue origin|2021|year|In what year did Jeff Bezos fly to space on Blue Origin's New Shepard?|Blue_Origin_NS-16
+Space|medium|polaris dawn|2024|year|In what year did Jared Isaacman make the first commercial spacewalk on Polaris Dawn?|Polaris_Dawn
+Space|medium|polaris dawn|1400|kilometres|In kilometres, how high did Polaris Dawn fly, the farthest humans had gone since Apollo?|Polaris_Dawn
+Space|medium|super heavy|2024|year|In what year did SpaceX first catch a Super Heavy booster with the launch tower's "chopsticks"?|Starship_flight_test_5
+Space|medium|light|1.3|seconds|In seconds, how long does light take to travel from the Moon to Earth?|Moon
+Space|medium|meteorites|48|tonnes|About how many tonnes of meteoritic material fall on Earth each day?|Meteorite
+Space|medium|exoplanets|1995|year|In what year was the first exoplanet around a Sun-like star, 51 Pegasi b, discovered?|51_Pegasi_b
+Space|medium|black hole|2019|year|In what year was the first image of a black hole published?|Messier_87
+Health|medium|blood donation|470|millilitres|In millilitres, roughly how much blood is taken in a standard whole-blood donation?|Blood_donation
+Health|medium|blood type|7|percent|Roughly what percentage of people in the US have O-negative blood, the universal donor type?|Blood_type_distribution_by_country
+Health|medium|red blood cells|120|days|How many days does a red blood cell live?|Red_blood_cell
+Health|medium|blood vessels|100000|kilometres|In kilometres, about how long are all the blood vessels in an adult body laid end to end?|Blood_vessel
+Health|medium|breathing|22000|breaths|About how many breaths does an adult take in a day?|Breathing
+Health|medium|small intestine|6|metres|In metres, about how long is the human small intestine?|Small_intestine
+Health|medium|skin|2|square metres|In square metres, roughly how much skin does an adult have?|Human_skin
+Health|medium|liver|1.5|kilograms|In kilograms, about how much does an adult liver weigh?|Liver
+Health|medium|nails|3.5|millimetres|In millimetres, about how much do fingernails grow per month?|Nail_(anatomy)
+Health|medium|hair|1.25|centimetres|In centimetres, about how much does scalp hair grow per month?|Human_hair_growth
+Health|medium|nose|1|trillion smells|In trillions, how many different smells can the human nose detect, according to a 2014 study?|Olfaction
+Health|medium|bacteria|38|trillion cells|In trillions, about how many bacterial cells live in and on a human body?|Human_microbiome
+Health|medium|sugar|36|grams|In grams, how much added sugar per day does the American Heart Association recommend at most for men?|Sugar
+Health|medium|heart transplant|1967|year|In what year was the first human heart transplant performed?|Heart_transplantation
+Health|medium|polio vaccine|1955|year|In what year was Jonas Salk's polio vaccine declared safe and effective?|Polio_vaccine
+Health|medium|crispr|2020|year|In what year did the Nobel Prize in Chemistry go to the inventors of CRISPR gene editing?|CRISPR_gene_editing
+Health|medium|aspirin|1899|year|In what year did Bayer begin selling aspirin?|Aspirin
+Health|medium|x-ray|1895|year|In what year did Wilhelm Röntgen discover X-rays?|X-ray
+Health|medium|eyes|576|megapixels|Roughly how many megapixels would a camera need to match the human eye, by one popular estimate?|Human_eye
+Health|medium|stomach|2|pH|Roughly what is the pH of stomach acid?|Gastric_acid
+Health|medium|taste|5|tastes|How many basic tastes do scientists generally recognise?|Taste
+Health|medium|hand bones|27|bones|How many bones are in a human hand and wrist?|Hand
+Health|medium|feet bones|26|bones|How many bones are in a human foot?|Foot
+Health|medium|spine|33|vertebrae|How many vertebrae does a human spine have (including fused ones)?|Vertebral_column
+Health|medium|ribs|24|ribs|How many ribs does a typical human have?|Rib_cage
+Health|medium|heart|5|litres per minute|In litres per minute, how much blood does a resting heart pump?|Cardiac_output
+Health|medium|lungs|6|litres|In litres, about how much air can an adult's lungs hold?|Lung_volumes
+Health|medium|sweat|2.6|million glands|In millions, about how many sweat glands does a person have?|Sweat_gland
+Health|medium|life expectancy|85|years|Roughly what is life expectancy at birth in Japan, among the highest in the world?|List_of_countries_by_life_expectancy
+Health|medium|measles|1963|year|In what year was the first measles vaccine licensed in the US?|Measles_vaccine
+Health|medium|ozempic|2021|year|In what year was Wegovy, the weight-loss version of semaglutide, approved in the US?|Semaglutide
+Nature|medium|tree species|73000|species|About how many tree species are there on Earth?|Tree
+Nature|medium|methuselah|4850|years|In years, roughly how old is Methuselah, a bristlecone pine in California and one of the oldest known trees?|Methuselah_(tree)
+Nature|medium|rafflesia|1|metre|In metres, about how wide can a Rafflesia arnoldii, the world's largest single flower, grow?|Rafflesia_arnoldii
+Nature|medium|bamboo|91|centimetres|In centimetres, up to how much can some bamboo species grow in a single day?|Bamboo
+Nature|medium|earthquakes|500000|earthquakes|About how many earthquakes are detected around the world each year?|Earthquake
+Nature|medium|volcanoes|1350|volcanoes|About how many potentially active volcanoes are there on land worldwide?|Volcano
+Nature|medium|lightning|44|strikes per second|About how many lightning flashes happen around the world every second?|Lightning
+Nature|medium|antarctica|89.2|degrees below zero Celsius|How many degrees below zero Celsius was the coldest air temperature ever measured, at Vostok Station?|Lowest_temperature_recorded_on_Earth
+Nature|medium|hail|8|inches|In inches, how wide was the largest hailstone recorded in the US (Vivian, South Dakota, 2010)?|Hail
+Nature|medium|clouds|10|cloud types|How many main cloud types (genera) are recognised by meteorologists?|List_of_cloud_types
+Nature|medium|hurricanes|30|named storms|How many named storms formed in the 2020 Atlantic hurricane season, a record?|2020_Atlantic_hurricane_season
+Nature|medium|katrina|2005|year|In what year did Hurricane Katrina strike New Orleans?|Hurricane_Katrina
+Nature|medium|mariana trench|10935|metres|In metres, how deep is the Challenger Deep, the deepest known point in the ocean?|Challenger_Deep
+Nature|medium|amazon rainforest|5.5|million square kilometres|In millions of square kilometres, roughly how big is the Amazon rainforest?|Amazon_rainforest
+Nature|medium|plates|7|plates|How many major tectonic plates are usually counted?|List_of_tectonic_plates
+Nature|medium|earth core|5200|degrees Celsius|In degrees Celsius, roughly how hot is Earth's inner core?|Earth's_inner_core
+Nature|medium|kola|12262|metres|In metres, how deep is the Kola Superdeep Borehole, the deepest artificial hole?|Kola_Superdeep_Borehole
+Nature|medium|old faithful|90|minutes|In minutes, roughly how long is the gap between eruptions of Yellowstone's Old Faithful?|Old_Faithful
+Nature|medium|death valley|2|inches|In inches, about how much rain does Death Valley get in an average year?|Death_Valley
+Nature|medium|atacama|1|millimetre|In millimetres, roughly how much rain falls each year in the driest parts of Chile's Atacama Desert?|Atacama_Desert
+Nature|medium|mawsynram|11872|millimetres|In millimetres, how much rain does Mawsynram in India, one of the wettest places on Earth, get in an average year?|Mawsynram
+Nature|medium|snowflake|6|sides|How many sides (arms) does a typical snow crystal have?|Snowflake
+Climate|medium|glaciers|2025|year|The United Nations declared which year the International Year of Glaciers' Preservation?|International_Year_of_Glaciers'_Preservation
+Climate|medium|global warming|1.3|degrees Celsius|In degrees Celsius, about how much warmer was the 2015–2024 decade than pre-industrial times?|Global_surface_temperature
+Climate|medium|paris agreement|195|parties|About how many parties signed the 2015 Paris climate agreement?|Paris_Agreement
+Climate|medium|methane|80|times|Over 20 years, methane traps roughly how many times more heat than the same mass of carbon dioxide?|Methane
+Climate|medium|greenland|3|kilometres|In kilometres, how thick is the Greenland ice sheet at its thickest (to the nearest km)?|Greenland_ice_sheet
+Science|medium|elements|94|elements|About how many elements occur naturally on Earth?|Chemical_element
+Science|medium|golden ratio|1.618|ratio|To three decimal places, what is the golden ratio?|Golden_ratio
+Science|medium|carbon-14|5730|years|In years, what is the half-life of carbon-14?|Carbon-14
+Science|medium|sound in water|1480|metres per second|In metres per second, how fast does sound travel through water?|Speed_of_sound
+Science|medium|neutron star|1|billion tonnes|In billions of tonnes, roughly how much would a teaspoon of neutron star weigh?|Neutron_star
+Science|medium|gold|1064|degrees Celsius|In degrees Celsius, what is the melting point of gold?|Gold
+Science|medium|iron|1538|degrees Celsius|In degrees Celsius, what is the melting point of iron?|Iron
+Science|medium|tungsten|3422|degrees Celsius|In degrees Celsius, what is the melting point of tungsten, the highest of any metal?|Tungsten
+Science|medium|helium|2|electrons|How many electrons does a helium atom have?|Helium
+Science|medium|gold|79|atomic number|What is gold's atomic number?|Gold
+Science|medium|carbon|6|atomic number|What is carbon's atomic number?|Carbon
+Science|medium|oganesson|118|atomic number|What is the atomic number of oganesson, the heaviest element named so far?|Oganesson
+Science|medium|nobel|1901|year|In what year were the first Nobel Prizes awarded?|Nobel_Prize
+Science|medium|einstein|1921|year|For which year was Albert Einstein awarded the Nobel Prize in Physics?|Albert_Einstein
+Science|medium|marie curie|2|Nobel Prizes|How many Nobel Prizes did Marie Curie win?|Marie_Curie
+Science|medium|dna|1953|year|In what year did Watson and Crick publish the double-helix structure of DNA?|Molecular_Structure_of_Nucleic_Acids
+Science|medium|lhc|27|kilometres|In kilometres, how long is the ring of the Large Hadron Collider?|Large_Hadron_Collider
+Science|medium|higgs boson|2012|year|In what year did CERN announce the discovery of the Higgs boson?|Higgs_boson
+Science|medium|gravitational waves|2015|year|In what year were gravitational waves first detected directly?|First_observation_of_gravitational_waves
+Science|medium|absolute zero|273.15|degrees below zero Celsius|How many degrees below zero Celsius is absolute zero?|Absolute_zero
+Science|medium|light year|9.46|trillion kilometres|In trillions of kilometres, how far is one light-year?|Light-year
+# v3 · hard
+Science|hard|pi|300|trillion digits|In trillions, how many digits of pi had been calculated by the 2025 record?|Pi
+Science|hard|avogadro|6.022|times ten to the 23|Avogadro's number is about what times ten to the 23rd power? (to three decimals)|Avogadro_constant
+Science|hard|uranium-238|4.5|billion years|In billions of years, what is the half-life of uranium-238?|Uranium-238
+Science|hard|box jellyfish|24|eyes|How many eyes does a box jellyfish have?|Box_jellyfish
+Science|hard|earthworm|5|hearts|How many pairs of aortic arches ("hearts") does a common earthworm have?|Earthworm
+Science|hard|mantis shrimp|16|photoreceptor types|How many types of colour receptor do mantis shrimp have in their eyes?|Mantis_shrimp
+Science|hard|planck|1900|year|In what year did Max Planck introduce the idea of energy quanta?|Max_Planck
+Science|hard|hydrogen|74|percent|Roughly what percentage of the ordinary matter in the universe is hydrogen, by mass?|Abundance_of_the_chemical_elements
+Science|hard|cosmic background|2.7|kelvin|In kelvin, what is the temperature of the cosmic microwave background?|Cosmic_microwave_background
+Science|hard|electron|1897|year|In what year did J. J. Thomson discover the electron?|Electron
+Nature|hard|wind|408|km/h|In km/h, what is the fastest wind gust ever recorded outside a tornado, at Barrow Island, Australia, in 1996?|Wind_speed
+Space|hard|moon|3.8|centimetres|In centimetres, how much farther does the Moon drift from Earth each year?|Orbit_of_the_Moon
+Space|hard|iss|28000|km/h|In km/h, about how fast does the ISS travel?|International_Space_Station
+Space|hard|parker solar probe|692000|km/h|In km/h, how fast did the Parker Solar Probe travel at its record closest approach to the Sun in December 2024?|Parker_Solar_Probe
+Space|hard|vera rubin|3200|megapixels|How many megapixels is the camera of the Vera C. Rubin Observatory, the largest digital camera ever built?|Vera_C._Rubin_Observatory
+Space|hard|arecibo|305|metres|In metres, how wide was the dish of the Arecibo telescope, which collapsed in 2020?|Arecibo_Telescope
+Space|hard|venus|1985|year|Since which year has no spacecraft landed on Venus? (The last Soviet Vega lander.)|Vega_program
+Space|hard|cassini|2017|year|In what year did the Cassini probe end its mission by plunging into Saturn?|Cassini–Huygens
+Health|hard|saliva|1.5|litres|In litres, about how much saliva does a person produce each day?|Saliva
+Health|hard|cornea|0|blood vessels|How many blood vessels does a healthy human cornea have?|Cornea
+Health|hard|stapes|3|millimetres|In millimetres, about how long is the stapes, the smallest bone in the body?|Stapes
+Nature|hard|bristlecone|1957|year|In what year did Edmund Schulman first find Methuselah, the ancient bristlecone pine?|Methuselah_(tree)
+Nature|hard|tardigrade|30|years|For roughly how many years were tardigrades revived after being frozen in Antarctica, in a 2016 study?|Tardigrade
+Nature|hard|giant sequoia|1487|cubic metres|In cubic metres, what is the trunk volume of the General Sherman tree, the largest by volume?|General_Sherman_(tree)
+Health|easy|senses|5|senses|How many senses are traditionally counted for humans?|Sense
+Health|easy|wisdom teeth|4|teeth|How many wisdom teeth do most adults have (before any are removed)?|Wisdom_tooth
+Space|medium|pluto|248|years|To the nearest year, how long does Pluto take to orbit the Sun?|Pluto
+Space|medium|earth|107000|km/h|In km/h, about how fast does Earth travel around the Sun?|Earth's_orbit
+Space|medium|earth|1670|km/h|In km/h, about how fast is a point on the equator moving as Earth spins?|Earth's_rotation
+Space|medium|jupiter|2.4|times|Surface gravity on Jupiter is roughly how many times Earth's?|Jupiter
+Health|medium|alcohol|0.08|percent|What blood-alcohol percentage is the legal driving limit in most US states?|Blood_alcohol_content
+Health|medium|exercise|150|minutes|How many minutes of moderate exercise per week do WHO guidelines recommend at minimum for adults?|Physical_exercise
+Health|medium|body fat|3500|calories|The classic rule of thumb says one pound of body fat stores about how many calories?|Adipose_tissue
+Science|hard|daphnia|31000|genes|About how many genes does the water flea Daphnia pulex have, far more than a human?|Daphnia_pulex

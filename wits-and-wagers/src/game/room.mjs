@@ -176,7 +176,7 @@ function updateSettings(room, settings, deps) {
   const { rounds, guessSeconds, betSeconds, questionChoices = room.settings.questionChoices ?? 2 } = settings;
   requireGame(boundedInt(questionChoices, 2, 4), 'Choose 2–4 question choices.');
   const weights = (incoming, previous, defaults) => {
-    if (incoming === undefined) return previous ?? defaults;
+    if (incoming === undefined) return previous ? { ...defaults, ...previous } : defaults;
     requireGame(incoming && typeof incoming === 'object' && Object.keys(incoming).length === Object.keys(defaults).length &&
       Object.keys(defaults).every((key) => boundedInt(incoming[key], 0, 100)) &&
       Object.keys(defaults).some((key) => incoming[key] > 0), 'Set at least one positive weight in each distribution.');
