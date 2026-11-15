@@ -11,7 +11,25 @@
     { name: "Pip", kind: "hare", color: "#8b5cf6", tiles: [H, H, cut(3), H, H, H, cut(9), cut(9), H, H] },
   ];
   const mine = [cut(1), 2, "Y", 3, 4, 4, cut(6), 7, 9, 9, 11, "R"];
-  const equipment = [["Label ≠", 1, "used", "Put a ≠ token between two adjacent wires of different values."], ["Walkie-talkies", 4, "ready", "Swap one of your wires with a teammate's."], ["Triple detector", 6, "ready", "Point at three wires; true if any matches."], ["Post-it", 9, "locked", "Place an info token on one of your wires."], ["Stabilizer", 11, "locked", "Your next failed cut does not move the dial."]];
+  // The 12 equipment cards, as remembered from the published game (numbers = the value that unlocks them).
+  // Simple 24×24 line icons, drawn for this table.
+  const EQUIP = [
+    [1, "Label ≠", "Place a ≠ token between two adjacent wires in your stand that have different values.", '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10h8M8 14h8M15 8l-6 8"/>'],
+    [2, "Walkie-talkies", "Swap one of your wires with one of a teammate's. Both stands are re-sorted.", '<rect x="3" y="7" width="7" height="13" rx="2"/><rect x="14" y="7" width="7" height="13" rx="2"/><path d="M6 7V3M17 7V3M10 12h4M5.5 11h2M16.5 11h2"/>'],
+    [3, "Triple detector", "Dual cut by pointing at 3 of a teammate's wires: it succeeds if any of them matches.", '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 4v4M5 16l3.5-2M19 16l-3.5-2"/>'],
+    [4, "Post-it", "Put an info token in front of one of your own blue wires, showing its value to everyone.", '<path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 12h5"/>'],
+    [5, "Super detector", "Dual cut by pointing at a teammate's whole stand: it succeeds if any wire matches.", '<circle cx="10" cy="10" r="6"/><path d="M14.5 14.5 20 20M10 7v6M7 10h6"/>'],
+    [6, "Rewinder", "Turn the detonator dial back one space.", '<path d="M4 12a8 8 0 1 0 2.3-5.6"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>'],
+    [7, "Emergency batteries", "Recharge one or two used character abilities (flip their cards face up).", '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M19 10h2v4h-2M10 9l-2 3h4l-2 3"/>'],
+    [8, "General radar", "Name a value: every teammate says whether they still have a wire of that value.", '<path d="M3 20a9 9 0 0 1 18 0"/><path d="M7 20a5 5 0 0 1 10 0"/><path d="M12 20 18 9"/><circle cx="12" cy="20" r="1.5"/>'],
+    [9, "Stabilizer", "Use before a dual cut: if it fails, the dial does not move and a red wire does not explode.", '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>'],
+    [10, "X or Y ray", "Dual cut naming two values for one wire: it succeeds if it is either value.", '<path d="M4 9h9l3-3h4v12h-4l-3-3H4z"/><path d="M7 11l2 2M9 11l-2 2"/>'],
+    [11, "Coffee mug", "Skip your turn and choose which teammate plays next.", '<path d="M5 9h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2M8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/>'],
+    [12, "Label =", "Place an = token between two adjacent wires in your stand that have the same value.", '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10h8M8 14h8"/>'],
+  ];
+  const ICO = (path, cls = "") => `<svg viewBox="0 0 24 24" class="eqi ${cls}" aria-hidden="true">${path}</svg>`;
+  const inPlay = [[1, "used"], [2, "ready"], [6, "ready"], [9, "locked"], [11, "locked"]];
+  const equipment = inPlay.map(([n, s]) => { const e = EQUIP.find((x) => x[0] === n); return [e[1], n, s, e[2], e[3]]; });
   const MISTAKES = 5; let left = 3; // the dial counts down remaining mistakes
   const avatar = (p, cls = "") => `<span class="av ${cls}" style="--c:${p.color}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[p.kind]}</svg></span>`;
   const wire = (t, open) => {
@@ -22,23 +40,33 @@
   };
   const lane = (p) => `<div class="mate" style="--c:${p.color}">${avatar(p)}<div class="mh"><b>${p.name}</b><small>${p.tiles.filter((t) => !t || t.cut == null).length} wires left</small></div><div class="stand">${p.tiles.map((t) => wire(t, false)).join("")}</div></div>`;
 
-  // Gauge: a semicircle from MISTAKES (left) down to 0 (right, the skull). The needle points at mistakes left.
-  const R = 70, CX = 90, CY = 86;
-  const pt = (a, r = R) => [CX + r * Math.cos(a), CY - r * Math.sin(a)];
-  const angle = (n) => Math.PI - (Math.PI * (MISTAKES - n)) / MISTAKES;
+  // Gauge: a round 270° dial like the board's. Segments run clockwise from bottom-left (5 mistakes left)
+  // to the skull at about four o'clock; the empty bottom quarter shows the direction of travel.
+  const CX = 100, CY = 100, R = 80, SEG = 45, START = 225; // compass degrees, clockwise from 12 o'clock
+  const P = (deg, r) => [CX + r * Math.sin(deg * Math.PI / 180), CY - r * Math.cos(deg * Math.PI / 180)];
+  const segStart = (n) => START + (MISTAKES - n) * SEG; // n = mistakes left, 0 = skull
+  const needleDeg = (n) => segStart(n) + SEG / 2;
+  const COLOURS = ["#e03131", "#f76707", "#fd7e14", "#fab005", "#94d82d", "#40c057"]; // index = mistakes left
+  function wedge(n) {
+    const a0 = segStart(n) + 1.2, a1 = segStart(n) + SEG - 1.2, [x0, y0] = P(a0, R), [x1, y1] = P(a1, R), [x2, y2] = P(a1, 30), [x3, y3] = P(a0, 30);
+    return `<path class="seg ${n === left ? "cur" : ""}" fill="${COLOURS[n]}" d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1} L${x2} ${y2} A30 30 0 0 0 ${x3} ${y3}Z"/>`;
+  }
   function gauge() {
-    const ticks = Array.from({ length: MISTAKES + 1 }, (_, n) => {
-      const a = angle(n), [x1, y1] = pt(a, R - 4), [x2, y2] = pt(a, R - 16), [lx, ly] = pt(a, R - 28);
-      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="tick"/><text x="${lx}" y="${ly + 4}" class="tl ${n === 0 ? "zero" : ""}">${n === 0 ? "☠" : n}</text>`;
+    const labels = Array.from({ length: MISTAKES + 1 }, (_, n) => {
+      const [x, y] = P(needleDeg(n), 58);
+      return n === 0 ? `<g transform="translate(${x} ${y})" class="skull"><path d="M-8 1a8 8 0 0 1 16 0c0 3-1.6 4-2.6 5v3h-10.8v-3C-6.4 5-8 4-8 1z"/><circle cx="-3.2" cy="0" r="2"/><circle cx="3.2" cy="0" r="2"/></g>`
+        : `<text x="${x}" y="${y + 5}" class="tl">${n}</text>`;
     }).join("");
-    const arc = (n0, n1, cls) => { const [x0, y0] = pt(angle(n0)), [x1, y1] = pt(angle(n1)); return `<path class="${cls}" d="M${x0} ${y0} A${R} ${R} 0 0 1 ${x1} ${y1}"/>`; };
-    return `<svg viewBox="0 0 180 104" class="gauge-svg" aria-hidden="true">
-      ${arc(MISTAKES, 2, "band ok")}${arc(2, 1, "band warn")}${arc(1, 0, "band hot")}${ticks}
-      <g class="needle" style="transform:rotate(${(Math.PI - angle(left)) * 180 / Math.PI}deg)"><path d="M${CX} ${CY - 4} L${CX - R + 18} ${CY} L${CX} ${CY + 4}z"/></g>
-      <circle cx="${CX}" cy="${CY}" r="9" class="hub"/></svg>`;
+    const [ax, ay] = P(150, 58), [bx, by] = P(210, 58);
+    return `<svg viewBox="0 0 200 200" class="gauge-svg" aria-hidden="true">
+      <circle cx="${CX}" cy="${CY}" r="${R + 12}" class="rim"/><circle cx="${CX}" cy="${CY}" r="${R + 4}" class="face"/>
+      ${Array.from({ length: MISTAKES + 1 }, (_, n) => wedge(n)).join("")}${labels}
+      <path class="dir" d="M${bx} ${by} A58 58 0 0 0 ${ax} ${ay}"/><path class="dir-head" d="M${ax} ${ay} l-9 -3 l3 9z"/>
+      <g class="needle" style="transform:rotate(${needleDeg(left)}deg)"><path d="M${CX - 6} ${CY} L${CX} ${CY - R + 10} L${CX + 6} ${CY}z"/></g>
+      <circle cx="${CX}" cy="${CY}" r="11" class="hub"/></svg>`;
   }
   const dial = () => `<div class="gauge ${left <= 1 ? "danger" : ""}" id="gauge" role="img" aria-label="Detonator: ${left} mistakes left">${gauge()}
-    <div class="g-read"><b id="gLeft">${left}</b><span>mistake${left === 1 ? "" : "s"} left</span></div>
+    <div class="g-read"><b id="gLeft">${left}</b> <span>mistake${left === 1 ? "" : "s"} left</span></div>
     <button class="mini" id="tickBtn" type="button">Demo: wrong cut</button></div>`;
 
   const track = Array.from({ length: 12 }, (_, k) => {
@@ -53,7 +81,7 @@
     <div class="now"><small>Your turn</small><b>Pick one of your wires, then point at a teammate's wire.</b></div>
     <div class="acts"><button class="act on"><b>Dual cut</b><small>your wire + a teammate's</small></button><button class="act"><b>Solo cut</b><small>last 2 or 4 of a value</small></button><button class="act" disabled><b>Reveal reds</b><small>only reds left</small></button></div>
     <div class="guess"><small>Juno's 5th wire is a…</small><div class="nums">${Array.from({ length: 12 }, (_, k) => `<button class="${k === 3 ? "sel" : ""}">${k + 1}</button>`).join("")}<button class="yb" aria-label="Yellow"></button></div><button class="cta">Cut the 4s</button></div>
-    <ul class="log"><li style="--c:#8b5cf6"><b>Pip</b> solo-cut the last two 9s.</li><li style="--c:#2f6df6"><b>Bram</b> guessed 5 on Juno's wire. It was a 4. Detonator −1.</li><li style="--c:#e8590c"><b>Juno</b> used Label ≠.</li><li>Equipment 6 is ready.</li></ul>
+    <ul class="log"><li style="--c:#8b5cf6"><b>Pip</b> solo-cut the last two 9s.</li><li style="--c:#2f6df6"><b>Bram</b> guessed 5 on Juno's wire. It was a 4. Detonator −1.</li><li style="--c:#e8590c"><b>Juno</b> used Label ≠.</li><li>Rewinder (6) is ready.</li></ul>
   </aside>
   <main class="sheet">
     <section class="board">
@@ -68,9 +96,11 @@
       </div>
       ${dial()}
       <div class="track-wrap"><small>Wire tracker</small><div class="track">${track}</div></div>
-      <div class="equip-wrap"><small>Equipment</small><div class="equip">${equipment.map(([n, v, s, d]) => `<div class="eq ${s}" title="${d}"><i>${v}</i><b>${n}</b><small>${s === "used" ? "used" : s === "ready" ? "ready to use" : `after two ${v}s`}</small></div>`).join("")}</div></div>
+      <div class="equip-wrap"><small>Equipment</small><div class="equip">${equipment.map(([n, v, s, d, ic]) => `<div class="eq ${s}" title="${d}"><i>${v}</i>${ICO(ic)}<b>${n}</b><small>${s === "used" ? "used" : s === "ready" ? "ready to use" : `after two ${v}s`}</small></div>`).join("")}</div></div>
     </section>
     <section class="mates">${mates.map(lane).join("")}</section>
+    <details class="guide"><summary>All equipment <small>simple icons for each card</small></summary>
+      <div class="guide-grid">${EQUIP.map(([n, name, text, ic]) => `<div class="gi"><span class="gico">${ICO(ic)}<i>${n}</i></span><div><b>${name}</b><span>${text}</span></div></div>`).join("")}</div></details>
     <section class="hand"><div class="hand-h">${avatar({ kind: "owl", color: "#e5484d" })}<b>Your stand</b><span>Captain · only you can see these</span></div><div class="stand mine">${mine.map((t) => wire(t, true)).join("")}</div></section>
   </main>`;
 
@@ -80,7 +110,8 @@
   function tick() {
     left = left > 0 ? left - 1 : MISTAKES;
     const g = document.getElementById("gauge");
-    g.querySelector(".needle").style.transform = `rotate(${(Math.PI - angle(left)) * 180 / Math.PI}deg)`;
+    g.querySelector(".needle").style.transform = `rotate(${needleDeg(left)}deg)`;
+    g.querySelectorAll(".seg").forEach((s, n) => s.classList.toggle("cur", n === left));
     document.getElementById("gLeft").textContent = left;
     g.querySelector(".g-read span").textContent = `mistake${left === 1 ? "" : "s"} left`;
     g.setAttribute("aria-label", `Detonator: ${left} mistakes left`);

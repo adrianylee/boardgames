@@ -29,7 +29,7 @@ small { display:block; font-size:11px; letter-spacing:.14em; text-transform:uppe
 
 /* Top: mission, gauge, tracker, equipment */
 .sheet { grid-area:sheet; display:grid; gap:14px; min-width:0; }
-.board { display:grid; grid-template-columns:1fr 210px; grid-template-areas:"mission gauge" "track gauge" "equip equip"; gap:12px 18px; padding:14px 16px; }
+.board { display:grid; grid-template-columns:1fr 200px; grid-template-areas:"mission gauge" "track gauge" "equip equip"; gap:12px 18px; padding:14px 16px; }
 .mission { grid-area:mission; } .reqs { display:flex; flex-wrap:wrap; gap:8px; margin-top:7px; }
 .req { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border:1.5px solid var(--line); border-radius:10px; background:#fafbfd; font-size:14px; }
 .req b { font-size:17px; } .req em { font-style:normal; font-size:12px; color:var(--muted); } .req.total { background:none; border-style:dashed; }
@@ -41,24 +41,28 @@ small { display:block; font-size:11px; letter-spacing:.14em; text-transform:uppe
 .mk { position:absolute; top:-9px; right:-4px; width:16px; height:18px; border-radius:4px; background:#111; display:grid; place-items:center; box-shadow:0 2px 3px rgba(0,0,0,.35); }
 .mk .yd, .mk .rd { width:7px; height:7px; border-radius:2px; } .mk .yd { background:var(--yel); } .mk .rd { background:var(--red); }
 .equip-wrap { grid-area:equip; } .equip { display:grid; grid-template-columns:repeat(5,1fr); gap:7px; margin-top:7px; }
-.eq { position:relative; border:1.5px solid var(--line); border-radius:10px; padding:8px 8px 8px 36px; min-height:52px; font-size:12.5px; line-height:1.2; background:#f6f8fd; }
+.eq { position:relative; border:1.5px solid var(--line); border-radius:10px; padding:8px 8px 8px 64px; min-height:56px; font-size:12.5px; line-height:1.2; background:#f6f8fd; }
+.eq .eqi { position:absolute; left:32px; top:9px; width:26px; height:26px; }
+.eqi { fill:none; stroke:var(--ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .eq b { display:block; } .eq small { text-transform:none; letter-spacing:0; font-size:11px; }
 .eq i { position:absolute; left:8px; top:8px; width:21px; height:21px; border-radius:6px; background:var(--tile); color:#fff; font:700 12px/21px inherit; font-style:normal; text-align:center; }
 .eq.ready { border-color:var(--ok); box-shadow:inset 0 0 0 1px var(--ok); } .eq.locked { opacity:.55; } .eq.used { opacity:.4; } .eq.used b { text-decoration:line-through; }
 
-/* Gauge */
-.gauge { grid-area:gauge; position:relative; text-align:center; align-self:center; padding:6px 6px 8px; border-radius:14px; background:#fafbfd; border:1.5px solid var(--line); }
-.gauge-svg { width:100%; display:block; overflow:visible; }
-.band { fill:none; stroke-width:12; } .band.ok { stroke:#cfe9dc; } .band.warn { stroke:#ffd8a8; } .band.hot { stroke:#ffc9c9; }
-.tick { stroke:var(--ink); stroke-width:2.5; stroke-linecap:round; } .tl { font:700 13px "Space Grotesk",sans-serif; fill:var(--ink); text-anchor:middle; } .tl.zero { fill:var(--red); font-size:15px; }
-.needle { transform-origin:90px 86px; transform-box:view-box; transition:transform .7s cubic-bezier(.3,1.9,.45,.8); } .needle path { fill:var(--ink); }
-.hub { fill:var(--tile); stroke:#fff; stroke-width:3; }
-.g-read { margin-top:-4px; } .g-read b { font-size:28px; line-height:1; } .g-read span { display:block; font-size:12px; color:var(--muted); }
-.gauge.danger .g-read b, .gauge.danger .needle path { fill:var(--red); color:var(--red); } .gauge.danger { animation:danger 1.2s ease-in-out infinite; }
-@keyframes danger { 50% { box-shadow:0 0 0 4px rgba(229,72,77,.25); } }
-.gauge.ticked { animation:jolt .55s ease-out; } .gauge.ticked::after { content:""; position:absolute; inset:0; border-radius:14px; background:rgba(229,72,77,.35); animation:flash .7s ease-out forwards; pointer-events:none; }
+/* Gauge: round 270° dial, top right */
+.gauge { grid-area:gauge; position:relative; justify-self:end; align-self:start; width:200px; text-align:center; }
+.gauge-svg { width:200px; height:200px; display:block; overflow:visible; filter:drop-shadow(0 8px 10px rgba(36,48,74,.25)); }
+.rim { fill:#2b2f3a; } .face { fill:#f7f5ef; }
+.seg { stroke:#2b2f3a; stroke-width:1.5; opacity:.55; transition:opacity .3s; } .seg.cur { opacity:1; }
+.tl { font:700 15px "Space Grotesk",sans-serif; fill:#2b2f3a; text-anchor:middle; } .skull path, .skull circle { fill:#2b2f3a; } .skull circle { fill:#fff; }
+.dir { fill:none; stroke:#3a8dde; stroke-width:5; stroke-linecap:round; } .dir-head { fill:#3a8dde; }
+.needle { transform-origin:100px 100px; transform-box:view-box; transition:transform .75s cubic-bezier(.3,1.9,.45,.8); } .needle path { fill:#1b1e27; }
+.hub { fill:#1b1e27; stroke:#f7f5ef; stroke-width:3; }
+.g-read { margin-top:2px; } .g-read b { font-size:22px; } .g-read span { font-size:12px; color:var(--muted); }
+.gauge.danger .g-read b { color:var(--red); } .gauge.danger .gauge-svg { animation:danger 1.2s ease-in-out infinite; }
+@keyframes danger { 50% { filter:drop-shadow(0 0 10px rgba(229,72,77,.8)); } }
+.gauge.ticked .gauge-svg { animation:jolt .55s ease-out; } .gauge.ticked::after { content:""; position:absolute; left:4px; top:4px; width:192px; height:192px; border-radius:50%; background:rgba(229,72,77,.4); animation:flash .7s ease-out forwards; pointer-events:none; }
 .gauge.ticked .g-read b { animation:pop .5s cubic-bezier(.3,1.6,.5,1); display:inline-block; }
-@keyframes jolt { 15% { transform:translate(-5px,2px) rotate(-1.5deg); } 35% { transform:translate(5px,-2px) rotate(1.5deg); } 55% { transform:translate(-3px,1px); } 75% { transform:translate(2px,0); } }
+@keyframes jolt { 15% { transform:translate(-5px,2px) rotate(-3deg); } 35% { transform:translate(5px,-2px) rotate(3deg); } 55% { transform:translate(-3px,1px); } 75% { transform:translate(2px,0); } }
 @keyframes flash { to { opacity:0; } } @keyframes pop { from { transform:scale(1.8); } }
 .mini { margin-top:6px; font-size:11.5px; padding:3px 9px; border-radius:99px; background:none; border:1.5px dashed var(--line); color:var(--muted); }
 
@@ -84,7 +88,15 @@ small { display:block; font-size:11px; letter-spacing:.14em; text-transform:uppe
 .hand { padding:12px 14px 16px; } .hand-h { display:flex; gap:10px; align-items:center; margin-bottom:12px; } .hand-h span { font-size:13px; color:var(--muted); } .hand-h .av { width:30px; height:30px; border-radius:9px; } .hand-h .av svg { width:19px; }
 .mine { gap:8px; justify-content:center; } .mine .w { width:54px; height:78px; font-size:26px; border-radius:10px; } .mine .w.back::before { width:6px; }
 .proto-tag { position:fixed; left:12px; bottom:10px; font:600 12px system-ui; padding:5px 12px; border-radius:99px; background:#000c; color:#fff; z-index:9; }
-@media (max-width:980px) { #app { grid-template-columns:1fr; grid-template-areas:"hud" "sheet" "panel"; } .board { grid-template-columns:1fr; grid-template-areas:"mission" "gauge" "track" "equip"; } .equip { grid-template-columns:repeat(2,1fr); } .mate { grid-template-columns:auto 1fr; } .mate .stand { grid-column:1/-1; } .mine .w { width:34px; height:50px; font-size:18px; } }
+/* Equipment guide */
+.guide { background:var(--card); border:1.5px solid var(--line); border-radius:14px; box-shadow:var(--shadow); }
+.guide summary { cursor:pointer; list-style:none; display:flex; align-items:baseline; gap:10px; padding:12px 16px; font-weight:700; font-size:17px; } .guide summary::-webkit-details-marker { display:none; }
+.guide summary small { display:inline; } .guide summary::after { content:"+"; margin-left:auto; font-size:20px; } .guide[open] summary::after { content:"−"; }
+.guide-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px 16px; padding:0 16px 16px; }
+.gi { display:flex; gap:11px; align-items:flex-start; } .gi b { display:block; } .gi span { font-size:13px; color:var(--muted); line-height:1.3; }
+.gico { position:relative; flex:none; width:46px; height:46px; border-radius:11px; background:#f6f8fd; border:1.5px solid var(--line); display:grid; place-items:center; } .gico .eqi { width:28px; height:28px; }
+.gico i { position:absolute; top:-7px; left:-7px; width:20px; height:20px; border-radius:6px; background:var(--tile); color:#fff; font:700 11px/20px inherit; font-style:normal; text-align:center; }
+@media (max-width:980px) { #app { grid-template-columns:1fr; grid-template-areas:"hud" "sheet" "panel"; } .board { grid-template-columns:1fr; grid-template-areas:"mission" "gauge" "track" "equip"; } .gauge { justify-self:center; } .equip { grid-template-columns:repeat(2,1fr); } .mate { grid-template-columns:auto 1fr; } .mate .stand { grid-column:1/-1; } .mine .w { width:34px; height:50px; font-size:18px; } }
 @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style></head>
 <body><div id="app"></div><div class="proto-tag">D · Drafting Diagram (A visuals, C layout)</div><script src="d.js"></script></body></html>
