@@ -4,9 +4,13 @@
 const fail = (m) => { throw Error(m); };
 export const SEATS = ["#c8382a", "#2f6b45", "#2d4f86", "#b07b1e", "#6b3fa0", "#1f7a8c", "#a8326e", "#5a6b2f"];
 export const MASCOT_COUNT = 20;
-export const TRACK = 16;            // spaces from the start line (0) to the finish line (16)
-export const FOLDS = [5, 10];       // solid lines the back of the track folds to on a reshuffle
-export const STARS = [3, 8, 13];
+// Track: sections of 3, 3, 4 and 3 spaces (spaces 1-13). Runners start on space 3, just behind the line
+// between the first two sections. Space 14 is the star just past the finish line (reaching it = finishing).
+export const SECTIONS = [3, 3, 4, 3];
+export const START = 3;
+export const TRACK = 14;            // the finish: reaching this space crosses the line
+export const FOLDS = [4, 7, 11, 14]; // after each reshuffle the next back section folds away (lowest legal space)
+export const STARS = [1, 8, 13, 14];
 // Mascot ticket tiers (top/middle/bottom of each stack): [first, second, third] by side.
 export const MASCOT_TIERS = [{ safe: [10, 7, 5], risky: [15, 5, 2] }, { safe: [7, 5, 3], risky: [11, 3, 1] }, { safe: [5, 3, 2], risky: [8, 2, 0] }];
 // Side bet tiers: [correct, incorrect].
@@ -26,7 +30,7 @@ const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.lengt
 const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k % SEATS.length], money: 10, hand: [], tickets: [], submitted: null });
 
 export function createRoom(code, name, id) {
-  return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], mascots: [], race: 0, firstDrafter: 0, stacks: [], sides: [], sideBet: null, draft: null, deck: [], raceDeck: [], burned: [], discard: [], flipped: [], runners: [], podium: [], back: 0, stats: null, payouts: null, seq: 0, events: [] };
+  return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], mascots: [], race: 0, firstDrafter: 0, stacks: [], sides: [], sideBet: null, draft: null, deck: [], raceDeck: [], burned: [], discard: [], flipped: [], runners: [], podium: [], back: 1, stats: null, payouts: null, seq: 0, events: [] };
 }
 export function join(s, name, id) {
   if (s.phase !== "lobby" && s.phase !== "over") fail("A game is in progress. Join between games.");
@@ -68,8 +72,8 @@ function newRace(s, rng) {
   if (n === 2) { const a = seats[0], b = seats[1]; pattern.splice(0, pattern.length, a, b, b, a, a, b); }
   order.push(...pattern);
   s.draft = { order };
-  s.runners = [0, 1, 2, 3].map((lane) => ({ id: lane, lane, pos: 0, face: 1, fallen: false, done: null, everFell: false }));
-  s.podium = []; s.back = 0; s.flipped = []; s.burned = []; s.discard = []; s.payouts = null;
+  s.runners = [0, 1, 2, 3].map((lane) => ({ id: lane, lane, pos: START, face: 1, fallen: false, done: null, everFell: false }));
+  s.podium = []; s.back = 1; s.flipped = []; s.burned = []; s.discard = []; s.payouts = null;
   s.stats = { dq: 0, oob: 0, ko: 0, collisions: 0, reshuffles: 0, backwardFinish: false, flips: 0, finishFallen: false };
   s.phase = "draft"; ev(s, { t: "race", n: s.race, sideBet: s.sideBet });
 }
@@ -119,7 +123,7 @@ function resolve(s, c) {
     case "num": move(s, r, r.fallen ? Math.sign(c.n * r.face) : c.n * r.face); break;
     case "star": {
       if (r.fallen) { move(s, r, r.face); break; }
-      const ahead = r.face > 0 ? [...STARS, TRACK].find((x) => x > r.pos) : [...STARS].reverse().find((x) => x < r.pos);
+      const ahead = r.face > 0 ? STARS.find((x) => x > r.pos) : [...STARS].reverse().find((x) => x < r.pos);
       if (ahead == null) { ev(s, { t: "noStar", m: c.m }); break; }
       move(s, r, ahead - r.pos); break;
     }
@@ -169,7 +173,8 @@ function sideAnswer(s, places) {
   switch (s.sideBet) {
     case 0: return st.dq >= 1; case 1: return st.dq >= 2; case 2: return st.oob >= 1; case 3: return st.ko >= 1; case 4: return st.collisions >= 1;
     case 5: return st.reshuffles >= 1; case 6: return st.backwardFinish; case 7: return r.every((x) => x.everFell); case 8: return r[places[0]].everFell;
-    case 9: return st.flips > 20; case 10: return places.indexOf(0) <= 1; // the mascot that started in lane 1 case 11: return st.finishFallen;
+    case 9: return st.flips > 20; case 10: return places.indexOf(0) <= 1; // the mascot that started in lane 1
+    case 11: return st.finishFallen;
   }
   return false;
 }
@@ -229,6 +234,12 @@ export function act(s, id, a, rng = Math.random) {
       }
       return;
     }
+    case "flipTicket": {
+      if (!["draft", "double", "submit"].includes(s.phase)) fail("Tickets are locked once the race starts.");
+      if (p.submitted) fail("Your tickets are locked once your secret card is in.");
+      const t = p.tickets[Number(a.ticket)]; if (!t) fail("Choose one of your tickets.");
+      t.side = t.side === "safe" ? "risky" : "safe"; ev(s, { t: "flipTicket", by: pi, ticket: t }); return;
+    }
     case "flip": if (s.phase !== "race") fail("No race is running."); return flip(s, rng);
     case "next": {
       if (s.phase !== "payout") fail("Nothing to continue.");
@@ -246,7 +257,7 @@ export function act(s, id, a, rng = Math.random) {
 export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id);
   return {
-    code: s.code, phase: s.phase, you, isHost: s.host === id, mascots: s.mascots, race: s.race, track: TRACK, folds: FOLDS, stars: STARS,
+    code: s.code, phase: s.phase, you, isHost: s.host === id, mascots: s.mascots, race: s.race, track: TRACK, start: START, sections: SECTIONS, folds: FOLDS, stars: STARS,
     mascotTiers: MASCOT_TIERS, sideTiers: SIDE_TIERS, sideBets: SIDE_BETS, sideBet: s.sideBet, stacks: s.stacks, draft: s.draft,
     raceDeck: s.phase === "draft" || s.phase === "submit" || s.phase === "double" ? s.raceDeck : null, deckLeft: s.deck.length, burned: s.burned.length,
     flipped: s.flipped.slice(-12), runners: s.runners, podium: s.podium, back: s.back, payouts: s.payouts, stats: s.stats, seq: s.seq, events: s.events,

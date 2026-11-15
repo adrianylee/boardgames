@@ -17,6 +17,18 @@ test("53 racing cards; every race deck has exactly 18 cards when it starts", () 
   }
 });
 
+test("tickets flip between safe and risky until your secret card is in; runners start on space 3", () => {
+  seed = 77; const s = createRoom("ABCD", "P0", "id0"); join(s, "P1", "id1"); join(s, "P2", "id2");
+  act(s, "id0", { type: "start" }, rng);
+  assert.ok(s.runners.every((r) => r.pos === 3) && s.back === 1);
+  const p = s.players[s.draft.order[0]]; act(s, p.id, { type: "draft", stack: 0, side: "safe" }, rng);
+  act(s, p.id, { type: "flipTicket", ticket: 0 }, rng); assert.equal(p.tickets[0].side, "risky");
+  act(s, p.id, { type: "flipTicket", ticket: 0 }, rng); assert.equal(p.tickets[0].side, "safe");
+  while (s.phase === "draft") { const q = s.players[s.draft.order[0]]; act(s, q.id, { type: "draft", stack: s.stacks.findIndex((x) => x.tiers.length), side: "safe" }, rng); }
+  act(s, p.id, { type: "submit", cards: [p.hand[0].id] }, rng);
+  assert.throws(() => act(s, p.id, { type: "flipTicket", ticket: 0 }, rng), /locked/);
+});
+
 test("full games run 3 races, always finish, and money never goes negative", () => {
   for (let g = 0; g < 120; g++) {
     seed = 500 + g; const n = 2 + (g % 7), s = createRoom("ABCD", "P0", "id0"); for (let i = 1; i < n; i++) join(s, "P" + i, "id" + i);
