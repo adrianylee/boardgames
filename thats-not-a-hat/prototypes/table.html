@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>That's Not a Hat · table themes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Inter:wght@400;600;700&family=Libre+Baskerville:wght@400;700&family=Source+Sans+3:wght@400;600;700&family=Manrope:wght@400;600;800&family=Marcellus&family=Lato:wght@400;700&family=Young+Serif&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; }
+  .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+
+  /* ---------- shared physical layout: oval table, seats around it ---------- */
+  .room { min-height:100vh; padding:22px 22px 100px; background:var(--room); color:var(--text); font-family:var(--body); }
+  .top { max-width:1150px; margin:0 auto; display:flex; justify-content:space-between; align-items:baseline; }
+  .top h1 { font-family:var(--display); font-weight:var(--dw,700); font-size:34px; margin:0; letter-spacing:var(--dls,0); } .top span { opacity:.75; font-size:14px; }
+  .table { position:relative; max-width:1080px; height:640px; margin:6px auto 12px; }
+  .oval { position:absolute; inset:96px 170px 120px; border-radius:50%; background:var(--felt); box-shadow:var(--rim); }
+  .seat { position:absolute; transform:translate(-50%,-50%); width:190px; text-align:center; }
+  .plate { display:inline-flex; gap:8px; align-items:center; padding:5px 14px; border-radius:var(--plateR,6px); background:var(--plate); color:var(--plateText); font-weight:700; font-size:14px; box-shadow:0 6px 14px -8px #0008; }
+  .plate .pen { display:inline-flex; gap:3px; } .plate .pen i { width:8px; height:8px; border-radius:50%; background:var(--penOff); } .plate .pen i.on { background:var(--accent); }
+  .seat.me .plate { outline:2px solid var(--accent); outline-offset:2px; } .seat.giver .plate::after { content:"giving"; font-size:11px; font-weight:600; opacity:.75; }
+  .stack { position:relative; height:104px; width:120px; margin:8px auto 0; }
+  .card { position:absolute; width:74px; height:100px; border-radius:var(--cardR,8px); display:grid; place-items:center; box-shadow:0 8px 16px -8px #000a; }
+  .stack .card:nth-child(1) { left:8px; top:0; transform:rotate(-5deg); } .stack .card:nth-child(2) { left:38px; top:4px; transform:rotate(4deg); }
+  .back { background:var(--back); border:var(--backBorder); }
+  .back svg { width:84%; height:84%; } .back svg path { fill:none; stroke:var(--arrow); stroke-width:9; stroke-linecap:round; stroke-linejoin:round; }
+  .face { background:var(--face); border:var(--faceBorder); } .face svg { width:62%; height:62%; } .face svg * { fill:none; stroke:var(--faceInk); stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .center { position:absolute; left:50%; top:40%; transform:translate(-50%,-50%); display:flex; gap:22px; align-items:center; }
+  .center .card { position:relative; width:96px; height:130px; } .center small { display:block; text-align:center; margin-top:8px; font-size:12px; color:var(--onFelt); letter-spacing:.06em; text-transform:uppercase; }
+  .deck { position:relative; } .deck .card + .card { position:absolute; left:4px; top:-4px; } .deck .card:nth-child(3) { left:8px; top:-8px; }
+  .moving { position:absolute; left:31%; top:72%; transform:translate(-50%,-50%) rotate(-14deg); width:96px; height:130px; z-index:3; box-shadow:0 22px 30px -12px #000b; }
+  .claim { position:absolute; left:39%; top:64%; transform:translate(0,-50%); background:var(--bubble); color:var(--bubbleText); padding:10px 16px; border-radius:14px; font-family:var(--display); font-size:20px; white-space:nowrap; z-index:4; box-shadow:0 12px 24px -12px #0008; }
+  .claim b { color:var(--accent); }
+  .acts { max-width:640px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .acts button { font:700 16px var(--body); padding:15px; border-radius:var(--btnR,10px); cursor:pointer; border:0; }
+  .acts .ok { background:var(--ok); color:var(--okText); } .acts .no { background:var(--no); color:var(--noText); }
+  .acts small { display:block; font-weight:400; font-size:12px; opacity:.85; margin-top:3px; }
+  .discards { position:absolute; right:-6px; bottom:-30px; display:flex; } .discards .card { position:relative; width:30px; height:40px; margin-left:-12px; } .discards .card svg { width:70%; }
+
+  /* ---------- 1 · Dinner Party: linen, navy, brass ---------- */
+  .t1 { --room:#ece6dc; --text:#1f2a44; --display:"Cormorant Garamond",serif; --body:Inter,sans-serif; --felt:radial-gradient(ellipse at 50% 40%,#fffdf8,#f1ebe0); --rim:0 0 0 10px #fff, 0 0 0 11px #d9cdb8, 0 30px 60px -30px #1f2a4488;
+    --plate:#fff; --plateText:#1f2a44; --penOff:#e5ded1; --accent:#b0874b; --back:#1f2a44; --backBorder:2px solid #b0874b; --arrow:#d6b27a; --face:#fffdf8; --faceBorder:1px solid #d9cdb8; --faceInk:#1f2a44; --onFelt:#7a6a54;
+    --bubble:#1f2a44; --bubbleText:#fff; --ok:#1f2a44; --okText:#fff; --no:#fff; --noText:#9b3b2e; --dw:700; }
+  .t1 .acts .no { box-shadow:inset 0 0 0 2px #9b3b2e; } .t1 .plate { font-family:"Cormorant Garamond"; font-size:17px; border-bottom:2px solid #b0874b; }
+
+  /* ---------- 2 · Card Room: baize, walnut, burgundy ---------- */
+  .t2 { --room:#1d1512 radial-gradient(ellipse at 50% 0%, #3a2a20 0, #1d1512 60%); --text:#efe4cf; --display:"Libre Baskerville",serif; --body:"Source Sans 3",sans-serif; --felt:radial-gradient(ellipse at 50% 40%,#2f7a52,#1d5a3b 70%); --rim:0 0 0 16px #5a3620, 0 0 0 18px #8a5a36, inset 0 0 50px #0006, 0 30px 60px -20px #000;
+    --plate:#efe4cf; --plateText:#2a1b14; --penOff:#cbbda3; --accent:#c9a24a; --back:#6e1f2a; --backBorder:3px solid #efe4cf; --arrow:#efe4cf; --face:#f6efe0; --faceBorder:3px solid #efe4cf; --faceInk:#2a1b14; --onFelt:#cfe3d4;
+    --bubble:#efe4cf; --bubbleText:#2a1b14; --ok:#c9a24a; --okText:#2a1b14; --no:#6e1f2a; --noText:#efe4cf; --dw:700; --plateR:3px; }
+
+  /* ---------- 3 · Nordic: pale oak, sage and clay, rounded ---------- */
+  .t3 { --room:#f3f1ec; --text:#2e3430; --display:Manrope,sans-serif; --body:Manrope,sans-serif; --felt:repeating-linear-gradient(100deg,#e6d6bd 0 22px,#e1cfb3 22px 44px); --rim:0 0 0 8px #d8c4a4, 0 26px 40px -24px #6b5a4466;
+    --plate:#2e3430; --plateText:#f3f1ec; --penOff:#ffffff33; --accent:#c8714f; --back:#f7f6f2; --backBorder:1px solid #d6d1c6; --arrow:#2e3430; --face:#fff; --faceBorder:1px solid #d6d1c6; --faceInk:#2e3430; --onFelt:#6b5a44;
+    --bubble:#fff; --bubbleText:#2e3430; --ok:#8aa38b; --okText:#fff; --no:#c8714f; --noText:#fff; --dw:800; --dls:-.03em; --plateR:99px; --cardR:14px; --btnR:99px; }
+
+  /* ---------- 4 · Midnight Lounge: navy, gold rim, teal ---------- */
+  .t4 { --room:radial-gradient(ellipse at 50% 30%, #18264a, #0a1022 70%); --text:#e9e4d6; --display:Marcellus,serif; --body:Lato,sans-serif; --felt:radial-gradient(ellipse at 50% 35%,#16365a,#0d2140 70%); --rim:0 0 0 3px #c9a95c, 0 0 0 10px #0a1022, 0 0 0 11px #c9a95c55, 0 0 80px #c9a95c22;
+    --plate:#0d1830; --plateText:#e9e4d6; --penOff:#ffffff22; --accent:#e0bd6a; --back:linear-gradient(160deg,#0f5d63,#0b3f48); --backBorder:1px solid #e0bd6a; --arrow:#e0bd6a; --face:#f4efe2; --faceBorder:1px solid #e0bd6a; --faceInk:#0d1830; --onFelt:#9fb3d1;
+    --bubble:#e0bd6a; --bubbleText:#0d1830; --ok:#0f5d63; --okText:#e9e4d6; --no:#e0bd6a; --noText:#0d1830; --dw:400; --dls:.04em; }
+  .t4 .plate { border:1px solid #e0bd6a55; }
+
+  /* ---------- 5 · Atelier: cream, kraft mat, riso blue and red ---------- */
+  .t5 { --room:#f1e9da; --text:#1d3a8a; --display:"Young Serif",serif; --body:"Work Sans",sans-serif; --felt:#c9a77c radial-gradient(#0000000d 1px, transparent 1.5px) 0 0/7px 7px; --rim:0 0 0 6px #1d3a8a, 10px 12px 0 6px #e04a3b55;
+    --plate:#fff; --plateText:#1d3a8a; --penOff:#1d3a8a22; --accent:#e04a3b; --back:#1d3a8a; --backBorder:none; --arrow:#f1e9da; --face:#fff; --faceBorder:2px solid #1d3a8a; --faceInk:#1d3a8a; --onFelt:#5b4022;
+    --bubble:#e04a3b; --bubbleText:#fff; --ok:#1d3a8a; --okText:#fff; --no:#e04a3b; --noText:#fff; --dw:400; --plateR:2px; --cardR:4px; --btnR:2px; }
+  .t5 .plate { border:2px solid #1d3a8a; box-shadow:3px 3px 0 #e04a3b; } .t5 .claim b { color:#fff; text-decoration:underline; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Theme"></nav>
+<script>
+// Everyday gifts, drawn as refined line icons.
+const ITEMS = {
+  watch: '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7l1-4h4l1 4M9 17l1 4h4l1-4M12 10v2.5l1.5 1"/>',
+  camera: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7l1.5-2.5h5L16 7"/><circle cx="12" cy="13" r="3.5"/>',
+  book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z M12 6v14"/>',
+  candle: '<rect x="9" y="10" width="6" height="11" rx="1"/><path d="M12 10V8M12 3c1.6 1.8 1.6 3.4 0 4.6-1.6-1.2-1.6-2.8 0-4.6z"/>',
+  vase: '<path d="M9 3h6M10 3v3c-3 2-4 5-3.5 9 .4 3 2.4 6 5.5 6s5.1-3 5.5-6c.5-4-.5-7-3.5-9V3"/>',
+  headphones: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/>',
+  mug: '<path d="M5 8h11v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 10h2a2 2 0 0 1 0 4h-2 M9 3v2M12 3v2"/>',
+  plant: '<path d="M7 14h10l-1.5 7h-7z M12 14V9M12 9c-4 0-5-3-5-5 3 0 5 1.5 5 5zM12 11c3 0 5-2 5-4.5-3 0-5 1.5-5 4.5z"/>',
+  sunglasses: '<path d="M2 10h20M4 10l.8 4.2a2.5 2.5 0 0 0 2.5 2h1.4a2.5 2.5 0 0 0 2.4-1.8L12 12l.9 2.4a2.5 2.5 0 0 0 2.4 1.8h1.4a2.5 2.5 0 0 0 2.5-2L20 10"/>',
+  perfume: '<rect x="6" y="9" width="12" height="12" rx="2"/><path d="M10 9V6h4v3M11 6V4h2v2M9.5 13h5"/>',
+};
+const NAMES = { watch: "watch", camera: "camera", book: "book", candle: "candle", vase: "vase", headphones: "pair of headphones", mug: "mug", plant: "plant", sunglasses: "pair of sunglasses", perfume: "bottle of perfume" };
+const face = (k) => `<div class="card face"><svg viewBox="0 0 24 24">${ITEMS[k]}</svg></div>`;
+// Card backs carry one big arrow: the direction the gift travels next.
+const ARROW = { left: "M78 50H22M44 26L20 50l24 24", right: "M22 50h56M56 26l24 24-24 24" };
+const back = (d) => `<div class="card back"><svg viewBox="0 0 100 100"><path d="${ARROW[d]}"/></svg></div>`;
+
+const S = {
+  players: [
+    { name: "You", me: true, pen: 1, gifts: ["right"], discards: ["mug"] },
+    { name: "Theo", pen: 0, giver: true, gifts: ["left"] },
+    { name: "Maya", pen: 2, gifts: ["left"], discards: ["book", "candle"] },
+    { name: "Priya", pen: 1, gifts: ["right"], discards: ["vase"] },
+    { name: "Sam", pen: 0, gifts: ["right"] },
+    { name: "Ana", pen: 0, gifts: ["left", "right"] },
+  ],
+  shop: "camera", left: 27, claim: "watch", round: 3,
+};
+// Seat positions around the oval (percent of the table box), starting with you at the bottom.
+const POS = [[50, 86], [13, 64], [13, 20], [50, 5], [87, 20], [87, 64]];
+const THEMES = { t1: "1 · Dinner Party", t2: "2 · Card Room", t3: "3 · Nordic", t4: "4 · Midnight Lounge", t5: "5 · Atelier" };
+
+function render(t) {
+  return `<div class="room ${t}"><div class="top"><h1>That's Not a Hat</h1><span>Round ${S.round} · ${S.left} gifts left in the shop · three penalties ends the game</span></div>
+  <div class="table"><div class="oval"></div>
+    ${S.players.map((p, i) => `<div class="seat ${p.me ? "me" : ""} ${p.giver ? "giver" : ""}" style="left:${POS[i][0]}%;top:${POS[i][1]}%">
+      ${p.me ? `<div class="stack">${p.gifts.map(back).join("")}${p.discards ? `<div class="discards">${p.discards.map(face).join("")}</div>` : ""}</div>` : ""}
+      <span class="plate">${p.name}<span class="pen">${[0, 1, 2].map((k) => `<i class="${k < p.pen ? "on" : ""}"></i>`).join("")}</span></span>
+      ${p.me ? "" : `<div class="stack">${p.gifts.map(back).join("")}${p.discards ? `<div class="discards">${p.discards.map(face).join("")}</div>` : ""}</div>`}</div>`).join("")}
+    <div class="center"><div><div class="deck">${back("left")}${back("right")}${face(S.shop)}</div><small>Gift shop</small></div></div>
+    ${back("right").replace('class="card back"', 'class="card back moving"')}
+    <div class="claim">Theo: “A lovely <b>${NAMES[S.claim]}</b> for you.”</div>
+  </div>
+  <div class="acts"><button class="ok">Thank you<small>accept it, then pass your old gift → right</small></button><button class="no">That's not a ${NAMES[S.claim].replace(/^pair of |^bottle of /, "")}!<small>flip it — whoever's wrong takes a penalty</small></button></div></div>`;
+}
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("t") || "t1";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = render(k); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?t=" + k); }
+nav.innerHTML = Object.entries(THEMES).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

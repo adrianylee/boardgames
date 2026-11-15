@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Just One · corkboard fonts</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rock+Salt&family=Gochi+Hand&family=Kalam:wght@700&family=Shadows+Into+Light&family=Gaegu:wght@700&family=Reenie+Beanie&family=Covered+By+Your+Grace&family=Nanum+Pen+Script&family=Architects+Daughter&family=Sue+Ellen+Francisco&family=Caveat+Brush&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } body { margin:0; font-family:Nunito,sans-serif; color:#2a2016; background:#b98a56 radial-gradient(#0000001a 1px, transparent 1.5px) 0 0/9px 9px; padding:22px 22px 60px; }
+  h1 { font-family:"Permanent Marker"; color:#fff; text-shadow:2px 2px 0 #0003; margin:0; font-size:36px; } .intro { color:#fff; font-weight:800; margin:4px 0 18px; opacity:.9; }
+  .bar { position:sticky; top:0; z-index:5; display:flex; gap:10px; align-items:center; padding:8px 12px; margin:0 -6px 16px; background:#fff8c8; border-radius:10px; box-shadow:0 8px 16px -10px #0007; font-weight:800; }
+  .bar input { width:200px; font:inherit; padding:4px 8px; border:2px solid #2a2016; border-radius:6px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(520px,1fr)); gap:22px; }
+  .opt { background:#0000000f; border:2px dashed #fff8; border-radius:14px; padding:12px 14px 18px; }
+  .opt header { display:flex; align-items:baseline; gap:10px; color:#fff; margin-bottom:10px; } .opt header b { font-size:17px; } .opt header span { font-size:13px; opacity:.85; }
+  .row { display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; }
+  .index { background:#fff; width:150px; padding:10px 12px; box-shadow:0 10px 18px -8px #0006; transform:rotate(-1.5deg); background-image:linear-gradient(#f05a5a 0 2px, transparent 2px), repeating-linear-gradient(#0000 0 21px, #8ab4e8 21px 22px); background-position:0 26px, 0 26px; }
+  .index h2 { margin:0 0 4px; font-size:11px; text-transform:uppercase; letter-spacing:.1em; } .index p { margin:0; font-size:var(--s2); line-height:22px; white-space:nowrap; overflow:hidden; } .index p.pick { color:#d1332f; }
+  .note { width:96px; height:96px; padding:8px; box-shadow:0 10px 14px -8px #0007; display:flex; flex-direction:column; justify-content:space-between; position:relative; }
+  .note::before { content:""; position:absolute; left:50%; top:-7px; width:12px; height:12px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#ff8a8a,#c11 70%); transform:translateX(-50%); }
+  .note b { font-weight:400; font-size:var(--s); line-height:1.1; white-space:nowrap; overflow:hidden; } .note small { font-weight:800; font-size:10px; opacity:.6; }
+  .note.x b { opacity:.4; } .note.x::after { content:"✕"; position:absolute; inset:0; display:grid; place-items:center; font-family:"Permanent Marker"; font-size:70px; color:#d1332fcc; }
+  .opt .f, .opt .index p { font-family:var(--f); }
+</style></head>
+<body>
+<h1>Just One — corkboard fonts</h1>
+<p class="intro">The corkboard design with 12 handwriting fonts on the index card and the sticky notes. Type a clue to try it in every font.</p>
+<div class="bar">Test clue <input id="try" value="Eyepatch" maxlength="16"> <span style="opacity:.6">long clues shrink to fit the note</span></div>
+<div class="grid" id="grid"></div>
+<script>
+  const FONTS = [
+    ["Current · Permanent Marker", "'Permanent Marker'", 22, 20, "thick marker"],
+    ["1 · Rock Salt", "'Rock Salt'", 15, 14, "scratchy felt pen"],
+    ["2 · Gochi Hand", "'Gochi Hand'", 25, 22, "round, friendly print"],
+    ["3 · Kalam", "Kalam", 22, 20, "neat bold handwriting"],
+    ["4 · Shadows Into Light", "'Shadows Into Light'", 24, 21, "thin quick pen"],
+    ["5 · Gaegu", "Gaegu", 26, 22, "soft pencil"],
+    ["6 · Reenie Beanie", "'Reenie Beanie'", 30, 25, "loose ballpoint scrawl"],
+    ["7 · Covered By Your Grace", "'Covered By Your Grace'", 27, 23, "tall marker"],
+    ["8 · Nanum Pen Script", "'Nanum Pen Script'", 30, 25, "brush-pen script"],
+    ["9 · Architects Daughter", "'Architects Daughter'", 19, 18, "tidy block capitals"],
+    ["10 · Sue Ellen Francisco", "'Sue Ellen Francisco'", 26, 22, "narrow, tall letters"],
+    ["11 · Caveat Brush", "'Caveat Brush'", 25, 22, "brush handwriting"],
+  ];
+  const WORDS = ["Volcano", "Pirate", "Library", "Thunder", "Pancake"];
+  const COLS = ["#fff27a", "#ffb3c7", "#a9e8ff", "#c6f5a2", "#ffd59a", "#e1c6ff"], ROT = [-4, 3, -2, 5, -3, 2];
+  function render() {
+    const mine = document.getElementById("try").value || "Eyepatch";
+    const clues = [["Maya", "Parrot"], ["Theo", "Treasure"], ["Priya", "Parrot"], ["Sam", "Ship"], ["You", mine], ["Ana", "Arr"]];
+    const dup = (c) => clues.filter(([, w]) => w.toLowerCase() === c.toLowerCase()).length > 1;
+    document.getElementById("grid").innerHTML = FONTS.map(([label, f, s, s2, note]) => `<section class="opt" style="--f:${f};--s:${s}px;--s2:${s2}px"><header><b>${label}</b><span>${note}</span></header>
+      <div class="row"><div class="index"><h2>Leo's card</h2>${WORDS.map((w, i) => `<p class="${i === 1 ? "pick" : ""}">${i + 1}. ${w}</p>`).join("")}</div>
+      ${clues.map(([p, c], i) => `<div class="note ${dup(c) ? "x" : ""}" style="background:${COLS[i]};transform:rotate(${ROT[i]}deg)"><small>${p}</small><b class="f">${c}</b></div>`).join("")}</div></section>`).join("");
+    document.fonts.ready.then(() => document.querySelectorAll(".note b").forEach((b) => { b.style.fontSize = ""; let s = parseFloat(getComputedStyle(b).fontSize); while (b.scrollWidth > b.clientWidth + 1 && s > 10) { s -= 1; b.style.fontSize = s + "px"; } }));
+  }
+  document.getElementById("try").oninput = render; render();
+</script>
+</body></html>
