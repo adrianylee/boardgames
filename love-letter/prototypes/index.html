@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Love Letter · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=EB+Garamond:wght@400;600&family=Cormorant:wght@500;700&family=Jost:wght@400;500;700&family=Limelight&family=Raleway:wght@400;600;800&family=IM+Fell+English&family=Crimson+Pro:wght@400;600&family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .em svg { width:100%; height:100%; display:block; } .em svg * { fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* A · Royal Court: parchment, wax seals, semicircle of suitors */
+  .a { min-height:100vh; padding:22px 22px 90px; background:#ead9b5 radial-gradient(ellipse at 50% 30%,#f6ead0,#e1cb9c 70%); color:#3e2618; font-family:"EB Garamond",serif; }
+  .a h1 { text-align:center; font-family:Cinzel; font-weight:800; font-size:42px; margin:0; color:#7a1f2b; letter-spacing:.06em; }
+  .a .court { display:flex; justify-content:center; gap:26px; margin-top:20px; }
+  .a .suitor { text-align:center; width:180px; } .a .suitor h3 { font-family:Cinzel; margin:0; } .a .suitor.out { opacity:.45; }
+  .a .seals { display:flex; justify-content:center; gap:4px; margin:4px 0 8px; } .a .seals i { width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#d4545e,#7a1f2b); box-shadow:0 2px 2px #0004; } .a .seals i.off { background:#0001; box-shadow:none; }
+  .a .played { display:flex; justify-content:center; } .a .played .card { width:56px; height:78px; margin:0 -8px; font-size:20px; }
+  .a .card { background:#fbf3e1; border:2px solid #7a1f2b; border-radius:8px; display:grid; place-items:center; align-content:center; font-family:Cinzel; font-weight:800; color:#7a1f2b; box-shadow:0 6px 10px -6px #0006; position:relative; }
+  .a .card .em { width:46%; color:#7a1f2b; } .a .card small { font-family:"EB Garamond"; font-weight:600; font-size:12px; color:#3e2618; }
+  .a .mid { display:flex; justify-content:center; gap:24px; margin:26px 0; align-items:center; } .a .deck { width:90px; height:126px; border-radius:8px; background:#7a1f2b repeating-linear-gradient(45deg,#0000 0 6px,#ffffff14 6px 7px); border:3px solid #fbf3e1; display:grid; place-items:center; color:#fbf3e1; font-family:Cinzel; }
+  .a .hand { display:flex; justify-content:center; gap:20px; } .a .hand .card { width:180px; height:250px; padding:14px; }
+  .a .hand .card b { position:absolute; left:12px; top:8px; font-size:30px; } .a .hand .card .em { width:60%; } .a .hand .card h4 { margin:6px 0 2px; font-family:Cinzel; font-size:20px; } .a .hand .card p { margin:0; font-size:14px; text-align:center; color:#3e2618; font-weight:400; font-family:"EB Garamond"; }
+  .a .hand .card.sel { transform:translateY(-12px); box-shadow:0 0 0 4px #d9a441, 0 18px 24px -10px #0007; }
+  .a .act { text-align:center; margin-top:18px; } .a .act button { font:700 16px Cinzel; padding:12px 26px; border-radius:99px; border:2px solid #7a1f2b; background:#7a1f2b; color:#fbf3e1; cursor:pointer; }
+
+  /* B · Modern Tarot: black & gold, tall cards */
+  .b { min-height:100vh; padding:24px 24px 90px; background:#0d0c0b; color:#e9dcc0; font-family:Jost,sans-serif; }
+  .b .wrap { max-width:1150px; margin:0 auto; }
+  .b h1 { font-family:Cormorant; font-weight:700; font-size:46px; margin:0; letter-spacing:.2em; text-align:center; color:#d8b974; }
+  .b .opps { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:20px; }
+  .b .opp { border:1px solid #d8b97444; padding:12px 14px; } .b .opp h3 { margin:0; font-weight:500; letter-spacing:.2em; text-transform:uppercase; font-size:13px; display:flex; justify-content:space-between; } .b .opp .row { display:flex; gap:6px; margin-top:10px; }
+  .b .mini { width:44px; height:70px; border:1px solid #d8b974; display:grid; place-items:center; font-family:Cormorant; font-size:22px; color:#d8b974; } .b .opp.prot { border-color:#d8b974; } .b .opp.prot h3::after { content:"protected"; color:#d8b974; font-size:11px; }
+  .b .center { display:flex; justify-content:center; gap:30px; margin:26px 0; align-items:flex-end; }
+  .b .tall { width:150px; height:260px; border:1px solid #d8b974; padding:14px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; background:linear-gradient(#1a1714,#0d0c0b); }
+  .b .tall b { font-family:Cormorant; font-size:44px; color:#d8b974; font-weight:500; } .b .tall .em { width:56%; color:#d8b974; } .b .tall h4 { margin:0; letter-spacing:.3em; font-weight:500; font-size:13px; text-transform:uppercase; } .b .tall p { font-size:12px; text-align:center; margin:0; opacity:.75; }
+  .b .tall.back { background:repeating-linear-gradient(45deg,#d8b97414 0 2px,transparent 2px 10px), #0d0c0b; justify-content:center; } .b .tall.sel { outline:2px solid #d8b974; outline-offset:6px; }
+  .b .note { text-align:center; letter-spacing:.2em; font-size:12px; text-transform:uppercase; color:#d8b974; }
+
+  /* C · Art Deco: rows per player, discard timeline */
+  .c { min-height:100vh; padding:26px 26px 90px; background:#0f1d33; color:#f1e6cc; font-family:Raleway,sans-serif; background-image:repeating-linear-gradient(90deg,#ffffff05 0 2px,transparent 2px 60px); }
+  .c .wrap { max-width:1150px; margin:0 auto; border:2px solid #c9a24a; padding:22px; position:relative; } .c .wrap::before { content:""; position:absolute; inset:6px; border:1px solid #c9a24a66; pointer-events:none; }
+  .c h1 { font-family:Limelight; font-size:48px; margin:0; text-align:center; color:#e2c06d; letter-spacing:.06em; }
+  .c .rows { margin-top:16px; } .c .r { display:grid; grid-template-columns:160px 1fr 120px; gap:14px; align-items:center; padding:10px 0; border-bottom:1px solid #c9a24a44; }
+  .c .r h3 { margin:0; font-weight:800; letter-spacing:.14em; text-transform:uppercase; font-size:14px; } .c .r.me h3 { color:#e2c06d; }
+  .c .tl { display:flex; gap:8px; } .c .chip { width:48px; height:64px; background:#162a4a; border:1px solid #c9a24a; display:grid; place-items:center; font-family:Limelight; font-size:22px; color:#e2c06d; clip-path:polygon(15% 0,85% 0,100% 15%,100% 85%,85% 100%,15% 100%,0 85%,0 15%); }
+  .c .tok { display:flex; gap:4px; justify-content:flex-end; } .c .tok i { width:14px; height:14px; transform:rotate(45deg); border:1px solid #c9a24a; } .c .tok i.on { background:#e2c06d; }
+  .c .bottom { display:grid; grid-template-columns:1fr auto; gap:20px; margin-top:18px; align-items:center; }
+  .c .hand { display:flex; gap:14px; } .c .big { width:150px; height:210px; background:#162a4a; border:2px solid #c9a24a; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; clip-path:polygon(10% 0,90% 0,100% 7%,100% 93%,90% 100%,10% 100%,0 93%,0 7%); }
+  .c .big b { font-family:Limelight; font-size:40px; color:#e2c06d; } .c .big .em { width:40%; color:#e2c06d; } .c .big h4 { margin:0; letter-spacing:.2em; text-transform:uppercase; font-size:13px; }
+  .c .guess { display:grid; grid-template-columns:repeat(4,auto); gap:6px; } .c .guess button { font:700 13px Raleway; padding:8px 12px; background:transparent; color:#f1e6cc; border:1px solid #c9a24a; cursor:pointer; } .c .guess button.on { background:#c9a24a; color:#0f1d33; }
+
+  /* D · Writing Desk: envelopes on leather */
+  .d { min-height:100vh; padding:22px 22px 90px; background:#22362b radial-gradient(ellipse at 50% 40%,#2e4a3a,#18261e 75%); color:#efe5cf; font-family:"Crimson Pro",serif; }
+  .d h1 { font-family:"IM Fell English"; font-weight:400; font-size:48px; margin:0; text-align:center; }
+  .d .desk { max-width:1150px; margin:18px auto 0; display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
+  .d .env { background:#efe5cf; color:#3a2a1c; border-radius:4px; padding:14px; position:relative; min-height:150px; box-shadow:0 14px 24px -12px #000; }
+  .d .env::before { content:""; position:absolute; left:0; right:0; top:0; height:60px; background:linear-gradient(160deg,#e3d6b8 50%,transparent 50%), linear-gradient(200deg,#e3d6b8 50%,transparent 50%); opacity:.7; }
+  .d .env h3 { position:relative; margin:0; font-family:"IM Fell English"; font-size:22px; font-weight:400; } .d .env .seal { position:absolute; right:12px; top:12px; width:34px; height:34px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#c0444f,#6d1520); color:#fbd; display:grid; place-items:center; font-weight:600; }
+  .d .env p { position:relative; margin:46px 0 0; font-style:italic; } .d .env.out { filter:grayscale(1); opacity:.6; } .d .env.out::after { content:"out of the round"; position:absolute; right:10px; bottom:8px; font-style:italic; color:#8a2b2b; }
+  .d .scroll { max-width:900px; margin:22px auto 0; display:grid; grid-template-columns:auto auto 1fr; gap:20px; align-items:center; }
+  .d .letter { width:170px; height:230px; background:#f7efdc; color:#3a2a1c; padding:14px; box-shadow:0 14px 24px -12px #000; display:flex; flex-direction:column; align-items:center; gap:6px; transform:rotate(-2deg); }
+  .d .letter + .letter { transform:rotate(2deg); } .d .letter b { font-family:"IM Fell English"; font-size:34px; font-weight:400; } .d .letter .em { width:44%; color:#6d1520; } .d .letter h4 { margin:0; font-family:"IM Fell English"; font-size:20px; font-weight:400; } .d .letter p { margin:0; font-size:14px; text-align:center; }
+  .d .log { font-size:16px; line-height:1.6; } .d .log b { color:#f2c879; }
+
+  /* E · Clean App */
+  .e { min-height:100vh; padding:22px 22px 90px; background:#f5f6fb; color:#1c1f2e; font-family:Sora,sans-serif; }
+  .e .wrap { max-width:1150px; margin:0 auto; display:grid; grid-template-columns:1fr 340px; gap:20px; }
+  .e .panel { background:#fff; border-radius:20px; padding:18px; box-shadow:0 10px 30px -18px #3b3f6b55; }
+  .e h1 { margin:0; font-size:26px; } .e .sub { color:#6b7090; font-size:14px; }
+  .e .players { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .e .pl { border:1px solid #e6e8f2; border-radius:16px; padding:10px; } .e .pl.turn { border-color:#ff5c8a; box-shadow:0 0 0 3px #ff5c8a22; } .e .pl.out { opacity:.45; }
+  .e .pl b { display:block; } .e .pl .hearts { color:#ff5c8a; letter-spacing:2px; } .e .pl .row { display:flex; gap:4px; margin-top:8px; flex-wrap:wrap; }
+  .e .pip { width:26px; height:34px; border-radius:7px; display:grid; place-items:center; font-weight:800; font-size:13px; color:#fff; }
+  .e .hand { display:flex; gap:16px; margin-top:18px; } .e .hc { width:200px; border-radius:20px; padding:16px; color:#fff; display:flex; flex-direction:column; gap:8px; min-height:240px; }
+  .e .hc .em { width:54px; height:54px; color:#fff; } .e .hc b { font-size:34px; } .e .hc h4 { margin:0; font-size:18px; } .e .hc p { margin:0; font-size:13px; opacity:.9; } .e .hc.sel { outline:4px solid #1c1f2e; outline-offset:3px; }
+  .e .ref .rr { display:grid; grid-template-columns:28px 1fr auto; gap:8px; align-items:center; padding:7px 0; border-bottom:1px solid #f0f1f6; font-size:13px; } .e .ref span.qty { color:#9aa0b8; }
+  .e .go { width:100%; margin-top:14px; padding:14px; border:0; border-radius:14px; background:#1c1f2e; color:#fff; font:700 15px Sora; cursor:pointer; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+// Roles, values, counts and effects (21-card deck). Emblems are original line icons.
+const R = {
+  0: ["Spy", 2, "At round end, if you're the only player who played or discarded a Spy, gain a token.", '<circle cx="12" cy="12" r="3"/><path d="M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7s-7-2-10-7z"/>'],
+  1: ["Guard", 6, "Name a non-Guard card. If that player holds it, they're out.", '<path d="M12 3l7 3v6c0 5-3 8-7 9-4-1-7-4-7-9V6z"/>'],
+  2: ["Priest", 2, "Look at another player's hand.", '<path d="M12 3v18M7 8h10"/>'],
+  3: ["Baron", 2, "Compare hands with another player; the lower value is out.", '<path d="M4 18h16M6 18l2-8 4 4 4-4 2 8M12 6v2"/>'],
+  4: ["Handmaid", 2, "You can't be chosen by other cards until your next turn.", '<path d="M12 21c-5-3-8-6-8-10a4 4 0 0 1 8-2 4 4 0 0 1 8 2c0 4-3 7-8 10z"/>'],
+  5: ["Prince", 2, "Choose any player (even you) to discard their hand and draw anew.", '<path d="M4 9l4 3 4-6 4 6 4-3-2 9H6z"/>'],
+  6: ["Chancellor", 2, "Draw two; keep one of the three and put two on the bottom.", '<path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/>'],
+  7: ["King", 1, "Trade hands with another player.", '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z M5 21h14"/>'],
+  8: ["Countess", 1, "Must be played if you also hold the King or Prince.", '<circle cx="12" cy="9" r="5"/><path d="M8 21l4-7 4 7"/>'],
+  9: ["Princess", 1, "If you play or discard her, you're out.", '<path d="M12 2l2.4 5 5.6.8-4 3.9 1 5.5L12 14.6 7 17.2l1-5.5-4-3.9 5.6-.8z"/>'],
+};
+const em = (v) => `<span class="em"><svg viewBox="0 0 24 24">${R[v][3]}</svg></span>`;
+const COL = { 0: "#64748b", 1: "#3b82f6", 2: "#06b6d4", 3: "#8b5cf6", 4: "#ec4899", 5: "#f59e0b", 6: "#10b981", 7: "#ef4444", 8: "#a855f7", 9: "#e11d48" };
+// Shared moment: your turn, you drew a Guard and hold the Prince; Theo is protected, Priya is out.
+const S = {
+  hand: [5, 1], deck: 8, need: 5,
+  players: [["You", 2, [2, 1], ""], ["Maya", 3, [1, 3], ""], ["Theo", 1, [6, 4], "prot"], ["Priya", 0, [1, 3, 9], "out"]],
+  log: ["<b>Priya</b> discarded the Princess and is out.", "<b>Theo</b> played the Handmaid.", "<b>Maya</b> played a Baron on Priya — Maya was higher."],
+};
+const D = {
+  a: { name: "A · Royal Court", render: () => `<div class="a"><h1>Love Letter</h1>
+    <div class="court">${S.players.slice(1).map(([n, t, pl, st]) => `<div class="suitor ${st}"><h3>${n}${st === "prot" ? " ✧" : ""}</h3><div class="seals">${Array.from({ length: S.need }, (_, i) => `<i class="${i < t ? "" : "off"}"></i>`).join("")}</div><div class="played">${pl.map((v) => `<div class="card">${v}</div>`).join("")}</div></div>`).join("")}</div>
+    <div class="mid"><div class="deck">${S.deck}</div><div style="max-width:300px;font-style:italic">${S.log[0].replace(/<b>|<\/b>/g, "")}</div></div>
+    <div class="hand">${S.hand.map((v, i) => `<div class="card ${i ? "sel" : ""}"><b>${v}</b>${em(v)}<h4>${R[v][0]}</h4><p>${R[v][2]}</p></div>`).join("")}</div>
+    <div class="act"><button>Play the Guard on Maya</button></div></div>` },
+  b: { name: "B · Modern Tarot", render: () => `<div class="b"><div class="wrap"><h1>LOVE LETTER</h1>
+    <div class="opps">${S.players.slice(1).map(([n, t, pl, st]) => `<div class="opp ${st}"><h3><span>${n} · ${"♦".repeat(t)}</span></h3><div class="row">${pl.map((v) => `<span class="mini">${v}</span>`).join("")}</div></div>`).join("")}</div>
+    <div class="center"><div class="tall back"><span style="font-family:Cormorant;font-size:40px;color:#d8b974">${S.deck}</span></div>${S.hand.map((v, i) => `<div class="tall ${i ? "sel" : ""}"><b>${v}</b>${em(v)}<h4>${R[v][0]}</h4><p>${R[v][2]}</p></div>`).join("")}</div>
+    <div class="note">Choose a card to play · Theo is protected · Priya is out</div></div></div>` },
+  c: { name: "C · Art Deco", render: () => `<div class="c"><div class="wrap"><h1>Love Letter</h1><div class="rows">${S.players.map(([n, t, pl, st], i) => `<div class="r ${i ? "" : "me"}"><h3>${n}${st === "out" ? " — out" : st === "prot" ? " — protected" : ""}</h3><div class="tl">${pl.map((v) => `<span class="chip">${v}</span>`).join("")}</div><div class="tok">${Array.from({ length: S.need }, (_, k) => `<i class="${k < t ? "on" : ""}"></i>`).join("")}</div></div>`).join("")}</div>
+    <div class="bottom"><div class="hand">${S.hand.map((v) => `<div class="big"><b>${v}</b>${em(v)}<h4>${R[v][0]}</h4></div>`).join("")}</div>
+    <div><div style="letter-spacing:.2em;font-size:12px;margin-bottom:8px">GUARD · NAME A CARD FOR MAYA</div><div class="guess">${[0, 2, 3, 4, 5, 6, 7, 8, 9].map((v) => `<button class="${v === 3 ? "on" : ""}">${v} ${R[v][0]}</button>`).join("")}</div></div></div></div></div>` },
+  d: { name: "D · Writing Desk", render: () => `<div class="d"><h1>Love Letter</h1><div class="desk">${S.players.map(([n, t, pl, st]) => `<div class="env ${st === "out" ? "out" : ""}"><h3>${n}</h3><span class="seal">${t}</span><p>Played: ${pl.map((v) => R[v][0]).join(", ")}${st === "prot" ? " — under the Handmaid's care" : ""}</p></div>`).join("")}</div>
+    <div class="scroll">${S.hand.map((v) => `<div class="letter"><b>${v}</b>${em(v)}<h4>${R[v][0]}</h4><p>${R[v][2]}</p></div>`).join("")}<div class="log">${S.log.map((l) => `<div>${l}</div>`).join("")}<div style="margin-top:8px;opacity:.7">${S.deck} cards left in the deck · first to ${S.need} tokens wins</div></div></div></div>` },
+  e: { name: "E · Clean App", render: () => `<div class="e"><div class="wrap"><div class="panel"><h1>Love Letter</h1><div class="sub">Round 4 · ${S.deck} cards in the deck · first to ${S.need} tokens</div>
+    <div class="players">${S.players.map(([n, t, pl, st], i) => `<div class="pl ${i === 0 ? "turn" : ""} ${st === "out" ? "out" : ""}"><b>${n}</b><span class="hearts">${"♥".repeat(t)}${"♡".repeat(S.need - t)}</span><div class="row">${pl.map((v) => `<span class="pip" style="background:${COL[v]}">${v}</span>`).join("")}</div>${st === "prot" ? '<small style="color:#ec4899">protected</small>' : ""}</div>`).join("")}</div>
+    <div class="hand">${S.hand.map((v, i) => `<div class="hc ${i ? "sel" : ""}" style="background:linear-gradient(160deg,${COL[v]},${COL[v]}cc)">${em(v)}<b>${v}</b><h4>${R[v][0]}</h4><p>${R[v][2]}</p></div>`).join("")}</div><button class="go">Play Guard → choose a player</button></div>
+    <aside class="panel ref" style="align-self:start"><h1 style="font-size:18px;margin-bottom:6px">Cards</h1>${Object.entries(R).reverse().map(([v, [n, c]]) => `<div class="rr"><span class="pip" style="background:${COL[v]}">${v}</span><span>${n}</span><span class="qty">×${c}</span></div>`).join("")}</aside></div></div>` },
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

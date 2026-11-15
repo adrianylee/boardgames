@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gobblet · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;700&family=Exo+2:wght@500;800&family=Inter:wght@400;600;800&family=Shippori+Mincho:wght@500;700&family=Archivo:wght@500;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .layout { max-width:1150px; margin:0 auto; display:grid; grid-template-columns:200px auto 200px; gap:34px; align-items:center; justify-content:center; }
+  .board { display:grid; grid-template-columns:repeat(4,var(--cell)); gap:var(--gap); padding:var(--pad); }
+  .cell { width:var(--cell); height:var(--cell); display:grid; place-items:center; position:relative; }
+  .pc { position:absolute; border-radius:50%; } .stacks { display:grid; gap:18px; justify-items:center; }
+  .slot { width:110px; height:110px; display:grid; place-items:center; position:relative; }
+  .hiddenring { position:absolute; border-radius:50%; pointer-events:none; }
+
+  /* A · Wooden Classic */
+  .a { min-height:100vh; padding:24px 24px 90px; background:#efe3cf; color:#3d2a1a; font-family:"Nunito Sans",sans-serif; --cell:118px; --gap:14px; --pad:26px; }
+  .a h1 { text-align:center; font-family:Fraunces; font-weight:800; font-size:44px; margin:0 0 18px; }
+  .a .board { background:linear-gradient(135deg,#c48a52,#a56b3a); border-radius:40px; box-shadow:inset 0 2px 0 #ffffff55, 0 30px 50px -24px #5a3418; }
+  .a .cell { border-radius:50%; background:radial-gradient(circle at 50% 40%,#7e4d24,#5f3716); box-shadow:inset 0 6px 10px #0006; }
+  .a .cell.win { box-shadow:inset 0 6px 10px #0006, 0 0 0 4px #ffd23f; }
+  .a .pc.r { background:radial-gradient(circle at 38% 32%,#ff8f7a,#d7372b 55%,#8e1d14); box-shadow:0 6px 10px -3px #0007, inset 0 -4px 0 #0003; }
+  .a .pc.y { background:radial-gradient(circle at 38% 32%,#fff2a8,#f2c230 55%,#a4790f); box-shadow:0 6px 10px -3px #0007, inset 0 -4px 0 #0003; }
+  .a .hiddenring { border:2px dashed #fff8; }
+  .a .side h3 { font-family:Fraunces; margin:0 0 10px; text-align:center; } .a .turn { text-align:center; margin-top:18px; font-weight:700; }
+
+  /* B · Neon Glass */
+  .b { min-height:100vh; padding:24px 24px 90px; background:radial-gradient(circle at 50% 40%,#16123a,#05040f 70%); color:#e8e6ff; font-family:"Exo 2",sans-serif; --cell:116px; --gap:10px; --pad:16px; }
+  .b h1 { text-align:center; margin:0 0 16px; font-size:36px; letter-spacing:.3em; font-weight:800; color:#fff; text-shadow:0 0 20px #8b7bff; }
+  .b .board { border:1px solid #8b7bff55; border-radius:24px; background:#ffffff06; box-shadow:0 0 60px #8b7bff22; }
+  .b .cell { border-radius:18px; background:#ffffff08; border:1px solid #ffffff14; } .b .cell.win { border-color:#ff4fd8; box-shadow:0 0 22px #ff4fd866; }
+  .b .pc.r { border:3px solid #ff4fd8; background:#ff4fd822; box-shadow:0 0 18px #ff4fd8aa, inset 0 0 18px #ff4fd855; }
+  .b .pc.y { border:3px solid #38f2ff; background:#38f2ff22; box-shadow:0 0 18px #38f2ffaa, inset 0 0 18px #38f2ff55; }
+  .b .hiddenring { border:1px solid #ffffff55; } .b .side h3 { text-align:center; letter-spacing:.2em; font-size:13px; } .b .turn { text-align:center; letter-spacing:.2em; margin-top:16px; color:#ff4fd8; }
+
+  /* C · Swiss Flat */
+  .c { min-height:100vh; padding:30px 30px 90px; background:#fafafa; color:#111; font-family:Inter,sans-serif; --cell:112px; --gap:0px; --pad:0px; }
+  .c .layout { grid-template-columns:auto 300px; }
+  .c h1 { font-size:46px; font-weight:800; letter-spacing:-.05em; margin:0; } .c .k { font-size:11px; text-transform:uppercase; letter-spacing:.16em; color:#777; }
+  .c .board { border:2px solid #111; } .c .cell { border:1px solid #ddd; } .c .cell.win { background:#ffe9e6; }
+  .c .pc { display:grid; place-items:center; font-weight:800; font-size:12px; color:#fff; } .c .pc.r { background:#e3271b; } .c .pc.y { background:#111; }
+  .c .hiddenring { border:1px solid #fff9; }
+  .c .coord { position:absolute; left:6px; top:4px; font-size:10px; color:#999; }
+  .c .row { display:flex; gap:12px; margin:8px 0 18px; } .c .row .slot { width:60px; height:60px; border:1px solid #ddd; }
+  .c ol { padding-left:18px; margin:6px 0; font-size:14px; line-height:1.8; font-variant-numeric:tabular-nums; } .c ol li:last-child { color:#e3271b; font-weight:700; }
+
+  /* D · Stone Garden */
+  .d { min-height:100vh; padding:24px 24px 90px; background:#e8e4da repeating-radial-gradient(circle at 10% 110%, #0000 0 14px, #00000008 14px 16px); color:#2f2f2c; font-family:"Shippori Mincho",serif; --cell:114px; --gap:8px; --pad:18px; }
+  .d h1 { text-align:center; font-weight:700; font-size:40px; margin:0 0 4px; letter-spacing:.1em; } .d .sub { text-align:center; margin-bottom:16px; color:#6b6a63; }
+  .d .board { background:#3b3d3f; border-radius:8px; box-shadow:0 30px 40px -24px #000a; }
+  .d .cell { background:#4a4c4f; border-radius:4px; box-shadow:inset 0 2px 0 #ffffff12; } .d .cell.win { box-shadow:inset 0 0 0 2px #c9a24a; }
+  .d .pc { border-radius:47% 53% 50% 50%/52% 48% 52% 48%; } .d .pc.r { background:radial-gradient(circle at 35% 30%,#ffffff,#d9d6cf 60%,#a9a59b); box-shadow:0 6px 8px -2px #000a; } .d .pc.y { background:radial-gradient(circle at 35% 30%,#6b6e72,#2a2c2e 60%,#121314); box-shadow:0 6px 8px -2px #000a; }
+  .d .hiddenring { border:1px solid #c9a24a99; } .d .side h3 { text-align:center; font-weight:500; letter-spacing:.2em; }
+
+  /* E · Bauhaus */
+  .e { min-height:100vh; padding:24px 24px 90px; background:#f3ead8; color:#1b1b1b; font-family:Archivo,sans-serif; --cell:114px; --gap:10px; --pad:20px; }
+  .e h1 { margin:0 auto 16px; max-width:1150px; font-size:64px; font-weight:800; line-height:.9; letter-spacing:-.04em; } .e h1 span { color:#e4572e; }
+  .e .board { background:#1b1b1b; } .e .cell { background:#f3ead8; } .e .cell.win { background:#ffd23f; }
+  .e .pc.r { background:#e4572e; border:4px solid #1b1b1b; } .e .pc.y { background:#2459b8; border:4px solid #1b1b1b; }
+  .e .hiddenring { border:3px solid #f3ead8; } .e .side h3 { margin:0 0 8px; text-transform:uppercase; font-weight:800; }
+  .e .callout { margin-top:18px; background:#1b1b1b; color:#f3ead8; padding:12px 14px; font-weight:800; font-size:18px; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+// Board: each cell is a stack bottom→top of [colour, size 1–4]. Red threatens the top row; yellow can gobble.
+const B = [
+  [[["y", 2], ["r", 4]], [["r", 3]], [], [["r", 2]]],
+  [[], [["y", 4]], [["r", 1], ["y", 3]], []],
+  [[["y", 1]], [], [["y", 2]], [["r", 3]]],
+  [[], [["r", 1], ["r", 4]], [], [["y", 4]]],
+];
+const WIN = [[0, 0], [0, 1], [0, 3]]; // red's three on the top row
+const EXT = { r: [3, 2, 0], y: [4, 3, 1] }; // top size left in each external stack (0 = empty)
+const sz = (s, cell) => cell * [0, 0.34, 0.52, 0.7, 0.88][s];
+function boardHTML(cell, label) {
+  return `<div class="board">${B.map((row, r) => row.map((st, c) => { const top = st[st.length - 1]; const win = WIN.some(([a, b]) => a === r && b === c);
+    return `<div class="cell ${win ? "win" : ""}">${label ? `<span class="coord">${"abcd"[c]}${4 - r}</span>` : ""}${top ? `<span class="pc ${top[0]}" style="width:${sz(top[1], cell)}px;height:${sz(top[1], cell)}px">${label ? top[1] : ""}</span>` : ""}${st.length > 1 ? `<span class="hiddenring" style="width:${sz(top[1], cell) * 0.55}px;height:${sz(top[1], cell) * 0.55}px" title="${st.length - 1} hidden underneath"></span>` : ""}</div>`; }).join("")).join("")}</div>`;
+}
+function ext(col, cell = 110) { return `<div class="stacks">${EXT[col].map((s) => `<div class="slot">${s ? `<span class="pc ${col}" style="width:${sz(s, cell)}px;height:${sz(s, cell)}px"></span>` : ""}</div>`).join("")}</div>`; }
+const D = {
+  a: { name: "A · Wooden Classic", render: () => `<div class="a"><h1>Gobblet</h1><div class="layout"><div class="side"><h3>Red · Maya</h3>${ext("r")}</div>${boardHTML(118)}<div class="side"><h3>Yellow · You</h3>${ext("y")}</div></div><div class="turn">Your move — red has three on the top row. Gobble one with a big piece!</div></div>` },
+  b: { name: "B · Neon Glass", render: () => `<div class="b"><h1>GOBBLET</h1><div class="layout"><div class="side"><h3>MAYA</h3>${ext("r")}</div>${boardHTML(116)}<div class="side"><h3>YOU</h3>${ext("y")}</div></div><div class="turn">THREAT DETECTED · TOP ROW</div></div>` },
+  c: { name: "C · Swiss Flat", render: () => `<div class="c"><div class="layout">${boardHTML(112, true)}<aside><span class="k">Gobblet · move 12</span><h1>Your turn.</h1>
+    <span class="k">Your reserve</span><div class="row">${EXT.y.map((s) => `<div class="slot">${s ? `<span class="pc y" style="width:${sz(s, 60)}px;height:${sz(s, 60)}px"></span>` : ""}</div>`).join("")}</div>
+    <span class="k">Maya's reserve</span><div class="row">${EXT.r.map((s) => `<div class="slot">${s ? `<span class="pc r" style="width:${sz(s, 60)}px;height:${sz(s, 60)}px"></span>` : ""}</div>`).join("")}</div>
+    <span class="k">Moves</span><ol><li>R4 a4 · Y2 → a4 gobbled</li><li>Y4 b3</li><li>R3 b4</li><li>Y3 c3 over R1</li><li>R2 d4 — three on row 4</li></ol></aside></div></div>` },
+  d: { name: "D · Stone Garden", render: () => `<div class="d"><h1>GOBBLET</h1><div class="sub">White stones: Maya · Black stones: you · four in a line wins</div><div class="layout"><div class="side"><h3>WHITE</h3>${ext("r")}</div>${boardHTML(114)}<div class="side"><h3>BLACK</h3>${ext("y")}</div></div></div>` },
+  e: { name: "E · Bauhaus", render: () => `<div class="e"><h1>Gob<span>blet</span>.</h1><div class="layout"><div class="side"><h3>Maya</h3>${ext("r")}</div>${boardHTML(114)}<div class="side"><h3>You</h3>${ext("y")}<div class="callout">Gobble a4 with your large piece to break the line.</div></div></div></div>` },
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halli Galli · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600;800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Playfair+Display:wght@600;800&family=Karla:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .fruit { display:block; }
+  /* shared table geometry: 4 players around a bell */
+  .tbl { position:relative; max-width:900px; height:700px; margin:10px auto 0; }
+  .pl { position:absolute; transform:translate(-50%,-50%); text-align:center; }
+  .cardf { width:124px; height:170px; display:grid; align-content:center; justify-items:center; gap:4px; padding:10px; }
+  .cardf .row { display:flex; gap:4px; justify-content:center; } .cardf .fruit { width:40px; height:40px; }
+  .bell { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); }
+
+  /* A · Market Stall */
+  .a { min-height:100vh; padding:20px 20px 90px; background:#2d4a3a; color:#fff8ea; font-family:Rubik,sans-serif; }
+  .a h1 { text-align:center; margin:0; font-weight:900; font-size:40px; letter-spacing:-.02em; } .a h1 span { color:#ffd23f; }
+  .a .awning { height:26px; max-width:900px; margin:6px auto 0; background:repeating-linear-gradient(90deg,#e94b3c 0 40px,#fff8ea 40px 80px); border-radius:0 0 18px 18px; }
+  .a .crate { position:absolute; inset:120px 170px; background:repeating-linear-gradient(0deg,#b98450 0 28px,#a87443 28px 30px); border-radius:18px; box-shadow:inset 0 0 0 6px #7d5229, 0 24px 40px -20px #000; }
+  .a .cardf { background:#fff8ea; border-radius:14px; border:3px solid #7d5229; box-shadow:0 10px 18px -10px #000; }
+  .a .pl b { display:block; margin-top:6px; } .a .pl small { opacity:.8; }
+  .a .bellb { width:110px; height:110px; border-radius:50%; background:radial-gradient(circle at 40% 30%,#fff3b0,#f2c230 40%,#b3851a 75%); box-shadow:0 10px 0 #7d5a10, 0 20px 30px -8px #000; display:grid; place-items:center; font-weight:900; color:#5a3e05; font-size:18px; animation:ring .25s ease-in-out infinite alternate; } @keyframes ring { to { transform:rotate(6deg); } }
+  .a .tally { max-width:900px; margin:-6px auto 0; text-align:center; font-weight:700; } .a .tally b { color:#ffd23f; }
+
+  /* B · Arcade */
+  .b { min-height:100vh; padding:20px 20px 90px; background:radial-gradient(circle at 50% 50%,#2a1250,#0c0618 70%); color:#f1e9ff; font-family:"Chakra Petch",sans-serif; }
+  .b h1 { text-align:center; margin:0; font-size:34px; letter-spacing:.2em; color:#ffe14a; text-shadow:0 0 18px #ffe14a88; }
+  .b .ring { position:absolute; inset:110px 180px; border-radius:50%; border:3px solid #ff3fa4; box-shadow:0 0 30px #ff3fa455, inset 0 0 30px #ff3fa433; }
+  .b .cardf { background:#120a24; border:2px solid #38f2ff; border-radius:12px; box-shadow:0 0 20px #38f2ff44; }
+  .b .pl b { display:block; margin-top:6px; letter-spacing:.12em; } .b .meter { height:6px; background:#ffffff22; border-radius:3px; margin-top:4px; } .b .meter i { display:block; height:100%; border-radius:3px; background:#38f2ff; }
+  .b .bellb { width:130px; height:130px; border-radius:50%; border:0; background:radial-gradient(circle at 40% 35%,#ff9bd0,#ff3fa4 55%,#8a0c4c); box-shadow:0 10px 0 #4d0429, 0 0 50px #ff3fa4aa; color:#fff; font:700 20px "Chakra Petch"; letter-spacing:.14em; }
+  .b .hint { text-align:center; font-size:14px; letter-spacing:.14em; color:#38f2ff; }
+
+  /* C · Swiss counter */
+  .c { min-height:100vh; padding:28px 28px 90px; background:#f6f6f4; color:#111; font-family:Inter,sans-serif; }
+  .c .wrap { max-width:1150px; margin:0 auto; display:grid; grid-template-columns:1fr 300px; gap:28px; }
+  .c h1 { font-size:44px; font-weight:800; letter-spacing:-.04em; margin:0 0 6px; }
+  .c .tbl { height:640px; } .c .circle { position:absolute; inset:80px 140px; border-radius:50%; border:1.5px solid #111; }
+  .c .cardf { background:#fff; border:1.5px solid #111; border-radius:4px; } .c .pl b { display:block; font-size:12px; text-transform:uppercase; letter-spacing:.12em; margin-top:6px; }
+  .c .bellb { width:96px; height:96px; border-radius:50%; background:#e3271b; color:#fff; border:0; font:800 14px Inter; letter-spacing:.1em; }
+  .c aside h2 { font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:#666; border-top:2px solid #111; padding-top:8px; }
+  .c .cnt { display:grid; grid-template-columns:36px 1fr 40px; align-items:center; gap:10px; margin:8px 0; } .c .cnt .bar { height:10px; background:#e8e8e6; } .c .cnt .bar i { display:block; height:100%; background:#111; } .c .cnt.hit .bar i { background:#e3271b; } .c .cnt b { font-size:22px; text-align:right; }
+  .c .cnt .fruit { width:30px; height:30px; }
+
+  /* D · Kitchen Tiles */
+  .d { min-height:100vh; padding:20px 20px 90px; background:#fdf8f0; background-image:linear-gradient(#e7dccb 1px, transparent 1px), linear-gradient(90deg,#e7dccb 1px, transparent 1px); background-size:60px 60px; color:#33302c; font-family:"Bricolage Grotesque",sans-serif; }
+  .d h1 { text-align:center; font-weight:800; font-size:44px; margin:0; color:#d2553b; }
+  .d .plate { position:absolute; inset:120px 190px; border-radius:50%; background:#fff; box-shadow:0 0 0 14px #f2ebe0, 0 0 0 16px #d9cdb8, 0 30px 40px -20px #8a6b4a77; }
+  .d .cardf { background:#fff; border-radius:22px; box-shadow:0 14px 24px -14px #8a6b4a; border:1px solid #efe6d7; }
+  .d .pl b { display:block; font-weight:800; margin-top:8px; } .d .pl small { color:#8a7f72; }
+  .d .bellb { width:120px; height:120px; border-radius:50%; background:conic-gradient(from 200deg,#c9ccd1,#ffffff,#9ea3ab,#e6e8eb,#c9ccd1); border:6px solid #fff; box-shadow:0 14px 24px -10px #0006; font:800 16px "Bricolage Grotesque"; color:#33302c; }
+  .d .bar { max-width:600px; margin:0 auto; display:flex; justify-content:center; gap:12px; } .d .bar span { background:#fff; border-radius:99px; padding:6px 14px; box-shadow:0 6px 12px -8px #8a6b4a; font-weight:700; }
+
+  /* E · Brass & Velvet */
+  .e { min-height:100vh; padding:24px 24px 90px; background:radial-gradient(ellipse at 50% 40%,#3b0f1d,#16060b 70%); color:#f3e3c3; font-family:Karla,sans-serif; }
+  .e h1 { text-align:center; font-family:"Playfair Display"; font-weight:800; font-size:44px; margin:0; letter-spacing:.04em; } .e .sub { text-align:center; opacity:.7; letter-spacing:.2em; text-transform:uppercase; font-size:12px; }
+  .e .velvet { position:absolute; inset:110px 170px; border-radius:50%; background:radial-gradient(#5a1a2c,#3b0f1d); box-shadow:inset 0 0 40px #000a, 0 0 0 2px #c9a24a; }
+  .e .cardf { background:#f8f0de; border-radius:10px; border:1px solid #c9a24a; box-shadow:0 18px 26px -14px #000; }
+  .e .pl b { display:block; font-family:"Playfair Display"; margin-top:8px; font-size:17px; } .e .pl small { opacity:.7; }
+  .e .bellb { width:120px; height:120px; border-radius:50%; border:0; background:radial-gradient(circle at 38% 30%,#fff3c4,#d9a93e 45%,#7a5514); box-shadow:0 0 0 3px #f3e3c3, 0 18px 30px -10px #000; font-family:"Playfair Display"; font-weight:800; font-size:16px; color:#3b2405; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+const FR = {
+  banana: (s) => `<svg class="fruit" viewBox="0 0 32 32"><path d="M6 22c8 4 18 0 21-12l2 1c-2 14-16 20-25 14z" fill="${s.banana}" stroke="${s.ink}" stroke-width="${s.w}" stroke-linejoin="round"/><path d="M27 10l1-3" stroke="${s.ink}" stroke-width="${s.w}" stroke-linecap="round"/></svg>`,
+  strawberry: (s) => `<svg class="fruit" viewBox="0 0 32 32"><path d="M16 29c-8-4-11-10-10-16 1-4 6-4 10-2 4-2 9-2 10 2 1 6-2 12-10 16z" fill="${s.straw}" stroke="${s.ink}" stroke-width="${s.w}" stroke-linejoin="round"/><path d="M11 8l5 3 5-3-2-3-3 2-3-2z" fill="${s.leaf}" stroke="${s.ink}" stroke-width="${s.w}" stroke-linejoin="round"/><circle cx="13" cy="17" r=".9" fill="${s.seed}"/><circle cx="19" cy="17" r=".9" fill="${s.seed}"/><circle cx="16" cy="22" r=".9" fill="${s.seed}"/></svg>`,
+  lime: (s) => `<svg class="fruit" viewBox="0 0 32 32"><ellipse cx="16" cy="17" rx="11" ry="9" fill="${s.lime}" stroke="${s.ink}" stroke-width="${s.w}"/><path d="M26 15l3-2" stroke="${s.ink}" stroke-width="${s.w}" stroke-linecap="round"/></svg>`,
+  plum: (s) => `<svg class="fruit" viewBox="0 0 32 32"><circle cx="16" cy="18" r="10" fill="${s.plum}" stroke="${s.ink}" stroke-width="${s.w}"/><path d="M16 8q0-4 3-5" fill="none" stroke="${s.ink}" stroke-width="${s.w}" stroke-linecap="round"/><path d="M13 13q-3 2-3 5" fill="none" stroke="#fff6" stroke-width="2" stroke-linecap="round"/></svg>`,
+};
+const PAL = {
+  a: { banana: "#ffd23f", straw: "#e94b3c", lime: "#7cc242", plum: "#7b3fa0", leaf: "#3e9b4f", seed: "#ffe9a8", ink: "#3d2a14", w: 1.8 },
+  b: { banana: "none", straw: "none", lime: "none", plum: "none", leaf: "none", seed: "#38f2ff", ink: "#38f2ff", w: 1.8 },
+  c: { banana: "#fff", straw: "#e3271b", lime: "#111", plum: "#fff", leaf: "#111", seed: "#fff", ink: "#111", w: 1.6 },
+  d: { banana: "#f4c84a", straw: "#e0634d", lime: "#9ac56a", plum: "#8a5ca8", leaf: "#6fa35a", seed: "#fff4d0", ink: "none", w: 0 },
+  e: { banana: "#d9a93e", straw: "#a3243b", lime: "#5e7d3a", plum: "#4a2350", leaf: "#5e7d3a", seed: "#f3e3c3", ink: "#3b2405", w: 1.2 },
+};
+// Shared moment: Maya shows 2 bananas, Sam 3 bananas — exactly five. Ring!
+const S = { players: [["You", "strawberry", 3, 14], ["Maya", "banana", 2, 11], ["Theo", "plum", 4, 17], ["Sam", "banana", 3, 12]] };
+const POS = [[50, 84], [12, 50], [50, 16], [88, 50]];
+const card = (k, n, p) => { const f = FR[k](p); const rows = n <= 2 ? [n] : n === 3 ? [1, 2] : n === 4 ? [2, 2] : [2, 1, 2]; return `<div class="cardf">${rows.map((r) => `<div class="row">${f.repeat(r)}</div>`).join("")}</div>`; };
+const totals = () => { const t = { banana: 0, strawberry: 0, lime: 0, plum: 0 }; S.players.forEach(([, k, n]) => (t[k] += n)); return t; };
+const seats = (p, extra) => S.players.map(([n, k, c, pile], i) => `<div class="pl" style="left:${POS[i][0]}%;top:${POS[i][1]}%">${card(k, c, p)}${extra(n, pile)}</div>`).join("");
+const D = {
+  a: { name: "A · Market Stall", render: () => `<div class="a"><h1>Halli <span>Galli</span></h1><div class="awning"></div>
+    <div class="tbl"><div class="crate"></div>${seats(PAL.a, (n, pile) => `<b>${n}</b><small>${pile} cards</small>`)}<div class="bell"><div class="bellb">DING!</div></div></div>
+    <div class="tally">Bananas on the table: <b>2 + 3 = 5</b> — first to ring takes every face-up card.</div></div>` },
+  b: { name: "B · Arcade", render: () => `<div class="b"><h1>HALLI·GALLI</h1><div class="tbl"><div class="ring"></div>${seats(PAL.b, (n, pile) => `<b>${n.toUpperCase()}</b><div class="meter"><i style="width:${pile * 3.5}%"></i></div>`)}<div class="bell"><button class="bellb">RING</button></div></div><div class="hint">PRESS SPACE OR TAP THE BELL · 5 OF A KIND</div></div>` },
+  c: { name: "C · Counter", render: () => { const t = totals(), mx = 8; return `<div class="c"><div class="wrap"><div><h1>Halli Galli</h1><div class="tbl"><div class="circle"></div>${seats(PAL.c, (n, pile) => `<b>${n} · ${pile}</b>`)}<div class="bell"><button class="bellb">RING</button></div></div></div>
+    <aside><h2>Fruit showing</h2>${Object.entries(t).map(([k, v]) => `<div class="cnt ${v === 5 ? "hit" : ""}">${FR[k](PAL.c)}<div class="bar"><i style="width:${(v / mx) * 100}%"></i></div><b>${v}</b></div>`).join("")}
+    <h2 style="margin-top:22px">Rule</h2><p>Ring when any fruit shows exactly five. Wrong ring: give one card to each player.</p><h2>Cards left</h2>${S.players.map(([n, , , p]) => `<div class="cnt" style="grid-template-columns:1fr 40px"><span>${n}</span><b>${p}</b></div>`).join("")}</aside></div></div>`; } },
+  d: { name: "D · Kitchen", render: () => `<div class="d"><h1>Halli Galli</h1><div class="tbl"><div class="plate"></div>${seats(PAL.d, (n, pile) => `<b>${n}</b><small>${pile} in pile</small>`)}<div class="bell"><button class="bellb">Ring</button></div></div><div class="bar">${S.players.map(([n, , , p]) => `<span>${n} · ${p}</span>`).join("")}</div></div>` },
+  e: { name: "E · Brass & Velvet", render: () => `<div class="e"><h1>Halli Galli</h1><div class="sub">Five of a kind · ring the bell</div><div class="tbl"><div class="velvet"></div>${seats(PAL.e, (n, pile) => `<b>${n}</b><small>${pile} cards</small>`)}<div class="bell"><button class="bellb">Ring</button></div></div></div>` },
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>
