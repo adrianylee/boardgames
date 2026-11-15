@@ -6,11 +6,29 @@
     hare: '<path d="M8 11V3.5a2 2 0 0 1 4 0V11M12 11V3.5a2 2 0 0 1 4 0V11"/><circle cx="12" cy="15" r="6"/>', owl: '<path d="M5 6l3 2h8l3-2v9a7 7 0 0 1-14 0z"/><circle cx="9.5" cy="12" r="1.8"/><circle cx="14.5" cy="12" r="1.8"/>',
   };
   const mates = [
-    { name: "Juno", kind: "fox", color: "#e8590c", tiles: [cut(1), H, H, info(4), H, cut(6), H, H, H, cut(12)] },
-    { name: "Bram", kind: "bear", color: "#2f6df6", tiles: [H, cut(2), H, H, cut(6), H, info("Y"), H, cut(11), H] },
-    { name: "Pip", kind: "hare", color: "#8b5cf6", tiles: [H, H, cut(3), H, H, H, cut(9), cut(9), H, H] },
+    { char: { id: "double", used: false }, name: "Juno", kind: "fox", color: "#e8590c", tiles: [cut(1), H, H, info(4), H, cut(6), H, H, H, cut(12)] },
+    { char: { id: "double", used: true }, name: "Bram", kind: "bear", color: "#2f6df6", tiles: [H, cut(2), H, H, cut(6), H, info("Y"), H, cut(11), H] },
+    { char: { id: "double", used: false }, name: "Pip", kind: "hare", color: "#8b5cf6", tiles: [H, H, cut(3), H, H, H, cut(9), cut(9), H, H] },
   ];
   const mine = [cut(1), 2, "Y", 3, 4, 4, cut(6), 7, 9, 9, 11, "R"];
+  // Original flat bunny agent in sunglasses and a red suit.
+  const BUNNY = `<svg viewBox="0 0 120 120" class="bunny" aria-hidden="true">
+    <ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".12"/>
+    <path d="M30 120c0-24 13-36 30-36s30 12 30 36z" fill="#e5484d"/><path d="M52 86h16l-8 14z" fill="#fff"/><circle cx="60" cy="104" r="7" fill="#fff"/><path d="M57 104l2 2 4-4" stroke="#e5484d" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M40 46C34 22 36 6 44 4s12 16 12 40" fill="#fff" stroke="#24304a" stroke-width="3"/><path d="M44 40c-2-14-1-26 2-28" stroke="#f4a7b9" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M80 46c6-24 4-40-4-42s-12 16-12 40" fill="#fff" stroke="#24304a" stroke-width="3"/><path d="M76 40c2-14 1-26-2-28" stroke="#f4a7b9" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="60" cy="62" rx="27" ry="24" fill="#fff" stroke="#24304a" stroke-width="3"/>
+    <path d="M34 55h52v3c0 7-5 11-11 11h-6c-4 0-6-3-7-6h-4c-1 3-3 6-7 6h-6c-6 0-11-4-11-11z" fill="#14171f"/><path d="M40 58l6-1M70 58l6-1" stroke="#7b8aa8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M52 76c4 4 12 4 16 0" stroke="#24304a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="72" rx="3" ry="2" fill="#f4a7b9"/></svg>`;
+  const CHARACTERS = {
+    double: { name: "Double Detector", art: BUNNY, text: "Once per mission, on a dual cut, point at 2 of a teammate's wires. If either matches, the cut succeeds." },
+  };
+  const myChar = { id: "double", used: false };
+  const charCard = (c) => { const ch = CHARACTERS[c.id]; return `<aside class="charcard ${c.used ? "used" : ""}" aria-label="Your character: ${ch.name}">
+    <small>Your ability</small><div class="char-art">${ch.art}<span class="x2">×2</span></div><b>${ch.name}</b><p>${ch.text}</p>
+    <button class="use" type="button" ${c.used ? "disabled" : ""}>${c.used ? "Used this mission" : "Use on this cut"}</button></aside>`; };
+  const charBadge = (c) => { const ch = CHARACTERS[c.id]; return `<span class="charbadge ${c.used ? "used" : ""}" title="${ch.name}${c.used ? " (used)" : " (ready)"}">${ch.art}<em>${c.used ? "used" : "×2"}</em></span>`; };
+
   // The 12 equipment cards, as remembered from the published game (numbers = the value that unlocks them).
   // Simple 24×24 line icons, drawn for this table.
   const EQUIP = [
@@ -38,7 +56,7 @@
     const tag = t && t.info != null ? `<em class="tag">${t.info === "Y" ? '<i class="ydot"></i>' : t.info}</em>` : "";
     return `<span class="w ${open ? "open " + cls : "back"}" ${open || !t ? 'tabindex="0"' : ""}>${open && !cls ? `<b>${v}</b>` : ""}${cls ? "<i class='core'></i>" : ""}${tag}</span>`;
   };
-  const lane = (p) => `<div class="mate" style="--c:${p.color}">${avatar(p)}<div class="mh"><b>${p.name}</b><small>${p.tiles.filter((t) => !t || t.cut == null).length} wires left</small></div><div class="stand">${p.tiles.map((t) => wire(t, false)).join("")}</div></div>`;
+  const lane = (p) => `<div class="mate" style="--c:${p.color}">${avatar(p)}<div class="mh"><b>${p.name}</b><small>${p.tiles.filter((t) => !t || t.cut == null).length} wires left</small></div><div class="stand">${p.tiles.map((t) => wire(t, false)).join("")}</div>${charBadge(p.char)}</div>`;
 
   // Gauge: a round 270° dial like the board's. Segments run clockwise from bottom-left (5 mistakes left)
   // to the skull at about four o'clock; the empty bottom quarter shows the direction of travel.
@@ -99,9 +117,9 @@
       <div class="equip-wrap"><small>Equipment</small><div class="equip">${equipment.map(([n, v, s, d, ic]) => `<div class="eq ${s}" title="${d}"><i>${v}</i>${ICO(ic)}<b>${n}</b><small>${s === "used" ? "used" : s === "ready" ? "ready to use" : `after two ${v}s`}</small></div>`).join("")}</div></div>
     </section>
     <section class="mates">${mates.map(lane).join("")}</section>
-    <details class="guide"><summary>All equipment <small>simple icons for each card</small></summary>
+    <section class="handrow"><section class="hand"><div class="hand-h">${avatar({ kind: "owl", color: "#e5484d" })}<b>Your stand</b><span>Captain · only you can see these</span></div><div class="stand mine">${mine.map((t) => wire(t, true)).join("")}</div></section>${charCard(myChar)}</section>
+    <details class="guide"><summary>All equipment <small>tap to open the full list</small></summary>
       <div class="guide-grid">${EQUIP.map(([n, name, text, ic]) => `<div class="gi"><span class="gico">${ICO(ic)}<i>${n}</i></span><div><b>${name}</b><span>${text}</span></div></div>`).join("")}</div></details>
-    <section class="hand"><div class="hand-h">${avatar({ kind: "owl", color: "#e5484d" })}<b>Your stand</b><span>Captain · only you can see these</span></div><div class="stand mine">${mine.map((t) => wire(t, true)).join("")}</div></section>
   </main>`;
 
   // Ticking: each failed cut drops the needle one step with a jolt, a flash and a beep.
