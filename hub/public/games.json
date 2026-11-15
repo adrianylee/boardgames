@@ -77,6 +77,17 @@
     "cover": { "type": "image", "src": "sea-salt-and-paper.svg" }
   },
   {
+    "id": "azul",
+    "name": "Azul",
+    "kind": "Tile drafting",
+    "blurb": "Draft glazed tiles and dress the palace wall.",
+    "players": "2–4",
+    "time": "40 min",
+    "url": "https://azul.adrianylee.workers.dev/",
+    "bg": "#efece6",
+    "cover": { "type": "image", "src": "azul.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",
@@ -97,5 +108,16 @@
     "url": "https://last-call.jasonxyz.workers.dev/",
     "bg": "#2a1608",
     "cover": { "type": "image", "src": "last-call.svg" }
+  },
+  {
+    "id": "cactus",
+    "name": "Cactus",
+    "kind": "Memory cards",
+    "blurb": "Peek, swap blind, and call Cactus when you're lowest.",
+    "players": "2+",
+    "time": "20 min",
+    "url": "https://cactus-cards.jasonxyz.workers.dev/",
+    "bg": "#eef2ec",
+    "cover": { "type": "image", "src": "cactus.svg" }
   }
 ]

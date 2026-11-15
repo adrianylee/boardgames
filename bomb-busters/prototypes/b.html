@@ -1,26 +1,20 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bomb Busters · B · Night Ops</title>
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+<title>Bomb Busters · B · Cyanotype</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared.css">
 <style>
-/* B — NIGHT OPS: a dark tactical room. Glass table, glowing wires, the bomb lit from above. Tense. */
-:root { --font: "Chakra Petch"; --bg: #070b14; --ink: #dbe7ff; --accent: #29e0c4; --ok: #29e0c4; --yel: #ffd23f; --red: #ff3b5c; --persp: 1000px; --tilt: rotateX(58deg); --up: rotateX(-58deg);
-  --rail: #0d1424; --wire: #101a30; --wire-ink: #dbe7ff; --wire-core: #29e0c4; --cut: #29e0c4; --cut-ink: #06222a; --tag: #ffd23f; --tag-ink: #1a1400;
-  --board: rgba(41, 224, 196, .07); --eq: #131d35; --eq-ink: #dbe7ff; --num: #131d35; --num-ink: #8fb0ff; --dial: #131d35; --dial-rim: #29e0c4; --wire-shadow: 0 0 8px rgba(41, 224, 196, .35); }
-body { background: radial-gradient(ellipse at 50% 0, #14213f, #070b14 60%); }
-.logo { font-weight: 700; font-size: 24px; letter-spacing: .2em; } .logo b { color: var(--accent); }
-.chip, .ib { background: #0d1424; border: 1px solid #24345c; color: #8fb0ff; }
-.stage { background: radial-gradient(ellipse at 50% 38%, rgba(41, 224, 196, .22), transparent 55%), #050810; border: 1px solid #1b2a4c; }
-.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 30%, transparent 30%, #050810 85%); }
-.table { background: linear-gradient(rgba(41,224,196,.08) 1px, transparent 1px) 0 0 / 40px 40px, linear-gradient(90deg, rgba(41,224,196,.08) 1px, transparent 1px) 0 0 / 40px 40px, #0a1122; border: 1px solid #29e0c4; box-shadow: 0 0 60px rgba(41, 224, 196, .25), inset 0 0 80px rgba(41, 224, 196, .08); }
-.board { border: 1px solid rgba(41, 224, 196, .5); backdrop-filter: blur(2px); } .eq, .n { border: 1px solid #24345c; } .eq.ready { box-shadow: 0 0 12px var(--ok); border-color: var(--ok); } .n.done { color: #06222a; }
-.w { border: 1px solid #24345c; } .w::before { box-shadow: 0 0 8px var(--wire-core); } .char .visor { background: #06222a; box-shadow: 0 0 10px var(--accent), inset 0 0 0 2px var(--accent); }
-.char .nm { background: #0d1424; border: 1px solid var(--c); color: var(--c); } .char { filter: drop-shadow(0 0 10px color-mix(in srgb, var(--c) 60%, transparent)); }
-.bomb { box-shadow: 0 0 40px rgba(255, 59, 92, .5); } .d-hub { fill: #0a1122; stroke: var(--accent); } .d-hand { stroke: #fff; }
-.hand, .panel > * { background: #0b1326; border: 1px solid #1b2a4c; border-radius: 14px; } .panel > * { padding: 12px 14px; } .hand-h b, .now b { letter-spacing: .04em; }
-.act { background: #0d1424; border: 1px solid #24345c; } .act.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(41, 224, 196, .35); color: #fff; }
-.nums button { background: #0d1424; border: 1px solid #24345c; } .nums .sel { background: var(--accent); color: #06222a; border-color: var(--accent); } .cta { background: var(--accent); color: #06222a; border: 0; box-shadow: 0 0 24px rgba(41, 224, 196, .5); letter-spacing: .08em; text-transform: uppercase; }
-.now b { font-size: 17px; line-height: 1.25; display: block; color: #fff; }
+/* B — CYANOTYPE: a true blueprint. White linework on deep blue, outlined wires, nothing filled unless
+   it matters (your turn, a ready tool, a mistake). The bomb board runs down the left like a title block. */
+:root { --bg: #173a7a; --card: transparent; --ink: #eaf1ff; --muted: #a9c1f2; --line: rgba(234, 241, 255, .45); --accent: #ffd43b; --ok: #63e6be; --yel: #ffd43b; --red: #ff8787;
+  --wire: transparent; --wire-ink: #eaf1ff; --wire-edge: #eaf1ff; --wire-core: #eaf1ff; --cut: rgba(234, 241, 255, .12); --cut-ink: #eaf1ff; --eq: transparent; --num: transparent; }
+body { background: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px) 0 0 / 24px 24px, radial-gradient(ellipse at 50% 0, #1f4a99, #12306a); }
+.sheet { grid-template-columns: 290px minmax(0, 1fr); grid-template-areas: "board mates" "hand hand"; } .board { grid-area: board; grid-template-columns: 1fr; align-content: start; } .mates { grid-area: mates; } .hand { grid-area: hand; }
+.equip { grid-template-columns: 1fr; } .track { grid-template-columns: repeat(6, 1fr); row-gap: 12px; } .core { grid-column: 1; grid-row: auto; justify-content: center; }
+.mate { grid-template-columns: auto 130px 1fr; grid-template-areas: "av mh st"; border-top-width: 1.5px; border-left: 5px solid var(--c); padding: 12px 14px 20px; }
+.av { background: transparent; border: 2px solid var(--c); } .av svg { stroke: var(--ink); } .eq i { background: var(--ink); color: #173a7a; } .bomb svg { fill: none; }
+.tag, .act.on, .cta, .nums .sel { color: #173a7a; } .act.on small { color: #173a7acc; } .cta, .nums .sel { background: var(--accent); border-color: var(--accent); } .n.done { color: #0b3a2c; } .w.sel { background: rgba(255, 212, 59, .25); }
+.logo b { color: var(--accent); } .chip, .ib { background: transparent; } .log li { background: color-mix(in srgb, var(--c, transparent) 30%, transparent); }
+@media (max-width: 980px) { .sheet { grid-template-columns: 1fr; grid-template-areas: "mates" "board" "hand"; } .mate { grid-template-columns: auto 1fr; grid-template-areas: "av mh" "st st"; } }
 </style></head>
-<body><div id="app"></div><div class="proto-tag">B · Night Ops</div><script src="mock.js"></script></body></html>
+<body><div id="app"></div><div class="proto-tag">B · Cyanotype</div><script src="mock.js"></script></body></html>

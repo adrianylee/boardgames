@@ -1,0 +1,73 @@
+# category|difficulty|subject|answer|unit|prompt|wikipedia article
+Space|easy|jwst|2021|year|In what year did the James Webb Space Telescope launch?|James_Webb_Space_Telescope
+Space|medium|jwst|18|segments|How many hexagonal gold-coated segments make up the James Webb Space Telescope's main mirror?|James_Webb_Space_Telescope
+Space|medium|jwst|6.5|metres|In metres, how wide is the James Webb Space Telescope's main mirror?|James_Webb_Space_Telescope
+Space|easy|artemis|4|astronauts|How many astronauts are on NASA's Artemis II crew?|Artemis_II
+Space|easy|artemis|2022|year|In what year did NASA launch the uncrewed Artemis I mission around the Moon?|Artemis_I
+Space|easy|starship|2024|year|In what year did SpaceX first catch a Super Heavy booster with the launch tower's "chopstick" arms?|SpaceX_Starship
+Space|medium|ingenuity|72|flights|How many flights did NASA's Ingenuity helicopter make on Mars?|Ingenuity_(helicopter)
+Space|easy|perseverance|2021|year|In what year did NASA's Perseverance rover land on Mars?|Perseverance_(rover)
+Space|medium|saturn|274|moons|How many confirmed moons did Saturn have after astronomers announced 128 new ones in March 2025?|Moons_of_Saturn
+Space|medium|chandrayaan|4|countries|With Chandrayaan-3 in 2023, India became which number country to soft-land on the Moon?|Chandrayaan-3
+Space|medium|starliner|286|days|How many days did astronauts Butch Wilmore and Suni Williams end up spending in space on a mission planned for about eight days?|Boeing_Starliner
+Space|easy|iss|16|orbits|About how many times does the International Space Station orbit Earth each day?|International_Space_Station
+Space|medium|eclipse|268|seconds|In seconds, what was the longest duration of totality during the 8 April 2024 solar eclipse (4 min 28 s)?|Solar_eclipse_of_April_8,_2024
+Space|medium|eclipse|2044|year|After April 2024, in what year is the next total solar eclipse visible from the contiguous United States?|Solar_eclipse_of_August_23,_2044
+Space|easy|moon landing|1969|year|In what year did Apollo 11 land on the Moon?|Apollo_11
+Space|easy|im-1|2024|year|In what year did Intuitive Machines' Odysseus make the first private Moon landing?|IM-1
+Space|medium|moon|384400|kilometres|In kilometres, what is the average distance from Earth to the Moon?|Moon
+Space|hard|sun|8|minutes|Rounded down, how many minutes does sunlight take to reach Earth?|Sun
+Climate|easy|global temperature|2024|year|Which year was the first calendar year to average more than 1.5 °C above pre-industrial levels?|Instrumental_temperature_record
+Climate|hard|carbon dioxide|424|parts per million|In parts per million, what was the average CO2 level measured at Mauna Loa in 2024?|Keeling_Curve
+Science|easy|human genome|2022|year|In what year did scientists publish the first truly complete human genome sequence?|Telomere-to-Telomere_Consortium
+Science|easy|periodic table|118|elements|How many elements are on the periodic table?|Periodic_table
+Science|medium|light|299792|kilometres per second|In kilometres per second, rounded down, how fast does light travel in a vacuum?|Speed_of_light
+Science|medium|nobel|2023|year|In what year did Katalin Karikó and Drew Weissman win the Nobel Prize for their mRNA vaccine work?|Katalin_Karikó
+Science|easy|everest|8849|metres|In metres, what is the official height of Mount Everest, agreed by Nepal and China in 2020?|Mount_Everest
+Health|easy|bones|206|bones|How many bones are in the typical adult human body?|Human_skeleton
+Health|easy|teeth|32|teeth|How many teeth does a typical adult have, including wisdom teeth?|Human_tooth
+Health|medium|heart|100000|beats|Roughly how many times does the average human heart beat in a day?|Heart
+Health|easy|covid|2020|year|In what year did the WHO declare COVID-19 a pandemic?|COVID-19_pandemic
+Health|medium|covid|2023|year|In what year did the WHO end the COVID-19 global health emergency?|COVID-19_pandemic
+Health|medium|sleep|7|hours|What is the minimum number of hours of sleep per night the CDC recommends for adults?|Sleep
+Nature|easy|panda|1864|pandas|How many giant pandas were counted in the wild in China's 2014 national survey?|Giant_panda
+Nature|easy|octopus|3|hearts|How many hearts does an octopus have?|Octopus
+Nature|medium|cheetah|110|km/h|In kilometres per hour, roughly how fast can a cheetah sprint?|Cheetah
+Animals & Pets|easy|moo deng|2024|year|In what year was Moo Deng, the viral pygmy hippo from Thailand, born?|Moo_Deng
+Animals & Pets|easy|dogs|42|teeth|How many teeth does an adult dog have?|Dog_teeth
+Nature|medium|blue whale|30|metres|In metres, roughly how long can the largest blue whales grow?|Blue_whale
+Nature|medium|giraffe|7|neck vertebrae|How many vertebrae are in a giraffe's neck?|Giraffe
+Travel & Landmarks|easy|eiffel tower|330|metres|In metres, how tall is the Eiffel Tower, including its antennas?|Eiffel_Tower
+Travel & Landmarks|easy|notre-dame|2024|year|In what year did Notre-Dame de Paris reopen after the 2019 fire?|Notre-Dame_de_Paris
+Travel & Landmarks|medium|burj khalifa|828|metres|In metres, how tall is the Burj Khalifa?|Burj_Khalifa
+Travel & Landmarks|medium|channel tunnel|50|kilometres|In kilometres, roughly how long is the Channel Tunnel between England and France?|Channel_Tunnel
+Travel & Landmarks|medium|key bridge|2024|year|In what year did Baltimore's Francis Scott Key Bridge collapse after a ship strike?|Francis_Scott_Key_Bridge_collapse
+Travel & Landmarks|easy|ever given|6|days|How many days was the container ship Ever Given stuck in the Suez Canal in March 2021?|2021_Suez_Canal_obstruction
+Travel & Landmarks|medium|disney world|4|theme parks|How many theme parks are at Walt Disney World in Florida?|Walt_Disney_World
+World|easy|united nations|193|member states|How many member states does the United Nations have?|Member_states_of_the_United_Nations
+World|easy|european union|27|member states|How many countries have been in the European Union since Brexit?|Member_state_of_the_European_Union
+World|easy|nato|32|members|How many members did NATO have after Sweden joined in 2024?|Member_states_of_NATO
+World|easy|world population|2022|year|In what year did the UN say the world's population reached 8 billion?|World_population
+World|easy|world population|2023|year|In what year did India overtake China as the world's most populous country, according to UN estimates?|Demographics_of_India
+World|easy|russia|11|time zones|How many time zones does Russia span?|Time_in_Russia
+World|medium|queen elizabeth|70|years|How many full years did Queen Elizabeth II reign, the longest of any British monarch?|Elizabeth_II
+World|easy|queen elizabeth|96|years old|How old was Queen Elizabeth II when she died in 2022?|Elizabeth_II
+World|easy|king charles|2023|year|In what year was King Charles III crowned?|Coronation_of_Charles_III_and_Camilla
+World|easy|pope francis|88|years old|How old was Pope Francis when he died in April 2025?|Pope_Francis
+World|medium|conclave|133|cardinals|How many cardinal electors took part in the May 2025 conclave that elected Pope Leo XIV?|2025_papal_conclave
+World|easy|pope leo|2025|year|In what year was Robert Prevost elected the first American pope, Leo XIV?|Pope_Leo_XIV
+World|easy|titan submersible|5|people|How many people were aboard the Titan submersible when it imploded in 2023?|Titan_submersible_implosion
+World|easy|brexit|2020|year|In what year did the United Kingdom formally leave the European Union?|Brexit
+United States|medium|census|331|million people|In millions, how many people did the 2020 US census count?|2020_United_States_census
+United States|easy|declaration|1776|year|In what year was the US Declaration of Independence signed?|United_States_Declaration_of_Independence
+United States|medium|national parks|63|parks|How many national parks are there in the United States?|List_of_national_parks_of_the_United_States
+United States|medium|house|435|seats|How many voting seats are in the US House of Representatives?|United_States_House_of_Representatives
+United States|medium|electoral college|538|electors|How many electors are in the US Electoral College?|United_States_Electoral_College
+Everyday Life|medium|credit card|16|digits|How many digits are in a typical Visa or Mastercard number?|Payment_card_number
+Everyday Life|medium|marathon|42.195|kilometres|In kilometres, how long is a marathon?|Marathon
+Everyday Life|medium|labubu|2019|year|In what year did Pop Mart start selling Labubu figures?|Labubu
+Everyday Life|easy|pumpkin spice|2003|year|In what year did Starbucks introduce the Pumpkin Spice Latte?|Pumpkin_spice_latte
+Everyday Life|medium|word of the year|2024|year|Oxford University Press named "brain rot" its Word of the Year for what year?|Brain_rot
+Food & Drink|easy|kfc|11|herbs and spices|How many herbs and spices are in KFC's Original Recipe, according to the company?|KFC_Original_Recipe
+Food & Drink|medium|big mac|590|calories|How many calories are in a US McDonald's Big Mac, per McDonald's nutrition information?|Big_Mac
+Food & Drink|medium|dubai chocolate|2021|year|In what year did Fix Dessert Chocolatier create the "Dubai chocolate" bar that went viral in 2024?|Dubai_chocolate

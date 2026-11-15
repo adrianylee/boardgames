@@ -89,7 +89,14 @@ test("duos: boat gives another turn, fish draws, crab searches a pile, shark ste
   act(s, "id0", { type: "duo", ids: [ids("shark")[0], ids("swimmer")[0]] });
   assert.equal(s.step, "steal");
   act(s, "id0", { type: "steal", target: 1 });
+  assert.equal(s.step, "stealPick");
+  assert.throws(() => act(s, "id0", { type: "endTurn" }), /current action/);
+  act(s, "id1", { type: "shuffleHand" });
+  assert.equal(s.steal.shuffles, 1);
+  assert.throws(() => act(s, "id0", { type: "shuffleHand" }), /Nobody/);
+  act(s, "id0", { type: "stealPick", slot: 0 });
   assert.equal(s.players[1].hand.length, 0);
+  assert.ok(s.players[0].hand.some((x) => x.t === "shell"), "the picked card moves to the thief");
   assert.equal(s.players[0].played.length, 4);
   act(s, "id0", { type: "endTurn" });
   assert.equal(s.turn, 0, "boat duo: the same player goes again");

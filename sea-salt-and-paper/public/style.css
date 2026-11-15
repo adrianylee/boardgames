@@ -104,3 +104,34 @@ main { min-width:0; }
 @media (max-width:900px) { #game { grid-template-columns:1fr; padding:14px 12px 30px; } aside { display:grid; grid-template-columns:1fr 1fr; gap:0 14px; } aside .note.title, aside .log { grid-column:1/-1; } .mat { grid-template-columns:1fr; } .sea { gap:14px; padding:16px 8px; }
   .card, .back.big { width:92px; height:128px; } .cname { font-size:17px; } .deck b { top:28px; font-size:36px; } }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+
+/* ---------- card info on hover ---------- */
+.tip { position:fixed; z-index:80; width:290px; pointer-events:none; background:var(--paper); color:var(--ink); border:2.5px solid var(--ink); border-radius:12px 16px 12px 18px; padding:11px 13px; box-shadow:5px 5px 0 var(--shadow); font-size:14px; line-height:1.35; animation:tipin .14s ease-out; }
+@keyframes tipin { from { opacity:0; transform:translateY(4px); } }
+.tip p { margin:6px 0; } .tip-h { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; } .tip-h b { font-family:var(--font-hand); font-size:24px; line-height:1; }
+.tip-role { font-size:11px; font-weight:900; letter-spacing:.1em; text-transform:uppercase; padding:1px 7px; border-radius:99px; background:var(--ink); color:var(--paper); }
+.tip-col { margin-left:auto; font-size:12px; font-weight:800; display:inline-flex; align-items:center; gap:4px; }
+.tip i { display:inline-block; width:11px; height:11px; border-radius:50%; border:1.5px solid var(--ink); }
+.tip-ladder { display:flex; gap:4px; flex-wrap:wrap; margin:6px 0; } .tip-ladder span { display:inline-flex; flex-direction:column; align-items:center; min-width:40px; padding:3px 6px; border:1.5px dashed color-mix(in srgb,var(--ink) 45%,transparent); border-radius:8px; font-size:11px; font-weight:700; color:var(--muted); }
+.tip-ladder span b { font-size:17px; color:var(--ink); } .tip-ladder span.on { border-style:solid; border-color:var(--accent2); background:color-mix(in srgb,var(--accent2) 18%,transparent); color:var(--ink); }
+.tip-deck { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; font-size:12.5px; font-weight:700; padding-top:6px; border-top:1.5px dotted color-mix(in srgb,var(--ink) 40%,transparent); }
+.tip-deck span { display:inline-flex; align-items:center; gap:4px; } .tip-you { font-size:12.5px; font-weight:800; color:var(--accent2); margin-bottom:0 !important; }
+
+/* ---------- pulsing turn menu ---------- */
+#turnCard.pulse { animation:turnpulse 1.5s ease-in-out infinite; }
+@keyframes turnpulse { 0%,100% { box-shadow:4px 4px 0 var(--shadow), 0 0 0 0 color-mix(in srgb,var(--accent2) 55%,transparent); } 50% { box-shadow:4px 4px 0 var(--shadow), 0 0 0 9px color-mix(in srgb,var(--accent2) 0%,transparent); } }
+#turnCard.pulse #turnTitle { color:var(--accent2); }
+.btn.endturn { background:var(--paper); border-color:var(--accent2); animation:endpulse 1.5s ease-in-out infinite; }
+@keyframes endpulse { 50% { transform:scale(1.03); box-shadow:5px 5px 0 var(--accent2); } }
+.btn.endturn:hover { animation:none; }
+
+/* ---------- shark + swimmer: choose a face-down card ---------- */
+.fan { display:flex; justify-content:center; align-items:flex-end; min-height:205px; padding:34px 30px 6px; margin:6px 0; }
+.fancard { --w:118px; position:relative; flex:none; width:var(--w); height:164px; margin:0 -26px; padding:0; border:0; background:none; cursor:pointer; transform:translateY(var(--y)) rotate(var(--r)); transform-origin:50% 120%; transition:transform .2s cubic-bezier(.3,1.5,.5,1), margin .2s; }
+.fancard .back.big { position:absolute; inset:0; width:100%; height:100%; margin:0; }
+.fancard:not(:disabled):hover, .fancard:focus-visible { transform:translateY(calc(var(--y) - 34px)) rotate(var(--r)) scale(1.12); z-index:5; margin:0 -6px; outline:none; }
+.fancard:not(:disabled):hover .back, .fancard:focus-visible .back { box-shadow:0 0 0 4px var(--accent2), 6px 6px 0 var(--shadow); }
+.fancard:disabled { cursor:default; opacity:1; } .fancard.taken { transform:translateY(-160px) rotate(0) scale(1.2); opacity:0; transition:.45s; }
+.fan.shuffling .fancard { animation:shuf .6s cubic-bezier(.4,0,.2,1); animation-delay:calc(var(--k) * 25ms); }
+@keyframes shuf { 30% { transform:translate(calc((var(--k) - 3) * -22px), -40px) rotate(calc(var(--r) * -2)); } 60% { transform:translate(calc((var(--k) - 3) * 18px), -10px) rotate(var(--r)); } }
+@media (max-width:640px) { .fancard { --w:76px; height:106px; margin:0 -18px; } .fan { min-height:160px; } .tip { width:250px; } }

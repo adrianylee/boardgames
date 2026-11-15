@@ -486,6 +486,11 @@ function paintBets() {
       if (!player) continue;
       wagers.forEach((w, i) => { if (w?.slotId === slot) items.push({ id: id + '-' + i, player, i, extra: w.extra, dropX: w.x, dropY: w.y }); });
     }
+    // Your own chips sit on the mat too (as well as on the sliders below), drawn from your local
+    // draft while betting so they move the instant you place, move or resize a bet.
+    const me = getPlayer(state, state.me);
+    const mine = state.phase === 'bet' && draft ? draft : bets[state.me];
+    if (me && mine) mine.forEach((w, i) => { if (w?.slotId === slot) items.push({ id: state.me + '-' + i, player: me, i, extra: w.extra, dropX: w.x, dropY: w.y, mine: true }); });
     const overlay = card.querySelector('.placed-stacks');
     const signature = JSON.stringify(items.map(({ id, extra, dropX, dropY }) => [id, extra, dropX, dropY]));
     if (stackSignatures.get(slot) !== signature) {
@@ -502,7 +507,8 @@ function paintBets() {
         node.style.setProperty('--player', paint(item.player.color));
         node.style.setProperty('--x', (item.dropX === undefined ? item.x : item.dropX * 100) + '%');
         node.style.setProperty('--y', (item.dropY === undefined ? item.y : item.dropY * 100) + '%');
-        node.title = item.player.name + ' · Chip ' + (item.i + 1) + ' · ' + cash(addCash(BASE_VALUE, item.extra));
+        node.classList.toggle('mine', !!item.mine);
+        node.title = (item.mine ? 'Your' : item.player.name + ' ·') + ' Chip ' + (item.i + 1) + ' · ' + cash(addCash(BASE_VALUE, item.extra));
         node.setAttribute('aria-label', node.title);
         node.dataset.chip = item.i;
         if (fresh || node.dataset.extra !== String(item.extra)) {

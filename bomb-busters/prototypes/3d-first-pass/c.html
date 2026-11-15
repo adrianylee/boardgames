@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bomb Busters · C · Blueprint Diorama</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* C — BLUEPRINT DIORAMA: an isometric model on a drafting sheet. Calm, precise, soft clay colours. */
+:root { --font: "Space Grotesk"; --bg: #f2efe8; --ink: #24304a; --accent: #2f6df6; --ok: #2f9e6e; --yel: #f0b429; --red: #e5484d; --persp: 2600px; --tilt: rotateX(57deg) rotateZ(-38deg); --up: rotateZ(38deg) rotateX(-57deg); --zoom: .74;
+  --rail: #c9c2b4; --wire: #24304a; --wire-ink: #fff; --wire-core: #8fb3ff; --cut: #fff; --cut-ink: #24304a; --tag: #2f6df6; --tag-ink: #fff;
+  --board: #fbfaf6; --eq: #e8eefc; --eq-ink: #24304a; --num: #eef0f4; --num-ink: #24304a; --dial: #eef0f4; --dial-rim: #24304a; --wire-shadow: 2px 3px 0 rgba(36, 48, 74, .25); }
+body { background: linear-gradient(rgba(47,109,246,.07) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(47,109,246,.07) 1px, transparent 1px) 0 0 / 28px 28px, var(--bg); }
+#app { grid-template-columns: 300px minmax(0, 1fr); grid-template-areas: "hud hud" "panel stage" "hand hand"; }
+.logo { font-weight: 700; font-size: 22px; letter-spacing: -.02em; } .logo b { color: var(--accent); margin-left: 4px; font-weight: 500; }
+.chip, .ib { background: #fff; border: 1.5px solid #cfd6e4; }
+.stage { background: transparent; min-height: 560px; overflow: visible; }
+.table { background: #e9e2d2; border-radius: 26px; box-shadow: -1px 1px 0 #cdbf9f, -2px 2px 0 #cdbf9f, -4px 4px 0 #cdbf9f, -8px 8px 0 #c3b491, -14px 14px 0 #c3b491, -20px 20px 0 #b8a884, -60px 70px 60px rgba(36, 48, 74, .22); }
+.board { box-shadow: -3px 3px 0 #d7d2c4, -6px 6px 0 #d7d2c4, -16px 18px 22px rgba(36,48,74,.18); border: 1.5px solid #d7d2c4; } .eq, .n { border: 1.5px solid #cfd6e4; }
+.w { border-radius: 5px; } .stand { box-shadow: -3px 3px 0 #b0a894; } .char .head, .char .torso { box-shadow: inset -8px -6px 0 rgba(36,48,74,.14), inset 5px 4px 0 rgba(255,255,255,.5); } .char .nm { background: #fff; color: var(--ink); border: 1.5px solid var(--c); font-weight: 600; }
+.hand, .panel > * { background: #fff; border: 1.5px solid #dcd8cc; border-radius: 14px; box-shadow: 0 10px 24px -14px rgba(36, 48, 74, .35); } .panel > * { padding: 13px 15px; }
+.act { background: #f6f7fa; border: 1.5px solid #dfe3ec; } .act.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.nums button { background: #f6f7fa; border: 1.5px solid #dfe3ec; } .nums .sel { background: var(--ink); color: #fff; } .cta { background: var(--ink); color: #fff; border: 0; }
+.now b { font-size: 17px; line-height: 1.25; display: block; } .mine .w { border-radius: 10px; }
+@media (max-width: 1000px) { #app { grid-template-columns: 1fr; grid-template-areas: "hud" "stage" "hand" "panel"; } .table { --zoom: .46; } }
+</style></head>
+<body><div id="app"></div><div class="proto-tag">C · Blueprint Diorama</div><script src="mock.js"></script></body></html>

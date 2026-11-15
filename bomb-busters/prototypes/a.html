@@ -1,23 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bomb Busters · A · Toy Workshop</title>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<title>Bomb Busters · A · Drafting Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="shared.css">
 <style>
-/* A — TOY WORKSHOP: bright, chunky, black outlines, red and teal. Friendly and loud. */
-:root { --font: "Baloo 2"; --bg: #eef1f5; --ink: #15171f; --accent: #ff3b4e; --ok: #25b06a; --yel: #ffcf1f; --red: #ff3b4e;
-  --rail: #15171f; --wire: #15171f; --wire-ink: #fff; --wire-core: #5fc3d6; --cut: #fff; --cut-ink: #15171f; --tag: #15171f; --tag-ink: #fff;
-  --board: #bfe6ea; --eq: #ff9d2e; --eq-ink: #15171f; --num: #fff; --num-ink: #15171f; --wire-shadow: 0 3px 0 rgba(0,0,0,.35); }
-body { background: radial-gradient(#d6dbe3 1.5px, transparent 1.6px) 0 0 / 18px 18px, var(--bg); }
-.logo { font-weight: 800; font-size: 30px; letter-spacing: -.02em; line-height: 1; padding: 4px 14px; background: #15171f; color: #fff; border-radius: 12px; rotate: -2deg; } .logo b { color: var(--accent); }
-.chip, .ib { background: #fff; border: 3px solid #15171f; font-weight: 700; box-shadow: 0 3px 0 #15171f; }
-.stage { background: linear-gradient(#cfe9f4, #f6fbff 60%); border: 4px solid #15171f; box-shadow: 0 8px 0 #15171f; }
-.table { background: #f7c873; border: 5px solid #15171f; box-shadow: 0 26px 0 #b9853a, 0 30px 0 5px #15171f, 0 70px 60px rgba(21, 23, 31, .25); }
-.board { border: 4px solid #15171f; box-shadow: 0 6px 0 rgba(21,23,31,.35); } .eq, .n { border: 2.5px solid #15171f; } .w { border: 2px solid #000; } .w.cut { border-color: #15171f; }
-.char .head, .char .torso, .char .ear, .char .arm { outline: 3px solid #15171f; } .char .nm { border: 2.5px solid #15171f; font-weight: 800; }
-.hand, .panel > * { background: #fff; border: 4px solid #15171f; border-radius: 18px; box-shadow: 0 6px 0 #15171f; } .panel > * { padding: 12px 14px; }
-.act { background: #fff; border: 3px solid #15171f; box-shadow: 0 4px 0 #15171f; } .act.on { background: var(--accent); color: #fff; }
-.nums button { background: #fff; border: 2.5px solid #15171f; } .nums .sel { background: #15171f; color: #fff; } .cta { background: var(--ok); color: #fff; border: 3px solid #15171f; box-shadow: 0 5px 0 #15171f; }
-.now b { font-size: 18px; line-height: 1.2; display: block; }
+/* A — DRAFTING SHEET: warm paper with a faint blue grid. Teammates sit in a row across the top, the
+   bomb board in the middle, your stand at the bottom — the same order as sitting at a table. */
+:root { --bg: #f2efe8; --card: #fff; --ink: #24304a; --muted: #6b7690; --line: #dcd8cc; --accent: #2f6df6; --ok: #2f9e6e; --yel: #f0b429; --red: #e5484d;
+  --wire: #24304a; --wire-ink: #fff; --wire-edge: #24304a; --wire-core: #8fb3ff; --cut: #f6f4ee; --cut-ink: #24304a; --eq: #f6f8fd; --num: #f4f5f8; }
+body { background: linear-gradient(rgba(47,109,246,.07) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, rgba(47,109,246,.07) 1px, transparent 1px) 0 0 / 28px 28px, var(--bg); }
+.mates { grid-template-columns: repeat(3, 1fr); } .mate, .board, .hand, .panel > * { box-shadow: 0 10px 24px -16px rgba(36, 48, 74, .4); }
 </style></head>
-<body><div id="app"></div><div class="proto-tag">A · Toy Workshop</div><script src="mock.js"></script></body></html>
+<body><div id="app"></div><div class="proto-tag">A · Drafting Sheet</div><script src="mock.js"></script></body></html>

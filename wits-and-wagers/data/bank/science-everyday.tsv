@@ -1,0 +1,70 @@
+# category|difficulty|subject|answer|unit|prompt|source (Wikipedia article or full URL)
+Space|medium|starship|121|metres|In metres, roughly how tall is SpaceX's fully stacked Starship (booster plus ship)?|SpaceX_Starship
+Space|hard|starship|33|engines|How many Raptor engines power SpaceX's Super Heavy booster?|SpaceX_Super_Heavy
+Space|medium|iss|400|kilometres|In kilometres, at roughly what altitude does the International Space Station orbit Earth?|International_Space_Station
+Space|medium|iss|90|minutes|About how many minutes does the International Space Station take to circle Earth once?|International_Space_Station
+Space|medium|mars|687|Earth days|How many Earth days does Mars take to orbit the Sun?|Mars
+Space|easy|mars|2|moons|How many moons does Mars have?|Moons_of_Mars
+Space|medium|jupiter|11|Earth widths|About how many Earths would fit side by side across Jupiter's diameter?|Jupiter
+Space|hard|sun|109|Earth widths|About how many Earths would fit side by side across the Sun's diameter?|Sun
+Space|medium|moon|12|people|How many people have walked on the Moon?|List_of_people_who_have_walked_on_the_Moon
+Space|medium|space tourism|20|million dollars|In millions of US dollars, what did Dennis Tito pay in 2001 to become the first space tourist?|Dennis_Tito
+Science|medium|human body|37|trillion cells|In trillions, roughly how many cells are in the human body, by the most-cited 2013 estimate?|Cell_(biology)
+Science|medium|dna|2|metres|In metres, roughly how long would the DNA in one human cell be if stretched out?|DNA
+Science|easy|sound|343|metres per second|In metres per second, how fast does sound travel through air at 20 °C?|Speed_of_sound
+Science|medium|lightning|5|times hotter|A lightning bolt can be roughly how many times hotter than the surface of the Sun?|Lightning
+Science|medium|honey|2000000|flowers|Roughly how many flowers must honeybees visit to make one pound of honey?|Honey
+Science|hard|diamond|10|Mohs hardness|Diamond scores what number on the Mohs hardness scale?|Mohs_scale
+Health|medium|blinking|15|blinks per minute|About how many times per minute does the average adult blink?|Blinking
+Health|easy|blood|5|litres|In litres, roughly how much blood is in an average adult's body?|Blood_volume
+Health|medium|hair|100000|hairs|About how many hairs are on the average human scalp?|Hair
+Health|medium|taste buds|10000|taste buds|Roughly how many taste buds does an adult have?|Taste_bud
+Health|hard|steps|10000|steps|The popular daily step target traces back to a 1965 Japanese pedometer named for what number of steps?|Pedometer
+Health|medium|life expectancy|79|years|To the nearest year, what was US life expectancy at birth in 2024, according to the CDC?|Life_expectancy
+Nature|medium|hummingbird|80|beats per second|Up to about how many times per second can a hummingbird beat its wings?|Hummingbird
+Nature|medium|elephant|22|months|How many months is an African elephant pregnant?|African_elephant
+Nature|hard|tree|116|metres|In metres, how tall is Hyperion, the world's tallest known living tree?|Hyperion_(tree)
+Nature|medium|great barrier reef|2300|kilometres|In kilometres, roughly how long is the Great Barrier Reef?|Great_Barrier_Reef
+Nature|easy|amazon river|6400|kilometres|In kilometres, roughly how long is the Amazon River?|Amazon_River
+Climate|medium|arctic ice|1979|year|Satellite records of Arctic sea ice began in what year?|Arctic_sea_ice_decline
+Climate|hard|hottest temperature|56.7|degrees Celsius|In degrees Celsius, what is the highest air temperature ever officially recorded on Earth (Death Valley, 1913)?|Highest_temperature_recorded_on_Earth
+Animals & Pets|medium|akc|200|breeds|To the nearest ten, how many dog breeds did the American Kennel Club recognise in 2025?|American_Kennel_Club
+Animals & Pets|medium|ostrich|70|km/h|In kilometres per hour, about how fast can an ostrich run?|Common_ostrich
+Everyday Life|medium|sleep|26|years|If you sleep 8 hours a night, roughly how many years of an 80-year life are spent asleep?|Sleep
+Everyday Life|medium|lottery|292201338|odds|What are the odds of winning the Powerball jackpot (1 in how many)?|Powerball
+Everyday Life|hard|powerball|2.04|billion dollars|In billions of US dollars, what was the record Powerball jackpot won in November 2022?|Powerball
+Everyday Life|medium|time|525600|minutes|How many minutes are in a 365-day year (as the musical Rent famously sings)?|Seasons_of_Love
+Everyday Life|hard|pepper x|2693000|Scoville units|How many Scoville heat units did Pepper X measure when it took the hottest-chilli record in 2023?|Pepper_X
+Everyday Life|medium|gold|31.1|grams|In grams, how much does one troy ounce of gold weigh?|Troy_weight
+Everyday Life|easy|marathon|42|kilometres|To the nearest kilometre, how long is a marathon?|Marathon
+Everyday Life|medium|olympic pool|2500|cubic metres|In cubic metres (2.5 million litres), how much water does an Olympic swimming pool hold at minimum depth?|Olympic-size_swimming_pool
+Food & Drink|medium|coffee|95|milligrams|About how many milligrams of caffeine are in an 8 oz cup of brewed coffee?|Caffeine
+Food & Drink|medium|bananas|105|calories|About how many calories are in a medium banana?|Banana
+Food & Drink|medium|pizza|350|slices|Americans eat roughly how many slices of pizza per second, a figure often cited by the US industry?|Pizza
+Food & Drink|medium|spam|1937|year|In what year did Hormel introduce Spam?|Spam_(food)
+Travel & Landmarks|medium|eiffel tower|1665|steps|How many steps lead from the ground to the top of the Eiffel Tower?|Eiffel_Tower
+Travel & Landmarks|medium|statue of liberty|354|steps|How many steps lead from the pedestal to the crown of the Statue of Liberty?|Statue_of_Liberty
+Travel & Landmarks|medium|empire state|1872|steps|How many steps lead from street level to the 102nd floor of the Empire State Building?|Empire_State_Building
+Travel & Landmarks|medium|grand canyon|446|kilometres|In kilometres, how long is the Grand Canyon?|Grand_Canyon
+Travel & Landmarks|hard|panama canal|82|kilometres|In kilometres, roughly how long is the Panama Canal?|Panama_Canal
+Travel & Landmarks|medium|longest flight|18|hours|About how many hours does the world's longest scheduled non-stop flight (Singapore Airlines, Singapore–New York) take?|Singapore_Airlines_Flights_21_and_22
+Travel & Landmarks|medium|london underground|272|stations|How many stations are on the London Underground?|London_Underground
+Travel & Landmarks|medium|nyc subway|472|stations|How many stations does the New York City Subway have (counting complexes separately)?|New_York_City_Subway
+World|medium|languages|7000|languages|Roughly how many languages are spoken in the world today (to the nearest thousand)?|Language
+World|medium|world population|8.2|billion people|In billions, roughly what was the world's population in 2025?|World_population
+World|hard|tokyo|37|million people|In millions, roughly how many people live in greater Tokyo, the world's largest metro area by most counts?|Greater_Tokyo_Area
+World|medium|canada|202080|kilometres|In kilometres, how long is Canada's coastline, the world's longest?|Coastline_of_Canada
+World|medium|indonesia|17000|islands|Roughly how many islands make up Indonesia (to the nearest thousand)?|Indonesia
+World|medium|sweden|267570|islands|Sweden is said to have more islands than any country. How many?|Archipelagos_of_Sweden
+United States|medium|alaska|6640|miles|In miles, how long is Alaska's general coastline?|Alaska
+United States|medium|route 66|2448|miles|In miles, roughly how long was the original Route 66 from Chicago to Santa Monica?|U.S._Route_66
+United States|easy|white house|132|rooms|How many rooms are in the White House?|White_House
+United States|medium|central park|843|acres|In acres, how big is New York's Central Park?|Central_Park
+Business|medium|amazon|1.5|million employees|In millions, roughly how many people does Amazon employ worldwide?|Amazon_(company)
+Business|hard|apple|391|billion dollars|In billions of US dollars, how much revenue did Apple report for fiscal 2024?|Apple_Inc.
+Business|medium|mcdonalds|43000|restaurants|Roughly how many McDonald's restaurants are there worldwide (to the nearest thousand)?|McDonald's
+Business|medium|costco|1.50|dollars|In US dollars, what has a Costco hot dog and soda combo cost since 1985?|Costco
+Business|medium|tesla|1.79|million cars|In millions, how many cars did Tesla deliver in 2024?|Tesla,_Inc.
+Business|medium|nike|1964|year|Nike began as Blue Ribbon Sports in what year?|Nike,_Inc.
+Business|medium|disney|71.3|billion dollars|In billions of US dollars, how much did Disney pay to buy most of 21st Century Fox in 2019?|Acquisition_of_21st_Century_Fox_by_Disney
+Business|hard|instagram users|2|billion monthly users|In billions, how many monthly active users did Instagram have by late 2022?|Instagram

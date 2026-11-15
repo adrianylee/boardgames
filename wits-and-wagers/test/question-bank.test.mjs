@@ -5,11 +5,11 @@ import { readFile } from 'node:fs/promises';
 const deck = JSON.parse(await readFile(new URL('../data/questions.json', import.meta.url), 'utf8'));
 const normalized = (s) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '');
 
-test('the filtered bank keeps 2,309 distinct, rated and sourced cards', () => {
-  assert.equal(deck.length, 2309);
-  assert.deepEqual(Object.fromEntries(['easy', 'medium', 'hard'].map((level) => [level, deck.filter((q) => q.difficulty === level).length])),
-    { easy: 707, medium: 1008, hard: 594 });
+test('the hand-written bank has 500+ distinct, rated and sourced cards', () => {
+  assert.ok(deck.length >= 500);
+  for (const level of ['easy', 'medium', 'hard']) assert.ok(deck.some((q) => q.difficulty === level), level);
   assert.ok(deck.filter((q) => q.casual).length >= 300);
+  assert.ok(deck.filter((q) => q.unit === 'year').length / deck.length < 0.25, 'too many date questions');
   assert.equal(new Set(deck.map((q) => q.id)).size, deck.length);
   assert.equal(new Set(deck.map((q) => normalized(q.prompt))).size, deck.length);
   assert.ok(new Set(deck.map((q) => q.category)).size >= 10);

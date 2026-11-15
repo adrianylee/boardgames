@@ -1,0 +1,71 @@
+# category|difficulty|subject|answer|unit|prompt|wikipedia article
+Sports|easy|messi|8|Ballons d'Or|How many Ballon d'Or awards has Lionel Messi won?|Lionel_Messi
+Sports|easy|world cup 2022|6|goals|How many goals were scored in the 2022 World Cup final between Argentina and France, not counting the shootout?|2022_FIFA_World_Cup_final
+Sports|medium|world cup 2022|172|goals|How many goals were scored across the whole 2022 World Cup in Qatar, a record?|2022_FIFA_World_Cup
+Sports|easy|world cup 2026|48|teams|How many teams play in the 2026 FIFA World Cup?|2026_FIFA_World_Cup
+Sports|medium|world cup 2026|104|matches|How many matches will be played at the 2026 FIFA World Cup?|2026_FIFA_World_Cup
+Sports|easy|world cup 2026|16|host cities|How many host cities across the US, Canada and Mexico does the 2026 World Cup use?|2026_FIFA_World_Cup
+Sports|medium|womens world cup|32|teams|How many teams played at the 2023 Women's World Cup, won by Spain?|2023_FIFA_Women's_World_Cup
+Sports|medium|paris 2024|126|medals|How many total medals did the United States win at the Paris 2024 Olympics?|2024_Summer_Olympics_medal_table
+Sports|medium|paris 2024|40|gold medals|How many gold medals did the United States win at Paris 2024 (tying China for the most)?|2024_Summer_Olympics_medal_table
+Sports|hard|paris 2024|91|medals|How many total medals did China win at the Paris 2024 Olympics?|2024_Summer_Olympics_medal_table
+Sports|easy|simone biles|11|Olympic medals|How many Olympic medals has Simone Biles won in her career (through Paris 2024)?|Simone_Biles
+Sports|easy|simone biles|3|gold medals|How many gold medals did Simone Biles win at Paris 2024?|Simone_Biles
+Sports|easy|michael phelps|28|Olympic medals|How many Olympic medals did Michael Phelps win in his career?|Michael_Phelps
+Sports|medium|leon marchand|4|gold medals|How many individual gold medals did France's Léon Marchand win in the pool at Paris 2024?|Léon_Marchand
+Sports|medium|katie ledecky|9|gold medals|How many Olympic gold medals has Katie Ledecky won (through Paris 2024)?|Katie_Ledecky
+Sports|hard|mondo duplantis|625|centimetres|In centimetres, what height did Mondo Duplantis clear for a pole vault world record at the Paris 2024 Olympics?|Armand_Duplantis
+Sports|medium|noah lyles|9.79|seconds|In seconds, what was Noah Lyles's winning time in the Paris 2024 Olympic 100 m final?|Noah_Lyles
+Sports|easy|usain bolt|9.58|seconds|In seconds, what is Usain Bolt's 100 m world record, set in 2009?|Usain_Bolt
+Sports|hard|kelvin kiptum|7235|seconds|In seconds, how long did Kelvin Kiptum take to run his 2023 Chicago Marathon world record (2:00:35)?|Kelvin_Kiptum
+Sports|easy|lebron james|40000|points|In March 2024, LeBron James became the first NBA player to reach how many career points?|LeBron_James
+Sports|medium|steph curry|4000|three-pointers|In December 2024, Stephen Curry became the first NBA player to make how many career three-pointers?|Stephen_Curry
+Sports|medium|caitlin clark|3951|points|How many points did Caitlin Clark score in her college career, the NCAA Division I record?|Caitlin_Clark
+Sports|hard|caitlin clark|337|assists|How many assists did Caitlin Clark make in her 2024 WNBA rookie season, a single-season record?|Caitlin_Clark
+Sports|medium|super bowl|47|points|How many total points were scored in Super Bowl LVIII (Chiefs 25, 49ers 22, in overtime)?|Super_Bowl_LVIII
+Sports|easy|super bowl|62|points|How many total points were scored in Super Bowl LIX, the Eagles' win over the Chiefs?|Super_Bowl_LIX
+Sports|medium|patrick mahomes|450|million dollars|In millions of US dollars, what was the value of Patrick Mahomes's 10-year contract extension signed in 2020?|Patrick_Mahomes
+Sports|easy|shohei ohtani|700|million dollars|In millions of US dollars, how much was Shohei Ohtani's 10-year contract with the Dodgers (December 2023)?|Shohei_Ohtani
+Sports|medium|shohei ohtani|54|home runs|How many home runs did Shohei Ohtani hit in his "50-50" season of 2024?|Shohei_Ohtani
+Sports|medium|shohei ohtani|59|stolen bases|How many bases did Shohei Ohtani steal in his "50-50" season of 2024?|Shohei_Ohtani
+Sports|easy|aaron judge|62|home runs|How many home runs did Aaron Judge hit in 2022, the American League record?|Aaron_Judge
+Sports|medium|juan soto|765|million dollars|In millions of US dollars, how much was Juan Soto's 15-year contract with the Mets (December 2024)?|Juan_Soto
+Sports|easy|max verstappen|19|race wins|How many of the 22 Grands Prix in 2023 did Max Verstappen win?|Max_Verstappen
+Sports|easy|formula 1|24|races|How many Grands Prix were on the 2024 Formula 1 calendar, a record?|2024_Formula_One_World_Championship
+Sports|medium|lewis hamilton|105|race wins|How many Formula 1 race wins did Lewis Hamilton have when he left Mercedes for Ferrari after 2024?|Lewis_Hamilton
+Sports|easy|max verstappen|4|titles|How many consecutive F1 world titles did Max Verstappen win from 2021 to 2024?|Max_Verstappen
+Sports|easy|novak djokovic|24|Grand Slams|How many Grand Slam singles titles has Novak Djokovic won (through 2025)?|Novak_Djokovic
+Sports|easy|rafael nadal|14|titles|How many French Open singles titles did Rafael Nadal win?|Rafael_Nadal
+Sports|easy|rafael nadal|2024|year|In what year did Rafael Nadal retire from professional tennis?|Rafael_Nadal
+Sports|easy|roger federer|2022|year|In what year did Roger Federer play his final professional match?|Roger_Federer
+Sports|easy|serena williams|23|Grand Slams|How many Grand Slam singles titles did Serena Williams win?|Serena_Williams
+Sports|medium|scottie scheffler|7|wins|How many PGA Tour events did Scottie Scheffler win in 2024?|Scottie_Scheffler
+Sports|easy|tiger woods|15|majors|How many major championships has Tiger Woods won?|Tiger_Woods
+Sports|easy|ovechkin|895|goals|Alexander Ovechkin broke Wayne Gretzky's NHL record in April 2025 with which career goal?|Alexander_Ovechkin
+Sports|easy|wayne gretzky|894|goals|How many NHL regular-season goals did Wayne Gretzky score, the record until 2025?|Wayne_Gretzky
+Sports|easy|euro 2024|4|titles|With its Euro 2024 win, how many European Championships had Spain won, a record?|UEFA_Euro_2024
+Sports|easy|manchester city|4|titles|How many consecutive Premier League titles did Manchester City win from 2021 to 2024, a record?|Manchester_City_F.C.
+Sports|medium|liverpool|20|titles|Liverpool's 2024–25 Premier League win was their which numbered English top-flight title?|Liverpool_F.C.
+Sports|medium|erling haaland|36|goals|How many Premier League goals did Erling Haaland score in 2022–23, the single-season record?|Erling_Haaland
+Sports|easy|messi|2023|year|In what year did Lionel Messi join Inter Miami?|Lionel_Messi
+Sports|easy|cristiano ronaldo|900|goals|In September 2024, Cristiano Ronaldo became the first man to score how many official career goals?|Cristiano_Ronaldo
+Sports|easy|tour de france|21|stages|How many stages are in the Tour de France?|Tour_de_France
+Sports|easy|marathon|26.2|miles|How many miles long is a marathon?|Marathon
+Sports|easy|boston celtics|18|titles|With their 2024 championship, how many NBA titles had the Boston Celtics won, a record?|Boston_Celtics
+Sports|easy|nba finals|7|games|How many games did the 2025 NBA Finals between Oklahoma City and Indiana go?|2025_NBA_Finals
+Sports|easy|nikola jokic|3|MVPs|How many NBA MVP awards did Nikola Jokić win between 2021 and 2024?|Nikola_Jokić
+Sports|medium|victor wembanyama|2023|year|In what year was Victor Wembanyama the No. 1 pick in the NBA draft?|Victor_Wembanyama
+Sports|easy|olympics|2028|year|In what year will Los Angeles host the Summer Olympics?|2028_Summer_Olympics
+Sports|easy|olympics|2032|year|In what year will Brisbane host the Summer Olympics?|2032_Summer_Olympics
+Sports|medium|olympics|2026|year|In what year did Milan and Cortina d'Ampezzo host the Winter Olympics?|2026_Winter_Olympics
+Sports|medium|paris 2024|32|sports|How many sports were on the programme at the Paris 2024 Olympics?|2024_Summer_Olympics
+Sports|easy|breaking|2024|year|Breaking (breakdancing) made its Olympic debut in what year?|Breaking_at_the_2024_Summer_Olympics
+Sports|easy|nfl|17|games|How many regular-season games does each NFL team play, since 2021?|National_Football_League
+Sports|medium|wimbledon|15|titles|How many Wimbledon men's singles titles have Roger Federer and Novak Djokovic won between them?|The_Championships,_Wimbledon
+Sports|easy|chess|2882|rating|What is Magnus Carlsen's peak classical chess rating, the highest ever?|Magnus_Carlsen
+Sports|medium|ironman|140.6|miles|How many miles is a full Ironman triathlon, in total?|Ironman_Triathlon
+Sports|easy|kentucky derby|1.25|miles|How many miles long is the Kentucky Derby?|Kentucky_Derby
+Sports|easy|hot dog eating|76|hot dogs|How many hot dogs and buns did Joey Chestnut eat to set the Nathan's contest record in 2021?|Nathan's_Hot_Dog_Eating_Contest
+Sports|medium|sha'carri richardson|2023|year|In what year did Sha'Carri Richardson win the 100 m world title in Budapest?|Sha'Carri_Richardson
+Sports|easy|dodgers|2024|year|In what year did the Los Angeles Dodgers beat the New York Yankees in the World Series?|2024_World_Series
+Sports|medium|stanley cup|2024|year|In what year did the Florida Panthers win their first Stanley Cup?|Florida_Panthers

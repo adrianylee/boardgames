@@ -23,6 +23,7 @@
     discard() { paper({ dur: 0.14, freq: 2000 }); tone(160, { dur: 0.08, type: "triangle", gain: 0.08 }); },
     fold() { paper({ dur: 0.07, freq: 4200 }); paper({ at: 0.09, dur: 0.07, freq: 3000 }); paper({ at: 0.18, dur: 0.1, freq: 5200 }); },
     duo() { sounds.fold(); [659, 880].forEach((f, i) => tone(f, { at: 0.2 + i * 0.09, dur: 0.3, type: "triangle", gain: 0.1 })); },
+    shuffle() { [0, 0.06, 0.12, 0.18, 0.24].forEach((at) => paper({ at, dur: 0.07, freq: 3800 + at * 4000, gain: 0.16 })); },
     steal() { paper({ dur: 0.25, freq: 1400, gain: 0.3 }); tone(300, { dur: 0.25, type: "sawtooth", gain: 0.06, slide: 300 }); },
     wave() { paper({ dur: 1.2, freq: 700, gain: 0.18, type: "lowpass" }); },
     stop() { [523, 392].forEach((f, i) => tone(f, { at: i * 0.16, dur: 0.4, type: "triangle", gain: 0.14 })); sounds.wave(); },

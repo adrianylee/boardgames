@@ -48,7 +48,7 @@
   window.cardHTML = (c, extra = "", attrs = "") => {
     const [name, role, rule] = CARD_INFO[c.t], [hex, colorName] = COLORS[c.c], img = window.Themes?.art(c.t);
     const art = img ? `<img class="orig" src="${img}" alt="">` : `<svg viewBox="0 0 100 100" class="orig" aria-hidden="true">${ART[c.t]}</svg>`;
-    return `<div class="card ${extra}" data-id="${c.id}" data-t="${c.t}" style="--c:${hex}" ${attrs} title="${name} · ${colorName}\n${rule}" aria-label="${name}, ${colorName}">
+    return `<div class="card ${extra}" data-id="${c.id}" data-t="${c.t}" data-c="${c.c}" style="--c:${hex}" ${attrs} aria-label="${name}, ${colorName}">
       <span class="corner">${role}</span><span class="dot" title="${colorName}"></span>${art}<span class="cname">${name}</span></div>`;
   };
   window.backHTML = (n, cls = "") => Array.from({ length: n }, (_, i) => `<span class="back ${cls}" style="--i:${i};--n:${n}"></span>`).join("");

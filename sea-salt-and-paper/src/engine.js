@@ -60,7 +60,7 @@ export const points = (p) => scoreCards(allCards(p)).pts;
 
 export function createRoom(code, name, id) {
   return { code, host: id, phase: "lobby", players: [{ id, name, color: SEATS[0], hand: [], played: [], score: 0, revealed: false }],
-    deck: [], discards: [[], []], turn: 0, step: "draw", drawn: [], extraTurns: 0, crab: null, lastChance: null,
+    deck: [], discards: [[], []], turn: 0, step: "draw", drawn: [], extraTurns: 0, crab: null, steal: null, lastChance: null,
     round: 0, starter: 0, result: null, winners: null, seq: 0, events: [] };
 }
 export function join(s, name, id) {
@@ -75,7 +75,7 @@ export function startRound(s, rng = Math.random) {
   s.deck = shuffle(buildDeck(), rng);
   s.discards = [[s.deck.pop()], [s.deck.pop()]];
   for (const p of s.players) Object.assign(p, { hand: [], played: [], revealed: false });
-  Object.assign(s, { phase: "play", step: "draw", drawn: [], extraTurns: 0, crab: null, lastChance: null, result: null, turn: s.starter });
+  Object.assign(s, { phase: "play", step: "draw", drawn: [], extraTurns: 0, crab: null, steal: null, lastChance: null, result: null, turn: s.starter });
   s.round++;
   emit(s, { t: "round", n: s.round });
 }
@@ -160,6 +160,12 @@ export function act(s, id, a, rng = Math.random) {
     Object.assign(s, { phase: "lobby", result: null, winners: null, round: 0 });
     return;
   }
+  if (a.type === "shuffleHand") {
+    if (s.phase !== "play" || s.step !== "stealPick" || s.steal?.target !== pi) fail("Nobody is choosing from your hand.");
+    s.steal.order = shuffle(s.steal.order, rng); s.steal.shuffles++;
+    emit(s, { t: "shuffle", by: pi });
+    return;
+  }
   if (s.phase !== "play") fail("That is not possible right now.");
   if (s.turn !== pi) fail("It is not your turn.");
   switch (a.type) {
@@ -231,9 +237,20 @@ export function act(s, id, a, rng = Math.random) {
       if (s.step !== "steal") fail("Not now.");
       const ti = Number(a.target);
       if (!stealTargets(s, pi).includes(ti)) fail("You cannot steal from that player.");
-      const t = s.players[ti], [card] = t.hand.splice(Math.floor(rng() * t.hand.length), 1);
-      s.step = "play";
-      emit(s, { t: "steal", by: pi, from: ti });
+      // The thief now points at one of the victim's face-down cards (in a shuffled order).
+      s.steal = { target: ti, order: shuffle(s.players[ti].hand.map((_, k) => k), rng), shuffles: 0 };
+      s.step = "stealPick";
+      emit(s, { t: "stealAim", by: pi, from: ti });
+      return;
+    }
+    case "stealPick": {
+      if (s.step !== "stealPick") fail("Choose who to steal from first.");
+      const slot = Number(a.slot), t = s.players[s.steal.target];
+      if (!Number.isInteger(slot) || slot < 0 || slot >= s.steal.order.length) fail("Choose one of their cards.");
+      const [card] = t.hand.splice(s.steal.order[slot], 1);
+      const from = s.steal.target;
+      s.steal = null; s.step = "play";
+      emit(s, { t: "steal", by: pi, from, slot });
       gain(s, pi, card);
       return;
     }
@@ -269,6 +286,7 @@ export function view(s, id, online = []) {
     drawn: myTurn ? s.drawn : [],
     crab: s.crab ? { pile: s.crab.pile, cards: myTurn && s.crab.pile != null ? s.discards[s.crab.pile] : null } : null,
     stealTargets: myTurn && s.step === "steal" ? stealTargets(s, you) : [],
+    steal: s.steal ? { target: s.steal.target, n: s.steal.order.length, shuffles: s.steal.shuffles } : null,
     players: s.players.map((p, i) => {
       const show = i === you || open || p.revealed;
       return { name: p.name, color: p.color, score: p.score, played: p.played, handCount: p.hand.length, hand: show ? p.hand : null,
