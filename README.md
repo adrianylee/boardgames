@@ -15,7 +15,7 @@ that links to every game.
 | `sea-salt-and-paper/` | Sea Salt & Paper | `sea-salt-and-paper` |
 | `azul/` | Azul | `azul` |
 | `cryptid/` | Cryptid | `cryptid` |
-| `bomb-busters/` | Bomb Busters (design prototypes only) | — |
+| `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

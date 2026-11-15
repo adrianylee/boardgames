@@ -99,6 +99,17 @@
     "cover": { "type": "image", "src": "cryptid.svg" }
   },
   {
+    "id": "bomb-busters",
+    "name": "Bomb Busters",
+    "kind": "Co-op deduction",
+    "blurb": "Cut matching wires together before the dial hits the skull.",
+    "players": "2–5",
+    "time": "30 min",
+    "url": "https://bomb-busters.adrianylee.workers.dev/",
+    "bg": "#f2efe8",
+    "cover": { "type": "image", "src": "bomb-busters.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",
