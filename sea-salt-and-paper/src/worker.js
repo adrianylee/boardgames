@@ -1,6 +1,6 @@
-// Ra â€” Cloudflare Worker + one SQLite Durable Object per room.
-// Room plumbing shared with the Ra table in this monorepo.
-import { createRoom, join, act, view } from "./engine.js";
+// Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
+// One SQLite Durable Object per room; the rules live in ./engine.js.
+import { createRoom, join, act, view, waitingOn } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -51,9 +51,19 @@ export class Room {
   broadcast() {
     const online = this.online();
     for (const w of this.ctx.getWebSockets()) {
-      try { w.send(JSON.stringify({ type: "state", state: view(this.s, w.deserializeAttachment().id, online) })); } catch {}
+      try { w.send(this.frame(w.deserializeAttachment().id, online)); } catch {}
     }
   }
+  // The game view plus table talk (chat and the latest nudge), which live outside the rules engine.
+  frame(id, online = this.online()) {
+    const idx = (pid) => this.s.players.findIndex((p) => p.id === pid), n = this.record.nudge;
+    return JSON.stringify({ type: "state", state: {
+      ...view(this.s, id, online),
+      chat: (this.record.chat ?? []).map((m) => ({ id: m.id, p: idx(m.from), text: m.text })),
+      nudge: n ? { id: n.id, from: idx(n.from), to: idx(n.to), count: n.count } : null,
+    } });
+  }
+  waitingOn() { return waitingOn(this.s); }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
   async fetch(req) {
     try {
@@ -61,7 +71,7 @@ export class Room {
       if (action === "create") {
         if (this.record) return json({ error: "Code occupied" }, 409);
         const name = cleanName((await req.json()).name);
-        if (!name || name.length > 20) return json({ error: "Use a name of 1â€“20 characters." }, 400);
+        if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
         this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now() };
         await this.persist();
@@ -77,7 +87,7 @@ export class Room {
           return this.seat(id, b.token);
         }
         const name = cleanName(b.name);
-        if (!name || name.length > 20) return json({ error: "Use a name of 1â€“20 characters." }, 400);
+        if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
         join(this.s, name, id);
         this.record.sessions[await hash(token)] = id;
@@ -112,6 +122,25 @@ export class Room {
       if (now - rate.time > 10000) { rate.time = now; rate.n = 0; }
       this.rate.set(id, rate);
       if (++rate.n > 60) throw Error("Please slow down.");
+      if (a?.type === "sync") return ws.send(this.frame(id));
+      if (a?.type === "chat") {
+        const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+        if (!text) return;
+        const chat = (this.record.chat ??= []);
+        chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, from: id, text });
+        if (chat.length > 120) chat.splice(0, chat.length - 120);
+        await this.persist();
+        return this.broadcast();
+      }
+      if (a?.type === "nudge") {
+        const to = this.waitingOn();
+        if (!to) throw Error("Nobody to nudge right now.");
+        if (to === id) throw Error("It is your move.");
+        const prev = this.record.nudge;
+        this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 2000 ? prev.count + 1 : 1 };
+        await this.persist();
+        return this.broadcast();
+      }
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;

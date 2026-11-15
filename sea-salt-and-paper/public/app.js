@@ -1,6 +1,7 @@
 // Sea Salt & Paper — table client.
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let lastNudge = 0, nudgeAt = 0;
 let S = null, ws = null, seat = null, lastSeq = 0, first = true, sel = [], keepId = null, retry = 0, modalKind = "", dismissed = "", prevHand = new Set(), prevTops = [null, null];
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -60,6 +61,16 @@ function onState(next) {
   sel = sel.filter((id) => hand.some((c) => c.id === id));
   if (!myTurn() || S.step !== "play") sel = [];
   if (S.step !== "keep") keepId = null;
+  const nid = S.nudge?.id ?? 0;
+  if (!first && nid > lastNudge) {
+    nudgeAt = Date.now();
+    if (S.nudge.to === S.you) {
+      sfx("nudge");
+      toast(`🔔 <b>${esc(S.players[S.nudge.from]?.name ?? "Someone")}</b> rang the ship's bell${S.nudge.count > 1 ? ` &times;${S.nudge.count}` : ""} — your move!`);
+      const g = $("#game"); g.classList.remove("rock"); void g.offsetWidth; g.classList.add("rock");
+    } else sfx("nudgeSoft");
+  }
+  lastNudge = nid;
   render();
   const evs = S.events.filter((e) => e.seq > lastSeq);
   lastSeq = S.seq;
@@ -159,11 +170,11 @@ function renderHand() {
 function renderActions() {
   const el = $("#actions"), t = $("#turnTitle"), st = $("#status");
   $("#turnCard")?.classList.remove("pulse");
-  if (S.phase !== "play") { t.textContent = S.phase === "over" ? "Game over" : "Round over"; st.textContent = ""; el.innerHTML = '<button class="btn" data-act="showResult">Show results</button>'; return; }
+  if (S.phase !== "play") { t.textContent = S.phase === "over" ? "Game over" : "Round over"; st.textContent = ""; el.innerHTML = '<button class="btn" data-act="showResult">Show results</button>' + (S.phase === "roundEnd" && !S.isHost ? nudgeHTML(S.players.findIndex((p) => p.host)) : ""); return; }
   if (!myTurn()) {
     t.textContent = S.step === "stealPick" && S.steal?.target === S.you ? `${S.players[S.turn].name} is stealing from you` : `${S.players[S.turn].name}'s turn`;
     st.textContent = S.lastChance ? `Last chance: ${S.players[S.lastChance.caller].name} bet on their hand.` : "Waiting…";
-    el.innerHTML = ""; return;
+    el.innerHTML = S.you >= 0 ? nudgeHTML(S.turn) : ""; return;
   }
   t.textContent = S.lastChance ? "Your last turn" : "Your turn";
   if (S.step === "draw") { st.textContent = "Take a card: click the deck to draw two and keep one, or take the top of a discard pile."; el.innerHTML = ""; $("#turnCard")?.classList.add("pulse"); return; }
@@ -176,6 +187,12 @@ function renderActions() {
     ${S.lastChance ? "" : `<button class="btn" data-act="stop" ${canEnd ? "" : "disabled"}>Stop<small>${canEnd ? "everyone scores their cards now" : `needs ${S.threshold} points`}</small></button>
     <button class="btn" data-act="lastChance" ${canEnd ? "" : "disabled"}>Last chance<small>${canEnd ? "bet your hand stays the best" : `needs ${S.threshold} points`}</small></button>`}
     <button class="btn endturn" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : esc(S.players[(S.turn + 1) % S.players.length].name)}</small></button>`;
+}
+const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/><path d="M2 21q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
+function nudgeHTML(w) {
+  if (w < 0 || w === S.you) return "";
+  const n = S.nudge, mine = n && n.from === S.you && n.to === w && Date.now() - nudgeAt < 2000;
+  return `<button class="btn nudgebtn" data-act="nudge" title="Ring the ship's bell">${BELL}Nudge ${esc(S.players[w].name)}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}<small>ring the ship's bell</small></button>`;
 }
 function logLine(e) {
   const w = e.by != null ? `<b>${pname(e.by)}</b>` : "";
@@ -213,10 +230,18 @@ function renderModal() {
 }
 function keepHTML() {
   const empty = S.discards.map((d) => !d.n), forced = empty[0] !== empty[1] ? (empty[0] ? 0 : 1) : null;
-  const pileBtn = (k) => `<button class="btn" data-keep-pile="${k}" ${keepId == null || (forced != null && forced !== k) ? "disabled" : ""}>Discard the other onto the ${k ? "right" : "left"} pile<small>${S.discards[k].top ? "covers " + CARD_INFO[S.discards[k].top.t][0] : "empty pile"}</small></button>`;
+  const other = keepId == null ? null : S.drawn.find((c) => c.id !== keepId);
+  // The two discard piles as they look on the table; click one to drop the other card on it.
+  const pile = (k) => {
+    const d = S.discards[k], off = keepId == null || (forced != null && forced !== k);
+    return `<button class="dpile ${off ? "off" : ""}" data-keep-pile="${k}" ${off ? "disabled" : ""} aria-label="Discard onto the ${k ? "right" : "left"} pile">
+      <span class="dstack">${d.top ? cardHTML(d.top, "under") : '<span class="card empty"></span>'}${other && !off ? cardHTML(other, "ghost") : ""}</span>
+      <small>${k ? "Right" : "Left"} pile · ${d.n} card${d.n === 1 ? "" : "s"}${forced === k ? " · must be filled" : ""}</small></button>`;
+  };
   return `<h2>You drew two cards</h2><p>Keep one. The other goes face up on a discard pile${forced != null ? " — it must go on the empty one" : ""}.</p>
-    <div class="pickrow">${S.drawn.map((c) => cardHTML(c, `can ${keepId === c.id ? "sel" : ""} new`, `data-keep="${c.id}" role="button" tabindex="0"`)).join("")}</div>
-    <p class="hint">${keepId == null ? "Click the card you want to keep." : "Now choose where the other card goes."}</p><div class="btnrow">${pileBtn(0)}${pileBtn(1)}</div>`;
+    <div class="keepwrap"><div><h3>1 · Keep</h3><div class="pickrow">${S.drawn.map((c) => cardHTML(c, `can ${keepId === c.id ? "sel" : ""} ${keepId == null ? "new" : ""}`, `data-keep="${c.id}" role="button" tabindex="0"`)).join("")}</div></div>
+    <div><h3>2 · Discard onto</h3><div class="pickrow piles">${pile(0)}${pile(1)}</div></div></div>
+    <p class="hint">${keepId == null ? "Click the card you want to keep." : `Now click the pile where the ${CARD_INFO[other.t][0].toLowerCase()} goes.`}</p>`;
 }
 function crabHTML() {
   return `<h2>Crab duo</h2><p>Take any one card from this discard pile.</p><div class="pickrow wrap">${S.crab.cards.map((c) => cardHTML(c, "can", `data-crab="${c.id}" role="button" tabindex="0"`)).join("")}</div>`;

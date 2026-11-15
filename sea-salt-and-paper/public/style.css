@@ -135,3 +135,26 @@ main { min-width:0; }
 .fan.shuffling .fancard { animation:shuf .6s cubic-bezier(.4,0,.2,1); animation-delay:calc(var(--k) * 25ms); }
 @keyframes shuf { 30% { transform:translate(calc((var(--k) - 3) * -22px), -40px) rotate(calc(var(--r) * -2)); } 60% { transform:translate(calc((var(--k) - 3) * 18px), -10px) rotate(var(--r)); } }
 @media (max-width:640px) { .fancard { --w:76px; height:106px; margin:0 -18px; } .fan { min-height:160px; } .tip { width:250px; } }
+
+/* ---------- discard piles in the keep dialog ---------- */
+.keepwrap { display:grid; grid-template-columns:auto auto; gap:8px 34px; justify-content:center; align-items:start; }
+.keepwrap h3 { margin:6px 0 0; font-family:var(--font-hand); font-size:24px; text-align:center; }
+.keepwrap .pickrow { margin:12px 0 4px; }
+.dpile { position:relative; display:grid; justify-items:center; gap:8px; padding:8px 8px 6px; background:none; border:3px dashed transparent; border-radius:16px; cursor:pointer; transition:transform .2s, border-color .2s, background .2s; }
+.dpile:not(:disabled):hover { transform:translateY(-6px); border-color:var(--accent2); background:color-mix(in srgb,var(--accent2) 10%,transparent); }
+.dpile:not(:disabled) { border-color:color-mix(in srgb,var(--ink) 30%,transparent); animation:nudge 1.4s ease-in-out infinite; }
+.dpile.off { cursor:not-allowed; opacity:.55; } .dpile small { font-weight:900; font-size:13px; }
+.dstack { position:relative; display:block; }
+.dstack .card.under { transform:rotate(-2deg); }
+.dstack .card.ghost { position:absolute; inset:0; transform:translate(10px,-8px) rotate(5deg); opacity:0; transition:opacity .2s, transform .25s; pointer-events:none; box-shadow:6px 6px 0 var(--shadow); }
+.dpile:not(:disabled):hover .card.ghost, .dpile:not(:disabled):focus-visible .card.ghost { opacity:.92; transform:translate(6px,-6px) rotate(4deg); }
+@media (max-width:640px) { .keepwrap { grid-template-columns:1fr; } }
+
+/* ---------- nudge: ship's bell ---------- */
+.nudgebtn { position:relative; display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .nudgebtn svg { width:22px; height:22px; flex:none; }
+.nudgebtn small { width:100%; }
+.nudgebtn:active svg { animation:ring .5s; } @keyframes ring { 20% { transform:rotate(-25deg); } 60% { transform:rotate(22deg); } }
+.nudgecount { position:absolute; right:-12px; top:-12px; background:var(--accent2); color:#fff; border:2px solid var(--ink); border-radius:99px; padding:1px 9px; font-size:14px; font-weight:900; animation:nudgefade 2s both; pointer-events:none; }
+@keyframes nudgefade { 0% { transform:scale(.4); } 12% { transform:scale(1.3); } 20%,75% { transform:none; opacity:1; } 100% { opacity:0; visibility:hidden; } }
+#game.rock { animation:rock .9s ease-in-out; }
+@keyframes rock { 15% { transform:translate(-10px,3px) rotate(-.8deg); } 35% { transform:translate(9px,-3px) rotate(.8deg); } 55% { transform:translate(-6px,2px) rotate(-.4deg); } 75% { transform:translate(4px,-1px) rotate(.2deg); } }

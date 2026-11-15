@@ -1,0 +1,13 @@
+/* Prototype-only additions for the End-turn placement study. */
+#game { display:grid; }
+.endturn { font-size:20px; text-align:center; border-color:var(--accent2); background:var(--paper); animation:endpulse 1.5s ease-in-out infinite; }
+.endturn small { font-size:13px; }
+@keyframes endpulse { 50% { transform:scale(1.03); box-shadow:5px 5px 0 var(--accent2); } }
+#turnCard.pulse { animation:turnpulse 1.5s ease-in-out infinite; }
+@keyframes turnpulse { 50% { box-shadow:4px 4px 0 var(--shadow), 0 0 0 9px color-mix(in srgb,var(--accent2) 0%,transparent); } }
+/* A: a wide button between the sea and your hand */
+.endbar { margin:-6px 0 18px; } .endturn.wide { width:100%; padding:14px 20px; font-size:38px; line-height:1; font-family:var(--font-hand); border-width:3px; border-radius:14px 18px 12px 20px; }
+.endturn.wide small { font-family:var(--font-body, inherit); }
+/* B/C: a tall button in the sea, beside the piles */
+.endslot { display:flex; align-items:center; } .endturn.tall { width:150px; height:164px; display:grid; place-content:center; gap:6px; padding:10px; font-family:var(--font-hand); font-size:30px; line-height:1; border-width:3px; border-radius:12px 16px 10px 18px; margin:0; }
+.proto-tag { position:fixed; left:12px; bottom:10px; font:700 12px system-ui; padding:6px 12px; border-radius:99px; background:#000c; color:#fff; z-index:99; }

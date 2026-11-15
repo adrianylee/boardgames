@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card fonts · 5 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&family=Patrick+Hand&family=Fredoka:wght@500;600&family=Kalam:wght@700&family=Amatic+SC:wght@700&family=Josefin+Sans:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/style.css">
+<style>
+  body { padding:26px 24px 60px; }
+  .wrap { max-width:1180px; margin:0 auto; display:grid; gap:18px; }
+  .opt { background:var(--paper); border:2px solid var(--ink); border-radius:16px 20px 14px 22px; padding:14px 18px 20px; box-shadow:4px 4px 0 var(--shadow); }
+  .opt header { display:flex; align-items:baseline; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+  .opt header b { font-size:20px; } .opt header span { color:var(--muted); font-weight:700; font-size:14px; }
+  .opt header .sample { margin-left:auto; font-family:var(--font-hand); font-size:26px; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .now { opacity:.7; }
+  /* Each option only swaps the card-name font (and the matching heading style). */
+  .f1 { --font-hand:"Patrick Hand",cursive; } .f1 .cname { font-size:19px; }
+  .f2 { --font-hand:Fredoka,sans-serif; } .f2 .cname { font-size:15.5px; font-weight:600; }
+  .f3 { --font-hand:Kalam,cursive; } .f3 .cname { font-size:17px; font-weight:700; }
+  .f4 { --font-hand:"Amatic SC",cursive; } .f4 .cname { font-size:27px; font-weight:700; letter-spacing:.02em; }
+  .f5 { --font-hand:"Josefin Sans",sans-serif; } .f5 .cname { font-size:12.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; bottom:12px; }
+  h1 { font-family:Caveat,cursive; font-size:44px; margin:0 0 4px; } .intro { margin:0 0 6px; color:var(--muted); font-weight:700; }
+</style></head>
+<body>
+<div class="wrap">
+  <div><h1>Card name fonts</h1><p class="intro">Same seven cards in each font. Only the name on the card changes; the rest of the table keeps its style.</p></div>
+  <section class="opt now" style="--font-hand:Caveat,cursive"><header><b>Current · Caveat</b><span>loose handwriting, for reference</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f1"><header><b>1 · Patrick Hand</b><span>neat felt-tip print, very readable at small sizes</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f2"><header><b>2 · Fredoka</b><span>soft rounded sans, friendly and modern</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f3"><header><b>3 · Kalam</b><span>bold marker handwriting, crafty but clear</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f4"><header><b>4 · Amatic SC</b><span>tall hand-drawn capitals, like a paper label</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f5"><header><b>5 · Josefin Sans</b><span>clean geometric capitals, nautical and tidy</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+</div>
+<div class="proto-tag" style="position:fixed;left:12px;bottom:10px;font:700 12px system-ui;padding:6px 12px;border-radius:99px;background:#000c;color:#fff">Card fonts · 5 options</div>
+<script src="../public/cards.js"></script>
+<script>
+  const cards = [["crab", "navy"], ["shell", "yellow"], ["octopus", "purple"], ["sailor", "orange"], ["colony", "green"], ["shoal", "grey"], ["mermaid", "white"]].map(([t, c], i) => ({ id: i, t, c }));
+  document.querySelectorAll(".row").forEach((r) => { r.innerHTML = cards.map((c) => cardHTML(c)).join(""); });
+</script>
+</body></html>

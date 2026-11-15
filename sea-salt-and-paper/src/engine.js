@@ -144,6 +144,12 @@ function duoKind(a, b) {
   if ((a.t === "shark" && b.t === "swimmer") || (a.t === "swimmer" && b.t === "shark")) return "shark";
   return null;
 }
+// Who the table is waiting on (for nudges).
+export function waitingOn(s) {
+  if (s.phase === "play") return s.players[s.turn]?.id;
+  if (s.phase === "roundEnd") return s.host;
+  return null;
+}
 export function stealTargets(s, pi) {
   return s.players.map((_, i) => i).filter((i) => i !== pi && s.players[i].hand.length && i !== s.lastChance?.caller);
 }
