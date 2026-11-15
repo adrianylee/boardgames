@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magical Athlete · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&family=Alegreya:wght@500;800&family=Alegreya+Sans:wght@400;700&family=Silkscreen:wght@400;700&family=Archivo+Black&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; font-family:system-ui,sans-serif; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; }
+  .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  @media (max-width:700px) { .switch { font-size:11px; } .switch button { padding:7px 9px; } }
+
+  /* A · Saturday Cartoon: rounded loop, thick outlines, halftone */
+  .a { min-height:100vh; padding:18px 18px 90px; background:#ffcf33 radial-gradient(#0002 1.4px, transparent 1.6px) 0 0/12px 12px; font-family:Nunito,sans-serif; color:#151515; }
+  .a .loop { position:relative; max-width:1100px; margin:0 auto; aspect-ratio:2.3; }
+  .a .sp { position:absolute; width:8.6%; height:17%; border:4px solid #151515; display:grid; place-items:center; font-family:"Lilita One"; font-size:15px; }
+  .a .sp.start { background:#fff !important; } .a .sp.fin { background:repeating-conic-gradient(#151515 0 25%, #fff 0 50%) 0 0/14px 14px !important; }
+  .a .tok { position:absolute; width:46px; height:46px; z-index:3; filter:drop-shadow(3px 3px 0 #151515); }
+  .a .mid { position:absolute; left:14%; right:14%; top:24%; bottom:24%; background:#fff; border:5px solid #151515; border-radius:28px; box-shadow:8px 8px 0 #151515; display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:14px 18px; }
+  .a h1 { font-family:"Lilita One"; font-weight:400; font-size:32px; margin:0; color:#ff3b6b; -webkit-text-stroke:1.5px #151515; }
+  .a .die { width:70px; height:70px; border:4px solid #151515; border-radius:16px; background:#fff; display:grid; grid-template-columns:repeat(3,1fr); padding:8px; gap:2px; transform:rotate(-8deg); box-shadow:4px 4px 0 #151515; }
+  .a .die i { width:12px; height:12px; border-radius:50%; background:#151515; margin:auto; } .a .die i.o { visibility:hidden; }
+  .a .log div { border-bottom:2px dashed #1512; padding:4px 0; font-weight:800; font-size:14px; } .a .log div:first-child { color:#ff3b6b; }
+  .a .team { max-width:1100px; margin:20px auto 0; display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+  .a .rc { background:#fff; border:4px solid #151515; border-radius:18px; padding:10px 12px; box-shadow:5px 5px 0 #151515; display:grid; grid-template-columns:50px 1fr; gap:8px; align-items:center; }
+  .a .rc.used { opacity:.45; } .a .rc.now { background:#c7f9d7; } .a .rc b { font-family:"Lilita One"; font-weight:400; font-size:18px; } .a .rc p { margin:0; font-size:12px; font-weight:600; grid-column:1/-1; }
+
+  /* B · Board Game Café: serpentine grid, wood and cards */
+  .b { min-height:100vh; padding:24px 24px 90px; background:#6b4a2e repeating-linear-gradient(90deg, #0000 0 60px, #00000010 60px 62px), #6b4a2e; color:#2b1d12; font-family:"Alegreya Sans",sans-serif; }
+  .b .mat { max-width:1150px; margin:0 auto; background:#2f5d4a; border-radius:18px; padding:22px; box-shadow:inset 0 0 40px #0006, 0 20px 40px #0005; display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:22px; align-items:start; }
+  .b .serp { display:grid; grid-template-columns:repeat(10,1fr); gap:6px; }
+  .b .sq { height:64px; border-radius:10px; background:#f1e6cf; display:grid; place-items:center; position:relative; font-family:Alegreya; font-weight:800; color:#9b8a6a; box-shadow:0 3px 0 #0003; }
+  .b .sq.start { background:#e9c46a; color:#2b1d12; } .b .sq.fin { background:#e76f51; color:#fff; }
+  .b .sq .pc { position:absolute; width:62%; aspect-ratio:1; border-radius:50%; border:3px solid #fff; box-shadow:0 4px 6px #0006; display:grid; place-items:center; color:#fff; font-family:Alegreya; font-weight:800; }
+  .b .sq .pc + .pc { transform:translate(30%,-30%); }
+  .b .side { color:#f1e6cf; } .b h1 { font-family:Alegreya; font-size:34px; margin:0; } .b .side p { margin:4px 0 14px; opacity:.85; }
+  .b .card { background:#fbf6ea; color:#2b1d12; border-radius:12px; padding:10px 12px; margin-bottom:10px; box-shadow:0 6px 12px -6px #000; }
+  .b .card h3 { margin:0; font-family:Alegreya; font-size:19px; } .b .card small { color:#8a6d4b; } .b .card.used { opacity:.5; } .b .card.now { outline:3px solid #e9c46a; }
+  .b .scores { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; max-width:1150px; margin:16px auto 0; }
+  .b .scores div { background:#fbf6ea; border-radius:12px; padding:8px; text-align:center; } .b .scores b { font-family:Alegreya; font-size:26px; display:block; }
+
+  /* C · 8-bit straight track */
+  .c { min-height:100vh; padding:20px 20px 90px; background:#14121f; color:#e6e1ff; font-family:Silkscreen,monospace; position:relative; }
+  .c::after { content:""; position:fixed; inset:0; background:repeating-linear-gradient(#0000 0 2px, #0003 2px 3px); pointer-events:none; }
+  .c .hud { max-width:1150px; margin:0 auto; display:flex; justify-content:space-between; font-size:14px; } .c .hud b { color:#ffd166; }
+  .c .strip { max-width:1150px; margin:16px auto 0; display:grid; grid-template-columns:repeat(31,1fr); gap:3px; }
+  .c .t { height:60px; background:#2a2540; position:relative; } .c .t:nth-child(5n) { background:#3a3358; } .c .t.fin { background:repeating-conic-gradient(#fff 0 25%, #14121f 0 50%) 0 0/8px 8px; }
+  .c .t .p { position:absolute; left:0; right:0; height:18px; display:grid; place-items:center; font-size:11px; color:#14121f; }
+  .c .nums { max-width:1150px; margin:4px auto 0; display:grid; grid-template-columns:repeat(31,1fr); font-size:9px; color:#6f6890; text-align:center; }
+  .c .panes { max-width:1150px; margin:20px auto 0; display:grid; grid-template-columns:1.2fr 1fr; gap:16px; }
+  .c .pane { border:3px solid #6f6890; padding:12px; } .c .pane h2 { margin:0 0 8px; font-size:14px; color:#7af0ff; }
+  .c .roll { display:flex; gap:14px; align-items:center; } .c .die { width:64px; height:64px; background:#fff; color:#14121f; display:grid; place-items:center; font-size:34px; font-weight:700; box-shadow:6px 6px 0 #6f6890; }
+  .c .feed div { padding:3px 0; font-size:12px; } .c .feed div:first-child { color:#ffd166; }
+  .c .team { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .c .chip { border:2px solid #6f6890; padding:6px; font-size:11px; } .c .chip.used { opacity:.4; text-decoration:line-through; } .c .chip.now { border-color:#7af0ff; color:#7af0ff; }
+
+  /* D · Editorial ring track */
+  .d { min-height:100vh; padding:28px 28px 90px; background:#f4f1ea; color:#121212; font-family:"Source Serif 4",serif; }
+  .d .wrap { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:520px 1fr; gap:40px; align-items:start; }
+  .d .ring { position:relative; aspect-ratio:1; }
+  .d .dot { position:absolute; width:34px; height:34px; margin:-17px; border-radius:50%; border:1.5px solid #121212; display:grid; place-items:center; font-size:11px; background:#f4f1ea; }
+  .d .dot.start, .d .dot.fin { background:#121212; color:#f4f1ea; }
+  .d .rt { position:absolute; width:28px; height:28px; margin:-14px; border-radius:50%; display:grid; place-items:center; font-family:"Archivo Black"; font-size:12px; color:#fff; z-index:2; }
+  .d .center { position:absolute; inset:26%; display:grid; place-content:center; text-align:center; }
+  .d .center b { font-family:"Archivo Black"; font-size:110px; line-height:.9; } .d .center span { font-size:14px; letter-spacing:.14em; text-transform:uppercase; }
+  .d .kicker { font-size:12px; letter-spacing:.2em; text-transform:uppercase; border-top:3px solid #121212; padding-top:8px; }
+  .d h1 { font-family:"Archivo Black"; font-size:64px; line-height:.92; margin:10px 0 16px; letter-spacing:-.02em; }
+  .d .lede { font-size:21px; line-height:1.4; } .d .lede em { background:#ffe14a; font-style:normal; padding:0 3px; }
+  .d .cols { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:20px; border-top:1px solid #121212; padding-top:14px; }
+  .d .cols h3 { font-family:"Archivo Black"; font-size:14px; margin:0 0 6px; text-transform:uppercase; } .d .cols p { margin:0 0 8px; font-size:15px; }
+  .d .cols .used { color:#999; text-decoration:line-through; }
+
+  /* E · Glass Stadium oval */
+  .e { min-height:100vh; padding:20px 20px 90px; background:linear-gradient(135deg,#1e1b4b,#4c1d95 45%,#be185d); color:#fff; font-family:"Plus Jakarta Sans",sans-serif; }
+  .e .wrap { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr 320px; gap:18px; }
+  .e .glass { background:#ffffff14; border:1px solid #ffffff2a; border-radius:22px; backdrop-filter:blur(14px); padding:16px; }
+  .e .stadium { position:relative; aspect-ratio:1.8; }
+  .e .stadium svg { position:absolute; inset:0; width:100%; height:100%; }
+  .e .orb { position:absolute; width:40px; height:40px; margin:-20px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; box-shadow:0 10px 20px -6px #000a, inset 0 2px 6px #fff8; border:2px solid #fff; }
+  .e .infield { position:absolute; inset:30% 26%; display:grid; place-content:center; text-align:center; }
+  .e .infield b { font-size:56px; line-height:1; } .e .infield span { opacity:.75; }
+  .e h1 { margin:0 0 4px; font-size:22px; } .e .muted { opacity:.7; font-size:13px; }
+  .e .rc { display:grid; grid-template-columns:44px 1fr; gap:10px; align-items:center; padding:10px; border-radius:16px; background:#ffffff10; margin-top:8px; } .e .rc.now { background:#ffffff26; outline:1px solid #fff8; } .e .rc.used { opacity:.45; }
+  .e .rc small { opacity:.75; display:block; font-size:12px; }
+  .e .btn { width:100%; margin-top:12px; border:0; border-radius:16px; padding:14px; font:800 16px "Plus Jakarta Sans"; background:linear-gradient(90deg,#f472b6,#fbbf24); color:#1e1b4b; cursor:pointer; }
+  .e .board { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin-top:14px; } .e .board div { text-align:center; padding:8px; border-radius:14px; background:#ffffff10; } .e .board b { display:block; font-size:22px; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+// Original racers with original powers.
+const R = {
+  yeti:   { name: "Disco Yeti", col: "#38bdf8", power: "Move 2 extra when you end your main move on a space with exactly one other racer." },
+  toaster:{ name: "Rocket Toaster", col: "#f97316", power: "If your main move roll is 5 or 6, move 2 extra." },
+  snail:  { name: "Snail Mail", col: "#22c55e", power: "Never roll — your main move is always exactly 3." },
+  magnet: { name: "Magnet Mo", col: "#ef4444", power: "After your main move, pull every racer up to 2 spaces behind you onto your space." },
+  gust:   { name: "Grandpa Gust", col: "#a78bfa", power: "Whenever you pass a racer, blow it back 1 space." },
+  cat:    { name: "Lucky Cat", col: "#facc15", power: "You can reroll a 1 on your main move." },
+  sheep:  { name: "Cloud Sheep", col: "#e5e7eb", power: "You can never be moved backwards." },
+  owl:    { name: "Clockwork Owl", col: "#14b8a6", power: "Every third turn, your main move is doubled." },
+};
+const S = {
+  race: 3, track: "Wild", len: 30, roll: 4, turn: "You",
+  racers: [ // player, racer, space
+    ["You", "yeti", 17], ["Maya", "toaster", 21], ["Theo", "snail", 12], ["Priya", "magnet", 17], ["Sam", "gust", 9],
+  ],
+  team: [["cat", "used"], ["sheep", "used"], ["yeti", "now"], ["owl", ""]],
+  log: ["You rolled 4 — Disco Yeti lands with Magnet Mo: +2!", "Grandpa Gust passed Snail Mail: blown back 1", "Rocket Toaster rolled 6: +2 extra", "Magnet Mo pulled Disco Yeti forward"],
+  scores: [["You", 9], ["Maya", 12], ["Theo", 4], ["Priya", 7], ["Sam", 6]],
+};
+const ini = (k) => R[k].name.split(" ").map((w) => w[0]).join("");
+const face = (k, sz = 46) => `<svg viewBox="0 0 40 40" width="${sz}" height="${sz}"><path d="M6 32 C2 16 10 4 20 4 S38 16 34 32 Z" fill="${R[k].col}" stroke="#151515" stroke-width="3"/><circle cx="15" cy="17" r="4.5" fill="#fff" stroke="#151515" stroke-width="2"/><circle cx="25" cy="17" r="4.5" fill="#fff" stroke="#151515" stroke-width="2"/><circle cx="16" cy="18" r="2" fill="#151515"/><circle cx="26" cy="18" r="2" fill="#151515"/><path d="M14 26q6 5 12 0" stroke="#151515" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
+const pip = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const SPACE_COLS = ["#ff5fa2", "#ffd23f", "#2ec27e", "#4aa3ff", "#ff6b35"];
+const D = {
+  a: { name: "A · Saturday Cartoon", render() {
+    // 31 spaces around a rounded rectangle: 11 along the top, 4 down the right, 11 back along the bottom, 4 up the left (start at bottom-left).
+    const pts = []; for (let i = 0; i < 11; i++) pts.push([3 + i * 8.6, 76]); for (let i = 1; i <= 3; i++) pts.push([3 + 10 * 8.6, 76 - i * 19]); for (let i = 10; i >= 0; i--) pts.push([3 + i * 8.6, 0 + 1]); for (let i = 1; i <= 3; i++) pts.push([3, 1 + i * 19]);
+    const sp = pts.slice(0, S.len + 1).map(([x, y], i) => `<div class="sp ${i === 0 ? "start" : i === S.len ? "fin" : ""}" style="left:${x}%;top:${y}%;background:${SPACE_COLS[i % 5]}">${i && i % 5 === 0 && i !== S.len ? i : ""}</div>`).join("");
+    const toks = S.racers.map(([, k, s], j) => { const [x, y] = pts[s]; return `<span class="tok" style="left:calc(${x}% + ${(j % 2) * 18}px);top:calc(${y}% - 14px)">${face(k)}</span>`; }).join("");
+    const me = S.team.find((t) => t[1] === "now")[0];
+    return `<div class="a"><div class="loop">${sp}${toks}<div class="mid"><div><h1>Magical Athlete</h1><div style="font-weight:800">Race ${S.race} of 4 · ${S.track} track · your turn</div>
+      <div style="display:flex;gap:16px;align-items:center;margin-top:10px"><div class="die">${[...Array(9)].map((_, i) => `<i class="${pip[S.roll].includes(i) ? "" : "o"}"></i>`).join("")}</div><div style="font-family:'Lilita One';font-size:22px">${R[me].name}<br>moves ${S.roll}… then +2!</div></div></div>
+      <div class="log">${S.log.map((l) => `<div>${l}</div>`).join("")}</div></div></div>
+      <div class="team">${S.team.map(([k, st]) => `<div class="rc ${st}">${face(k, 50)}<b>${R[k].name}</b><p>${R[k].power}</p></div>`).join("")}</div></div>`;
+  } },
+  b: { name: "B · Board Game Café", render() {
+    const cells = []; for (let r = 0; r < 3; r++) { const row = Array.from({ length: 10 }, (_, c) => r * 10 + c + 1); if (r % 2) row.reverse(); cells.push(...row); }
+    const at = (n) => S.racers.filter(([, , s]) => s === n);
+    return `<div class="b"><div class="mat"><div class="serp">${cells.map((n) => `<div class="sq ${n === S.len ? "fin" : ""}">${n === S.len ? "FINISH" : n}${at(n).map(([p, k]) => `<span class="pc" style="background:${R[k].col}" title="${p}">${p[0]}</span>`).join("")}</div>`).join("")}</div>
+      <div class="side"><h1>Magical Athlete</h1><p>Race ${S.race} of 4 · ${S.track} track. You rolled a <b>${S.roll}</b>.</p>${S.team.map(([k, st]) => `<div class="card ${st}"><h3>${R[k].name}</h3><small>${st === "used" ? "raced already" : st === "now" ? "racing now" : "saved for the last race"}</small><div style="font-size:14px;margin-top:4px">${R[k].power}</div></div>`).join("")}</div></div>
+      <div class="scores">${S.scores.map(([n, p]) => `<div>${n}<b>${p}</b>points</div>`).join("")}</div></div>`;
+  } },
+  c: { name: "C · 8-bit", render() {
+    const cols = ["#ffd166", "#ef476f", "#06d6a0", "#7af0ff", "#c77dff"];
+    return `<div class="c"><div class="hud"><span>RACE <b>${S.race}/4</b> · ${S.track.toUpperCase()} TRACK</span><span>TURN: <b>${S.turn.toUpperCase()}</b></span><span>SCORE <b>${S.scores[0][1]}</b></span></div>
+      <div class="strip">${Array.from({ length: S.len + 1 }, (_, i) => `<div class="t ${i === S.len ? "fin" : ""}">${S.racers.filter(([, , s]) => s === i).map(([p], j) => `<span class="p" style="top:${4 + j * 20}px;background:${cols[S.racers.findIndex((r) => r[0] === p)]}">${p.slice(0, 2).toUpperCase()}</span>`).join("")}</div>`).join("")}</div>
+      <div class="nums">${Array.from({ length: S.len + 1 }, (_, i) => `<span>${i % 5 === 0 ? i : ""}</span>`).join("")}</div>
+      <div class="panes"><div class="pane"><h2>&gt; ROLL</h2><div class="roll"><div class="die">${S.roll}</div><div>DISCO YETI +${S.roll}<br>POWER! +2 MORE</div></div><h2 style="margin-top:12px">&gt; LOG</h2><div class="feed">${S.log.map((l) => `<div>${l.toUpperCase()}</div>`).join("")}</div></div>
+      <div class="pane"><h2>&gt; YOUR TEAM</h2><div class="team">${S.team.map(([k, st]) => `<div class="chip ${st}">${R[k].name.toUpperCase()}<br><span style="opacity:.7;font-size:9px">${R[k].power.toUpperCase()}</span></div>`).join("")}</div></div></div></div>`;
+  } },
+  d: { name: "D · Editorial", render() {
+    const pos = (i) => { const a = -Math.PI / 2 + (i / (S.len + 1)) * Math.PI * 2; return [50 + 44 * Math.cos(a), 50 + 44 * Math.sin(a)]; };
+    const dots = Array.from({ length: S.len + 1 }, (_, i) => { const [x, y] = pos(i); return `<span class="dot ${i === 0 ? "start" : i === S.len ? "fin" : ""}" style="left:${x}%;top:${y}%">${i === 0 ? "GO" : i === S.len ? "★" : i}</span>`; }).join("");
+    const rts = S.racers.map(([p, k, s], j) => { const a = -Math.PI / 2 + (s / (S.len + 1)) * Math.PI * 2, rr = 34 - (j % 2) * 6; return `<span class="rt" style="left:${50 + rr * Math.cos(a)}%;top:${50 + rr * Math.sin(a)}%;background:${R[k].col === "#e5e7eb" ? "#777" : R[k].col}">${ini(k)}</span>`; }).join("");
+    return `<div class="d"><div class="wrap"><div class="ring">${dots}${rts}<div class="center"><b>${S.roll}</b><span>your roll</span></div></div>
+      <article><div class="kicker">Race ${S.race} of 4 · The ${S.track} track · Live</div><h1>Yeti boogies past the Toaster.</h1>
+      <p class="lede">You rolled a four. Disco Yeti lands beside Magnet Mo — <em>exactly one other racer</em> — and dances two spaces further.</p>
+      <div class="cols"><div><h3>Your stable</h3>${S.team.map(([k, st]) => `<p class="${st === "used" ? "used" : ""}"><b>${R[k].name}</b> — ${R[k].power}</p>`).join("")}</div>
+      <div><h3>Standings</h3>${S.scores.map(([n, p]) => `<p>${n} <b style="float:right">${p}</b></p>`).join("")}<h3 style="margin-top:12px">Wire</h3>${S.log.slice(1).map((l) => `<p>${l}</p>`).join("")}</div></div></article></div></div>`;
+  } },
+  e: { name: "E · Glass Stadium", render() {
+    const pos = (i) => { const a = Math.PI / 2 + (i / (S.len + 1)) * Math.PI * 2; return [50 + 44 * Math.cos(a), 50 + 40 * Math.sin(a)]; };
+    const ticks = Array.from({ length: S.len + 1 }, (_, i) => { const [x, y] = pos(i); return `<circle cx="${x}" cy="${y * 0.555}" r="${i === 0 || i === S.len ? 1.6 : 0.8}" fill="${i === S.len ? "#fbbf24" : "#ffffffaa"}"/>`; }).join("");
+    const orbs = S.racers.map(([p, k, s], j) => { const [x, y] = pos(s); return `<span class="orb" style="left:calc(${x}% + ${(j % 2) * 16}px);top:${y}%;background:linear-gradient(135deg,${R[k].col},#ffffff55)">${p[0]}</span>`; }).join("");
+    return `<div class="e"><div class="wrap"><div class="glass"><div class="stadium"><svg viewBox="0 0 100 55.5" preserveAspectRatio="none"><ellipse cx="50" cy="27.75" rx="44" ry="22.2" fill="none" stroke="#ffffff30" stroke-width="7"/>${ticks}</svg>${orbs}<div class="infield"><b>${S.roll}</b><span>Disco Yeti · +2 power</span></div></div>
+      <div class="board">${S.scores.map(([n, p]) => `<div>${n}<b>${p}</b></div>`).join("")}</div></div>
+      <aside class="glass"><h1>Magical Athlete</h1><div class="muted">Race ${S.race} of 4 · ${S.track} track · your turn</div>${S.team.map(([k, st]) => `<div class="rc ${st}"><span class="orb" style="position:static;margin:0;background:linear-gradient(135deg,${R[k].col},#ffffff55)">${ini(k)}</span><div><b>${R[k].name}</b><small>${R[k].power}</small></div></div>`).join("")}
+      <button class="btn">Roll for your main move</button></aside></div></div>`;
+  } },
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

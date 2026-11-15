@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Just One · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Lato:wght@400;700&family=Permanent+Marker&family=Nunito:wght@600;800&family=JetBrains+Mono:wght@400;700&family=Bebas+Neue&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; font-family:system-ui,sans-serif; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; }
+  .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  @media (max-width:700px) { .switch { font-size:11px; } .switch button { padding:7px 9px; } }
+
+  /* A · Chalkboard */
+  .a { min-height:100vh; padding:24px 24px 90px; color:#f2f4ea; font-family:"Patrick Hand",cursive; background:#24382f radial-gradient(ellipse at 30% 20%, #2f4a3e 0, transparent 60%), #24382f; }
+  .a .frame { max-width:1100px; margin:0 auto; border:16px solid #7b5232; border-radius:6px; box-shadow:inset 0 0 60px #0007, 0 20px 40px #0006; padding:22px 26px 28px; background:inherit; }
+  .a h1 { margin:0; font-size:40px; font-weight:400; } .a .meta { display:flex; justify-content:space-between; font-size:22px; opacity:.85; }
+  .a .layout { display:grid; grid-template-columns:260px 1fr; gap:30px; margin-top:16px; }
+  .a .card { background:#f5f1e4; color:#1f2a24; border-radius:10px; padding:12px 14px; transform:rotate(-2deg); box-shadow:4px 6px 0 #0004; }
+  .a .card ol { margin:0; padding-left:24px; font-size:24px; } .a .card li.pick { background:#ffe27a; border-radius:6px; padding:0 4px; }
+  .a .card small { display:block; font-size:16px; opacity:.7; margin-bottom:4px; }
+  .a .slates { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+  .a .slate { border:3px solid #cfd8c6; border-radius:8px; padding:10px 12px; text-align:center; position:relative; }
+  .a .slate b { display:block; font-size:34px; font-weight:400; letter-spacing:.02em; } .a .slate span { font-size:17px; opacity:.7; }
+  .a .slate.x b { text-decoration:line-through 3px #ff8a7a; opacity:.5; } .a .slate.x::after { content:"same clue!"; position:absolute; right:-6px; top:-14px; background:#ff8a7a; color:#24382f; font-size:15px; padding:0 8px; border-radius:6px; transform:rotate(6deg); }
+  .a .tally { margin-top:22px; display:flex; gap:10px; align-items:center; font-size:22px; } .a .tally i { width:26px; height:26px; border:2px solid #cfd8c6; border-radius:50%; display:inline-block; } .a .tally i.w { background:#9fe0a8; border-color:#9fe0a8; } .a .tally i.l { background:#ff8a7a; border-color:#ff8a7a; }
+  .a .say { font-size:26px; margin-top:14px; }
+
+  /* B · Gallery */
+  .b { min-height:100vh; padding:32px 32px 90px; background:linear-gradient(#f4f1ec 0 72%, #d8cfc3 72%); color:#1c1a17; font-family:Lato,sans-serif; }
+  .b header { max-width:1150px; margin:0 auto; display:flex; justify-content:space-between; align-items:flex-end; border-bottom:1px solid #1c1a1733; padding-bottom:10px; }
+  .b h1 { font-family:"Playfair Display",serif; font-weight:800; font-size:36px; margin:0; } .b header p { margin:0; font-size:13px; letter-spacing:.18em; text-transform:uppercase; }
+  .b .wall { max-width:1150px; margin:34px auto 0; display:grid; grid-template-columns:280px 1fr; gap:40px; align-items:start; }
+  .b .exhibit { background:#fff; padding:22px; border:1px solid #0001; box-shadow:0 30px 40px -30px #0007; text-align:center; }
+  .b .exhibit .lbl { font-size:11px; letter-spacing:.2em; text-transform:uppercase; color:#8a7a62; } .b .exhibit .word { font-family:"Playfair Display"; font-style:italic; font-size:44px; margin:8px 0; }
+  .b .exhibit .num { display:inline-block; border:1px solid #b08d57; color:#8a6a35; padding:2px 10px; font-size:12px; letter-spacing:.14em; }
+  .b .frames { display:grid; grid-template-columns:repeat(3,1fr); gap:28px 22px; }
+  .b .frame { background:#fff; border:10px solid #2b2520; box-shadow:inset 0 0 0 6px #fff, inset 0 0 0 7px #b08d57, 0 18px 30px -18px #0008; padding:24px 10px; text-align:center; }
+  .b .frame .clue { font-family:"Playfair Display"; font-size:28px; font-weight:600; } .b .frame.x { opacity:.35; } .b .frame.x .clue { text-decoration:line-through; }
+  .b .plaque { margin:10px auto 0; width:max-content; background:linear-gradient(#e8d29e,#b08d57); padding:3px 10px; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#3a2d16; }
+  .b .bench { max-width:1150px; margin:40px auto 0; display:flex; gap:30px; align-items:center; font-size:14px; }
+  .b .dots { display:flex; gap:6px; } .b .dots i { width:14px; height:14px; border:1px solid #2b2520; transform:rotate(45deg); } .b .dots i.w { background:#2b2520; } .b .dots i.l { background:#b4472b; border-color:#b4472b; }
+
+  /* C · Corkboard */
+  .c { min-height:100vh; padding:20px 20px 90px; background:#b98a56 radial-gradient(#0000001a 1px, transparent 1.5px) 0 0/9px 9px; font-family:Nunito,sans-serif; color:#2a2016; }
+  .c .board { max-width:1100px; margin:0 auto; position:relative; }
+  .c h1 { font-family:"Permanent Marker"; font-size:40px; margin:6px 0 14px; color:#fff; text-shadow:2px 2px 0 #0003; }
+  .c .row { display:flex; flex-wrap:wrap; gap:22px; align-items:flex-start; }
+  .c .index { background:#fff; width:260px; padding:14px 16px; box-shadow:0 10px 18px -8px #0006; transform:rotate(-1.5deg); background-image:linear-gradient(#f05a5a 0 2px, transparent 2px), repeating-linear-gradient(#0000 0 27px, #8ab4e8 27px 28px); background-position:0 34px, 0 34px; }
+  .c .index h2 { margin:0 0 8px; font-size:14px; text-transform:uppercase; letter-spacing:.1em; } .c .index p { margin:0; font-family:"Permanent Marker"; font-size:22px; line-height:28px; } .c .index p.pick { color:#d1332f; }
+  .c .note { width:150px; height:150px; padding:12px; box-shadow:0 12px 16px -10px #0007; display:flex; flex-direction:column; justify-content:space-between; position:relative; }
+  .c .note::before { content:""; position:absolute; left:50%; top:-8px; width:16px; height:16px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#ff8a8a,#c11 70%); transform:translateX(-50%); box-shadow:0 3px 3px #0005; }
+  .c .note b { font-family:"Permanent Marker"; font-weight:400; font-size:28px; } .c .note small { font-weight:800; font-size:13px; opacity:.6; }
+  .c .note.x b { opacity:.4; } .c .note.x::after { content:"✕"; position:absolute; inset:0; display:grid; place-items:center; font-family:"Permanent Marker"; font-size:110px; color:#d1332fcc; }
+  .c .score { margin-top:26px; background:#fff8c8; display:inline-flex; gap:14px; align-items:center; padding:10px 16px; transform:rotate(1deg); box-shadow:0 10px 16px -10px #0007; font-weight:800; }
+  .c .score span { font-family:"Permanent Marker"; font-size:24px; font-weight:400; }
+
+  /* D · Terminal */
+  .d { min-height:100vh; padding:28px 28px 90px; background:#0c0e12; color:#c9d1d9; font-family:"JetBrains Mono",monospace; font-size:14px; }
+  .d .win { max-width:1000px; margin:0 auto; border:1px solid #2a313c; border-radius:10px; overflow:hidden; box-shadow:0 30px 60px -30px #000; }
+  .d .tb { background:#161b22; padding:10px 14px; display:flex; gap:8px; align-items:center; color:#8b949e; } .d .tb i { width:12px; height:12px; border-radius:50%; background:#ff5f56; } .d .tb i:nth-child(2) { background:#ffbd2e; } .d .tb i:nth-child(3) { background:#27c93f; }
+  .d .body { padding:20px 24px; line-height:1.7; }
+  .d .g { color:#7ee787; } .d .r { color:#ff7b72; } .d .y { color:#e3b341; } .d .b2 { color:#79c0ff; } .d .m { color:#8b949e; }
+  .d table { border-collapse:collapse; width:100%; margin:12px 0; } .d td, .d th { text-align:left; padding:6px 10px; border-bottom:1px dashed #2a313c; } .d th { color:#8b949e; font-weight:400; }
+  .d tr.x td { color:#ff7b72; text-decoration:line-through; } .d tr.x td:last-child { text-decoration:none; }
+  .d .prompt { margin-top:14px; display:flex; gap:10px; } .d .prompt input { flex:1; background:#0c0e12; border:1px solid #30363d; color:#c9d1d9; font:inherit; padding:8px 10px; border-radius:6px; }
+  .d .prompt button { background:#238636; color:#fff; border:0; border-radius:6px; font:inherit; padding:8px 14px; }
+
+  /* E · Studio Lights */
+  .e { min-height:100vh; padding:20px 20px 90px; background:radial-gradient(ellipse at 50% -20%, #6a3cff55, transparent 50%), radial-gradient(ellipse at 15% 110%, #ff3c8e33, transparent 50%), #0d0a1e; color:#fff; font-family:Inter,sans-serif; overflow:hidden; }
+  .e .top { max-width:1150px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+  .e h1 { font-family:"Bebas Neue"; font-size:46px; letter-spacing:.06em; margin:0; background:linear-gradient(90deg,#ffd76a,#ff7a59); -webkit-background-clip:text; color:transparent; }
+  .e .led { font-family:"Bebas Neue"; font-size:30px; letter-spacing:.1em; background:#000; padding:4px 14px; border-radius:8px; color:#ffd76a; box-shadow:inset 0 0 0 2px #333, 0 0 18px #ffd76a33; }
+  .e .screen { max-width:620px; margin:20px auto 0; text-align:center; background:linear-gradient(#1c1640,#120e2c); border:2px solid #3b2f84; border-radius:18px; padding:16px; box-shadow:0 0 50px #6a3cff44; }
+  .e .screen .who { font-size:13px; letter-spacing:.2em; text-transform:uppercase; color:#b8a8ff; } .e .screen .word { font-family:"Bebas Neue"; font-size:64px; letter-spacing:.08em; line-height:1; margin-top:6px; }
+  .e .podiums { display:flex; justify-content:center; gap:16px; margin-top:34px; flex-wrap:wrap; }
+  .e .pod { width:150px; text-align:center; }
+  .e .pod .lcd { background:#000; border:2px solid #333; border-radius:10px; padding:16px 6px; font-family:"Bebas Neue"; font-size:30px; letter-spacing:.06em; color:#7af0ff; text-shadow:0 0 12px #7af0ff99; }
+  .e .pod.x .lcd { color:#ff4f7b; text-shadow:0 0 12px #ff4f7b99; text-decoration:line-through; }
+  .e .pod .base { height:70px; margin-top:8px; border-radius:8px 8px 0 0; background:linear-gradient(#3b2f84,#1d1747); display:grid; place-items:center; font-weight:800; letter-spacing:.08em; font-size:13px; }
+  .e .beam { position:absolute; top:0; width:220px; height:100vh; background:linear-gradient(#ffffff22,transparent 70%); clip-path:polygon(45% 0,55% 0,100% 100%,0 100%); pointer-events:none; }
+  .e .track { max-width:700px; margin:26px auto 0; display:grid; grid-template-columns:repeat(13,1fr); gap:6px; } .e .track i { height:12px; border-radius:4px; background:#2a2357; } .e .track i.w { background:#43e0a0; box-shadow:0 0 10px #43e0a088; } .e .track i.l { background:#ff4f7b; } .e .track i.now { background:#ffd76a; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+const S = {
+  active: "Leo", words: ["Volcano", "Pirate", "Library", "Thunder", "Pancake"], pick: 1,
+  clues: [["Maya", "Parrot"], ["Theo", "Treasure"], ["Priya", "Parrot"], ["Sam", "Ship"], ["You", "Eyepatch"], ["Ana", "Arr"]],
+  results: ["w", "w", "l", "w", "w", "l", "w", "w"], card: 9, total: 13,
+};
+const dup = (c) => S.clues.filter(([, w]) => w.toLowerCase() === c.toLowerCase()).length > 1;
+const won = S.results.filter((r) => r === "w").length;
+const D = {
+  a: { name: "A · Chalkboard", render: () => `<div class="a"><div class="frame">
+    <div class="meta"><h1>Just One</h1><span>card ${S.card} of ${S.total} · ${won} won</span></div>
+    <div class="layout"><div class="card"><small>${S.active}'s card — he can't see it</small><ol>${S.words.map((w, i) => `<li class="${i === S.pick ? "pick" : ""}">${w}</li>`).join("")}</ol></div>
+    <div><div class="slates">${S.clues.map(([p, c]) => `<div class="slate ${dup(c) ? "x" : ""}"><b>${c}</b><span>${p}</span></div>`).join("")}</div>
+    <p class="say">Duplicates rubbed out. ${S.active}, open your eyes — four clues left.</p></div></div>
+    <div class="tally">${Array.from({ length: S.total }, (_, i) => `<i class="${S.results[i] ?? ""}"></i>`).join("")}</div></div></div>` },
+  b: { name: "B · Gallery", render: () => `<div class="b"><header><h1>Just One</h1><p>Room ${S.card} of ${S.total} · ${won} acquired</p></header>
+    <div class="wall"><div class="exhibit"><div class="lbl">Mystery word · hidden from ${S.active}</div><div class="word">${S.words[S.pick]}</div><span class="num">NO. ${S.pick + 1} OF FIVE</span></div>
+    <div class="frames">${S.clues.map(([p, c]) => `<div><div class="frame ${dup(c) ? "x" : ""}"><div class="clue">${c}</div></div><div class="plaque">${p}${dup(c) ? " · withdrawn" : ""}</div></div>`).join("")}</div></div>
+    <div class="bench"><span>Collection</span><div class="dots">${Array.from({ length: S.total }, (_, i) => `<i class="${S.results[i] ?? ""}"></i>`).join("")}</div><span style="margin-left:auto;font-family:'Playfair Display';font-style:italic;font-size:18px">“Identical clues are withdrawn before the viewing.”</span></div></div>` },
+  c: { name: "C · Corkboard", render: () => { const cols = ["#fff27a", "#ffb3c7", "#a9e8ff", "#c6f5a2", "#ffd59a", "#e1c6ff"]; return `<div class="c"><div class="board"><h1>Just One!</h1>
+    <div class="row"><div class="index"><h2>${S.active}'s card</h2>${S.words.map((w, i) => `<p class="${i === S.pick ? "pick" : ""}">${i + 1}. ${w}</p>`).join("")}</div>
+    ${S.clues.map(([p, c], i) => `<div class="note ${dup(c) ? "x" : ""}" style="background:${cols[i]};transform:rotate(${[-4, 3, -2, 5, -3, 2][i]}deg)"><small>${p}</small><b>${c}</b></div>`).join("")}</div>
+    <div class="score">Card <span>${S.card}/${S.total}</span> · Won <span>${won}</span> · Lost <span>${S.results.length - won}</span></div></div></div>`; } },
+  d: { name: "D · Terminal", render: () => `<div class="d"><div class="win"><div class="tb"><i></i><i></i><i></i><span style="margin-left:8px">just-one — round ${S.card}/${S.total}</span></div><div class="body">
+    <div><span class="m">$</span> deal --to <span class="b2">${S.active}</span> <span class="m"># guesser can't see the card</span></div>
+    <div class="y">${S.words.map((w, i) => (i === S.pick ? `[${i + 1}] ${w.toUpperCase()} ◀ mystery word` : `&nbsp;${i + 1}  ${w}`)).join("<br>")}</div>
+    <div style="margin-top:10px"><span class="m">$</span> compare-clues</div>
+    <table><tr><th>player</th><th>clue</th><th>status</th></tr>${S.clues.map(([p, c]) => `<tr class="${dup(c) ? "x" : ""}"><td>${p}</td><td>${c}</td><td>${dup(c) ? '<span class="r">cancelled · duplicate</span>' : '<span class="g">ok</span>'}</td></tr>`).join("")}</table>
+    <div><span class="g">✔ ${S.clues.filter(([, c]) => !dup(c)).length} clues sent to ${S.active}</span></div>
+    <div style="margin-top:8px">score <span class="g">${"█".repeat(won)}</span><span class="r">${"█".repeat(S.results.length - won)}</span><span class="m">${"░".repeat(S.total - S.results.length)}</span> ${won}/${S.total}</div>
+    <div class="prompt"><input value="eyepatch" aria-label="Your clue"><button>submit ⏎</button></div></div></div></div>` },
+  e: { name: "E · Studio Lights", render: () => `<div class="e"><span class="beam" style="left:8%"></span><span class="beam" style="right:8%"></span>
+    <div class="top"><h1>Just One</h1><span class="led">${String(won).padStart(2, "0")} / ${S.total}</span></div>
+    <div class="screen"><div class="who">Everyone but ${S.active} can see · word ${S.pick + 1}</div><div class="word">${S.words[S.pick]}</div></div>
+    <div class="podiums">${S.clues.map(([p, c]) => `<div class="pod ${dup(c) ? "x" : ""}"><div class="lcd">${c}</div><div class="base">${p.toUpperCase()}</div></div>`).join("")}</div>
+    <div class="track">${Array.from({ length: S.total }, (_, i) => `<i class="${S.results[i] ?? (i === S.results.length ? "now" : "")}"></i>`).join("")}</div></div>` },
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

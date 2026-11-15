@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>That's Not a Hat · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;600;700&family=Press+Start+2P&family=Space+Grotesk:wght@400;600;700&family=Inter+Tight:wght@400;600;800&family=Special+Elite&family=Courier+Prime:wght@400;700&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; height:100%; }
+  body { font-family:system-ui,sans-serif; background:#111; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; }
+  .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  #stage { min-height:100vh; }
+  svg.ic { width:100%; height:100%; display:block; }
+  @media (max-width:700px) { .switch { font-size:11px; } .switch button { padding:7px 9px; } }
+
+  /* ============ A · Gift Wrap: oval table, ribbon motifs, warm serif ============ */
+  .a { --bg:#f6efe4; --ink:#3b2a25; --coral:#e2604f; --gold:#d9a441; --mint:#7cb8a4; min-height:100vh; background:radial-gradient(ellipse at 50% 40%, #fff8ef 0, var(--bg) 60%); color:var(--ink); font-family:"DM Sans",sans-serif; padding:22px 22px 90px; }
+  .a h1 { font-family:Fraunces,serif; font-weight:800; font-size:30px; margin:0; letter-spacing:-.01em; } .a h1 i { color:var(--coral); font-style:normal; }
+  .a .top { display:flex; align-items:baseline; justify-content:space-between; max-width:1100px; margin:0 auto; } .a .top small { font-weight:600; opacity:.7; }
+  .a .table { position:relative; max-width:1000px; height:520px; margin:12px auto 0; }
+  .a .felt { position:absolute; inset:70px 120px; border-radius:50%; background:repeating-linear-gradient(45deg,#e9d9c2 0 14px,#e4d2b8 14px 28px); box-shadow:inset 0 0 0 10px #fff, inset 0 0 0 12px #e2c9a6, 0 24px 50px -20px #8a5a3a66; }
+  .a .seat { position:absolute; width:170px; transform:translate(-50%,-50%); text-align:center; }
+  .a .seat .nm { font-weight:700; font-size:14px; display:inline-flex; gap:6px; align-items:center; background:#fff; padding:4px 12px; border-radius:99px; box-shadow:0 2px 0 #0001; }
+  .a .seat.me .nm { background:var(--ink); color:#fff; }
+  .a .pen { font-size:12px; font-weight:700; color:var(--coral); }
+  .a .stack { display:flex; justify-content:center; gap:6px; margin:8px 0 4px; }
+  .a .card { width:58px; height:80px; border-radius:9px; background:#fff; border:2px solid var(--ink); display:grid; place-items:center; position:relative; }
+  .a .card.back { background:var(--coral); border-color:#a8382c; }
+  .a .card.back::before, .a .card.back::after { content:""; position:absolute; background:#ffe3b0; } .a .card.back::before { left:50%; top:0; bottom:0; width:8px; transform:translateX(-50%); } .a .card.back::after { top:50%; left:0; right:0; height:8px; transform:translateY(-50%); }
+  .a .card .arr { position:absolute; z-index:2; width:26px; height:26px; border-radius:50%; background:#fff; display:grid; place-items:center; font-weight:800; font-size:15px; color:#a8382c; }
+  .a .card .ic { width:36px; height:36px; } .a .card .ic * { stroke:var(--ink); stroke-width:1.6; fill:none; stroke-linecap:round; stroke-linejoin:round; }
+  .a .center { position:absolute; left:50%; top:47%; transform:translate(-50%,-50%); text-align:center; }
+  .a .center .card { width:84px; height:116px; margin:0 auto; box-shadow:0 10px 20px -8px #0005; } .a .center .card .ic { width:54px; height:54px; }
+  .a .label { font-family:Fraunces,serif; font-weight:600; margin-top:8px; font-size:15px; }
+  .a .flight { position:absolute; left:50%; top:69%; transform:translate(-50%,-50%); background:#fff; border-radius:16px; padding:10px 16px; box-shadow:0 10px 24px -10px #0004; font-family:Fraunces,serif; font-size:19px; white-space:nowrap; }
+  .a .flight b { color:var(--coral); }
+  .a .actions { max-width:620px; margin:6px auto 0; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .a .btn { font:700 17px "DM Sans"; padding:16px; border-radius:14px; border:2px solid var(--ink); cursor:pointer; }
+  .a .btn.ok { background:var(--mint); } .a .btn.no { background:var(--coral); color:#fff; border-color:#a8382c; }
+  .a .btn small { display:block; font-weight:500; font-size:12px; opacity:.85; margin-top:2px; }
+
+  /* ============ B · Arcade Memory: neon cabinets, pixel icons ============ */
+  .b { --bg:#0b0f2a; --cy:#38f2ff; --pk:#ff3fa4; --yl:#ffe14a; min-height:100vh; background:radial-gradient(circle at 50% -10%, #23286b 0, var(--bg) 55%); color:#e8ecff; font-family:"Space Grotesk",sans-serif; padding:20px 20px 90px; }
+  .b .px { font-family:"Press Start 2P",monospace; }
+  .b header { display:flex; justify-content:space-between; align-items:center; max-width:1100px; margin:0 auto 18px; }
+  .b header h1 { margin:0; font-size:18px; color:var(--yl); text-shadow:0 0 12px #ffe14a88; } .b header .score { font-size:11px; color:var(--cy); }
+  .b .row { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; max-width:1100px; margin:0 auto; }
+  .b .cab { border:2px solid #3a4190; border-radius:10px; padding:12px; background:linear-gradient(#141a48,#0d1235); position:relative; }
+  .b .cab.giver { border-color:var(--pk); box-shadow:0 0 0 1px var(--pk), 0 0 22px #ff3fa455; }
+  .b .cab h3 { margin:0 0 10px; font-size:10px; display:flex; justify-content:space-between; } .b .lives { color:var(--pk); letter-spacing:2px; }
+  .b .slots { display:flex; gap:8px; }
+  .b .tile { width:54px; height:54px; border-radius:6px; background:#060920; border:2px solid #2a3175; display:grid; place-items:center; position:relative; }
+  .b .tile.back { background:repeating-linear-gradient(90deg,#1a2366 0 6px,#141c55 6px 12px); }
+  .b .tile .arr { font-family:"Press Start 2P"; font-size:12px; color:var(--cy); }
+  .b .tile .ic { width:38px; height:38px; } .b .tile .ic rect { fill:var(--cy); }
+  .b .marquee { max-width:1100px; margin:20px auto; display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:16px; align-items:center; }
+  .b .panel { border:2px solid #3a4190; border-radius:12px; padding:14px; background:#0d1235; text-align:center; }
+  .b .panel .tile { width:92px; height:92px; margin:8px auto; } .b .panel .tile .ic { width:64px; height:64px; } .b .panel .tile .ic rect { fill:var(--yl); }
+  .b .claim { font-size:13px; line-height:1.9; } .b .claim b { color:var(--pk); }
+  .b .console { max-width:1100px; margin:0 auto; border:2px solid var(--cy); border-radius:14px; padding:16px; display:grid; grid-template-columns:auto 1fr auto auto; gap:18px; align-items:center; box-shadow:0 0 30px #38f2ff22; background:#0d1235; }
+  .b .console h2 { margin:0; font-size:12px; color:var(--cy); }
+  .b .arcbtn { width:120px; height:120px; border-radius:50%; border:0; cursor:pointer; font-family:"Press Start 2P"; font-size:10px; line-height:1.6; color:#0b0f2a; }
+  .b .arcbtn.ok { background:radial-gradient(circle at 40% 35%, #b8ffd7, #2fe08a 60%, #13894f); box-shadow:0 8px 0 #0b5a33; }
+  .b .arcbtn.no { background:radial-gradient(circle at 40% 35%, #ffc1df, #ff3fa4 60%, #a10c5a); box-shadow:0 8px 0 #6b0438; color:#fff; }
+
+  /* ============ C · Swiss Minimal: linear passing chain, thin line icons ============ */
+  .c { --red:#e3271b; min-height:100vh; background:#fafafa; color:#111; font-family:"Inter Tight",sans-serif; padding:28px 28px 90px; }
+  .c .grid { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:220px 1fr; gap:28px; }
+  .c aside h1 { font-size:34px; line-height:.95; font-weight:800; letter-spacing:-.04em; margin:0 0 18px; } .c aside h1 span { color:var(--red); }
+  .c aside dl { margin:0; border-top:2px solid #111; } .c aside dt { font-size:11px; text-transform:uppercase; letter-spacing:.12em; margin-top:12px; color:#666; } .c aside dd { margin:2px 0 0; font-size:24px; font-weight:800; }
+  .c .chain { display:flex; align-items:stretch; border-top:2px solid #111; border-bottom:1px solid #111; }
+  .c .seat { flex:1; padding:14px 12px 16px; border-right:1px solid #ddd; position:relative; }
+  .c .seat:last-child { border-right:0; } .c .seat.giver { background:#fff1ef; } .c .seat.me { background:#111; color:#fff; }
+  .c .seat .n { font-size:11px; text-transform:uppercase; letter-spacing:.12em; display:flex; justify-content:space-between; }
+  .c .seat .pts { color:var(--red); font-weight:800; }
+  .c .seat .cards { display:flex; flex-direction:column; gap:6px; margin-top:12px; }
+  .c .card { height:64px; border:1px solid currentColor; display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; }
+  .c .card.back { background:repeating-linear-gradient(-45deg,transparent 0 6px,#0001 6px 7px); }
+  .c .seat.me .card.back { background:repeating-linear-gradient(-45deg,transparent 0 6px,#fff2 6px 7px); }
+  .c .card .ic { width:30px; height:30px; } .c .card .ic * { fill:none; stroke:currentColor; stroke-width:1.1; }
+  .c .arrow { position:absolute; right:-12px; top:28px; z-index:2; width:22px; height:22px; background:#fafafa; border:1px solid #111; border-radius:50%; display:grid; place-items:center; font-size:12px; }
+  .c .stage { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-top:26px; }
+  .c .stage h2 { font-size:11px; text-transform:uppercase; letter-spacing:.14em; margin:0 0 10px; color:#666; }
+  .c .shop { display:flex; gap:16px; align-items:center; } .c .shop .card { width:110px; height:150px; flex-direction:column; border-width:2px; } .c .shop .card .ic { width:60px; height:60px; }
+  .c .say { font-size:44px; line-height:1.02; font-weight:800; letter-spacing:-.03em; margin:0; } .c .say em { font-style:normal; color:var(--red); }
+  .c .acts { display:grid; grid-template-columns:1fr 1fr; gap:0; margin-top:18px; border:2px solid #111; }
+  .c .acts button { font:800 16px "Inter Tight"; padding:18px; border:0; cursor:pointer; background:#fff; text-align:left; } .c .acts button + button { border-left:2px solid #111; background:var(--red); color:#fff; }
+  .c .acts small { display:block; font-weight:400; font-size:12px; margin-top:4px; opacity:.8; }
+
+  /* ============ D · Post Office: pigeonholes, parcels, stamps ============ */
+  .d { --kraft:#c9a374; --paper:#f3e7d3; --ink:#2b2118; --red:#b5352a; --blue:#2d4f86; min-height:100vh; background:#e9dcc6 repeating-linear-gradient(0deg,#0000 0 31px,#0000000a 31px 32px); color:var(--ink); font-family:"Courier Prime",monospace; padding:24px 24px 90px; }
+  .d h1 { font-family:"Special Elite"; font-size:30px; margin:0; } .d .sub { margin:2px 0 16px; }
+  .d .wall { max-width:1100px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr 1fr; gap:0; border:10px solid #7a5534; background:#7a5534; gap:10px; }
+  .d .hole { background:linear-gradient(#5c3e24,#6e4b2d 30%); padding:14px; min-height:170px; position:relative; color:#f3e7d3; }
+  .d .hole .tag { position:absolute; left:10px; bottom:10px; background:var(--paper); color:var(--ink); padding:2px 8px; font-weight:700; font-size:13px; border:1px solid #0003; }
+  .d .hole.giver .tag { background:#ffd9a0; } .d .hole.me { outline:3px dashed #ffd9a0; outline-offset:-8px; }
+  .d .parcels { display:flex; gap:10px; align-items:flex-end; }
+  .d .parcel { width:70px; height:62px; background:var(--kraft); border:1px solid #6d4c2c; position:relative; display:grid; place-items:center; box-shadow:2px 3px 0 #0004; }
+  .d .parcel::before { content:""; position:absolute; left:46%; top:0; bottom:0; width:6px; background:#8c6239; }
+  .d .parcel .arr { position:relative; z-index:1; font-family:"Special Elite"; font-size:20px; background:var(--paper); padding:0 6px; }
+  .d .parcel.open { background:var(--paper); } .d .parcel.open::before { display:none; }
+  .d .parcel .ic { width:40px; height:40px; } .d .parcel .ic * { fill:none; stroke:var(--ink); stroke-width:1.5; }
+  .d .stamps { position:absolute; right:10px; top:10px; display:flex; gap:4px; }
+  .d .stamp { width:26px; height:30px; background:var(--red); border:3px dotted var(--paper); }
+  .d .counter { max-width:1100px; margin:16px auto 0; display:grid; grid-template-columns:200px 1fr 260px; gap:18px; align-items:center; background:var(--paper); border:2px solid var(--ink); padding:16px; box-shadow:6px 6px 0 #0002; }
+  .d .slip { border:2px dashed var(--ink); padding:10px 14px; font-size:15px; } .d .slip b { font-family:"Special Elite"; font-size:24px; color:var(--blue); display:block; }
+  .d .shopbox { text-align:center; } .d .shopbox .parcel { width:96px; height:96px; margin:0 auto; } .d .shopbox .parcel .ic { width:60px; height:60px; }
+  .d .rubber { display:grid; gap:10px; }
+  .d .rubber button { font:700 15px "Courier Prime"; padding:12px; cursor:pointer; border:3px double var(--ink); background:#fff; }
+  .d .rubber button.no { color:var(--red); border-color:var(--red); transform:rotate(-1.2deg); }
+
+  /* ============ E · Bubble Party: pastel, big avatars, duotone icons ============ */
+  .e { min-height:100vh; background:linear-gradient(160deg,#ffe3f1,#e3ecff 50%,#e2fff3); color:#2a2550; font-family:"Baloo 2",sans-serif; padding:20px 20px 100px; }
+  .e .bar { display:flex; justify-content:space-between; align-items:center; max-width:1100px; margin:0 auto; } .e h1 { margin:0; font-size:28px; font-weight:800; }
+  .e .pill { background:#fff; border-radius:99px; padding:4px 14px; font-weight:700; box-shadow:0 6px 16px -8px #6b5bd466; }
+  .e .arc { display:flex; justify-content:center; gap:26px; margin:26px auto 0; max-width:1100px; flex-wrap:wrap; }
+  .e .p { text-align:center; position:relative; } .e .p:nth-child(2), .e .p:nth-child(3) { transform:translateY(-14px); }
+  .e .av { width:76px; height:76px; border-radius:50%; margin:0 auto; display:grid; place-items:center; font-size:30px; font-weight:800; color:#fff; box-shadow:0 10px 20px -10px #0005; border:4px solid #fff; }
+  .e .p .nm { font-weight:800; margin-top:4px; } .e .p .pen { display:flex; justify-content:center; gap:3px; } .e .p .pen i { width:10px; height:10px; border-radius:50%; background:#ff6b8b; display:block; } .e .p .pen i.off { background:#0001; }
+  .e .minis { display:flex; justify-content:center; gap:4px; margin-top:6px; }
+  .e .mini { width:34px; height:44px; border-radius:10px; background:#fff; display:grid; place-items:center; box-shadow:0 4px 10px -6px #0004; font-weight:800; color:#8a7cf0; }
+  .e .mini.back { background:linear-gradient(135deg,#9f8cff,#ff8fc4); color:#fff; }
+  .e .speech { position:absolute; left:50%; top:-58px; transform:translateX(-50%); background:#fff; border-radius:18px; padding:6px 14px; white-space:nowrap; font-weight:800; box-shadow:0 8px 18px -10px #0005; }
+  .e .speech::after { content:""; position:absolute; left:50%; bottom:-8px; border:8px solid transparent; border-top-color:#fff; border-bottom:0; transform:translateX(-50%); }
+  .e .mid { display:flex; justify-content:center; gap:40px; align-items:center; margin:30px auto 10px; }
+  .e .big { width:120px; height:160px; border-radius:22px; background:#fff; display:grid; place-items:center; box-shadow:0 18px 30px -16px #4b3bb5aa; position:relative; }
+  .e .big.back { background:linear-gradient(135deg,#9f8cff,#ff8fc4); color:#fff; font-size:44px; font-weight:800; }
+  .e .big .ic { width:76px; height:76px; } .e .ic .fillA { fill:#ffc4dc; } .e .ic .line { fill:none; stroke:#2a2550; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
+  .e .cap { text-align:center; font-weight:800; margin-top:6px; }
+  .e .me { max-width:640px; margin:10px auto 0; background:#fffffff0; border-radius:28px; padding:16px 18px; box-shadow:0 20px 40px -24px #4b3bb5; display:grid; grid-template-columns:auto 1fr; gap:16px; align-items:center; }
+  .e .acts { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .e .acts button { font:800 18px "Baloo 2"; border:0; border-radius:18px; padding:12px; cursor:pointer; color:#fff; }
+  .e .acts .ok { background:linear-gradient(135deg,#43d39e,#25b5c9); box-shadow:0 8px 0 #1b8d8f; } .e .acts .no { background:linear-gradient(135deg,#ff7aa2,#ff9361); box-shadow:0 8px 0 #c74d5e; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+// Original gift items (24×24 line icons).
+const ITEMS = {
+  kite: "M12 2 19 10 12 22 5 10Z M5 10H19 M12 2V22",
+  guitar: "M17 3l4 4 M19 5l-6.5 6.5 M8 11.5a4.5 4.5 0 1 0 4.5 4.5c-.4-1.6-1-2.4-2-3.2s-1.4-1.3-2.5-1.3z M8.5 15.5h.01",
+  pizza: "M12 3 21 19c-5 2.4-13 2.4-18 0Z M9 13h.01 M13 11h.01 M14 16h.01",
+  cactus: "M12 21V5a2 2 0 0 1 4 0v9 M12 12H9a2 2 0 0 1-2-2V7 M16 10h1.5a1.5 1.5 0 0 0 1.5-1.5V7 M8 21h10",
+  duck: "M7.5 9.5a4 4 0 1 1 7 2.5H20c0 5-3.6 8-9 8-4.2 0-6.6-2.4-6-6 .4-2 1.6-3.2 2.5-4.5Z M15.2 8.3h3.3l-1.2 2",
+  sock: "M8 2h7v9l3.2 4.8a3 3 0 0 1-4.9 3.4L8 13Z M8 6h7",
+  teapot: "M5 10h11v4a6 6 0 0 1-6 6h0a5 5 0 0 1-5-5Z M16 11.5h1.5a2.3 2.3 0 0 1 0 4.6H16 M5 12 2.5 9.5 M9 7h3 M10.5 5v2",
+  umbrella: "M2.5 12a9.5 9.5 0 0 1 19 0Z M12 12v7a2 2 0 0 1-4 0 M12 2.5v1",
+  crown: "M3 18 5 7l5 5 2-7 2 7 5-5 2 11Z M3 21h18",
+  balloon: "M12 2.5c3.3 0 6 2.9 6 6.6S15.3 16 12 16s-6-3.2-6-6.9 2.7-6.6 6-6.6Z M11 16l1 2 1-2 M12 18c0 2-2 2-2 4",
+};
+const NAMES = { kite:"kite", guitar:"guitar", pizza:"pizza", cactus:"cactus", duck:"rubber duck", sock:"sock", teapot:"teapot", umbrella:"umbrella", crown:"crown", balloon:"balloon" };
+const lineIcon = (k) => `<svg class="ic" viewBox="0 0 24 24"><path d="${ITEMS[k]}"/></svg>`;
+const duoIcon = (k) => `<svg class="ic" viewBox="0 0 24 24"><circle class="fillA" cx="13.5" cy="13.5" r="8"/><path class="line" d="${ITEMS[k]}"/></svg>`;
+// Pixel icons: rasterise the line icon at 14×14 and redraw it as squares.
+const pixelCache = {};
+async function buildPixels() {
+  await Promise.all(Object.keys(ITEMS).map((k) => new Promise((res) => {
+    const img = new Image(), N = 14;
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = c.height = N; const x = c.getContext("2d");
+      x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; let r = "";
+      for (let i = 0; i < N * N; i++) if (d[i * 4 + 3] > 70) r += `<rect x="${i % N}" y="${Math.floor(i / N)}" width="1" height="1"/>`;
+      pixelCache[k] = `<svg class="ic" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges">${r}</svg>`; res();
+    };
+    img.src = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="56" height="56"><path d="${ITEMS[k]}" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+  })));
+}
+const pixIcon = (k) => pixelCache[k] ?? lineIcon(k);
+
+// Shared mock moment: Theo hands You a face-down gift and says "a nice kite".
+const S = {
+  players: [
+    { name: "You", me: true, pen: 1, gifts: [{ dir: "→" }, { dir: "←", incoming: true }] },
+    { name: "Maya", pen: 2, gifts: [{ dir: "→" }] },
+    { name: "Theo", pen: 0, giver: true, gifts: [{ dir: "←" }] },
+    { name: "Priya", pen: 1, gifts: [{ dir: "→" }] },
+    { name: "Sam", pen: 0, gifts: [{ dir: "←" }] },
+  ],
+  shop: "duck", shopLeft: 31, claim: "kite", round: 4, colors: ["#6b5bd4", "#ff6b8b", "#25b5c9", "#ffa53d", "#43c47f"],
+};
+
+const D = {
+  a: { name: "A · Gift Wrap", render() {
+    const pos = [[50, 96], [10, 50], [27, 9], [73, 9], [90, 50]];
+    return `<div class="a"><div class="top"><h1>That's <i>not</i> a hat</h1><small>Round ${S.round} · first to 3 penalties loses</small></div>
+      <div class="table"><div class="felt"></div>
+      ${S.players.map((p, i) => `<div class="seat ${p.me ? "me" : ""}" style="left:${pos[i][0]}%;top:${pos[i][1]}%">
+        <span class="nm">${p.name}${p.giver ? " 🎁" : ""}</span>
+        <div class="stack">${p.gifts.map((g) => `<div class="card back">${`<span class="arr">${g.dir}</span>`}</div>`).join("")}</div>
+        <div class="pen">${"✕".repeat(p.pen) || "&nbsp;"}</div></div>`).join("")}
+      <div class="center"><div class="card">${lineIcon(S.shop)}</div><div class="label">Gift shop · ${S.shopLeft} left</div></div>
+      <div class="flight">Theo: “I have a nice <b>${NAMES[S.claim]}</b> for you.”</div></div>
+      <div class="actions"><button class="btn ok">Thank you!<small>accept and pass your old gift on</small></button><button class="btn no">That's not a ${NAMES[S.claim]}!<small>refuse — someone takes a penalty</small></button></div></div>`;
+  } },
+  b: { name: "B · Arcade", render() {
+    const opp = S.players.filter((p) => !p.me), me = S.players[0];
+    const tile = (g) => `<div class="tile back"><span class="arr">${g.dir === "→" ? "▶" : "◀"}</span></div>`;
+    return `<div class="b"><header><h1 class="px">NOT A HAT</h1><span class="px score">ROUND ${S.round} · SHOP ${S.shopLeft}</span></header>
+      <div class="row">${opp.map((p) => `<div class="cab ${p.giver ? "giver" : ""}"><h3 class="px"><span>${p.name.toUpperCase()}</span><span class="lives">${"♥".repeat(3 - p.pen)}${"·".repeat(p.pen)}</span></h3><div class="slots">${p.gifts.map(tile).join("")}</div></div>`).join("")}</div>
+      <div class="marquee"><div class="panel"><div class="px" style="font-size:10px;color:#9aa3ff">GIFT SHOP</div><div class="tile">${pixIcon(S.shop)}</div><div class="px" style="font-size:9px">RUBBER DUCK</div></div>
+        <div class="panel claim px">THEO ▶ YOU<br>“I HAVE A NICE<br><b>${NAMES[S.claim].toUpperCase()}</b> FOR YOU”</div>
+        <div class="panel"><div class="px" style="font-size:10px;color:#9aa3ff">PENALTIES</div><div class="px" style="font-size:20px;margin-top:14px;color:var(--pk)">${me.pen}/3</div></div></div>
+      <div class="console"><h2 class="px">YOUR<br>DESK</h2><div class="slots">${me.gifts.map(tile).join("")}<div class="tile" style="width:auto;padding:0 12px;font-size:12px">◀ incoming</div></div>
+        <button class="arcbtn ok">THANK<br>YOU</button><button class="arcbtn no">NOT A<br>${NAMES[S.claim].toUpperCase()}</button></div></div>`;
+  } },
+  c: { name: "C · Swiss", render() {
+    const order = [2, 0, 4, 1, 3]; // seated left → right as gifts travel
+    return `<div class="c"><div class="grid"><aside><h1>That's <span>not</span> a hat.</h1>
+      <dl><dt>Round</dt><dd>${S.round}</dd><dt>Gift shop</dt><dd>${S.shopLeft}</dd><dt>Your penalties</dt><dd>${S.players[0].pen} / 3</dd></dl></aside>
+      <section><div class="chain">${order.map((i, k) => { const p = S.players[i]; return `<div class="seat ${p.me ? "me" : ""} ${p.giver ? "giver" : ""}">
+        <div class="n"><span>${p.name}</span><span class="pts">${p.pen ? "−" + p.pen : ""}</span></div>
+        <div class="cards">${p.gifts.map((g) => `<div class="card back">${g.incoming ? "incoming" : "face down"} ${g.dir}</div>`).join("")}</div>
+        ${k < order.length - 1 ? '<span class="arrow">→</span>' : ""}</div>`; }).join("")}</div>
+      <div class="stage"><div><h2>Gift shop · face up</h2><div class="shop"><div class="card">${lineIcon(S.shop)}${NAMES[S.shop]}</div><p style="max-width:220px;font-size:14px;color:#555">New gifts are given straight away and never kept.</p></div></div>
+        <div><h2>Theo is giving you a gift</h2><p class="say">“A nice <em>${NAMES[S.claim]}</em> for you.”</p>
+        <div class="acts"><button>Accept<small>pass your old gift ${S.players[0].gifts[0].dir}</small></button><button>That's not a ${NAMES[S.claim]}<small>reveal it — wrong side takes a point</small></button></div></div></div></section></div></div>`;
+  } },
+  d: { name: "D · Post Office", render() {
+    const order = [1, 2, 3, 4, 0];
+    return `<div class="d"><h1>That's Not a Hat — Sorting Office</h1><p class="sub">Round ${S.round} · parcels go out in the direction stamped on the wrapping.</p>
+      <div class="wall">${order.map((i) => { const p = S.players[i]; return `<div class="hole ${p.giver ? "giver" : ""} ${p.me ? "me" : ""}">
+        <div class="parcels">${p.gifts.map((g) => `<div class="parcel"><span class="arr">${g.dir}</span></div>`).join("")}</div>
+        <div class="stamps">${Array.from({ length: p.pen }, () => '<span class="stamp" title="penalty"></span>').join("")}</div>
+        <span class="tag">${p.name.toUpperCase()}${p.giver ? " — SENDING" : ""}</span></div>`; }).join("")}
+        <div class="hole"><span class="tag">RETURNED PARCELS</span><div class="parcels"><div class="parcel open">${lineIcon("sock")}</div><div class="parcel open">${lineIcon("teapot")}</div></div></div></div>
+      <div class="counter"><div class="shopbox"><div class="parcel open">${lineIcon(S.shop)}</div><div style="margin-top:6px">NEW STOCK · ${S.shopLeft}</div></div>
+        <div class="slip">DELIVERY SLIP — FROM THEO TO YOU<b>“A nice ${NAMES[S.claim]} for you.”</b>Sign for it, or send it back unopened.</div>
+        <div class="rubber"><button>✔ SIGN FOR IT</button><button class="no">✘ RETURN — NOT A ${NAMES[S.claim].toUpperCase()}</button></div></div></div>`;
+  } },
+  e: { name: "E · Bubble Party", render() {
+    const opp = S.players.filter((p) => !p.me), me = S.players[0];
+    const pen = (n) => `<div class="pen">${[0, 1, 2].map((k) => `<i class="${k < n ? "" : "off"}"></i>`).join("")}</div>`;
+    return `<div class="e"><div class="bar"><h1>That's not a hat!</h1><span class="pill">Round ${S.round} · ${S.shopLeft} gifts left</span></div>
+      <div class="arc">${opp.map((p, i) => `<div class="p">${p.giver ? `<div class="speech">A nice ${NAMES[S.claim]} for you! →</div>` : ""}<div class="av" style="background:${S.colors[i + 1]}">${p.name[0]}</div><div class="nm">${p.name}</div>${pen(p.pen)}<div class="minis">${p.gifts.map((g) => `<div class="mini back">${g.dir}</div>`).join("")}</div></div>`).join("")}</div>
+      <div class="mid"><div><div class="big">${duoIcon(S.shop)}</div><div class="cap">Gift shop</div></div><div><div class="big back">${me.gifts[1].dir}</div><div class="cap">From Theo</div></div></div>
+      <div class="me"><div style="text-align:center"><div class="av" style="background:${S.colors[0]}">Y</div>${pen(me.pen)}</div>
+        <div><div style="font-weight:800;margin-bottom:8px">Do you believe Theo?</div><div class="acts"><button class="ok">Thank you! 💝</button><button class="no">That's not a ${NAMES[S.claim]}!</button></div></div></div></div>`;
+  } },
+};
+
+const nav = document.querySelector(".switch");
+let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+buildPixels().then(() => show(cur));
+show(cur);
+</script>
+</body></html>

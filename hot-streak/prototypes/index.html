@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hot Streak · prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Libre+Franklin:wght@400;700;900&family=Barlow+Condensed:wght@500;700;800&family=Barlow:wght@400;600&family=DM+Serif+Display&family=Manrope:wght@500;700;800&family=Rubik:wght@500;700;900&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; font-family:system-ui,sans-serif; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; }
+  .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  @media (max-width:700px) { .switch { font-size:11px; } .switch button { padding:7px 9px; } }
+  .mascot { display:block; } .fallen { transform:rotate(90deg); } .flip { transform:scaleX(-1); }
+
+  /* A · Racetrack Program */
+  .a { --paper:#f4ead6; --ink:#2b2420; --red:#c8382a; --green:#2f6b45; min-height:100vh; background:var(--paper); color:var(--ink); font-family:"Libre Franklin",sans-serif; padding:22px 22px 90px; }
+  .a .mast { max-width:1150px; margin:0 auto; text-align:center; border-top:4px double var(--ink); border-bottom:4px double var(--ink); padding:8px 0; }
+  .a .mast h1 { font-family:Rye; font-weight:400; font-size:44px; margin:0; color:var(--red); letter-spacing:.02em; } .a .mast p { margin:0; font-size:12px; letter-spacing:.3em; text-transform:uppercase; }
+  .a .track { max-width:1150px; margin:18px auto 0; display:grid; grid-template-columns:110px repeat(12,1fr) 18px; border:3px solid var(--ink); background:var(--green); }
+  .a .lane { display:contents; } .a .ln { background:var(--paper); border-bottom:1px solid var(--ink); padding:8px; font-weight:900; font-size:13px; display:flex; align-items:center; gap:6px; }
+  .a .cell { border-left:1px dashed #ffffff55; border-bottom:1px solid #1d4a2f; height:62px; display:grid; place-items:center; position:relative; }
+  .a .cell.star::after { content:"★"; color:#ffffff66; font-size:18px; position:absolute; }
+  .a .finish { background:repeating-linear-gradient(0deg,#fff 0 8px,#000 8px 16px); border-bottom:1px solid #000; }
+  .a .cell .mascot { width:52px; height:52px; position:relative; z-index:1; filter:drop-shadow(2px 3px 0 #0005); }
+  .a .row2 { max-width:1150px; margin:18px auto 0; display:grid; grid-template-columns:240px 1fr 260px; gap:18px; }
+  .a .box { border:2px solid var(--ink); padding:12px; background:#fffaf0; } .a .box h3 { margin:0 0 8px; font-family:Rye; font-weight:400; font-size:18px; color:var(--green); }
+  .a .flipped { font-family:Rye; font-size:28px; color:var(--red); }
+  .a .tickets { display:flex; gap:12px; flex-wrap:wrap; }
+  .a .tk { display:flex; border:2px solid var(--ink); background:#fff; } .a .tk .s { background:var(--red); color:#fff; writing-mode:vertical-rl; transform:rotate(180deg); padding:6px 4px; font-weight:900; font-size:11px; letter-spacing:.1em; }
+  .a .tk.side .s { background:var(--green); } .a .tk .v { padding:6px 10px; border-left:2px dashed var(--ink); text-align:center; } .a .tk .v b { display:block; font-family:Rye; font-size:24px; font-weight:400; } .a .tk .v small { font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+  .a .podium { display:flex; gap:6px; align-items:flex-end; } .a .podium div { flex:1; text-align:center; border:2px solid var(--ink); background:#fff; font-family:Rye; font-size:22px; }
+
+  /* B · Broadcast */
+  .b { min-height:100vh; background:#0a1430; color:#fff; font-family:Barlow,sans-serif; padding:18px 18px 90px; }
+  .b .bc { font-family:"Barlow Condensed"; text-transform:uppercase; }
+  .b .wrap { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr 250px; gap:16px; }
+  .b .live { display:flex; gap:10px; align-items:center; margin-bottom:10px; } .b .live .dot { background:#e22; padding:2px 10px; font-weight:800; letter-spacing:.1em; } .b .live h1 { margin:0; font-size:28px; letter-spacing:.04em; }
+  .b .field { border-radius:10px; overflow:hidden; background:linear-gradient(90deg,#1f7a3e,#239146); position:relative; }
+  .b .lane { height:84px; border-bottom:2px solid #ffffff40; position:relative; background-image:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 2px), #ffffff22 calc(100%/12 - 2px) calc(100%/12)); }
+  .b .lane:nth-child(odd) { background-color:#ffffff0a; }
+  .b .lane .lbl { position:absolute; left:8px; top:6px; font-size:13px; letter-spacing:.08em; opacity:.8; }
+  .b .lane .mascot { position:absolute; top:12px; width:60px; height:60px; filter:drop-shadow(0 6px 6px #0008); }
+  .b .fin { position:absolute; right:0; top:0; bottom:0; width:20px; background:repeating-conic-gradient(#fff 0 25%, #111 0 50%) 0 0/10px 10px; }
+  .b .third { margin-top:12px; display:grid; grid-template-columns:auto 1fr auto; gap:0; align-items:stretch; }
+  .b .third .tag { background:#ffcc00; color:#0a1430; padding:10px 16px; font-size:22px; font-weight:800; }
+  .b .third .msg { background:#fff; color:#0a1430; padding:10px 16px; font-size:22px; font-weight:700; } .b .third .cnt { background:#e22; padding:10px 16px; font-size:22px; font-weight:800; }
+  .b .tower { background:#0e1d47; border-radius:10px; padding:10px; } .b .tower h2 { margin:0 0 8px; font-size:18px; letter-spacing:.08em; color:#ffcc00; }
+  .b .pos { display:grid; grid-template-columns:28px 34px 1fr auto; align-items:center; gap:6px; padding:6px; border-bottom:1px solid #ffffff1a; font-size:20px; }
+  .b .pos .mascot { width:30px; height:30px; } .b .pos .n { font-weight:800; color:#ffcc00; }
+  .b .slips { margin-top:12px; } .b .slip { background:#13265e; border-left:4px solid #ffcc00; padding:8px; margin-bottom:6px; font-size:15px; } .b .slip b { font-family:"Barlow Condensed"; font-size:20px; }
+  .b .hand { display:flex; gap:6px; margin-top:6px; } .b .hand span { flex:1; text-align:center; background:#fff; color:#0a1430; border-radius:6px; padding:12px 4px; font-weight:800; font-family:"Barlow Condensed"; font-size:18px; }
+
+  /* C · Velvet Casino (vertical track) */
+  .c { min-height:100vh; background:radial-gradient(circle at 50% 30%, #4a1d4f, #22091f 70%); color:#f6e7c8; font-family:Manrope,sans-serif; padding:20px 20px 90px; }
+  .c .wrap { max-width:1150px; margin:0 auto; display:grid; grid-template-columns:300px 360px 1fr; gap:24px; }
+  .c h1 { font-family:"DM Serif Display"; font-size:46px; margin:0; line-height:1; color:#e8c068; } .c .sub { color:#c7a7c2; margin:6px 0 18px; }
+  .c .purse { border:1px solid #e8c06866; border-radius:16px; padding:14px; } .c .purse b { font-family:"DM Serif Display"; font-size:40px; color:#e8c068; }
+  .c .chips { display:flex; gap:6px; margin-top:8px; } .c .chip { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:13px; border:4px dashed #fff8; }
+  .c .tower { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:10px; border-radius:18px; background:linear-gradient(#2c5c40,#1e4a31); box-shadow:inset 0 0 0 2px #e8c06866, 0 30px 50px -20px #000; }
+  .c .tower .finish { grid-column:1/-1; height:14px; border-radius:6px; background:repeating-linear-gradient(90deg,#fff 0 10px,#111 10px 20px); }
+  .c .tower .sq { height:40px; border-radius:6px; background:#ffffff10; display:grid; place-items:center; position:relative; } .c .tower .sq.star::before { content:"★"; color:#e8c06855; }
+  .c .tower .sq .mascot { position:absolute; width:46px; height:46px; }
+  .c .deal { border:1px solid #e8c06866; border-radius:16px; padding:16px; text-align:center; }
+  .c .bigcard { width:150px; height:210px; margin:10px auto; border-radius:14px; background:#f6e7c8; color:#22091f; display:grid; place-items:center; font-family:"DM Serif Display"; font-size:30px; box-shadow:0 20px 30px -14px #000; border:6px solid #fff; }
+  .c .tix { display:grid; gap:8px; margin-top:16px; } .c .t { display:flex; justify-content:space-between; align-items:center; background:#ffffff0d; border-radius:12px; padding:10px 12px; }
+  .c .t .pay { display:flex; gap:4px; } .c .t .pay span { border:1px solid #e8c06888; border-radius:6px; padding:2px 8px; font-weight:800; }
+
+  /* D · Sticker Field Day */
+  .d { min-height:100vh; background:#fffdf7; color:#1d1d1d; font-family:Rubik,sans-serif; padding:20px 20px 120px; }
+  .d .head { max-width:1150px; margin:0 auto; display:flex; justify-content:space-between; align-items:center; }
+  .d h1 { margin:0; font-weight:900; font-size:40px; letter-spacing:-.02em; } .d h1 span { background:#ff5a36; color:#fff; padding:0 10px; border-radius:10px; display:inline-block; transform:rotate(-3deg); }
+  .d .people { display:flex; gap:8px; } .d .people span { border:3px solid #1d1d1d; border-radius:99px; padding:4px 12px; font-weight:700; background:#fff; box-shadow:3px 3px 0 #1d1d1d; }
+  .d .lanes { max-width:1150px; margin:18px auto 0; border:4px solid #1d1d1d; border-radius:24px; overflow:hidden; box-shadow:6px 6px 0 #1d1d1d; }
+  .d .lane { height:90px; position:relative; display:flex; align-items:center; border-bottom:4px solid #1d1d1d; background-image:radial-gradient(circle at center, #ffffff99 3px, transparent 4px); background-size:calc(100%/12) 100%; }
+  .d .lane:last-child { border-bottom:0; } .d .lane .mascot { position:absolute; width:76px; height:76px; filter:drop-shadow(0 0 0 #fff) drop-shadow(3px 3px 0 #1d1d1d); }
+  .d .lane .fin { position:absolute; right:0; top:0; bottom:0; width:26px; background:repeating-conic-gradient(#1d1d1d 0 25%, #fff 0 50%) 0 0/13px 13px; }
+  .d .now { max-width:1150px; margin:18px auto 0; display:flex; gap:18px; align-items:center; }
+  .d .stk { background:#ffd23f; border:4px solid #1d1d1d; border-radius:18px; padding:12px 18px; font-weight:900; font-size:24px; box-shadow:4px 4px 0 #1d1d1d; transform:rotate(-2deg); }
+  .d .hand { position:fixed; left:50%; bottom:60px; transform:translateX(-50%); display:flex; }
+  .d .hand .card { width:96px; height:130px; border:4px solid #1d1d1d; border-radius:16px; background:#fff; margin:0 -10px; display:grid; place-items:center; font-weight:900; font-size:22px; box-shadow:4px 4px 0 #1d1d1d; text-align:center; }
+  .d .hand .card:nth-child(1) { transform:rotate(-8deg) translateY(8px); background:#9fe2ff; } .d .hand .card:nth-child(2) { transform:translateY(-4px); background:#ffb4d0; } .d .hand .card:nth-child(3) { transform:rotate(8deg) translateY(8px); background:#c3f08a; }
+  .d .bets { display:flex; gap:10px; margin-left:auto; } .d .bet { border:3px solid #1d1d1d; border-radius:14px; padding:6px 12px; background:#fff; font-weight:700; } .d .bet b { font-size:22px; }
+
+  /* E · Odds Board */
+  .e { min-height:100vh; background:#f3f4f6; color:#111827; font-family:"IBM Plex Sans",sans-serif; padding:20px 20px 90px; }
+  .e .mono { font-family:"IBM Plex Mono",monospace; }
+  .e .wrap { max-width:1200px; margin:0 auto; display:grid; grid-template-columns:1fr 320px; gap:16px; }
+  .e .card { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:14px 16px; }
+  .e h1 { margin:0; font-size:20px; } .e h2 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:#6b7280; }
+  .e .strip { display:grid; gap:4px; } .e .strip .row { display:grid; grid-template-columns:90px 1fr; align-items:center; gap:8px; }
+  .e .strip .bar { height:30px; background:#f3f4f6; border-radius:6px; position:relative; background-image:repeating-linear-gradient(90deg,transparent 0 calc(100%/12 - 1px),#e5e7eb calc(100%/12 - 1px) calc(100%/12)); }
+  .e .strip .bar i { position:absolute; top:3px; width:24px; height:24px; } .e .strip .bar .trail { position:absolute; left:0; top:12px; height:6px; border-radius:3px; opacity:.35; }
+  .e table { width:100%; border-collapse:collapse; font-size:14px; } .e th { text-align:left; color:#6b7280; font-weight:600; font-size:12px; padding:6px 4px; border-bottom:1px solid #e5e7eb; } .e td { padding:8px 4px; border-bottom:1px solid #f3f4f6; }
+  .e .prob { height:8px; border-radius:4px; background:#e5e7eb; overflow:hidden; } .e .prob i { display:block; height:100%; }
+  .e .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:16px; } .e .kpi b { display:block; font-size:24px; } .e .kpi span { font-size:12px; color:#6b7280; }
+  .e .feed div { padding:6px 0; border-bottom:1px solid #f3f4f6; font-size:13px; } .e .feed div:first-child { font-weight:700; color:#b91c1c; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script>
+// Original mascots (simple 2D faces).
+const M = {
+  saucy:   { name: "Saucy", team: "Hot Sauce", col: "#d7372b", svg: '<rect x="10" y="4" width="12" height="7" rx="2" fill="#2b2b2b"/><path d="M8 13q8-6 16 0v13a4 4 0 0 1-4 4h-8a4 4 0 0 1-4-4z" fill="#d7372b"/><circle cx="13" cy="19" r="2" fill="#fff"/><circle cx="19" cy="19" r="2" fill="#fff"/><circle cx="13.4" cy="19.4" r="1" fill="#111"/><circle cx="19.4" cy="19.4" r="1" fill="#111"/><path d="M12 24q4 3 8 0" stroke="#fff" stroke-width="1.6" fill="none"/>' },
+  moose:   { name: "Moose", team: "Big Antlers", col: "#8a5a35", svg: '<path d="M6 6v5h4M26 6v5h-4M4 8h5M28 8h-5" stroke="#d9b07a" stroke-width="2.4" fill="none" stroke-linecap="round"/><ellipse cx="16" cy="18" rx="9" ry="10" fill="#8a5a35"/><ellipse cx="16" cy="24" rx="6" ry="4" fill="#c9926a"/><circle cx="12.5" cy="16" r="1.8" fill="#111"/><circle cx="19.5" cy="16" r="1.8" fill="#111"/>' },
+  bolt:    { name: "Bolt", team: "Robo Racers", col: "#2f6fe4", svg: '<path d="M16 2v4" stroke="#2b2b2b" stroke-width="2"/><circle cx="16" cy="2.5" r="2" fill="#ffd23f"/><rect x="6" y="6" width="20" height="20" rx="5" fill="#2f6fe4"/><rect x="9" y="11" width="14" height="7" rx="3" fill="#0c1f4a"/><circle cx="13" cy="14.5" r="2" fill="#7af0ff"/><circle cx="19" cy="14.5" r="2" fill="#7af0ff"/><rect x="12" y="21" width="8" height="2" rx="1" fill="#0c1f4a"/>' },
+  quackers:{ name: "Quackers", team: "Pond FC", col: "#f2b705", svg: '<circle cx="15" cy="15" r="11" fill="#f2b705"/><path d="M22 15h8l-3 4h-6z" fill="#ff7b29"/><circle cx="15" cy="11" r="2.2" fill="#fff"/><circle cx="15.6" cy="11.4" r="1.1" fill="#111"/><path d="M6 21q5 5 11 2" stroke="#d29a00" stroke-width="2" fill="none"/>' },
+};
+const icon = (k, cls = "") => `<svg class="mascot ${cls}" viewBox="0 0 32 32">${M[k].svg}</svg>`;
+// Shared race moment.
+const S = {
+  race: 2, deck: 9, card: "Bolt — swerve left 2",
+  pos: { saucy: { col: 10, lane: 0 }, moose: { col: 7, lane: 1, fallen: true }, bolt: { col: 6, lane: 2, back: true }, quackers: { col: 4, lane: 3 } },
+  order: ["saucy", "moose", "bolt", "quackers"], stars: [3, 7, 10],
+  me: { money: 27, tickets: [["moose", "Risky", [15, 5, 2]], ["side", "Yes · someone is DQ'd", [10, 0]]], hand: ["+3", "★", "Fall down"] },
+  players: [["You", 27], ["Maya", 31], ["Theo", 18], ["Priya", 22]],
+  odds: { saucy: 46, moose: 18, bolt: 21, quackers: 15 },
+};
+const D = {
+  a: { name: "A · Race Program", render() {
+    const lanes = S.order.map((k, l) => `<div class="lane"><div class="ln">${icon(k).replace('class="mascot ', 'style="width:26px;height:26px" class="mascot ')}${M[k].name}</div>${Array.from({ length: 12 }, (_, c) => { const p = S.pos[k]; return `<div class="cell ${S.stars.includes(c) ? "star" : ""}">${p.col === c ? icon(k, p.fallen ? "fallen" : p.back ? "flip" : "") : ""}</div>`; }).join("")}<div class="finish"></div></div>`).join("");
+    return `<div class="a"><div class="mast"><p>Race ${S.race} of 3 · official program</p><h1>Hot Streak Downs</h1><p>Deck: ${S.deck} cards to go</p></div>
+      <div class="track">${lanes}</div>
+      <div class="row2"><div class="box"><h3>Just flipped</h3><div class="flipped">${S.card}</div><p style="margin:6px 0 0;font-size:13px">Moose is down — one more knock and he's out.</p></div>
+      <div class="box"><h3>Your tickets · $${S.me.money}</h3><div class="tickets">${S.me.tickets.map(([k, t, pays]) => `<div class="tk ${k === "side" ? "side" : ""}"><span class="s">${k === "side" ? "SIDE BET" : M[k].name.toUpperCase()}</span>${pays.map((v, i) => `<span class="v"><b>$${v}</b><small>${k === "side" ? ["right", "wrong"][i] : ["1st", "2nd", "3rd"][i]}</small></span>`).join("")}</div>`).join("")}</div></div>
+      <div class="box"><h3>Podium</h3><div class="podium"><div style="height:70px">1</div><div style="height:54px">2</div><div style="height:40px">3</div><div style="height:28px">4</div></div></div></div></div>`;
+  } },
+  b: { name: "B · Broadcast", render() {
+    const ranked = [...S.order].sort((a, b) => S.pos[b].col - S.pos[a].col);
+    return `<div class="b"><div class="live"><span class="dot bc">LIVE</span><h1 class="bc">Hot Streak · Race ${S.race}</h1></div><div class="wrap"><div>
+      <div class="field">${S.order.map((k) => { const p = S.pos[k]; return `<div class="lane"><span class="lbl bc">${M[k].team}</span><span style="left:calc(${p.col} * 100% / 12 + 6px)">${icon(k, p.fallen ? "fallen" : p.back ? "flip" : "").replace('class="mascot', `style="left:calc(${p.col} * 100% / 12 + 6px)" class="mascot`)}</span></div>`; }).join("")}<span class="fin"></span></div>
+      <div class="third bc"><span class="tag">Card ${18 - S.deck}</span><span class="msg">${S.card}</span><span class="cnt">${S.deck} left</span></div></div>
+      <aside class="tower"><h2 class="bc">Running order</h2>${ranked.map((k, i) => `<div class="pos bc"><span class="n">${i + 1}</span>${icon(k)}<span>${M[k].name}</span><span style="opacity:.6">${S.pos[k].fallen ? "DOWN" : S.pos[k].back ? "WRONG WAY" : ""}</span></div>`).join("")}
+        <div class="slips"><h2 class="bc">Your slips · $${S.me.money}</h2>${S.me.tickets.map(([k, t, p]) => `<div class="slip"><b class="bc">${k === "side" ? "Side bet" : M[k].name}</b> · ${t} · ${p.map((v) => "$" + v).join(" / ")}</div>`).join("")}
+        <h2 class="bc" style="margin-top:10px">Secret hand</h2><div class="hand">${S.me.hand.map((c) => `<span>${c}</span>`).join("")}</div></div></aside></div></div>`;
+  } },
+  c: { name: "C · Velvet Casino", render() {
+    const rows = 10; let sq = "";
+    for (let r = rows - 1; r >= 0; r--) for (let l = 0; l < 4; l++) { const k = S.order[l], p = S.pos[k]; sq += `<div class="sq ${S.stars.includes(r) ? "star" : ""}">${p.col === r ? icon(k, p.fallen ? "fallen" : "") : ""}</div>`; }
+    const chipC = ["#c8382a", "#2f6fe4", "#1f8a4c", "#111"];
+    return `<div class="c"><div class="wrap"><div><h1>Hot Streak</h1><p class="sub">Race ${S.race} · the dealer flips, the handler moves, you sweat.</p>
+      <div class="purse">Bankroll<br><b>$${S.me.money}</b><div class="chips">${[10, 5, 5, 1].map((v, i) => `<span class="chip" style="background:${chipC[i]}">${v}</span>`).join("")}</div></div>
+      <div class="tix">${S.me.tickets.map(([k, t, p]) => `<div class="t"><span>${k === "side" ? "Side · " + t : M[k].name + " · " + t}</span><span class="pay">${p.map((v) => `<span>${v}</span>`).join("")}</span></div>`).join("")}</div></div>
+      <div class="tower"><div class="finish"></div>${sq}</div>
+      <div><div class="deal">Dealer · ${S.deck} cards left<div class="bigcard">${S.card.replace(" — ", "<br>")}</div>Your secret cards: ${S.me.hand.join(" · ")}</div>
+      <div class="tix">${S.players.map(([n, m]) => `<div class="t"><span>${n}</span><b>$${m}</b></div>`).join("")}</div></div></div></div>`;
+  } },
+  d: { name: "D · Field Day", render() {
+    const bg = ["#ffcfc8", "#e9d6c4", "#cfe0ff", "#fff0b3"];
+    return `<div class="d"><div class="head"><h1>Hot <span>Streak!</span></h1><div class="people">${S.players.map(([n, m]) => `<span>${n} $${m}</span>`).join("")}</div></div>
+      <div class="lanes">${S.order.map((k, l) => { const p = S.pos[k]; return `<div class="lane" style="background-color:${bg[l]}">${icon(k, p.fallen ? "fallen" : p.back ? "flip" : "").replace('class="mascot', `style="left:calc(${p.col} * 100% / 12)" class="mascot`)}<span class="fin"></span></div>`; }).join("")}</div>
+      <div class="now"><div class="stk">${S.card}!</div><span style="font-weight:700">${S.deck} cards left in race ${S.race}</span>
+        <div class="bets">${S.me.tickets.map(([k, t, p]) => `<div class="bet">${k === "side" ? "Side bet" : M[k].name} · ${t}<br><b>$${p[0]}</b></div>`).join("")}</div></div>
+      <div class="hand">${S.me.hand.map((c) => `<div class="card">${c}</div>`).join("")}</div></div>`;
+  } },
+  e: { name: "E · Odds Board", render() {
+    const pay = (k) => (k === "moose" ? [15, 5, 2] : k === "saucy" ? [7, 5, 3] : [10, 7, 5]);
+    return `<div class="e"><div class="wrap"><div>
+      <div class="kpis"><div class="card kpi"><b>$${S.me.money}</b><span>bankroll</span></div><div class="card kpi"><b>${S.race}/3</b><span>race</span></div><div class="card kpi"><b>${S.deck}</b><span>cards left</span></div><div class="card kpi"><b class="mono">+$6.40</b><span>expected value</span></div></div>
+      <div class="card"><h2>Track</h2><div class="strip">${S.order.map((k) => { const p = S.pos[k]; return `<div class="row"><span>${M[k].name}</span><div class="bar"><span class="trail" style="width:${(p.col / 12) * 100}%;background:${M[k].col}"></span><i style="left:calc(${p.col} * 100% / 12)">${icon(k, p.fallen ? "fallen" : p.back ? "flip" : "")}</i></div></div>`; }).join("")}</div></div>
+      <div class="card" style="margin-top:16px"><h2>Live odds</h2><table><tr><th>Mascot</th><th>Win chance</th><th></th><th>Your payout if 1st / 2nd / 3rd</th></tr>${S.order.map((k) => `<tr><td>${M[k].name}</td><td style="width:40%"><div class="prob"><i style="width:${S.odds[k]}%;background:${M[k].col}"></i></div></td><td class="mono">${S.odds[k]}%</td><td class="mono">${k === "moose" ? pay(k).map((v) => "$" + v).join(" / ") : "—"}</td></tr>`).join("")}</table></div></div>
+      <aside><div class="card"><h2>Play-by-play</h2><div class="feed"><div>${S.card}</div><div>Moose falls down (collision)</div><div>Saucy moves to the next star</div><div>Bolt turns around</div><div>Quackers +2</div></div></div>
+      <div class="card" style="margin-top:16px"><h2>Secret hand</h2><div class="mono">${S.me.hand.map((c) => `[${c}]`).join(" ")}</div></div>
+      <div class="card" style="margin-top:16px"><h2>Table</h2><table>${S.players.map(([n, m]) => `<tr><td>${n}</td><td class="mono" style="text-align:right">$${m}</td></tr>`).join("")}</table></div></aside></div></div>`;
+  } },
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cur = k; document.getElementById("stage").innerHTML = D[k].render(); nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>
