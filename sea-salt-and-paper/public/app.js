@@ -169,6 +169,7 @@ function renderHand() {
 }
 function renderActions() {
   const el = $("#actions"), t = $("#turnTitle"), st = $("#status");
+  $("#endbar").innerHTML = "";
   $("#turnCard")?.classList.remove("pulse");
   if (S.phase !== "play") { t.textContent = S.phase === "over" ? "Game over" : "Round over"; st.textContent = ""; el.innerHTML = '<button class="btn" data-act="showResult">Show results</button>' + (S.phase === "roundEnd" && !S.isHost ? nudgeHTML(S.players.findIndex((p) => p.host)) : ""); return; }
   if (!myTurn()) {
@@ -185,8 +186,8 @@ function renderActions() {
   $("#turnCard")?.classList.add("pulse");
   el.innerHTML = `<button class="btn primary" data-act="duo" ${kind ? "" : "disabled"}>${kind ? DUO_TEXT[kind][0] : "Play a duo"}<small>${kind ? DUO_TEXT[kind][1] : sel.length === 2 ? "those two are not a duo" : "select two matching cards"}</small></button>
     ${S.lastChance ? "" : `<button class="btn" data-act="stop" ${canEnd ? "" : "disabled"}>Stop<small>${canEnd ? "everyone scores their cards now" : `needs ${S.threshold} points`}</small></button>
-    <button class="btn" data-act="lastChance" ${canEnd ? "" : "disabled"}>Last chance<small>${canEnd ? "bet your hand stays the best" : `needs ${S.threshold} points`}</small></button>`}
-    <button class="btn endturn" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : esc(S.players[(S.turn + 1) % S.players.length].name)}</small></button>`;
+    <button class="btn" data-act="lastChance" ${canEnd ? "" : "disabled"}>Last chance<small>${canEnd ? "bet your hand stays the best" : `needs ${S.threshold} points`}</small></button>`}`;
+  $("#endbar").innerHTML = `<button class="btn endturn wide" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : esc(S.players[(S.turn + 1) % S.players.length].name)}</small></button>`;
 }
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/><path d="M2 21q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
 function nudgeHTML(w) {

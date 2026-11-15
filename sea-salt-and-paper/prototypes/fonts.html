@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Card fonts · 5 options</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&family=Patrick+Hand&family=Fredoka:wght@500;600&family=Kalam:wght@700&family=Amatic+SC:wght@700&family=Josefin+Sans:wght@600;700&display=swap" rel="stylesheet">
+<title>Card fonts · 12 options</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&family=Patrick+Hand&family=Fredoka:wght@500;600&family=Kalam:wght@700&family=Amatic+SC:wght@700&family=Josefin+Sans:wght@600;700&family=Shantell+Sans:wght@600;700&family=Pacifico&family=Gaegu:wght@700&family=Comfortaa:wght@600;700&family=Sniglet:wght@400;800&family=Itim&family=Lilita+One&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../public/style.css">
 <style>
   body { padding:26px 24px 60px; }
@@ -18,6 +18,13 @@
   .f3 { --font-hand:Kalam,cursive; } .f3 .cname { font-size:17px; font-weight:700; }
   .f4 { --font-hand:"Amatic SC",cursive; } .f4 .cname { font-size:27px; font-weight:700; letter-spacing:.02em; }
   .f5 { --font-hand:"Josefin Sans",sans-serif; } .f5 .cname { font-size:12.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; bottom:12px; }
+  .f6 { --font-hand:"Shantell Sans",cursive; } .f6 .cname { font-size:15.5px; font-weight:700; }
+  .f7 { --font-hand:Pacifico,cursive; } .f7 .cname { font-size:15px; bottom:7px; }
+  .f8 { --font-hand:Gaegu,cursive; } .f8 .cname { font-size:21px; font-weight:700; }
+  .f9 { --font-hand:Comfortaa,sans-serif; } .f9 .cname { font-size:13.5px; font-weight:700; }
+  .f10 { --font-hand:Sniglet,sans-serif; } .f10 .cname { font-size:15.5px; font-weight:800; }
+  .f11 { --font-hand:Itim,cursive; } .f11 .cname { font-size:17px; }
+  .f12 { --font-hand:"Lilita One",sans-serif; } .f12 .cname { font-size:16px; letter-spacing:.02em; }
   h1 { font-family:Caveat,cursive; font-size:44px; margin:0 0 4px; } .intro { margin:0 0 6px; color:var(--muted); font-weight:700; }
 </style></head>
 <body>
@@ -29,11 +36,19 @@
   <section class="opt f3"><header><b>3 · Kalam</b><span>bold marker handwriting, crafty but clear</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
   <section class="opt f4"><header><b>4 · Amatic SC</b><span>tall hand-drawn capitals, like a paper label</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
   <section class="opt f5"><header><b>5 · Josefin Sans</b><span>clean geometric capitals, nautical and tidy</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
-</div>
-<div class="proto-tag" style="position:fixed;left:12px;bottom:10px;font:700 12px system-ui;padding:6px 12px;border-radius:99px;background:#000c;color:#fff">Card fonts · 5 options</div>
+  <section class="opt f6"><header><b>6 · Shantell Sans</b><span>playful marker print, bouncy but tidy</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f7"><header><b>7 · Pacifico</b><span>retro surf-shop script</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f8"><header><b>8 · Gaegu</b><span>soft pencil handwriting, very gentle</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f9"><header><b>9 · Comfortaa</b><span>thin rounded geometric, airy and calm</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f10"><header><b>10 · Sniglet</b><span>chunky bubble letters, toy-like</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f11"><header><b>11 · Itim</b><span>rounded hand-lettering, between print and script</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+  <section class="opt f12"><header><b>12 · Lilita One</b><span>bold poster display, punchy</span><span class="sample">Penguin colony</span></header><div class="row"></div></section>
+</div><div class="proto-tag" style="position:fixed;left:12px;bottom:10px;font:700 12px system-ui;padding:6px 12px;border-radius:99px;background:#000c;color:#fff">Card fonts · 12 options</div>
 <script src="../public/cards.js"></script>
 <script>
   const cards = [["crab", "navy"], ["shell", "yellow"], ["octopus", "purple"], ["sailor", "orange"], ["colony", "green"], ["shoal", "grey"], ["mermaid", "white"]].map(([t, c], i) => ({ id: i, t, c }));
   document.querySelectorAll(".row").forEach((r) => { r.innerHTML = cards.map((c) => cardHTML(c)).join(""); });
+  // Shrink any name that would not fit inside the card (the live build will do the same).
+  document.fonts.ready.then(() => document.querySelectorAll('.cname').forEach((n) => { const max = n.parentElement.clientWidth - 14; let s = parseFloat(getComputedStyle(n).fontSize); n.style.display = 'inline-block'; n.style.left = '50%'; n.style.right = 'auto'; n.style.transform = 'translateX(-50%)'; while (n.offsetWidth > max && s > 9) { s -= 0.5; n.style.fontSize = s + 'px'; } }));
 </script>
 </body></html>
