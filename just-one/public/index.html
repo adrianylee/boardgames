@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#b98a56">
+<title>Just One</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="index home">
+    <h1>Just One</h1>
+    <p class="lede">Give one-word clues. Matching clues cancel out!</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="top"><h1>Just One!</h1><span class="tag" id="roomTag"></span><span class="tag" id="scoreTag"></span><div class="topr"><span id="nudge"></span><button class="ib on" id="soundBtn" type="button" title="Sound">♪</button></div></header>
+  <section class="banner" id="banner"></section>
+  <section class="board" id="board"></section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/app.js"></script>
+</body>
+</html>
