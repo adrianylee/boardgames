@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, chatPenalty } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -128,6 +128,7 @@ export class Room {
         if (!text) return;
         const chat = (this.record.chat ??= []);
         chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, from: id, text });
+        try { const next = structuredClone(this.s); if (chatPenalty(next, id, text)) this.record.state = next; } catch {}
         if (chat.length > 120) chat.splice(0, chat.length - 120);
         await this.persist();
         return this.broadcast();

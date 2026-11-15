@@ -1,4 +1,4 @@
-// Synthesised sound effects and a light, tense music loop (Web Audio, no files).
+// Synthesised bomb-squad sound effects and a tense music loop (Web Audio, no files).
 (() => {
   let ctx = null, sfxOn = localStorage.getItem("bb-sound") !== "off", musicOn = false, musicTimer = 0, step = 0, tension = 0;
   const ac = () => (ctx ??= new (window.AudioContext || window.webkitAudioContext)());
@@ -9,41 +9,57 @@
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g).connect(out ?? c.destination); o.start(t); o.stop(t + dur + 0.05);
   }
-  function noise({ at = 0, dur = 0.1, gain = 0.2, freq = 2000, type = "bandpass" } = {}) {
+  function noise({ at = 0, dur = 0.1, gain = 0.2, freq = 2000, type = "bandpass", q = 1, out } = {}) {
     const c = ac(), t = c.currentTime + at, len = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
     const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    src.buffer = buf; f.type = type; f.frequency.value = freq; g.gain.value = gain;
-    src.connect(f).connect(g).connect(c.destination); src.start(t);
+    src.buffer = buf; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = gain;
+    src.connect(f).connect(g).connect(out ?? c.destination); src.start(t);
   }
+  // A short burning-fuse crackle.
+  const fuse = (at = 0, dur = 0.5) => { for (let k = 0; k < dur * 30; k++) noise({ at: at + k / 30 + Math.random() * 0.02, dur: 0.02, gain: 0.08 + Math.random() * 0.1, freq: 3000 + Math.random() * 3000 }); };
   const sounds = {
-    click() { noise({ dur: 0.03, gain: 0.15, freq: 3500 }); },
-    point() { tone(660, { dur: 0.1, gain: 0.07 }); tone(990, { at: 0.08, dur: 0.12, gain: 0.06 }); },
-    snip() { noise({ dur: 0.05, gain: 0.5, freq: 5200 }); noise({ at: 0.06, dur: 0.05, gain: 0.4, freq: 4200 }); tone(1200, { at: 0.02, dur: 0.08, type: "triangle", gain: 0.05 }); },
-    success() { [523, 784].forEach((f, i) => tone(f, { at: i * 0.09, dur: 0.25, type: "triangle", gain: 0.09 })); },
-    miss() { tone(330, { dur: 0.25, type: "square", gain: 0.05, slide: -120 }); },
-    tick() { tone(880, { dur: 0.3, type: "square", gain: 0.07, slide: -660 }); noise({ at: 0.02, dur: 0.12, gain: 0.25, freq: 600 }); },
-    rewind() { tone(300, { dur: 0.35, gain: 0.08, slide: 500 }); },
-    boom() { noise({ dur: 1.6, gain: 0.8, freq: 500, type: "lowpass" }); noise({ dur: 0.4, gain: 0.5, freq: 3000 }); tone(120, { dur: 1.2, type: "sawtooth", gain: 0.18, slide: -90 }); tone(60, { at: 0.05, dur: 1.4, gain: 0.3, slide: -35 }); },
-    win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * 0.11, dur: 0.5, type: "triangle", gain: 0.1 })); },
-    unlock() { [784, 1047, 1319].forEach((f, i) => tone(f, { at: i * 0.06, dur: 0.3, gain: 0.07 })); },
-    turn() { tone(784, { dur: 0.12, gain: 0.08 }); tone(1046, { at: 0.1, dur: 0.2, gain: 0.08 }); },
-    bell() { [0, 0.18].forEach((s) => { tone(1046, { at: s, dur: 0.5, gain: 0.14 }); tone(1568, { at: s + 0.01, dur: 0.45, gain: 0.07 }); }); },
-    chat() { tone(880, { dur: 0.08, gain: 0.05 }); },
+    click() { noise({ dur: 0.025, gain: 0.18, freq: 4200, q: 4 }); },
+    // Pointing at a wire: the bomb's countdown beeps twice.
+    point() { tone(1760, { dur: 0.06, type: "square", gain: 0.05 }); tone(1760, { at: 0.14, dur: 0.06, type: "square", gain: 0.05 }); },
+    // Wire cutters: a sharp snap with a spark.
+    snip() { noise({ dur: 0.03, gain: 0.6, freq: 6000, q: 3 }); noise({ at: 0.035, dur: 0.05, gain: 0.35, freq: 2600 }); noise({ at: 0.04, dur: 0.12, gain: 0.08, freq: 8000, type: "highpass" }); },
+    // Defused: the timer chirps down and powers off.
+    defused() { [1320, 990, 660].forEach((f, i) => tone(f, { at: i * 0.07, dur: 0.1, type: "square", gain: 0.045 })); tone(440, { at: 0.24, dur: 0.35, gain: 0.06, slide: -300 }); },
+    // Wrong wire: an alarm buzzer.
+    buzz() { tone(140, { dur: 0.32, type: "sawtooth", gain: 0.09 }); tone(147, { dur: 0.32, type: "square", gain: 0.05 }); },
+    // Detonator ticks forward: a heavy clock tick with a warning beep.
+    tick() { noise({ dur: 0.04, gain: 0.5, freq: 1800, q: 6 }); tone(980, { at: 0.08, dur: 0.18, type: "square", gain: 0.08 }); tone(980, { at: 0.3, dur: 0.18, type: "square", gain: 0.08 }); },
+    rewind() { tone(300, { dur: 0.35, type: "triangle", gain: 0.08, slide: 600 }); noise({ dur: 0.3, gain: 0.05, freq: 1200 }); },
+    boom() { fuse(0, 0.25); noise({ at: 0.25, dur: 2.2, gain: 0.95, freq: 380, type: "lowpass" }); noise({ at: 0.25, dur: 0.5, gain: 0.55, freq: 2600 }); tone(110, { at: 0.25, dur: 1.4, type: "sawtooth", gain: 0.2, slide: -80 }); tone(48, { at: 0.27, dur: 1.8, gain: 0.35, slide: -28 }); for (let k = 0; k < 8; k++) noise({ at: 0.6 + k * 0.12 + Math.random() * 0.1, dur: 0.08, gain: 0.12, freq: 900 + Math.random() * 900 }); },
+    win() { tone(660, { dur: 0.1, type: "square", gain: 0.05 }); tone(880, { at: 0.12, dur: 0.1, type: "square", gain: 0.05 }); [523, 659, 784, 1047].forEach((f, i) => tone(f, { at: 0.3 + i * 0.11, dur: 0.5, type: "triangle", gain: 0.1 })); },
+    // Equipment ready: a device powering up.
+    unlock() { tone(220, { dur: 0.3, type: "sawtooth", gain: 0.04, slide: 880 }); tone(1320, { at: 0.28, dur: 0.12, type: "square", gain: 0.04 }); },
+    // Your turn: a fuse catches.
+    fuse() { fuse(0, 0.45); tone(1175, { at: 0.05, dur: 0.08, type: "square", gain: 0.04 }); },
+    arm() { tone(440, { dur: 0.08, type: "square", gain: 0.05 }); tone(660, { at: 0.1, dur: 0.08, type: "square", gain: 0.05 }); tone(880, { at: 0.2, dur: 0.2, type: "square", gain: 0.05 }); },
+    card() { noise({ dur: 0.06, gain: 0.15, freq: 1500 }); },
+    // Nudge: a bomb's proximity alarm.
+    alarm() { for (let k = 0; k < 4; k++) tone(k % 2 ? 1400 : 1900, { at: k * 0.12, dur: 0.1, type: "square", gain: 0.07 }); },
+    chat() { tone(1500, { dur: 0.05, type: "square", gain: 0.03 }); },
   };
   window.sfx = (name, delay = 0) => { if (!sfxOn) return; try { if (ac().state === "suspended") ctx.resume(); setTimeout(() => sounds[name]?.(), delay); } catch {} };
   window.soundOn = () => sfxOn;
   window.toggleSound = () => { sfxOn = !sfxOn; localStorage.setItem("bb-sound", sfxOn ? "on" : "off"); return sfxOn; };
 
-  // Music: a muted bass pulse and clock tick; tempo and a high drone rise as the dial nears the skull.
-  const BASS = [55, 55, 65.4, 55, 49, 49, 58.3, 49];
+  // Music: a driving bass line up front, a quiet clock tick behind it; tempo rises as the dial nears the skull.
+  const BASS = [55, 55, 65.4, 55, 73.4, 65.4, 49, 58.3];
+  const LEAD = [220, 0, 261.6, 0, 246.9, 0, 196, 0, 220, 0, 293.7, 261.6, 246.9, 0, 196, 0];
+  let bus = null;
   function beat() {
     if (!musicOn) return;
-    const c = ac(), bpm = 96 + tension * 18, spb = 60 / bpm / 2;
-    const m = c.createGain(); m.gain.value = 0.5; m.connect(c.destination);
-    if (step % 2 === 0) tone(BASS[(step / 2) % BASS.length], { dur: spb * 1.6, type: "triangle", gain: 0.09, out: m });
-    noise({ dur: 0.02, gain: step % 4 === 0 ? 0.08 : 0.04, freq: 6000 });
-    if (step % 16 === 0 && tension > 0) tone(880 + tension * 110, { dur: spb * 14, gain: 0.012 * tension, out: m });
+    const c = ac(), bpm = 104 + tension * 16, spb = 60 / bpm / 2;
+    bus ??= (() => { const g = c.createGain(); g.gain.value = 0.9; g.connect(c.destination); return g; })();
+    if (step % 2 === 0) { const f = BASS[(step / 2) % BASS.length]; tone(f, { dur: spb * 1.7, type: "sawtooth", gain: 0.06, out: bus }); tone(f, { dur: spb * 1.7, type: "triangle", gain: 0.16, out: bus }); }
+    const ld = LEAD[step % LEAD.length]; if (ld) tone(ld, { dur: spb * 0.9, type: "triangle", gain: 0.05, out: bus });
+    if (step % 4 === 0) noise({ dur: 0.08, gain: 0.12, freq: 120, type: "lowpass", out: bus });
+    noise({ dur: 0.015, gain: step % 4 === 0 ? 0.018 : 0.009, freq: 6000, out: bus });
+    if (step % 16 === 0 && tension > 1) tone(880 + tension * 110, { dur: spb * 14, gain: 0.008 * tension, out: bus });
     step++;
     musicTimer = setTimeout(beat, spb * 1000);
   }

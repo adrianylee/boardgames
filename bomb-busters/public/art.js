@@ -19,8 +19,14 @@
     <path d="M52 76c4 4 12 4 16 0" stroke="#24304a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="60" cy="72" rx="3" ry="2" fill="#f4a7b9"/></svg>`;
   // Character abilities. Add more here (art can be an <img> of the owner's photo).
   window.CHARACTERS = {
-    double: { name: "Double Detector", art: BUNNY, mark: "×2", text: "Once per mission, on a dual cut, point at 2 of a teammate's wires. If either matches, the cut succeeds." },
+    double: { name: "Double Detector", art: BUNNY, mark: "×2", tool: "double", text: "Once per mission, on a Dual Cut, point at 2 of a teammate's wires. If either matches, the cut succeeds." },
+    captain: { name: "Captain · Double Detector", art: BUNNY, mark: "×2", tool: "double", text: "The captain's card. Once per mission, on a Dual Cut, point at 2 of a teammate's wires." },
+    triple: { name: "Triple Detector", icon: 3, mark: "×3", tool: "triple", text: "Once per mission, on a Dual Cut, state a value (not yellow) and point at 3 of a teammate's wires." },
+    walkie: { name: "Walkie-Talkies", icon: 2, mark: "⇄", use: "walkie", text: "Once per mission, any time: swap a wire with a teammate (you each choose one)." },
+    radar: { name: "General Radar", icon: 8, mark: "◎", use: "radar", text: "Once per mission, any time: name a number; everyone shows whether they hold an uncut blue wire of it." },
+    xray: { name: "X or Y Ray", icon: 10, mark: "X|Y", tool: "xray", text: "Once per mission, on a Dual Cut, state 2 values from your hand for one wire." },
   };
+  window.charArt = (k) => { const c = CHARACTERS[k]; if (!c) return ""; return c.art ?? `<svg viewBox="0 0 24 24" class="eqi big" aria-hidden="true">${EQUIP_ICON[c.icon]}</svg>`; };
   window.EQUIP_ICON = {
     1: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10h8M8 14h8M15 8l-6 8"/>',
     2: '<rect x="3" y="7" width="7" height="13" rx="2"/><rect x="14" y="7" width="7" height="13" rx="2"/><path d="M6 7V3M17 7V3M10 12h4M5.5 11h2M16.5 11h2"/>',
@@ -34,6 +40,12 @@
     10: '<path d="M4 9h9l3-3h4v12h-4l-3-3H4z"/><path d="M7 11l2 2M9 11l-2 2"/>',
     11: '<path d="M5 9h11v7a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"/><path d="M16 11h2a2 2 0 0 1 0 4h-2M8 3c0 2 2 2 2 4M12 3c0 2 2 2 2 4"/>',
     12: '<rect x="3" y="6" width="18" height="12" rx="3"/><path d="M8 10h8M8 14h8"/>',
+    FB: '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M3 12h18M10 8V5h4v3M7 16h4"/>',
+    SL: '<path d="M4 12 12 4h8v8l-8 8z"/><circle cx="16" cy="8" r="1.5"/><path d="M8 13l2-2v6"/>',
+    GH: '<path d="M12 3v10M12 13c-4 0-6 3-6 5M12 13c4 0 6 3 6 5M6 18l-2-2M18 18l2-2M9 3h6"/>',
+    FP: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 10l3 2-3 2M13 10l3 2-3 2"/>',
+    DI: '<path d="M3 13h8l3-3h7M3 13l2 4h6M17 6l2-2M19 10l3 0M17 14l2 2"/>',
+    ED: '<path d="M12 3a7 7 0 0 1 7 7H5a7 7 0 0 1 7-7zM5 10l6 9M19 10l-6 9"/><rect x="10" y="17" width="4" height="4" rx="1"/>',
   };
   window.eqIcon = (n) => `<svg viewBox="0 0 24 24" class="eqi" aria-hidden="true">${EQUIP_ICON[n] ?? ""}</svg>`;
 

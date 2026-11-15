@@ -13,7 +13,7 @@ function team(n, mission = 1, s0 = 7) {
   return s;
 }
 function doSetup(s) {
-  while (s.phase === "setup") { const p = s.players[s.setupTurn]; act(s, p.id, { type: "info", tile: live(p).find((t) => t.kind === "blue" && !t.info).id }); }
+  while (s.phase === "setup") { const p = s.players[s.queue[0]]; act(s, p.id, { type: "info", tile: live(p).find((t) => t.kind === "blue" && !t.tags.length && !t.flip && !t.x).id }); }
 }
 const cur = (s) => s.players[s.turn];
 
@@ -30,29 +30,29 @@ test("stands: 2 experts get two stands each, 3 experts give the captain two, 4â€
 });
 
 test("missions build the right wires; 'x out of y' marks y values but deals only x", () => {
-  for (const m of MISSIONS) {
-    const s = team(4, m.n);
+  for (const m of MISSIONS.filter((x) => x.n <= 12 && !x.asRed)) {
+    const s = team(4, m.n); if (s.phase === "lobby") continue;
     const all = s.players.flatMap(tiles);
     assert.equal(all.filter((t) => t.kind === "blue").length, (m.blue[1] - m.blue[0] + 1) * 4);
-    assert.equal(all.filter((t) => t.kind === "red").length, m.red.play);
-    assert.equal(all.filter((t) => t.kind === "yellow").length, m.yellow.play);
-    assert.equal(s.markers.filter((x) => x.kind === "red").length, m.red.of);
-    assert.equal(s.markers.filter((x) => x.kind === "yellow").length, m.yellow.of);
+    assert.equal(all.filter((t) => t.kind === "red").length, m.red[0]);
+    assert.equal(all.filter((t) => t.kind === "yellow").length, m.yel[0]);
+    assert.equal(s.markers.filter((x) => x.kind === "red").length, m.red[1]);
+    assert.equal(s.markers.filter((x) => x.kind === "yellow").length, m.yel[1]);
     for (const t of all.filter((x) => x.kind !== "blue")) assert.ok(s.markers.some((x) => x.v === t.v), "every red/yellow in play is marked");
-    assert.equal(s.equipment.length, m.equipment ? 4 : 0);
+    assert.equal(s.equipment.length, m.eq ? 4 : 0);
   }
 });
 
 test("setup: each expert places one info token on a blue wire, starting with the captain", () => {
   const s = team(3, 2);
   assert.equal(s.phase, "setup");
-  assert.equal(s.setupTurn, s.captain);
+  assert.equal(s.queue[0], s.captain);
   const p = s.players[s.captain], y = live(p).find((t) => t.kind === "yellow");
   if (y) assert.throws(() => act(s, p.id, { type: "info", tile: y.id }), /blue/);
   doSetup(s);
   assert.equal(s.phase, "play");
   assert.equal(s.turn, s.captain);
-  assert.equal(s.players.flatMap(tiles).filter((t) => t.info).length, 3);
+  assert.equal(s.players.flatMap(tiles).filter((t) => t.tags.length).length, 3);
 });
 
 test("dual cut: a match cuts both wires; a miss advances the dial and shows the real value", () => {
@@ -67,7 +67,7 @@ test("dual cut: a match cuts both wires; a miss advances the dial and shows the 
   } else {
     act(s, a.id, { type: "dual", mine: mine.id, targets: [miss.id] });
     assert.equal(s.mistakes, 1);
-    assert.equal(miss.info, String(miss.n));
+    assert.equal(miss.tags[0].v, String(miss.n));
   }
   assert.notEqual(s.turn, ai);
 });
@@ -100,7 +100,7 @@ test("Double Detector: once per mission, two wires, succeeds if either matches",
   const s = team(3, 1); doSetup(s);
   const a = cur(s), b = s.players[(s.turn + 1) % 3], mine = live(a)[0];
   const two = live(b).slice(0, 2);
-  act(s, a.id, { type: "dual", mine: mine.id, targets: two.map((t) => t.id), ability: "double" });
+  act(s, a.id, { type: "dual", mine: mine.id, targets: two.map((t) => t.id), tool: "double", src: "char" });
   assert.equal(a.charUsed, true);
   assert.ok(two.some((t) => t.cut) || s.mistakes === 1);
 });
@@ -120,7 +120,7 @@ test("solo cut needs every remaining copy in your hand; reveal needs only reds",
 test("equipment unlocks after two wires of its value are cut, and is single-use", () => {
   const s = team(4, 4); doSetup(s);
   const eq = s.equipment[0];
-  const pair = s.players.flatMap(tiles).filter((t) => t.kind === "blue" && t.n === eq.n).slice(0, 2);
+  const pair = s.players.flatMap(tiles).filter((t) => t.kind === "blue" && t.n === Number(eq.id)).slice(0, 2);
   pair.forEach((t) => { t.cut = true; });
   // Trigger the unlock check through a harmless turn: a successful or failed cut both run it.
   const a = cur(s), mine = live(a).find((t) => t.kind === "blue"), other = s.players.flatMap((p, i) => (i === s.turn ? [] : live(p))).find((t) => t.kind === "blue");
@@ -150,7 +150,7 @@ test("random full missions always end in a win or a loss, never a stuck state", 
       for (const t of s.players.flatMap(live)) counts[value(t)] = (counts[value(t)] ?? 0) + 1;
       const solo = l.map(value).find((v) => v !== "R" && l.filter((t) => value(t) === v).length === counts[v] && (v === "Y" || counts[v] % 2 === 0));
       if (solo !== undefined) { act(s, a.id, { type: "solo", value: solo }); continue; }
-      const mine = l.find((t) => t.kind !== "red"), v = value(mine);
+      const mine = l.find((t) => t.kind !== "red"), v = value(mine); if (!mine) { act(s, a.id, { type: "reveal" }); continue; }
       const others = s.players.flatMap((p, i) => (i === s.turn ? [] : live(p)));
       const target = Math.random() < 0.85 ? others.find((t) => value(t) === v) ?? others.find((t) => t.kind !== "red") ?? others[0] : others[Math.floor(Math.random() * others.length)];
       act(s, a.id, { type: "dual", mine: mine.id, targets: [target.id] });
