@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gobblet · wooden</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { font-family:"Nunito Sans",sans-serif; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .w { min-height:100vh; padding:24px 24px 90px; }
+  h1 { text-align:center; font-family:Fraunces; font-weight:800; font-size:44px; margin:0 0 18px; }
+  .layout { max-width:1150px; margin:0 auto; display:grid; grid-template-columns:180px auto 180px; gap:34px; align-items:center; justify-content:center; }
+  .board { display:grid; grid-template-columns:repeat(4,116px); gap:12px; padding:24px; position:relative; }
+  .cell { width:116px; height:116px; display:grid; place-items:center; position:relative; }
+  .pc { position:absolute; border-radius:50%; }
+  .ring { position:absolute; border-radius:50%; pointer-events:none; }
+  .stacks { display:grid; gap:18px; justify-items:center; } .slot { width:110px; height:110px; display:grid; place-items:center; position:relative; }
+  .side h3 { margin:0 0 8px; text-align:center; font-family:Fraunces; } .turn { text-align:center; margin-top:18px; font-weight:700; }
+  .cell.win::after { content:""; position:absolute; inset:4px; border-radius:50%; box-shadow:0 0 0 3px var(--hl), 0 0 18px var(--hl); }
+
+  /* 1 · Classic maple with red and yellow lacquer */
+  .a { background:#efe3cf; color:#3d2a1a; --hl:#ffd23f; }
+  .a .board { background:repeating-linear-gradient(92deg,#d39a5e 0 4px,#c98f53 4px 9px,#d8a26a 9px 20px); border-radius:40px; box-shadow:inset 0 2px 0 #ffffff55, 0 30px 50px -24px #5a3418; }
+  .a .cell { border-radius:50%; background:radial-gradient(circle at 50% 40%,#7e4d24,#5f3716); box-shadow:inset 0 6px 10px #0006; }
+  .a .pc.r { background:radial-gradient(circle at 38% 32%,#ff8f7a,#d7372b 55%,#8e1d14); box-shadow:0 6px 10px -3px #0007, inset 0 -4px 0 #0003; }
+  .a .pc.y { background:radial-gradient(circle at 38% 32%,#fff2a8,#f2c230 55%,#a4790f); box-shadow:0 6px 10px -3px #0007, inset 0 -4px 0 #0003; }
+  .a .ring { border:2px dashed #fff9; }
+  /* 2 · Walnut board, natural maple vs ebony pieces */
+  .b { background:#2b1d14 radial-gradient(ellipse at 50% 30%,#3d2a1d,#1f150e 70%); color:#f1e2c8; --hl:#e9c46a; }
+  .b .board { background:repeating-linear-gradient(88deg,#5a3a24 0 5px,#4e321f 5px 11px,#63412a 11px 24px); border-radius:18px; box-shadow:0 0 0 6px #3a2617, 0 40px 60px -30px #000; }
+  .b .cell { border-radius:50%; background:radial-gradient(circle at 50% 35%,#2a1a10,#1a1009); box-shadow:inset 0 5px 8px #000a, 0 1px 0 #ffffff1a; }
+  .b .pc.r { background:radial-gradient(circle at 38% 30%,#fff6e0,#e9d2a6 50%,#b8955f); box-shadow:0 6px 10px -2px #000a; }
+  .b .pc.y { background:radial-gradient(circle at 38% 30%,#6b5544,#2c2018 55%,#120c08); box-shadow:0 6px 10px -2px #000c; }
+  .b .ring { border:1.5px solid #e9c46a99; }
+  /* 3 · Pale birch, painted pastel pieces, pegboard */
+  .c { background:#f5efe4; color:#3c3530; --hl:#5aa9a0; }
+  .c .board { background:linear-gradient(135deg,#f0e0c4,#e6d2b0); border-radius:28px; box-shadow:0 0 0 2px #d8c39d, 0 26px 40px -22px #7a5c3a88; }
+  .c .board::before { content:""; position:absolute; inset:10px; border-radius:20px; background:radial-gradient(circle,#c7ac80 1.5px,transparent 2.5px) 0 0/18px 18px; opacity:.5; }
+  .c .cell { border-radius:50%; background:#efe2c8; box-shadow:inset 0 4px 8px #a07a4a55; }
+  .c .pc.r { background:radial-gradient(circle at 38% 30%,#ffc6b8,#f08a73 60%,#c45e48); box-shadow:0 5px 8px -3px #0005; }
+  .c .pc.y { background:radial-gradient(circle at 38% 30%,#c6ece6,#6fbfb4 60%,#3f8f85); box-shadow:0 5px 8px -3px #0005; }
+  .c .ring { border:2px dotted #fff; }
+  /* 4 · Teak with brass inlay, stained cherry vs olive pieces */
+  .d { background:#1d2b28 radial-gradient(ellipse at 50% 20%,#2a3e39,#141e1c 70%); color:#efe4cf; --hl:#d9b25c; }
+  .d .board { background:repeating-linear-gradient(90deg,#9b5f30 0 6px,#91582c 6px 13px,#a6683a 13px 26px); border-radius:6px; box-shadow:0 0 0 4px #d9b25c, 0 0 0 12px #6b3f1e, 0 40px 60px -30px #000; }
+  .d .cell { border-radius:50%; background:radial-gradient(circle at 50% 40%,#5e3818,#40250f); box-shadow:inset 0 5px 8px #0008, 0 0 0 2px #d9b25c66; }
+  .d .pc.r { background:radial-gradient(circle at 38% 30%,#d97a5f,#9c3322 55%,#5e1a10); box-shadow:0 6px 10px -2px #000a; }
+  .d .pc.y { background:radial-gradient(circle at 38% 30%,#b9c07a,#7d8a3a 55%,#48521c); box-shadow:0 6px 10px -2px #000a; }
+  .d .ring { border:1.5px solid #d9b25c; }
+  /* 5 · Rustic oak table top, raw wood vs charred pieces */
+  .e { background:repeating-linear-gradient(0deg,#a77a4d 0 60px,#9c7046 60px 62px), #a77a4d; color:#fff6e6; --hl:#fff1c2; }
+  .e h1 { text-shadow:0 2px 0 #5a3b1d; }
+  .e .board { background:repeating-linear-gradient(94deg,#c99a68 0 5px,#c09060 5px 12px,#d1a574 12px 28px); border-radius:50%; padding:40px; box-shadow:0 0 0 10px #8a5f36, 0 30px 50px -20px #3b2410; }
+  .e .cell { border-radius:50%; background:radial-gradient(circle at 50% 40%,#8a5f36,#6b4627); box-shadow:inset 0 6px 10px #0006; }
+  .e .pc.r { background:radial-gradient(circle at 38% 30%,#f7e2c2,#e1bf8e 55%,#a9845a); box-shadow:0 6px 10px -2px #0008, inset 0 -3px 0 #0002; }
+  .e .pc.y { background:radial-gradient(circle at 38% 30%,#5c4a3f,#2b211b 60%,#100b08); box-shadow:0 6px 10px -2px #0009; }
+  .e .ring { border:2px dashed #fff8; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Wood"></nav>
+<script>
+const B = [
+  [[["y", 2], ["r", 4]], [["r", 3]], [], [["r", 2]]],
+  [[], [["y", 4]], [["r", 1], ["y", 3]], []],
+  [[["y", 1]], [], [["y", 2]], [["r", 3]]],
+  [[], [["r", 1], ["r", 4]], [], [["y", 4]]],
+];
+const WIN = [[0, 0], [0, 1], [0, 3]], EXT = { r: [3, 2, 0], y: [4, 3, 1] };
+const sz = (s, cell) => cell * [0, 0.34, 0.52, 0.7, 0.88][s];
+const board = () => `<div class="board">${B.map((row, r) => row.map((st, c) => { const top = st.at(-1); return `<div class="cell ${WIN.some(([a, b]) => a === r && b === c) ? "win" : ""}">${top ? `<span class="pc ${top[0]}" style="width:${sz(top[1], 116)}px;height:${sz(top[1], 116)}px"></span>` : ""}${st.length > 1 ? `<span class="ring" style="width:${sz(top[1], 116) * 0.55}px;height:${sz(top[1], 116) * 0.55}px"></span>` : ""}</div>`; }).join("")).join("")}</div>`;
+const ext = (col) => `<div class="stacks">${EXT[col].map((s) => `<div class="slot">${s ? `<span class="pc ${col}" style="width:${sz(s, 110)}px;height:${sz(s, 110)}px"></span>` : ""}</div>`).join("")}</div>`;
+const D = { a: ["1 · Classic maple", "Red · Maya", "Yellow · You"], b: ["2 · Walnut & ebony", "Maple · Maya", "Ebony · You"], c: ["3 · Birch pastel", "Coral · Maya", "Teal · You"], d: ["4 · Teak & brass", "Cherry · Maya", "Olive · You"], e: ["5 · Rustic oak", "Raw · Maya", "Charred · You"] };
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) {
+  cur = k; const [, l, r] = D[k];
+  document.getElementById("stage").innerHTML = `<div class="w ${k}"><h1>Gobblet</h1><div class="layout"><div class="side"><h3>${l}</h3>${ext("r")}</div>${board()}<div class="side"><h3>${r}</h3>${ext("y")}</div></div><div class="turn">Your move — Maya has three on the top row. Gobble one with a big piece!</div></div>`;
+  nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k);
+}
+nav.innerHTML = Object.entries(D).map(([k, [n]]) => `<button data-k="${k}">${n}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

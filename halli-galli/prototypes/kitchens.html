@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halli Galli · kitchens</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { font-family:"Bricolage Grotesque",sans-serif; color:#33302c; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .k { min-height:100vh; padding:20px 20px 90px; position:relative; overflow:hidden; }
+  h1 { text-align:center; font-weight:800; font-size:44px; margin:0; position:relative; z-index:2; }
+  .tbl { position:relative; max-width:900px; height:700px; margin:10px auto 0; }
+  .pl { position:absolute; transform:translate(-50%,-50%); text-align:center; z-index:2; }
+  .cardf { width:124px; height:170px; display:grid; align-content:center; justify-items:center; gap:4px; padding:10px; background:#fff; border-radius:22px; box-shadow:0 14px 24px -14px #3d2a1a99; border:1px solid #efe6d7; }
+  .cardf .row { display:flex; gap:4px; } .cardf svg { width:40px; height:40px; }
+  .pl b { display:block; font-weight:800; margin-top:8px; } .pl small { opacity:.7; }
+  .bell { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:2; }
+  .bellb { width:120px; height:120px; border-radius:50%; background:conic-gradient(from 200deg,#c9ccd1,#ffffff,#9ea3ab,#e6e8eb,#c9ccd1); border:6px solid #fff; box-shadow:0 14px 24px -10px #0006; font:800 16px "Bricolage Grotesque"; color:#33302c; }
+  .surface { position:absolute; z-index:1; }
+  .bar { display:flex; justify-content:center; gap:12px; position:relative; z-index:2; } .bar span { background:#fff; border-radius:99px; padding:6px 14px; box-shadow:0 6px 12px -8px #3d2a1a; font-weight:700; }
+
+  /* 1 · Subway tile backsplash over a white counter (current D) */
+  .k1 { background:#fdf8f0; background-image:linear-gradient(#e7dccb 1px, transparent 1px), linear-gradient(90deg,#e7dccb 1px, transparent 1px); background-size:60px 30px; }
+  .k1 .surface { left:50%; top:50%; width:520px; height:460px; transform:translate(-50%,-50%); border-radius:50%; background:#fff; box-shadow:0 0 0 14px #f2ebe0, 0 0 0 16px #d9cdb8, 0 30px 40px -20px #8a6b4a77; }
+  .k1 h1 { color:#d2553b; }
+  /* 2 · Butcher-block counter */
+  .k2 { background:repeating-linear-gradient(90deg,#c58c55 0 46px,#b97f49 46px 48px,#cf9963 48px 98px,#b57a45 98px 100px,#c99058 100px 150px); }
+  .k2::before { content:""; position:absolute; inset:0; background:repeating-linear-gradient(0deg,#00000008 0 2px,transparent 2px 9px); }
+  .k2 .surface { left:50%; top:50%; width:560px; height:400px; transform:translate(-50%,-50%); border-radius:30px; background:#f1e7d6; box-shadow:0 2px 0 #fff8 inset, 0 30px 40px -18px #3b2410aa; }
+  .k2 h1 { color:#fff8ea; text-shadow:0 2px 0 #7a4d24; }
+  /* 3 · Marble counter with a round cutting board */
+  .k3 { background:linear-gradient(115deg,transparent 40%,#c8ccd333 41%,transparent 43%), linear-gradient(35deg,transparent 60%,#b8bec833 61%,transparent 62%), linear-gradient(160deg,transparent 20%,#a9b0bb22 21%,transparent 23%), #f3f4f6; }
+  .k3 .surface { left:50%; top:50%; width:500px; height:500px; transform:translate(-50%,-50%); border-radius:50%; background:repeating-radial-gradient(circle at 50% 50%,#d9b98a 0 6px,#d3b081 6px 8px), #d9b98a; box-shadow:0 0 0 10px #c49c69, 0 30px 40px -20px #0005; }
+  .k3 h1 { color:#3a3f4a; }
+  /* 4 · Gingham tablecloth */
+  .k4 { background:#fff; background-image:linear-gradient(90deg,#e8584966 50%,transparent 50%), linear-gradient(#e8584966 50%,transparent 50%); background-size:48px 48px; }
+  .k4 .surface { left:50%; top:50%; width:300px; height:300px; transform:translate(-50%,-50%); border-radius:50%; background:#fff; box-shadow:0 0 0 8px #f4efe7, 0 20px 30px -16px #0005; }
+  .k4 h1 { color:#fff; text-shadow:0 3px 0 #b8362a; }
+  /* 5 · Terracotta floor tiles, farmhouse */
+  .k5 { background:#d7845c; background-image:linear-gradient(45deg,#c97650 25%,transparent 25%,transparent 75%,#c97650 75%), linear-gradient(45deg,#c97650 25%,transparent 25%,transparent 75%,#c97650 75%); background-size:80px 80px; background-position:0 0,40px 40px; }
+  .k5 .surface { left:50%; top:50%; width:600px; height:460px; transform:translate(-50%,-50%); border-radius:40px; background:#efe3cc; box-shadow:0 0 0 12px #8a5a36, 0 30px 40px -18px #3b2410aa; }
+  .k5 .surface::after { content:""; position:absolute; inset:24px; border-radius:24px; border:2px dashed #c4a77a; }
+  .k5 h1 { color:#fff4e2; text-shadow:0 2px 0 #8a4426; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Kitchen"></nav>
+<script>
+const P = { banana: "#f4c84a", straw: "#e0634d", lime: "#9ac56a", plum: "#8a5ca8", leaf: "#6fa35a", seed: "#fff4d0" };
+const FR = {
+  banana: `<svg viewBox="0 0 32 32"><path d="M6 22c8 4 18 0 21-12l2 1c-2 14-16 20-25 14z" fill="${P.banana}"/><path d="M27 10l1-3" stroke="#a37f22" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  strawberry: `<svg viewBox="0 0 32 32"><path d="M16 29c-8-4-11-10-10-16 1-4 6-4 10-2 4-2 9-2 10 2 1 6-2 12-10 16z" fill="${P.straw}"/><path d="M11 8l5 3 5-3-2-3-3 2-3-2z" fill="${P.leaf}"/><circle cx="13" cy="17" r=".9" fill="${P.seed}"/><circle cx="19" cy="17" r=".9" fill="${P.seed}"/><circle cx="16" cy="22" r=".9" fill="${P.seed}"/></svg>`,
+  plum: `<svg viewBox="0 0 32 32"><circle cx="16" cy="18" r="10" fill="${P.plum}"/><path d="M16 8q0-4 3-5" fill="none" stroke="#5a3b1d" stroke-width="1.8" stroke-linecap="round"/><path d="M13 13q-3 2-3 5" fill="none" stroke="#fff6" stroke-width="2" stroke-linecap="round"/></svg>`,
+};
+const S = [["You", "strawberry", 3, 14], ["Maya", "banana", 2, 11], ["Theo", "plum", 4, 17], ["Sam", "banana", 3, 12]];
+const POS = [[50, 84], [12, 50], [50, 16], [88, 50]];
+const card = (k, n) => { const rows = n <= 2 ? [n] : n === 3 ? [1, 2] : [2, 2]; return `<div class="cardf">${rows.map((r) => `<div class="row">${FR[k].repeat(r)}</div>`).join("")}</div>`; };
+const K = { k1: "1 · Tile backsplash", k2: "2 · Butcher block", k3: "3 · Marble + board", k4: "4 · Gingham cloth", k5: "5 · Farmhouse terracotta" };
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("k") || "k1";
+function show(k) {
+  cur = k;
+  document.getElementById("stage").innerHTML = `<div class="k ${k}"><h1>Halli Galli</h1><div class="tbl"><div class="surface"></div>${S.map(([n, f, c, p], i) => `<div class="pl" style="left:${POS[i][0]}%;top:${POS[i][1]}%">${card(f, c)}<b>${n}</b><small>${p} in pile</small></div>`).join("")}<div class="bell"><button class="bellb">Ring</button></div></div><div class="bar">${S.map(([n, , , p]) => `<span>${n} · ${p}</span>`).join("")}</div></div>`;
+  nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?k=" + k);
+}
+nav.innerHTML = Object.entries(K).map(([k, n]) => `<button data-k="${k}">${n}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>That's Not a Hat · tables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#f3f1ec; font-family:Manrope,sans-serif; color:#2e3430; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .room { min-height:100vh; padding:22px 22px 110px; }
+  .top { max-width:1150px; margin:0 auto; display:flex; justify-content:space-between; align-items:baseline; }
+  .top h1 { margin:0; font-size:34px; font-weight:800; letter-spacing:-.03em; } .top span { font-size:14px; opacity:.7; }
+  .legend { max-width:1150px; margin:6px auto 0; display:flex; gap:16px; font-size:13px; opacity:.8; } .legend i { display:inline-grid; place-items:center; width:22px; height:28px; border-radius:5px; background:#f39bb8; vertical-align:middle; margin-right:6px; }
+  .stage { position:relative; max-width:1080px; height:640px; margin:4px auto 10px; }
+  /* ---- cards ---- */
+  .card { position:absolute; width:76px; height:104px; border-radius:12px; display:grid; place-items:center; box-shadow:0 10px 18px -10px #0007; }
+  .back { background:radial-gradient(circle at 30% 25%, #ffc4d6, #f39bb8 55%, #e8799f); border:3px solid #fff; }
+  .back::before { content:""; position:absolute; inset:7px; border-radius:7px; border:1.5px dashed #ffffff99; }
+  .back svg { width:92%; height:92%; position:relative; overflow:visible; } .back svg path { fill:none; stroke-linecap:round; stroke-linejoin:round; } .back.cw svg .a { stroke:#1b1b1b; stroke-width:12; } .back.ccw svg .o { stroke:#8a2e52; stroke-width:17; } .back.ccw svg .a { stroke:#fff; stroke-width:11; }
+  .face { background:#fff; border:1px solid #d6d1c6; } .face svg { width:60%; } .face svg * { fill:none; stroke:#2e3430; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round; }
+  .plate { position:absolute; transform:translate(-50%,-50%); display:inline-flex; gap:8px; align-items:center; padding:5px 14px; border-radius:99px; background:#2e3430; color:#f3f1ec; font-weight:700; font-size:14px; white-space:nowrap; box-shadow:0 6px 14px -8px #0008; z-index:3; }
+  .plate.me { outline:2px solid #c8714f; outline-offset:2px; } .plate.giver::after { content:"giving"; font-size:11px; opacity:.7; font-weight:600; }
+  .plate .pen i { display:inline-block; width:8px; height:8px; border-radius:50%; background:#ffffff33; margin-left:2px; } .plate .pen i.on { background:#c8714f; }
+  .claim { position:absolute; z-index:5; background:#fff; padding:10px 16px; border-radius:16px; font-size:19px; font-weight:600; white-space:nowrap; box-shadow:0 12px 24px -12px #0008; } .claim b { color:#c8714f; }
+  .shop small { position:absolute; left:50%; transform:translateX(-50%); top:118px; font-size:11px; letter-spacing:.12em; text-transform:uppercase; white-space:nowrap; opacity:.7; }
+  .acts { max-width:640px; margin:0 auto; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .acts button { font:800 16px Manrope; padding:15px; border-radius:99px; border:0; cursor:pointer; color:#fff; } .acts .ok { background:#8aa38b; } .acts .no { background:#c8714f; }
+  .acts small { display:block; font-weight:400; font-size:12px; opacity:.9; margin-top:2px; }
+
+  /* ---- T1 Oak oval, flat ---- */
+  .t1 .table { position:absolute; inset:100px 150px 120px; border-radius:50%; background:repeating-linear-gradient(96deg,#e2cba8 0 3px,#dcc39e 3px 7px,#e6d1b0 7px 16px), #e2cba8; box-shadow:0 0 0 10px #c7a77c, 0 0 0 12px #b38f61, 0 30px 50px -20px #6b5a4488; }
+  .t1 .table::after { content:""; position:absolute; inset:34px; border-radius:50%; background:#cfdccf; box-shadow:inset 0 2px 8px #0002; }
+
+  /* ---- T2 Half-3D: tilted oval with depth ---- */
+  .t2 .stage { perspective:1400px; }
+  .t2 .tilt { position:absolute; inset:0; transform-style:preserve-3d; transform:rotateX(42deg) translateY(-30px); }
+  .t2 .table { position:absolute; inset:80px 120px 70px; border-radius:50%; background:radial-gradient(ellipse at 50% 40%,#e9d6b6,#d9bf97); box-shadow:0 24px 0 -2px #a98559, 0 26px 0 0 #8c6c45, 0 70px 60px -20px #0006; }
+  .t2 .table::after { content:""; position:absolute; inset:40px; border-radius:50%; border:2px solid #ffffff55; }
+  .t2 .card { transform:rotateX(-42deg); transform-origin:50% 100%; }
+  .t2 .plate { transform:translate(-50%,-50%) rotateX(-42deg); }
+  .t2 .claim, .t2 .shop small { transform:rotateX(-42deg); }
+
+  /* ---- T3 Round pedestal with placemats ---- */
+  .t3 .table { position:absolute; left:50%; top:50%; width:520px; height:520px; margin:-260px 0 0 -260px; border-radius:50%; background:radial-gradient(circle at 45% 40%,#f0e2c8,#ddc59f 70%); box-shadow:0 0 0 14px #c9a97e, 0 40px 60px -26px #5b4a3488; }
+  .t3 .mat { position:absolute; width:150px; height:96px; border-radius:16px; background:#8aa38b33; border:1.5px solid #8aa38b88; transform:translate(-50%,-50%); }
+
+  /* ---- T4 Stadium table with a linen runner ---- */
+  .t4 .table { position:absolute; inset:120px 90px 140px; border-radius:200px; background:#2f3b36; box-shadow:0 0 0 10px #46554e, 0 30px 50px -20px #000a; }
+  .t4 .table::after { content:""; position:absolute; left:18%; right:18%; top:50%; height:120px; transform:translateY(-50%); background:repeating-linear-gradient(90deg,#efe9dd 0 18px,#e6dfd0 18px 20px); border-radius:6px; box-shadow:0 4px 10px #0004; }
+  .t4 .room-bg { background:#e9e5dc; }
+
+  /* ---- T5 Terrazzo round, chairs ---- */
+  .t5 .table { position:absolute; left:50%; top:50%; width:560px; height:470px; margin:-235px 0 0 -280px; border-radius:50%; background:#f6f3ee radial-gradient(circle,#c8714f55 2px,transparent 3px) 0 0/34px 34px, #f6f3ee; box-shadow:0 0 0 2px #d6d1c6, 0 30px 50px -24px #0006; }
+  .t5 .table::before { content:""; position:absolute; inset:0; border-radius:50%; background:radial-gradient(circle,#8aa38b44 1.5px,transparent 2.5px) 17px 11px/29px 29px; }
+  .t5 .chair { position:absolute; width:92px; height:44px; border-radius:22px 22px 10px 10px; background:#2e3430; transform:translate(-50%,-50%) rotate(var(--r)); opacity:.9; }
+</style></head>
+<body>
+<div id="stage"></div>
+<nav class="switch" aria-label="Table"></nav>
+<script>
+const ITEMS = { watch: '<rect x="7" y="7" width="10" height="10" rx="3"/><path d="M9 7l1-4h4l1 4M9 17l1 4h4l1-4M12 10v2.5l1.5 1"/>', camera: '<rect x="3" y="7" width="18" height="12" rx="2"/><path d="M8 7l1.5-2.5h5L16 7"/><circle cx="12" cy="13" r="3.5"/>', mug: '<path d="M5 8h11v8a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z M16 10h2a2 2 0 0 1 0 4h-2"/>', book: '<path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z M12 6v14"/>' };
+// Curved arrows: clockwise (black) and counter-clockwise (white).
+const CWd = "M24 64a28 28 0 1 1 50 8M60 66l15 9 4-18", CCWd = "M76 64a28 28 0 1 0-50 8M40 66l-15 9-4-18";
+const CW = `<path class="a" d="${CWd}"/>`, CCW = `<path class="o" d="${CCWd}"/><path class="a" d="${CCWd}"/>`;
+const back = (dir, x, y, rot = 0, extra = "") => `<div class="card back ${dir}" style="left:${x}px;top:${y}px;transform:rotate(${rot}deg) ${extra}"><svg viewBox="0 0 100 100">${dir === "cw" ? CW : CCW}</svg></div>`;
+const face = (k, x, y, rot = 0) => `<div class="card face" style="left:${x}px;top:${y}px;transform:rotate(${rot}deg)"><svg viewBox="0 0 24 24">${ITEMS[k]}</svg></div>`;
+const P = [["You", 1, true], ["Theo", 0, false, true], ["Maya", 2], ["Priya", 1], ["Sam", 0], ["Ana", 0]];
+const plate = ([n, pen, me, giver], x, y) => `<span class="plate ${me ? "me" : ""} ${giver ? "giver" : ""}" style="left:${x}px;top:${y}px">${n}<span class="pen">${[0, 1, 2].map((k) => `<i class="${k < pen ? "on" : ""}"></i>`).join("")}</span></span>`;
+// Seats around an ellipse centred in the 1080×640 stage.
+function seats(cx, cy, rx, ry, cardOff) {
+  const ang = [90, 150, 210, 270, 330, 30].map((d) => (d * Math.PI) / 180);
+  return ang.map((a, i) => { const x = cx + rx * Math.cos(a), y = cy + ry * Math.sin(a), ix = cx + (rx - cardOff) * Math.cos(a), iy = cy + (ry - cardOff * 0.7) * Math.sin(a); return { x, y, ix, iy, i }; });
+}
+function scene(t, opts = {}) {
+  const cx = 540, cy = opts.cy ?? 320, rx = opts.rx ?? 400, ry = opts.ry ?? 270;
+  const ss = seats(cx, cy, rx, ry, opts.off ?? 95);
+  const dirs = ["cw", "ccw", "ccw", "cw", "cw", "ccw"];
+  let html = "";
+  for (const s of ss) {
+    html += plate(P[s.i], s.x, s.y);
+    html += back(dirs[s.i], s.ix - 38, s.iy - 52, (s.i % 2 ? -6 : 5));
+    if (s.i === 5) html += back("cw", s.ix - 18, s.iy - 46, 9);
+  }
+  html += `<div class="shop" style="position:absolute;left:${cx - 50}px;top:${cy - 80}px">${face("camera", 4, -4, -3)}${face("camera", 0, 0, 0)}<small>Gift shop · 27</small></div>`;
+  html += back("ccw", cx - 210, cy + 70, -14, "scale(1.15)");
+  html += `<div class="claim" style="left:${cx - 120}px;top:${cy + 120}px">Theo: “A lovely <b>watch</b> for you.”</div>`;
+  html += face("mug", ss[0].ix + 30, ss[0].iy - 40, 8);
+  return html;
+}
+const T = {
+  t1: ["1 · Oak oval", () => `<div class="table"></div>${scene("t1")}`],
+  t2: ["2 · Half-3D", () => `<div class="tilt"><div class="table"></div>${scene("t2", { ry: 250, off: 90 })}</div>`],
+  t3: ["3 · Round pedestal", () => { const ss = seats(540, 320, 330, 280, 0); return `<div class="table"></div>${ss.map((s) => `<span class="mat" style="left:${540 + 200 * Math.cos([90, 150, 210, 270, 330, 30][s.i] * Math.PI / 180)}px;top:${320 + 170 * Math.sin([90, 150, 210, 270, 330, 30][s.i] * Math.PI / 180)}px"></span>`).join("")}${scene("t3", { rx: 330, ry: 290, off: 130 })}`; }],
+  t4: ["4 · Stadium + runner", () => `<div class="table"></div>${scene("t4", { rx: 470, ry: 230, off: 110 })}`],
+  t5: ["5 · Terrazzo + chairs", () => { const ss = seats(540, 320, 330, 290, 0); return `<div class="table"></div>${ss.map((s) => `<span class="chair" style="left:${s.x}px;top:${s.y}px;--r:${[90, 150, 210, 270, 330, 30][s.i] - 90}deg"></span>`).join("")}${scene("t5", { rx: 330, ry: 290, off: 100 })}`; }],
+};
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("t") || "t1";
+function show(k) {
+  cur = k;
+  document.getElementById("stage").innerHTML = `<div class="room ${k}"><div class="top"><h1>That's Not a Hat</h1><span>Round 3 · 27 gifts left · three penalties ends the game</span></div>
+    <div class="legend"><span><i style="color:#111">↻</i>black arrow: pass clockwise</span><span><i style="color:#fff">↺</i>white arrow: pass counter-clockwise</span></div>
+    <div class="stage">${T[k][1]()}</div><div class="acts"><button class="ok">Thank you<small>accept it, then pass your old gift clockwise</small></button><button class="no">That's not a watch!<small>flip it — whoever's wrong takes a penalty</small></button></div></div>`;
+  nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?t=" + k);
+}
+nav.innerHTML = Object.entries(T).map(([k, [n]]) => `<button data-k="${k}">${n}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>
