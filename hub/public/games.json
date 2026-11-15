@@ -88,6 +88,17 @@
     "cover": { "type": "image", "src": "azul.svg" }
   },
   {
+    "id": "cryptid",
+    "name": "Cryptid",
+    "kind": "Deduction",
+    "blurb": "Share just enough of your clue to find the creature first.",
+    "players": "3–5",
+    "time": "45 min",
+    "url": "https://cryptid.adrianylee.workers.dev/",
+    "bg": "#2a1810",
+    "cover": { "type": "image", "src": "cryptid.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",

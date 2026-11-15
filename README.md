@@ -13,6 +13,9 @@ that links to every game.
 | `wits-and-wagers/` | Wits & Wagers | `wits-and-wagers` |
 | `ra/` | Ra (with Traders expansion) | `ra` |
 | `sea-salt-and-paper/` | Sea Salt & Paper | `sea-salt-and-paper` |
+| `azul/` | Azul | `azul` |
+| `cryptid/` | Cryptid | `cryptid` |
+| `bomb-busters/` | Bomb Busters (design prototypes only) | — |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game
