@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card fonts on artwork</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@600;800;900&family=Patrick+Hand&family=Fredoka:wght@600&family=Kalam:wght@700&family=Amatic+SC:wght@700&family=Josefin+Sans:wght@700&family=Shantell+Sans:wght@700&family=Pacifico&family=Gaegu:wght@700&family=Comfortaa:wght@700&family=Sniglet:wght@800&family=Itim&family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#3a2c1c; --paper:#fbf5e6; }
+  * { box-sizing:border-box; } body { margin:0; padding:22px 22px 70px; font-family:Nunito,system-ui,sans-serif; color:var(--ink); background:#d9c29b repeating-linear-gradient(92deg, rgba(90,60,20,.06) 0 3px, transparent 3px 24px); }
+  h1 { font-family:Caveat,cursive; font-size:44px; margin:0; } .intro { margin:2px 0 12px; font-weight:700; opacity:.75; }
+  .bar { position:sticky; top:0; z-index:5; display:flex; gap:16px; flex-wrap:wrap; align-items:center; padding:10px 14px; margin:0 -8px 16px; background:#fbf5e6ee; border:2px solid var(--ink); border-radius:14px; backdrop-filter:blur(4px); }
+  .seg { display:flex; border:2px solid var(--ink); border-radius:99px; overflow:hidden; } .seg button { font:inherit; font-weight:800; padding:6px 14px; border:0; background:none; cursor:pointer; color:var(--ink); }
+  .seg button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); gap:16px; }
+  .opt { background:var(--paper); border:2px solid var(--ink); border-radius:16px; padding:12px 14px 16px; box-shadow:4px 4px 0 rgba(58,44,28,.35); }
+  .opt header { display:flex; align-items:baseline; gap:10px; margin-bottom:10px; } .opt header b { font-size:18px; } .opt header span { font-size:13px; font-weight:700; opacity:.65; }
+  .cards { display:flex; gap:10px; justify-content:center; }
+  /* A card cropped out of the artwork image, with the name laid over it in the option's font. */
+  .c { position:relative; width:166px; aspect-ratio:var(--ar); overflow:hidden; border-radius:12px; box-shadow:3px 4px 0 rgba(58,44,28,.4); background:#eee; }
+  .c img { position:absolute; width:var(--iw); left:var(--ix); top:var(--iy); max-width:none; }
+  .name { position:absolute; left:6%; right:6%; display:grid; place-items:center; text-align:center; padding:4px 6px 3px; font-family:var(--f); font-size:calc(var(--fs) * 1px); line-height:1.05; color:var(--ink);
+    background:linear-gradient(#fbf5e6f2, #f3e8cff2); border:2px solid var(--ink); border-radius:10px; box-shadow:0 2px 0 rgba(58,44,28,.35); white-space:nowrap; }
+  body.top .name { top:3.5%; min-height:15%; } body.bottom .name { bottom:3.5%; min-height:12%; }
+  .tag { position:fixed; left:12px; bottom:10px; font:700 12px system-ui; padding:6px 12px; border-radius:99px; background:#000c; color:#fff; }
+</style></head>
+<body class="top">
+  <h1>Card fonts on artwork</h1>
+  <p class="intro">Your two prototype artworks with each font laid over the card name. Switch the artwork and the label position above; the art itself is unchanged.</p>
+  <div class="bar">
+    <div class="seg" role="group" aria-label="Artwork"><button data-art="detailed" aria-pressed="true">Detailed (origami)</button><button data-art="8bit" aria-pressed="false">8-bit</button></div>
+    <div class="seg" role="group" aria-label="Label position"><button data-pos="top" aria-pressed="true">Name at top</button><button data-pos="bottom" aria-pressed="false">Name at bottom</button></div>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="tag">Card fonts on artwork · 12 options</div>
+<script>
+  const FONTS = [
+    ["Current · Caveat", "Caveat,cursive", 30, "loose handwriting"],
+    ["1 · Patrick Hand", "'Patrick Hand',cursive", 27, "neat felt-tip print"],
+    ["2 · Fredoka", "Fredoka,sans-serif", 24, "soft rounded sans"],
+    ["3 · Kalam", "Kalam,cursive", 25, "bold marker handwriting"],
+    ["4 · Amatic SC", "'Amatic SC',cursive", 34, "tall hand-drawn capitals"],
+    ["5 · Josefin Sans", "'Josefin Sans',sans-serif", 19, "clean geometric capitals", "upper"],
+    ["6 · Shantell Sans", "'Shantell Sans',cursive", 22, "playful marker print"],
+    ["7 · Pacifico", "Pacifico,cursive", 22, "retro surf script"],
+    ["8 · Gaegu", "Gaegu,cursive", 29, "soft pencil handwriting"],
+    ["9 · Comfortaa", "Comfortaa,sans-serif", 20, "thin rounded geometric"],
+    ["10 · Sniglet", "Sniglet,sans-serif", 23, "chunky bubble letters"],
+    ["11 · Itim", "Itim,cursive", 25, "rounded hand-lettering"],
+    ["12 · Lilita One", "'Lilita One',sans-serif", 24, "bold poster display"],
+  ];
+  // Where each card sits in the 1448×1086 artwork images (x, y, width, height in image pixels).
+  const ART = {
+    detailed: { src: "art-detailed.webp", cards: [["Octopus", 34, 186, 466, 724], ["Sailboat", 476, 158, 476, 712], ["Penguin", 900, 186, 520, 718]] },
+    "8bit": { src: "art-8bit.webp", cards: [["Octopus", 30, 210, 452, 730], ["Sailboat", 484, 192, 480, 744], ["Penguin", 966, 210, 460, 730]] },
+  };
+  let art = "detailed";
+  function render() {
+    const a = ART[art], W = 166;
+    document.getElementById("grid").innerHTML = FONTS.map(([label, family, size, note, upper]) => `<section class="opt"><header><b>${label}</b><span>${note}</span></header><div class="cards">${
+      a.cards.map(([name, x, y, w, h]) => { const s = W / w; return `<div class="c" style="--ar:${w}/${h};--iw:${1448 * s}px;--ix:${-x * s}px;--iy:${-y * s}px"><img src="${a.src}" alt=""><span class="name" style="--f:${family};--fs:${size}">${upper ? name.toUpperCase() : name}</span></div>`; }).join("")
+    }</div></section>`).join("");
+    document.fonts.ready.then(() => document.querySelectorAll(".name").forEach((n) => { let s = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth && s > 10) { s -= 0.5; n.style.fontSize = s + "px"; } }));
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-art],[data-pos]"); if (!b) return;
+    if (b.dataset.art) { art = b.dataset.art; render(); }
+    if (b.dataset.pos) document.body.className = b.dataset.pos;
+    b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  });
+  render();
+</script>
+</body></html>
