@@ -6,7 +6,8 @@ import type { Lobby, RoomAction } from './room.ts';
 import { Cauldron, TubeRack } from './art/Cauldron.tsx';
 import { Token } from './art/tokens.tsx';
 import { DecisionPanel, OwnedTokens, Shop } from './Decision.tsx';
-import { Activity, PhaseAid, Roster, currentPhaseKey, PHASES } from './Sidebar.tsx';
+import { Activity, Roster } from './Sidebar.tsx';
+import { PHASES, PhaseBanner, currentPhaseKey, phaseSub } from './PhaseBanner.tsx';
 import { EffectsStage, effectsThisRound, useEffectReel } from './EffectsReel.tsx';
 import { SeatingRing, neighboursOf, relationTo } from './Seating.tsx';
 import { ShopAside, ShopPreview } from './ShopPanels.tsx';
@@ -35,17 +36,20 @@ function FortuneCard({ id, onClose }: { id: string; onClose: () => void }) {
 
 function RoundBar({ game, onFortune, onRules }: { game: GameView; onFortune: () => void; onRules: () => void }) {
   const fortune = FORTUNES.find(card => card.id === game.fortune);
-  const phase = PHASES.find(entry => entry.key === currentPhaseKey(game));
+  const key = currentPhaseKey(game);
+  const phase = PHASES.find(entry => entry.key === key);
   const marks: Record<number, string> = { 2: '🥕', 3: '👻', 6: '⚪', 9: '🏁' };
   return <section className="panel round-bar">
+    <h2 className="sr-only">Round {game.round} of 9</h2>
     <div className="flames" aria-label={`Round ${game.round} of 9`}>
       {Array.from({ length: 9 }, (_, i) => <span key={i} className={`flame ${i + 1 < game.round ? 'done' : i + 1 === game.round ? 'now' : ''}`} title={`Round ${i + 1}`}>
         {i + 1}{marks[i + 1] && <span className="mark" aria-hidden="true">{marks[i + 1]}</span>}</span>)}
     </div>
     <div className="grow"><div className="phase-title">{game.phase === 'finished' ? 'Game over' : phase?.name}</div>
-      <div className="muted small">{game.phase === 'finished' ? 'Thanks for brewing!' : phase?.sub}</div></div>
+      <div className="muted small">{game.phase === 'finished' ? 'Thanks for brewing!' : phase && phaseSub(phase.key, game.round)}</div></div>
     {fortune && <button className="fortune-chip" onClick={onFortune} aria-label={`Fortune card: ${fortune.name}`}><span className="orb" />{fortune.name}</button>}
     <button className="icon" aria-label="Rules for this game" onClick={onRules}><Icon name="book" /></button>
+    {game.phase !== 'finished' && <PhaseBanner game={game} />}
   </section>;
 }
 
@@ -164,7 +168,7 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
   const [viewing, setViewing] = useState(lobby.self);
   const [fortune, setFortune] = useState<string | null>(null);
   const [rules, setRules] = useState(false);
-  const [section, setSection] = useState<'aid' | 'players' | 'chat'>('players');
+  const [section, setSection] = useState<'players' | 'chat' | 'pots'>('players');
   const [dice, setDice] = useState<{ id: number; playerId: string; face: DieFace }[]>([]);
   const [stageView, setStageView] = useState<'auto' | 'pot' | 'board' | 'shop' | 'effects'>('auto');
   const [keyOpen, setKeyOpen] = useState(false);
@@ -298,28 +302,27 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
       </div>
 
       {me && game.phase !== 'finished' && <ActionBar game={game} me={me} send={send} names={names} />}
+      <BagStrip game={game} me={me} />
       {game.phase === 'brew' && me && game.me && <ShopPreview game={game} me={me} />}
       {game.phase === 'brew' && prefs.stats && game.settings.stats && <PullStats game={game} />}
-      <BagStrip game={game} me={me} />
       {(patient || witchNames.length > 0) && <section className="panel">
         {patient && <p><b>Your patient — {patient.name}:</b> <span className="muted">{patient.text}</span> <span className="badge">Essence {me?.essence ?? 0}</span></p>}
         {witchNames.length > 0 && <div className="stack" style={{ marginTop: patient ? 10 : 0, gap: 6 }}>{witchNames.map(witch =>
           <p key={witch.id} className="small"><span className={`badge ${me?.witchUsed[witch.tier] ? '' : 'pink'}`} style={{ textTransform: 'capitalize' }}>{witch.tier}{me?.witchUsed[witch.tier] ? ' · used' : ''}</span> <b>{witch.name}:</b> <span className="muted">{witch.text}</span></p>)}</div>}
       </section>}
-      <MiniPots game={game} lobby={lobby} viewing={shown.id} onView={id => { setViewing(id); setStageView('pot'); }} />
     </div>
 
     <aside className="game-side">
-      <div className={`side-section ${section === 'aid' ? 'open' : ''}`}><PhaseAid game={game} /></div>
       <div className={`side-section ${section === 'players' ? 'open' : ''}`}><Roster lobby={lobby} game={game} viewing={shown.id} onView={id => { setViewing(id); setStageView('pot'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} send={send} /></div>
       <div className={`side-section ${section === 'chat' ? 'open' : ''}`}><Activity lobby={lobby} game={game} send={send} /></div>
+      <div className={`side-section ${section === 'pots' ? 'open' : ''}`}><MiniPots game={game} lobby={lobby} viewing={shown.id} onView={id => { setViewing(id); setStageView('pot'); window.scrollTo({ top: 0, behavior: 'smooth' }); }} /></div>
     </aside>
 
     <nav className="bottom-nav" aria-label="Table panels">
       <button aria-pressed={keyOpen} onClick={() => setKeyOpen(open => !open)}><Icon name="eye" />Key</button>
       <button aria-pressed={section === 'players'} onClick={() => setSection('players')}><Icon name="users" />Brewers</button>
-      <button aria-pressed={section === 'aid'} onClick={() => setSection('aid')}><Icon name="list" />Round</button>
       <button aria-pressed={section === 'chat'} onClick={() => setSection('chat')}><Icon name="chat" />Chat</button>
+      <button aria-pressed={section === 'pots'} onClick={() => setSection('pots')}><Icon name="pot" />Cauldrons</button>
       <button onClick={() => setRules(true)}><Icon name="book" />Rules</button>
     </nav>
 

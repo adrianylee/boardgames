@@ -28,6 +28,8 @@ const PATHS = {
   down: 'M12 5v14m6-6-6 6-6-6',
   copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
   vote: 'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9',
+  pot: 'M4 10h16v2.5a8 8 0 0 1-16 0V10Zm-2 0h20M8 6.5c0-1.4 1-2 1-3.5m6 3.5c0-1.4 1-2 1-3.5',
+  chevron: 'm6 9 6 6 6-6',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
 };
 export type IconName = keyof typeof PATHS;

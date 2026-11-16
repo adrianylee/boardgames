@@ -3,47 +3,6 @@ import type { GameView, PublicPlayer } from '../game/view.ts';
 import type { Lobby, RoomAction } from './room.ts';
 import { Icon, colorOf, Ruby, Star } from './ui.tsx';
 
-export const PHASES = [
-  { key: 'fortune', name: 'Fortune teller', sub: 'Reveal a card' },
-  { key: 'brew', name: 'Brew potions', sub: 'Everyone draws at once' },
-  { key: 'distill', name: 'Distill essence', sub: 'Alchemists only' },
-  { key: 'die', name: 'Bonus die', sub: 'Furthest safe brewer rolls' },
-  { key: 'effects', name: 'Spiders, ghosts, moths', sub: 'Green → purple → black' },
-  { key: 'rubies', name: 'Bonus rubies', sub: 'Gem on your final space' },
-  { key: 'score', name: 'Score', sub: 'Points and money' },
-  { key: 'shop', name: 'Shop', sub: 'Clockwise from the start player' },
-  { key: 'spend', name: 'Spend rubies', sub: 'Refill flask or move droplet' },
-  { key: 'rats', name: 'Rats', sub: 'Catch-up for next round' },
-] as const;
-
-export function currentPhaseKey(game: GameView) {
-  if (game.phase === 'patients' || game.phase === 'fortune') return 'fortune';
-  if (game.phase === 'brew') return 'brew';
-  if (game.phase === 'evaluate') {
-    if (game.stage === 'distill') return game.settings.alchemists ? 'distill' : 'die';
-    if (game.stage === 'die') return 'die';
-    if (game.stage === 'green' || game.stage === 'purple') return 'effects';
-    return 'score';
-  }
-  if (game.phase === 'shop') return 'shop';
-  if (game.phase === 'rubies') return 'spend';
-  return game.phase === 'finished' ? 'done' : 'rats';
-}
-
-export function PhaseAid({ game }: { game: GameView }) {
-  const now = currentPhaseKey(game);
-  const index = PHASES.findIndex(phase => phase.key === now);
-  return <section className="panel aid" aria-label="Round order">
-    <div className="row"><h2 className="grow">Round {game.round} of 9</h2>{game.phase === 'finished' && <span className="badge good">Game over</span>}</div>
-    <ol>
-      {PHASES.map((phase, i) => <li key={phase.key} className={`${i === index ? 'now' : i < index ? 'past' : ''} ${phase.key === 'distill' && !game.settings.alchemists ? 'skip' : ''}`}
-        aria-current={i === index ? 'step' : undefined}>
-        <span>{phase.name}<span className="sub">{phase.key === 'shop' && game.round === 9 ? 'Final round: buy victory points' : phase.key === 'spend' && game.round === 9 ? '2 rubies → 1 VP' : phase.sub}</span></span>
-      </li>)}
-    </ol>
-  </section>;
-}
-
 function stateTag(player: PublicPlayer, game: GameView) {
   if (game.phase === 'brew') {
     if (player.exploded) return <span className="state-tag boom">Exploded</span>;
@@ -144,12 +103,13 @@ export function Activity({ lobby, game, send }: { lobby: Lobby; game: GameView; 
   const names = new Map(lobby.players.map(seat => [seat.id, seat]));
   const vote = lobby.controls?.vote;
   const waiting = game.waitingOn.filter(id => id !== lobby.self);
-  return <section className="panel" aria-label="Table activity">
+  return <section className="panel activity" aria-label="Table activity">
     <div className="tabs" role="tablist">
       <button aria-pressed={tab === 'chat'} onClick={() => setTab('chat')}>Chat{unreadChat && <span className="unread" />}</button>
       <button aria-pressed={tab === 'log'} onClick={() => setTab('log')}>Game log</button>
       <button aria-pressed={tab === 'table'} onClick={() => setTab('table')}>Table{vote && <span className="unread" />}</button>
     </div>
+    <div className="activity-body">
     {tab === 'chat' && <><ChatFeed lobby={lobby} feedRef={feed} /><ChatForm send={send} /></>}
     {tab === 'log' && <div className="feed" role="log" aria-label="Game events" ref={feed}>
       {game.events.map(event => {
@@ -159,7 +119,7 @@ export function Activity({ lobby, game, send }: { lobby: Lobby; game: GameView; 
         </div>;
       })}
     </div>}
-    {tab === 'table' && <div className="stack">
+    {tab === 'table' && <div className="stack activity-table">
       {vote ? <div className="setting">
         <h4>{vote.kind === 'end' ? 'End the game now?' : `Move ${names.get(vote.target ?? '')?.name ?? 'a brewer'} along?`}</h4>
         <p className="hint">{names.get(vote.initiator)?.name} called the vote. {vote.kind === 'skip' ? 'Their open choices get the most passive answer and they stop brewing.' : 'Final scores are taken as they stand.'}</p>
@@ -175,5 +135,6 @@ export function Activity({ lobby, game, send }: { lobby: Lobby; game: GameView; 
       </>}
       {lobby.controls?.result && <p className="badge">{lobby.controls.result.text}</p>}
     </div>}
+    </div>
   </section>;
 }

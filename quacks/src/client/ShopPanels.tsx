@@ -4,7 +4,7 @@ import type { GameView, PublicPlayer } from '../game/view.ts';
 import { Token } from './art/tokens.tsx';
 import { OwnedTokens, PriceMods, PriceTag } from './Decision.tsx';
 import { tokenName } from './tokenCatalogue.ts';
-import { Coin, Star } from './ui.tsx';
+import { Coin, Icon, Star } from './ui.tsx';
 
 /** Where this brewer's droplet would score if they stopped now (the same space the cauldron halo marks). */
 function stopSpace(me: PublicPlayer) {
@@ -27,13 +27,13 @@ export function ShopPreview({ game, me }: { game: GameView; me: PublicPlayer }) 
     setOpen(!open);
     try { localStorage.setItem('quacks-shop-preview', open ? 'closed' : 'open'); } catch { /* storage is optional */ }
   };
-  return <section className="panel shop-preview" aria-label="Next shop">
-    <div className="row wrap">
-      <h3 className="grow">{final ? 'Final market preview' : 'Next shop'}</h3>
+  return <section className={`panel shop-preview fold ${open ? 'open' : ''}`} aria-label="Next shop">
+    <div className="row wrap fold-head">
+      <h3 className="grow"><button className="fold-toggle" aria-expanded={open} aria-controls="shop-preview-body" onClick={toggle}>
+        <Icon name="chevron" size={18} className="fold-chevron" />{final ? 'Final market preview' : 'Next shop'}</button></h3>
       <span className="pill-light" title="What you would take away if you stopped on your next space">
         If you stop now: <Coin n={money} /> <Star n={vp} />
       </span>
-      <button className="small" aria-expanded={open} aria-controls="shop-preview-body" onClick={toggle}>{open ? 'Hide' : 'Show'}</button>
     </div>
     {open && <div id="shop-preview-body">
       <PriceMods game={game} />
