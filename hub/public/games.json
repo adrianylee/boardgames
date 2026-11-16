@@ -58,11 +58,11 @@
     "id": "ra",
     "name": "Ra",
     "kind": "Auction",
-    "blurb": "Bid your sun disks across three epochs of ancient Egypt.",
+    "blurb": "Bid your sun disks for little living dioramas across three epochs of Egypt.",
     "players": "2–5",
     "time": "45 min",
     "url": "https://ra.beaneucalyptus2.workers.dev/",
-    "bg": "#f6ebc9",
+    "bg": "linear-gradient(180deg,#fde9c2,#f1cc90)",
     "cover": { "type": "image", "src": "ra.svg" }
   },
   {

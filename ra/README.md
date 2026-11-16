@@ -10,6 +10,9 @@ assets — no build step.
 - `public/` — the table UI ("Night on the Nile"), original tile icons, synthesised sound
 - `public/themes/diorama/` — the default theme: every tile is an animated low-poly
   isometric scene (see `public/themes/README.md`); the flat icons remain as "Painted Papyrus"
+- `public/hints.js` — the score badge on every board space (a sun for end-of-epoch points, a
+  pyramid for end-of-game points); `test/hints.test.js` checks it against the engine's scoring
+- `scripts/hub-cover.mjs` — rebuilds Ra's Game Night hub cover from the diorama tiles
 - `prototypes/` — the three design explorations; design B was chosen. `diorama.html`
   compares the three diorama framings (A, the square slab, was chosen) and
   `diorama-gallery.html` shows every tile

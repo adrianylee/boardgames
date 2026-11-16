@@ -16,11 +16,13 @@
 <div class="frieze" aria-hidden="true"></div>
 
 <main id="home" class="screen" hidden>
-  <div class="home-card">
-    <div class="sunmark" aria-hidden="true"></div>
+  <section class="hero">
+    <div class="hero-scene" id="heroScene" aria-hidden="true"></div>
     <h1 class="logo big">RA</h1>
     <p class="lede">Three epochs. One sun. Bid wisely, pharaoh.</p>
     <p class="sub">A private auction table for 2–5 players.</p>
+  </section>
+  <div class="home-card">
     <form id="seatForm" autocomplete="off">
       <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Nefertari"></label>
       <label id="codeLabel">Room code <span class="opt">(leave blank to host a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}"></label>
@@ -55,25 +57,24 @@
     <div class="room" id="roomTag"></div>
     <div class="epoch" id="epoch"></div>
     <button class="icon-btn" id="bagBtn" type="button" title="Tiles left in the bag"></button>
+    <button class="icon-btn" id="guideBtn" type="button" title="Every tile and what it does">Tiles</button>
     <button class="icon-btn" id="rulesBtn" type="button">Rules</button>
     <button class="icon-btn" data-act="settings" type="button">Settings</button>
   </header>
   <div class="layout">
     <aside class="left" id="opps" aria-label="Other players"></aside>
-    <main>
-      <section class="table">
-        <p class="label">The Sun Boat</p>
+    <main class="center">
+      <section class="table" aria-label="The Sun Boat and the auction track">
         <div id="ra"></div>
         <div class="mid">
-          <div><p class="label dark">Auction track</p><div id="auction"></div></div>
+          <div id="auction"></div>
           <div id="sun"></div>
         </div>
-        <div id="bidbar"></div>
       </section>
       <div id="me"></div>
     </main>
     <aside class="right">
-      <div class="card"><h2 class="label">Now</h2><p id="status" class="status" aria-live="polite"></p><div id="nudge"></div><div id="actions"></div></div>
+      <div class="card now"><h2 class="label">Now</h2><p id="status" class="status" aria-live="polite"></p><div id="nudge"></div><div id="bidbar"></div><div id="actions"></div></div>
       <div class="card logcard">
         <div class="tabs" role="tablist" aria-label="Chronicle and chat">
           <button type="button" role="tab" data-tab="log" aria-selected="true">Chronicle</button>
@@ -87,10 +88,6 @@
       </div>
     </aside>
   </div>
-  <details class="guide" id="guide">
-    <summary><span>Tile guide</span><small>every tile and what it does</small></summary>
-    <div class="guide-grid" id="guideGrid"></div>
-  </details>
 </div>
 
 <div id="banner" class="banner" hidden aria-hidden="true"><div class="rays"></div><div class="banner-text"><b id="bannerBig"></b><span id="bannerSmall"></span></div></div>
@@ -101,6 +98,7 @@
 <script>window.GAME_ID = "ra";</script>
 <script src="/themes.js"></script>
 <script src="/tiles.js"></script>
+<script src="/hints.js"></script>
 <script src="/themes/diorama/iso.js"></script>
 <script src="/themes/diorama/art.js"></script>
 <script src="/sound.js"></script>

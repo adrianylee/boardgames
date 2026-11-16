@@ -40,6 +40,8 @@
     return diorama() ? DIORAMA.svg(id) : tileGlyph(id);
   };
   window.crateArt = () => (diorama() ? DIORAMA.crate() : CRATE_SVG);
+  const BOAT_SVG = `<svg viewBox="0 0 64 44" aria-hidden="true"><path fill="currentColor" d="M2 24c8 7 16 9 30 9s22-2 30-9c-1 12-10 18-30 18S3 36 2 24z"/><circle cx="32" cy="13" r="10" fill="#ffb53a"/><circle cx="32" cy="13" r="10" fill="none" stroke="#fff2b8" stroke-width="1.5"/><path d="M32 23v8" stroke="currentColor" stroke-width="3"/></svg>`;
+  window.boatArt = () => (diorama() ? DIORAMA.barque() : BOAT_SVG);
   window.tileHTML = (id, extra = "", attrs = "") => {
     const t = TILES[id];
     return `<div class="tile c-${t.cat} ${extra}" ${attrs} title="${t.name}${t.hits ? " — destroys 2 " + t.hits : ""}">${tileArt(id)}<span class="tn">${t.name}</span></div>`;

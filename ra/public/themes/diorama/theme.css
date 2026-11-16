@@ -5,7 +5,99 @@
 :root[data-theme="diorama"] {
   --dz-beat: 3.2s;
   --t-ra:#2a1d4f; --t-ra-ink:#ffd98a;
+  --ta:.97;
+  /* The table is built from the same materials as the tiles: sand and limestone tops on an
+     earth layer, river blue, lapis and gold. */
+  --paper:#f3e2bd; --paper2:#ecd5a6; --card:#fcf3df; --ink:#3b2412; --muted:#86633c; --line:#cfa868;
+  --teal:#2f6fb0; --teal-d:#1d4a80; --red:#c9382c; --orange:#f2a24a; --maroon:#6a3f1e; --board:#4f9fd8; --board2:#2f6fb0;
+  --earth:#8a5a2b; --earth-d:#5a3a1c; --sand:#e3c088; --lapis:#2f5fb3; --goldc:#f2b632;
+  --pos:#1d8a45; --neg:#c9382c; --zero:#a8987a;
+  --slab:0 6px 0 var(--earth), 0 7px 0 var(--earth-d), 0 14px 22px rgba(70,35,8,.2);
 }
+
+/* ---------- the world around the table: a golden-hour sky over low-poly dunes ---------- */
+[data-theme="diorama"] body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 260' preserveAspectRatio='none'%3E%3Cpath d='M0 150 210 70 420 140 640 52 900 150 1130 80 1380 160 1600 96V260H0z' fill='%23e7c48a'/%3E%3Cpath d='M210 70 420 140 300 260H0z' fill='%23dcb377'/%3E%3Cpath d='M640 52 900 150 760 260H520z' fill='%23dcb377'/%3E%3Cpath d='M1130 80 1380 160 1300 260H1040z' fill='%23dcb377'/%3E%3Cpath d='M0 210 380 168 760 222 1180 176 1600 214V260H0z' fill='%23d9ad6d'/%3E%3C/svg%3E") bottom / 100% 26vh no-repeat fixed,
+    linear-gradient(180deg, #fde9c2 0%, #f8dcaa 45%, #f1cc90 100%) fixed;
+}
+[data-theme="diorama"] .frieze { border-bottom:4px solid var(--earth-d);
+  background:linear-gradient(180deg, #f6d48a 0 45%, var(--sand) 45% 62%, var(--earth) 62%); }
+[data-theme="diorama"] .logo { color:var(--red); background:linear-gradient(180deg,#ffd76a,var(--goldc)); border:0; border-radius:8px; box-shadow:0 4px 0 #a86206, 0 5px 0 var(--earth-d); }
+[data-theme="diorama"] .label { color:var(--maroon); }
+[data-theme="diorama"] .card, [data-theme="diorama"] .home-card, [data-theme="diorama"] .modal-card {
+  border:0; border-radius:12px; background:linear-gradient(180deg, #fdf6e6, #f6e6c4); box-shadow:var(--slab); }
+[data-theme="diorama"] .modal-card { box-shadow:0 8px 0 var(--earth), 0 9px 0 var(--earth-d), 0 26px 50px rgba(40,18,4,.45); }
+[data-theme="diorama"] .modal { background:rgba(60,32,10,.5); }
+[data-theme="diorama"] .modal-card h2 { color:var(--maroon); } [data-theme="diorama"] .modal-card h3 { color:var(--lapis); }
+[data-theme="diorama"] .btn { border:0; border-radius:9px; background:linear-gradient(180deg,#fff6e0,#f1dfb6); color:var(--maroon); box-shadow:0 4px 0 #b08a50, 0 5px 0 var(--earth-d); }
+[data-theme="diorama"] .btn.gold { background:linear-gradient(180deg,#4b8fd0,var(--teal)); color:#fff; box-shadow:0 4px 0 var(--teal-d), 0 5px 0 #13325a; }
+[data-theme="diorama"] .btn:not(:disabled):hover { box-shadow:0 6px 0 #b08a50, 0 7px 0 var(--earth-d); }
+[data-theme="diorama"] .btn.gold:not(:disabled):hover { box-shadow:0 6px 0 var(--teal-d), 0 7px 0 #13325a; }
+[data-theme="diorama"] .icon-btn { border:0; background:linear-gradient(180deg,#fff6e0,#efdbb0); color:var(--maroon); box-shadow:0 3px 0 #b08a50, 0 4px 0 var(--earth-d); }
+[data-theme="diorama"] .icon-btn:hover { background:#fff; }
+[data-theme="diorama"] .room { background:linear-gradient(180deg,#3f78c0,var(--lapis)); border-radius:7px; box-shadow:0 3px 0 #1d3f7a; }
+[data-theme="diorama"] .epoch i { border:0; color:var(--maroon); background:linear-gradient(180deg,#fff6e0,#efdbb0); box-shadow:0 3px 0 #b08a50; }
+[data-theme="diorama"] .epoch i.cur { color:#4a2600; background:conic-gradient(from 22deg,#ffe08a 0 25%,#f3a12a 0 50%,#ffcf5a 0 75%,#e48c18 0); box-shadow:0 3px 0 #a86206; }
+[data-theme="diorama"] .epoch i.done { color:#fff; background:linear-gradient(180deg,#3f78c0,var(--lapis)); box-shadow:0 3px 0 #1d3f7a; }
+[data-theme="diorama"] input:not([type=checkbox]) { border:2px solid var(--line); background:#fffaf0; }
+[data-theme="diorama"] .lobby-players li, [data-theme="diorama"] .toggle { background:#fffaf0; }
+
+/* ---------- home: the tiles stand on a sand plateau above the dunes ---------- */
+[data-theme="diorama"] .hero-scene::before { content:""; position:absolute; left:0; right:0; top:34%; bottom:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cpath d='M50 0 100 16 50 32 0 16z' fill='%23e3c088'/%3E%3Cpath d='M0 16 50 32V40L0 24z' fill='%23a8743c'/%3E%3Cpath d='M100 16 50 32V40L100 24z' fill='%238a5a2b'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+[data-theme="diorama"] .hero .lede { color:var(--maroon); }
+
+/* ---------- the river: Ra track quay, Sun Boat and auction causeway ---------- */
+[data-theme="diorama"] .table { border:0; border-radius:14px; box-shadow:var(--slab);
+  background:linear-gradient(180deg, #f2d9a6 0 calc(var(--rah) + 6px), #c99a5e calc(var(--rah) + 6px) calc(var(--rah) + 10px), #6fbbe8 calc(var(--rah) + 10px), #4f9fd8 62%, #3a86d4); }
+[data-theme="diorama"] .rs { border:0; border-radius:0; color:rgba(90,58,28,.7); font-size:10px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -15 20 20.6' preserveAspectRatio='xMidYMax meet'%3E%3Cpath d='M0 -4.2 7.4 0 0 4.2 -7.4 0z' fill='%23ead2a0'/%3E%3Cpath d='M-7.4 0 0 4.2V5.6L-7.4 1.4z' fill='%23b07c44'/%3E%3Cpath d='M7.4 0 0 4.2V5.6L7.4 1.4z' fill='%238a5a2b'/%3E%3C/svg%3E") center bottom / contain no-repeat; }
+[data-theme="diorama"] .rs .ep { margin-top:auto; padding-bottom:6%; align-self:end; }
+[data-theme="diorama"] .rs.end:not(.on) { color:#9a3a10; background-color:transparent; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -15 20 20.6' preserveAspectRatio='xMidYMax meet'%3E%3Cpath d='M0 -4.2 7.4 0 0 4.2 -7.4 0z' fill='%23ffd36a'/%3E%3Cpath d='M-7.4 0 0 4.2V5.6L-7.4 1.4z' fill='%23d9861a'/%3E%3Cpath d='M7.4 0 0 4.2V5.6L7.4 1.4z' fill='%23a85f06'/%3E%3C/svg%3E"); }
+[data-theme="diorama"] .rs.on, [data-theme="diorama"] .rs.end:not(.on) { border:0; } [data-theme="diorama"] .rs.on { background:none; }
+[data-theme="diorama"] .rs.start { color:rgba(90,58,28,.75); }
+[data-theme="diorama"] .rs .dio { position:absolute; inset:-14% -6% 0; width:112%; height:114%; max-height:none; max-width:none; }
+[data-theme="diorama"] .river { margin:4px 0 0; border-radius:0; background:repeating-linear-gradient(100deg, transparent 0 34px, rgba(232,246,255,.35) 34px 52px, transparent 52px 90px) 0 40% / 100% 3px no-repeat, repeating-linear-gradient(80deg, transparent 0 60px, rgba(232,246,255,.25) 60px 74px, transparent 74px 120px) 30px 75% / 100% 2px no-repeat; }
+[data-theme="diorama"] .boat { width:100px; height:72px; margin-left:-50px; bottom:-12px; filter:drop-shadow(0 4px 4px rgba(10,40,80,.35)); }
+[data-theme="diorama"] .mid { border:0; border-radius:10px; margin-top:10px; background:linear-gradient(180deg,#e9c48a,#d9a35f); box-shadow:0 5px 0 var(--earth), 0 6px 0 var(--earth-d); }
+[data-theme="diorama"] .tlabel, [data-theme="diorama"] .centersun { color:var(--earth-d); } [data-theme="diorama"] .centersun .hint-s { color:#7a5530; }
+[data-theme="diorama"] .disk.big { box-shadow:inset 0 0 0 4px rgba(255,244,200,.45), 0 5px 0 #8a4e00, 0 12px 14px rgba(58,30,0,.35); }
+
+/* ---------- boards: limestone slabs, a turf plot per category ---------- */
+[data-theme="diorama"] .board { border:0; border-radius:14px; background:linear-gradient(180deg, #fdf6e6, #f3e1bb);
+  box-shadow:inset 0 5px 0 var(--pc), var(--slab); }
+[data-theme="diorama"] .board.turn { box-shadow:inset 0 5px 0 var(--pc), 0 0 0 4px color-mix(in srgb, var(--pc) 55%, transparent), var(--slab); }
+[data-theme="diorama"] .board.bidding { box-shadow:inset 0 5px 0 var(--pc), 0 0 0 5px rgba(242,162,74,.75), var(--slab); }
+[data-theme="diorama"] .bhead { padding-top:4px; }
+[data-theme="diorama"] .zone { --zc:#efdcb0; border:0; border-radius:8px; background:linear-gradient(180deg, color-mix(in srgb, var(--zc) 30%, #fbf2dd), color-mix(in srgb, var(--zc) 42%, #f3e2bd));
+  box-shadow:0 3px 0 color-mix(in srgb, var(--zc) 50%, var(--earth)), 0 4px 0 color-mix(in srgb, var(--zc) 30%, var(--earth-d)); }
+[data-theme="diorama"] .z-pharaoh { --zc:#7fbf5e; } [data-theme="diorama"] .z-river { --zc:#5fb4e6; } [data-theme="diorama"] .z-sun { --zc:#f7c548; }
+[data-theme="diorama"] .z-gods { --zc:#f2a24a; } [data-theme="diorama"] .z-gold { --zc:#f7dd8a; } [data-theme="diorama"] .z-civ { --zc:#e3c088; }
+[data-theme="diorama"] .z-mon { --zc:#8b7fd0; } [data-theme="diorama"] .z-trade { --zc:#59bfae; }
+[data-theme="diorama"] .zl { color:color-mix(in srgb, var(--zc) 35%, #3b2412); }
+[data-theme="diorama"] .mini .zone { box-shadow:0 2px 0 color-mix(in srgb, var(--zc) 50%, var(--earth)); }
+[data-theme="diorama"] .cnt { background:var(--earth-d); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+[data-theme="diorama"] .hint { border:0; background:#fffaf0; box-shadow:0 2px 0 color-mix(in srgb, var(--zc, #cfa868) 55%, var(--earth)); }
+[data-theme="diorama"] .hint:hover, [data-theme="diorama"] .hint.open { box-shadow:0 0 0 2px var(--maroon); }
+[data-theme="diorama"] .hpop { border:0; box-shadow:0 5px 0 var(--earth), 0 6px 0 var(--earth-d), 0 16px 30px rgba(40,18,4,.35); background:linear-gradient(180deg,#fffaf0,#f6e8c8); }
+
+/* ---------- the "Now" card, actions and chronicle ---------- */
+[data-theme="diorama"] .act { border:0; border-radius:9px; color:var(--maroon); background:linear-gradient(180deg,#fff6e0,#f1dfb6); box-shadow:0 4px 0 #b08a50, 0 5px 0 var(--earth-d); }
+[data-theme="diorama"] .act.draw { color:#fff; background:linear-gradient(180deg,#4b8fd0,var(--teal)); box-shadow:0 4px 0 var(--teal-d), 0 5px 0 #13325a; }
+[data-theme="diorama"] .act.invoke { color:#fff; background:linear-gradient(180deg,#e0574a,var(--red)); box-shadow:0 4px 0 #8a2018, 0 5px 0 #5a1208; }
+[data-theme="diorama"] .act[data-act=godMode] { color:#4a2600; background:linear-gradient(180deg,#ffc27a,var(--orange)); box-shadow:0 4px 0 #b4600e, 0 5px 0 #6a3606; }
+[data-theme="diorama"] .bidbar { border:0; background:#fffaf0; box-shadow:0 0 0 2px var(--orange); }
+[data-theme="diorama"] .bidchip { border:0; box-shadow:inset 5px 0 0 var(--pc), 0 2px 0 #cfa868; padding-left:12px; }
+[data-theme="diorama"] .bidchip.cur { box-shadow:inset 5px 0 0 var(--pc), 0 0 0 2px var(--teal); }
+[data-theme="diorama"] .tabs button { border:0; background:linear-gradient(180deg,#fff6e0,#efdbb0); box-shadow:0 3px 0 #b08a50; }
+[data-theme="diorama"] .tabs button[aria-selected="true"] { color:#fff; background:linear-gradient(180deg,#4b8fd0,var(--teal)); box-shadow:0 3px 0 var(--teal-d); }
+[data-theme="diorama"] .log { border:0; background:#fffaf0; box-shadow:inset 0 2px 0 rgba(138,90,43,.18); }
+[data-theme="diorama"] .toast { border:0; box-shadow:0 4px 0 var(--earth), 0 10px 18px rgba(40,18,4,.25); }
+[data-theme="diorama"] .toast.good { box-shadow:0 0 0 2px var(--teal), 0 4px 0 var(--earth); } [data-theme="diorama"] .toast.bad { box-shadow:0 0 0 2px var(--red), 0 4px 0 var(--earth); }
+[data-theme="diorama"] .banner b { color:var(--red); background:linear-gradient(180deg,#ffd76a,var(--goldc)); border:0; box-shadow:0 14px 0 #a86206, 0 18px 0 var(--earth-d); }
+[data-theme="diorama"] .banner.calm b { color:#fff; background:linear-gradient(180deg,#4b8fd0,var(--teal)); box-shadow:0 14px 0 var(--teal-d), 0 18px 0 #13325a; }
+[data-theme="diorama"] .banner span { color:var(--maroon); }
 
 /* ---------- tile chrome: the scene is the tile ---------- */
 [data-theme="diorama"] .tile { background:none; border:0; border-radius:0; box-shadow:none; padding:0; }
@@ -18,13 +110,11 @@
   background:rgba(42,22,8,.78); color:#fff4d6 !important; text-overflow:ellipsis; }
 /* An empty place is the slab's footprint, drawn dashed. */
 [data-theme="diorama"] .slot { border:0; border-radius:0;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -19.5 20 26.67'%3E%3Cpath d='M0 -6.3L8.66 -1.3 0 3.7 -8.66 -1.3Z' fill='rgba(185,154,88,.16)' stroke='%23b99a58' stroke-width='.45' stroke-dasharray='1.1 .8'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-[data-theme="diorama"] .gh { border:0; border-radius:0; place-items:end center; padding-bottom:13%;
-  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -19.5 20 26.67'%3E%3Cpath d='M0 -6.3L8.66 -1.3 0 3.7 -8.66 -1.3Z' fill='none' stroke='%23c9a55a' stroke-width='.6' stroke-dasharray='1.2 .9'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
-[data-theme="diorama"] .gh svg { width:34%; }
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -15 20 20.6'%3E%3Cpath d='M0 -6.3L8.66 -1.3 0 3.7 -8.66 -1.3Z' fill='rgba(185,154,88,.16)' stroke='%23b99a58' stroke-width='.45' stroke-dasharray='1.1 .8'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+[data-theme="diorama"] .gh { border:0; border-radius:0; place-items:end center; padding-bottom:17%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -15 20 20.6'%3E%3Cpath d='M0 -6.3L8.66 -1.3 0 3.7 -8.66 -1.3Z' fill='none' stroke='%23c9a55a' stroke-width='.6' stroke-dasharray='1.2 .9'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+[data-theme="diorama"] .gh { opacity:.5; } [data-theme="diorama"] .gh svg { width:30%; }
 [data-theme="diorama"] .cratei svg { width:100%; }
-[data-theme="diorama"] .rs.on { background:rgba(255,214,120,.1); border:2px solid #f6c06a; }
-[data-theme="diorama"] .rs .dio { position:absolute; inset:0; width:100%; height:100%; max-height:none; }
 [data-theme="diorama"] .godmode .slot.pick .tile { box-shadow:none; filter:drop-shadow(0 0 3px #ffb12e) drop-shadow(0 0 1px #ff8a00); }
 
 /* ---------- sun disks: faceted gold coins that turn when played ---------- */
@@ -102,11 +192,10 @@
 @keyframes dzl-billow { 0%,100% { transform:none; } 50% { transform:scaleX(1.1); } }
 
 /* Small, covered and hidden copies stay still: SVG animations run on the main thread, so only tiles
-   a player can actually see move. That is the opponent miniatures, the tiles under the top one in
-   a stack, closed pop-out boards and the closed tile guide. */
+   a player can actually see move. That is the opponent boards and the tiles under the top one in a
+   stack; the tile guide is a dialog, so its tiles only exist while it is open. */
 [data-theme="diorama"] .board.mini .dio *, [data-theme="diorama"] .gh .dio *,
-[data-theme="diorama"] .stack .tile:has(+ .tile) .dio *, [data-theme="diorama"] .guide:not([open]) .dio *,
-[data-theme="diorama"] .oppwrap:not(:hover):not(:focus):not(:focus-within) .board.pop .dio * { animation:none !important; }
+[data-theme="diorama"] .stack .tile:has(+ .tile) .dio * { animation:none !important; }
 
 /* ---------- arrival effects (a tile drawn, landed, or a Ra placed) ---------- */
 .dz-eflash, .dz-eburst { opacity:0; transform-origin:center; }

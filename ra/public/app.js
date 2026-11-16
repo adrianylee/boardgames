@@ -64,15 +64,18 @@ const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else
 
 async function boot() {
   await Themes.init();
-  Themes.onchange = () => { render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
+  Themes.onchange = () => { if (!S) showHome(); render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
   const token = room && localStorage.getItem(seatKey(room));
   if (token) {
     try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); }
   }
   showHome();
 }
+// A few tiles standing on the home page.
+const HERO = ["nile", "pharaoh", "ra", "pyramids", "god"];
 function showHome() {
   show("home");
+  $("#heroScene").innerHTML = HERO.map((t, k) => `<span class="hero-t h${k}">${tileHTML(t)}</span>`).join("");
   $("#nameInput").value = localStorage.getItem("ra-name") || "";
   $("#codeInput").value = room;
   syncSeatBtn();
@@ -235,7 +238,8 @@ function dropTiles(rects) {
     w.animate([{ transform: "none", opacity: 1 }, { transform: `translateY(140px) rotate(${k % 2 ? 24 : -24}deg)`, opacity: 0 }], { duration: 650, delay: k * 50, easing: "ease-in", fill: "both" }).onfinish = () => w.remove();
   });
 }
-const boatLeft = (n) => `calc(${(n + 0.5) * (100 / (S.raMax + 1))}% )`;
+// The boat waits just past the newest Ra tile, so it never hides one.
+const boatLeft = (n) => `${Math.min(n + 1, S.raMax + 0.5) * (100 / (S.raMax + 1))}%`;
 function moveBoat(from) {
   const b = document.querySelector("#ra .boat"); if (!b) return;
   b.style.transition = "none"; b.style.left = boatLeft(from); void b.offsetWidth;
@@ -250,9 +254,11 @@ function render() {
   $("#roomTag").textContent = `Room ${S.code} · ${S.players.length} players${S.options.traders ? " · Traders" : ""}`;
   $("#epoch").innerHTML = [1, 2, 3].map((e) => `<i class="${e === S.epoch ? "cur" : e < S.epoch ? "done" : ""}">${["I", "II", "III"][e - 1]}</i>`).join("") + `<span>Epoch ${S.epoch} of 3</span>`;
   $("#bagBtn").textContent = `Bag · ${S.bagCount}`;
-  $("#opps").innerHTML = '<h2 class="label">Opponents</h2>' + S.players.map((p, i) => (i === S.you ? "" : `<div class="oppwrap" tabindex="0" aria-label="${esc(p.name)}'s board">${boardHTML(p, i, "mini")}${boardHTML(p, i, "pop")}</div>`)).join("");
+  $("#opps").innerHTML = S.players.map((p, i) => (i === S.you ? "" : boardHTML(p, i, "mini"))).join("");
+  $("#opps").style.setProperty("--opps", S.players.length - (S.you >= 0 ? 1 : 0));
   $("#me").innerHTML = S.you >= 0 ? boardHTML(me(), S.you, "me") : "";
-  renderRa(); renderAuction(); renderBids(); renderActions(); renderStatus(); renderLog(); renderChat(); renderGuide(); renderModal();
+  if (openHint) document.querySelector(`[data-p="${openHint.p}"] .hint[data-space="${openHint.space}"]`)?.classList.add("open");
+  renderRa(); renderAuction(); renderBids(); renderActions(); renderStatus(); renderLog(); renderChat(); renderModal();
 }
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
@@ -277,47 +283,70 @@ function sunsHTML(p, live) {
     return `<span class="disk ${d.used ? "used" : ""}" title="${d.used ? "Face down until the next epoch" : "Available to bid"}">${d.v}</span>`;
   }).join("");
 }
-// One tile type's place on a board. Tiles overlap when there are many and spread on hover.
-function slotHTML(p, t, cap, mode) {
-  const n = count(p, t);
-  let inner = "";
-  if (n && mode === "mini") inner = tileHTML(t);
-  else if (n) {
-    const step = n > 1 ? Math.max(0.3, Math.min(1.08, (cap - 1) / (n - 1))) : 1;
-    inner = Array.from({ length: n }, (_, k) => tileHTML(t, "", k ? `style="margin-left:calc(var(--tw) * ${(step - 1).toFixed(3)})"` : "")).join("");
-  }
-  return `<div class="slot2 ${n ? "has" : ""}" data-slot="${t}" title="${TILES[t].name}${n ? ` × ${n}` : ""}"><span class="gh">${tileGlyph(t)}</span><div class="stack">${inner}${n > 1 ? `<b class="cnt">${n}</b>` : ""}</div></div>`;
+// One tile type's place on a board. Up to four copies fan out across the space; a count
+// badge carries the rest. The slot is a size container, so the tiles grow with it.
+const FAN = 4;
+function slotHTML(p, t) {
+  const n = count(p, t), m = Math.min(n, FAN);
+  const tiles = Array.from({ length: m }, (_, k) => tileHTML(t, "", `style="--k:${k}"`)).join("");
+  return `<div class="slot2 ${n ? "has" : ""}" data-slot="${t}" style="--m:${m || 1}" title="${TILES[t].name}${n ? ` × ${n}` : ""}"><span class="gh">${tileGlyph(t)}</span><div class="stack">${tiles}</div>${n > 1 ? `<b class="cnt">×${n}</b>` : ""}</div>`;
 }
+function crateHTML(p) {
+  const n = p.crates;
+  return `<div class="slot2 ${n ? "has" : ""}" data-slot="crate" style="--m:1" title="Goods crates${n ? ` × ${n}` : ""}"><span class="gh">${CRATE_SVG}</span><div class="stack">${n ? `<span class="cratei" style="--k:0">${crateArt()}</span>` : ""}</div>${n > 1 ? `<b class="cnt">×${n}</b>` : ""}</div>`;
+}
+
+// ---------- score badges ----------
+// Each board space carries a badge with what it is worth: a sun for end-of-epoch scoring,
+// a pyramid for end-of-game scoring. Numbers come from RaHints (hints.js).
+const ICON = {
+  epoch: '<svg class="hico ep" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.4"/><path d="M8 .8v2.4M8 12.8v2.4M.8 8h2.4M12.8 8h2.4M2.9 2.9l1.7 1.7M11.4 11.4l1.7 1.7M13.1 2.9l-1.7 1.7M4.6 11.4l-1.7 1.7"/></svg>',
+  game: '<svg class="hico gm" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 15.2 14.4H.8z"/><path class="side" d="M8 1.6 15.2 14.4H9.6z"/></svg>',
+};
+const WHEN = { epoch: "End of each epoch", game: "End of the game" };
+const signed = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + -v : "0");
+const tone = (v) => (v > 0 ? "pos" : v < 0 ? "neg" : "zero");
+const SPACE_NAME = { pharaoh: "Pharaohs", river: "Nile & Flood", sun: "Sun disks", gods: "Gods", gold: "Gold", civ: "Civilization", trade: "Traders", mon: "Monuments" };
+let openHint = null;
+function hintHTML(space, i, compact) {
+  const h = RaHints.hints(space, S.players, i), parts = ["epoch", "game"].filter((w) => h[w]);
+  const nums = (x) => (x.stakes && !compact
+    ? x.stakes.map((s) => `<b class="${tone(s.v)} ${s.on ? "on" : "off"}">${signed(s.v)}</b>`).join('<i class="sl">/</i>')
+    : `<b class="${tone(x.now)} on">${signed(x.now)}</b>`);
+  const badge = parts.map((w) => `<span class="hp" data-when="${w}" data-now="${h[w].now}">${ICON[w]}${nums(h[w])}</span>`).join("");
+  const pop = parts.map((w) => { const x = h[w]; return `<span class="hrow"><span class="hwhen">${ICON[w]}${WHEN[w]}</span><span class="hnow">${x.stakes ? x.stakes.map((s) => `<b class="${tone(s.v)} ${s.on ? "on" : "off"}">${signed(s.v)} ${s.when}</b>`).join(" ") + " · " : ""}now <b class="${tone(x.now)}">${signed(x.now)}</b></span><span class="hnote">${esc(x.note)}</span><span class="hrule">${esc(x.rule)}</span></span>`; }).join("");
+  const label = parts.map((w) => `${WHEN[w]}: ${signed(h[w].now)}`).join(", ");
+  return `<button type="button" class="hint" data-space="${space}" aria-label="${SPACE_NAME[space]} score: ${label}">${badge}<span class="hpop" role="tooltip"><b class="htitle">${SPACE_NAME[space]}</b>${pop}</span></button>`;
+}
+
 function boardHTML(p, i, mode) {
-  const mine = i === S.you, live = mine && mode === "me" && myBid(), traders = S.options.traders;
-  const slot = (t, cap) => slotHTML(p, t, cap, mode);
-  const zone = (cls, label, inner) => `<div class="zone z-${cls}"><span class="zl">${label}</span><div class="zrow">${inner}</div></div>`;
-  const crates = `<div class="slot2 ${p.crates ? "has" : ""}" data-slot="crate" title="Goods crates${p.crates ? ` × ${p.crates}` : ""}"><span class="gh">${CRATE_SVG}</span><div class="stack">${p.crates ? `<span class="cratei">${crateArt()}</span>` : ""}${p.crates > 1 ? `<b class="cnt">${p.crates}</b>` : ""}</div></div>`;
-  const bid = live ? `<div class="bidnow"><b>Your bid</b><span>Click a sun disk, or</span><button class="btn ghost passbtn ${S.mustBid ? "" : "live"}" data-act="pass" ${S.mustBid ? 'disabled title="You invoked Ra and everyone passed, so you must bid."' : ""}>Pass</button></div>` : "";
-  return `<section class="board ${mode} ${mine ? "mine" : ""} ${isActive(i) ? "turn" : ""} ${p.online ? "" : "off"} ${traders ? "" : "notrade"} ${live ? "bidding" : ""}" ${mode === "pop" ? "data-pp" : "data-p"}="${i}" style="--pc:${p.color}">
+  const mine = i === S.you, live = mine && mode === "me" && myBid(), traders = S.options.traders, mini = mode === "mini";
+  const zone = (space, label, inner, cls = "zrow", style = "") => `<div class="zone z-${space}"><div class="zhead"><span class="zl">${label}</span>${hintHTML(space, i, mini)}</div><div class="${cls}" style="${style}">${inner}</div></div>`;
+  return `<section class="board ${mode} ${mine ? "mine" : ""} ${isActive(i) ? "turn" : ""} ${p.online ? "" : "off"} ${traders ? "" : "notrade"} ${live ? "bidding" : ""}" data-p="${i}" style="--pc:${p.color}" aria-label="${esc(p.name)}'s board">
     <header class="bhead"><span class="avatar">${esc(p.name[0].toUpperCase())}</span><span class="pname">${esc(p.name)}${mine ? " <em>(you)</em>" : ""}</span>
       ${S.phase === "auction" && S.auction.ra === i ? '<span class="raflag" title="Ra player: bids last">Ra</span>' : ""}
       ${p.online ? "" : '<span class="offflag">away</span>'}
       <span class="score" title="Points">${p.score}<small>pts</small></span></header>
     <div class="bgrid">
-      ${zone("pharaoh", "Pharaohs", slot("pharaoh", 3))}
-      ${zone("river", "Nile &amp; Flood", slot("nile", 2) + slot("flood", 1.6))}
-      <div class="zone z-sun"><span class="zl">Sun disks</span><div class="sunrow">${sunsHTML(p, live)}</div>${bid}</div>
-      ${zone("gods", "Gods", slot("god", 2.4))}
-      ${zone("gold", "Gold", slot("gold", 2.4))}
-      ${zone("civ", "Civilization", CIV.map((t) => slot(t, 1)).join(""))}
-      ${traders ? zone("trade", "Traders", slot("trader", 1.6) + crates) : ""}
-      ${zone("mon", "Monuments", MON.map((t) => slot(t, 1)).join(""))}
+      ${zone("pharaoh", "Pharaohs", slotHTML(p, "pharaoh"))}
+      ${zone("river", "Nile &amp; Flood", slotHTML(p, "nile") + slotHTML(p, "flood"))}
+      ${zone("sun", "Sun disks", sunsHTML(p, live), "sunrow", `--nc:${p.suns.length}`)}
+      ${zone("gods", "Gods", slotHTML(p, "god"))}
+      ${zone("gold", "Gold", slotHTML(p, "gold"))}
+      ${zone("civ", "Civilization", CIV.map((t) => slotHTML(p, t)).join(""))}
+      ${traders ? zone("trade", "Traders", slotHTML(p, "trader") + crateHTML(p)) : ""}
+      ${zone("mon", "Monuments", MON.map((t) => slotHTML(p, t)).join(""))}
     </div></section>`;
 }
+// The Ra track: a quay of slabs along the river. Ra tiles stand on the slabs as they are
+// drawn, and the Sun Boat sails to the newest one.
 function renderRa() {
   let h = `<div class="rs start" data-i="0"><span>Start</span></div>`;
   for (let i = 1; i <= S.raMax; i++) {
     const on = i <= S.raCount, last = i === S.raMax;
-    h += `<div class="rs ${on ? "on" : ""} ${last ? "end" : ""}" data-i="${i}">${on ? tileArt("ra") : last ? '<span class="ep">Epoch<br>ends</span>' : ""}</div>`;
+    h += `<div class="rs ${on ? "on" : ""} ${last ? "end" : ""}" data-i="${i}">${on ? tileArt("ra") : `<span class="ep">${last ? "Epoch<br>ends" : i}</span>`}</div>`;
   }
-  const boat = `<svg class="boat" style="left:${boatLeft(S.raCount)}" viewBox="0 0 64 44" aria-hidden="true"><path fill="currentColor" d="M2 24c8 7 16 9 30 9s22-2 30-9c-1 12-10 18-30 18S3 36 2 24z"/><circle cx="32" cy="13" r="10" fill="#ffb53a"/><circle cx="32" cy="13" r="10" fill="none" stroke="#fff2b8" stroke-width="1.5"/><path d="M32 23v8" stroke="currentColor" stroke-width="3"/></svg>`;
-  $("#ra").innerHTML = `<div class="ratrack" style="--n:${S.raMax + 1}" aria-label="Ra track: ${S.raCount} of ${S.raMax}">${h}${boat}</div>`;
+  $("#ra").innerHTML = `<div class="ratrack" style="--n:${S.raMax + 1}" aria-label="Ra track: ${S.raCount} of ${S.raMax}">${h}<div class="river" aria-hidden="true"></div><div class="boat" style="left:${boatLeft(S.raCount)}" aria-hidden="true">${boatArt()}</div></div>`;
 }
 function renderAuction() {
   let h = "";
@@ -325,8 +354,8 @@ function renderAuction() {
     const t = S.track[i], pick = godMode && t && t !== "god";
     h += `<div class="slot ${pick ? "pick" : ""}" data-i="${i}">${t ? tileHTML(t, "", pick ? `role="button" tabindex="0" data-god="${i}"` : "") : ""}</div>`;
   }
-  $("#auction").innerHTML = `<div class="auction ${godMode ? "godmode" : ""}">${h}</div>`;
-  $("#sun").innerHTML = `<div class="centersun"><small>Sun on the board</small><span class="disk big">${S.centerSun}</span><small class="hint">goes to the auction winner, face down</small></div>`;
+  $("#auction").innerHTML = `<div class="auction ${godMode ? "godmode" : ""}"><span class="tlabel">Auction track · ${S.track.length}/${TRACK}</span>${h}</div>`;
+  $("#sun").innerHTML = `<div class="centersun" title="Goes to the auction winner, face down"><small>Sun on the board</small><span class="disk big">${S.centerSun}</span><small class="hint-s">to the winner, face down</small></div>`;
 }
 function renderBids() {
   const a = S.auction;
@@ -336,9 +365,9 @@ function renderBids() {
     const body = b ? (b.v == null ? '<span class="passed">passed</span>' : `<span class="disk">${b.v}</span>`) : cur ? '<span class="dots"><i></i><i></i><i></i></span>' : '<span class="wait">waiting</span>';
     return `<div class="bidchip ${cur ? "cur" : ""} ${a.high?.p === pi ? "high" : ""}" style="--pc:${S.players[pi].color}"><b>${pname(pi)}${pi === a.ra ? " · Ra" : ""}</b>${body}</div>`;
   }).join("");
-  const controls = myBid() ? '<p class="bidhint">Your bid: use the sun disks on your board below.</p>' : "";
+  const pass = myBid() ? `<button class="btn ghost passbtn ${S.mustBid ? "" : "live"}" data-act="pass" ${S.mustBid ? 'disabled title="You invoked Ra and everyone passed, so you must bid."' : ""}>Pass</button>` : "";
   const why = a.reason === "draw" ? "A Ra tile was drawn" : a.full ? "Ra invoked on a full track" : "Ra invoked";
-  $("#bidbar").innerHTML = `<div class="bidbar"><p class="label">Auction · ${why}</p><div class="bidrow">${chips}</div>${controls}</div>`;
+  $("#bidbar").innerHTML = `<div class="bidbar"><p class="label">Auction · ${why}</p><div class="bidrow">${chips}</div>${pass}</div>`;
 }
 function renderActions() {
   const el = $("#actions");
@@ -434,13 +463,11 @@ const GUIDE = [
   ["Monuments · kept, scored after Epoch 3", MON.map((t) => [t, "1 point per different Monument (7 types 10, all 8 15), plus 5, 10 or 15 for 3, 4 or 5 of the same."])],
   ["Disasters · taken with the lot", [["funeral", "Destroys 2 of your Pharaohs."], ["drought", "Destroys 2 Floods; if you run out, Niles instead."], ["war", "Destroys 2 Civilization tiles of your choice."], ["earthquake", "Destroys 2 Monuments of your choice."]]],
 ];
-let guideKey = "";
-function renderGuide() {
-  const key = `${Themes.current?.id}|${S.options.traders}`;
-  if (key === guideKey) return;
-  guideKey = key;
+function guideHTML() {
   const groups = S.options.traders ? [...GUIDE, ["Traders expansion", [["trader", "1 point each. When anyone claims a Trader, every other player gains a Goods Crate (1 point) per Trader they hold. Lost after each epoch."]]]] : GUIDE;
-  $("#guideGrid").innerHTML = groups.map(([head, items]) => `<h3>${head}</h3>${items.map(([t, text]) => `<div class="gi">${tileHTML(t)}<div><b>${TILES[t].name}</b><span>${text}</span></div></div>`).join("")}`).join("");
+  return `<h2>Tile guide</h2><p class="sub">${ICON.epoch} scores at the end of every epoch · ${ICON.game} scores once, at the end of the game. The badge on each space of a board shows what it is worth right now.</p>
+    <div class="guide-grid">${groups.map(([head, items]) => `<h3>${head}</h3>${items.map(([t, text]) => `<div class="gi">${tileHTML(t)}<div><b>${TILES[t].name}</b><span>${text}</span></div></div>`).join("")}`).join("")}</div>
+    <div class="modal-foot"><button class="btn gold" data-act="closeModal">Close</button></div>`;
 }
 
 // ---------- modals ----------
@@ -512,6 +539,14 @@ function settingsHTML() {
     <div class="modal-foot"><button class="btn gold" data-act="closeModal">Done</button></div>`;
 }
 document.addEventListener("click", (e) => {
+  // A tap on a score badge pins its explanation open until the next tap anywhere.
+  const hint = e.target.closest(".hint"), was = hint?.classList.contains("open");
+  for (const h of document.querySelectorAll(".hint.open")) h.classList.remove("open");
+  openHint = null;
+  if (hint) {
+    if (!was) { hint.classList.add("open"); openHint = { p: hint.closest("[data-p]").dataset.p, space: hint.dataset.space }; }
+    return;
+  }
   const th = e.target.closest("[data-theme-id]");
   if (th) return Themes.set(th.dataset.themeId);
   const god = e.target.closest("[data-god]");
@@ -542,9 +577,10 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-god]")) { e.preventDefault(); e.target.click(); }
-  if (e.key === "Escape" && ["rules", "bag", "settings"].includes(modalKind)) closeModal();
+  if (e.key === "Escape" && ["rules", "bag", "settings", "guide"].includes(modalKind)) closeModal();
 });
 $("#rulesBtn").onclick = () => openModal("rules", rulesHTML());
+$("#guideBtn").onclick = () => openModal("guide", guideHTML());
 $("#bagBtn").onclick = () => openModal("bag", bagHTML());
 $("#tradersInput").onchange = (e) => send({ type: "option", key: "traders", value: e.target.checked });
 $("#startBtn").onclick = () => send({ type: "start" });

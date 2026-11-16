@@ -343,7 +343,8 @@
   };
 
   // ---- assembly ----
-  const VB = "-10 -19.5 20 26.67";
+  // Cropped to the tallest scenes (a few stars spill above, drawn as overflow).
+  const VB = "-10 -15 20 20.6";
   function slab(cat, split) {
     const top = SLAB[cat];
     if (split) return [
@@ -371,6 +372,36 @@
     { m: box(-1.95, -1.95, 0, 3.9, 3.9, 0.45), c: "#8a5a2b", d: 8 },
   ])}${`<path d="M${at(P(1.8, -1.8, 0.5))}L${at(P(1.8, 1.8, 2.55))}M${at(P(1.8, 1.8, 0.5))}L${at(P(-1.8, 1.8, 2.55))}" stroke="#7a4a20" stroke-width=".35"/>`}</svg>`;
 
+  // The Sun Boat: a solar barque with upturned prows, a shrine amidships and the sun above
+  // it. Parts are built in the screen plane (`facing`), set `back` units into the hull.
+  let BARQUE = null;
+  function barque() {
+    if (BARQUE) return BARQUE;
+    const H = Math.SQRT1_2, part = (pts, back, depth, c, d) => ({ m: facing(pts, -back * H, -back * H, 0, depth), c, d });
+    const sun = P(-0.74, -0.74, 5.0), rays = Array.from({ length: 12 }, (_, i) => {
+      const a = (i / 12) * Math.PI * 2, w = 0.17, r0 = 1.9, rr = i % 2 ? 2.6 : 3.1;
+      return `<polygon points="${r1(sun[0] + Math.cos(a - w) * r0)},${r1(sun[1] + Math.sin(a - w) * r0)} ${r1(sun[0] + Math.cos(a) * rr)},${r1(sun[1] + Math.sin(a) * rr)} ${r1(sun[0] + Math.cos(a + w) * r0)},${r1(sun[1] + Math.sin(a + w) * r0)}" fill="${i % 2 ? "#ffd36a" : "#ffb12e"}"/>`;
+    }).join("");
+    const w0 = ring(-0.74, -0.74, 0.2, 5.4), w1 = ring(-0.74, -0.74, 0.2, 3.8);
+    const wave = (e, k) => `<ellipse class="dz-ripple k${k}" cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${r1(e.ry * 0.6)}" fill="none" stroke="#e8f6ff" stroke-width=".3"/>`;
+    BARQUE = `<svg class="dio barque" viewBox="-9 -10.5 18 13" stroke-width=".07" stroke-linejoin="round" aria-hidden="true" focusable="false">${wave(w0, 0)}${wave(w1, 2)}<g class="dz-rock">${draw([
+      part([[-4.9, -0.95], [-4.6, -0.95], [-3.4, 1.0], [-3.7, 1.0]], 0, 0.14, C.wood, 1),
+      part([[-3.4, 0], [3.4, 0], [4.5, 1.0], [-4.5, 1.0]], 0.1, 1.9, "#d99a2b", 10),
+      part([[-4.35, 0.72], [4.35, 0.72], [4.5, 1.0], [-4.5, 1.0]], 0.09, 1.92, C.lapis, 11),
+      part([[3.9, 0.55], [4.7, 1.0], [5.9, 3.3], [5.35, 3.5]], 0.6, 0.8, "#d99a2b", 12),
+      part([[-3.9, 0.55], [-5.35, 3.5], [-5.9, 3.3], [-4.7, 1.0]], 0.6, 0.8, "#d99a2b", 12),
+      { m: sphere(3.25, -4.67, 3.5, 0.42, 6, 3), c: C.lapis, d: 13 },
+      { m: sphere(-4.67, 3.25, 3.5, 0.42, 6, 3), c: C.lapis, d: 13 },
+      part([[-1.5, 1.0], [1.5, 1.0], [1.5, 2.6], [-1.5, 2.6]], 0.45, 1.1, C.linen, 20),
+      part([[-1.85, 2.6], [1.85, 2.6], [1.6, 3.05], [-1.6, 3.05]], 0.35, 1.3, C.lapis, 21),
+      { ...person(1.13, -2.55, 1.0, C.linen, "dz-bow k1"), d: 22 },
+      { svg: `<circle class="dz-glow" cx="${sun[0]}" cy="${sun[1]}" r="3.4" fill="url(#dzGlow)"/>`, d: 30 },
+      { svg: `<g class="dz-spin">${rays}</g>`, d: 31 },
+      { g: [{ m: sphere(-0.74, -0.74, 5.0, 1.45, 9, 5), c: "#f7941d" }], cls: "dz-hover", d: 32 },
+    ])}</g></svg>`;
+    return BARQUE;
+  }
+
   const DEFS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
     <radialGradient id="dzShadow"><stop offset="0" stop-color="#2a1608" stop-opacity=".42"/><stop offset="1" stop-color="#2a1608" stop-opacity="0"/></radialGradient>
     <radialGradient id="dzGlow"><stop offset="0" stop-color="#fff2b0" stop-opacity=".95"/><stop offset=".45" stop-color="#ffc24a" stop-opacity=".45"/><stop offset="1" stop-color="#ff9a1e" stop-opacity="0"/></radialGradient>
@@ -391,5 +422,5 @@
   new MutationObserver(sync).observe(document.body, { childList: true, subtree: true });
   for (const ev of ["pointerover", "focusin", "toggle", "animationstart"]) document.addEventListener(ev, sync, true);
 
-  window.DIORAMA = { svg, crate: () => CRATE, has: (id) => id in R, ids: Object.keys(R), sync };
+  window.DIORAMA = { svg, crate: () => CRATE, barque, has: (id) => id in R, ids: Object.keys(R), sync };
 })();
