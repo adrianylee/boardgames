@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff3d1" stop-opacity=".95"/><stop offset=".45" stop-color="#ffd9a0" stop-opacity=".45"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="800" height="600" fill="#a9ddd2"/>
+  <path d="M110 380 Q120 250 300 220 Q460 190 600 230 Q720 270 700 380 Q690 470 520 490 Q330 510 190 480 Q100 450 110 380z" fill="#e9cfa3"/>
+  <path d="M120 360 Q130 240 300 205 Q460 175 600 215 Q710 250 690 360 Q680 440 520 460 Q330 480 195 455 Q110 430 120 360z" fill="#7dbb8a"/>
+  <ellipse cx="380" cy="330" rx="230" ry="120" fill="url(#glow)"/>
+  <g fill="#f2efe6"><ellipse cx="250" cy="330" rx="14" ry="8"/><ellipse cx="285" cy="345" rx="14" ry="8"/><ellipse cx="322" cy="352" rx="14" ry="8"/><ellipse cx="420" cy="352" rx="14" ry="8"/><ellipse cx="458" cy="344" rx="14" ry="8"/><ellipse cx="492" cy="330" rx="14" ry="8"/><ellipse cx="520" cy="310" rx="14" ry="8"/></g>
+  <ellipse cx="360" cy="356" rx="14" ry="8" fill="#9ccf72"/>
+  <path d="M470 300 L620 420 L700 360 L560 260z" fill="#2b4a3a" opacity=".55"/>
+  <g transform="translate(470 180)"><path d="M40 0 L80 60 H62 L90 110 H66 L96 160 H-16 L14 110 H-10 L18 60 H0z" fill="#6fae6a"/><path d="M40 0 L80 60 H62 L90 110 H66 L96 160 H40z" fill="#5c9a5f"/></g>
+  <g transform="translate(200 220)"><path d="M30 0 L60 50 H46 L68 95 H-8 L14 50 H0z" fill="#8cc47a"/><path d="M30 0 L60 50 H46 L68 95 H30z" fill="#6fae6a"/></g>
+  <g transform="translate(372 300)"><rect x="-14" y="-6" width="28" height="12" rx="3" fill="#c8302a"/><rect x="-11" y="-32" width="22" height="26" fill="#fff6dc"/><rect x="-14" y="-40" width="28" height="9" rx="3" fill="#c8302a"/></g>
+  <g transform="translate(570 300)"><ellipse cx="0" cy="0" rx="22" ry="27" fill="#2b2d3a"/><path d="M-14 -22 l-6 -16 l14 8z M14 -22 l6 -16 l-14 8z" fill="#2b2d3a"/><ellipse cx="0" cy="-6" rx="15" ry="8" fill="#fff"/><circle cx="-6" cy="-6" r="3" fill="#111"/><circle cx="6" cy="-6" r="3" fill="#111"/></g>
+  <g transform="translate(615 318) scale(.8)"><ellipse cx="0" cy="0" rx="22" ry="27" fill="#2b2d3a"/><path d="M-14 -22 l-6 -16 l14 8z M14 -22 l6 -16 l-14 8z" fill="#2b2d3a"/><ellipse cx="0" cy="-6" rx="15" ry="8" fill="#fff"/><circle cx="-6" cy="-6" r="3" fill="#111"/><circle cx="6" cy="-6" r="3" fill="#111"/></g>
+  <text x="400" y="560" text-anchor="middle" font-family="Arial Rounded MT Bold,Arial,sans-serif" font-weight="700" font-size="44" fill="#1d2b33">Shadows in the Forest</text>
+</svg>

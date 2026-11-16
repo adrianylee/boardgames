@@ -154,6 +154,17 @@
     "cover": { "type": "image", "src": "hot-streak.svg" }
   },
   {
+    "id": "shadows-in-the-forest",
+    "name": "Shadows in the Forest",
+    "kind": "Hide & seek",
+    "blurb": "Sneak through the shadows while the Seeker swings the lantern.",
+    "players": "2–7",
+    "time": "20 min",
+    "url": "https://shadows-in-the-forest.adrianylee.workers.dev/",
+    "bg": "#a9ddd2",
+    "cover": { "type": "image", "src": "shadows-in-the-forest.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",
