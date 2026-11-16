@@ -51,10 +51,10 @@ input { font-family:var(--font-body); font-size:17px; color:var(--ink); backgrou
 aside { display:grid; gap:12px; } .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:13px 15px; }
 .market { background:var(--stone); border:1px solid var(--line); border-radius:22px; padding:16px; box-shadow:inset 0 2px 10px rgba(43,45,51,.08); }
 .ring { position:relative; width:min(100%, 540px); aspect-ratio:1; margin:0 auto; }
-.fac { position:absolute; left:calc(50% + var(--x)); top:calc(50% + var(--y)); width:var(--fw,21%); aspect-ratio:1; translate:-50% -50%; border-radius:50%; display:grid; grid-template-columns:1fr 1fr; place-items:center; padding:3.2%;
+.fac { position:absolute; left:calc(50% + var(--x)); top:calc(50% + var(--y)); width:var(--fw,21%); aspect-ratio:1; translate:-50% -50%; border-radius:50%; display:grid; grid-template-columns:1fr 1fr; place-items:center; padding:2.2%;
   background:radial-gradient(circle, #fdfcfa 58%, #ece8df 59% 66%, #fdfcfa 67%); border:2px solid #b9b3a6; box-shadow:0 5px 10px rgba(43,45,51,.18); transition:opacity .3s; }
-.fac .tl { width:80%; height:auto; aspect-ratio:1; } .fac.spent { opacity:.4; box-shadow:none; }
-.centre { position:absolute; left:50%; top:50%; translate:-50% -50%; width:38%; min-height:20%; display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-content:center; --ts:clamp(22px, 5.6vw, 34px); }
+.fac .tl { width:88%; height:auto; aspect-ratio:1; } .fac.spent { opacity:.4; box-shadow:none; }
+.centre { position:absolute; left:50%; top:50%; translate:-50% -50%; width:38%; min-height:20%; display:flex; flex-wrap:wrap; gap:5px; justify-content:center; align-content:center; --ts:clamp(26px, 7vw, 44px); }
 .can .tl:not(.first) { cursor:pointer; } .can .tl:not(.first):hover { transform:translateY(-3px); }
 .tl.pick { transform:translateY(-5px) scale(1.08); box-shadow:0 0 0 3px var(--ink), 0 8px 14px rgba(43,45,51,.35); z-index:2; }
 .hint { text-align:center; margin:12px 0 0; min-height:1.4em; color:var(--muted); } .hint b { color:var(--ink); }

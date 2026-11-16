@@ -221,13 +221,19 @@ function renderLobby() {
 }
 function renderMarket() {
   const n = S.factories.length, can = myTurn();
-  const fw = n > 7 ? 18 : 21, rad = n > 7 ? 40 : 38;
+  // Largest plates that touch neither the ring's edge, each other, nor the centre pile.
+  const chord = 2 * Math.sin(Math.PI / n) * 0.94, fw = Math.min(29, chord * 49.5 / (1 + chord / 2));
+  const rad = 49.5 - fw / 2, cw = 2 * (rad - fw / 2) * 0.76;
   const facs = S.factories.map((f, i) => {
     const a = (i / n) * Math.PI * 2 - Math.PI / 2;
     return `<div class="fac ${f.length ? "" : "spent"} ${can ? "can" : ""}" data-src="${i}" style="--x:${(Math.cos(a) * rad).toFixed(1)}%;--y:${(Math.sin(a) * rad).toFixed(1)}%;--fw:${fw}%">${f.map((c) => tileHTML(c, pick && pick.src === String(i) && pick.color === c ? "pick" : "", `role="button" tabindex="${can ? 0 : -1}" aria-label="${COLOR_NAME[c]} tile on factory ${i + 1}"`)).join("")}</div>`;
   }).join("");
   const centre = (S.marker === "centre" ? FIRST_HTML : "") + [...S.centre].sort((a, b) => COLORS.indexOf(a) - COLORS.indexOf(b)).map((c) => tileHTML(c, pick && pick.src === "centre" && pick.color === c ? "pick" : "", `role="button" tabindex="${can ? 0 : -1}" aria-label="${COLOR_NAME[c]} tile in the centre"`)).join("");
-  $("#ring").innerHTML = facs + `<div class="centre ${can ? "can" : ""}" data-src="centre">${centre}</div>`;
+  // Centre tiles stay large and only shrink once the pile would spill out of the gap between plates.
+  const side = (cw / 100) * ($("#ring").offsetWidth || 540), count = S.centre.length + (S.marker === "centre" ? 1 : 0);
+  let ts = 44;
+  while (ts > 14 && Math.ceil(count / Math.max(1, Math.floor((side + 5) / (ts + 5)))) * (ts + 5) - 5 > side * 0.88) ts--;
+  $("#ring").innerHTML = facs + `<div class="centre ${can ? "can" : ""}" data-src="centre" style="width:${cw.toFixed(1)}%;--ts:min(clamp(26px, 7vw, 44px), ${ts}px)">${centre}</div>`;
   const hint = $("#hint");
   if (!myTurn()) hint.innerHTML = S.phase === "play" ? `${pname(S.turn)} is choosing tiles.` : "";
   else if (!pick) hint.innerHTML = "<b>Your turn.</b> Click a colour on a factory or in the centre to take every tile of that colour.";
