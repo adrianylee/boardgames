@@ -1,15 +1,17 @@
-// Spot It — rules engine. 55 cards × 8 symbols built from a finite projective plane of order 7,
-// so any two cards share exactly one symbol. Five simultaneous mini-games.
+// Spot It — rules engine. Cards come from a finite projective plane of order 7 (57 cards × 8 symbols),
+// so any two cards share exactly one symbol. Five simultaneous mini-games, an optional tournament
+// (the worst player of each game is eliminated), adjustable deck size and per-player handicaps.
 const fail = (m) => { throw Error(m); };
 export const SEATS = ["#e8364e", "#2f6df6", "#2e9b4f", "#f59f00", "#8b5cf6", "#0ca5b8", "#e8590c", "#c2255c"];
 export const GAMES = {
   tower: { name: "The Tower", goal: "Collect the most cards.", text: "Find the symbol shared by your top card and the centre card. First to tap it takes the centre card onto their pile." },
-  well: { name: "The Well", goal: "Be the first to run out of cards.", text: "Find the symbol shared by your top card and the centre card. Tap it to throw your card onto the centre." },
+  well: { name: "The Well", goal: "Run out of cards first.", text: "Find the symbol shared by your top card and the centre card. Tap it to throw your card onto the centre. Empty your pile to finish; play goes on until one player is left holding cards." },
   potato: { name: "Hot Potato", goal: "Hold the fewest cards after 5 rounds.", text: "Find a symbol shared by your card and another player's card. Tap it on their card to hand them your whole stack. A round ends when one player holds every card." },
   gift: { name: "The Poisoned Gift", goal: "Have the fewest cards.", text: "Find the symbol shared by the centre card and another player's card. Tap it on their card to give them the centre card." },
-  triplet: { name: "Triplet", goal: "Collect the most cards.", text: "Nine cards are face up. Select 3 cards that all share one symbol to take them." },
+  triplet: { name: "Triplet", goal: "Collect the most cards.", text: "Nine cards are face up. Click 3 cards that all share one symbol to take them." },
 };
-const LOCK_MS = 1500;
+export const HANDICAP_GAMES = ["well", "gift", "potato"]; // games where extra starting cards are a penalty
+const LOCK_MS = 3000;
 const ROUNDS = 5;
 
 // Projective plane of order 7: 57 points, 57 lines, 8 points per line, any two lines meet once.
@@ -17,19 +19,25 @@ export function buildDeck() {
   const n = 7, cards = [];
   for (let i = 0; i <= n; i++) { const c = [0]; for (let j = 0; j < n; j++) c.push(1 + i * n + j); cards.push(c); }
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = [1 + i]; for (let k = 0; k < n; k++) c.push(1 + n + n * k + ((i * k + j) % n)); cards.push(c); }
-  return cards.slice(0, 55);
+  return cards;
 }
-export const DECK = buildDeck();
+export const DECK = buildDeck();            // 57 cards (the full plane)
+export const DECK_STD = 55, DECK_MIN = 15, DECK_MAX = DECK.length;
 export const shared = (a, b) => DECK[a].filter((x) => DECK[b].includes(x));
 
 function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 80) s.events.splice(0, s.events.length - 80); };
-const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k], pile: [], score: 0, wins: 0, lock: 0 });
+const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 120) s.events.splice(0, s.events.length - 120); };
+const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k % SEATS.length], pile: [], score: 0, wins: 0, lock: 0, handicap: 0, out: false });
+const top = (a) => a[a.length - 1];
+const inGame = (s) => s.players.map((_, i) => i).filter((i) => !s.players[i].out);
+const tourLive = (s) => !!(s.tour && !s.tour.done);
 
 export function createRoom(code, name, id) {
-  return { code, host: id, phase: "lobby", game: "tower", players: [newPlayer(id, name, 0)], center: [], board: [], deck: [], round: 0, result: null, seq: 0, events: [] };
+  return { code, host: id, phase: "lobby", game: "tower", players: [newPlayer(id, name, 0)], center: [], board: [], deck: [], round: 0, finishers: [], result: null,
+    settings: { deckSize: DECK_STD, tournament: false }, tour: null, seq: 0, events: [] };
 }
 export function join(s, name, id) {
+  if (tourLive(s)) fail("A tournament is underway. New players can join when it ends.");
   if (s.phase === "play") fail("A game is in progress. Join between games.");
   if (s.players.length >= 8) fail("The table is full (8 players).");
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken.");
@@ -37,22 +45,32 @@ export function join(s, name, id) {
 }
 export const waitingOn = () => null;
 
-function deal(s, rng) {
-  const g = s.game, deck = shuffle(DECK.map((_, i) => i), rng), n = s.players.length;
-  for (const p of s.players) { p.pile = []; p.lock = 0; }
-  s.center = []; s.board = []; s.deck = [];
-  if (g === "tower" || g === "gift") { for (const p of s.players) p.pile = [deck.pop()]; s.center = deck; }
-  if (g === "well") { s.center = [deck.pop()]; let k = 0; while (deck.length) s.players[k++ % n].pile.push(deck.pop()); }
-  if (g === "potato") { for (const p of s.players) p.pile = [deck.pop()]; s.deck = deck; }
-  if (g === "triplet") { s.board = deck.splice(0, 9); s.deck = deck; ensureTriplet(s); }
+function need(s) {
+  const ids = inGame(s), n = ids.length, h = HANDICAP_GAMES.includes(s.game) ? ids.reduce((t, i) => t + (s.players[i].handicap | 0), 0) : 0;
+  return { tower: n + 4, gift: n + h + 4, well: n * 2 + h + 1, potato: n * 2 + h, triplet: 12 }[s.game];
 }
-const top = (a) => a[a.length - 1];
+function deal(s, rng) {
+  const g = s.game, ids = inGame(s);
+  const deck = shuffle(DECK.map((_, i) => i), rng).slice(0, s.settings.deckSize);
+  const hc = (i) => (HANDICAP_GAMES.includes(g) ? s.players[i].handicap | 0 : 0);
+  for (const p of s.players) { p.pile = []; p.lock = 0; }
+  s.center = []; s.board = []; s.deck = []; s.finishers = [];
+  if (g === "tower") { for (const i of ids) s.players[i].pile = [deck.pop()]; s.center = deck; }
+  if (g === "gift") { for (const i of ids) { const p = s.players[i]; p.pile = [deck.pop()]; for (let k = 0; k < hc(i); k++) p.pile.unshift(deck.pop()); } s.center = deck; }
+  if (g === "well") { s.center = [deck.pop()]; for (const i of ids) for (let k = 0; k < hc(i); k++) s.players[i].pile.push(deck.pop()); let k = 0; while (deck.length) s.players[ids[k++ % ids.length]].pile.push(deck.pop()); }
+  if (g === "potato") { for (const i of ids) { const p = s.players[i]; p.pile = [deck.pop()]; for (let k = 0; k < hc(i); k++) p.pile.unshift(deck.pop()); } s.deck = deck; }
+  if (g === "triplet") { s.board = deck.splice(0, 9); s.deck = deck; ensureTriplet(s, rng); }
+}
 function start(s, rng) {
-  if (s.players.length < 2) fail("Spot It needs at least 2 players.");
+  if (s.settings.tournament) { if (!tourLive(s)) { for (const p of s.players) p.out = false; s.tour = { game: 0, done: false, votes: [], out: [], champion: null }; } }
+  else { s.tour = null; for (const p of s.players) p.out = false; }
+  if (inGame(s).length < 2) fail("Spot It needs at least 2 players.");
+  if (s.settings.deckSize < need(s)) fail(`${GAMES[s.game].name} needs at least ${need(s)} cards with these settings. Raise the deck size.`);
   for (const p of s.players) p.score = 0;
   s.round = 1; s.result = null; s.phase = "play";
+  if (s.tour) { s.tour.game++; s.tour.votes = []; }
   deal(s, rng);
-  ev(s, { t: "start", game: s.game });
+  ev(s, { t: "start", game: s.game, tour: s.tour?.game ?? 0 });
 }
 function lockout(s, pi) { s.players[pi].lock = Date.now() + LOCK_MS; ev(s, { t: "wrong", by: pi }); }
 function triplets(board) {
@@ -60,54 +78,93 @@ function triplets(board) {
   board.forEach((c, i) => DECK[c].forEach((x) => count.set(x, [...(count.get(x) ?? []), i])));
   return [...count.entries()].filter(([, ix]) => ix.length >= 3);
 }
-// If no 3 visible cards share a symbol, keep adding cards from the deck (up to 12 visible).
-function ensureTriplet(s) { while (!triplets(s.board).length && s.deck.length && s.board.length < 12) s.board.push(s.deck.pop()); }
+// Keep the 3×3 grid: if no 3 visible cards share a symbol, swap board cards with deck cards until some do.
+function ensureTriplet(s, rng = Math.random) {
+  for (let t = 0; t < 400 && !triplets(s.board).length && s.deck.length; t++) {
+    const bi = Math.floor(rng() * s.board.length), di = Math.floor(rng() * s.deck.length);
+    [s.board[bi], s.deck[di]] = [s.deck[di], s.board[bi]];
+  }
+}
 
-function finish(s, why) {
+function finish(s, why, rng = Math.random) {
   s.phase = "over";
-  const g = s.game, n = s.players.length;
-  const val = (p) => (g === "tower" || g === "triplet" ? p.pile.length : g === "well" ? p.pile.length : g === "gift" ? p.pile.length : p.score);
-  const best = g === "tower" || g === "triplet" ? Math.max(...s.players.map(val)) : Math.min(...s.players.map(val));
-  const winners = s.players.map((p, i) => i).filter((i) => val(s.players[i]) === best);
+  const g = s.game, ids = inGame(s);
+  const val = (i) => (g === "potato" ? s.players[i].score : s.players[i].pile.length);
+  const high = g === "tower" || g === "triplet";
+  const order = g === "well" ? [...s.finishers, ...ids.filter((i) => !s.finishers.includes(i)).sort((a, b) => val(a) - val(b))] : [...ids].sort((a, b) => (high ? val(b) - val(a) : val(a) - val(b)));
+  const winners = g === "well" && s.finishers.length ? [s.finishers[0]] : ids.filter((i) => val(i) === val(order[0]));
   for (const i of winners) s.players[i].wins++;
-  s.result = { winners, scores: s.players.map(val), why };
-  ev(s, { t: "over", winners });
-  void n;
+  let eliminated = null;
+  if (tourLive(s) && why !== "stopped") {
+    const worst = g === "well" ? [order.at(-1)] : ids.filter((i) => val(i) === val(order.at(-1)));
+    if (worst.length < ids.length) {
+      eliminated = worst[Math.floor(rng() * worst.length)];
+      s.players[eliminated].out = true; s.tour.out.push(eliminated); ev(s, { t: "eliminated", who: eliminated });
+      const left = inGame(s); if (left.length === 1) { s.tour.done = true; s.tour.champion = left[0]; ev(s, { t: "champion", who: left[0] }); }
+    }
+  }
+  s.result = { winners, scores: s.players.map((p, i) => (ids.includes(i) ? val(i) : null)), order, why, eliminated };
+  ev(s, { t: "over", winners, eliminated });
 }
 
 export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
   if (!p) fail("You are not at this table.");
-  const host = s.host === id;
-  if (a?.type === "game") { if (!host) fail("Only the host picks the mini-game."); if (s.phase === "play") fail("Finish this game first."); if (!GAMES[a.game]) fail("Unknown game."); s.game = a.game; return; }
-  if (a?.type === "start") { if (!host) fail("Only the host can start."); if (s.phase === "play") fail("Already playing."); return start(s, rng); }
-  if (a?.type === "stop") { if (!host || s.phase !== "play") fail("Nothing to stop."); return finish(s, "stopped"); }
+  const host = s.host === id, idle = s.phase !== "play";
+  switch (a?.type) {
+    case "game": if (!host) fail("Only the host picks the mini-game."); if (!idle) fail("Finish this game first."); if (!GAMES[a.game]) fail("Unknown game."); s.game = a.game; return;
+    case "deckSize": if (!host) fail("Only the host changes settings."); if (!idle) fail("Finish this game first."); s.settings.deckSize = Math.max(DECK_MIN, Math.min(DECK_MAX, Math.round(Number(a.n) || DECK_STD))); return;
+    case "handicap": { if (!host) fail("Only the host changes settings."); if (!idle) fail("Finish this game first."); const t = s.players[Number(a.player)]; if (!t) fail("Pick a player."); t.handicap = Math.max(0, Math.min(5, Math.round(Number(a.n) || 0))); return; }
+    case "tournament": if (!host) fail("Only the host changes settings."); if (tourLive(s)) fail("A tournament is underway. Vote to end it first."); s.settings.tournament = !!a.on; if (!a.on) { s.tour = null; for (const q of s.players) q.out = false; } return;
+    case "start": if (!host) fail("Only the host can start."); if (!idle) fail("Already playing."); return start(s, rng);
+    case "stop": if (!host || s.phase !== "play") fail("Nothing to stop."); return finish(s, "stopped", rng);
+    case "voteEnd": {
+      if (!tourLive(s)) fail("No tournament is running.");
+      if (p.out) fail("Only players still in the tournament can vote.");
+      const v = s.tour.votes; if (v.includes(pi)) v.splice(v.indexOf(pi), 1); else v.push(pi);
+      const online = Array.isArray(a.online) ? a.online : s.players.map((q) => q.id);
+      const voters = inGame(s).filter((i) => online.includes(s.players[i].id)), yes = v.filter((i) => voters.includes(i)).length;
+      ev(s, { t: "vote", by: pi, on: v.includes(pi), yes, of: voters.length });
+      if (yes * 2 > voters.length) { s.tour.done = true; s.tour.cancelled = true; ev(s, { t: "tourEnded" }); }
+      return;
+    }
+    case "cheer": {
+      if (!p.out) fail("Only eliminated players cheer from the sidelines.");
+      const ti = Number(a.target); if (!s.players[ti] || s.players[ti].out) fail("Cheer for a player still in the tournament.");
+      ev(s, { t: "cheer", by: pi, to: ti }); return;
+    }
+  }
   if (s.phase !== "play") fail("No game is running.");
-  if (p.lock > Date.now()) fail("Too fast! Wait a moment after a wrong tap.");
-  const g = s.game, sym = Number(a.sym);
+  if (p.out) fail("You're out of this tournament. Cheer the others on!");
+  if (p.lock > Date.now()) fail("Penalty! Wait a moment after a wrong tap.");
+  const g = s.game, sym = Number(a.sym), ids = inGame(s);
   if (a.type === "match") {
     if (g === "tower" || g === "well") {
       const c = top(s.center), mine = top(p.pile);
       if (c == null || mine == null) fail("Nothing to match.");
       if (!(DECK[c].includes(sym) && DECK[mine].includes(sym))) return lockout(s, pi);
-      if (g === "tower") { p.pile.push(s.center.pop()); ev(s, { t: "take", by: pi, sym }); if (!s.center.length) finish(s, "empty"); return; }
+      if (g === "tower") { p.pile.push(s.center.pop()); ev(s, { t: "take", by: pi, sym }); if (!s.center.length) finish(s, "empty", rng); return; }
       s.center.push(p.pile.pop()); ev(s, { t: "drop", by: pi, sym });
-      if (!p.pile.length) { s.phase = "over"; s.players[pi].wins++; s.result = { winners: [pi], scores: s.players.map((q) => q.pile.length) }; ev(s, { t: "over", winners: [pi] }); }
+      if (!p.pile.length) {
+        s.finishers.push(pi); ev(s, { t: "finished", by: pi, place: s.finishers.length });
+        if (ids.filter((i) => s.players[i].pile.length).length <= 1) finish(s, "well", rng);
+      }
       return;
     }
     if (g === "potato" || g === "gift") {
       const ti = Number(a.target), t = s.players[ti];
-      if (!t || ti === pi || !t.pile.length) fail("Tap a symbol on another player's card.");
+      if (!t || ti === pi || t.out || !t.pile.length) fail("Tap a symbol on another player's card.");
       const from = g === "potato" ? top(p.pile) : top(s.center);
       if (from == null) fail("Nothing to match.");
       if (!(DECK[from].includes(sym) && DECK[top(t.pile)].includes(sym))) return lockout(s, pi);
-      if (g === "gift") { t.pile.push(s.center.pop()); ev(s, { t: "gift", by: pi, to: ti, sym }); if (!s.center.length) finish(s, "empty"); return; }
+      if (g === "gift") { t.pile.push(s.center.pop()); ev(s, { t: "gift", by: pi, to: ti, sym }); if (!s.center.length) finish(s, "empty", rng); return; }
       t.pile.push(...p.pile.splice(0)); ev(s, { t: "potato", by: pi, to: ti, sym });
-      const holder = s.players.findIndex((q) => q.pile.length === s.players.length);
-      if (holder >= 0) {
-        s.players[holder].score += s.players.length; ev(s, { t: "roundEnd", loser: holder, round: s.round });
-        if (s.round >= ROUNDS || s.deck.length < s.players.length) return finish(s, "rounds");
-        s.round++; for (const q of s.players) q.pile = [s.deck.pop()];
+      const total = ids.reduce((n, i) => n + s.players[i].pile.length, 0), holder = ids.find((i) => s.players[i].pile.length === total);
+      if (holder != null) {
+        s.players[holder].score += total; ev(s, { t: "roundEnd", loser: holder, round: s.round });
+        if (s.round >= ROUNDS || s.deck.length < ids.length) return finish(s, "rounds", rng);
+        s.round++;
+        for (const i of ids) { const q = s.players[i]; q.pile = [s.deck.pop()]; for (let k = 0; k < (q.handicap | 0) && s.deck.length > ids.length; k++) q.pile.unshift(s.deck.pop()); }
       }
       return;
     }
@@ -118,11 +175,12 @@ export function act(s, id, a, rng = Math.random) {
     if (ix.length !== 3 || ix.some((i) => s.board[i] == null)) fail("Select exactly 3 cards.");
     const common = DECK[s.board[ix[0]]].filter((x) => DECK[s.board[ix[1]]].includes(x) && DECK[s.board[ix[2]]].includes(x));
     if (!common.length) return lockout(s, pi);
+    const taken = ix.map((i) => s.board[i]);
     ix.sort((x, y) => y - x).forEach((i) => p.pile.push(s.board.splice(i, 1)[0]));
     while (s.board.length < 9 && s.deck.length) s.board.push(s.deck.pop());
-    ensureTriplet(s);
-    ev(s, { t: "triplet", by: pi, sym: common[0] });
-    if (!triplets(s.board).length) finish(s, "none");
+    ensureTriplet(s, rng);
+    ev(s, { t: "triplet", by: pi, sym: common[0], cards: taken });
+    if (!triplets(s.board).length) finish(s, "none", rng);
     return;
   }
   fail("Unknown action.");
@@ -133,7 +191,8 @@ export function view(s, id, online = []) {
   return {
     code: s.code, phase: s.phase, game: s.game, games: GAMES, you, isHost: s.host === id, round: s.round, rounds: ROUNDS,
     center: s.center.length ? { top: top(s.center), count: s.center.length } : null, board: s.board, deck: s.deck.length,
-    cards: DECK, result: s.result, seq: s.seq, events: s.events, now: Date.now(),
-    players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, top: top(p.pile) ?? null, count: p.pile.length, score: p.score, wins: p.wins, lock: p.lock })),
+    cards: DECK, result: s.result, seq: s.seq, events: s.events, now: Date.now(), finishers: s.finishers ?? [],
+    settings: s.settings ?? { deckSize: DECK_STD, tournament: false }, deckStd: DECK_STD, deckMin: DECK_MIN, deckMax: DECK_MAX, handicapGames: HANDICAP_GAMES, tour: s.tour ?? null,
+    players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, top: top(p.pile) ?? null, count: p.pile.length, score: p.score, wins: p.wins, lock: p.lock, handicap: p.handicap | 0, out: !!p.out })),
   };
 }

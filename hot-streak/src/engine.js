@@ -58,10 +58,13 @@ function startGame(s, rng) {
   s.raceDeck = [...starts, ...rest.splice(0, random)];
   s.race = 0; s.firstDrafter = Math.floor(rng() * n);
   s.sides = shuffle(SIDE_BETS.map((_, i) => i), rng);
+  s.prev = null; s.payouts = null;
   newRace(s, rng);
 }
 function newRace(s, rng) {
-  s.race++;
+  // Remember the race just run, for the "previous race standings" panel.
+  if (s.payouts) s.prev = { race: s.race, places: s.payouts.places, yes: s.payouts.yes, sideBet: s.sideBet, dq: s.runners.filter((r) => r.done === "dq").map((r) => r.id), cheers: s.cheers };
+  s.race++; s.cheers = [0, 0, 0, 0];
   // Six ticket stacks: one per mascot, plus YES and NO side bets (top tier first).
   s.stacks = [0, 1, 2, 3].map((m) => ({ kind: "mascot", m, tiers: [0, 1, 2] })).concat([{ kind: "side", yes: true, tiers: [0, 1, 2] }, { kind: "side", yes: false, tiers: [0, 1, 2] }]);
   s.sideBet = s.sides.shift(); s.sides.push(s.sideBet);
@@ -240,6 +243,12 @@ export function act(s, id, a, rng = Math.random) {
       const t = p.tickets[Number(a.ticket)]; if (!t) fail("Choose one of your tickets.");
       t.side = t.side === "safe" ? "risky" : "safe"; ev(s, { t: "flipTicket", by: pi, ticket: t }); return;
     }
+    case "cheer": {
+      if (s.phase !== "race") fail("Cheer while the race is running.");
+      const k = Number(a.m); if (!(k >= 0 && k < 4)) fail("Cheer for one of the racers.");
+      s.cheers[k]++; ev(s, { t: "cheer", by: pi, m: k }); return;
+    }
+    case "congrats": if (s.phase !== "over") fail("Not now."); ev(s, { t: "congrats", by: pi }); return;
     case "flip": if (s.phase !== "race") fail("No race is running."); return flip(s, rng);
     case "next": {
       if (s.phase !== "payout") fail("Nothing to continue.");
@@ -260,7 +269,7 @@ export function view(s, id, online = []) {
     code: s.code, phase: s.phase, you, isHost: s.host === id, mascots: s.mascots, race: s.race, track: TRACK, start: START, sections: SECTIONS, folds: FOLDS, stars: STARS,
     mascotTiers: MASCOT_TIERS, sideTiers: SIDE_TIERS, sideBets: SIDE_BETS, sideBet: s.sideBet, stacks: s.stacks, draft: s.draft,
     raceDeck: s.phase === "draft" || s.phase === "submit" || s.phase === "double" ? s.raceDeck : null, deckLeft: s.deck.length, burned: s.burned.length,
-    flipped: s.flipped.slice(-12), runners: s.runners, podium: s.podium, back: s.back, payouts: s.payouts, stats: s.stats, seq: s.seq, events: s.events,
+    flipped: s.flipped.slice(-12), runners: s.runners, podium: s.podium, back: s.back, payouts: s.payouts, stats: s.stats, cheers: s.cheers ?? [0, 0, 0, 0], prev: s.prev ?? null, seq: s.seq, events: s.events,
     players: s.players.map((p, i) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, money: p.money, tickets: p.tickets, submitted: !!p.submitted,
       hand: i === you ? p.hand : null, handCount: p.hand.length })),
   };

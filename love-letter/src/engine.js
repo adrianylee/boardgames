@@ -1,6 +1,7 @@
 // Love Letter — rules engine (current edition: 21 cards with Spy and Chancellor, 2–6 players).
 const fail = (m) => { throw Error(m); };
-export const SEATS = ["#9b2335", "#2d4f86", "#2f7a52", "#b07b1e", "#6b3fa0", "#1f7a8c"];
+// Bright seat colours that read well on the dark green table.
+export const SEATS = ["#ff7a8a", "#6cc4ff", "#ffd166", "#c39bff", "#7be495", "#ffa45c"];
 export const CARDS = {
   0: { name: "Spy", count: 2, text: "No effect when played. At the end of the round, if you are the only player still in the round who played or discarded a Spy, gain a favor token." },
   1: { name: "Guard", count: 6, text: "Choose another player and name a non-Guard card. If they hold it, they are out of the round." },
@@ -16,6 +17,8 @@ export const CARDS = {
 export const GOAL = { 2: 6, 3: 5, 4: 4, 5: 3, 6: 3 };
 const TARGETS = new Set([1, 2, 3, 5, 7]);
 function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// The court: every card discarded or removed this round, in order (2-player set-aside cards first).
+const toCourt = (s, by, c, how) => { (s.court ??= []).push({ c, by, how }); };
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 120) s.events.splice(0, s.events.length - 120); };
 const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k], hand: [], discards: [], out: false, protected: false, tokens: 0, spy: false, peek: null });
 
@@ -40,6 +43,7 @@ function startRound(s, first, rng) {
   shuffle(deck, rng);
   s.aside = deck.pop();
   s.faceUp = s.players.length === 2 ? deck.splice(-3) : [];
+  s.court = s.faceUp.map((c) => ({ c, by: null, how: "aside" }));
   for (const p of s.players) { p.hand = [deck.pop()]; p.discards = []; p.out = false; p.protected = false; p.spy = false; p.peek = null; }
   s.deck = deck; s.round++; s.roundResult = null; s.pending = null; s.phase = "play";
   s.turn = first;
@@ -56,12 +60,12 @@ const alive = (s) => s.players.map((p, i) => i).filter((i) => !s.players[i].out)
 function knockOut(s, pi, why) {
   const p = s.players[pi];
   p.out = true;
-  for (const c of p.hand) { p.discards.push(c); if (c === 0) p.spy = true; }
+  for (const c of p.hand) { p.discards.push(c); toCourt(s, pi, c, "out"); if (c === 0) p.spy = true; }
   ev(s, { t: "out", who: pi, why, cards: p.hand }); p.hand = [];
 }
 function discard(s, pi, card, why) {
   const p = s.players[pi];
-  p.hand.splice(p.hand.indexOf(card), 1); p.discards.push(card);
+  p.hand.splice(p.hand.indexOf(card), 1); p.discards.push(card); toCourt(s, pi, card, "discard");
   if (card === 0) p.spy = true;
   if (card === 9) { ev(s, { t: "princess", who: pi, why }); knockOut(s, pi, "princess"); }
 }
@@ -89,8 +93,14 @@ export function act(s, id, a, rng = Math.random) {
     if (a.type !== "chancellor") fail("Choose which card to keep.");
     const opts = p.hand, keep = Number(a.keep);
     if (!(keep >= 0 && keep < opts.length)) fail("Choose a card to keep.");
-    const kept = opts[keep], rest = opts.filter((_, i) => i !== keep);
-    if (a.flip) rest.reverse();
+    const kept = opts[keep];
+    let rest = opts.filter((_, i) => i !== keep);
+    // a.order: hand indices of the returned cards, first = very bottom of the deck.
+    if (Array.isArray(a.order)) {
+      const ord = a.order.map(Number), want = opts.map((_, i) => i).filter((i) => i !== keep);
+      if (ord.length !== want.length || [...ord].sort().join() !== [...want].sort().join()) fail("Put the other cards in order.");
+      rest = ord.map((i) => opts[i]);
+    } else if (a.flip) rest.reverse();
     s.deck.unshift(...rest); p.hand = [kept]; s.pending = null;
     ev(s, { t: "chancellor", by: pi, returned: rest.length });
     return endTurn(s);
@@ -108,13 +118,13 @@ export function act(s, id, a, rng = Math.random) {
     if (card === 5) { if (ti == null || !(ti === pi || valid(ti))) fail("Choose a player who is still in and not protected (or yourself)."); }
     else if (othersValid.length) { if (ti == null || ti === pi || !valid(ti)) fail("Choose another player who is in the round and not protected."); }
   }
-  p.hand.splice(Number(a.index), 1); p.discards.push(card);
+  p.hand.splice(Number(a.index), 1); p.discards.push(card); toCourt(s, pi, card, "play");
   if (card === 0) p.spy = true;
   const noTarget = TARGETS.has(card) && card !== 5 && !othersValid.length;
   ev(s, { t: "play", by: pi, card, target: noTarget ? null : ti, guess: card === 1 && !noTarget ? Number(a.guess) : undefined, noEffect: noTarget || undefined });
   if (!noTarget) switch (card) {
     case 1: {
-      const g = Number(a.guess); if (!(g >= 0 && g <= 9) || g === 1) { p.hand.push(card); p.discards.pop(); s.events.pop(); s.seq--; fail("Name a card other than the Guard."); }
+      const g = Number(a.guess); if (!(g >= 0 && g <= 9) || g === 1) { p.hand.push(card); p.discards.pop(); s.court.pop(); s.events.pop(); s.seq--; fail("Name a card other than the Guard."); }
       if (t.hand[0] === g) { ev(s, { t: "guardHit", by: pi, who: ti, card: g }); knockOut(s, ti, "guard"); } else ev(s, { t: "guardMiss", by: pi, who: ti, card: g });
       break;
     }
@@ -131,7 +141,7 @@ export function act(s, id, a, rng = Math.random) {
     case 5: {
       const q = s.players[ti], old = q.hand[0];
       ev(s, { t: "prince", by: pi, who: ti, card: old });
-      q.hand = []; q.discards.push(old); if (old === 0) q.spy = true;
+      q.hand = []; q.discards.push(old); toCourt(s, ti, old, "prince"); if (old === 0) q.spy = true;
       if (old === 9) { ev(s, { t: "princess", who: ti, why: "prince" }); q.out = true; break; }
       if (s.deck.length) q.hand = [s.deck.pop()]; else { q.hand = [s.aside]; s.aside = null; }
       break;
@@ -142,7 +152,7 @@ export function act(s, id, a, rng = Math.random) {
       break;
     }
     case 7: { const tmp = p.hand; p.hand = t.hand; t.hand = tmp; ev(s, { t: "king", by: pi, who: ti }); break; }
-    case 9: ev(s, { t: "princess", who: pi, why: "played" }); p.out = true; p.discards.push(...p.hand); p.hand = []; break;
+    case 9: ev(s, { t: "princess", who: pi, why: "played" }); p.out = true; for (const c of p.hand) { p.discards.push(c); toCourt(s, pi, c, "out"); } p.hand = []; break;
   }
   return endTurn(s);
 }
@@ -175,10 +185,10 @@ export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id), reveal = s.phase === "roundEnd" || s.phase === "over";
   return {
     code: s.code, phase: s.phase, you, isHost: s.host === id, turn: s.turn, round: s.round, goal: GOAL[Math.max(2, s.players.length)] ?? 3,
-    deck: s.deck.length, asideGone: s.aside == null, faceUp: s.faceUp, cards: CARDS, pending: s.pending, roundResult: s.roundResult, winners: s.winners,
+    deck: s.deck.length, asideGone: s.aside == null, faceUp: s.faceUp, court: s.court ?? [], cards: CARDS, pending: s.pending, roundResult: s.roundResult, winners: s.winners,
     seq: s.seq, events: s.events,
     players: s.players.map((p, i) => ({
-      name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host,
+      name: p.name, color: SEATS[i % SEATS.length], online: online.includes(p.id), host: p.id === s.host,
       hand: i === you || (reveal && !p.out) ? p.hand : null, handCount: p.hand.length, discards: p.discards, out: p.out, protected: p.protected, tokens: p.tokens, spy: p.spy,
       peek: i === you ? p.peek : null,
     })),

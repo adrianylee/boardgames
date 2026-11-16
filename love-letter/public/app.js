@@ -44,14 +44,21 @@ $("#seatForm").onsubmit = async (e) => { e.preventDefault(); const name = $("#na
 
 let actx = null;
 function tone(f, at = 0, dur = 0.2, type = "sine", g = 0.08) { if (!soundOn) return; try { actx ??= new AudioContext(); const t = actx.currentTime + at, o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(v).connect(actx.destination); o.start(t); o.stop(t + dur); } catch {} }
-const sfx = { card: () => tone(660, 0, 0.08, "triangle", 0.05), turn: () => { tone(587, 0, 0.2, "triangle"); tone(880, 0.12, 0.3, "triangle"); }, out: () => tone(180, 0, 0.4, "sawtooth", 0.05), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.5, "triangle")), bell: () => [0, 0.2].forEach((a) => tone(1046, a, 0.5, "sine", 0.1)) };
+function noise(at, dur, g = 0.2, f = 2000) { if (!soundOn) return; try { actx ??= new AudioContext(); const t = actx.currentTime + at, b = actx.createBuffer(1, Math.ceil(actx.sampleRate * dur), actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), v = actx.createGain(); s.buffer = b; fl.type = "bandpass"; fl.frequency.value = f; v.gain.value = g; s.connect(fl).connect(v).connect(actx.destination); s.start(t); } catch {} }
+const sfx = {
+  slam: (at = 0) => { tone(140, at, 0.3, "sine", 0.3); noise(at, 0.2, 0.5, 600); }, shatter: (at = 0) => { noise(at, 0.5, 0.5, 4200); [1760, 2349, 2093].forEach((f, i) => tone(f, at + i * 0.04, 0.25, "triangle", 0.05)); },
+  whoosh: (at = 0) => noise(at, 0.35, 0.35, 1200), bounce: (at = 0) => { tone(300, at, 0.12, "triangle", 0.08); tone(220, at + 0.1, 0.15, "triangle", 0.06); },
+  fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.16, i === 5 ? 1 : 0.2, "sawtooth", 0.05)); [262, 392, 523].forEach((f, i) => tone(f, i * 0.32, 0.6, "triangle", 0.08)); },
+  card: () => tone(660, 0, 0.08, "triangle", 0.05), turn: () => { tone(587, 0, 0.2, "triangle"); tone(880, 0.12, 0.3, "triangle"); }, out: () => tone(180, 0, 0.4, "sawtooth", 0.05), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.5, "triangle")), bell: () => [0, 0.2].forEach((a) => tone(1046, a, 0.5, "sine", 0.1)) };
 $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ll-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
 $("#soundBtn").classList.toggle("on", soundOn);
 
 // ---------- helpers ----------
 const me = () => S.players[S.you];
 const pname = (i) => (i === S.you ? "You" : esc(S.players[i]?.name ?? "?"));
-const who = (i) => `<b style="color:${S.players[i]?.color}">${pname(i)}</b>`;
+const who = (i) => `<b class="who" style="--c:${S.players[i]?.color}">${pname(i)}</b>`;
+const NUDGE_WINDOW = 1500;
+let chan = null;
 const cname = (v) => S.cards[v].name;
 const myTurn = () => S.phase === "play" && !S.pending && S.turn === S.you;
 // How many of each card are still unaccounted for (not in any discard pile or face up).
@@ -66,22 +73,40 @@ function onState(next) {
     if (e.t === "play") sfx.card();
     if (e.t === "turn" && e.by === S.you) sfx.turn();
     if (e.t === "out") { sfx.out(); if (e.who === S.you) toast("You are out of the round."); }
-    if (e.t === "roundEnd" || e.t === "over") sfx.win();
+    if (e.t === "roundEnd") sfx.win();
+    if (e.t === "baron" && (e.by === S.you || e.who === S.you)) setTimeout(() => fxBaron(e), 50);
+    if (e.t === "guardHit" || e.t === "guardMiss") setTimeout(() => fxGuard(e), 50);
   }
-  const nid = S.nudge?.id ?? 0; if (!first && nid > lastNudge) { nudgeAt = Date.now(); if (S.nudge.to === S.you) { sfx.bell(); toast(`${who(S.nudge.from)} nudged you — it's your move.`); } } lastNudge = nid;
+  const nid = S.nudge?.id ?? 0; if (!first && nid > lastNudge) { nudgeAt = Date.now(); setTimeout(() => S && render(), NUDGE_WINDOW + 50); if (S.nudge.to === S.you) { sfx.bell(); toast(`${who(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` ×${S.nudge.count}` : ""}. It's your move!`); const g = $("#game"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake"); } } lastNudge = nid;
   first = false;
   if (!myTurn()) choosing = null;
   render();
   const key = `${S.round}-${S.phase}`;
-  if ((S.phase === "roundEnd" || S.phase === "over") && shownRound !== key) { shownRound = key; setTimeout(() => openModal(roundHTML()), 700); }
-  if (S.pending?.by === S.you) openModal(chancellorHTML());
+  if ((S.phase === "roundEnd" || S.phase === "over") && shownRound !== key) { shownRound = key; setTimeout(() => { if (S.phase === "over") { openModal(royalHTML()); sfx.fanfare(); } else openModal(roundHTML()); }, S.phase === "over" ? 1200 : 700); }
+  if (S.pending?.by === S.you) openModal(chancellorHTML()); else chan = null;
 }
 function render() {
   $("#roomTag").textContent = `Room ${S.code}`;
   $("#roundTag").textContent = S.phase === "lobby" ? "Waiting to start" : `Round ${S.round} · first to ${S.goal} tokens`;
-  renderDesk(); renderMid(); renderHand(); renderRef(); renderLog();
+  renderDesk(); renderMid(); renderHand(); renderCourt(); renderLog();
 }
 function renderDesk() {
+  const targeting = choosing && TARGETS.has(choosing.card), w = S.phase === "play" ? (S.pending?.by ?? S.turn) : -1;
+  const nd = S.nudge, mineN = nd && nd.from === S.you && Date.now() - nudgeAt < NUDGE_WINDOW;
+  $("#desk").innerHTML = S.players.map((p, i) => {
+    const turn = i === w, can = targeting && !p.out && !p.protected && (choosing.card === 5 || i !== S.you);
+    const nudge = turn && i !== S.you && S.you >= 0 ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(p.name)}${mineN && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
+    const prot = p.protected && !p.out && S.phase === "play";
+    return `<div class="env ${turn ? "turn" : ""} ${p.out && S.phase === "play" ? "out" : ""} ${prot ? "prot" : ""} ${i === S.you ? "me" : ""} ${can ? "target" : ""}" data-env="${i}" ${can ? `data-target="${i}" role="button" tabindex="0"` : ""}>
+      ${prot ? '<i class="halo" aria-hidden="true"></i>' : ""}
+      <h3><i style="background:${p.color}"></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.spy && S.phase === "play" ? `<span class="spyb" title="Played a Spy this round">${em(0)}</span>` : ""}</h3>
+      <div class="seals" title="${p.tokens} favor token${p.tokens === 1 ? "" : "s"}">${Array.from({ length: S.goal }, (_, k) => `<span class="seal ${k < p.tokens ? "" : "empty"}">${k < p.tokens ? SEAL : ""}</span>`).join("")}${p.tokens > S.goal ? Array.from({ length: p.tokens - S.goal }, () => `<span class="seal">${SEAL}</span>`).join("") : ""}</div>
+      ${p.out && S.phase === "play" ? '<span class="flag outf">Out of the round</span><span class="stamp">Out</span>' : prot ? '<span class="flag prot">Protected by the Handmaid</span>' : turn ? '<span class="flag">Taking a turn…</span>' : '<span class="flag">&nbsp;</span>'}
+      ${i !== S.you && !p.out && S.phase === "play" ? `<div class="backs">${Array.from({ length: p.handCount }, () => "<i></i>").join("")}</div>` : ""}
+      <div class="disc">${p.discards.map((c) => `<span class="mini" data-tip="${c}"><b>${c}</b>${cname(c)}</span>`).join("") || '<span class="flag">No cards played yet</span>'}</div>${nudge}</div>`;
+  }).join("");
+}
+function renderDeskOld() {
   const targeting = choosing && TARGETS.has(choosing.card);
   $("#desk").innerHTML = S.players.map((p, i) => {
     const turn = S.phase === "play" && (S.pending?.by ?? S.turn) === i;
@@ -95,7 +120,7 @@ function renderDesk() {
   }).join("");
 }
 function renderMid() {
-  const pile = S.phase === "lobby" ? "" : `<div class="deck" title="Draw pile">${S.deck}<small>draw pile · ${S.deck} card${S.deck === 1 ? "" : "s"}</small></div>${S.faceUp.length ? `<div><div class="flag" style="color:#efe5cfaa">Set aside face up</div><div class="aside">${S.faceUp.map((c) => `<span class="mini" data-tip="${c}"><b>${c}</b>${cname(c)}</span>`).join("")}</div></div>` : ""}`;
+  const pile = S.phase === "lobby" ? "" : `<div class="deck" title="Draw pile">${S.deck}<small>draw pile · ${S.deck} card${S.deck === 1 ? "" : "s"}</small></div>`;
   $("#pile").innerHTML = pile;
   let st = "";
   if (S.phase === "lobby") st = `${S.players.length} suitor${S.players.length === 1 ? "" : "s"} at the table. ${S.isHost ? `<div class="actions"><button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>Begin the courtship</button><button class="btn" data-act="copy">Copy invite</button></div>` : "Waiting for the host to begin…"}`;
@@ -103,7 +128,6 @@ function renderMid() {
     const w = S.pending?.by ?? S.turn;
     st = myTurn() ? (choosing ? `Choose ${choosing.card === 5 ? "any suitor (even yourself)" : "another suitor"} for your <b>${cname(choosing.card)}</b> — click their envelope. <div class="actions"><button class="btn" data-act="cancel">Cancel</button></div>` : "Your turn: <b>play one of your two letters</b>.")
       : S.pending ? `${who(w)} is choosing a card to keep (Chancellor).` : `${who(w)} is taking a turn.`;
-    if (w !== S.you && S.you >= 0) { const nd = S.nudge, mine = nd && nd.from === S.you && Date.now() - nudgeAt < 2000; st += `<div class="actions"><button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine ? ` ×${nd.count}` : ""}</button></div>`; }
   } else st = S.phase === "over" ? `<b>${S.winners.map((i) => pname(i)).join(" & ")}</b> won the Princess's heart!` + (S.isHost ? `<div class="actions"><button class="btn primary" data-act="start">Play again</button></div>` : "") : `The round is over.${S.isHost ? `<div class="actions"><button class="btn primary" data-act="next">Next round</button><button class="btn" data-act="showRound">Round result</button></div>` : ""}`;
   const pk = me()?.peek;
   if (pk && S.phase === "play") st += `<div class="peek">You saw ${pname(pk.of)}'s hand: <b>${pk.card} · ${cname(pk.card)}</b>${pk.mine != null ? ` (you had ${pk.mine})` : ""}.</div>`;
@@ -146,7 +170,7 @@ function roundHTML() {
     <ul class="reslist">${S.players.map((p, i) => `<li><span>${who(i)} ${r.winners.includes(i) ? "— delivered the letter" : p.out ? "— out" : ""}${r.spy === i ? " · Spy bonus" : ""}</span><span>${r.hands[i] != null ? `<span class="mini"><b>${r.hands[i]}</b>${cname(r.hands[i])}</span>` : ""} ${Array.from({ length: p.tokens }, () => `<span class="seal">${SEAL}</span>`).join("")}</span></li>`).join("")}</ul>
     <div class="foot">${S.isHost ? (S.phase === "over" ? `<button class="btn primary" data-act="start">Play again</button>` : `<button class="btn primary" data-act="next">Next round</button>`) : ""}<button class="btn" data-act="close">Close</button></div>`;
 }
-function chancellorHTML() {
+function chancellorHTMLOld() {
   const h = me().hand;
   return `<h2>The Chancellor</h2><p>Keep one card. The other ${h.length - 1} go to the bottom of the deck.</p><div class="picks">${h.map((v, i) => `<button class="pickp" data-keep="${i}">${v} · ${cname(v)}</button>`).join("")}</div>`;
 }
@@ -177,7 +201,10 @@ document.addEventListener("click", (e) => {
     send({ type: "play", index: choosing.index, target: t }); choosing = null; return;
   }
   const gs = e.target.closest("[data-guess]"); if (gs && choosing) { send({ type: "play", index: choosing.index, target: choosing.target, guess: Number(gs.dataset.guess) }); choosing = null; closeModal(); return; }
-  const kp = e.target.closest("[data-keep]"); if (kp) { send({ type: "chancellor", keep: Number(kp.dataset.keep) }); closeModal(); return; }
+  const kp = e.target.closest("[data-keep]"); if (kp) { const k = Number(kp.dataset.keep), n = me().hand.length; chan = { n, keep: k, order: me().hand.map((_, i) => i).filter((i) => i !== k) }; openModal(chancellorHTML()); return; }
+  const mv = e.target.closest("[data-mv]"); if (mv && chan) { const o = chan.order, at = o.indexOf(Number(mv.dataset.mv)), to = mv.dataset.dir === "down" ? at - 1 : at + 1; if (to >= 0 && to < o.length) [o[at], o[to]] = [o[to], o[at]]; openModal(chancellorHTML()); return; }
+  const ca = e.target.closest("[data-act='chanBack'],[data-act='chanDone']");
+  if (ca && chan) { if (ca.dataset.act === "chanBack") { chan.keep = null; openModal(chancellorHTML()); } else { send({ type: "chancellor", keep: chan.keep, order: chan.order }); chan = null; closeModal(); } return; }
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
   const a = b.dataset.act;
   if (a === "cancel") { choosing = null; closeModal(); render(); }
@@ -187,4 +214,49 @@ document.addEventListener("click", (e) => {
   else if (a === "copy") { navigator.clipboard?.writeText(`${location.origin}/?room=${S.code}`); b.textContent = "Copied!"; }
   else { send({ type: a }); if (a === "next" || a === "start") closeModal(); }
 });
+// ---------- the court: discarded cards in order ----------
+function renderCourt() {
+  const C = S.phase === "lobby" ? [] : S.court || [];
+  $("#reference").innerHTML = `<h3>The court</h3><p class="csub">Every card discarded or removed this round, in the order it happened. Hover a card for details.</p>
+    <div class="court">${C.length ? C.map((x) => `<span class="cc ${x.how === "aside" ? "aside" : ""}" data-tip="${x.c}">${em(x.c)}<b>${x.c}</b><small>${cname(x.c)}</small>${x.how === "aside" ? "<i>set aside</i>" : ""}</span>`).join("") : '<span class="flag" style="color:#efe5cfaa">No cards discarded yet.</span>'}</div>`;
+}
+// ---------- the Chancellor: keep one, then order the rest (clearly marked bottom) ----------
+function chancellorHTML() {
+  const h = me().hand; if (!chan || chan.n !== h.length) chan = { n: h.length, keep: null, order: [] };
+  const face = (v, i) => `<button class="lc" data-keep="${i}" data-tip="${v}">${em(v)}<b>${v}</b><span>${cname(v)}</span></button>`;
+  if (chan.keep == null) return `<h2>The Chancellor</h2><p><b>Step 1 of 2.</b> Choose the card to <b>keep</b> in your hand.</p><div class="lcrow">${h.map(face).join("")}</div>`;
+  const shown = [...chan.order].reverse(); // displayed top → bottom
+  return `<h2>The Chancellor</h2><p><b>Step 2 of 2.</b> You keep <b>${cname(h[chan.keep])}</b>. Arrange the others under the deck.</p>
+    <div class="stackv"><div class="deckrest">▲ Top of the deck (drawn next) · ${S.deck} card${S.deck === 1 ? "" : "s"}</div>
+    ${shown.map((hi, k) => { const last = k === shown.length - 1; return `<div class="retc ${last ? "bottom" : ""}"><span class="lc small">${em(h[hi])}<b>${h[hi]}</b><span>${cname(h[hi])}</span></span><span class="pos">${last ? "Very bottom of the deck" : `${shown.length - 1 - k} above the bottom`}</span>${shown.length > 1 ? `<button class="btn sm" data-mv="${hi}" data-dir="${last ? "up" : "down"}">${last ? "Move up ▲" : "Move down ▼"}</button>` : ""}</div>`; }).join("")}
+    <div class="deckbottom">▼ Bottom of the deck</div></div>
+    <div class="foot"><button class="btn" data-act="chanBack">Back</button><button class="btn primary" data-act="chanDone">Confirm</button></div>`;
+}
+// ---------- animations: Baron (only the two players see the cards) and Guard ----------
+function fxLayer(html, ms) { const d = document.createElement("div"); d.className = "fxlayer"; d.innerHTML = html; document.body.append(d); setTimeout(() => d.classList.add("gone"), ms - 400); setTimeout(() => d.remove(), ms); }
+const bigCard = (v, label, cls = "") => `<div class="fxc ${cls}"><div class="face">${em(v)}<b>${v}</b><span>${cname(v)}</span></div><em>${label}</em></div>`;
+function fxBaron(e) {
+  const pk = me()?.peek; if (!pk || pk.mine == null) return;
+  const other = e.by === S.you ? e.who : e.by, res = e.loser == null ? "tie" : e.loser === S.you ? "lose" : "win";
+  const L = bigCard(pk.mine, "You", res === "win" ? "hitR" : res === "lose" ? "koL" : "tieL"), R = bigCard(pk.card, esc(S.players[other].name), res === "lose" ? "hitL" : res === "win" ? "koR" : "tieR");
+  fxLayer(`<div class="fxwrap"><h4>The Baron · compare hands</h4><div class="duel">${L}<span class="vs">vs</span>${R}</div><p class="fxmsg">${res === "tie" ? "A tie! Both letters stay." : res === "win" ? `Knockout! ${esc(S.players[other].name)} is out of the round.` : "Knocked out! Your letter is lost."}</p></div>`, 3200);
+  sfx.whoosh(0.9); res === "tie" ? sfx.bounce(1.1) : sfx.slam(1.15);
+}
+function fxGuard(e) {
+  const hit = e.t === "guardHit", v = e.card, shards = [0, 1, 2, 3].map((k) => `<div class="shard s${k}"><div class="face">${em(v)}<b>${v}</b><span>${cname(v)}</span></div></div>`).join("");
+  fxLayer(`<div class="fxwrap"><h4>${who(e.by)} plays the Guard on ${who(e.who)}: “${cname(v)}?”</h4><div class="duel guard ${hit ? "hit" : "miss"}">${bigCard(1, "Guard", "guardc")}<div class="fxc tgt">${hit ? shards : ""}<div class="cback"></div><em>${pname(e.who)}</em></div></div>
+    <p class="fxmsg">${hit ? `Correct! ${pname(e.who)} held the ${cname(v)} and is out.` : `Wrong guess. No ${cname(v)} there.`}</p></div>`, 3300);
+  sfx.whoosh(0.5); if (hit) { sfx.slam(0.8); sfx.shatter(1.3); } else sfx.bounce(0.85);
+}
+// ---------- royal end screen ----------
+function royalHTML() {
+  const rows = S.players.map((p, i) => [p, i]).sort((a, b) => b[0].tokens - a[0].tokens), top = rows.slice(0, 3), [wp, wi] = rows[0];
+  const D = [1.3, 0.75, 0.25], H = [150, 112, 84], NUM = ["I", "II", "III"];
+  const petals = Array.from({ length: 34 }, () => `<i style="left:${Math.random() * 100}%;--d:${(1.4 + Math.random() * 2.4).toFixed(2)}s;--x:${Math.round(Math.random() * 120 - 60)}px;--s:${(0.7 + Math.random() * 0.7).toFixed(2)}"></i>`).join("");
+  return `<div class="royal"><div class="petals">${petals}</div><div class="crownbig">♛</div>
+    <h2>Long live ${wi === S.you ? "you" : esc(wp.name)}!</h2><p class="rsub">${S.winners.length > 1 ? `${S.winners.map(pname).join(" & ")} share the Princess's favor.` : `The Princess has accepted ${wi === S.you ? "your" : "their"} letter. Congratulations!`}</p>
+    <div class="rpod">${[1, 0, 2].filter((k) => top[k]).map((k) => { const [p, i] = top[k]; return `<div class="rcol r${k}" style="--d:${D[k]}s"><span class="rname"><i style="background:${p.color}"></i>${i === S.you ? "You" : esc(p.name)}</span><span class="rseals">${Array.from({ length: p.tokens }, () => `<span class="seal">${SEAL}</span>`).join("")}</span><div class="rblk" style="height:${H[k]}px"><b>${NUM[k]}</b></div></div>`; }).join("")}</div>
+    <ul class="reslist">${rows.map(([p, i], k) => `<li><span>${k + 1}. ${who(i)}</span><span>${p.tokens} favor token${p.tokens === 1 ? "" : "s"}</span></li>`).join("")}</ul>
+    <div class="foot">${S.isHost ? `<button class="btn primary" data-act="start">Play again</button>` : ""}<button class="btn" data-act="close">Close</button></div></div>`;
+}
 boot();

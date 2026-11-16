@@ -3,6 +3,8 @@ const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
 const FLIP_MS = 3000; // auto-flip pace (1.5 s base + 1.5 s)
+const NUDGE_WINDOW = 1500; // the nudge counter resets after 1.5 s without a nudge
+const MEGA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h3l9 5V5L6 10z"/><path d="M18 9l3-2M18 15l3 2M19 12h3"/></svg>';
 let S = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true, LOG = [], logSeq = 0, auto = true, autoT = 0, picks = [];
 let soundOn = localStorage.getItem("hs-sound") !== "off", musicOn = localStorage.getItem("hs-music") !== "off";
 let lastNudge = 0, nudgeAt = 0, shown = "", trackKey = "", tokKey = "", prevRunners = null, lastFlipKey = "", sbqRace = 0;
@@ -69,6 +71,8 @@ const sfx = {
   flipTk: fx((t) => { N(sfxBus, t, 0.08, 0.25, "highpass", 2500); O(sfxBus, "triangle", 500, 900, t + 0.04, 0.1, 0.08); }),
   cash: fx((t) => { [1319, 1568, 2093].forEach((f, i) => O(sfxBus, "triangle", f, 0, t + i * 0.07, 0.22, 0.09)); }),
   bell: fx((t) => { [0, 0.22].forEach((d) => O(sfxBus, "sine", 1046, 0, t + d, 0.55, 0.15)); }),
+  cheer: fx((t) => { if (performance.now() - (sfx._c || 0) < 90) return; sfx._c = performance.now(); const p = 0.9 + Math.random() * 0.3; O(sfxBus, "sawtooth", 400 * p, 720 * p, t, 0.32, 0.05); O(sfxBus, "square", 200 * p, 360 * p, t, 0.32, 0.03); N(sfxBus, t, 0.05, 0.3, "highpass", 3000); N(sfxBus, t + 0.05, 0.8, 0.12, "bandpass", 1300, 0, 0.6, 0.12); }),
+  congrats: fx((t) => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => O(sfxBus, "triangle", f, 0, t + i * 0.13, i === 5 ? 0.8 : 0.16, 0.14)); for (let i = 0; i < 40; i++) N(sfxBus, t + 0.1 + Math.random() * 1.6, 0.03, 0.12, "bandpass", 2000 + Math.random() * 2000, 0, 2); N(sfxBus, t, 2, 0.15, "bandpass", 1200, 0, 0.6, 0.3); }),
   podium: fx((t) => { for (let i = 0; i < 28; i++) N(sfxBus, t + i * 0.05, 0.05, 0.05 + i * 0.006, "bandpass", 1800, 0, 1.2); N(sfxBus, t + 1.5, 1.6, 0.35, "highpass", 5000, 0, 0.7); [523, 659, 784, 1047].forEach((f, i) => O(sfxBus, "triangle", f, 0, t + 1.5 + i * 0.1, i === 3 ? 0.9 : 0.14, 0.14)); }),
 };
 // Music: pensive during betting, a galloping race theme (with crowd) during races. Plays for every player.
@@ -136,6 +140,22 @@ const canFlipTickets = () => ["draft", "double", "submit"].includes(S.phase) && 
 const shake = (el) => { if (!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); };
 const replay = (el, cls, n) => { if (!el) return; el.classList.remove(cls); void el.offsetWidth; if (n) el.style.setProperty("--n", n); el.classList.add(cls); };
 const tokEl = (k) => document.querySelector(`#toks .tok[data-r="${k}"]`);
+// Confetti sprayed from a random edge of `host` into it; fades after 5 s. Confined by the host's overflow.
+function spray(color, host, n = 18) {
+  if (!host) return;
+  let layer = host.querySelector(":scope > .cfx"); if (!layer) { layer = document.createElement("div"); layer.className = "cfx"; host.append(layer); }
+  if (layer.childElementCount > 500) return;
+  const W = host.clientWidth, H = host.clientHeight, side = Math.floor(Math.random() * 4);
+  const sx = side === 1 ? W : side === 3 ? 0 : Math.random() * W, sy = side === 0 ? 0 : side === 2 ? H : Math.random() * H;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement("i"); p.style.left = sx + "px"; p.style.top = sy + "px"; p.style.background = i % 3 ? color : "#fff"; if (i % 4 === 0) p.style.borderRadius = "50%";
+    layer.append(p);
+    const tx = W / 2 - sx + (Math.random() - 0.5) * W * 0.85, ty = H / 2 - sy + (Math.random() - 0.5) * H * 0.85, r = Math.random() * 720 - 360;
+    const tr = (x, y, rot) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${rot}deg)`;
+    p.animate([{ transform: tr(0, 0, 0) + " scale(.4)", opacity: 1 }, { transform: tr(tx, ty, r), opacity: 1, offset: 0.16 }, { transform: tr(tx, ty + 12, r * 1.4), opacity: 1, offset: 0.7 }, { transform: tr(tx, ty + 18, r * 1.5), opacity: 0 }], { duration: 5000, easing: "cubic-bezier(.15,.7,.3,1)", fill: "forwards" }).onfinish = () => p.remove();
+  }
+}
+let lastCheer = 0;
 
 // ---------- events → sounds, announcements, effects ----------
 function placeOf(m) { return S.podium.filter((x) => x.how === "finish").findIndex((x) => x.m === m); }
@@ -177,6 +197,12 @@ function handleEvents(evs) {
       case "skipCard": add(2, `${mname(e.m)}'s card, but they're out of the race`, e.m); break;
       case "payout": add(9, "The results are in!", e.places[0], `${mname(e.places[0])} wins race ${S.race}. Side bet: ${e.yes ? "YES" : "NO"}.`); sfx.cash(); break;
       case "over": add(9, "That's the meeting!", null, "Final results are posted."); break;
+      case "cheer": spray(accent(e.m), $("#track")); sfx.cheer(); break;
+      case "congrats": {
+        if ($("#modal").hidden || !$("#modalCard .fpod")) openModal(overHTML());
+        const pod = $("#modalCard .fpod"); for (let i = 0; i < 3; i++) setTimeout(() => spray(["#f2c230", "#c8382a", "#2f6b45"][i], pod, 22), i * 140);
+        sfx.congrats(); toast(`${pname(e.by)} ${e.by === S.you ? "congratulate" : "congratulates"} the winner!`); break;
+      }
     }
   }
   if (items.length) announce(items);
@@ -197,7 +223,7 @@ function onState(next) {
   S = next; $("#home").hidden = true; $("#game").hidden = false;
   const evs = S.events.filter((e) => e.seq > lastSeq); lastSeq = S.seq;
   const nid = S.nudge?.id ?? 0;
-  if (!first && nid > lastNudge) { nudgeAt = Date.now(); if (S.nudge.to === S.you) { sfx.bell(); toast(`${pname(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` ×${S.nudge.count}` : ""}! It's your move.`); shake($("#game")); } }
+  if (!first && nid > lastNudge) { nudgeAt = Date.now(); setTimeout(() => S && render(), NUDGE_WINDOW + 50); if (S.nudge.to === S.you) { sfx.bell(); toast(`${pname(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` ×${S.nudge.count}` : ""}! It's your move.`); shake($("#game")); } }
   lastNudge = nid;
   if (S.phase !== "submit") picks = [];
   render();
@@ -206,7 +232,7 @@ function onState(next) {
   const key = `${S.race}-${S.phase}`;
   if ((S.phase === "payout" || S.phase === "over") && shown !== key) {
     const html = S.phase === "over" ? overHTML() : payoutHTML(), isPay = S.phase === "payout", fresh = prevPhase === "race" && !first;
-    shown = key; if (html) setTimeout(() => { openModal(html); if (isPay) sfx.podium(); }, fresh ? 2200 : 300);
+    shown = key; if (html) setTimeout(() => { if (shown !== key) return; openModal(html); if (isPay) sfx.podium(); }, fresh ? 2200 : 300);
   }
   first = false;
   clearTimeout(autoT);
@@ -215,7 +241,7 @@ function onState(next) {
 function render() {
   $("#mastTop").textContent = S.phase === "lobby" ? "Official program · gates open" : `Race ${S.race} of 3 · ${S.phase === "race" ? "they're off!" : S.phase === "draft" ? "betting window" : S.phase === "submit" ? "slip a card into the deck" : S.phase === "double" ? "pick a ticket to double" : S.phase === "payout" ? "payouts" : "final results"}`;
   $("#mastSide").textContent = S.sideBet != null && S.phase !== "lobby" ? `Side bet: ${S.sideBets[S.sideBet]}` : "";
-  const w = waitingIdx(), nd = S.nudge, mine = nd && nd.from === S.you && Date.now() - nudgeAt < 2500;
+  const w = waitingIdx(), nd = S.nudge, mine = nd && nd.from === S.you && Date.now() - nudgeAt < NUDGE_WINDOW;
   $("#nudge").innerHTML = w >= 0 && w !== S.you ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
   renderField(); renderTrack(); renderFlips(); renderPanel(); renderHand(); renderPlayers(); renderLog();
 }
@@ -224,8 +250,14 @@ function renderField() {
   $("#field").innerHTML = `<h3>Today's field</h3>` + [0, 1, 2, 3].map((k) => {
     const m = mascot(k), r = S.runners[k], pl = r?.done === "finish" ? placeOf(k) : -1;
     const st = !r ? "" : r.done === "dq" ? (r.why === "ko" ? "Knocked out" : "Out of bounds") : r.done === "finish" ? `Finished ${ordinal(pl) ?? ""}` : r.fallen ? "Fallen down" : r.face < 0 ? "Running backwards" : "";
-    return `<div class="mc ${r?.done === "finish" ? "won" : ""}" style="--bg:${m.bg};--accent:${accent(k)}"><span class="art">${art(k)}</span><div><b>${esc(m.name)}</b><small>${esc(m.team)}</small>${st ? `<span class="st">${st}</span>` : ""}</div><span class="ln">${k + 1}</span></div>`;
-  }).join("");
+    const cheer = S.phase === "race" ? `<button class="cheer" data-cheer="${k}" title="Cheer for ${esc(m.name)}">${MEGA}Cheer <b>${S.cheers[k]}</b></button>` : S.phase === "payout" && S.cheers[k] ? `<span class="cheered">${MEGA}${S.cheers[k]} cheer${S.cheers[k] === 1 ? "" : "s"}</span>` : "";
+    return `<div class="mc ${r?.done === "finish" ? "won" : ""}" style="--bg:${m.bg};--accent:${accent(k)}"><span class="art">${art(k)}</span><div><b>${esc(m.name)}</b><small>${esc(m.team)}</small>${st ? `<span class="st">${st}</span>` : ""}${cheer}</div><span class="ln">${k + 1}</span></div>`;
+  }).join("") + prevHTML();
+}
+function prevHTML() {
+  const P = S.prev; if (!P || !["draft", "double", "submit"].includes(S.phase)) return "";
+  return `<div class="prevbox"><h3>Previous race standings</h3>${P.places.map((m, i) => `<div class="prow" style="--accent:${accent(m)};--bg:${mascot(m).bg}"><b>${ordinal(i)}</b><span class="pa">${art(m)}</span><span>${mname(m)}${P.dq.includes(m) ? " <em>DQ</em>" : ""}</span>${P.cheers?.[m] ? `<small>${MEGA}${P.cheers[m]}</small>` : ""}</div>`).join("")}
+    <p class="pside"><span>Last side bet</span>${esc(S.sideBets[P.sideBet])} <b class="${P.yes ? "yes" : "no"}">${P.yes ? "YES" : "NO"}</b></p></div>`;
 }
 function buildTrackBg(oldBack) {
   let html = "", sp = 1;
@@ -324,22 +356,132 @@ function payoutHTML() {
   const po = S.payouts; if (!po) return "";
   const layout = [3, 1, 0, 2], H = [150, 112, 84, 46], D = [1.6, 1.0, 0.55, 0.15];
   const conf = Array.from({ length: 26 }, (_, i) => `<i style="left:${4 + Math.random() * 92}%;background:${["#f2c230", "#c8382a", "#2f6b45", "#2d4f86", "#fff"][i % 5]};--d:${(2.1 + Math.random() * 0.6).toFixed(2)}s"></i>`).join("");
-  return `<h2>Race ${S.race} results</h2><div class="podium"><div class="confetti">${conf}</div>${layout.map((i) => { const m = po.places[i], dq = S.runners[m]?.done === "dq"; return `<div class="pcol p${i} ${dq ? "dq" : ""}" style="--d:${D[i]}s"><span class="pm">${art(m)}</span><span class="nm">${mname(m)}${dq ? " (DQ)" : ""}</span><div class="blk" style="height:${H[i]}px"><b>${ordinal(i)}</b></div></div>`; }).join("")}</div>
+  return `<h2>Race ${S.race} results</h2><div class="podium"><div class="confetti">${conf}</div>${layout.map((i) => { const m = po.places[i], dq = S.runners[m]?.done === "dq"; return `<div class="pcol p${i} ${dq ? "dq" : ""}" style="--d:${D[i]}s"><span class="pm">${art(m)}</span><span class="nm">${mname(m)}${dq ? " (DQ)" : ""}<small>${S.cheers[m] || 0} cheer${S.cheers[m] === 1 ? "" : "s"}</small></span><div class="blk" style="height:${H[i]}px"><b>${ordinal(i)}</b></div></div>`; }).join("")}</div>
     <p><b>Side bet:</b> ${esc(S.sideBets[S.sideBet])} — <b>${po.yes ? "YES" : "NO"}</b></p>
     <table class="pays">${po.pays.map((p) => `<tr><td>${pname(p.pi)}</td><td>${p.lines.map((l) => `${tkLabel(l.t)} (${l.t.side}${l.t.double ? ", ×2" : ""}): ${money(l.v)}`).join(" · ")}</td><td>${p.total >= 0 ? "+" : "−"}$${Math.abs(p.total)}</td></tr>`).join("")}</table>
     <div class="foot">${S.isHost ? `<button class="btn primary" data-act="next">${S.race >= 3 ? "Final results" : `On to race ${S.race + 1}`}</button>` : ""}<button class="btn" data-act="close">Close</button></div>`;
 }
-// Life outcomes (original text) by final bankroll.
-const LIFE = [[0, "You leave with empty pockets and a strong opinion about mascots."], [5, "Enough for a lukewarm stadium pretzel. You eat it with dignity."], [10, "You end exactly where you started, which is its own kind of victory."], [15, "You buy a foam finger and wave it at strangers on the bus."], [20, "You frame your winning ticket. Guests are forced to admire it."], [30, "You treat the whole row to nachos and become a local legend."], [40, "You buy a tiny trophy for yourself. You earned it."], [55, "You start a newsletter about mascot racing. It has three loyal readers."], [70, "You buy a vintage mascot costume and wear it to brunch."], [90, "You are carried out of the stadium on the shoulders of a hot dog."], [120, "You have won so much that the mascots now bet on YOU."]];
-const life = (v) => LIFE.filter(([m]) => v >= m).at(-1)[1];
+// Life outcomes from the rulebook, one per final dollar amount ($100+ shares one).
+const LIFE = [
+  "You have not won enough money. You become feral.",
+  "Ape got ya.",
+  "You shred your losing tickets to build a cozy nest for your geckos.",
+  "Your winnings don’t add up to much but you fold them over and use them to fix a wiggly table. Nice!",
+  "Your winnings cover the cost of a coffee. You spill it on a rat who’s trying to slurp your shoelace like spaghetti.",
+  "You treat yourself to a nice stadium dinner of free diced onions and a bottled water.",
+  "You slip your winnings under the windshield wiper of a random car in the stadium lot to “pay it forward” in a confusing way.",
+  "You buy one share of stock in Mascot Racing League Worldwide Corp. Buy what you know!",
+  "You’ve got just enough for a cheap net to capture the mayor’s poodle for ransom, and a dollar left over as poodle bait.",
+  "You sell your winnings on Facebook Marketplace for $8.",
+  "You leave with the exact same amount of money you started with, go to bed, and wake up in the morning back at the start of the day you just lived. Here we go again!!",
+  "Thanks to your gambling, you can buy your family some ketchup.",
+  "You buy a cursed ring. But it’s not a big deal curse. It’s fine.",
+  "You sneeze all over your winnings, so now they’re gross, so into the trash they go.",
+  "You’re disgusted at yourself for gambling. You go to church and have them hose you down with holy water.",
+  "At the stadium, you buy your son a Hurley action figure with juice oozing action. The little guy’s just crazy about meat juices!",
+  "You use your winnings on a Frankenstein mask to kickstart your door-to-door Frankenstein business.",
+  "You ask for your winnings in coins. They weigh you down and you’re sucked into a mud puddle forever.",
+  "Your winnings give you a paper cut so you flush them as revenge.",
+  "Your winnings make you bold enough to quit your job. Then you count them again. Oops.",
+  "You’re overcome with the irrepressible urge to eat a $20 bill and devour your winnings. The rest of your life is normal.",
+  "You stash the money in your cheek and it gets moldy.",
+  "You mail your winnings to your niece, who uses them to buy a sweet butterfly knife to do tricks with.",
+  "You finally have enough money to fulfill your dream of buying a used copy of Tony Hawk’s Downhill Jam for the Xbox 360, so you do it.",
+  "You get your winnings in nickels and use the weight to explore the bottom of the river, where you find some nickels.",
+  "You buy a hardcover book about what to do with $25. It says you made the best possible choice. Wow!",
+  "You buy yourself a modest crown and live out your days as a well respected local regent.",
+  "You use the money to hire a mercenary to punch your uncle, but your uncle shakes it off like it’s nothing.",
+  "A mugger corners you in the parking lot, and that’s how you meet your wife.",
+  "You throw your winnings onto the field, where you assume the mascots live, because they did such a good job today.",
+  "Ape tried to get ya, but you paid it off with a cool $30.",
+  "You get addicted to winning $31 specifically, and your life doesn’t get great from there.",
+  "Your winnings go straight into Gobbler’s college fund.",
+  "You buy a jaunty hat and unlock your dangerous new persona, Jackknife Jones.",
+  "You fold all the cash you win into little origami boxes to make a bug zoo with.",
+  "You buy yourself a new boomerang. Someday you will learn to throw them right.",
+  "You can finally pay off your debt to the kid you borrowed $5 from in sixth grade, with interest.",
+  "You have won too average an amount of money. You become feral.",
+  "You get yourself a back alley toupee but a seagull steals it.",
+  "You buy yourself a shovel, get really into digging big holes, and dig a really big one.",
+  "You use your winnings to buy a copy of the game Hot Streak, by Jon Perry and CMYK. You enjoy playing it for years with friends and family.",
+  "You lose all your winnings trying to win a cigarette from a claw machine.",
+  "You add your winnings to the dowry you plan to give Mum to convince her to marry you. A queen deserves the best!",
+  "You won enough to pay off a bit of your peanut debt to the peanut girl. To celebrate, you borrow some more peanuts.",
+  "You donate your winnings to NASA. You believe in what they’re doing.",
+  "You have enough to buy yourself a single mascot glove. Soon, you will be the mascot.",
+  "You invest your winnings in hog futures and triple them thanks to an outbreak of Good For Hogs Disease.",
+  "It’s actually illegal to have $47. You are sent into exile.",
+  "A t-shirt cannon t-shirt is shot directly into your lap, destroying your hopes of ever having children.",
+  "You book studio time to record your soon-to-be smash hit, “I Saw What I’m Pretty Sure Was A Hot Dog Run Around.”",
+  "Since $50 is objectively the coolest amount of money, you become wildly popular, with many girlfriends and/or boyfriends.",
+  "You are caught in a net and pulled into the sky and never seen again.",
+  "You buy a wishing coin from a curio shop and have one magical summer before you accidentally wish yourself into being a zoo koala.",
+  "You rub your winnings all over you to have that coveted Money Smell. It attracts wolves.",
+  "You throw all your winnings in the air to impress your son, but they never come down.",
+  "You put it all into scratch-offs and win $53.",
+  "On your way out of the stadium, you leave such a big tip for the peanut girl she becomes the first member of your cult.",
+  "You bring your winnings to an old weaver-woman, who crafts them into a fine cloak of good fortune that all will envy. And don’t you look handsome in it!",
+  "You re-invest your winnings in bribing Gobbler to take a dive in next week’s race. Unfortunately Gobbler has too much integrity and snitches to the Council of Mascots. Now you are hunted.",
+  "You get yourself some rope. You can never have too much rope!",
+  "You’re able to buy a week’s worth of meatball subs. And what a week it is!",
+  "The money goes straight into your legal defense fund for having shaved “ASS” into the haunch of the mayor’s poodle.",
+  "A family of robins make a nest in your winnings. They become your lifelong companions.",
+  "Unfortunately your winnings are seized by the Gaming Commission when it turns out all the mascots were wearing performance-enhancing goofy oversized shoes.",
+  "You buy one therapy session, where you finally, tearfully accept that your parents were annoying.",
+  "With this big win, you can finally pay your parking bill and leave the stadium, after five months of trying.",
+  "Nice!",
+  "You donate to the mayor’s re-election campaign to get back on her good side. But her poodle will never forgive you for calling it a “bug type creature.”",
+  "You treat yourself to some Luxury Corn.",
+  "You finally have enough funds to build a big ramp in your driveway to jump your car over your house.",
+  "You take your family out to a celebratory dinner, one thing leads to another, and now you’ve got a whole Batman thing going on.",
+  "You go broke after dumping your newfound wealth into a rich guy top hat.",
+  "Nice spaghetti dinner :)",
+  "To prove you’re not a loser, you spend the next five years getting really shredded so you can throw Dangle into the ocean.",
+  "You can finally afford to get your dog a silk bowtie so he’s taken seriously in his workplace.",
+  "You slide your winnings under the door of a defunct Red Lobster and are rewarded with a cheddar biscuit on your doorstep every morning for the rest of your life.",
+  "You mail your winnings to Jon Bon Jovi. He’s earned ‘em!",
+  "You’re kickin’ it to this day.",
+  "You drop your winnings on your way home and they’re dragged into a hole by a very strong beetle. Well, easy come easy go.",
+  "You commission a portrait of yourself but when it’s done everyone likes it more than you.",
+  "Pizza party.",
+  "Pizza party with a premium topping.",
+  "Money changes you. You grow a few inches.",
+  "Money changes you. You look identical to the guy on the dollar now.",
+  "Your winnings only serve to fuel your crippling addiction to bun bangers and luxury condiments.",
+  "An angel descends from heaven and offers you a one-time $86 flash discount on a seat in heaven. But you’re a dollar short. Was it a scam? You’ll never know!",
+  "You lose your winnings to a scam by an angel who promises you a seat in heaven for $86. You don’t realize you’ve been scammed til you die.",
+  "You slip security your winnings so they’ll let you party with the mascots. Unfortunately, it turns out those are just costumes.",
+  "You found your own rival mascot league race. Sure, you can only afford one mascot, but it goes on an unbelievable winning streak.",
+  "You buy a controlling share of stock in Mascot Racing League Worldwide Corp and force the board to add you as a mascot.",
+  "You blow all your winnings on one hour of college tuition, and learn all about the humble newt.",
+  "You’re able bid enough at a silent auction to win a date with Mum, but honestly, you both have to admit there’s no chemistry.",
+  "You donate enough to get a plaque with your name installed on Hurley’s stomach.",
+  "Everyone at the stadium is going crazy for how big you won. They crowdsurf you down onto the field and you’re immediately removed by security and banned for life.",
+  "You give a dollar to every one of the ninety four fairies who blessed you with a little bit of luck so they will finally leave you alone and stop swarming around your head.",
+  "You pay some contractors to dig a tunnel between the stadium and your home so you can come bet on mascot races even when it’s kinda rainy out.",
+  "You can finally buy the hat at the merch booth that says I WON $96 BETTING ON MASCOT RACES AND ALL I GOT WAS THIS HAT THAT COSTS $96 BECAUSE IT’S MADE OF SUCH QUALITY MATERIALS.",
+  "A statue of you throwing money in the air is added to the Big Winner’s Row outside the stadium. Someone vandalizes it with a surprisingly tasteful mustache.",
+  "You treat yourself by ordering a rare imported ape and letting it loose in town, for the drama of it all.",
+  "You are terrified you’ve used up all your luck at once and stay under your bed for the rest of your life.",
+  "You have won too much money. You become feral.",
+];
+const life = (v) => LIFE[Math.max(0, Math.min(100, Math.floor(v)))];
 function overHTML() {
-  const rows = S.players.map((p, i) => [p, i]).sort((a, b) => b[0].money - a[0].money);
-  return `<h2>Final results</h2><table class="pays">${rows.map(([p, i]) => `<tr><td><b>${pname(i)}</b></td><td>${esc(life(p.money))}</td><td>$${p.money}</td></tr>`).join("")}</table><div class="foot">${S.isHost ? `<button class="btn primary" data-act="start">New meeting</button>` : ""}<button class="btn" data-act="close">Close</button></div>`;
+  const rows = S.players.map((p, i) => [p, i]).sort((a, b) => b[0].money - a[0].money), top = rows.slice(0, 3);
+  const layout = [1, 0, 2].filter((i) => top[i]), H = [150, 108, 78], D = [1.1, 0.6, 0.2];
+  const conf = Array.from({ length: 30 }, (_, i) => `<i style="left:${4 + Math.random() * 92}%;background:${["#f2c230", "#c8382a", "#2f6b45", "#2d4f86", "#fff"][i % 5]};--d:${(1.6 + Math.random() * 0.7).toFixed(2)}s"></i>`).join("");
+  const [w, wi] = rows[0];
+  return `<h2>Congratulations, ${wi === S.you ? "you win" : esc(w.name)}!</h2><p class="fsub">Final standings after three races</p>
+    <div class="podium fpod"><div class="confetti">${conf}</div>${layout.map((i) => { const [p, pi] = top[i]; return `<div class="pcol p${i}" style="--d:${D[i]}s"><span class="pm av" style="--c:${p.color}">${esc(p.name.slice(0, 1).toUpperCase())}</span><span class="nm">${pi === S.you ? "You" : esc(p.name)}<small>$${p.money}</small></span><div class="blk" style="height:${H[i]}px"><b>${ordinal(i)}</b></div></div>`; }).join("")}</div>
+    <div class="foot center"><button class="btn gold" data-act="congrats">${MEGA} Congratulate ${wi === S.you ? "yourself" : esc(w.name)}</button></div>
+    <h3 class="subh">Scoreboard</h3><table class="pays life">${rows.map(([p, i], r) => `<tr><td><b>${r + 1}. ${pname(i)}</b></td><td>${esc(life(p.money))}</td><td>$${p.money}</td></tr>`).join("")}</table>
+    <div class="foot">${S.isHost ? `<button class="btn primary" data-act="start">New meeting</button>` : ""}<button class="btn" data-act="close">Close</button></div>`;
 }
 function openModal(html) { $("#modalCard").innerHTML = html; $("#modal").hidden = false; }
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.innerHTML = msg; $("#toasts").append(t); setTimeout(() => t.classList.add("out"), 2600); setTimeout(() => t.remove(), 3100); }
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-draft]"); if (d) return send({ type: "draft", stack: Number(d.dataset.draft), side: d.dataset.side });
+  const ch = e.target.closest("[data-cheer]"); if (ch) { if (Date.now() - lastCheer > 140) { lastCheer = Date.now(); send({ type: "cheer", m: Number(ch.dataset.cheer) }); } return; }
   const ft = e.target.closest("[data-fliptk]"); if (ft) return send({ type: "flipTicket", ticket: Number(ft.dataset.fliptk) });
   const db = e.target.closest("[data-double]"); if (db) return send({ type: "double", ticket: Number(db.dataset.double) });
   const cd = e.target.closest("[data-card]"); if (cd && !cd.disabled) { const id = cd.dataset.card, need = S.players.length === 2 ? 2 : 1; picks = picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id].slice(-need); renderHand(); return; }
@@ -352,6 +494,7 @@ document.addEventListener("click", (e) => {
   else if (a === "copy") { navigator.clipboard?.writeText(`${location.origin}/?room=${S.code}`); b.textContent = "Copied!"; }
   else if (a === "retake") { $("#modal").hidden = true; connect(); }
   else if (a === "nudge") { send({ type: "nudge" }); nudgeAt = Date.now(); }
+  else if (a === "congrats") send({ type: "congrats" });
   else { send({ type: a }); if (a === "next" || a === "start") $("#modal").hidden = true; }
 });
 boot();

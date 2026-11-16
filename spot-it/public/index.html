@@ -24,11 +24,14 @@
   </div>
 </main>
 <main id="game" hidden>
-  <header class="top"><h1>Spot it!</h1><span class="pill" id="roomTag"></span><span class="pill" id="modeTag"></span>
+  <header class="top"><h1>Spot it!</h1><span class="pill" id="roomTag"></span><span class="pill" id="modeTag"></span><span class="pill gold" id="tourTag" hidden></span>
     <div class="topr"><button class="ib tog on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button></div></header>
   <section class="lobbybar" id="lobbybar"></section>
-  <section class="tbl" id="tbl"></section>
-  <p class="hint" id="hint"></p>
+  <div class="stage">
+    <aside class="panel left" id="leftPanel" hidden></aside>
+    <section class="tbl" id="tbl"></section>
+    <aside class="panel right"><h3>Table log</h3><ol class="log" id="log"></ol><div id="tourBox"></div></aside>
+  </div>
 </main>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>

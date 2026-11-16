@@ -141,6 +141,7 @@ export class Room {
         await this.persist();
         return this.broadcast();
       }
+      if (a?.type === "voteEnd") a.online = this.online();
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;

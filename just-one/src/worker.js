@@ -137,7 +137,7 @@ export class Room {
         if (!to) throw Error("Nobody to nudge right now.");
         if (to === id) throw Error("It is your move.");
         const prev = this.record.nudge;
-        this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 2000 ? prev.count + 1 : 1 };
+        this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 1500 ? prev.count + 1 : 1 };
         await this.persist();
         return this.broadcast();
       }

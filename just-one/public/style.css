@@ -3,7 +3,10 @@
 body { min-height:100vh; background:var(--cork) radial-gradient(#0000001a 1px, transparent 1.5px) 0 0/9px 9px; color:var(--ink); font-family:Nunito,system-ui,sans-serif; }
 button { font:inherit; color:inherit; cursor:pointer; }
 .screen { min-height:100vh; display:grid; place-items:center; padding:20px; }
-.index { background:#fff; box-shadow:0 14px 24px -10px #0006; background-image:linear-gradient(#f05a5a 0 2px, transparent 2px), repeating-linear-gradient(#0000 0 39px, #8ab4e8 39px 40px); background-position:0 70px, 0 70px; }
+/* Index card ruling: title band, red rule directly under it, then text sitting on blue lines (48px pitch). */
+.index { --rule:48px; --top:62px; background:#fff; box-shadow:0 14px 24px -10px #0006; background-image:linear-gradient(#f05a5a, #f05a5a), repeating-linear-gradient(#0000 0 calc(var(--rule) - 1px), #8ab4e8 calc(var(--rule) - 1px) var(--rule));
+  background-size:100% 2px, 100% 100%; background-repeat:no-repeat, repeat; background-position:0 calc(var(--top) - 2px), 0 var(--top); overflow:hidden; }
+.home.index { --top:84px; }
 .home { width:min(460px,100%); padding:22px 26px 26px; transform:rotate(-1.2deg); }
 .home h1 { font-family:var(--hand); font-weight:400; font-size:64px; margin:0; line-height:1; } .lede { margin:4px 0 18px; font-weight:700; }
 label { display:block; font-weight:800; margin-bottom:12px; } .opt { font-weight:600; opacity:.6; }
@@ -22,18 +25,24 @@ input { display:block; width:100%; margin-top:5px; padding:10px 12px; border:2px
 .banner input { width:260px; margin:0; font-family:var(--hand); font-size:30px; padding:4px 10px; }
 .board { display:flex; flex-wrap:wrap; gap:28px; padding:28px 22px 60px; align-items:flex-start; justify-content:center; }
 /* Index card: twice the prototype size */
-.card { width:520px; padding:18px 24px 22px; transform:rotate(-1.5deg); }
-.card h2 { margin:0 0 8px; font-size:16px; text-transform:uppercase; letter-spacing:.12em; display:flex; justify-content:space-between; }
-.card p { margin:0; font-family:var(--hand); font-size:46px; line-height:40px; } .card p.pick { color:var(--red); } .card p.pick::after { content:" ◀"; font-size:30px; }
-.card p.dim { opacity:.35; }
+.card { width:520px; padding:0 24px 14px; transform:rotate(-1.5deg); }
+.card h2 { margin:0; height:var(--top); padding-bottom:8px; font-size:16px; text-transform:uppercase; letter-spacing:.12em; display:flex; justify-content:space-between; align-items:flex-end; }
+.card p { margin:0; height:var(--rule); font-family:var(--hand); font-size:46px; line-height:1; display:flex; align-items:flex-end; padding-bottom:4px; padding-left:6px; }
+.card p .w { position:relative; display:inline-block; }
+.card p.pick .w { color:var(--ink); } .card p.dim { opacity:.32; }
+.circ { position:absolute; left:-22px; right:-22px; top:-12px; bottom:-12px; width:calc(100% + 44px); height:calc(100% + 24px); overflow:visible; pointer-events:none; }
+.circ.draw path { stroke-dasharray:1; stroke-dashoffset:1; animation:drawc .55s ease-out forwards; } @keyframes drawc { to { stroke-dashoffset:0; } }
 .card .numbers { display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:12px; }
 .card .numbers button { font-family:var(--hand); font-size:56px; border:3px solid var(--ink); background:#fff; border-radius:12px; padding:6px 0; line-height:1; } .card .numbers button:hover { background:#fff8c8; }
 .card .back { font-family:var(--hand); font-size:120px; text-align:center; line-height:1; padding:30px 0; opacity:.35; }
 /* Sticky notes: twice the prototype size, with a drawing area in the middle */
 .note { width:300px; height:300px; padding:14px 16px 12px; box-shadow:0 16px 20px -12px #0008; display:flex; flex-direction:column; position:relative; }
 .note::before { content:""; position:absolute; left:50%; top:-10px; width:20px; height:20px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#ff8a8a,#c11 70%); transform:translateX(-50%); box-shadow:0 3px 3px #0005; z-index:2; }
-.note .clue { font-family:var(--hand); font-size:54px; line-height:1; min-height:56px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.note .clue input { width:100%; margin:0; background:#ffffff88; border:2px dashed #0004; font-family:var(--hand); font-size:46px; padding:0 8px; }
+.note .clue { flex:1; display:grid; place-items:center; font-family:var(--hand); font-size:84px; line-height:1; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.note .clue input { width:100%; margin:0; background:#ffffff88; border:2px dashed #0004; font-family:var(--hand); font-size:60px; padding:4px 8px; text-align:center; }
+.note.edit { box-shadow:0 0 0 4px #fff8, 0 16px 20px -12px #0008; }
+.btn.sm { padding:4px 10px; font-size:13px; border-width:2px; box-shadow:2px 2px 0 var(--ink); }
+#game.shake { animation:gshake .55s linear; } @keyframes gshake { 15%,55% { transform:translate(-9px,3px) rotate(-.3deg); } 35%,75% { transform:translate(9px,-3px) rotate(.3deg); } }
 .note .draw { flex:1; position:relative; margin:6px 0; border-radius:6px; }
 .note .draw canvas, .note .draw svg { position:absolute; inset:0; width:100%; height:100%; }
 .note .draw.edit { background:#ffffff40; outline:2px dashed #0003; cursor:crosshair; touch-action:none; }
@@ -51,5 +60,5 @@ input { display:block; width:100%; margin-top:5px; padding:10px 12px; border:2px
 .modal-card { background:#fff; padding:22px 26px; width:min(520px,100%); box-shadow:0 20px 40px -10px #000; }
 .modal-card h2 { font-family:var(--hand); font-weight:400; font-size:52px; margin:0; line-height:1; }
 .foot { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; }
-#toasts { position:fixed; left:50%; top:14px; transform:translateX(-50%); display:grid; gap:8px; z-index:60; } .toast { background:#fff8c8; padding:10px 16px; font-weight:800; box-shadow:0 10px 16px -8px #000; } .toast.out { opacity:0; transition:.4s; }
+#toasts { position:fixed; right:16px; bottom:16px; display:grid; gap:8px; z-index:60; justify-items:end; max-width:min(360px,90vw); } .toast { background:#fff8c8; padding:10px 16px; font-weight:800; box-shadow:0 10px 16px -8px #000; } .toast.out { opacity:0; transition:.4s; }
 @media (max-width:700px) { .card { width:100%; } .note { width:100%; max-width:340px; } }

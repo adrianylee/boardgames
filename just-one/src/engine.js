@@ -22,10 +22,13 @@ export function join(s, name, id) {
   s.players.push(newPlayer(id, name, s.players.length));
 }
 const givers = (s) => s.players.map((_, i) => i).filter((i) => i !== s.guesser);
+// With exactly 3 players each clue giver writes two clues (two stands). Clues are keyed "player:slot".
+export const per = (s) => (s.players.length === 3 ? 2 : 1);
+const done = (s, i) => Array.from({ length: per(s) }, (_, k) => s.clues[`${i}:${k}`]).every(Boolean);
 export const waitingOn = (s) => {
   const id = (i) => s.players[i]?.id ?? null;
   if (s.phase === "pick" || s.phase === "guess") return id(s.guesser);
-  if (s.phase === "clues") return id(givers(s).find((i) => !s.clues[i]) ?? null);
+  if (s.phase === "clues") return id(givers(s).find((i) => !done(s, i)) ?? null);
   if (s.phase === "verify" || s.phase === "judge") return id(s.verifier);
   if (s.phase === "result") return s.host;
   return null;
@@ -34,7 +37,8 @@ export const waitingOn = (s) => {
 function newRound(s, rng) {
   if (!s.deck.length) { s.phase = "over"; ev(s, { t: "over", score: s.score }); return; }
   s.card = s.deck.shift(); s.pick = null; s.clues = {}; s.guess = null; s.hurry = { votes: [], until: null };
-  const g = givers(s); s.verifier = g[Math.floor(rng() * g.length)];
+  // The verifier rotates: always the player one seat after the guesser.
+  s.verifier = (s.guesser + 1) % s.players.length; void rng;
   s.phase = "pick"; ev(s, { t: "round", guesser: s.guesser, left: s.deck.length + 1 });
 }
 function toVerify(s) {
@@ -78,19 +82,21 @@ export function act(s, id, a, rng = Math.random) {
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 24);
         if (!text) fail("Write a one-word clue.");
         if (/\s/.test(text)) fail("Clues are a single word.");
-        const strokes = Array.isArray(a.drawing) ? a.drawing.slice(0, 80).map((st) => (Array.isArray(st) ? st.slice(0, 801).map((x, k) => (k === 0 && st.length % 2 ? Math.max(0, Math.min(0xffffff, Math.round(Number(x) || 0))) : Math.max(0, Math.min(1000, Math.round(Number(x) || 0))))) : [])).filter((st) => st.length >= 2) : [];
-        s.clues[pi] = { text, strokes, color: a.color && /^#[0-9a-f]{6}$/i.test(a.color) ? a.color : "#3b2f2a" };
-        ev(s, { t: "clue", by: pi });
-        if (givers(s).every((i) => s.clues[i])) toVerify(s);
+        let slot = Math.max(0, Math.min(per(s) - 1, Number(a.slot) || 0));
+        if (s.clues[`${pi}:${slot}`]) { const free = Array.from({ length: per(s) }, (_, k) => k).find((k) => !s.clues[`${pi}:${k}`]); if (free == null) fail("Your clues are already pinned."); slot = free; }
+        s.clues[`${pi}:${slot}`] = { text, by: pi, slot };
+        ev(s, { t: "clue", by: pi, slot });
+        if (givers(s).every((i) => done(s, i))) toVerify(s);
         return;
       }
       case "unclue": {
-        if (s.phase !== "clues" || !s.clues[pi]) fail("Nothing to take back.");
-        delete s.clues[pi]; return;
+        const key = `${pi}:${Number(a.slot) || 0}`;
+        if (s.phase !== "clues" || !s.clues[key]) fail("Nothing to take back.");
+        delete s.clues[key]; return;
       }
       case "mark": {
         if (s.phase !== "verify" || pi !== s.verifier) fail("Only the verifier checks the clues.");
-        const c = s.clues[Number(a.of)]; if (!c) fail("No such clue.");
+        const c = s.clues[String(a.of)]; if (!c) fail("No such clue.");
         c.invalid = !c.invalid; return;
       }
       case "verified": {
@@ -112,6 +118,7 @@ export function act(s, id, a, rng = Math.random) {
         if (s.phase !== "guess" || pi !== s.guesser) fail("Only the guesser guesses.");
         const text = String(a.text ?? "").trim().slice(0, 40);
         if (!text) fail("Type your guess, or pass.");
+        if (/\s/.test(text)) fail("Guess a single word.");
         s.guess = { text };
         if (norm(text) === norm(s.word())) return score(s, "right");
         s.phase = "judge"; ev(s, { t: "judge", by: s.verifier }); return;
@@ -133,7 +140,7 @@ export function act(s, id, a, rng = Math.random) {
 export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id), g = you === s.guesser;
   const word = s.card?.[s.pick - 1] ?? null, ph = s.phase;
-  const showClue = (i) => (ph === "verify" || ph === "judge") ? !g : ph === "guess" ? true : ph === "result" || ph === "over" ? true : Number(i) === you;
+  const showClue = (k) => (ph === "verify" || ph === "judge") ? !g : ph === "guess" ? true : ph === "result" || ph === "over" ? true : Number(String(k).split(":")[0]) === you;
   const clues = {};
   for (const [i, c] of Object.entries(s.clues)) {
     if (g && ph === "guess" && c.invalid) { clues[i] = { hidden: true, removed: true }; continue; }
@@ -142,7 +149,7 @@ export function view(s, id, online = []) {
   return {
     code: s.code, phase: ph, you, isHost: s.host === id, guesser: s.guesser, verifier: s.verifier,
     card: g && !["result", "over"].includes(ph) ? null : s.card, pick: s.pick, word: g && !["result", "over"].includes(ph) ? null : word,
-    clues, guess: s.guess, hurry: { votes: s.hurry.votes.length, need: Math.floor(givers(s).length / 2) + 1, until: s.hurry.until, mine: s.hurry.votes.includes(you) },
+    clues, per: per(s), guess: s.guess, hurry: { votes: s.hurry.votes.length, need: Math.floor(givers(s).length / 2) + 1, until: s.hurry.until, mine: s.hurry.votes.includes(you) },
     score: s.score, lost: s.lost, left: s.deck.length + (["lobby", "over"].includes(ph) ? 0 : 1), total: CARDS, results: s.results, now: Date.now(), seq: s.seq, events: s.events,
     players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host })),
   };
