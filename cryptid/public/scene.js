@@ -213,17 +213,19 @@
       pts.frustumCulled = false; scene.add(pts);
       ambient.push((t) => {
         const tt = reduced ? 0 : t, s = swarm.k, h = swarm.at;
+        // Swarming fireflies grow and turn mint so they read against the gold pillar.
+        pts.material.size = 0.42 + 0.34 * s;
         for (let k = 0; k < n; k++) {
           const [x, y, z, ph] = seed[k];
           let px = x + Math.sin(tt * 0.3 + ph * 3) * 1.4, py = y + Math.sin(tt * 0.7 + ph * 5) * 0.4, pz = z + Math.cos(tt * 0.25 + ph * 2) * 1.4;
           let f = reduced ? 0.55 : Math.max(0, Math.sin(t * 1.6 + ph * 9)) ** 3;
           if (s > 0 && h) {
-            const a = tt * (1.2 + (k % 5) * 0.15) + ph * 7, rr = 0.45 + (k % 7) * 0.13 + Math.sin(tt * 2 + k) * 0.08;
-            const sx = h.x + Math.cos(a) * rr, sy = h.y + 0.25 + (k % 9) * 0.17 + Math.sin(tt * 1.7 + ph * 4) * 0.12, sz = h.z + Math.sin(a) * rr;
-            px = lerp(px, sx, s); py = lerp(py, sy, s); pz = lerp(pz, sz, s); f = lerp(f, 0.65 + 0.35 * Math.sin(t * 6 + k), s);
+            const a = tt * (1.2 + (k % 5) * 0.15) + ph * 7, rr = 0.8 + (k % 7) * 0.17 + Math.sin(tt * 2 + k) * 0.1;
+            const sx = h.x + Math.cos(a) * rr, sy = h.y + 0.3 + (k % 9) * 0.2 + Math.sin(tt * 1.7 + ph * 4) * 0.15, sz = h.z + Math.sin(a) * rr;
+            px = lerp(px, sx, s); py = lerp(py, sy, s); pz = lerp(pz, sz, s); f = lerp(f, 0.75 + 0.25 * Math.sin(t * 6 + k), s);
           }
           pos[k * 3] = px; pos[k * 3 + 1] = py; pos[k * 3 + 2] = pz;
-          col[k * 3] = f; col[k * 3 + 1] = f * 0.9; col[k * 3 + 2] = f * 0.45;
+          col[k * 3] = f * lerp(1, 0.5, s); col[k * 3 + 1] = f * lerp(0.9, 1, s); col[k * 3 + 2] = f * lerp(0.45, 0.8, s);
         }
         fg.attributes.position.needsUpdate = fg.attributes.color.needsUpdate = true;
       });
@@ -318,7 +320,9 @@
       const mesh = new T.Mesh(b.build(), MAT.base); mesh.castShadow = mesh.receiveShadow = renderer.shadowMap.enabled;
       const grp = new T.Group(); const [x, z] = hexXZ(i); grp.position.set(x, 0, z); grp.add(mesh);
       if (!lb.empty) grp.add(new T.Mesh(lb.build(), MAT.lines));
-      const pick = new T.Mesh(pickGeo, pickMat); pick.scale.y = h + 0.02; pick.userData.i = i; grp.add(pick);
+      // The pick prism stays at rest height: a hovered hex lifts visually but never steals the
+      // pointer from the hex behind it.
+      const pick = new T.Mesh(pickGeo, pickMat); pick.scale.y = h + 0.02; pick.userData.i = i; pick.position.set(x, 0, z); scene.add(pick);
       const pcs = new T.Group(); grp.add(pcs);
       scene.add(grp);
       return { i, h, x, z, grp, mesh, pick, pcs, meshes: [], lift: 0, bump: 0, introY: 0, state: "base" };
@@ -546,13 +550,13 @@
       tween(2.2, (p) => { swarm.k = E.inOut(p); });
       tween(0.8, (p) => { revealSpot.intensity = 1.2 * p; });
       tween(1.1, (p) => { hx.bump = 0.55 * E.outBack(p); });
-      tween(0.9, (p) => { pillar.scale.set(0.2 + 0.8 * E.outBack(p), E.outCubic(p), 0.2 + 0.8 * E.outBack(p)); pillar.material.opacity = 0.85; });
+      tween(0.9, (p) => { pillar.scale.set(0.2 + 0.8 * E.outBack(p), E.outCubic(p), 0.2 + 0.8 * E.outBack(p)); pillar.material.opacity = 0.5; });
       const ring = new T.Mesh(own(new T.RingGeometry(0.9, 1.15, 6)), own(new T.MeshBasicMaterial({ color: ACCENT, transparent: true, side: T.DoubleSide, blending: T.AdditiveBlending, depthWrite: false })));
       ring.rotation.x = -Math.PI / 2; ring.position.set(hx.x, hx.h + 0.6, hx.z); scene.add(ring);
       tween(1.4, (p) => { ring.scale.setScalar(1 + E.outCubic(p) * 3.5); ring.material.opacity = 1 - p; if (p === 1) scene.remove(ring); }, 0.3);
       for (let d = 0; d < 6; d++) { const j = neighbourAcross(i, d); if (j != null) tween(0.6, (q) => { hexes[j].bump = 0.18 * Math.sin(q * Math.PI); }, 0.35); }
       await wait(3.6); if (g !== gen) return;
-      tween(1.2, (p) => { dimF = 0.45 + 0.4 * p; revealSpot.intensity = 1.2 - 0.4 * p; pillar.material.opacity = 0.85 - 0.3 * p; hx.bump = 0.55 - 0.3 * E.inOut(p); });
+      tween(1.2, (p) => { dimF = 0.45 + 0.4 * p; revealSpot.intensity = 1.2 - 0.4 * p; pillar.material.opacity = 0.5 - 0.2 * p; hx.bump = 0.55 - 0.3 * E.inOut(p); });
       tween(1.6, (p) => { const e = E.inOut(p); camS.target.lerpVectors(aim, c0.target, e); camS.r = lerp(c0.r * 0.8, c0.r, e); camS.phi = lerp(c0.phi - 0.06, c0.phi, e); camS.theta = lerp(c0.theta + 0.35, c0.theta, e); });
       await wait(1.6);
     }
@@ -695,7 +699,7 @@
       for (const hx of hexes) {
         const target = hx.i === hovered ? 0.32 : hx.i === view.sel ? 0.18 : 0;
         hx.lift += (target - hx.lift) * Math.min(1, real * 14);
-        hx.grp.position.y = hx.introY + hx.lift + hx.bump;
+        hx.grp.position.y = hx.introY + hx.lift + hx.bump; hx.pick.position.y = hx.introY;
         for (const m of hx.meshes) if (m.userData.to && !m.userData.dropping) { m.position.lerp(m.userData.to, Math.min(1, real * 10)); if (m.position.distanceTo(m.userData.to) < 0.001) m.userData.to = null; }
       }
       const pulse = 0.55 + 0.4 * Math.sin(ambT * 5);
