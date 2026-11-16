@@ -12,6 +12,9 @@ interface Vote {
 }
 export interface Celebration { id: number; count: number; at: number; sound: 0 | 1 }
 
+/** Nudges this close together count as one streak; after it the sender's ×count starts over. */
+export const NUDGE_STREAK_MS = 1500;
+
 export interface TableControls {
   revision: number;
   vote?: Vote;
@@ -110,7 +113,7 @@ export function controlsCommand(room: Room, playerId: string, data: Record<strin
     if (playerId === target) throw new RuleError('It is your turn.');
     const at = Date.now();
     const previous = controls.nudge;
-    const count = previous?.turn === turn && at - (previous.at ?? 0) < 2000 ? previous.count + 1 : 1;
+    const count = previous?.turn === turn && at - (previous.at ?? 0) < NUDGE_STREAK_MS ? previous.count + 1 : 1;
     controls.nudge = { target, turn, count, at };
     controls.nudgeNotices = (controls.nudgeNotices ?? []).filter(notice => at - notice.at < 3000 &&
       (notice.senderId !== playerId || notice.target !== target));

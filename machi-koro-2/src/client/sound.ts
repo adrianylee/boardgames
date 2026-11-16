@@ -4,18 +4,33 @@ import type { Lobby } from './room.ts';
 
 const celebrationFiles = ['/confetti-pop-sound-effect.mp3', '/confetti-pop.mp3'] as const;
 
-type Cue = 'roll' | 'income' | 'taken' | 'spent' | 'win' | 'nudge' | 'activation';
+type Cue = 'roll' | 'income' | 'taken' | 'spent' | 'win' | 'activation';
 const cues: Record<Cue, readonly [frequency: number, start: number, length: number][]> = {
   roll: [[210, 0, .07], [155, .20, .08], [230, .39, .06], [160, .75, .08], [260, 1.08, .06], [180, 1.34, .06]],
   income: [[740, 0, .09], [988, .055, .15], [1319, .11, .16]],
   taken: [[410, 0, .12], [277, .09, .15], [185, .19, .14]],
   spent: [[535, 0, .06], [440, .06, .07], [330, .13, .10]],
   win: [[392, 0, .17], [494, .14, .17], [587, .28, .16], [784, .42, .5], [988, .42, .5], [1175, .42, .5]],
-  nudge: [[240, 0, .08], [320, .07, .08]],
   activation: [[85, 0, .12]],
 };
 
 type AudioRef = RefObject<AudioContext | null>;
+
+/** A struck desk bell: a bright strike over a few slightly sour overtones, each ringing out at its own rate. */
+function bell(context: AudioContext) {
+  const start = context.currentTime;
+  for (const [ratio, level, ring] of [[1, .07, 1.3], [2.76, .034, .8], [5.4, .02, .45], [8.93, .01, .25]]) {
+    const tone = context.createOscillator();
+    const gain = context.createGain();
+    tone.frequency.value = 1245 * ratio;
+    gain.gain.setValueAtTime(.0001, start);
+    gain.gain.exponentialRampToValueAtTime(level, start + .004);
+    gain.gain.exponentialRampToValueAtTime(.0001, start + ring);
+    tone.connect(gain).connect(context.destination);
+    tone.start(start);
+    tone.stop(start + ring);
+  }
+}
 
 function audioContext(audio: AudioRef) {
   if (!('AudioContext' in window)) return null;
@@ -155,7 +170,7 @@ export function useGameSound(enabled: boolean, lobby: Lobby | null, audio: Audio
       }
       if (event.payment?.payerId === self) sounds.add('taken');
     }
-    if (nudge && previousNudge !== undefined && nextNudge !== previousNudge && nudge.target === self) sounds.add('nudge');
+    if (nudge && previousNudge !== undefined && nextNudge !== previousNudge && nudge.target === self) bell(context);
     for (const sound of sounds) {
       for (const [frequency, offset, length] of cues[sound]) {
         const note = context.createOscillator();
@@ -165,7 +180,7 @@ export function useGameSound(enabled: boolean, lobby: Lobby | null, audio: Audio
         note.type = sound === 'roll' || sound === 'taken' || sound === 'activation' ? 'triangle' : 'sine';
         note.frequency.value = frequency;
         gain.gain.setValueAtTime(.001, start);
-        gain.gain.exponentialRampToValueAtTime(sound === 'activation' ? .018 : sound === 'nudge' ? .022 : .058, start + .012);
+        gain.gain.exponentialRampToValueAtTime(sound === 'activation' ? .018 : .058, start + .012);
         gain.gain.exponentialRampToValueAtTime(.001, start + length);
         note.connect(gain);
         gain.connect(context.destination);

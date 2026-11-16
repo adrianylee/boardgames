@@ -314,7 +314,7 @@ dialog::backdrop { background: var(--scrim); }
 .roster-nudge { position: relative; min-width: 0; overflow-wrap: anywhere; }
 .nudge-counter {
   position: absolute; z-index: 1; right: -8px; top: -9px; min-width: 24px; height: 24px; display: grid; place-items: center; padding: 0 var(--space-1);
-  border-radius: var(--radius-pill); background: var(--alert); color: #fff; font-size: var(--text-xs); animation: nudge-fade 2s both; pointer-events: none;
+  border-radius: var(--radius-pill); background: var(--alert); color: #fff; font-size: var(--text-xs); animation: nudge-fade 1.5s both; pointer-events: none;
 }
 .dice-tray { display: inline-flex; align-items: center; gap: var(--space-2); }
 .dice-choices { display: inline-flex; gap: var(--space-1); }
@@ -352,6 +352,38 @@ dialog::backdrop { background: var(--scrim); }
 .city-heading { position: relative; align-items: start; margin-bottom: var(--space-3); }
 .city-heading h2 { margin-bottom: var(--space-1); }
 .city-summary { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1); }
+.city-scene {
+  position: relative; height: clamp(300px, 46vh, 500px); overflow: hidden; touch-action: pan-y;
+  border: 1px solid var(--outline); border-radius: var(--radius-lg); background: var(--bg);
+}
+.city-scene canvas { display: block; width: 100%; height: 100%; }
+.city-scene[data-finale] { height: clamp(380px, 62vh, 680px); animation: finale-rise .7s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes finale-rise { from { height: 300px; opacity: .4; } }
+.finale > h2 { margin-bottom: var(--space-3); font-size: var(--text-lg); }
+.city-label {
+  position: absolute; left: 0; top: 0; margin: 0; padding: var(--space-1) var(--space-3); white-space: nowrap; pointer-events: none;
+  border: 1px solid var(--outline); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink);
+  font-size: var(--text-md); font-weight: 700; box-shadow: var(--shadow);
+}
+.city-tools { display: flex; align-items: start; justify-content: flex-end; gap: var(--space-2); min-width: 0; }
+.city-view { flex: none; border-radius: var(--radius-md); }
+.city-view button { min-height: var(--space-6); padding: 0 var(--space-2); font-size: var(--text-xs); }
+.city-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }
+.city-scene-note {
+  position: absolute; left: var(--space-3); bottom: var(--space-3); padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill); background: color-mix(in srgb, var(--surface) 85%, transparent);
+}
+.city-roster { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; list-style: none; }
+.city-tip { display: grid; gap: var(--space-1); width: min(290px, calc(100vw - 20px)); border-top: 4px solid var(--category); animation: mini-reveal .14s ease-out both; }
+.city-tip > strong { font-size: var(--text-lg); }
+.city-tip p { margin: 0; }
+.city-tip .city-tip-kind { color: var(--category); font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+:root[data-theme="dark"] .city-tip .city-tip-kind { color: color-mix(in srgb, var(--category) 55%, var(--card-text)); }
+.city-tip-facts {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-3); margin: var(--space-1) 0 0;
+  padding-top: var(--space-2); border-top: 1px solid color-mix(in srgb, var(--card-text) 18%, transparent); font-size: var(--text-md);
+}
+.city-tip-facts dd { display: inline-flex; align-items: center; justify-content: flex-end; gap: var(--space-1); margin: 0; font-weight: 700; }
 .card-row {
   display: grid; grid-auto-flow: column; grid-auto-columns: max(205px, calc((100% - 4 * var(--space-2)) / 5)); gap: var(--space-2);
   padding: var(--space-1); margin: calc(-1 * var(--space-1)); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin;

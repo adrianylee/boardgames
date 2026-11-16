@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { scrollCardRow } from './scroll.ts';
 import type { MatchAction } from '../game/match.ts';
@@ -13,6 +13,20 @@ import { DiceBoard, DiceTray } from './Dice.tsx';
 import { Results } from './Results.tsx';
 import type { TableControls } from '../worker/controls.ts';
 import { TableMotion } from './TableMotion.tsx';
+
+// The 3D city brings a renderer several times the size of the rest of the client, so it loads with the table.
+const CityScene = lazy(() => import('./city3d/CityScene.tsx').then(module => ({ default: module.CityScene })));
+
+type CityView = '2d' | '3d';
+const CITY_VIEW_KEY = 'machi-city-view';
+
+function savedCityView(): CityView {
+  try {
+    return localStorage.getItem(CITY_VIEW_KEY) === '2d' ? '2d' : '3d';
+  } catch {
+    return '3d';
+  }
+}
 
 const rows = [
   ['low', 'Establishments · 1–6'],
@@ -44,7 +58,7 @@ function TurnClock({ start, serverNow }: { start: number; serverNow?: number }) 
   return <time className="turn-clock" aria-label="Elapsed turn time">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</time>;
 }
 
-export function GameTable({ game, self, cityId, online, send, rematch, congratulate, controls, colors, nudge }: {
+export function GameTable({ game, self, cityId, online, send, rematch, congratulate, controls, colors, nudge: nudgeButton }: {
   game: GameView;
   self: string;
   cityId: string;
@@ -59,6 +73,30 @@ export function GameTable({ game, self, cityId, online, send, rematch, congratul
   const [selection, setSelection] = useState<{ cityId: string; filter?: CityFilter }>();
   const filter = selection?.cityId === cityId ? selection.filter : undefined;
   const cityRow = useRef<HTMLDivElement>(null);
+  const [cityView, setCityView] = useState(savedCityView);
+  function chooseCityView(view: CityView) {
+    setCityView(view);
+    try {
+      localStorage.setItem(CITY_VIEW_KEY, view);
+    } catch {
+      // Private browsing may refuse storage; the choice then lasts for this visit.
+    }
+  }
+  const finished = game.phase === 'finished';
+  // Only a table that watched the game end plays the finale; one opened afterwards shows its aftermath.
+  const watchedPlay = useRef(false);
+  if (!finished) watchedPlay.current = true;
+  // The 3D finale takes the market's place; in 2D the table keeps its usual end-of-game layout.
+  const finale = finished && cityView === '3d';
+  const finaleShown = useRef(false);
+  const replayFinale = watchedPlay.current && !finaleShown.current;
+  if (finale) finaleShown.current = true;
+  const viewToggle = <div className="segmented city-view" role="group" aria-label="City view">
+    {(['2d', '3d'] as const).map(view => <button key={view} type="button" aria-pressed={cityView === view}
+      onClick={() => chooseCityView(view)}>{view.toUpperCase()}</button>)}
+  </div>;
+  const nudge = controls?.nudge;
+  const nudgedAt = nudge?.target === self ? `${nudge.at ?? nudge.turn}:${nudge.count}` : undefined;
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = stage.current;
@@ -99,14 +137,19 @@ export function GameTable({ game, self, cityId, online, send, rematch, congratul
         {online && isActive && game.phase === 'roll' && <DiceTray selected={game.diceSelection} onSelect={dice => send({ type: 'dice-select', dice })}
           onThrow={dice => send({ type: 'roll', dice })} />}
         {canBuild && <button className="secondary" onClick={() => send({ type: 'build', cardId: null })}>Pass</button>}
-        {!isActive && nudge}
+        {!isActive && nudgeButton}
       </div>
     </section>}
     {isActive && game.choice && <EffectChoice key={game.version} game={game} self={self} disabled={!online}
       choose={decision => send({ type: 'choose', decision })} />}
     <div className="market-neighborhood">
       <MarketSidebar game={game} self={self} colors={colors} />
-    <section className="panel market" aria-label="Market">
+    {finale ? <section className="panel city finale" aria-label="Final cities">
+      <div className="city-heading"><h2>The cities, one last time</h2><div className="city-tools">{viewToggle}</div></div>
+      <Suspense fallback={<div className="city-scene" data-finale />}>
+        <CityScene game={game} self={self} cityId={cityId} finale={{ replay: replayFinale }} />
+      </Suspense>
+    </section> : <section className="panel market" aria-label="Market">
       <h2>Market</h2>
       {rows.map(([key, label]) => <section className="market-row" key={key}>
         <div className="market-heading"><h3>{label}</h3><span>{game.supply[key].remaining} in deck</span></div>
@@ -120,15 +163,20 @@ export function GameTable({ game, self, cityId, online, send, rematch, congratul
         </div>
       </section>)}
       <DiceBoard game={game} />
-    </section>
+    </section>}
     </div>
-    {city && <section className="panel city" aria-label="Player city">
+    {city && !finale && <section className="panel city" aria-label="Player city">
       <div className="city-heading">
         <div><h2>{city.id === self ? 'Your city' : `${city.name}’s city`}</h2>
           <div className="city-balance" data-motion-anchor={city.id === self ? self : undefined}><Balance amount={city.coins} /> <span className="muted">{city.landmarks.length}/3 landmarks</span></div></div>
-        <CityFilters current={filter} select={value => { if (cityRow.current) cityRow.current.scrollLeft = 0; setSelection({ cityId, filter: value }); }} />
+        <div className="city-tools">
+          {viewToggle}
+          <CityFilters current={filter} select={value => { if (cityRow.current) cityRow.current.scrollLeft = 0; setSelection({ cityId, filter: value }); }} />
+        </div>
       </div>
-      <div className="card-row" ref={cityRow}>
+      {cityView === '3d' ? <Suspense fallback={<div className="city-scene" />}>
+        <CityScene game={game} self={self} cityId={cityId} filter={filter} nudge={nudgedAt} />
+      </Suspense> : <div className="card-row" ref={cityRow}>
         {visibleCity?.map(stack => {
           const card = TABLE_CARDS[stack.id];
           const at = card.color === 'landmark' ? game.landmarkTriggers?.[stack.id] : game.propertyActivations?.[city.id]?.[stack.id];
@@ -136,7 +184,7 @@ export function GameTable({ game, self, cityId, online, send, rematch, congratul
             earningsPartial={game.propertyCoinsPartial} activationAt={at} serverNow={game.serverNow} />;
         })}
         {!visibleCity?.length && <p className="muted">{filter ? 'No buildings match this filter.' : 'No buildings yet.'}</p>}
-      </div>
+      </div>}
     </section>}
     <TableMotion events={game.events} />
   </div>;

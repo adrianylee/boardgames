@@ -5,6 +5,7 @@ import { useAudio, useButtonFeedback, useGameSound } from './sound.ts';
 import { createRoom, newCredential, recentRoom, roomPath, savedSeat, useRoom, validRoom } from './room.ts';
 import type { Lobby, RoomAction } from './room.ts';
 import { GameTable } from './GameTable.tsx';
+import { NUDGE_STREAK_MS } from '../worker/controls.ts';
 import { Coin } from './Cards.tsx';
 import { Notifications } from './Notifications.tsx';
 import { References } from './References.tsx';
@@ -204,9 +205,9 @@ function RoomView({ id, sound, audio, notices }: { id: string; sound: boolean; a
   function sendNudge() {
     if (!turn || !send({ type: 'nudge' })) return;
     const at = performance.now();
-    setNudge(previous => ({ turn, at, count: previous?.turn === turn && at - previous.at < 2000 ? previous.count + 1 : 1 }));
+    setNudge(previous => ({ turn, at, count: previous?.turn === turn && at - previous.at < NUDGE_STREAK_MS ? previous.count + 1 : 1 }));
     clearTimeout(nudgeTimer.current);
-    nudgeTimer.current = setTimeout(() => setNudge(undefined), 2000);
+    nudgeTimer.current = setTimeout(() => setNudge(undefined), NUDGE_STREAK_MS);
   }
 
   return <main className="content-width room-view">

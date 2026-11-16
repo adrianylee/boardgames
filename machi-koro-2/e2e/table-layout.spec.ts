@@ -161,7 +161,10 @@ test('table presents market, cities and readable card details on desktop and a p
   await page.mouse.wheel(0, 300);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(marketStart);
 
-  const cityCards = page.getByRole('region', { name: 'Player city' }).locator('.card-row');
+  const playerCity = page.getByRole('region', { name: 'Player city' });
+  await expect(playerCity.locator('.city-scene canvas')).toBeVisible();
+  await playerCity.getByRole('button', { name: '2D' }).click();
+  const cityCards = playerCity.locator('.card-row');
   await cityCards.scrollIntoViewIfNeeded();
   await cityCards.hover();
   await page.mouse.wheel(0, 180);
