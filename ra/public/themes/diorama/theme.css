@@ -1,0 +1,134 @@
+/* Diorama — low-poly isometric tiles (built by /themes/diorama/art.js). Loaded after /style.css.
+   Looping keyframes are named dzl-*: art.js phase-locks them to the page clock, so a tile
+   rebuilt by a re-render keeps moving smoothly. One-shot keyframes are dzo-*.
+   Every animation moves only transform and opacity, so nothing here can shift layout. */
+:root[data-theme="diorama"] {
+  --dz-beat: 3.2s;
+  --t-ra:#2a1d4f; --t-ra-ink:#ffd98a;
+}
+
+/* ---------- tile chrome: the scene is the tile ---------- */
+[data-theme="diorama"] .tile { background:none; border:0; border-radius:0; box-shadow:none; padding:0; }
+[data-theme="diorama"] .stack .tile, [data-theme="diorama"] .hg .tile, [data-theme="diorama"] .gi .tile,
+[data-theme="diorama"] .mini .stack .tile { padding:0; border:0; box-shadow:none; border-radius:0; }
+[data-theme="diorama"] .tile svg.dio { position:absolute; inset:0; width:100%; height:100%; max-height:none; }
+.dio { overflow:visible; pointer-events:none; }
+.dio * { transform-box:fill-box; }
+[data-theme="diorama"] .tn { left:50%; right:auto; bottom:0; transform:translateX(-50%); max-width:100%; padding:1px 6px; border-radius:4px;
+  background:rgba(42,22,8,.78); color:#fff4d6 !important; text-overflow:ellipsis; }
+/* An empty place is the slab's footprint, drawn dashed. */
+[data-theme="diorama"] .slot { border:0; border-radius:0;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -19.5 20 26.67'%3E%3Cpath d='M0 -6.3L8.66 -1.3 0 3.7 -8.66 -1.3Z' fill='rgba(185,154,88,.16)' stroke='%23b99a58' stroke-width='.45' stroke-dasharray='1.1 .8'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+[data-theme="diorama"] .gh { border:0; border-radius:0; place-items:end center; padding-bottom:13%;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -19.5 20 26.67'%3E%3Cpath d='M0 -6.3L8.66 -1.3 0 3.7 -8.66 -1.3Z' fill='none' stroke='%23c9a55a' stroke-width='.6' stroke-dasharray='1.2 .9'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+[data-theme="diorama"] .gh svg { width:34%; }
+[data-theme="diorama"] .cratei svg { width:100%; }
+[data-theme="diorama"] .rs.on { background:rgba(255,214,120,.1); border:2px solid #f6c06a; }
+[data-theme="diorama"] .rs .dio { position:absolute; inset:0; width:100%; height:100%; max-height:none; }
+[data-theme="diorama"] .godmode .slot.pick .tile { box-shadow:none; filter:drop-shadow(0 0 3px #ffb12e) drop-shadow(0 0 1px #ff8a00); }
+
+/* ---------- sun disks: faceted gold coins that turn when played ---------- */
+[data-theme="diorama"] .disk { border-color:#a86206; color:#4a2600; text-shadow:0 1px 0 rgba(255,236,170,.8);
+  background:conic-gradient(from 22deg, #ffe08a 0 12.5%, #f3a12a 0 25%, #ffcf5a 0 37.5%, #e48c18 0 50%, #ffe08a 0 62.5%, #f3a12a 0 75%, #ffcf5a 0 87.5%, #e48c18 0);
+  box-shadow:inset 0 0 0 3px rgba(255,244,200,.45), 0 3px 0 #8a4e00, 0 5px 7px rgba(58,30,0,.3); }
+[data-theme="diorama"] .disk.used { border-color:#6d7890; color:#4d5870; text-shadow:none; opacity:.8;
+  background:conic-gradient(from 22deg, #d5dae4 0 12.5%, #a9b1c2 0 25%, #c6ccd8 0 37.5%, #98a1b4 0 50%, #d5dae4 0 62.5%, #a9b1c2 0 75%, #c6ccd8 0 87.5%, #98a1b4 0);
+  box-shadow:0 2px 0 #5d6880; }
+[data-theme="diorama"] .board .bidbtn:disabled { background:#d9d2c0; color:#8a8170; text-shadow:none; box-shadow:none; }
+[data-theme="diorama"] .disk.turn, [data-theme="diorama"] .bidchip.high .disk { animation:dzo-coin .8s cubic-bezier(.3,.7,.3,1) both; }
+[data-theme="diorama"] .disk.big.turn { animation:dzo-coin .9s cubic-bezier(.3,.7,.3,1) both, pulse 3s ease-in-out .9s infinite; }
+@keyframes dzo-coin { from { transform:perspective(160px) rotateY(-540deg) scale(.7); } 70% { transform:perspective(160px) rotateY(18deg) scale(1.08); } to { transform:none; } }
+
+/* ---------- ambient loops ---------- */
+.dio .k1 { --k:1; } .dio .k2 { --k:2; } .dio .k3 { --k:3; }
+.dz-ripple { transform-origin:center; animation:dzl-ripple 3.6s ease-out calc(var(--k,0) * -.9s) infinite; }
+@keyframes dzl-ripple { 0% { transform:scale(.2); opacity:0; } 20% { opacity:.9; } 100% { transform:scale(1); opacity:0; } }
+.dz-sway { transform-origin:50% 100%; animation:dzl-sway 4s ease-in-out calc(var(--k,0) * -1s) infinite; }
+@keyframes dzl-sway { 0%,100% { transform:rotate(-2.5deg); } 50% { transform:rotate(3deg); } }
+.dz-twinkle { transform-origin:center; animation:dzl-twinkle var(--dz-beat) ease-in-out calc(var(--k,0) * -1.1s) infinite; }
+@keyframes dzl-twinkle { 0%,60%,100% { transform:scale(.45); opacity:.35; } 80% { transform:scale(1.1); opacity:1; } }
+.dz-glint { transform-origin:center; animation:dzl-glint 4.8s ease-in-out calc(var(--k,0) * -1.6s) infinite; }
+@keyframes dzl-glint { 0%,64%,100% { transform:scale(0) rotate(0); opacity:0; } 80% { transform:scale(1) rotate(45deg); opacity:1; } 92% { transform:scale(.2) rotate(80deg); opacity:0; } }
+.dz-glow { transform-origin:center; animation:dzl-glow var(--dz-beat) ease-in-out infinite; }
+@keyframes dzl-glow { 0%,100% { transform:scale(.9); opacity:.7; } 50% { transform:scale(1.06); opacity:1; } }
+.dz-hover { animation:dzl-hover var(--dz-beat) ease-in-out infinite; }
+@keyframes dzl-hover { 0%,100% { transform:none; } 50% { transform:translateY(-.6px); } }
+.dz-spin { transform-origin:center; animation:dzl-spin 24s linear infinite; }
+@keyframes dzl-spin { to { transform:rotate(360deg); } }
+.dz-rock { transform-origin:50% 100%; animation:dzl-rock var(--dz-beat) ease-in-out calc(var(--k,0) * -.8s) infinite; }
+@keyframes dzl-rock { 0%,100% { transform:rotate(-2deg); } 50% { transform:rotate(2deg) translateY(-.25px); } }
+.dz-wave { animation:dzl-wave 2s ease-in-out calc(var(--k,0) * -.5s) infinite; }
+@keyframes dzl-wave { 0%,100% { transform:none; } 50% { transform:translateY(-.55px); } }
+.dz-swell { animation:dzl-swell 4s ease-in-out infinite; }
+@keyframes dzl-swell { 0%,100% { transform:none; } 50% { transform:translateY(-.35px); } }
+.dz-hop { opacity:0; animation:dzl-hop 2.4s ease-out calc(var(--k,0) * -.8s) infinite; }
+@keyframes dzl-hop { 0%,55% { transform:none; opacity:0; } 65% { opacity:1; } 78% { transform:translateY(-1.5px); opacity:.9; } 92%,100% { transform:none; opacity:0; } }
+.dz-coin { transform-origin:center; animation:dzl-coin 4s ease-in-out infinite; }
+@keyframes dzl-coin { 0%,50%,100% { transform:none; } 62.5% { transform:scaleX(.05); } 75% { transform:scaleX(-1); } 87.5% { transform:scaleX(.05); } }
+.dz-flicker { transform-origin:50% 100%; animation:dzl-flicker .9s ease-in-out calc(var(--k,0) * -.23s) infinite; }
+@keyframes dzl-flicker { 0%,100% { transform:none; } 25% { transform:scale(.88,1.16); } 50% { transform:scale(1.05,.9); } 75% { transform:scale(.94,1.1); } }
+.dz-smoke { transform-origin:center; opacity:0; animation:dzl-smoke 3s ease-out calc(var(--k,0) * -1s) infinite; }
+@keyframes dzl-smoke { 0% { transform:scale(.5); opacity:0; } 20% { opacity:.75; } 100% { transform:translate(.7px,-4.2px) scale(1.5); opacity:0; } }
+.dz-walk { animation:dzl-walk 7.2s ease-in-out calc(var(--k,0) * -1.8s) infinite; }
+@keyframes dzl-walk { 0%,100% { transform:none; } 45%,55% { transform:translate(var(--wx),var(--wy)); } }
+.dz-paint { transform-origin:50% 100%; animation:dzl-paint 1.6s ease-in-out infinite; }
+@keyframes dzl-paint { 0%,100% { transform:rotate(-4deg); } 50% { transform:rotate(5deg); } }
+.dz-bow { transform-origin:50% 100%; animation:dzl-bow 4s ease-in-out calc(var(--k,0) * -1s) infinite; }
+@keyframes dzl-bow { 0%,40%,100% { transform:none; } 58%,74% { transform:rotate(16deg); } }
+.dz-write { animation:dzl-write .8s ease-in-out infinite; }
+@keyframes dzl-write { 0%,100% { transform:none; } 50% { transform:translate(.18px,-.12px); } }
+.dz-hiero { opacity:0; animation:dzl-hiero 6.4s linear calc(var(--k,0) * .7s - 6.4s) infinite; }
+@keyframes dzl-hiero { 0% { opacity:0; } 8%,78% { opacity:1; } 90%,100% { opacity:0; } }
+.dz-shoot { opacity:0; animation:dzl-shoot 9.6s ease-out infinite; }
+@keyframes dzl-shoot { 0%,80% { transform:none; opacity:0; } 83% { opacity:1; } 92%,100% { transform:translate(4.4px,2px); opacity:0; } }
+.dz-flag { transform-origin:0 50%; animation:dzl-flag 1.8s ease-in-out calc(var(--k,0) * -.45s) infinite; }
+@keyframes dzl-flag { 0%,100% { transform:none; } 50% { transform:skewY(-9deg) scaleX(.9); } }
+.dz-crack { animation:dzl-crack var(--dz-beat) ease-in-out infinite; }
+@keyframes dzl-crack { 0%,100% { opacity:.6; } 50% { opacity:1; } }
+.dz-heat { opacity:0; animation:dzl-heat 2.4s ease-out calc(var(--k,0) * -.8s) infinite; }
+@keyframes dzl-heat { 0% { transform:none; opacity:0; } 40% { opacity:.85; } 100% { transform:translateY(-2.2px); opacity:0; } }
+.dz-clash { transform-origin:50% 100%; animation:dzl-clash 3s ease-in-out infinite; }
+.dz-clash.k2 { animation-name:dzl-clash2; }
+@keyframes dzl-clash { 0%,66%,100% { transform:none; } 78% { transform:rotate(7deg); } 84% { transform:rotate(-2deg); } }
+@keyframes dzl-clash2 { 0%,66%,100% { transform:none; } 78% { transform:rotate(-7deg); } 84% { transform:rotate(2deg); } }
+.dz-flash { opacity:0; animation:dzl-flash 3s linear infinite; }
+@keyframes dzl-flash { 0%,76%,100% { opacity:0; } 80% { opacity:.4; } 84% { opacity:0; } 88% { opacity:.25; } 94% { opacity:0; } }
+.dz-quake { animation:dzl-quake 4s linear infinite; }
+@keyframes dzl-quake { 0%,76%,94%,100% { transform:none; } 79% { transform:translate(-.35px,.1px); } 82% { transform:translate(.35px,-.12px); } 85% { transform:translate(-.28px,0); } 88% { transform:translate(.22px,.1px); } 91% { transform:translate(-.1px,0); } }
+.dz-fall { opacity:0; transform-origin:center; animation:dzl-fall 4s ease-in infinite; }
+.dz-fall.k1 { animation-delay:-.12s; } .dz-fall.k2 { animation-delay:-.24s; }
+@keyframes dzl-fall { 0%,76% { transform:none; opacity:0; } 79% { opacity:1; } 97% { transform:translateY(4.6px) rotate(120deg); opacity:.9; } 100% { transform:translateY(4.6px) rotate(120deg); opacity:0; } }
+.dz-billow { transform-origin:0 100%; animation:dzl-billow 2.4s ease-in-out infinite; }
+@keyframes dzl-billow { 0%,100% { transform:none; } 50% { transform:scaleX(1.1); } }
+
+/* Small, covered and hidden copies stay still: SVG animations run on the main thread, so only tiles
+   a player can actually see move. That is the opponent miniatures, the tiles under the top one in
+   a stack, closed pop-out boards and the closed tile guide. */
+[data-theme="diorama"] .board.mini .dio *, [data-theme="diorama"] .gh .dio *,
+[data-theme="diorama"] .stack .tile:has(+ .tile) .dio *, [data-theme="diorama"] .guide:not([open]) .dio *,
+[data-theme="diorama"] .oppwrap:not(:hover):not(:focus):not(:focus-within) .board.pop .dio * { animation:none !important; }
+
+/* ---------- arrival effects (a tile drawn, landed, or a Ra placed) ---------- */
+.dz-eflash, .dz-eburst { opacity:0; transform-origin:center; }
+[data-theme="diorama"] .tile.new { animation:dzo-drop .6s cubic-bezier(.3,1.35,.5,1) both; }
+@keyframes dzo-drop { from { transform:translateY(-56px); opacity:0; } 40% { opacity:1; } }
+:is(.tile.new, .tile.landed, .rs.new) .dio .dz-eburst { animation:dzo-burst .9s ease-out .32s both; }
+:is(.tile.new, .tile.landed, .rs.new) .dio .dz-eflash { animation:dzo-eflash .8s ease-out .3s both; }
+:is(.tile.new, .tile.landed) .e-rise .dz-obj { transform-origin:50% 100%; animation:dzo-rise 1s cubic-bezier(.2,1.25,.4,1) .3s both; }
+:is(.tile.new, .tile.landed) :is(.e-bustle, .e-shine, .e-splash) .dz-obj { transform-origin:50% 80%; animation:dzo-pop .6s cubic-bezier(.3,1.6,.5,1) .3s both; }
+:is(.tile.new, .tile.landed) .e-crumble .dz-obj { animation:dzo-crumble .8s linear .32s both; }
+:is(.tile.new, .tile.landed, .rs.new) .e-blaze .dz-obj { transform-origin:50% 60%; animation:dzo-blaze 1s cubic-bezier(.2,1.4,.4,1) .2s both; }
+.e-rise .dz-eburst { stroke:#e3c088; } .e-splash .dz-eburst { stroke:#e8f6ff; } .e-shine .dz-eburst, .e-bustle .dz-eburst { stroke:#ffd36a; }
+.e-blaze .dz-eburst { stroke:#ffb12e; } .e-crumble .dz-eburst { stroke:#ff5a3a; }
+.dz-eflash { fill:#fff2b0; } .e-crumble .dz-eflash { fill:#ff3a2a; } .e-splash .dz-eflash { fill:#e8f6ff; }
+@keyframes dzo-burst { 0% { transform:scale(.3); opacity:.95; } 100% { transform:scale(1.35); opacity:0; } }
+@keyframes dzo-eflash { 0% { opacity:.8; } 100% { opacity:0; } }
+@keyframes dzo-rise { 0% { transform:translateY(2px) scaleY(0); opacity:0; } 25% { opacity:1; } 100% { transform:none; opacity:1; } }
+@keyframes dzo-pop { 0% { transform:scale(.4); opacity:0; } 100% { transform:none; opacity:1; } }
+@keyframes dzo-crumble { 0%,100% { transform:none; } 10%,50% { transform:translate(-.6px,.2px) rotate(-1.5deg); } 30%,70% { transform:translate(.6px,-.2px) rotate(1.5deg); } 85% { transform:translateY(.3px); } }
+@keyframes dzo-blaze { 0% { transform:scale(.3); opacity:0; } 40% { transform:scale(1.25); opacity:1; } 100% { transform:none; opacity:1; } }
+
+@media (prefers-reduced-motion:reduce) {
+  [data-theme="diorama"] .dio *, [data-theme="diorama"] .disk, [data-theme="diorama"] .tile.new { animation:none !important; }
+  [data-theme="diorama"] .dz-hiero { opacity:1; }
+}

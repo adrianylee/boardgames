@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="diorama">
+<head>
+<meta charset="utf-8">
+<title>Ra · Diorama gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Federo&family=Barlow+Condensed:wght@500;600;700&family=EB+Garamond:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/style.css">
+<link rel="stylesheet" href="../public/themes/diorama/theme.css">
+<style>
+  body { padding:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, var(--cell)); gap:14px; }
+  .cell { width:var(--cell); } .cell .tile { width:var(--cell); } .cell .tn { font-size:12px; }
+  .small { display:flex; flex-wrap:wrap; gap:6px; margin-top:18px; } .small .tile { width:48px; } .small .tn { display:none; }
+  .tiny .tile { width:28px; }
+</style>
+</head>
+<body>
+<button class="btn" id="replay">Replay arrivals</button>
+<div class="grid" id="grid"></div>
+<div class="small" id="small"></div>
+<div class="small tiny" id="tiny"></div>
+<script>window.Themes = { current: { renderer: "diorama" }, art: () => null };</script>
+<script>const Q = new URLSearchParams(location.search); document.documentElement.style.setProperty("--cell", (Q.get("size") || 150) + "px");</script>
+<script src="../public/tiles.js"></script>
+<script src="../public/themes/diorama/iso.js"></script>
+<script src="../public/themes/diorama/art.js"></script>
+<script>
+const ids = Q.get("ids") ? Q.get("ids").split(",") : Object.keys(TILES);
+const paint = (cls = "") => {
+  document.getElementById("grid").innerHTML = ids.map((t) => `<div class="cell">${tileHTML(t, cls)}</div>`).join("") + `<div class="cell"><span class="cratei" style="display:block;width:80px">${crateArt()}</span></div>`;
+  document.getElementById("small").innerHTML = ids.map((t) => tileHTML(t)).join("");
+  document.getElementById("tiny").innerHTML = ids.map((t) => tileHTML(t)).join("");
+};
+paint();
+document.getElementById("replay").onclick = () => paint("new");
+</script>
+</body>
+</html>

@@ -281,4 +281,4 @@ aside.left { z-index:5; gap:12px; } aside.left > .label { margin:0; }
   .log { height:180px; } .log.chat { height:150px; }
 }
 @media (max-width:560px) { .board { --tw:28px; } .board.pop { --tw:26px; } .oppwrap { width:calc(50% - 5px); } }
-@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; } }
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; } }

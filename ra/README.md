@@ -8,7 +8,11 @@ assets — no build step.
 - `src/engine.js` — authoritative rules (pure functions, fully unit-tested)
 - `src/worker.js` — rooms, seats and WebSockets
 - `public/` — the table UI ("Night on the Nile"), original tile icons, synthesised sound
-- `prototypes/` — the three design explorations; design B was chosen
+- `public/themes/diorama/` — the default theme: every tile is an animated low-poly
+  isometric scene (see `public/themes/README.md`); the flat icons remain as "Painted Papyrus"
+- `prototypes/` — the three design explorations; design B was chosen. `diorama.html`
+  compares the three diorama framings (A, the square slab, was chosen) and
+  `diorama-gallery.html` shows every tile
 
 ```bash
 npm test                 # rules tests

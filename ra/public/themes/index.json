@@ -1,8 +1,16 @@
 [
   {
+    "id": "diorama",
+    "name": "Diorama",
+    "description": "Animated low-poly miniatures: every tile is a little isometric scene.",
+    "swatches": ["#e3c088", "#5fb4e6", "#f2b632", "#4b3b8f", "#c9382c"],
+    "css": "/themes/diorama/theme.css",
+    "renderer": "diorama"
+  },
+  {
     "id": "papyrus",
     "name": "Painted Papyrus",
-    "description": "Parchment, teal, red and gold — after the rulebook.",
+    "description": "Minimalist flat icons on parchment, teal, red and gold, after the rulebook.",
     "swatches": ["#f6ebc9", "#12897b", "#c9382c", "#e8960f", "#1b2a6b"]
   },
   {

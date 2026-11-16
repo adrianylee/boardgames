@@ -37,3 +37,13 @@ models at a time.
 
 The first entry in `index.json` is the default theme. Images are flat renders: a 3D
 model needs to be exported to an image first.
+
+## The Diorama theme
+
+`"renderer": "diorama"` draws every tile as a low-poly isometric scene instead of an icon.
+`diorama/iso.js` is a small renderer (convex meshes, flat shading, SVG output) and
+`diorama/art.js` is the registry: one entry per tile key with its slab colour, its arrival
+effect, and a builder returning the scene. `diorama/theme.css` holds the animations;
+looping keyframes are named `dzl-*` so `art.js` can keep them in step across re-renders.
+To restyle a tile, edit its entry in `art.js`; an `art` image still takes priority.
+`prototypes/diorama.html` compares the three framings that were tried.

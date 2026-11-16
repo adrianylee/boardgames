@@ -158,6 +158,7 @@ function playOne(e, rects, prev) {
       sfx("win");
       flyTiles(rects, e.by);
       pulse(e.by, "glow");
+      turnDisks(e.by, e.got);
       toast(`${who} won ${e.tiles.length} tile${e.tiles.length === 1 ? "" : "s"} with sun ${e.paid} — and took sun ${e.got} face down.`, "good");
       break;
     }
@@ -192,6 +193,11 @@ function toast(msg, kind = "") {
 }
 const panel = (i) => document.querySelector(`[data-p="${i}"]`);
 function pulse(i, cls) { const el = panel(i); if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 1200); }
+// After an auction the paid disk turns face up on the board and the winner's new disk turns face down.
+function turnDisks(i, got) {
+  const disks = [document.querySelector("#sun .disk"), ...(panel(i)?.querySelectorAll(".disk.used") ?? [])];
+  for (const d of disks) if (d && (d.closest("#sun") || d.textContent === String(got))) d.classList.add("turn");
+}
 function floatText(i, text) {
   const el = panel(i); if (!el) return;
   const r = el.getBoundingClientRect(), f = document.createElement("div");
@@ -280,13 +286,13 @@ function slotHTML(p, t, cap, mode) {
     const step = n > 1 ? Math.max(0.3, Math.min(1.08, (cap - 1) / (n - 1))) : 1;
     inner = Array.from({ length: n }, (_, k) => tileHTML(t, "", k ? `style="margin-left:calc(var(--tw) * ${(step - 1).toFixed(3)})"` : "")).join("");
   }
-  return `<div class="slot2 ${n ? "has" : ""}" data-slot="${t}" title="${TILES[t].name}${n ? ` × ${n}` : ""}"><span class="gh">${tileArt(t)}</span><div class="stack">${inner}${n > 1 ? `<b class="cnt">${n}</b>` : ""}</div></div>`;
+  return `<div class="slot2 ${n ? "has" : ""}" data-slot="${t}" title="${TILES[t].name}${n ? ` × ${n}` : ""}"><span class="gh">${tileGlyph(t)}</span><div class="stack">${inner}${n > 1 ? `<b class="cnt">${n}</b>` : ""}</div></div>`;
 }
 function boardHTML(p, i, mode) {
   const mine = i === S.you, live = mine && mode === "me" && myBid(), traders = S.options.traders;
   const slot = (t, cap) => slotHTML(p, t, cap, mode);
   const zone = (cls, label, inner) => `<div class="zone z-${cls}"><span class="zl">${label}</span><div class="zrow">${inner}</div></div>`;
-  const crates = `<div class="slot2 ${p.crates ? "has" : ""}" data-slot="crate" title="Goods crates${p.crates ? ` × ${p.crates}` : ""}"><span class="gh">${CRATE_SVG}</span><div class="stack">${p.crates ? `<span class="cratei">${CRATE_SVG}</span>` : ""}${p.crates > 1 ? `<b class="cnt">${p.crates}</b>` : ""}</div></div>`;
+  const crates = `<div class="slot2 ${p.crates ? "has" : ""}" data-slot="crate" title="Goods crates${p.crates ? ` × ${p.crates}` : ""}"><span class="gh">${CRATE_SVG}</span><div class="stack">${p.crates ? `<span class="cratei">${crateArt()}</span>` : ""}${p.crates > 1 ? `<b class="cnt">${p.crates}</b>` : ""}</div></div>`;
   const bid = live ? `<div class="bidnow"><b>Your bid</b><span>Click a sun disk, or</span><button class="btn ghost passbtn ${S.mustBid ? "" : "live"}" data-act="pass" ${S.mustBid ? 'disabled title="You invoked Ra and everyone passed, so you must bid."' : ""}>Pass</button></div>` : "";
   return `<section class="board ${mode} ${mine ? "mine" : ""} ${isActive(i) ? "turn" : ""} ${p.online ? "" : "off"} ${traders ? "" : "notrade"} ${live ? "bidding" : ""}" ${mode === "pop" ? "data-pp" : "data-p"}="${i}" style="--pc:${p.color}">
     <header class="bhead"><span class="avatar">${esc(p.name[0].toUpperCase())}</span><span class="pname">${esc(p.name)}${mine ? " <em>(you)</em>" : ""}</span>

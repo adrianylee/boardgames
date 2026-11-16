@@ -12,22 +12,27 @@
       if (!T.list.length) T.list = [{ id: "default", name: "Default" }];
       let saved = null;
       try { saved = localStorage.getItem(KEY); } catch {}
-      T.apply(T.list.find((t) => t.id === saved) ?? T.list[0], false);
+      await T.apply(T.list.find((t) => t.id === saved) ?? T.list[0], false);
     },
     set(id) {
       const t = T.list.find((x) => x.id === id);
       if (!t) return;
       try { localStorage.setItem(KEY, id); } catch {}
-      T.apply(t, true);
+      return T.apply(t, true);
     },
-    apply(t, notify) {
+    // The new stylesheet loads before the switch, so the table never shows one theme's
+    // markup with another theme's styles.
+    async apply(t, notify) {
+      const old = document.getElementById("theme-css");
+      if (t.css && old?.getAttribute("href") !== t.css) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet"; link.href = t.css;
+        await new Promise((done) => { link.onload = link.onerror = done; document.head.append(link); });
+        old?.remove();
+        link.id = "theme-css";
+      } else if (!t.css) old?.remove();
       T.current = t;
       document.documentElement.dataset.theme = t.id;
-      let link = document.getElementById("theme-css");
-      if (t.css) {
-        if (!link) { link = document.createElement("link"); link.rel = "stylesheet"; link.id = "theme-css"; document.head.append(link); }
-        link.href = t.css;
-      } else link?.remove();
       if (notify) T.onchange?.(t);
     },
     // Markup for the picker inside a settings dialog.
