@@ -1,10 +1,13 @@
-// Cryptid — table client. Renders server state, animates new pieces, and drives cube/question/search choices.
+// Cryptid: table client. Keeps the socket, renders the journal HUD from server state, and hands the
+// map and each batch of events to the 3D Lantern table (scene.js).
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TERR = { water: "Water", mountain: "Mountain", forest: "Forest", swamp: "Swamp", desert: "Desert" };
+const NUDGE_WINDOW = 1500;
 
-let S = null, ws = null, seat = null, lastSeq = 0, first = true, retry = 0, sel = null, mapKey = "", dismissed = false;
-let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, nudgeAt = 0, retryT = 0, lastMsg = Date.now();
+let S = null, ws = null, seat = null, lastSeq = 0, first = true, retry = 0, sel = null, dismissed = false;
+let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, retryT = 0, lastMsg = Date.now();
+let table = null, tableKey = "", myNudge = { n: 0, at: 0, t: 0 };
 let showMine = false;
 try { showMine = localStorage.getItem("cryptid-shade") === "1"; } catch {}
 const params = new URLSearchParams(location.search);
@@ -44,6 +47,7 @@ setInterval(() => {
 }, 15000);
 function resync() { if (!seat || document.hidden) return; if (!ws || ws.readyState > 1) connect(); else if (ws.readyState === 1) ws.send(JSON.stringify({ type: "sync" })); }
 document.addEventListener("visibilitychange", resync); window.addEventListener("online", resync); window.addEventListener("pageshow", resync);
+window.addEventListener("pagehide", (e) => { if (!e.persisted) dropTable(); });
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 
 async function boot() {
@@ -63,22 +67,24 @@ $("#seatForm").addEventListener("submit", async (e) => {
   try { enter(await post(code ? `/api/${code}/join` : "/api/create", { name })); } catch (err) { $("#homeErr").textContent = err.message; }
   $("#seatBtn").disabled = false;
 });
-function show(id) { for (const k of ["home", "lobby", "game"]) $("#" + k).hidden = k !== id; }
+function show(id) { for (const k of ["home", "lobby", "game"]) $("#" + k).hidden = k !== id; document.body.dataset.screen = id; window.ambience?.(id === "game"); }
 
 // ---------- state ----------
 const pname = (i) => (i === S.you ? "You" : esc(S.players[i]?.name ?? "?"));
-const who = (i) => `<b style="color:${S.players[i]?.color}">${pname(i)}</b>`;
-const actor = () => S.phase === "setup" ? S.turn : S.phase === "play" ? (S.penalty ?? S.search?.redo ?? S.turn) : -1;
-const mode = () => {
-  if (S.phase === "setup") return S.turn === S.you ? "setupCube" : "wait";
-  if (S.phase !== "play") return "over";
-  if (S.penalty === S.you) return "penaltyCube";
-  if (S.search?.redo === S.you) return "searchDisc";
-  if (S.penalty == null && !S.search && S.turn === S.you) return "turn";
+const who = (i) => `<b class="pn" style="--pc:${S.players[i]?.color}">${pname(i)}</b>`;
+const actor = () => LanternTable.actorOf(S);
+const modeOf = (s) => {
+  if (s.phase === "setup") return s.turn === s.you ? "setupCube" : "wait";
+  if (s.phase !== "play") return "over";
+  if (s.penalty === s.you) return "penaltyCube";
+  if (s.search?.redo === s.you) return "searchDisc";
+  if (s.penalty == null && !s.search && s.turn === s.you) return "turn";
   return "wait";
 };
+const mode = () => modeOf(S);
 const hasCube = (i) => S.pieces[i].some((p) => p.k === "cube");
 const hasPiece = (i, pi) => S.pieces[i].some((p) => p.p === pi);
+const discOk = (i) => S.mySpaces.includes(i) && !hasCube(i) && !hasPiece(i, S.you);
 
 function onState(next) {
   const prev = S;
@@ -86,54 +92,88 @@ function onState(next) {
   if (S.seq < logSeq) { LOG = []; logSeq = 0; lastSeq = 0; }
   if (prev?.phase !== S.phase) sel = null;
   const nid = S.nudge?.id ?? 0;
-  if (!first && nid > lastNudge) {
-    nudgeAt = Date.now();
-    if (S.nudge.to === S.you) { sfx("bell"); toast(`${who(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` &times;${S.nudge.count}` : ""} — it's your move.`); shake($("#game")); }
+  if (!first && nid > lastNudge && S.nudge.to === S.you) {
+    sfx("bell"); toast(`${who(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` &times;${S.nudge.count}` : ""}. It's your move.`, "nudge");
+    shake($("#hud")); table?.shake();
   }
   lastNudge = nid;
   const cid = S.chat?.at(-1)?.id ?? 0;
   if (!first && cid > lastChat && S.chat.at(-1).p !== S.you) sfx("chat");
   lastChat = cid;
-  render();
-  const evs = S.events.filter((e) => e.seq > lastSeq);
+  const evs = first ? [] : S.events.filter((e) => e.seq > lastSeq);
   lastSeq = S.seq;
-  if (!first) animate(evs, prev);
+  render(evs, prev);
   first = false;
 }
 
-// ---------- animation ----------
-function animate(evs, prev) {
-  let delay = 0;
-  for (const e of evs) {
-    const at = delay;
-    if (e.t === "piece") { setTimeout(() => dropPiece(e), at); delay += e.why === "search" ? 420 : 120; }
-    else if (e.t === "question") { setTimeout(() => sfx("ask"), at); }
-    else if (e.t === "search") { setTimeout(() => { sfx("search"); ripple(e.at); }, at); delay += 350; }
-    else if (e.t === "owe" && e.by === S.you) setTimeout(() => toast("Someone said no — now place one of <b>your</b> cubes where your clue rules the habitat out.", "bad"), at + 200);
-    else if (e.t === "found") setTimeout(() => { sfx("found"); banner("FOUND IT", `${pname(e.by)} tracked down the cryptid`); revealHabitat(); }, at + 300);
-    else if (e.t === "start") setTimeout(() => { sfx("page"); banner("THE HUNT BEGINS", "Each expert places two cubes where the creature is not"); }, at);
+// ---------- the 3D table ----------
+const mapKey = (s) => s.map ? JSON.stringify(s.map.structures) + s.map.terrain.join("") + s.players.length : "";
+// A canvas whose context was force-lost cannot host a new renderer, so each table gets a fresh canvas.
+function dropTable() { if (!table) return; table.destroy(); table = null; tableKey = ""; const c = $("#stage"); c.replaceWith(c.cloneNode(false)); }
+function syncTable(evs, prev) {
+  const key = mapKey(S);
+  let batch = evs.length > 14 ? [] : evs;
+  if (key !== tableKey) {
+    dropTable();
+    table = LanternTable.create($("#stage"), { onPick, onHover, onBeat });
+    tableKey = key;
+    const started = evs.some((e) => e.t === "start");
+    table.load(S, started ? "full" : "short");
+    batch = evs.filter((e) => e.t === "start");
   }
-  const wasMine = prev && prev.phase !== "lobby" && (() => { const p = S; S = prev; const r = mode(); S = p; return r; })();
-  const now = mode();
-  if (now !== "wait" && now !== "over" && wasMine !== now) sfx("turn", delay + 150);
+  syncView();
+  requestAnimationFrame(syncFrame);
+  const wasMine = prev && prev.phase !== "lobby" ? modeOf(prev) : null;
+  table.update(S, batch).then(() => {
+    const now = mode();
+    if (now !== "wait" && now !== "over" && wasMine !== now) sfx("turn");
+    if (S.phase === "over" && !dismissed && $("#modal").hidden) openModal(resultHTML());
+  });
 }
-function dropPiece(e) {
-  const g = document.querySelector(`.hx[data-i="${e.at}"] .pcs`); if (!g) return;
-  const last = g.lastElementChild; if (!last) return;
-  last.classList.remove("new"); void last.getBBox?.(); last.classList.add("new");
-  sfx(e.k === "cube" ? "cube" : "disc");
+function syncView() {
+  if (!table) return;
+  const m = mode();
+  const dim = m === "setupCube" || m === "penaltyCube" ? new Set(S.myCubeSpaces) : m === "searchDisc" ? new Set(S.mySpaces.filter(discOk)) : null;
+  table.setView({ sel, dim, mine: showMine && S.phase !== "over" ? new Set(S.mySpaces) : null, interactive: S.phase !== "over" });
 }
-function ripple(i) {
-  const [x, y] = MAP_GEO.center(i), layer = $("#pawnLayer"); if (!layer) return;
-  const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-  c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 10); c.setAttribute("class", "ripple");
-  layer.append(c); setTimeout(() => c.remove(), 1400);
+// The board fits into whatever the journal and team panels leave free.
+function syncFrame() {
+  if (!table || $("#game").hidden) return;
+  const W = innerWidth, H = innerHeight, j = $("#journal").getBoundingClientRect(), t = $("#players").getBoundingClientRect(), top = $("#topBar").getBoundingClientRect();
+  const sheet = j.top > H * 0.3;
+  table.setFrame(sheet ? { left: 0, top: Math.max(top.bottom, t.bottom) + 4, right: W, bottom: j.top - 4 } : { left: t.right + 8, top: top.bottom, right: j.left - 8, bottom: H - 8 });
 }
-function revealHabitat() { document.querySelector(`.hx[data-i="${S.habitat}"]`)?.classList.add("habitat"); }
+addEventListener("resize", () => requestAnimationFrame(syncFrame));
+if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(syncFrame)); ro.observe($("#journal")); ro.observe($("#players")); }
+function onPick(i) {
+  if (!S || S.phase === "over") return;
+  sel = i == null || sel === i ? null : i;
+  sfx("tick"); syncView(); renderNow();
+}
+function onHover(i, x, y) {
+  const tip = $("#maptip");
+  if (i < 0 || !S?.map) { tip.hidden = true; return; }
+  const pcs = S.pieces[i];
+  tip.innerHTML = `<b>${spaceName(i)}</b>${pcs.length ? pcs.map((p) => `<span style="--pc:${S.players[p.p].color}"><i class="${p.k === "cube" ? "cubei" : "disci"} mini"></i>${pname(p.p)}: ${p.k === "cube" ? "not here" : "could be here"}</span>`).join("") : "<span class='muted'>No pieces yet</span>"}`;
+  tip.hidden = false;
+  let tx = x + 18, ty = y + 18;
+  if (tx + tip.offsetWidth > innerWidth - 8) tx = x - tip.offsetWidth - 14;
+  if (ty + tip.offsetHeight > innerHeight - 8) ty = y - tip.offsetHeight - 14;
+  tip.style.left = tx + "px"; tip.style.top = ty + "px";
+}
+// Fired by the table when an event's animation reaches its moment.
+function onBeat(e) {
+  if (e.t === "start") { sfx("page"); banner("THE HUNT BEGINS", "Each expert places two cubes where the creature is not"); }
+  else if (e.t === "question") sfx("ask");
+  else if (e.t === "owe" && e.by === S.you) toast("Someone said no. Place one of <b>your</b> cubes on a space your clue rules out.", "bad");
+  else if (e.t === "redo" && e.by === S.you) toast("You already had a disc there. Put a disc on another space your clue allows.");
+  else if (e.t === "found") banner("FOUND IT", `${pname(e.by)} tracked down the cryptid`);
+}
+
 function banner(big, small) {
   const b = $("#banner"); $("#bannerBig").textContent = big; $("#bannerSmall").innerHTML = small;
   b.hidden = false; b.classList.remove("go"); void b.offsetWidth; b.classList.add("go");
-  clearTimeout(banner.t); banner.t = setTimeout(() => { b.hidden = true; }, 2300);
+  clearTimeout(banner.t); banner.t = setTimeout(() => { b.hidden = true; }, 2800);
 }
 function toast(msg, kind = "") {
   const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t);
@@ -142,44 +182,34 @@ function toast(msg, kind = "") {
 function shake(el) { el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
 
 // ---------- rendering ----------
-function render() {
+function render(evs = [], prev = null) {
   if (!S) return;
-  if (S.phase === "lobby") { show("lobby"); renderLobby(); closeModal(); mapKey = ""; dismissed = false; return; }
+  if (S.phase === "lobby") { dropTable(); show("lobby"); renderLobby(); closeModal(); dismissed = false; return; }
   show("game");
   $("#roomTag").textContent = `Expedition ${S.code} · ${S.players.length} experts${S.options.advanced ? " · advanced" : ""}`;
-  renderMap(); renderClue(); renderNow(); renderPlayers(); renderLog(); renderChat();
-  if (S.phase === "over" && !dismissed) setTimeout(() => { if (S.phase === "over" && !dismissed) openModal(resultHTML()); }, first ? 0 : 2400);
+  renderClue(); renderNow(); renderPlayers(); renderLog(); renderChat(); renderLegend(); syncKey();
+  syncTable(evs, prev);
 }
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Leader</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}"><i class="lamp"></i>${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Leader</span>' : ""}</li>`).join("")
     + Array.from({ length: 5 - S.players.length }, () => '<li class="empty">Open seat</li>').join("");
   $("#advInput").checked = S.options.advanced; $("#advInput").disabled = !S.isHost;
   $("#startBtn").hidden = !S.isHost; $("#startBtn").disabled = S.players.length < 3;
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 3 ? "Cryptid needs 3 to 5 players. Share the invite." : "Everyone here? Set out when ready.") : "Waiting for the expedition leader to set out…";
 }
-function renderMap() {
-  const svg = $("#map"), key = JSON.stringify(S.map.structures) + S.map.terrain.join("");
-  if (key !== mapKey) {
-    mapKey = key; svg.setAttribute("viewBox", MAP_GEO.VB.join(" ")); svg.innerHTML = drawMap(S.map);
-    $("#legend").innerHTML = Object.entries(TERR).map(([k, v]) => `<span><i class="sw t-${k}"></i>${v}</span>`).join("")
-      + '<span><i class="sw terr bear"></i>Bear territory</span><span><i class="sw terr cougar"></i>Cougar territory</span><span><svg viewBox="-12 -14 24 26" class="lg"><polygon points="-4,-12 4,-12 10,-6 10,4 4,10 -4,10 -10,4 -10,-6"/></svg>Standing stone</span><span><svg viewBox="-13 -14 26 26" class="lg"><polygon points="0,-13 12,9 -12,9"/></svg>Abandoned shack</span>'
-      + '<span><i class="sw cubei"></i>Cube: <i>not</i> here</span><span><i class="sw disci"></i>Disc: <i>could</i> be here</span>';
-  }
-  const m = mode(), mine = new Set(S.mySpaces), cubeOk = new Set(S.myCubeSpaces);
-  const placing = m === "setupCube" || m === "penaltyCube";
-  document.querySelectorAll(".hx").forEach((g) => {
-    const i = Number(g.dataset.i), pcs = g.querySelector(".pcs"), sig = JSON.stringify(S.pieces[i]);
-    if (pcs.dataset.sig !== sig) { pcs.dataset.sig = sig; pcs.innerHTML = piecesSVG(S.pieces[i], S.players); }
-    g.classList.toggle("sel", sel === i);
-    g.classList.toggle("mine", showMine && mine.has(i));
-    g.classList.toggle("blocked", hasCube(i) && (m === "turn" || m === "searchDisc"));
-    g.classList.toggle("dim", placing ? !cubeOk.has(i) : m === "searchDisc" ? !(mine.has(i) && !hasCube(i) && !hasPiece(i, S.you)) : false);
-    g.classList.toggle("habitat", S.phase === "over" && S.habitat === i);
-  });
-  $("#pawnLayer").innerHTML = S.pawn != null && S.phase === "play" ? `<g transform="translate(${MAP_GEO.center(S.pawn).map((n) => n.toFixed(1)).join(" ")})">${PAWN}</g>` : "";
-  $("#mapBox").classList.toggle("placing", placing);
+let legendKey = "";
+function renderLegend() {
+  const key = String(S.options.advanced);
+  if (key === legendKey) return; legendKey = key;
+  const sw = (k) => `<span><i class="sw t-${k}"></i>${TERR[k]}</span>`;
+  const st = (cls) => `<i class="st ${cls}"></i>`;
+  $("#legend").innerHTML = `<small>Key</small><div class="lg-grid">${Object.keys(TERR).map(sw).join("")}
+    <span><i class="sw terr bear"></i>Bear territory</span><span><i class="sw terr cougar"></i>Cougar territory</span>
+    <span>${st("stone")}Standing stone</span><span>${st("shack")}Abandoned shack</span>
+    <span class="cols"><i class="dot c-white"></i><i class="dot c-green"></i><i class="dot c-blue"></i>${S.options.advanced ? '<i class="dot c-black"></i>' : ""}Structure colours</span>
+    <span><i class="cubei mini"></i>Cube: <i>not</i> here</span><span><i class="disci mini"></i>Disc: <i>could</i> be here</span></div>`;
 }
 function renderClue() {
   $("#clueText").textContent = S.myClue?.text ?? "—";
@@ -189,11 +219,11 @@ const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 function renderNow() {
   const m = mode(), st = $("#status"), el = $("#actions"), title = $("#nowTitle");
   const where = sel != null ? `<span class="where">${spaceName(sel)}</span>` : "";
-  el.innerHTML = ""; $("#nowCard")?.classList.remove("pulse");
-  const card = st.closest(".now"); card.classList.toggle("pulse", m !== "wait" && m !== "over");
+  el.innerHTML = "";
+  $("#nowCard").classList.toggle("pulse", m !== "wait" && m !== "over");
   if (m === "setupCube") {
     title.textContent = `Setup · your cube (${S.players.length * 2 - S.setupLeft + 1} of ${S.players.length * 2})`;
-    st.innerHTML = "Place a cube on a space where your clue says the creature <b>cannot</b> be. Faded spaces are ruled out. Pick somewhere that won't give your clue away.";
+    st.innerHTML = "Place a cube on a space where your clue says the creature <b>cannot</b> be. Dimmed spaces are not allowed. Pick somewhere that won't give your clue away.";
     el.innerHTML = `${where}<button class="btn primary" data-act="cube" ${sel != null && S.myCubeSpaces.includes(sel) ? "" : "disabled"}>Place cube here</button>`;
   } else if (m === "penaltyCube") {
     title.textContent = "You owe a cube";
@@ -202,30 +232,33 @@ function renderNow() {
   } else if (m === "searchDisc") {
     title.textContent = "Search · place your disc";
     st.innerHTML = "You already had a disc on that space. Put a disc on another space your clue allows.";
-    el.innerHTML = `${where}<button class="btn primary" data-act="searchDisc" ${sel != null && S.mySpaces.includes(sel) && !hasCube(sel) && !hasPiece(sel, S.you) ? "" : "disabled"}>Place disc here</button>`;
+    el.innerHTML = `${where}<button class="btn primary" data-act="searchDisc" ${sel != null && discOk(sel) ? "" : "disabled"}>Place disc here</button>`;
   } else if (m === "turn") {
     title.textContent = "Your turn";
     if (sel == null) st.innerHTML = "Pick a space on the map, then <b>question</b> one expert about it or <b>search</b> it.";
-    else if (hasCube(sel)) st.innerHTML = "That space holds a cube — no one may question or search it.";
+    else if (hasCube(sel)) st.innerHTML = `${spaceName(sel)} holds a cube, so no one may question or search it.`;
     else {
-      st.innerHTML = `Could the creature be at ${spaceName(sel)}?`;
+      st.innerHTML = `Could the creature be at <b>${spaceName(sel)}</b>?`;
       const qs = S.players.map((p, i) => i === S.you ? "" : `<button class="btn ask" style="--pc:${p.color}" data-act="question" data-target="${i}" ${hasPiece(sel, i) ? 'disabled title="They already have a piece here"' : ""}>Ask ${esc(p.name)}</button>`).join("");
       const can = S.mySpaces.includes(sel);
-      el.innerHTML = `<div class="asks">${qs}</div><button class="btn primary" data-act="search" ${can ? "" : 'disabled title="Your own clue rules this space out"'}>Search here<small>${can ? "everyone answers in turn — all discs wins" : "your clue rules this space out"}</small></button>`;
+      el.innerHTML = `<div class="asks">${qs}</div><button class="btn primary" data-act="search" ${can ? "" : 'disabled title="Your own clue rules this space out"'}>Search here<small>${can ? "everyone answers in turn; all discs wins" : "your clue rules this space out"}</small></button>`;
     }
   } else if (m === "over") {
     title.textContent = "Expedition over";
-    st.innerHTML = `${who(S.winner)} found the cryptid.`;
+    st.innerHTML = `${who(S.winner)} found the cryptid at ${spaceName(S.habitat)}.`;
     el.innerHTML = `<button class="btn" data-act="results">See everyone's clues</button>`;
   } else {
     const a = actor();
     title.textContent = "Waiting";
-    st.innerHTML = S.phase === "setup" ? `${who(a)} is placing a setup cube.` : S.penalty != null ? `${who(a)} owes a cube.` : `${who(a)} is taking a turn.`;
+    st.innerHTML = S.phase === "setup" ? `${who(a)} is placing a setup cube.` : S.penalty != null ? `${who(a)} owes a cube.` : S.search?.redo != null ? `${who(a)} is placing a search disc.` : `${who(a)} is taking a turn.`;
   }
+  renderNudge();
+}
+function renderNudge() {
   const w = actor(), n = $("#nudge");
   if (w < 0 || w === S.you || S.you < 0 || S.phase === "over") { n.innerHTML = ""; return; }
-  const nd = S.nudge, mine = nd && nd.from === S.you && nd.to === w && Date.now() - nudgeAt < 2000;
-  n.innerHTML = `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${nd.count}</span>` : ""}</button>`;
+  const live = Date.now() - myNudge.at < NUDGE_WINDOW && myNudge.to === w;
+  n.innerHTML = `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${live ? `<span class="nudgecount" aria-hidden="true">&times;${myNudge.n}</span>` : ""}</button>`;
 }
 function spaceName(i) {
   const t = S.map.terrain[i], a = S.map.animal[i], st = S.map.structures.find((s) => s.at === i);
@@ -233,30 +266,33 @@ function spaceName(i) {
 }
 function renderPlayers() {
   const a = actor();
-  $("#players").innerHTML = S.players.map((p, i) => `<li class="${i === a ? "turn" : ""} ${p.online ? "" : "off"}" style="--pc:${p.color}"><i class="dot"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>
-    <span title="cubes placed"><i class="mini cubei"></i>${p.cubes}</span><span title="discs placed"><i class="mini disci"></i>${p.discs}</span></li>`).join("");
+  $("#players").innerHTML = S.players.map((p, i) => `<li class="${i === a ? "turn" : ""} ${p.online ? "" : "off"}" style="--pc:${p.color}"><i class="lamp"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>
+    <span class="cnt"><span title="cubes placed"><i class="mini cubei"></i>${p.cubes}</span><span title="discs placed"><i class="mini disci"></i>${p.discs}</span></span></li>`).join("");
 }
 function logLine(e) {
   switch (e.t) {
-    case "start": return `<b>The expedition sets out.</b> ${who(e.by)} places the first cube.`;
+    case "start": return `<b>The expedition sets out.</b> ${who(e.by)} ${e.by === S.you ? "place" : "places"} the first cube.`;
     case "question": return `${who(e.by)} asked ${who(e.to)} about ${spaceName(e.at)}.`;
     case "piece": return e.why === "setup" ? `${who(e.by)} placed a setup cube on ${spaceName(e.at)}.`
       : e.why === "penalty" ? `${who(e.by)} placed a cube on ${spaceName(e.at)}.`
-      : `${who(e.by)} placed a <b>${e.k === "cube" ? "cube — not there" : "disc — could be"}</b>.`;
+      : `${who(e.by)} placed a <b>${e.k === "cube" ? "cube: not there" : "disc: could be"}</b>.`;
     case "search": return `${who(e.by)} <b>searched</b> ${spaceName(e.at)}.`;
     case "owe": return `${who(e.by)} must place a cube.`;
     case "found": return `<b>${pname(e.by)} found the cryptid!</b>`;
-    case "turn": return "";
     default: return "";
   }
 }
 const atBottom = (el) => el.scrollHeight - el.scrollTop - el.clientHeight < 48;
 function renderLog() {
-  const fresh = !LOG.length;
+  const fresh = !LOG.length, before = logSeq;
   for (const e of S.events) if (e.seq > logSeq) { LOG.push(e); logSeq = e.seq; }
   if (LOG.length > 500) LOG.splice(0, LOG.length - 500);
   const el = $("#log"), stick = fresh || atBottom(el);
-  el.innerHTML = LOG.map((e) => { const l = logLine(e); if (!l) return ""; const p = e.by != null && e.t !== "start" && S.players[e.by]; return p ? `<li class="pl" style="--pc:${p.color}">${l}</li>` : `<li>${l}</li>`; }).join("");
+  el.innerHTML = LOG.map((e) => {
+    const l = logLine(e); if (!l) return "";
+    const p = e.by != null && e.t !== "start" && S.players[e.by], typed = !fresh && e.seq > before ? " typed" : "";
+    return p ? `<li class="pl${typed}" style="--pc:${p.color}">${l}</li>` : `<li class="${typed}">${l}</li>`;
+  }).join("");
   if (stick) el.scrollTop = el.scrollHeight;
 }
 function renderChat() {
@@ -275,20 +311,6 @@ function setTab(next) {
   if (S) renderChat();
 }
 
-// ---------- map hover ----------
-$("#map").addEventListener("pointermove", (e) => {
-  const g = e.target.closest?.(".hx"), tip = $("#maptip");
-  if (!g || !S?.map || e.pointerType === "touch") { tip.hidden = true; return; }
-  const i = Number(g.dataset.i), pcs = S.pieces[i];
-  tip.innerHTML = `<b>${spaceName(i)}</b>${pcs.length ? pcs.map((p) => `<span style="--pc:${S.players[p.p].color}"><i class="${p.k === "cube" ? "cubei" : "disci"} mini"></i>${pname(p.p)}: ${p.k === "cube" ? "not here" : "could be here"}</span>`).join("") : "<span class='muted'>No pieces yet</span>"}${showMine || S.phase === "over" ? "" : ""}`;
-  const box = $("#mapBox").getBoundingClientRect(); tip.hidden = false;
-  let x = e.clientX - box.left + 16, y = e.clientY - box.top + 16;
-  if (x + tip.offsetWidth > box.width) x = e.clientX - box.left - tip.offsetWidth - 12;
-  if (y + tip.offsetHeight > box.height) y = e.clientY - box.top - tip.offsetHeight - 12;
-  tip.style.left = x + "px"; tip.style.top = y + "px";
-});
-$("#map").addEventListener("pointerleave", () => { $("#maptip").hidden = true; });
-
 // ---------- modals ----------
 function openModal(html) { $("#modalCard").innerHTML = html; $("#modal").hidden = false; }
 function closeModal() { $("#modal").hidden = true; }
@@ -303,24 +325,22 @@ function rulesHTML() {
     <p><b>Goal.</b> Every expert holds one secret clue. Together the clues point to exactly one space: the creature's habitat. Be the first to search it.</p>
     <p><b>Pieces.</b> A <b>cube</b> means "not here, by my clue". A <b>disc</b> means "could be here". Pieces never leave the map, and no one may question, search or place on a space that holds a cube.</p>
     <p><b>Setup.</b> In turn order, each expert places a cube on a space their clue rules out, until everyone has placed two.</p>
-    <p><b>Your turn: question.</b> Pick any space and ask one expert. The table answers for them honestly — a disc if it fits their clue, a cube if not. If you get a cube, you must place one of your own cubes somewhere your clue rules out.</p>
+    <p><b>Your turn: question.</b> Pick any space and ask one expert. The table answers for them honestly: a disc if it fits their clue, a cube if not. If you get a cube, you must place one of your own cubes somewhere your clue rules out.</p>
     <p><b>Your turn: search.</b> Pick a space your own clue allows. You place a disc, then every other expert answers in order. The first cube stops the search and you owe a cube. If everyone places a disc, you've found the cryptid and win.</p>
     <h3>Clue types</h3><ul>
     <li>On one of two terrains · within 1 space of a terrain · within 1 space of either animal territory</li>
     <li>Within 2 spaces of a standing stone / abandoned shack · within 2 spaces of bear / cougar territory</li>
     <li>Within 3 spaces of a white / green / blue${S?.options?.advanced ? " / black" : ""} structure</li>
-    ${S?.options?.advanced ? "<li><b>Advanced:</b> any of these may be negated — the habitat is <i>not</i> there.</li>" : ""}
+    ${S?.options?.advanced ? "<li><b>Advanced:</b> any of these may be negated, meaning the habitat is <i>not</i> there.</li>" : ""}
     <li>A space counts as zero spaces from itself.</li></ul>
-    <p class="sub">The map is randomly generated for each game.</p></div>
+    <p class="sub">The map is randomly generated for each game. Hover a space (or tap it) to read its full description.</p></div>
     <div class="modal-foot"><button class="btn primary" data-act="closeModal">Got it</button></div>`;
 }
 
 // ---------- input ----------
-function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; }
+function syncSound() { const on = soundOn(); $("#soundBtn").textContent = on ? "Sound on" : "Muted"; $("#soundBtn").setAttribute("aria-pressed", String(!on)); }
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
-  const hx = e.target.closest(".hx");
-  if (hx && S?.phase !== "over") { const i = Number(hx.dataset.i); sel = sel === i ? null : i; sfx("tick"); renderMap(); renderNow(); return; }
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act;
@@ -331,11 +351,21 @@ document.addEventListener("click", (e) => {
   else if (a === "results") { dismissed = false; openModal(resultHTML()); }
   else if (a === "closeModal") { dismissed = true; closeModal(); }
   else if (a === "retake") { closeModal(); connect(); }
+  else if (a === "nudge") {
+    const now = Date.now(), w = actor();
+    myNudge = { n: now - myNudge.at < NUDGE_WINDOW && myNudge.to === w ? myNudge.n + 1 : 1, at: now, to: w };
+    send({ type: "nudge" }); renderNudge();
+    clearTimeout(myNudge.t); myNudge.t = setTimeout(() => S && renderNudge(), NUDGE_WINDOW + 20);
+  }
   else send({ type: a });
+  if (S && S.phase !== "lobby") { syncView(); renderNow(); }
 });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#modal").hidden) { dismissed = true; closeModal(); } else if (sel != null) { sel = null; render(); } } });
-$("#showMine").addEventListener("change", (e) => { showMine = e.target.checked; try { localStorage.setItem("cryptid-shade", showMine ? "1" : "0"); } catch {} renderMap(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (!$("#modal").hidden) { dismissed = true; closeModal(); } else if (sel != null) { sel = null; syncView(); renderNow(); } } });
+$("#showMine").addEventListener("change", (e) => { showMine = e.target.checked; try { localStorage.setItem("cryptid-shade", showMine ? "1" : "0"); } catch {} syncView(); });
 $("#rulesBtn").onclick = () => openModal(rulesHTML());
+const syncKey = () => $("#keyBtn").setAttribute("aria-expanded", String(getComputedStyle($("#legend")).display !== "none"));
+$("#keyBtn").onclick = () => { document.body.classList.toggle("legend-flip"); syncKey(); };
+addEventListener("resize", syncKey);
 $("#soundBtn").onclick = () => { toggleSound(); syncSound(); };
 $("#advInput").onchange = (e) => send({ type: "option", advanced: e.target.checked });
 $("#startBtn").onclick = () => send({ type: "start" });

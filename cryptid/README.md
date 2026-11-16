@@ -4,8 +4,8 @@ A private online table, deployed as the `cryptid` Cloudflare Worker (one SQLite 
 
 - `src/engine.js` — authoritative rules (pure functions, unit-tested)
 - `src/worker.js` — rooms, seats, WebSockets, chat and nudges (shared with Ra)
-- `public/` — the table UI, original artwork and synthesised sound
-- `prototypes/` — the three design directions; A (Field Journal) was chosen
+- `public/` — the table UI: `scene.js` is the 3D "Lantern Expedition" clearing (three.js r128 from cdnjs), `app.js` the socket and journal HUD, `sound.js` synthesised sound and night ambience
+- `prototypes/` — design directions; `lowpoly.html` direction B (Lantern Expedition) is the current table
 
 ```bash
 npm test
