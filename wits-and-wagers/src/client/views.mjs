@@ -47,12 +47,25 @@ export function face(label, color, extraClass = '') {
   return `<span aria-hidden="true" class="chip-face ${extraClass}" style="--chip:${color}"><b>${esc(label)}</b></span>`;
 }
 
-const generalColors = { 100: '#fff9e8', 500: '#ff434f', 2500: '#343944' };
+// Every chip value has one colour, shared by the table chips and the arena canvas.
+export const chipStyles = {
+  100: { color: '#fff9e8', ink: '#171722', label: '$100' },
+  500: { color: '#ff434f', ink: '#171722', label: '$500' },
+  2500: { color: '#343944', ink: '#ffffff', label: '$2500' },
+  5000: { color: '#8a4de8', ink: '#ffffff', label: '$5k' },
+  10000: { color: '#0b9c86', ink: '#ffffff', label: '$10k' },
+  25000: { color: '#ffb31f', ink: '#171722', label: '$25k' },
+};
+function chipFace(value) {
+  const { color, ink, label } = chipStyles[value];
+  return `<span aria-hidden="true" class="chip-face denom denom-${value}${ink === '#ffffff' ? '' : ' denom-pale'}" style="--chip:${color};--chip-ink:${ink}"><b>${label}</b></span>`;
+}
+
 export function pile(amount, limit = 4) {
   return chipCounts(amount).filter(({ count }) => count).map(({ value, count }) => {
     const layers = Math.min(limit, count);
     return `<span class="denom-pile" title="${number(typeof count === 'string' ? BigInt(count) : count)} × ${cash(value)}" aria-hidden="true">${Array.from({ length: layers },
-      (_, i) => `<span class="pile-layer" style="--level:${i}">${face('$' + value, generalColors[value], 'denom denom-' + value)}</span>`).join('')}
+      (_, i) => `<span class="pile-layer" style="--level:${i}">${chipFace(value)}</span>`).join('')}
       <small>${number(typeof count === 'string' ? BigInt(count) : count)}</small></span>`;
   }).join('');
 }
@@ -60,7 +73,7 @@ export function pile(amount, limit = 4) {
 export function stack(extra, index, player) {
   const layers = chipCounts(extra).flatMap(({ value, count }) => Array.from({ length: Math.min(4, count) }, () => value));
   return `<span class="stack-pieces" aria-hidden="true">${layers.map((value, level) =>
-    `<span class="stack-layer" style="--level:${level}">${face('$' + value, generalColors[value], 'denom denom-' + value)}</span>`).join('')}
+    `<span class="stack-layer" style="--level:${level}">${chipFace(value)}</span>`).join('')}
     <span class="stack-layer top-chip" style="--level:${layers.length}">${face(index + 1, paint(player.color))}</span></span>`;
 }
 
@@ -119,11 +132,13 @@ export function lobby(s) {
       <label>Guess seconds <input name="guessSeconds" type="number" min="15" max="180" required value="${s.settings.guessSeconds}"></label>
       <label>Bet seconds <input name="betSeconds" type="number" min="15" max="180" required value="${s.settings.betSeconds}"></label>
       <label>Question choices <select name="questionChoices">${[2,3,4].map((n) => `<option value="${n}" ${n === s.settings.questionChoices ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-      </div><label class="auto-rounds"><input name="autoRounds" type="checkbox" ${s.settings.autoRounds ? 'checked' : ''}> Set rounds to twice the player count</label></fieldset>
+      </div><label class="auto-rounds"><input name="autoRounds" type="checkbox" ${s.settings.autoRounds ? 'checked' : ''}> Set rounds to twice the player count</label>
+      <label class="auto-rounds pvp-toggle"><input name="pvp" type="checkbox" ${s.settings.pvp ? 'checked' : ''}> <span><b>PVP</b> · workers carry your chips to the mats and brawl for a spot</span></label></fieldset>
       <p class="muted">Adjust relative weights. Percentages are targets; the table still gets a variety of choices.</p>
       ${weightFields(s.settings, 'categories', 'Question mix')}${weightFields(s.settings, 'difficulties', 'Difficulty mix')}
       <button>Save settings</button></form>
       <button class="primary" id="start" data-action="start">Start game</button><p id="lobby-status" class="muted"></p>` : '<p>Waiting for the host to start.</p>'}
+      <p id="pvp-note" class="pvp-note" ${s.settings.pvp ? '' : 'hidden'}><b>PVP is on.</b> WASD moves worker 1 and Space punches. Left click moves worker 2 and right click punches.</p>
     </section>`;
 }
 
@@ -183,5 +198,6 @@ export function rulesContent() {
     <li><b>Bet.</b> Submit a guess to qualify. Place either or both numbered $100 chips before the timer ends. Click 1 or 2 on a card, or drag a chip onto it. Add cash with the slider in $100 steps. Extra cash follows its numbered chip when you move it.</li>
     <li><b>Reveal.</b> The closest eligible guess pays the odds on its card. If all guesses are high, the far-left slot pays the highest odds. Winners keep their extra stake and earn profit on the full bet. Losing bets forfeit only their extra cash. Your numbered chips always return. Each person who wrote the winning guess earns $300.</li>
     <li><b>Continue.</b> Everyone connected and playing the round clicks Ready. The picker rotates, and the highest cash balance wins when the final answer is revealed. The lobby reopens when everyone connected clicks Play again.</li>
+    <li><b>PVP (a lobby option).</b> Betting becomes a brawl. Your two workers are your two $100 chips. Load cash onto them with the sliders in the bottom row, then walk them onto a mat: WASD moves worker 1 and Space punches, left click moves worker 2 and right click punches. A punch stuns a rival, and two hits within a second make it drop a chip that anyone can walk over to take. A worker on a mat cannot be stunned, only shoved. When the timer ends, a worker on a mat is a bet and any other worker spills its chips on the floor for later rounds.</li>
     </ol>`;
 }

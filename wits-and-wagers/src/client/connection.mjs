@@ -27,7 +27,7 @@ export const createRoom = (entry) => post('/api/rooms', entry);
 export const joinRoom = (code, entry) => post('/api/rooms/' + code + '/join', entry);
 export const getRoomInfo = (code, signal) => api('/api/rooms/' + code, signal ? { signal } : {});
 
-export function connectRoom({ code, token }, { onState, onStatus }) {
+export function connectRoom({ code, token }, { onState, onStatus, onArena }) {
   const url = new URL('/api/rooms/' + code + '/live', location.href);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   let stopped = false;
@@ -60,6 +60,10 @@ export function connectRoom({ code, token }, { onState, onStatus }) {
       if (stopped || current !== socket) return;
       let message;
       try { message = JSON.parse(data); } catch { return; }
+      if (message.type === 'arena') {
+        onArena(message.frame);
+        return;
+      }
       if (message.type === 'state') {
         attempts = 0;
         status('connected');
@@ -110,6 +114,11 @@ export function connectRoom({ code, token }, { onState, onStatus }) {
         pending.set(id, { done, fail });
         try { socket.send(JSON.stringify({ id, action })); } catch (error) { fail(error); }
       });
+    },
+    // Arena input is a stream: nothing is acknowledged, and a dropped message is replaced by the next.
+    arenaInput(input) {
+      if (stopped || socket?.readyState !== WebSocket.OPEN) return;
+      try { socket.send(JSON.stringify({ arena: input })); } catch { /* The next input replaces it. */ }
     },
     disconnect() {
       stopped = true;

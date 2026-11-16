@@ -159,9 +159,9 @@ select { font:inherit; color:var(--ink); background:var(--panel); border:1px sol
 .wager-control.settled .base-chip { opacity:1; }
 .chip-base-note { margin-inline-start:auto; }
 .cash-piles .denom b { font-size:.61rem; font-weight:850; }
-.chip-face.denom-100,.chip-face.denom-500 { color:#171722; text-shadow:none; }
-.chip-face.denom-2500 { color:white; }
-.cash-piles .denom-100,.cash-piles .denom-500 {
+.chip-face.denom { color:var(--chip-ink); }
+.chip-face.denom-pale { text-shadow:none; }
+.cash-piles .denom-pale {
   background:radial-gradient(ellipse,var(--chip) 0 47%,#fff1d5 48% 52%,var(--chip) 53% 63%,transparent 64%),
     repeating-conic-gradient(from 15deg,var(--chip) 0 38deg,#f9ebcb 38deg 60deg);
 }

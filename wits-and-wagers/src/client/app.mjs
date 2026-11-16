@@ -11,6 +11,9 @@ import { playReveal, sound, unlockAudio } from './motion.mjs';
 import { matSlots } from '../game/mat.mjs';
 import { attachDrawing, drawingViewBox } from './drawing.mjs';
 import { buttonFeedback, confetti, playClip, reduced, setTicking, shake } from './feedback.mjs';
+import './arena.css';
+import { arenaMarkup, mountArena } from './arena-view.mjs';
+import { BET_SECONDS } from '../game/rules.mjs';
 
 const main = document.querySelector('#main');
 const top = document.querySelector('#header');
@@ -41,6 +44,7 @@ let stackSignatures = new Map();
 let reactionCursor = null;
 let counterTimer;
 let readyRequested = false;
+let arena = null;
 
 rules.innerHTML = rulesContent();
 exit.innerHTML = '<div class="dialog-head"><h2 id="exit-title">Leave the table?</h2></div><p>Your seat and color will become available.</p><div class="dialog-actions"><button data-action="cancel-exit" autofocus>Stay</button><button data-action="leave" class="primary">Leave room</button></div>';
@@ -78,7 +82,14 @@ function updateUrl(code = '') {
   history.replaceState(null, '', url);
 }
 
+function closeArena() {
+  arena?.destroy();
+  arena = null;
+  document.body.classList.remove('pvp-live');
+}
+
 function showHome(code = '') {
+  closeArena();
   connection?.disconnect();
   connection = null;
   state = null;
@@ -123,6 +134,7 @@ function enterRoom(credentials) {
   main.innerHTML = '<section class="panel connecting"><h1>Joining the table…</h1><button data-action="back-home">Back to room entry</button></section>';
   connection = connectRoom(credentials, {
     onState: onState,
+    onArena: (frame) => arena?.frame(frame),
     onStatus(status) {
       connectionStatus = status;
       if (status === 'connected') {
@@ -219,7 +231,9 @@ function revealPanel(s) {
     <a href="${esc(sourceHref)}" target="_blank" rel="noopener noreferrer">Source · ${esc(source.publisher)}</a></div>
     <div class="outcome">${outcome ? `<span>${outcome.change > 0 ? '+' : outcome.change < 0 ? '−' : ''}${cash(outcome.change < 0 ? moneyValue(-BigInt(outcome.change)) : outcome.change)} this round</span>
        <small>${[outcome.profit && cash(outcome.profit) + ' won', outcome.lost && cash(outcome.lost) + ' lost',
-       outcome.bonus && cash(outcome.bonus) + ' for writing the winning guess'].filter(Boolean).join(' · ') || 'No change'}</small>` : ''}</div>
+       outcome.bonus && cash(outcome.bonus) + ' for writing the winning guess',
+       outcome.brawl > 0 && cash(outcome.brawl) + ' grabbed in the brawl',
+       outcome.brawl < 0 && cash(moneyValue(-BigInt(outcome.brawl))) + ' left on the arena floor'].filter(Boolean).join(' · ') || 'No change'}</small>` : ''}</div>
     ${winners}${s.phase === 'finished' ? '<button class="congratulate" data-action="congratulate">Congratulate</button>' : ''}</section>`;
 }
 
@@ -258,6 +272,11 @@ function changeScreen(s) {
   sliderNodes = [];
   stackSignatures = new Map();
   selectedChip = 0;
+  if (s.arena) {
+    showArena(s);
+    return;
+  }
+  closeArena();
   const priorFocus = document.activeElement;
   main.innerHTML = `<div class="table-layout">${s.phase === 'lobby' ? lobby(s) : game(s)}
     <aside id="sidebar" aria-label="Players and chat">${s.deadline === null ? '' : '<div class="round-clock panel"><div id="timer" role="timer" aria-label="Time remaining"></div></div>'}<div id="roster"></div>
@@ -277,6 +296,21 @@ function changeScreen(s) {
   }
 }
 
+// A PVP round keeps one arena on screen from the first step of betting to the end of the convoy.
+function showArena(s) {
+  if (arena?.round !== s.round) {
+    closeArena();
+    document.body.classList.add('pvp-live');
+    main.innerHTML = arenaMarkup(s);
+    arena = mountArena({ root: main, state: s, send: (input) => connection?.arenaInput(input), notify: message, isMuted: () => muted });
+  }
+  if (!s.result) return;
+  const panel = main.querySelector('#pvp-reveal');
+  panel.hidden = false;
+  panel.innerHTML = revealPanel(s) + roundAction(s) +
+    (s.phase === 'reveal' ? '<button type="button" class="roster-nudge" data-action="nudge">Nudge</button>' : '');
+}
+
 function onState(next) {
   const prev = state;
   state = next;
@@ -292,9 +326,10 @@ function onState(next) {
     if (boardScroll && main.querySelector('.board')) main.querySelector('.board').scrollLeft = boardScroll;
     if (prev && prev.phase !== next.phase && ['guess', 'bet'].includes(next.phase)) {
       sound(next.phase === 'guess' ? 'pick' : 'bet', muted);
-      message(next.phase === 'guess' ? 'Guessing is open.' : 'Betting is open.');
+      message(next.phase === 'guess' ? 'Guessing is open.' : next.arena ? 'The brawl is on. Load your workers and go!' : 'Betting is open.');
     }
   }
+  arena?.update(next);
   updateRoster(previousRows);
   updateChat();
   updateCash();
@@ -304,7 +339,7 @@ function onState(next) {
     if (status) status.textContent = next.myGuess === null ? 'Your estimate submits when the timer ends.' : 'Saved: ' + answerValue(next.myGuess, next.question.unit);
     updatePlaque(next);
   }
-  if (next.phase === 'bet' || next.result) paintBets();
+  if (!arena && (next.phase === 'bet' || next.result)) paintBets();
   if (next.phase === 'reveal') updateReady();
   if (next.phase === 'finished') updateReplay();
   if (next.result && changed) playReveal(next, () => muted, prev?.phase === 'bet');
@@ -384,11 +419,11 @@ function updateReplay() {
 
 function readSettings(form) {
   const data = new FormData(form);
-  const settings = { autoRounds: data.has('autoRounds'), categories: {}, difficulties: {} };
+  const settings = { autoRounds: data.has('autoRounds'), pvp: data.has('pvp'), categories: {}, difficulties: {} };
   for (const [name, value] of data) {
     const [group, key] = name.split('.');
     if (key) settings[group][key] = Number(value);
-    else if (name !== 'autoRounds') settings[name] = Number(value);
+    else if (name !== 'autoRounds' && name !== 'pvp') settings[name] = Number(value);
   }
   return settings;
 }
@@ -405,6 +440,7 @@ function updateWeightLabels(form, group) {
 
 function updateLobby() {
   renderColors();
+  document.querySelector('#pvp-note').hidden = !state.settings.pvp;
   const start = document.querySelector('#start');
   if (!start) return;
   const form = document.querySelector('#settings');
@@ -675,6 +711,10 @@ document.addEventListener('input', (event) => {
     const form = event.target.form;
     if (event.target.name === 'rounds') form.elements.autoRounds.checked = false;
     if (event.target.name === 'autoRounds' && event.target.checked) updateLobby();
+    if (event.target.name === 'pvp') {
+      const [from, to] = event.target.checked ? [BET_SECONDS.classic, BET_SECONDS.pvp] : [BET_SECONDS.pvp, BET_SECONDS.classic];
+      if (Number(form.elements.betSeconds.value) === from) form.elements.betSeconds.value = to;
+    }
     if (event.target.dataset.weight) updateWeightLabels(form, event.target.dataset.weight);
   }
   if (event.target.type === 'range' && event.target.closest('.wager-control')) {

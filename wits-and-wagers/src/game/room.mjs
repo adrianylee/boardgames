@@ -1,15 +1,16 @@
-import { BASE_CHIPS, settleRound, validateWagers } from './rules.mjs';
+import { BASE_CHIPS, BET_SECONDS, settleRound, validateWagers } from './rules.mjs';
 import { roundBoard } from './mat.mjs';
 import { CATEGORY_WEIGHTS, DIFFICULTY_WEIGHTS } from './deck.mjs';
 import { validDrawing } from './drawings.mjs';
 import { addCash, compareCash, moneyValue } from './money.mjs';
+import { arenaLayout, arenaView, createArena, settleArena } from './arena.mjs';
 
 
 export const MAX_PLAYERS = 20;
 export const MIN_PLAYERS = 2;
 export const COLOR_COUNT = 20;
-export const DEFAULT_SETTINGS = Object.freeze({ rounds: 2, autoRounds: true, guessSeconds: 30, betSeconds: 20, questionChoices: 2,
-  categories: CATEGORY_WEIGHTS, difficulties: DIFFICULTY_WEIGHTS, customCategories: false });
+export const DEFAULT_SETTINGS = Object.freeze({ rounds: 2, autoRounds: true, guessSeconds: 30, betSeconds: BET_SECONDS.classic, questionChoices: 2,
+  categories: CATEGORY_WEIGHTS, difficulties: DIFFICULTY_WEIGHTS, customCategories: false, pvp: false });
 const emptyWagers = () => Array(BASE_CHIPS).fill(null);
 
 export class GameError extends Error {
@@ -84,6 +85,7 @@ function startRound(room, now, deps, online) {
   room.roundSeats = room.roundMembers.length;
   room.matSeats ??= Math.max(room.roundSeats, room.players.length);
   room.wagers = {};
+  room.arena = null;
   room.board = [];
   room.result = null;
   room.ready = {};
@@ -101,6 +103,18 @@ function choose(room, index, now) {
   room.deadline = now + room.settings.guessSeconds * 1_000;
 }
 
+// Each bettor keeps the bay they were first given, so they start every round in the same spot.
+function openArena(room, deps) {
+  const bettors = room.players.filter((p) => !p.left && p.id in room.guesses);
+  room.arenaBays ??= {};
+  for (const p of bettors) room.arenaBays[p.id] ??= Object.keys(room.arenaBays).length;
+  const bays = Math.max(room.matSeats ?? 0, Object.keys(room.arenaBays).length);
+  room.arena = createArena({
+    round: room.round, ground: room.groundChips ?? [],
+    bettors: bettors.map((p) => ({ id: p.id, bank: p.bank, bay: room.arenaBays[p.id] })),
+  }, arenaLayout(room.board, bays), deps.random ?? Math.random);
+}
+
 function advance(room, now, deps, online) {
   if (room.phase === 'choose') {
     choose(room, 0, now);
@@ -110,13 +124,24 @@ function advance(room, now, deps, online) {
       room.matSeats ?? room.roundSeats ?? participants(room).length);
     room.phase = 'bet';
     room.deadline = now + room.settings.betSeconds * 1_000;
+    if (room.settings.pvp) openArena(room, deps);
   } else if (room.phase === 'bet') {
+    const brawl = room.arena ? settleArena(room.arena) : null;
+    if (brawl) {
+      room.wagers = Object.fromEntries(Object.entries(brawl.wagers).map(([id, chips]) => [id, { chips }]));
+      room.groundChips = brawl.ground;
+    }
+    const net = (id) => brawl?.net[id] ?? 0;
     room.result = settleRound({
       board: room.board,
       answer: deps.getQuestion(room.questionId).answer,
       players: room.players.filter((p) => p.firstRound <= room.round && (!p.left || p.id in room.wagers || p.id in room.guesses))
-        .map((p) => ({ id: p.id, bank: p.bank, wagers: room.wagers[p.id]?.chips ?? emptyWagers() })),
+        .map((p) => ({ id: p.id, bank: addCash(p.bank, net(p.id)), wagers: room.wagers[p.id]?.chips ?? emptyWagers() })),
     });
+    if (brawl) {
+      room.result.results = room.result.results.map((result) =>
+        ({ ...result, brawl: net(result.id), change: addCash(result.change, net(result.id)) }));
+    }
     const banks = new Map(room.result.results.map((result) => [result.id, result.bank]));
     for (const player of room.players) if (banks.has(player.id)) player.bank = banks.get(player.id);
     room.phase = room.round >= room.settings.rounds ? 'finished' : 'reveal';
@@ -172,8 +197,10 @@ function updateSettings(room, settings, deps) {
   requireGame(settings && typeof settings === 'object', 'Enter room settings.');
   requireGame(boundedInt(settings.rounds, 1, 60), 'Choose 1–60 rounds.');
   requireGame(boundedInt(settings.guessSeconds, 15, 180), 'Choose 15–180 seconds for guessing.');
-  requireGame(boundedInt(settings.betSeconds, 15, 180), 'Choose 15–180 seconds for betting.');
-  const { rounds, guessSeconds, betSeconds, questionChoices = room.settings.questionChoices ?? 2 } = settings;
+  const pvp = settings.pvp === true;
+  const { rounds, guessSeconds, questionChoices = room.settings.questionChoices ?? 2 } = settings;
+  const betSeconds = pvp ? settings.betSeconds ?? BET_SECONDS.pvp : settings.betSeconds;
+  requireGame(boundedInt(betSeconds, 15, 180), 'Choose 15–180 seconds for betting.');
   requireGame(boundedInt(questionChoices, 2, 4), 'Choose 2–4 question choices.');
   const weights = (incoming, previous, defaults) => {
     if (incoming === undefined) return previous ? { ...defaults, ...previous } : defaults;
@@ -187,14 +214,14 @@ function updateSettings(room, settings, deps) {
   requireGame(!deps.hasQuestionMix || deps.hasQuestionMix(categories, difficulties), 'No questions match that mix. Enable another category or difficulty.');
   const customCategories = Object.keys(CATEGORY_WEIGHTS).some((key) => categories[key] !== CATEGORY_WEIGHTS[key]);
   room.settings = { rounds, guessSeconds, betSeconds, questionChoices, categories, difficulties, customCategories,
-    autoRounds: settings.autoRounds === true };
+    autoRounds: settings.autoRounds === true, pvp };
   updateAutoRounds(room);
 }
 
 function resetGame(room) {
   Object.assign(room, { phase: 'lobby', round: 0, pickerSeat: 0, pickerId: null, questionId: null, playedQuestions: [],
     options: [], guesses: {}, guessDrafts: {}, drawings: {}, wagers: {}, board: [], result: null, ready: {},
-    replay: {}, reactions: [], matSeats: null, roundSeats: null });
+    replay: {}, reactions: [], matSeats: null, roundSeats: null, arena: null, arenaBays: null, groundChips: [] });
   room.players = room.players.filter((p) => !p.left).map((p) => ({ ...p, bank: 0, firstRound: 1 }));
   updateAutoRounds(room);
 }
@@ -273,6 +300,7 @@ export function applyAction(room, player, action, now, deps, online) {
     else return;
   } else if (action.type === 'wagers') {
     requireGame(room.phase === 'bet' && action.round === room.round, 'Betting has closed.', 409);
+    requireGame(!room.arena, 'Your workers place the bets in PVP.', 409);
     requireGame(eligible(room, player), 'You can play in the next round.', 409);
     requireGame(player.id in room.guesses, 'Submit a guess to bet this round.', 403);
     try {
@@ -336,7 +364,8 @@ export function roomView(room, player, deps, online, now) {
       id: p.id, name: p.name, slogan: p.slogan ?? '', color: p.color, bank: p.bank, left: p.left,
       active: eligible(room, p), online: online.has(p.id), guessed: p.id in room.guesses,
       ready: room.ready[p.id] === true, replay: room.replay?.[p.id] === true,
-      risk: room.wagers[p.id]?.chips.reduce((sum, chip) => addCash(sum, chip?.extra ?? 0), 0) ?? 0,
+      risk: room.phase === 'bet' && room.arena ? room.arena.players[p.id]?.loaded ?? 0
+        : room.wagers[p.id]?.chips.reduce((sum, chip) => addCash(sum, chip?.extra ?? 0), 0) ?? 0,
     })),
     myGuess: room.phase === 'guess' ? room.guesses[player.id] ?? null : null,
     myWagers: room.wagers[player.id]?.chips ?? emptyWagers(),
@@ -347,6 +376,7 @@ export function roomView(room, player, deps, online, now) {
       (event.type === 'nudge' ? room.phase === 'reveal' && (event.senderId === player.id || event.targets.includes(player.id)) : room.phase === 'finished')),
     roundSeats: room.matSeats ?? room.roundSeats ?? room.players.filter((p) => !p.left).length,
     board: room.board,
+    arena: room.arena ? arenaView(room.arena, now) : null,
     placed: Object.fromEntries(Object.entries(room.wagers).map(([id, entry]) => [id, entry.chips])),
     result: revealed ? { ...room.result, answer: question.answer, source: question.source } : null,
     winners: room.phase === 'finished' ? scores.filter((p) => compareCash(p.bank, top) === 0).map((p) => p.id) : [],

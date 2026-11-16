@@ -2,6 +2,7 @@ import { AUTHOR_BONUS, BASE_VALUE, moneyValue, validCash } from './money.mjs';
 
 export const TOO_HIGH = 'all-too-high';
 export const BASE_CHIPS = 2;
+export const BET_SECONDS = Object.freeze({ classic: 20, pvp: 30 });
 
 export function buildBoard(guesses, oddsForDistance = (distance) => distance + 2) {
   const groups = new Map();

@@ -2,7 +2,12 @@ import { DurableObject } from 'cloudflare:workers';
 import { ROOM_CODE, cleanName, newToken, randomCode, tokenHash } from './identity.mjs';
 import { GameError, addPlayer, applyAction, expirePhase, newRoom, roomView, updatePresence } from '../game/room.mjs';
 import { deckSummary, dependencies } from './game-data.mjs';
+import { arenaFrame, parseInput, queueInput, tick } from '../game/arena.mjs';
 
+const TICK_MS = 50;
+const ARENA_SAVE_MS = 2_000;
+const INPUT_BURST = 60;
+const INPUTS_PER_SECOND = 40;
 const MAX_BODY = 4_096;
 const IDLE_MS = 48 * 60 * 60 * 1_000;
 const WS_PROTOCOL = 'wits.v1';
@@ -88,8 +93,73 @@ export default {
 };
 
 export class Room extends DurableObject {
+  // While PVP betting runs, the arena lives here in memory and storage holds a recent copy of it.
+  live = null;
+  timer = null;
+  revivedAt = 0;
+
   get state() {
-    return this.ctx.storage.kv.get(ROOM_KEY);
+    const room = this.ctx.storage.kv.get(ROOM_KEY);
+    if (this.live && room?.phase === 'bet' && room.arena?.round === this.live.arena.round) room.arena = this.live.arena;
+    return room;
+  }
+
+  // Runs the arena only while a PVP betting phase has someone connected to watch it.
+  syncLoop(room) {
+    if (room?.phase !== 'bet' || !room.arena || !this.online().size) {
+      clearInterval(this.timer);
+      this.timer = this.live = null;
+      return;
+    }
+    if (this.live?.arena !== room.arena) {
+      this.live = { arena: room.arena, inputs: {}, buckets: new Map(), at: Date.now(), saved: Date.now() };
+    }
+    this.live.deadline = room.deadline;
+    this.timer ??= setInterval(() => this.step().catch((error) => console.error('Arena step failed', error?.name)), TICK_MS);
+  }
+
+  async step() {
+    const live = this.live;
+    const now = Date.now();
+    if (!live) return;
+    if (now >= live.deadline) {
+      clearInterval(this.timer);
+      this.timer = null;
+      await this.expire(this.state, now);
+      return;
+    }
+    tick(live.arena, live.inputs, Math.min(now - live.at, 1_000), now);
+    live.inputs = {};
+    live.at = now;
+    const frame = JSON.stringify({ type: 'arena', frame: arenaFrame(live.arena, now, live.arena.events) });
+    for (const ws of this.ctx.getWebSockets()) {
+      try { ws.send(frame); } catch { /* The client will reconnect. */ }
+    }
+    if (now - live.saved >= ARENA_SAVE_MS) {
+      live.saved = now;
+      this.ctx.storage.kv.put(ROOM_KEY, this.state);
+    }
+  }
+
+  arenaInput(id, raw) {
+    const now = Date.now();
+    // After a restart mid-round the first input picks the arena back up from storage.
+    if (!this.live && now - this.revivedAt >= 1_000) {
+      this.revivedAt = now;
+      this.syncLoop(this.state);
+    }
+    const live = this.live;
+    if (!live || !(id in live.arena.players)) return;
+    const bucket = live.buckets.get(id) ?? { tokens: INPUT_BURST, at: now };
+    bucket.tokens = Math.min(INPUT_BURST, bucket.tokens + (now - bucket.at) * INPUTS_PER_SECOND / 1_000) - 1;
+    bucket.at = now;
+    live.buckets.set(id, bucket);
+    if (bucket.tokens < 0) {
+      bucket.tokens = 0;
+      return;
+    }
+    const input = parseInput(raw);
+    if (input) queueInput(live.inputs, id, input);
   }
 
   async expire(room, now) {
@@ -110,6 +180,7 @@ export class Room extends DurableObject {
     this.ctx.storage.kv.put(ROOM_KEY, room);
     const target = Math.min(room.deadline ?? Infinity, room.touchedAt + IDLE_MS);
     if (await this.ctx.storage.getAlarm() !== target) await this.ctx.storage.setAlarm(target);
+    this.syncLoop(room);
   }
 
   online() {
@@ -181,6 +252,7 @@ export class Room extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id: player.id });
     if (updatePresence(latest, this.online(), now, dependencies)) await this.save(latest);
+    else this.syncLoop(latest);
     this.broadcast(latest);
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': WS_PROTOCOL } });
   }
@@ -195,6 +267,10 @@ export class Room extends DurableObject {
     try {
       let packet;
       try { packet = JSON.parse(message); } catch { throw new GameError('Invalid message.'); }
+      if (packet?.arena !== undefined) {
+        this.arenaInput(id, packet.arena);
+        return;
+      }
       if (!Number.isSafeInteger(packet?.id) || packet.id < 1) throw new GameError('Invalid request identifier.');
       requestId = packet.id;
       const now = Date.now();
@@ -220,7 +296,10 @@ export class Room extends DurableObject {
     try { ws.close(1000); } catch { /* Already closed. */ }
     const room = this.state;
     if (room) {
-      if (updatePresence(room, this.online(), Date.now(), dependencies)) await this.save(room);
+      const online = this.online();
+      const id = ws.deserializeAttachment()?.id;
+      if (this.live && !online.has(id)) queueInput(this.live.inputs, id, { dir: { x: 0, y: 0 } });
+      if (updatePresence(room, online, Date.now(), dependencies) || (this.live && !online.size)) await this.save(room);
       this.broadcast(room);
     }
   }
