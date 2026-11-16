@@ -81,7 +81,7 @@ export function controlsCommand(room: Room, playerId: string, data: Record<strin
     if (target === playerId) throw new RuleError('You cannot nudge yourself.');
     if (!waitingOn(game).includes(target)) throw new RuleError('That brewer is not holding up the table.');
     const recent = (controls.nudges ?? []).filter(entry => at - entry.at < 5000);
-    if (recent.some(entry => entry.senderId === playerId && entry.target === target && at - entry.at < 1200)) throw new RuleError('Give them a moment.');
+    if (recent.some(entry => entry.senderId === playerId && entry.target === target && at - entry.at < 250)) throw new RuleError('Give them a moment.');
     controls.nudges = [...recent, { id: controls.revision + 1, senderId: playerId, target, at }];
   } else if (data.type === 'vote-start') {
     if (data.kind !== 'skip' && data.kind !== 'end') throw new RuleError('Choose a vote.');

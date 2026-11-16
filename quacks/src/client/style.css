@@ -300,7 +300,8 @@ html, body { overflow-x: clip; }
 .state-tag.boom { background: var(--bad-soft); color: var(--bad); }
 .state-tag.done { background: var(--accent-soft); color: var(--accent); }
 .state-tag.wait { background: var(--warn-soft); color: var(--warn); }
-.nudge-btn { width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+.nudge-btn { position: relative; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+.nudge-count { position: absolute; top: -7px; right: -9px; min-width: 22px; padding: 1px 5px; border-radius: 10px; background: var(--pink); color: #fff; font-size: 11px; font-weight: 800; line-height: 16px; pointer-events: none; animation: pop-in .2s; }
 .nudge-btn:hover svg { animation: ring .5s ease-in-out; }
 @keyframes ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(18deg); } 40% { transform: rotate(-16deg); } 60% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } }
 .ringing { animation: ring .6s ease-in-out 3; transform-origin: 50% 10%; }
@@ -373,7 +374,8 @@ html, body { overflow-x: clip; }
 .modal h3 { font-size: 17px; margin-bottom: 6px; }
 .modal ul, .modal ol { padding-left: 20px; margin: 6px 0; }
 .modal li { margin: 3px 0; }
-.toast-stack { position: fixed; top: 76px; right: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+.toast-stack { position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); right: 16px; z-index: 70; display: flex; flex-direction: column; gap: 8px; max-width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+@media (max-width: 1080px) { .toast-stack { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 .toast { pointer-events: auto; padding: 12px 14px; border-radius: 16px; background: var(--surface-solid); border: 1px solid var(--line); box-shadow: var(--shadow-lg); animation: toast 5s ease-in-out forwards; font-weight: 700; }
 .toast.nudge { border: 2px solid var(--pink); display: flex; gap: 10px; align-items: center; }
 .toast.vote { animation: pop-in .35s; }
