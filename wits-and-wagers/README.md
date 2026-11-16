@@ -12,15 +12,23 @@ Late arrivals can bet this round if they submit a guess before the timer expires
 
 PVP is a host setting in the lobby. It replaces the betting sliders with an arena that fills the screen, and it changes nothing else. With PVP off, betting works as described above.
 
-Each player who guessed gets two workers in their colour, numbered 1 and 2. A worker is one of that player's $100 base chips, and the cash it carries is the extra wager. WASD moves worker 1 and Space punches. A left click sends worker 2 to that spot and a right click punches.
+Each player who guessed gets two workers in their colour, numbered 1 and 2. A worker is one of that player's $100 base chips, and the cash it carries is the extra wager.
 
-- **Start row.** Workers start in the bottom row, in the same bay every round. The two sliders there move cash from the bank onto a worker. A load can only be raised, and only while that worker stands in the row.
+| Worker | Move | Punch |
+| --- | --- | --- |
+| 1 | W A S D | Space |
+| 2 | Right click | Left click (a tap moves it on touch) |
+
+The controls are also shown in the strip along the top of the arena and in a Controls card during the countdown.
+
+- **Countdown.** Each PVP betting round opens with a 3 second loading stage. Workers are frozen in their bays: movement and punch inputs are ignored and boosts do nothing, but the sliders work. The betting clock then starts, so a round with the default timer lasts 33 seconds. The stage is the arena's `liveAt` timestamp, set by the Worker and stored with the arena, so a restart cannot skip or repeat it.
+- **Start row.** Workers start in the bottom row, in the same bay every round. Drag a worker's slider with the left mouse button to move cash from the bank onto it. A slider is shown only while its worker stands in the row and fades away when it leaves. A load can only be raised, and the Worker rejects loads from a worker outside the row.
 - **Mats.** The answer mats form one strip across the top. An unboosted walk straight up from the start row takes 10 seconds. Each round scatters `round(1.5 to 3 × bettors)` boosts over the floor. Walking over one gives a 3 second sprint at +50% speed.
 - **Punches.** A punch reaches the nearest rival within a short radius and has a 1 second cooldown. Off the mats, a hit stuns for a moment. Two hits within 1 second stun the worker fully, knock one random chip out of its stack and give it 0.5 seconds of immunity. On a mat a worker cannot be stunned, but each punch shoves it away from the attacker.
 - **Chips on the floor.** Any worker picks up chips by walking over them. Every stack, carried or on the floor, is always held in its largest chips.
 - **The bell.** When the timer ends, a worker on a mat is a bet there for $100 plus its chips. Any other worker spills what it carries where it stands. Spilled chips stay on the floor in later rounds until someone takes them. The workers then march home in a convoy that cannot be hit.
 
-The betting timer defaults to 30 seconds when PVP is on. The Worker owns the arena: it steps `src/game/arena.mjs` 20 times a second during PVP betting only, and the browser draws other workers between its frames and predicts the player's own.
+The betting timer defaults to 30 seconds when PVP is on, counted from the end of the 3 second countdown. The Worker owns the arena: it steps `src/game/arena.mjs` 20 times a second during PVP betting only, and the browser draws other workers between its frames and predicts the player's own.
 
 ## Run and test
 

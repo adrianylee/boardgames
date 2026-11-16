@@ -9,7 +9,7 @@ export const ARENA = Object.freeze({
 });
 
 export const RULES = Object.freeze({
-  crossMs: 10_000,
+  loadMs: 3_000, crossMs: 10_000,
   boostsPerPlayer: [1.5, 3], boostMs: 3_000, boostFactor: 1.5, boostRadius: 16,
   punchCooldownMs: 1_000, punchRadius: 64, knockback: 64,
   hitStunMs: 350, comboWindowMs: 1_000, fullStunMs: 1_200, immunityMs: 500,
@@ -50,9 +50,15 @@ export function matAt(layout, { x, y }) {
 
 export const inStartRow = (worker) => worker.y >= ARENA.startTop;
 
-export function createArena({ round, bettors, ground = [] }, layout, random) {
+/**
+ * Every arena opens in the loading stage: workers stay in their bays and only loads are taken. `liveAt` is the
+ * server time the brawl starts, so the stage is derived from the clock and survives a restart with the arena.
+ */
+export const arenaStage = (arena, now) => now < arena.liveAt ? 'loading' : 'live';
+
+export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout, random) {
   const arena = {
-    round, layout, players: {}, workers: {}, boosts: [], events: [],
+    round, liveAt, layout, players: {}, workers: {}, boosts: [], events: [],
     ground: ground.map((pile) => ({ ...pile })),
     nextId: 1 + Math.max(0, ...ground.map((pile) => pile.id)),
   };
@@ -181,21 +187,25 @@ function collect(arena, worker, now) {
 
 /**
  * Advance the arena. `inputs` maps a worker id to `{ dir, target, punch, load }`, each optional:
- * dir and target replace the worker's standing orders, punch and load happen once.
+ * dir and target replace the worker's standing orders, punch and load happen once. While the arena is loading
+ * only loads count: movement and punches are dropped and nothing moves or picks anything up.
  */
 export function tick(arena, inputs, dtMs, now, random = Math.random) {
   arena.events = [];
   const workers = Object.values(arena.workers);
+  const loading = arenaStage(arena, now) === 'loading';
   for (const worker of workers) {
     const input = inputs[worker.id];
     if (!input) continue;
-    if (input.dir !== undefined) worker.dir = heading(input.dir);
-    if (input.target !== undefined) worker.target = input.target && inField(input.target);
+    if (!loading && input.dir !== undefined) worker.dir = heading(input.dir);
+    if (!loading && input.target !== undefined) worker.target = input.target && inField(input.target);
     if (input.load !== undefined) load(arena, worker, input.load);
   }
+  if (loading) return;
   for (const worker of workers) if (inputs[worker.id]?.punch) punch(arena, worker, now, random);
+  const liveMs = Math.min(dtMs, now - arena.liveAt);
   for (const worker of workers) {
-    moveWorker(worker, dtMs, now);
+    moveWorker(worker, liveMs, now);
     worker.mat = matAt(arena.layout, worker);
     if (now >= worker.stunUntil) collect(arena, worker, now);
   }
@@ -225,14 +235,14 @@ export function settleArena(arena) {
 
 const tenth = (value) => Math.round(value * 10) / 10;
 
-/** The moving parts, small enough to send every tick. Timers travel as milliseconds remaining. */
+/** The moving parts, small enough to send every tick. Timers travel as milliseconds remaining. `c` is the exception: it keeps counting below zero after liveAt. */
 export function arenaFrame(arena, now, events = []) {
   const left = (until) => Math.max(0, until - now);
   const workers = Object.values(arena.workers);
   const index = new Map(workers.map((worker, i) => [worker.id, i]));
   const mats = new Map(arena.layout.mats.map((mat, i) => [mat.id, i]));
   return {
-    t: now,
+    t: now, c: arena.liveAt - now,
     w: workers.map((w) => [tenth(w.x), tenth(w.y), w.chips, left(w.stunUntil), left(w.immuneUntil),
       left(w.boostUntil), left(w.punchReadyAt), mats.get(w.mat) ?? -1]),
     l: Object.values(arena.players).map((player) => player.loaded),
@@ -254,7 +264,7 @@ export function arenaView(arena, now) {
 /** Decode a frame against the view it belongs to. */
 export function readFrame(view, frame) {
   return {
-    t: frame.t,
+    t: frame.t, liveAt: frame.t + frame.c,
     workers: view.workers.map((worker, i) => {
       const [x, y, chips, stun, immune, boost, punch, mat] = frame.w[i];
       return { ...worker, x, y, chips, stunUntil: frame.t + stun, immuneUntil: frame.t + immune,
@@ -295,7 +305,16 @@ export function parseInput(raw) {
   return input;
 }
 
-/** The control binding: movement keys steer worker 1, the pointer target steers worker 2. */
+/**
+ * What a pointer press asks of worker 2: a right click moves it, a left click punches, and a touch has no
+ * buttons so a tap moves it. Anything else (middle click, back button) does nothing.
+ */
+export function pointerAction({ button, pointerType }) {
+  if (pointerType === 'touch') return 'move';
+  return button === 2 ? 'move' : button === 0 ? 'punch' : null;
+}
+
+/** The control binding: movement keys steer worker 1, the pointer steers worker 2 (see pointerAction). */
 export function queueInput(pending, playerId, input) {
   const orders = [1, 2].map((slot) => pending[playerId + ':' + slot] ??= {});
   if (input.dir) orders[0].dir = input.dir;

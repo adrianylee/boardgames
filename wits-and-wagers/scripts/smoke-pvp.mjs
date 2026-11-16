@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ARENA, SPEED, readFrame } from '../src/game/arena.mjs';
+import { ARENA, RULES, SPEED, readFrame } from '../src/game/arena.mjs';
 import { connectSeat, inspect } from './smoke-room.mjs';
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,6 +40,10 @@ export async function smokePvp(base) {
     assert.ok(view.frame.b.length >= 5 && view.frame.b.length <= 9, 'round(1.5 to 3 boosts per bettor)');
     await assert.rejects(leader.act({ type: 'wagers', round: 1, chips: [{ slotId: 'all-too-high', extra: 0 }, null] }), /workers place the bets/);
 
+    const liveAt = view.frame.t + view.frame.c;
+    assert.ok(view.frame.c > 0 && view.frame.c <= RULES.loadMs, 'betting opens in the loading stage');
+    assert.equal(betting.deadline - liveAt, 30_000, 'the 30 second betting clock starts after the loading stage');
+
     // Walk a worker whose column holds no boost, so the crossing is timed at plain speed.
     const owners = await Promise.all(roster.map(async (seat) => (await seat.state()).me));
     const clear = view.workers.findIndex((worker) => view.frame.b.every(([, x]) => Math.abs(x - worker.home.x) > 40));
@@ -47,15 +51,28 @@ export async function smokePvp(base) {
     const walker = view.workers[mine];
     const { socket } = roster[owners.indexOf(walker.owner)];
     const go = walker.slot === 1 ? { d: [0, -1] } : { t: [walker.home.x, ARENA.matTop] };
-    socket.send(JSON.stringify({ arena: { ...go, p: 9 } }));
-    await pause(500);
-    assert.ok(frames.length > 0 && frames.every((frame) => frame.w[mine][1] === ARENA.spawnY), 'a malformed input moves nothing');
-    socket.send(JSON.stringify({ arena: go }));
     const seen = (check) => frames.map((frame) => readFrame(view, frame)).find(check);
     const until = async (check, limit) => {
       for (const end = Date.now() + limit; Date.now() < end; await pause(50)) if (seen(check)) return seen(check);
       throw new Error('The arena never reached the expected state.');
     };
+    const hold = { ...go, p: 3 };
+    socket.send(JSON.stringify({ arena: hold }));
+    await pause(400);
+    socket.send(JSON.stringify({ arena: hold }));
+    await until((frame) => frame.liveAt <= frame.t, RULES.loadMs + 2_000);
+    const loadingFrames = frames.filter((frame) => frame.c > 0);
+    assert.ok(loadingFrames.length > 20, 'frames flow during the loading stage');
+    assert.ok(frames.every((frame) => frame.w.every((worker) => worker[1] === ARENA.spawnY && worker[3] === 0 && worker[6] === 0)),
+      'no worker moved or punched while loading, and a punch left no cooldown');
+    assert.ok(loadingFrames.at(-1).t >= liveAt - 100 && loadingFrames.length >= 30, 'the stage lasted about 3 seconds');
+    const live = frames.find((frame) => frame.c <= 0);
+    assert.ok(live.t >= liveAt, 'the first live frame is not before liveAt');
+
+    socket.send(JSON.stringify({ arena: { ...go, p: 9 } }));
+    await pause(500);
+    assert.ok(frames.every((frame) => frame.w[mine][1] === ARENA.spawnY), 'a malformed input moves nothing');
+    socket.send(JSON.stringify({ arena: go }));
     const moving = await until((frame) => frame.workers[mine].y < ARENA.spawnY, 5_000);
     const arrived = await until((frame) => frame.workers[mine].mat, 15_000);
     socket.send(JSON.stringify({ arena: walker.slot === 1 ? { d: [0, 0] } : { t: null } }));

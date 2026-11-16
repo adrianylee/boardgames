@@ -1,4 +1,4 @@
-import { ARENA, RULES, inStartRow, moveWorker, readFrame } from '../game/arena.mjs';
+import { ARENA, RULES, inStartRow, moveWorker, pointerAction, readFrame } from '../game/arena.mjs';
 import { BASE_VALUE, chipLayers, compareCash, moneyValue, subCash } from '../game/money.mjs';
 import { answerValue, cash, chipStyles, esc, getPlayer, paint, pile } from './views.mjs';
 import { reduced, shake } from './feedback.mjs';
@@ -14,6 +14,9 @@ const ANSWER_MS = 2_100;
 const HOLD_MS = 2_500;
 const MUSTER_MS = 1_300;
 const MARCH_MS = 1_500;
+const GO_MS = 800;
+const COUNTDOWN = Math.ceil(RULES.loadMs / 1_000);
+const NO_CLICK = '.arena-dock, .arena-keys, .arena-go, .pvp-reveal, button, a';
 const FONT = '"DM Sans Variable", system-ui, sans-serif';
 const TAU = Math.PI * 2;
 
@@ -29,6 +32,15 @@ function tint(hex, amount) {
   const channel = (i) => Math.round(lerp(parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16), target, k));
   return `rgb(${channel(0)},${channel(1)},${channel(2)})`;
 }
+
+/** One chip per worker, shared by the key strip and the countdown overlay so the two never disagree. */
+const CONTROLS = `<span class="ctl" data-worker="1"><b class="who">Worker 1</b>
+    <span class="how"><span class="keycaps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> move</span>
+    <span class="how"><kbd>Space</kbd> punch</span></span>
+  <span class="ctl" data-worker="2"><b class="who">Worker 2</b>
+    <span class="how pointer-mouse"><kbd>Right click</kbd> move</span>
+    <span class="how pointer-mouse"><kbd>Left click</kbd> punch</span>
+    <span class="how pointer-touch"><kbd>Tap</kbd> move</span></span>`;
 
 export function arenaMarkup(s) {
   const { arena } = s;
@@ -63,11 +75,13 @@ export function arenaMarkup(s) {
       <div class="round-clock pvp-clock"><div id="timer" role="timer" aria-label="Time remaining"></div></div>
     </header>
     <div class="pvp-stage"><div class="arena" id="arena">
-      <p class="arena-keys" aria-hidden="true">${myBay === undefined ? 'Guess next round to send your workers in' :
-        '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move <b>1</b> · <kbd>Space</kbd> punch · <kbd>Click</kbd> move <b>2</b> · <kbd>Right click</kbd> punch'}</p>
+      <div class="arena-keys" role="group" aria-label="Controls">${myBay === undefined ? 'Guess next round to send your workers in' : CONTROLS}</div>
       <div class="arena-mats">${mats}</div>
       <div class="arena-start"><span class="arena-start-label">Start · load chips here</span>${bays}</div>
-      <canvas class="arena-canvas" aria-hidden="true"></canvas>${dock}
+      <canvas class="arena-canvas" aria-hidden="true"></canvas>
+      <div class="arena-go" id="arena-go" data-step="" aria-hidden="true"><strong class="go-number" id="go-number"></strong>${myBay === undefined ? '' :
+        `<div class="go-controls"><h2>Controls</h2><div class="go-chips">${CONTROLS}</div>
+        <p>Drag a slider to load chips onto its worker. Each slider shows only while its worker is in the start row.</p></div>`}</div>${dock}
       <div class="pvp-reveal" id="pvp-reveal" hidden></div>
       <p id="arena-status" class="sr-only" role="status"></p>
     </div></div></section>`;
@@ -84,6 +98,8 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   const ctx = canvas.getContext('2d');
   const dock = arenaEl.querySelector('#arena-dock');
   const statusEl = arenaEl.querySelector('#arena-status');
+  const goEl = arenaEl.querySelector('#arena-go');
+  const numberEl = goEl.querySelector('#go-number');
   const me = initial.me;
   const mountedAt = performance.now();
   let state = initial;
@@ -97,6 +113,8 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   let unit = 1;
   let held = [0, 0];
   let steeredAt = 0;
+  let counted = null;
+  let wasPlaying = false;
   const keys = new Set();
   const effects = [];
   const pending = [null, null];
@@ -114,6 +132,8 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   const colorOf = (id) => paint(getPlayer(state, id)?.color);
   const play = (name) => sound(name, isMuted());
   const still = () => reduced();
+  // The brawl is on only once the server's loading stage is over: until then nothing moves or punches.
+  const playing = () => live && serverNow() >= scene.liveAt;
 
   function resize() {
     const rect = arenaEl.getBoundingClientRect();
@@ -476,7 +496,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
         ctx.stroke();
       }
     }
-    if (own && live && perf - mountedAt < 6_000) label(x, actor.y + R + 15, worker.slot === 1 ? 'YOU · WASD' : 'YOU · CLICK', '#14201b', '#ffd95af2');
+    if (own && live && (!playing() || perf - mountedAt < 6_000)) label(x, actor.y + R + 15, worker.slot === 1 ? 'YOU · WASD' : 'YOU · RIGHT CLICK', '#14201b', '#ffd95af2');
   }
 
   function drawTarget(perf) {
@@ -553,13 +573,37 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     }
   }
 
+  function syncCountdown(now) {
+    const left = scene.liveAt - now;
+    const step = !live ? null : left > 0 ? Math.min(COUNTDOWN, Math.ceil(left / 1_000)) : left > -GO_MS ? 0 : null;
+    if (step === counted) return;
+    counted = step;
+    goEl.dataset.step = step ?? '';
+    if (step === null) return;
+    numberEl.textContent = step === 0 ? 'GO!' : String(step);
+    play(step === 0 ? 'go' : 'count');
+    if (still()) return;
+    numberEl.animate([
+      { transform: 'scale(1.9)', opacity: 0 },
+      { transform: 'scale(1)', opacity: 1, offset: .22 },
+      { transform: 'scale(.92)', opacity: 1, offset: .75 },
+      { transform: step === 0 ? 'scale(1.5)' : 'scale(.7)', opacity: 0 },
+    ], { duration: step === 0 ? GO_MS : 1_000, easing: 'ease-out', fill: 'both' });
+  }
+
   function frameLoop(perf) {
     raf = requestAnimationFrame(frameLoop);
     const dt = Math.min(80, perf - lastPerf);
     lastPerf = perf;
     const now = serverNow();
+    const go = playing();
+    if (go !== wasPlaying) {
+      wasPlaying = go;
+      if (go) steer();
+    }
+    syncCountdown(now);
     // Repeats a held direction so a reconnect cannot leave the server walking a different way.
-    if (live && (held[0] || held[1]) && perf - steeredAt > 1_000) {
+    if (go && (held[0] || held[1]) && perf - steeredAt > 1_000) {
       steeredAt = perf;
       send({ d: held });
     }
@@ -571,7 +615,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       let spot;
       if (outro) spot = convoyPosition(worker, perf);
       else if (own) {
-        moveWorker(own, dt, now);
+        if (go) moveWorker(own, dt, now);
         const fade = Math.exp(-dt / 80);
         actor.nudge.x *= fade;
         actor.nudge.y *= fade;
@@ -717,10 +761,12 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     return promised[own.slot - 1]?.chips ?? chips;
   }
 
+  // A slider exists only while its worker stands in the start row, so there is no locked state to show.
   function syncDock() {
     if (!dock) return;
     const bank = BigInt(getPlayer(state, me).bank);
     dock.classList.toggle('closed', !live);
+    let shown = 0;
     for (const own of mine) {
       const worker = scene.workers[own.index];
       const control = dock.querySelector(`[data-slot="${own.slot}"]`);
@@ -728,19 +774,22 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       const chips = carried(own);
       const spare = bank - BigInt(scene.loaded[me] ?? 0) - (chips - BigInt(worker.chips));
       const units = (amount) => Number(amount / BigInt(BASE_VALUE));
-      const open = live && inStartRow(own);
+      const open = inStartRow(own);
       const waiting = pending[own.slot - 1];
       input.max = Math.max(1, units(chips + spare));
       if (waiting === null) input.value = units(chips);
-      const shut = !open || spare <= 0n;
-      // A disabled control that keeps focus would swallow the movement keys.
-      if (shut && document.activeElement === input) input.blur();
+      const shut = spare <= 0n;
+      // A hidden or disabled control that keeps focus would swallow the movement keys.
+      if ((shut || !open) && document.activeElement === input) input.blur();
       input.disabled = shut;
-      control.classList.toggle('locked', !open);
+      control.inert = !open;
+      control.classList.toggle('away', !open);
+      if (open) shown += 1;
       control.style.setProperty('--loaded', units(chips) / Number(input.max));
       control.querySelector('output').textContent = waiting !== null && waiting > chips ? cash(String(chips)) + ' → ' + cash(String(waiting)) :
-        cash(String(chips)) + (open ? '' : live ? ' · locked' : '');
+        cash(String(chips));
     }
+    dock.classList.toggle('empty', shown === 0);
   }
 
   function renderScores() {
@@ -762,7 +811,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     const first = mine.find((own) => own.slot === 1);
     const x = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
     const y = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0);
-    if (!first || (x === held[0] && y === held[1])) return;
+    if (!first || !playing() || (x === held[0] && y === held[1])) return;
     held = [x, y];
     steeredAt = performance.now();
     const length = Math.hypot(x, y);
@@ -772,7 +821,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
 
   function punch(slot) {
     const own = mine.find((candidate) => candidate.slot === slot);
-    if (!own) return;
+    if (!own || !playing()) return;
     const now = serverNow();
     const worker = scene.workers[own.index];
     if (now < worker.stunUntil || now < worker.punchReadyAt - INTERP_MS) return;
@@ -808,12 +857,13 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   }
 
   function onPointer(event) {
-    if (!live || !mine.length || event.target.closest('.arena-dock, .pvp-reveal, button, a')) return;
-    if (event.button === 2) {
+    if (!live || !mine.length || event.target.closest(NO_CLICK)) return;
+    const action = pointerAction(event);
+    if (!action || !playing()) return;
+    if (action === 'punch') {
       punch(2);
       return;
     }
-    if (event.button !== 0) return;
     const second = mine.find((own) => own.slot === 2);
     const rect = arenaEl.getBoundingClientRect();
     const target = {
@@ -830,6 +880,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     if (!control || !live) return;
     const index = Number(control.dataset.slot) - 1;
     const own = mine.find((candidate) => candidate.slot === index + 1);
+    if (!inStartRow(own)) return;
     const chips = carried(own);
     const wanted = BigInt(event.target.value) * BigInt(BASE_VALUE);
     pending[index] = wanted > chips ? wanted : chips;
@@ -855,7 +906,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   dock?.addEventListener('input', onLoad);
   dock?.addEventListener('change', onLoad);
   // The e2e suite reads the arena through this, since the canvas has no DOM to inspect.
-  arenaEl.inspect = () => ({ live, now: serverNow(), t: scene.t, convoy: convoyProgress(performance.now()), loaded: scene.loaded, boosts: scene.boosts, ground: scene.ground,
+  arenaEl.inspect = () => ({ live, loading: live && serverNow() < scene.liveAt, liveAt: scene.liveAt, now: serverNow(), t: scene.t, convoy: convoyProgress(performance.now()), loaded: scene.loaded, boosts: scene.boosts, ground: scene.ground,
     workers: scene.workers.map((worker) => ({ ...worker, drawn: { x: actors.get(worker.id).x, y: actors.get(worker.id).y } })) });
 
   function startConvoy(animate) {

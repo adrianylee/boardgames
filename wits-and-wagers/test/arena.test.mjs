@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENA, RULES, SPEED, arenaFrame, arenaLayout, arenaView, createArena, parseInput, queueInput, readFrame,
+import { ARENA, RULES, SPEED, arenaFrame, arenaLayout, arenaStage, arenaView, createArena, parseInput, pointerAction, queueInput, readFrame,
   settleArena, tick } from '../src/game/arena.mjs';
 
 const STEP = 50;
 const board = [{ id: 'all-too-high' }, { id: 'guess-0' }, { id: 'guess-1' }];
 const sequence = (...values) => { let i = 0; return () => values[i++ % values.length]; };
 
-function arena({ players = 3, banks = [], ground = [], random = () => .5 } = {}) {
+function arena({ players = 3, banks = [], ground = [], random = () => .5, liveAt } = {}) {
   const bettors = Array.from({ length: players }, (_, i) => ({ id: 'p' + i, bank: banks[i] ?? 0, bay: i }));
-  const made = createArena({ round: 1, bettors, ground }, arenaLayout(board, players), random);
+  const made = createArena({ round: 1, bettors, ground, liveAt }, arenaLayout(board, players), random);
   made.boosts = [];
   return made;
 }
@@ -211,7 +211,75 @@ test('chips load only in the start row, only upward, and never beyond the bank',
   place(one, one.x, ARENA.startTop - 1);
   made.players.p0.bank = 5_000;
   tick(made, { [one.id]: { load: 2_000 } }, 0, 150);
-  assert.equal(one.chips, 600, 'locked once the worker leaves the row');
+  assert.equal(one.chips, 600, 'the server rejects a load from a worker outside the start row');
+  place(two, two.x, ARENA.spawnY);
+  tick(made, { [two.id]: { load: 800 } }, 0, 200);
+  assert.equal(two.chips, 800, 'the same worker can load again once it is back in the row');
+  place(two, two.x, 300);
+  tick(made, { [two.id]: { load: 900 } }, 0, 250);
+  assert.equal(two.chips, 800);
+});
+
+test('the loading stage freezes workers, drops movement and punches, keeps boosts inert and still takes loads', () => {
+  const liveAt = RULES.loadMs;
+  const made = arena({ banks: [1_000], liveAt });
+  const [one, two] = Object.values(made.workers);
+  const rival = made.workers['p1:1'];
+  place(rival, one.x + 20, one.y);
+  made.boosts = [{ id: 99, x: one.x, y: one.y }];
+  const home = { x: one.x, y: one.y };
+  assert.equal(arenaStage(made, 0), 'loading');
+  assert.equal(arenaStage(made, liveAt - 1), 'loading');
+  assert.equal(arenaStage(made, liveAt), 'live');
+  const loadingInputs = { [one.id]: { dir: { x: 0, y: -1 }, punch: true, load: 600 }, [two.id]: { target: { x: 900, y: 100 }, load: 300 } };
+  tick(made, loadingInputs, STEP, STEP);
+  run(made, 2_000, {}, STEP);
+  assert.deepEqual([one.x, one.y], [home.x, home.y]);
+  assert.equal(two.target, null);
+  assert.equal(one.dir, null);
+  assert.equal(made.boosts.length, 1, 'a boost under a frozen worker is not collected');
+  assert.equal(one.boostUntil, 0);
+  assert.equal(made.events.length, 0);
+  assert.equal(one.punchReadyAt, 0, 'the punch was dropped, not queued');
+  assert.deepEqual([one.chips, two.chips], [600, 300], 'loads are taken during the stage');
+  assert.equal(made.players.p0.loaded, 900);
+  tick(made, { [one.id]: { dir: { x: 0, y: -1 } } }, STEP, liveAt);
+  assert.equal(one.y, home.y, 'a tick that lands exactly on liveAt has had no live time to move');
+  tick(made, {}, STEP, liveAt + STEP);
+  assert.equal(made.boosts.length, 0, 'boosts work after the stage');
+  assert.ok(Math.abs(home.y - one.y - SPEED * RULES.boostFactor * STEP / 1_000) < 1e-6, 'movement starts once the stage ends, here at sprint speed');
+});
+
+test('a tick that straddles liveAt only moves workers for the live part', () => {
+  const made = arena({ liveAt: 1_000 });
+  const one = made.workers['p0:1'];
+  const startY = one.y;
+  tick(made, {}, STEP, 980);
+  tick(made, { [one.id]: { dir: { x: 0, y: -1 } } }, STEP, 1_020);
+  assert.ok(Math.abs(startY - one.y - SPEED * .02) < 1e-6);
+});
+
+test('the loading stage is stored with the arena, so a restored arena resumes it', () => {
+  const made = arena({ banks: [500], liveAt: 3_000 });
+  const restored = structuredClone(JSON.parse(JSON.stringify(made)));
+  assert.equal(restored.liveAt, 3_000);
+  assert.equal(arenaStage(restored, 1_000), 'loading');
+  tick(restored, { 'p0:1': { dir: { x: 0, y: -1 }, load: 500 } }, STEP, 1_000);
+  assert.deepEqual([restored.workers['p0:1'].y, restored.workers['p0:1'].chips], [ARENA.spawnY, 500]);
+  assert.equal(arenaStage(restored, 4_000), 'live', 'a restart after liveAt finds the arena already live');
+  const view = arenaView(restored, 1_000);
+  assert.equal(view.frame.c, 2_000);
+  assert.equal(readFrame(view, JSON.parse(JSON.stringify(view.frame))).liveAt, 3_000);
+  assert.equal(arenaFrame(restored, 3_500).c, -500, 'c keeps counting past liveAt so a late reader can still place it');
+});
+
+test('a left click punches and a right click moves worker 2, a tap moves, other buttons do nothing', () => {
+  assert.equal(pointerAction({ button: 0, pointerType: 'mouse' }), 'punch');
+  assert.equal(pointerAction({ button: 2, pointerType: 'mouse' }), 'move');
+  assert.equal(pointerAction({ button: 0, pointerType: 'pen' }), 'punch');
+  assert.equal(pointerAction({ button: 0, pointerType: 'touch' }), 'move');
+  assert.equal(pointerAction({ button: 2, pointerType: 'touch' }), 'move');
+  for (const button of [1, 3, 4]) assert.equal(pointerAction({ button, pointerType: 'mouse' }), null);
 });
 
 test('a worker walks over dropped chips to add them to its stack, and the stack is always its largest chips', () => {
@@ -300,7 +368,7 @@ test('a frame round-trips positions, timers, mats, loads, boosts and ground chip
   assert.deepEqual(decoded.ground, [{ id: 3, x: 100, y: 300, chips: 2_500 }]);
 });
 
-test('client input is validated at the boundary and bound to WASD for worker 1 and the pointer for worker 2', () => {
+test('client input is validated at the boundary, and punch bits bind to the worker of the same number', () => {
   for (const bad of [null, 'x', { d: [2, 0] }, { d: [0] }, { t: [1, NaN] }, { t: 'here' }, { p: 4 }, { p: 0 }, { l: [50, null] },
     { l: [-100, null] }, { l: [100] }, { l: ['1e3', null] }]) {
     assert.equal(parseInput(bad), null, JSON.stringify(bad));

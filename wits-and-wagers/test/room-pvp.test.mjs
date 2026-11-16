@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPlayer, applyAction, expirePhase, newRoom, roomView } from '../src/game/room.mjs';
-import { ARENA, tick } from '../src/game/arena.mjs';
+import { ARENA, RULES, arenaStage, tick } from '../src/game/arena.mjs';
 
 const question = { prompt: 'How many?', answer: 10, unit: 'days', category: 'Test', source: { url: 'https://example.com/' } };
 const deps = { getQuestion: () => question, drawQuestions: () => ['a', 'b'], random: () => .5 };
@@ -14,7 +14,7 @@ function table({ pvp = true, players = 2, settings = {} } = {}) {
   return { room, act, view: (i = 0, now = 0) => roomView(room, room.players[i], deps, new Set(), now) };
 }
 
-// Plays the current round up to the moment betting opens and returns that time.
+// Plays the current round up to the moment betting opens and returns the moment its loading stage ends.
 function openBetting({ room, act }, guesses = [10, 50], now = room.touchedAt) {
   if (room.phase === 'lobby') act(0, { type: 'start' }, now);
   act(room.players.findIndex((p) => p.id === room.pickerId), { type: 'choose', round: room.round, index: 0 }, now);
@@ -50,7 +50,31 @@ test('the PVP betting timer defaults to 30 seconds and the host can still choose
   assert.equal(game.room.settings.betSeconds, 45);
   assert.throws(() => game.act(0, { type: 'settings', settings: { rounds: 3, guessSeconds: 15, pvp: false } }), /seconds for betting/);
   openBetting(game);
-  assert.equal(game.room.deadline, 15_000 + 45_000);
+  assert.equal(game.room.deadline, 15_000 + RULES.loadMs + 45_000, 'the betting clock starts after the loading stage');
+});
+
+test('PVP betting opens with a 3 second loading stage that the server stores with the arena', () => {
+  const game = table();
+  const live = openBetting(game);
+  const { room } = game;
+  assert.equal(RULES.loadMs, 3_000);
+  assert.equal(room.arena.liveAt, 15_000 + 3_000);
+  assert.equal(live, room.arena.liveAt);
+  assert.equal(room.deadline - room.arena.liveAt, room.settings.betSeconds * 1_000);
+  assert.equal(arenaStage(room.arena, 15_000), 'loading');
+  assert.equal(game.view(0, 15_000).arena.frame.c, 3_000);
+  tick(room.arena, { 'p0:1': { dir: { x: 0, y: -1 }, punch: true } }, 0, 16_000);
+  assert.equal(room.arena.workers['p0:1'].y, ARENA.spawnY);
+  const restored = structuredClone(room);
+  assert.equal(arenaStage(restored.arena, 16_000), 'loading');
+  assert.equal(arenaStage(restored.arena, live), 'live');
+  assert.equal(restored.deadline, room.deadline);
+});
+
+test('with PVP off there is no loading stage and the betting clock starts at once', () => {
+  const game = table({ pvp: false });
+  openBetting(game);
+  assert.equal(game.room.deadline, 15_000 + 15_000);
 });
 
 test('PVP betting gives each guesser two workers and takes no slider wagers', () => {

@@ -3,7 +3,7 @@ import { roundBoard } from './mat.mjs';
 import { CATEGORY_WEIGHTS, DIFFICULTY_WEIGHTS } from './deck.mjs';
 import { validDrawing } from './drawings.mjs';
 import { addCash, compareCash, moneyValue } from './money.mjs';
-import { arenaLayout, arenaView, createArena, settleArena } from './arena.mjs';
+import { RULES, arenaLayout, arenaView, createArena, settleArena } from './arena.mjs';
 
 
 export const MAX_PLAYERS = 20;
@@ -104,13 +104,13 @@ function choose(room, index, now) {
 }
 
 // Each bettor keeps the bay they were first given, so they start every round in the same spot.
-function openArena(room, deps) {
+function openArena(room, deps, liveAt) {
   const bettors = room.players.filter((p) => !p.left && p.id in room.guesses);
   room.arenaBays ??= {};
   for (const p of bettors) room.arenaBays[p.id] ??= Object.keys(room.arenaBays).length;
   const bays = Math.max(room.matSeats ?? 0, Object.keys(room.arenaBays).length);
   room.arena = createArena({
-    round: room.round, ground: room.groundChips ?? [],
+    round: room.round, liveAt, ground: room.groundChips ?? [],
     bettors: bettors.map((p) => ({ id: p.id, bank: p.bank, bay: room.arenaBays[p.id] })),
   }, arenaLayout(room.board, bays), deps.random ?? Math.random);
 }
@@ -123,8 +123,10 @@ function advance(room, now, deps, online) {
     room.board = roundBoard(Object.entries(room.guesses).map(([playerId, value]) => ({ playerId, value })),
       room.matSeats ?? room.roundSeats ?? participants(room).length);
     room.phase = 'bet';
-    room.deadline = now + room.settings.betSeconds * 1_000;
-    if (room.settings.pvp) openArena(room, deps);
+    // PVP opens with a loading stage, and the betting clock only starts once it ends.
+    const liveAt = now + (room.settings.pvp ? RULES.loadMs : 0);
+    room.deadline = liveAt + room.settings.betSeconds * 1_000;
+    if (room.settings.pvp) openArena(room, deps, liveAt);
   } else if (room.phase === 'bet') {
     const brawl = room.arena ? settleArena(room.arena) : null;
     if (brawl) {

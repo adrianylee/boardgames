@@ -326,7 +326,7 @@ function onState(next) {
     if (boardScroll && main.querySelector('.board')) main.querySelector('.board').scrollLeft = boardScroll;
     if (prev && prev.phase !== next.phase && ['guess', 'bet'].includes(next.phase)) {
       sound(next.phase === 'guess' ? 'pick' : 'bet', muted);
-      message(next.phase === 'guess' ? 'Guessing is open.' : next.arena ? 'The brawl is on. Load your workers and go!' : 'Betting is open.');
+      message(next.phase === 'guess' ? 'Guessing is open.' : next.arena ? 'Load your workers. The brawl starts in 3 seconds.' : 'Betting is open.');
     }
   }
   arena?.update(next);
@@ -477,7 +477,8 @@ function updateClock() {
     (state.phase === 'guess' && player?.active && !player.guessed) ||
     (state.phase === 'bet' && player?.guessed);
   setTicking(!muted && needsAction ? remaining : 0);
-  const seconds = state.deadline === null ? null : Math.max(0, Math.ceil((state.deadline - (Date.now() + clockOffset)) / 1000));
+  const cap = state.phase === 'bet' && state.arena ? state.settings.betSeconds : Infinity;
+  const seconds = state.deadline === null ? null : Math.min(cap, Math.max(0, Math.ceil((state.deadline - (Date.now() + clockOffset)) / 1000)));
   const value = seconds === null ? '' : Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   if (el.textContent !== value) el.textContent = value;
   el.closest('.round-clock').classList.toggle('urgent', remaining > 0 && remaining <= 5000);
