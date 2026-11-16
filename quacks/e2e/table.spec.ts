@@ -44,6 +44,8 @@ test('two brewers can meet, chat, pick colors, start and brew', async ({ browser
   await expect(host.locator('.phase-title')).toHaveText('Brew potions', { timeout: 15000 });
   await host.getByRole('button', { name: 'Draw' }).click();
   await expect(host.locator('.labels .chip-drop')).toHaveCount(1, { timeout: 10000 });
-  await expect(host.getByText('Explode next draw')).toBeVisible();
+  await expect(host.getByText('Explode next draw')).toHaveCount(0);
+  await expect(host.getByRole('complementary', { name: 'Token key panel' })).toBeVisible();
+  await expect(host.getByRole('region', { name: 'Next shop' })).toBeVisible();
   await expect(host.getByRole('heading', { name: 'Round 1 of 9' })).toBeVisible();
 });

@@ -308,3 +308,10 @@ test('end space values match the printed board', () => {
   assert.deepEqual(TRACK[LAST_SPACE], [33, 14, 1]);
   assert.equal(TRACK.length, 54);
 });
+
+test('room settings default to hidden pull statistics', async () => {
+  const { defaultRoomSettings, readSettings } = await import('../src/worker/game-commands.ts');
+  assert.equal(defaultRoomSettings().stats, false);
+  assert.equal(readSettings({}).stats, false);
+  assert.equal(readSettings({ stats: true }).stats, true);
+});

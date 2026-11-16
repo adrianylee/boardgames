@@ -94,7 +94,7 @@ function Home() {
         </div>
         <div className="feature-list">
           <div className="feature">🎲<span><b>Every rule, handled</b>All 6 book sets, witches, overflow bowls, the Alchemists and test tubes.</span></div>
-          <div className="feature">📊<span><b>Honest odds</b>Live explosion chances from your exact bag.</span></div>
+          <div className="feature">📊<span><b>Optional odds</b>The host can switch on live explosion chances from your exact bag.</span></div>
           <div className="feature">🔔<span><b>Table tools</b>Chat, nudges and votes to keep the game moving.</span></div>
         </div>
       </section>

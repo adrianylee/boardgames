@@ -63,15 +63,16 @@ export function Roster({ lobby, game, viewing, onView, send }: {
   const leader = Math.max(...game.players.map(player => player.vp));
   return <section className="panel" aria-label="Brewers">
     <h2>Brewers</h2>
+    <p className="muted small roster-note">Seating order, clockwise. Each brewer's left neighbour is the next one down the list.</p>
     <div className="roster">
-      {game.players.map(player => {
+      {game.players.map((player, index) => {
         const seat = seats.get(player.id);
         const color = colorOf(seat?.color);
         const waiting = game.waitingOn.includes(player.id);
         return <div key={player.id} className={`brewer ${viewing === player.id ? 'viewing' : ''} ${waiting && game.phase !== 'brew' ? 'waiting' : ''}`}
           role="button" tabIndex={0} onClick={() => onView(player.id)} onKeyDown={event => { if (event.key === 'Enter') onView(player.id); }}
           aria-label={`View ${seat?.name ?? 'brewer'}'s cauldron`}>
-          <span className={`dot ${seat?.online ? '' : 'off'}`} style={{ ['--c' as string]: color.hex }} />
+          <span className="seat-no" title={`Seat ${index + 1}`}><span className={`dot ${seat?.online ? '' : 'off'}`} style={{ ['--c' as string]: color.hex }} /><b>{index + 1}</b></span>
           <div style={{ minWidth: 0 }}>
             <div className="name">{seat?.name ?? 'Brewer'}{player.id === lobby.self && <span className="muted small">(you)</span>}
               {player.id === game.startPlayerId && <span title="Start player" aria-label="Start player">🔥</span>}

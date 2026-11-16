@@ -94,7 +94,21 @@ export interface PlayerState {
   stats: { draws: number; explosions: number; bonusRolls: number };
 }
 
-export interface GameEvent { id: number; at: number; text: string; playerId?: string; kind?: string; face?: DieFace; round: number }
+export type EffectKind = 'spider' | 'ghost' | 'moth';
+export interface EffectToken { color: Color; value: number }
+/** What a spider, ghost or moth effect gave. `null` on an effect that still waits for the brewer's choice. */
+export interface EffectReward { rubies: number; vp: number; droplet: number; tokens: EffectToken[]; note?: string }
+/** One step of an end-of-round effect, shown to the whole table as an animation. */
+export interface EffectFx {
+  effect: EffectKind;
+  /** The tokens that triggered it. */
+  tokens: EffectToken[];
+  because: string;
+  reward: EffectReward | null;
+  /** Moths compared with other brewers' moths (neighbours). */
+  versus?: { playerId: string; count: number; side?: 'left' | 'right' | 'opponent' }[];
+}
+export interface GameEvent { id: number; at: number; text: string; playerId?: string; kind?: string; face?: DieFace; round: number; fx?: EffectFx }
 
 export type Phase = 'patients' | 'fortune' | 'brew' | 'evaluate' | 'shop' | 'rubies' | 'finished';
 export type Stage = 'distill' | 'die' | 'green' | 'purple' | 'score';
@@ -152,6 +166,23 @@ export function rightOf(game: Game, p: PlayerState) {
 function log(game: Game, text: string, p?: PlayerState, extra: Partial<GameEvent> = {}) {
   game.events.push({ id: ++game.nextId, at: Date.now(), text, playerId: p?.id, round: game.round, ...extra });
   if (game.events.length > 400) game.events.splice(0, game.events.length - 400);
+}
+
+const reward = (given: Partial<EffectReward> = {}): EffectReward => ({ rubies: 0, vp: 0, droplet: 0, tokens: [], ...given });
+const chipOf = (placed: Placed): EffectToken => ({ color: eff(placed).color, value: eff(placed).value });
+
+function rewardText(r: EffectReward | null) {
+  if (!r) return 'choosing…';
+  const parts = [
+    r.rubies && `${r.rubies > 0 ? '+' : '-'}${Math.abs(r.rubies)} ${Math.abs(r.rubies) === 1 ? 'ruby' : 'rubies'}`,
+    r.vp && `+${r.vp} VP`, r.droplet && `droplet +${r.droplet}`, ...r.tokens.map(t => `+${tokenName(t.color, t.value)}`), r.note,
+  ].filter(Boolean);
+  return parts.join(', ') || 'no bonus';
+}
+
+/** Logs one spider, ghost or moth step as a structured event so every client can animate it. */
+function effectEvent(game: Game, p: PlayerState, fx: EffectFx) {
+  log(game, `${fx.because}: ${rewardText(fx.reward)}`, p, { kind: 'effect', fx });
 }
 
 function token(game: Game, color: Color, value: number): Token {
@@ -258,7 +289,7 @@ export interface PlayerSeat { id: string }
 export function defaultSettings(): Settings {
   return {
     books: { blue: 1, red: 1, yellow: 1, green: 1, purple: 1, black: 0, loco: null },
-    cauldronSide: 'standard', witches: false, overflow: false, alchemists: false, expansionFortunes: true, stats: true,
+    cauldronSide: 'standard', witches: false, overflow: false, alchemists: false, expansionFortunes: true, stats: false,
   };
 }
 
@@ -819,7 +850,11 @@ function applyDecision(game: Game, p: PlayerState, decision: Decision, choice: C
       const options = decision.value === 1 ? ['orange:1'] : decision.value === 2 ? ['blue:1', 'red:1'] : ['yellow:1', 'purple:1'];
       if (!options.includes(choice) && choice !== 'skip') throw new RuleError('Choose an offered token.');
       done(p, decision);
-      if (choice !== 'skip') { const [color, value] = choice.split(':'); gain(game, p, color as Color, Number(value)); }
+      const spider = { color: 'green' as Color, value: decision.value };
+      if (choice === 'skip') { effectEvent(game, p, { effect: 'spider', tokens: [spider], because: `Spider ${decision.value}`, reward: reward({ note: 'took no bonus token' }) }); return; }
+      const [color, value] = choice.split(':');
+      gain(game, p, color as Color, Number(value));
+      effectEvent(game, p, { effect: 'spider', tokens: [spider], because: `Spider ${decision.value}`, reward: reward({ tokens: [{ color: color as Color, value: Number(value) }] }) });
       return;
     }
     case 'green4': {
@@ -828,6 +863,7 @@ function applyDecision(game: Game, p: PlayerState, decision: Decision, choice: C
       done(p, decision);
       p.rubies -= pay;
       moveDroplet(game, p, pay);
+      effectEvent(game, p, { effect: 'spider', tokens: [], because: 'Spider droplet payment', reward: pay ? reward({ rubies: -pay, droplet: pay }) : reward({ note: 'paid nothing' }) });
       return;
     }
     case 'green5': {
@@ -837,20 +873,24 @@ function applyDecision(game: Game, p: PlayerState, decision: Decision, choice: C
         const [entry] = p.cauldron.splice(index, 1);
         p.carry.push(entry.token);
         log(game, `set aside a ${tokenName(entry.token.color, entry.token.value)} to start next round`, p);
-      }
+        effectEvent(game, p, { effect: 'spider', tokens: [], because: 'Spider set-aside', reward: reward({ note: `set aside ${tokenName(entry.token.color, entry.token.value)} for next round` }) });
+      } else effectEvent(game, p, { effect: 'spider', tokens: [], because: 'Spider set-aside', reward: reward({ note: 'set nothing aside' }) });
       return;
     }
     case 'purple2': {
       const n = Number(choice);
       if (!Number.isInteger(n) || n < 0 || n > Math.min(decision.count, 3)) throw new RuleError('Choose how many ghosts to return.');
       done(p, decision);
-      if (!n) return;
+      if (!n) { effectEvent(game, p, { effect: 'ghost', tokens: [], because: 'Ghost trade', reward: reward({ note: 'kept their ghosts' }) }); return; }
       const ghosts = p.cauldron.filter(entry => eff(entry).color === 'purple').slice(0, n);
       for (const entry of ghosts) { p.cauldron.splice(p.cauldron.indexOf(entry), 1); returnToSupply(game, entry.token); }
       if (n === 1) { gain(game, p, 'black', 1); p.vp += 1; p.rubies += 1; }
       if (n === 2) { gain(game, p, 'green', 1); gain(game, p, 'blue', 2); p.vp += 3; moveDroplet(game, p, 1); }
       if (n === 3) { gain(game, p, 'yellow', 4); p.vp += 6; p.rubies += 1; moveDroplet(game, p, 2); }
-      log(game, `returned ${n} ghost(s) for a reward`, p);
+      const given = n === 1 ? reward({ vp: 1, rubies: 1, tokens: [{ color: 'black', value: 1 }] })
+        : n === 2 ? reward({ vp: 3, droplet: 1, tokens: [{ color: 'green', value: 1 }, { color: 'blue', value: 2 }] })
+          : reward({ vp: 6, rubies: 1, droplet: 2, tokens: [{ color: 'yellow', value: 4 }] });
+      effectEvent(game, p, { effect: 'ghost', tokens: [], because: `Returned ${n} ghost${n === 1 ? '' : 's'}`, reward: given });
       return;
     }
     case 'purple4': {
@@ -860,11 +900,13 @@ function applyDecision(game: Game, p: PlayerState, decision: Decision, choice: C
       const target = Number(to);
       if (!entry || !upgradeAllowed(decision.count, entry.token, target)) throw new RuleError('That upgrade is not allowed.');
       done(p, decision);
+      const from = { color: entry.token.color, value: entry.token.value };
       upgradeToken(game, p, entry, target);
+      effectEvent(game, p, { effect: 'ghost', tokens: [from], because: 'Ghost upgrade', reward: reward({ tokens: [{ color: from.color, value: target }], note: `${tokenName(from.color, from.value)} became ${target}` }) });
       return;
     }
     case 'bonus-shop': {
-      if (choice === 'skip') { done(p, decision); return; }
+      if (choice === 'skip') { done(p, decision); effectEvent(game, p, { effect: 'ghost', tokens: [], because: 'Ghost bonus shopping', reward: reward({ note: 'bought nothing' }) }); return; }
       done(p, decision);
       purchase(game, p, payload, decision.budget, true);
       return;
@@ -1039,8 +1081,10 @@ const finalTwo = (p: PlayerState) => p.cauldron.slice(-2);
 function greenEffects(game: Game, p: PlayerState, rng: Rng) {
   const book = game.settings.books.green;
   const greens = finalTwo(p).filter(entry => eff(entry).color === 'green');
-  if (book === 1 && greens.length) { p.rubies += greens.length; log(game, `took ${greens.length} ruby(s) from spiders`, p); }
-  if (book === 2) for (const entry of greens) decide(game, p, { kind: 'green2', value: eff(entry).value });
+  const spiders = (extra: Omit<EffectFx, 'effect' | 'tokens' | 'because'>, entries = greens, because = `${greens.length} spider${greens.length === 1 ? '' : 's'} in the final two`) =>
+    effectEvent(game, p, { effect: 'spider', tokens: entries.map(chipOf), because, ...extra });
+  if (book === 1 && greens.length) { p.rubies += greens.length; spiders({ reward: reward({ rubies: greens.length }) }); }
+  if (book === 2 && greens.length) { spiders({ reward: null }); for (const entry of greens) decide(game, p, { kind: 'green2', value: eff(entry).value }); }
   if (book === 3 && whiteTotal(p) === 7 && p.cauldron.length) {
     const bonus = p.cauldron.filter(entry => eff(entry).color === 'green').reduce((sum, entry) => sum + eff(entry).value, 0);
     if (bonus) {
@@ -1048,12 +1092,16 @@ function greenEffects(game: Game, p: PlayerState, rng: Rng) {
       last.pos = Math.min(last.pos + bonus, LAST_SPACE);
       if (last.pos >= LAST_SPACE) p.atEnd = true;
       p.finalSpace = p.atEnd ? END_SPACE : Math.min(Math.max(...p.cauldron.map(entry => entry.pos)) + 1, END_SPACE);
-      log(game, `moved their last token ${bonus} spaces with the spiders`, p);
+      const all = p.cauldron.filter(entry => eff(entry).color === 'green');
+      spiders({ reward: reward({ note: `last token moved ${bonus} space${bonus === 1 ? '' : 's'}` }) }, all, `Exactly 7 boomberries and ${all.length} spider${all.length === 1 ? '' : 's'}`);
     }
   }
-  if (book === 4 && greens.length && p.rubies) decide(game, p, { kind: 'green4', count: greens.length });
-  if (book === 5) for (const entry of greens) decide(game, p, { kind: 'green5', maxValue: eff(entry).value });
-  if (book === 6) for (let i = 0; i < greens.length; i++) rollDie(game, p, rng);
+  if (book === 4 && greens.length && p.rubies) { spiders({ reward: null }); decide(game, p, { kind: 'green4', count: greens.length }); }
+  if (book === 5 && greens.length) { spiders({ reward: null }); for (const entry of greens) decide(game, p, { kind: 'green5', maxValue: eff(entry).value }); }
+  if (book === 6 && greens.length) {
+    spiders({ reward: reward({ note: `rolled the bonus die ${greens.length === 1 ? 'once' : `${greens.length} times`}` }) });
+    for (let i = 0; i < greens.length; i++) rollDie(game, p, rng);
+  }
 }
 
 function purpleEffects(game: Game, p: PlayerState) {
@@ -1061,25 +1109,29 @@ function purpleEffects(game: Game, p: PlayerState) {
   const ghosts = p.cauldron.filter(entry => eff(entry).color === 'purple');
   const count = ghosts.length;
   if (!count) return;
+  const ghostFx = (given: EffectReward | null, because = `${count} ghost${count === 1 ? '' : 's'}`) =>
+    effectEvent(game, p, { effect: 'ghost', tokens: ghosts.map(chipOf), because, reward: given });
   if (book === 1) {
-    if (count === 1) p.vp += 1;
-    else if (count === 2) { p.vp += 1; p.rubies += 1; }
-    else { p.vp += 2; moveDroplet(game, p, 1); }
-    log(game, `scored ghost rewards for ${count} ghost(s)`, p);
+    const given = count === 1 ? reward({ vp: 1 }) : count === 2 ? reward({ vp: 1, rubies: 1 }) : reward({ vp: 2, droplet: 1 });
+    p.vp += given.vp;
+    p.rubies += given.rubies;
+    if (given.droplet) moveDroplet(game, p, given.droplet);
+    ghostFx(given);
   }
-  if (book === 2) decide(game, p, { kind: 'purple2', count });
+  if (book === 2) { ghostFx(null); decide(game, p, { kind: 'purple2', count }); }
   if (book === 3) {
     const vp = ghosts.reduce((sum, entry) => {
       const money = TRACK[entry.pos][0];
       return sum + (money >= 30 ? 3 : money >= 20 ? 2 : money >= 10 ? 1 : 0);
     }, 0);
     p.vp += vp;
-    if (vp) log(game, `scored ${vp} VP from ghost positions`, p);
+    ghostFx(reward({ vp, note: vp ? undefined : 'ghosts are too early on the track' }), `${count} ghost${count === 1 ? '' : 's'} scored by their space`);
   }
-  if (book === 4) decide(game, p, { kind: 'purple4', count });
+  if (book === 4) { ghostFx(null); decide(game, p, { kind: 'purple4', count }); }
   if (book === 5) {
     const budget = ghosts.reduce((sum, entry) => sum + TRACK[entry.pos][1], 0);
-    if (budget > 0) decide(game, p, { kind: 'bonus-shop', budget });
+    if (budget > 0) { ghostFx(null, `${count} ghost${count === 1 ? '' : 's'} give ${budget} to spend`); decide(game, p, { kind: 'bonus-shop', budget }); }
+    else ghostFx(reward({ note: 'no points under the ghosts, nothing to spend' }));
   }
   if (book === 6) {
     let vp = 0;
@@ -1088,36 +1140,61 @@ function purpleEffects(game: Game, p: PlayerState) {
       if (next) vp += printed(next);
     }
     p.vp += vp;
-    if (vp) log(game, `scored ${vp} VP from the tokens after their ghosts`, p);
+    ghostFx(reward({ vp, note: vp ? undefined : 'no token after the ghosts' }), `${count} ghost${count === 1 ? '' : 's'} scored by the token after`);
   }
 }
 
 function blackEffects(game: Game) {
   const book = game.settings.books.black;
   const moths = (p: PlayerState) => countColor(p, 'black');
+  const mothTokens = (p: PlayerState) => p.cauldron.filter(entry => eff(entry).color === 'black').map(chipOf);
+  const mothEvent = (p: PlayerState, parts: Omit<EffectFx, 'effect' | 'tokens'> & { tokens?: EffectToken[] }) =>
+    effectEvent(game, p, { effect: 'moth', tokens: mothTokens(p), ...parts });
   if (book === 0) {
     if (game.players.length === 2) {
       const [a, b] = game.players;
       for (const [me, other] of [[a, b], [b, a]] as const) {
         if (!moths(me)) continue;
-        if (moths(me) === moths(other)) moveDroplet(game, me, 1);
-        else if (moths(me) > moths(other)) { moveDroplet(game, me, 1); me.rubies++; log(game, 'took a ruby from the moths', me); }
+        const equal = moths(me) === moths(other);
+        const more = moths(me) > moths(other);
+        if (equal || more) moveDroplet(game, me, 1);
+        if (more) me.rubies++;
+        mothEvent(me, {
+          because: `${moths(me)} moth${moths(me) === 1 ? '' : 's'} against ${moths(other)}`,
+          reward: equal ? reward({ droplet: 1 }) : more ? reward({ droplet: 1, rubies: 1 }) : reward({ note: 'fewer moths than the opponent' }),
+          versus: [{ playerId: other.id, count: moths(other), side: 'opponent' }],
+        });
       }
     } else {
       for (const p of game.players) {
         const mine = moths(p);
         if (!mine) continue;
-        const beats = [leftOf(game, p), rightOf(game, p)].filter(n => mine > moths(n)).length;
+        const left = leftOf(game, p);
+        const right = rightOf(game, p);
+        const beats = [left, right].filter(n => mine > moths(n)).length;
         if (beats >= 1) moveDroplet(game, p, 1);
-        if (beats === 2) { p.rubies++; log(game, 'took a ruby from the moths', p); }
+        if (beats === 2) p.rubies++;
+        mothEvent(p, {
+          because: `${mine} moth${mine === 1 ? '' : 's'}: ${beats === 2 ? 'more than both neighbours' : beats === 1 ? 'more than one neighbour' : 'no neighbour beaten'}`,
+          reward: beats === 2 ? reward({ droplet: 1, rubies: 1 }) : beats === 1 ? reward({ droplet: 1 }) : reward({ note: 'no bonus' }),
+          versus: [{ playerId: left.id, count: moths(left), side: 'left' }, { playerId: right.id, count: moths(right), side: 'right' }],
+        });
       }
     }
   }
   if (book === 5) {
     const grants = game.players.map(p => moths(leftOf(game, p)));
     game.players.forEach((p, index) => { p.rubies += grants[index]; });
-    for (const p of game.players) {
-      if (finalTwo(p).some(entry => eff(entry).color === 'black')) p.rubies += moths(p);
+    for (const [index, p] of game.players.entries()) {
+      const own = finalTwo(p).some(entry => eff(entry).color === 'black') ? moths(p) : 0;
+      p.rubies += own;
+      const left = leftOf(game, p);
+      if (!grants[index] && !own) continue;
+      mothEvent(p, {
+        because: [grants[index] && `${grants[index]} moth${grants[index] === 1 ? '' : 's'} in the left cauldron`, own && `${own} of their own moth${own === 1 ? '' : 's'} in the final two`].filter(Boolean).join(' and '),
+        reward: reward({ rubies: grants[index] + own }),
+        versus: [{ playerId: left.id, count: grants[index], side: 'left' }],
+      });
     }
   }
   if (book === 6) {
@@ -1125,8 +1202,9 @@ function blackEffects(game: Game) {
     const positions = [...new Set(all.map(entry => entry.pos))].sort((a, b) => b - a);
     const first = new Set(all.filter(entry => entry.pos === positions[0]).map(entry => entry.p));
     const second = new Set(all.filter(entry => entry.pos === positions[1]).map(entry => entry.p));
-    for (const p of first) moveDroplet(game, p, 1);
-    for (const p of second) { p.rubies++; log(game, 'took a ruby for the second furthest moth', p); }
+    const at = (p: PlayerState, pos: number) => p.cauldron.filter(entry => eff(entry).color === 'black' && entry.pos === pos).map(chipOf);
+    for (const p of first) { moveDroplet(game, p, 1); mothEvent(p, { because: 'Furthest moth on the table', tokens: at(p, positions[0]), reward: reward({ droplet: 1 }) }); }
+    for (const p of second) { p.rubies++; mothEvent(p, { because: 'Second furthest moth on the table', tokens: at(p, positions[1]), reward: reward({ rubies: 1 }) }); }
   }
 }
 
@@ -1234,6 +1312,7 @@ function purchase(game: Game, p: PlayerState, payload: unknown, budget: number, 
   }
   if (items.length) log(game, `bought ${items.map(item => tokenName(item.color, item.value)).join(' and ')}${bonus ? ' (ghost bonus)' : ''}`, p, { kind: 'buy' });
   else log(game, 'bought nothing', p, { kind: 'buy' });
+  if (bonus) effectEvent(game, p, { effect: 'ghost', tokens: [], because: 'Ghost bonus shopping', reward: reward(items.length ? { tokens: items.map(item => ({ color: item.color, value: item.value })) } : { note: 'bought nothing' }) });
 }
 
 export function shopTurn(game: Game) {

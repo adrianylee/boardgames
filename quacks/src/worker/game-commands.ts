@@ -23,7 +23,7 @@ interface RoomGame { players: Seat[]; game: Game | null; nextGameVersion?: numbe
 
 export function defaultRoomSettings(): RoomSettings {
   const base = defaultSettings();
-  return { bookSet: 1, books: base.books, locoChoice: 'none', cauldronSide: 'standard', witches: false, overflow: false, alchemists: false, expansionFortunes: true, stats: true };
+  return { bookSet: 1, books: base.books, locoChoice: 'none', cauldronSide: 'standard', witches: false, overflow: false, alchemists: false, expansionFortunes: true, stats: false };
 }
 
 const int = (value: unknown, min: number, max: number) => typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
@@ -43,7 +43,7 @@ export function readSettings(input: unknown): RoomSettings {
     bookSet, books, locoChoice,
     cauldronSide: data.cauldronSide === 'tubes' ? 'tubes' : 'standard',
     witches: data.witches === true, overflow: data.overflow === true, alchemists: data.alchemists === true,
-    expansionFortunes: data.expansionFortunes !== false, stats: data.stats !== false,
+    expansionFortunes: data.expansionFortunes !== false, stats: data.stats === true,
   };
 }
 

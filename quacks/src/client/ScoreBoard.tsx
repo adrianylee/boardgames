@@ -42,9 +42,14 @@ function useWalk(targets: Record<string, number>, instant: boolean) {
   return shown;
 }
 
-export function ScoreBoard({ game, lobby, reduced }: { game: GameView; lobby: Lobby; reduced: boolean }) {
+export function ScoreBoard({ game, lobby, reduced, onMoving }: { game: GameView; lobby: Lobby; reduced: boolean; onMoving?: (moving: boolean) => void }) {
   const seats = new Map(lobby.players.map(seat => [seat.id, seat]));
   const shown = useWalk(Object.fromEntries(game.players.map(player => [player.id, player.vp])), reduced);
+  const moving = game.players.some(player => (shown[player.id] ?? player.vp) !== player.vp);
+  useEffect(() => {
+    onMoving?.(moving);
+    return () => onMoving?.(false);
+  }, [moving, onMoving]);
   const leader = Math.max(...game.players.map(player => player.vp));
   const ranking = [...game.players].sort((a, b) => b.vp - a.vp);
   const onSpace = new Map<number, string[]>();

@@ -7,6 +7,11 @@ import { Cauldron, TubeRack } from './art/Cauldron.tsx';
 import { Token } from './art/tokens.tsx';
 import { DecisionPanel, OwnedTokens, Shop } from './Decision.tsx';
 import { Activity, PhaseAid, Roster, currentPhaseKey, PHASES } from './Sidebar.tsx';
+import { EffectsStage, effectsThisRound, useEffectReel } from './EffectsReel.tsx';
+import { SeatingRing, neighboursOf, relationTo } from './Seating.tsx';
+import { ShopAside, ShopPreview } from './ShopPanels.tsx';
+import { TokenKey } from './TokenKey.tsx';
+import { TokenTipHost } from './TokenTip.tsx';
 import { RulesModal } from './Rules.tsx';
 import { BagIcon, Coin, Confetti, Icon, Star, colorOf, reducedMotion, usePrefs } from './ui.tsx';
 import { play, vibrate } from './sound.ts';
@@ -115,7 +120,7 @@ function Results({ game, lobby, send }: { game: GameView; lobby: Lobby; send: (a
         <span className="dot" style={{ ['--c' as string]: colorOf(names.get(player.id)?.color).hex }} />
         <b>{names.get(player.id)?.name}</b>
         <span className="display" style={{ fontSize: 26 }}><Star n={player.vp} /></span>
-        <span className="muted small">{player.stats.draws} draws · {player.stats.explosions} 💥 · {player.stats.bonusRolls} 🎲</span>
+        {game.settings.stats && <span className="muted small">{player.stats.draws} draws · {player.stats.explosions} 💥 · {player.stats.bonusRolls} 🎲</span>}
       </div>)}
     </div>
     <div className="row" style={{ justifyContent: 'center' }}>
@@ -127,15 +132,25 @@ function Results({ game, lobby, send }: { game: GameView; lobby: Lobby; send: (a
 
 function MiniPots({ game, lobby, viewing, onView }: { game: GameView; lobby: Lobby; viewing: string; onView: (id: string) => void }) {
   const seats = new Map(lobby.players.map(seat => [seat.id, seat]));
-  return <section className="panel">
-    <h3 style={{ marginBottom: 8 }}>The other cauldrons</h3>
+  return <section className="panel mini-pots">
+    <div className="mini-intro">
+      <div className="grow"><h3 style={{ marginBottom: 8 }}>The other cauldrons</h3>
+        <p className="muted small">Cauldrons are listed in seating order. Each card names the brewers sitting on either side of it.</p></div>
+      <SeatingRing game={game} lobby={lobby} viewing={viewing} onView={onView} />
+    </div>
     <div className="mini-grid">
       {game.players.map(player => {
         const seat = seats.get(player.id);
+        const near = neighboursOf(game, player.id);
+        const relation = relationTo(game, lobby.self, player.id);
         return <button key={player.id} className={`mini ${viewing === player.id ? 'viewing' : ''}`} onClick={() => onView(player.id)} aria-label={`View ${seat?.name}'s cauldron`}>
-          <span className="head"><span className="dot" style={{ ['--c' as string]: colorOf(seat?.color).hex }} />{seat?.name}{player.id === lobby.self && ' (you)'}{player.exploded && ' 💥'}</span>
+          <span className="head"><span className="dot" style={{ ['--c' as string]: colorOf(seat?.color).hex }} /><span className="mini-name">{seat?.name}{player.id === lobby.self && ' (you)'}</span>{player.exploded && ' 💥'}</span>
+          <span className="mini-seat">
+            {relation === 'left' && <span className="seat-tag left">Your left</span>}{relation === 'right' && <span className="seat-tag right">Your right</span>}{relation === 'both' && <span className="seat-tag left">Opponent</span>}
+            {game.players.length > 2 && <span className="mini-nb" title="Sitting either side of this brewer"><i>Left</i> {seats.get(near.left)?.name} <i>Right</i> {seats.get(near.right)?.name}</span>}
+          </span>
           <div className="pot"><Cauldron player={player} accent={colorOf(seat?.color).hex} compact round={game.round} live={false} /></div>
-          <span className="muted small">{player.cauldron.length} tokens · 💥 {player.whiteTotal}/{player.limit}</span>
+          <span className="muted small">{player.cauldron.length} token{player.cauldron.length === 1 ? '' : 's'} · 💥 {player.whiteTotal}/{player.limit}</span>
         </button>;
       })}
     </div>
@@ -151,7 +166,10 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
   const [rules, setRules] = useState(false);
   const [section, setSection] = useState<'aid' | 'players' | 'chat'>('players');
   const [dice, setDice] = useState<{ id: number; playerId: string; face: DieFace }[]>([]);
-  const [stageView, setStageView] = useState<'auto' | 'pot' | 'board'>('auto');
+  const [stageView, setStageView] = useState<'auto' | 'pot' | 'board' | 'shop' | 'effects'>('auto');
+  const [keyOpen, setKeyOpen] = useState(false);
+  const [boardMoving, setBoardMoving] = useState(false);
+  const reel = useEffectReel(game, reduced);
   const [boom, setBoom] = useState<{ id: number; playerId: string } | null>(null);
   const seenBoom = useRef<number | undefined>(undefined);
   const seenFortune = useRef<string | null | undefined>(undefined);
@@ -216,37 +234,63 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
   }, [boom]);
 
   const autoView = game.phase === 'shop' ? 'shop' : game.phase === 'evaluate' || game.phase === 'rubies' || game.phase === 'finished' ? 'board' : 'pot';
-  const view = stageView === 'auto' ? autoView : stageView;
+  const view = stageView === 'auto' ? (reel.scene ? 'effects' : autoView) : stageView;
+  const effectKinds = effectsThisRound(game);
+  const hideKey = view === 'board' && boardMoving;
+  useEffect(() => {
+    if (!keyOpen) return;
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setKeyOpen(false); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [keyOpen]);
   const boomSeat = boom ? lobby.players.find(seat => seat.id === boom.playerId) : undefined;
   const myShop = game.shopTurn === lobby.self && me;
   const halo = game.phase === 'brew' ? (shown.cauldron.length ? Math.min(Math.max(...shown.cauldron.map(entry => entry.pos)) + 1, TRACK.length - 1) : null) : shown.finalSpace || null;
   const patient = PATIENTS.find(entry => entry.id === me?.patient);
   const witchNames = game.witches.map(id => WITCHES.find(witch => witch.id === id)!);
 
+  const nearShown = neighboursOf(game, shown.id);
+  const seatName = (id: string) => lobby.players.find(seat => seat.id === id)?.name ?? 'Someone';
   return <main className="game">
+    <aside className={`game-key ${keyOpen ? 'open' : ''} ${hideKey ? 'away' : ''}`} aria-label="Token key panel" aria-hidden={hideKey || undefined}>
+      <button className="icon ghost key-close" aria-label="Close the token key" onClick={() => setKeyOpen(false)}><Icon name="x" /></button>
+      <TokenKey game={game} />
+    </aside>
+    <button className={`key-handle ${hideKey ? 'away' : ''}`} aria-expanded={keyOpen} aria-label={keyOpen ? 'Hide the token key' : 'Show the token key'} onClick={() => setKeyOpen(open => !open)}>
+      <Icon name="eye" size={18} /><span>Key</span>
+    </button>
     <div className="game-main">
       <RoundBar game={game} onFortune={() => game.fortune && setFortune(game.fortune)} onRules={() => setRules(true)} />
       {game.phase === 'finished' && <Results game={game} lobby={lobby} send={send} />}
       {me && <DecisionPanel game={game} me={me} send={send} />}
 
+      {game.phase === 'shop' && me && <ShopAside game={game} />}
       <div className="segmented stage-tabs" role="group" aria-label="What the table shows">
-        {game.phase === 'shop' && <button aria-pressed={view === 'shop'} onClick={() => setStageView('auto')}>Shop</button>}
+        {game.phase === 'shop' && <button aria-pressed={view === 'shop'} onClick={() => setStageView('shop')}>Shop</button>}
         <button aria-pressed={view === 'pot'} onClick={() => setStageView('pot')}>Cauldron</button>
         <button aria-pressed={view === 'board'} onClick={() => setStageView('board')}>Scoreboard</button>
+        {effectKinds.length > 0 && game.phase !== 'brew' && <button aria-pressed={view === 'effects'} onClick={() => setStageView('effects')}>Effects</button>}
       </div>
       <div className="stage-wrap">
         {!reduced && Array.from({ length: 10 }, (_, i) => <span key={i} className="bokeh" aria-hidden="true" style={{ width: 14 + (i * 37) % 46, height: 14 + (i * 37) % 46, left: `${(i * 61) % 100}%`, top: `${(i * 43) % 100}%`, background: ['#ff9cd0', '#a98bff', '#7fd3ff', '#ffe08a', '#9ff0c8'][i % 5], animationDelay: `${-i * .7}s` }} />)}
         {view === 'shop' ? <div className="stage-swap shop-backdrop" key="shop">
           {myShop ? <Shop game={game} me={me} mode="turn" onBuy={payload => send({ type: 'buy', version: game.version, payload })} />
             : me && <Shop game={game} me={me} mode="turn" spectating={names.get(game.shopTurn ?? '') ?? 'Someone'} onBuy={() => {}} />}
-        </div> : view === 'board' ? <div className="stage-inner stage-swap" key="board"><ScoreBoard game={game} lobby={lobby} reduced={reduced} /></div>
+        </div> : view === 'effects' ? <div className="stage-swap" key={`fx-${reel.scene ?? 'all'}`}>
+          <EffectsStage game={game} lobby={lobby} kinds={reel.scene ? [reel.scene] : effectKinds} onSkip={reel.scene ? reel.skip : undefined}
+            step={reel.remaining > 1 ? `${reel.remaining - 1} more to come` : undefined} />
+        </div> : view === 'board' ? <div className="stage-inner stage-swap" key="board"><ScoreBoard game={game} lobby={lobby} reduced={reduced} onMoving={setBoardMoving} /></div>
           : <div className="stage-inner stage-swap" key={`pot-${shown.id}`}>
-          <div className="stage-label"><span className="dot" style={{ ['--c' as string]: colorOf(shownSeat?.color).hex }} />{shown.id === lobby.self ? 'Your cauldron' : `${shownSeat?.name}'s cauldron`}</div>
-          <div className="stage-stats">
-            <span className={`pill ${shown.whiteTotal >= shown.limit - 1 && !shown.exploded ? 'hot' : ''}`}>💥 {shown.whiteTotal} / {shown.limit}</span>
-            {shown.exploded && <span className="pill hot">{shown.protectedExplosion ? 'Exploded (skull-protected)' : 'Exploded'}</span>}
-            {shown.ratBonus > 0 && <span className="pill">🐭 +{shown.ratBonus}</span>}
-            {halo !== null && <span className="pill good">{TRACK[halo][0]} <span className="coin" /> · {TRACK[halo][1]} ★</span>}
+          <div className="stage-head">
+            <div className="stage-label"><span className="dot" style={{ ['--c' as string]: colorOf(shownSeat?.color).hex }} />{shown.id === lobby.self ? 'Your cauldron' : `${shownSeat?.name}'s cauldron`}
+              {game.players.length > 2 ? <span className="stage-nb"><i>Left</i> {seatName(nearShown.left)}<i>Right</i> {seatName(nearShown.right)}</span>
+                : <span className="stage-nb"><i>Opponent</i> {seatName(nearShown.left)}</span>}</div>
+            <div className="stage-stats">
+              <span className={`pill ${shown.whiteTotal >= shown.limit - 1 && !shown.exploded ? 'hot' : ''}`}>💥 {shown.whiteTotal} / {shown.limit}</span>
+              {shown.exploded && <span className="pill hot">{shown.protectedExplosion ? 'Exploded (skull-protected)' : 'Exploded'}</span>}
+              {shown.ratBonus > 0 && <span className="pill">🐭 +{shown.ratBonus}</span>}
+              {halo !== null && <span className="pill good">{TRACK[halo][0]} <span className="coin" /> · {TRACK[halo][1]} ★</span>}
+            </div>
           </div>
           <Cauldron player={shown} accent={colorOf(shownSeat?.color).hex} overflow={game.settings.overflow} round={game.round} halo={halo} reduced={reduced} live />
           {game.settings.cauldronSide === 'tubes' && <TubeRack position={shown.tube} />}
@@ -254,6 +298,7 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
       </div>
 
       {me && game.phase !== 'finished' && <ActionBar game={game} me={me} send={send} names={names} />}
+      {game.phase === 'brew' && me && game.me && <ShopPreview game={game} me={me} />}
       {game.phase === 'brew' && prefs.stats && game.settings.stats && <PullStats game={game} />}
       <BagStrip game={game} me={me} />
       {(patient || witchNames.length > 0) && <section className="panel">
@@ -271,6 +316,7 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
     </aside>
 
     <nav className="bottom-nav" aria-label="Table panels">
+      <button aria-pressed={keyOpen} onClick={() => setKeyOpen(open => !open)}><Icon name="eye" />Key</button>
       <button aria-pressed={section === 'players'} onClick={() => setSection('players')}><Icon name="users" />Brewers</button>
       <button aria-pressed={section === 'aid'} onClick={() => setSection('aid')}><Icon name="list" />Round</button>
       <button aria-pressed={section === 'chat'} onClick={() => setSection('chat')}><Icon name="chat" />Chat</button>
@@ -291,6 +337,7 @@ export function GameTable({ lobby, send }: { lobby: Lobby; send: (action: RoomAc
     </div>}
     {fortune && <FortuneCard id={fortune} onClose={() => setFortune(null)} />}
     {rules && <RulesModal books={game.books} onClose={() => setRules(false)} />}
+    <TokenTipHost game={game} />
     {dice.length > 0 && <div className="die-overlay" aria-live="polite">
       <div className="row" style={{ gap: 18 }}>{dice.slice(-4).map(roll => <div key={roll.id} className="die" title={DIE_LABEL[roll.face]}>
         <div><div style={{ fontSize: 34 }}>{DIE_ICON[roll.face]}</div><small>{names.get(roll.playerId)}</small></div></div>)}</div>

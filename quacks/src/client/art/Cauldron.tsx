@@ -245,7 +245,7 @@ export const Cauldron = memo(function Cauldron({ player, accent, compact = false
           <g dangerouslySetInnerHTML={{ __html: spaceMarkup(i) }} />
           {player.droplet === i && <g transform={`translate(${-R * .2} ${-R * .95}) scale(${R / 22})`} dangerouslySetInnerHTML={{ __html: DROPLET }} />}
           {showRat === i && <g transform={`translate(${R * .5} ${R * .85}) scale(${R / 24})`} dangerouslySetInnerHTML={{ __html: RAT }} />}
-          {entry && <g className={live && !compact ? 'chip-drop' : undefined} key={entry.token.id}>
+          {entry && <g className={live && !compact ? 'chip-drop' : undefined} key={entry.token.id} data-tip={`${entry.as?.color ?? entry.token.color}:${entry.as?.value ?? entry.token.value}`}>
             <svg x={-R * 1.3} y={-R * 1.3} width={R * 2.6} height={R * 2.6} viewBox="-50 -50 100 100" overflow="visible" filter="url(#ds)"
               dangerouslySetInnerHTML={{ __html: chipMarkup(entry.as?.color ?? entry.token.color, entry.as?.value ?? entry.token.value) }} />
           </g>}
@@ -268,7 +268,7 @@ export const Cauldron = memo(function Cauldron({ player, accent, compact = false
             <text x={effect.x} y={effect.y + 24} textAnchor="middle" fontFamily="Fredoka,sans-serif" fontWeight={700} fontSize={72} fill="#fff" stroke="#E0302A" strokeWidth={11} paintOrder="stroke" strokeLinejoin="round">BOOM!</text></g>
         </g>)}
     </svg>
-    {overflow && <div className="overflow-bowl" title="Overflow bowl">
+    {overflow && <div className="overflow-bowl" aria-label="Overflow bowl">
       <span>{player.overflow.length ? `${player.overflow.length} in bowl` : 'Bowl'}</span>
     </div>}
   </div>;

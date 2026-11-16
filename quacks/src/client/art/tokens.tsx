@@ -100,12 +100,12 @@ export function chipMarkup(color: Color, value: number | '' = '') {
   return markup;
 }
 
-export const Token = memo(function Token({ color, value, size = 40, className, style, title }: {
-  color: Color; value?: number; size?: number; className?: string; style?: CSSProperties; title?: string;
+export const Token = memo(function Token({ color, value, size = 40, className, style, title, noTip }: {
+  color: Color; value?: number; size?: number; className?: string; style?: CSSProperties; title?: string; noTip?: boolean;
 }) {
   const label = title ?? `${COLOR_NAMES[color]}${value && color !== 'loco' ? ` ${value}` : ''}`;
   return <svg className={`token ${className ?? ''}`} style={style} width={size} height={size} viewBox="-50 -50 100 100" overflow="visible"
-    role="img" aria-label={label} dangerouslySetInnerHTML={{ __html: `<title>${label}</title>${chipMarkup(color, value ?? '')}` }} />;
+    role="img" aria-label={label} data-tip={noTip ? undefined : `${color}:${value ?? 1}`} dangerouslySetInnerHTML={{ __html: chipMarkup(color, value ?? '') }} />;
 });
 
 /** Global gradient definitions referenced by every chip and the cauldron. Mount once. */

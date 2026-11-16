@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { COLOR_NAMES, GOLD_COLORS_VP, PATIENTS, TRACK, WITCHES } from '../game/data.ts';
+import { COLOR_NAMES, GOLD_COLORS_VP, PATIENTS, TRACK, WITCHES, costOf } from '../game/data.ts';
 import type { Color } from '../game/data.ts';
 import type { Decision } from '../game/engine.ts';
 import type { GameView, PublicPlayer } from '../game/view.ts';
 import { Token } from './art/tokens.tsx';
 import { Coin, Ruby, Star } from './ui.tsx';
 import { play } from './sound.ts';
+import { priceModifiers } from './tokenCatalogue.ts';
 
 type Send = (action: Record<string, unknown> & { type: string }) => boolean;
 const tokenLabel = (color: Color, value: number) => color === 'loco' ? 'Locoweed' : `${COLOR_NAMES[color]} ${value}`;
@@ -154,15 +155,32 @@ function scoreBody(game: GameView, me: PublicPlayer, decide: (choice: string) =>
 // ---------- shop ----------
 
 type Pick = { color: Color; value: number };
-export function OwnedTokens({ game }: { game: GameView }) {
+export function OwnedTokens({ game, title = 'Tokens in bag' }: { game: GameView; title?: string }) {
   const owned = game.me?.owned ?? [];
   return <>
-    <div className="row"><h3 className="grow">Tokens in bag</h3><span className="muted small">{owned.reduce((sum, entry) => sum + entry.count, 0)} tokens you own</span></div>
+    <div className="row"><h3 className="grow">{title}</h3><span className="muted small">{owned.reduce((sum, entry) => sum + entry.count, 0)} tokens you own</span></div>
     <div className="bag-strip" style={{ marginTop: 8 }}>
-      {owned.map(entry => <span key={`${entry.color}${entry.value}`} className="bag-item" title={`${entry.count}x ${tokenLabel(entry.color, entry.value)}`}>
+      {owned.map(entry => <span key={`${entry.color}${entry.value}`} className="bag-item" aria-label={`${entry.count} times ${tokenLabel(entry.color, entry.value)}`}>
         <Token color={entry.color} value={entry.value} size={40} /><span className="count">{entry.count}</span></span>)}
     </div>
   </>;
+}
+
+/** Everything this round that changes shop prices or spending money. */
+export function PriceMods({ game }: { game: GameView }) {
+  const mods = priceModifiers(game);
+  if (!mods.length) return null;
+  return <ul className="price-mods" aria-label="Price modifiers">
+    {mods.map(mod => <li key={mod.id}><b>{mod.label}</b><span>{mod.text}</span></li>)}
+  </ul>;
+}
+
+export function PriceTag({ game, color, value, cost }: { game: GameView; color: Color; value: number; cost: number }) {
+  const base = costOf(game.settings.books, color, value);
+  const changed = base !== null && base !== cost;
+  return <span className={`price ${changed ? 'changed' : ''}`} title={changed ? `Usually ${base}` : undefined}>
+    <span className="coin" aria-hidden="true" />{changed && <s className="was">{base}</s>}{cost}
+  </span>;
 }
 
 export function Shop({ game, me, mode, budget, onBuy, spectating }: {
@@ -208,7 +226,7 @@ export function Shop({ game, me, mode, budget, onBuy, spectating }: {
       <div className="budget" aria-live="polite"><Coin n={finalRound && mode !== 'single' ? total : total - spent} /> {finalRound && mode !== 'single' && <span className="muted"> → <Star n={Math.floor(total / 5)} /></span>}</div>
     </div>
     {mode === 'turn' && !finalRound && canShop && !spectating && <p className="shop-reminder" role="note"><b>Remember:</b> you can buy <b>two</b> tokens on your turn, as long as they are two different colours{picks.length === 1 ? '. You have room for one more.' : '.'}</p>}
-    {mode === 'turn' && (game.me?.owned.length ?? 0) > 0 && <div className="shop-owned"><OwnedTokens game={game} /></div>}
+    {mode !== 'turn' && <PriceMods game={game} />}
     {!canShop && <p className="badge warn" style={{ marginBottom: 10 }}>You took victory points this round{bronze.some(w => w.id === 'b-upgrade') ? ', but you can still call the Upgrade Witch.' : '.'}</p>}
     {bronze.length > 0 && <div className="choice-row" style={{ marginTop: 0, marginBottom: 12 }}>
       <span className="muted small">Bronze witch:</span>
@@ -234,7 +252,7 @@ export function Shop({ game, me, mode, budget, onBuy, spectating }: {
           onClick={() => toggle({ color: item.color, value: item.value })} aria-pressed={picked}>
           <Token color={item.color} value={item.value} size={54} />
           <span className="small" style={{ fontWeight: 700 }}>{tokenLabel(item.color, item.value)}</span>
-          <span className="price"><span className="coin" />{item.cost}</span>
+          <PriceTag game={game} color={item.color} value={item.value} cost={item.cost} />
           <span className="stock">{!item.available ? (item.color === 'yellow' ? 'From round 2' : 'From round 3') : item.stock <= 0 ? 'Sold out' : `${item.stock} left`}</span>
         </button>;
       })}
