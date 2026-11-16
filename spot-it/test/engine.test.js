@@ -98,3 +98,12 @@ test("tournament: worst player eliminated each game, no joining mid-tournament, 
   assert.equal(s.tour.done, true);
   join(s, "Late", "late");
 });
+
+test("handicaps go up to +25 extra cards and stop there", () => {
+  const s = room(2, "well", { deck: 91, handicap: [[0, 25]] });
+  const sizes = s.players.map((p) => p.pile.length);
+  assert.ok(sizes[0] - sizes[1] >= 25, `handicapped player holds 25 more (${sizes})`);
+  const t = createRoom("ABCD", "P0", "id0");
+  act(t, "id0", { type: "handicap", player: 0, n: 40 });
+  assert.equal(t.players[0].handicap, 25);
+});

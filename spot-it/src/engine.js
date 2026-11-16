@@ -151,7 +151,7 @@ export function act(s, id, a, rng = Math.random) {
       if (!host) fail("Only the host changes settings."); if (!idle) fail("Finish this game first.");
       const n = Number(a.n); if (!DECK_SIZES.includes(n)) fail("Pick one of the deck sizes."); s.settings.deckSize = n; return;
     }
-    case "handicap": { if (!host) fail("Only the host changes settings."); if (!idle) fail("Finish this game first."); const t = s.players[Number(a.player)]; if (!t) fail("Pick a player."); t.handicap = Math.max(0, Math.min(15, Math.round(Number(a.n) || 0))); return; }
+    case "handicap": { if (!host) fail("Only the host changes settings."); if (!idle) fail("Finish this game first."); const t = s.players[Number(a.player)]; if (!t) fail("Pick a player."); t.handicap = Math.max(0, Math.min(25, Math.round(Number(a.n) || 0))); return; }
     case "tournament": if (!host) fail("Only the host changes settings."); if (tourLive(s)) fail("A tournament is underway. Vote to end it first."); s.settings.tournament = !!a.on; if (!a.on) { s.tour = null; for (const q of s.players) q.out = false; } return;
     case "start": if (!host) fail("Only the host can start."); if (!idle) fail("Already playing."); return start(s, rng);
     case "stop": if (!host || s.phase !== "play") fail("Nothing to stop."); return finish(s, "stopped", rng);
