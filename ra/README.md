@@ -13,7 +13,7 @@ assets — no build step.
 ```bash
 npm test                 # rules tests
 npx wrangler dev         # local table
-npx wrangler deploy      # https://ra.adrianylee.workers.dev
+npx wrangler deploy      # https://ra.beaneucalyptus2.workers.dev
 ```
 
 ## Rules notes
