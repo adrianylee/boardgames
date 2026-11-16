@@ -127,6 +127,13 @@ function dealCharacters(s, rng) {
   s.players.forEach((p, i) => { p.char = i === s.captain ? "captain" : pool.pop() ?? "double"; });
   if (c.chars === "none") for (const p of s.players) p.char = null;
   if (c.careless) s.players[s.captain].char = null;
+  // Room option: every expert gets a random starting ability from the host's chosen pool.
+  const o = s.opts;
+  if (o?.randomChar && c.chars !== "none") {
+    const allowed = (o.charPool ?? []).filter((k) => !(c.noChar ?? []).includes(k)), list = allowed.length ? allowed : ["double"];
+    s.players.forEach((p) => { p.char = list[Math.floor(rng() * list.length)]; });
+    if (c.careless) s.players[s.captain].char = null;
+  }
   // A random expert holds the Captain character card (rookie, Rhett, weakest link).
   if (c.rookie || c.rhett || c.constraints === "weakest") {
     const who = Math.floor(rng() * n);
@@ -140,6 +147,8 @@ function dealEquipment(s, rng) {
   const c = s.cfg, n = s.players.length;
   const ex = (c.ex ?? []).map(String);
   let pool = Object.keys(EQUIPMENT).filter((k) => !ex.includes(k) && (s.mission >= 9 || !EQUIPMENT[k].exp));
+  // Room option: starter equipment = the original 1–12 cards (no yellow-unlock or double-wire expansion cards).
+  if (s.opts?.equip === "starter") pool = pool.filter((k) => !EQUIPMENT[k].exp);
   pool = shuffle(pool, rng);
   s.equipment = [];
   if (c.bat) { s.equipment = [{ id: "8", state: "ready", perm: true }]; return; }
@@ -619,20 +628,14 @@ function dualCut(s, pi, a) {
   const tp = tg[0].pi;
   ev(s, { t: "point", by: pi, to: tp, ids: tg.map((f) => f.t.id), values, mode: tl?.tool ?? "single", flipOwn: own.t.flip || undefined });
   if (tg.some((f) => f.t.flip) && (c.flip === "one" || c.flip === "two")) { if (mistake(s, pi)) return; }
-  const hit = tg.find((f) => !isRedish(s, f.t) && values.includes(value(f.t)));
-  if (hit) {
-    const v = value(hit.t);
-    let mineT;
-    if (own.t.flip) { if (value(own.t) !== v) { cutTile(s, hit.t, tp); return lose(s, "flip", own.t.id); } mineT = own.t; }
-    else mineT = value(own.t) === v ? own.t : known(p).find((t) => value(t) === v && !isRedish(s, t));
-    cutTile(s, hit.t, tp);
-    if (mineT) cutTile(s, mineT, pi);
-    ev(s, { t: "success", by: pi, to: tp, v });
-    afterSuccessHooks(s, pi, v, a);
-    afterCuts(s);
-    if (over(s)) return;
-    return endTurn(s, pi, { ok: true, v });
+  const hits = tg.filter((f) => !isRedish(s, f.t) && values.includes(value(f.t)));
+  if (hits.length > 1 && !own.t.flip) {
+    // Several pointed wires match: the teammate whose wires they are chooses which one is cut.
+    s.pending = { type: "chooseCut", by: tp, actor: pi, ids: hits.map((f) => f.t.id), own: own.t.id, v: value(hits[0].t), a: { ...a } };
+    ev(s, { t: "chooseCut", by: tp, actor: pi, ids: hits.map((f) => f.t.id) });
+    return;
   }
+  if (hits[0]) return dualHit(s, pi, hits[0], own, tp, a);
   if (own.t.flip) return lose(s, "flip", own.t.id);
   if (tg.every((f) => isRedish(s, f.t))) { if (!s.stabilized) return lose(s, "red", tg[0].t.id); ev(s, { t: "stabilized", by: pi }); }
   const tell = tg.find((f) => !isRedish(s, f.t)) ?? tg[0];
@@ -643,6 +646,20 @@ function dualCut(s, pi, a) {
   if (mistake(s, pi, hasC(s, pi, "L") ? 2 : 1)) return;
   if (c.nano === "line" && m.nanoFace) { m.dir = -m.dir; m.nanoFace = false; }
   return endTurn(s, pi, { ok: false, v: values[0] });
+}
+
+function dualHit(s, pi, hit, own, tp, a) {
+  const p = s.players[pi], v = value(hit.t);
+  let mineT;
+  if (own.t.flip) { if (value(own.t) !== v) { cutTile(s, hit.t, tp); return lose(s, "flip", own.t.id); } mineT = own.t; }
+  else mineT = value(own.t) === v ? own.t : known(p).find((t) => value(t) === v && !isRedish(s, t));
+  cutTile(s, hit.t, tp);
+  if (mineT) cutTile(s, mineT, pi);
+  ev(s, { t: "success", by: pi, to: tp, v });
+  afterSuccessHooks(s, pi, v, a);
+  afterCuts(s);
+  if (over(s)) return;
+  return endTurn(s, pi, { ok: true, v });
 }
 
 function soloCut(s, pi, a) {
@@ -856,6 +873,21 @@ export function act(s, id, a, rng = Math.random) {
       if (!MISSIONS.some((x) => x.n === Number(a.n))) fail("Unknown mission.");
       s.mission = Number(a.n); return;
     }
+    case "wish": {
+      if (!["lobby", "won", "lost"].includes(s.phase)) fail("Suggest a mission between games.");
+      const n = Number(a.n);
+      if (a.n != null && !MISSIONS.some((x) => x.n === n)) fail("Unknown mission.");
+      p.wish = a.n == null || p.wish === n ? null : n; return;
+    }
+    case "opts": {
+      if (!isHost) fail("Only the host changes the room options.");
+      if (!["lobby", "won", "lost"].includes(s.phase)) fail("Change options between missions.");
+      const o = (s.opts ??= { randomChar: false, charPool: Object.keys(CHARACTERS), equip: "all" });
+      if (a.randomChar != null) o.randomChar = !!a.randomChar;
+      if (Array.isArray(a.charPool)) { const ok = [...new Set(a.charPool.filter((k) => CHARACTERS[k]))]; if (!ok.length) fail("Keep at least one ability in the pool."); o.charPool = ok; }
+      if (a.equip === "all" || a.equip === "starter") o.equip = a.equip;
+      return;
+    }
     case "start": {
       if (!isHost) fail("Only the host can start.");
       if (!["lobby", "won", "lost"].includes(s.phase)) fail("A mission is already running.");
@@ -1004,6 +1036,14 @@ function pendingAction(s, pi, a, rng) {
   switch (pd.type) {
     case "designate": if (a.type !== "designate") fail("Choose who must cut."); return designate(s, a);
     case "walkie": if (a.type !== "walkieGive") fail("Choose a wire to give back."); return finishWalkie(s, pi, a);
+    case "chooseCut": {
+      if (a.type !== "chooseCut") fail("Choose which of your wires is cut.");
+      if (!pd.ids.includes(String(a.id)) && !pd.ids.includes(a.id)) fail("Choose one of the matching wires.");
+      const hit = findTile(s, a.id), own = findTile(s, pd.own);
+      s.pending = null;
+      ev(s, { t: "chosenCut", by: pi, id: hit.t.id });
+      return dualHit(s, pd.actor, hit, own, pi, pd.a);
+    }
     case "guess": {
       if (a.type !== "guess") fail("Put one of your number cards face down.");
       const v = Number(a.card), h = s.players[pi].hand; if (!h.includes(v)) fail("Choose one of your number cards.");
@@ -1128,12 +1168,12 @@ export function view(s, id, online = []) {
   return {
     code: s.code, phase: s.phase, mission: s.mission, missions: MISSIONS.map(({ n, name, level, brief, red, yel, blue, eq, unavailable, min, provisional }) => ({ n, name, level, brief, red, yel, blue, eq, unavailable, min, provisional })),
     equipmentInfo: EQUIPMENT, characters: CHARACTERS, constraintsInfo: CONSTRAINTS, challengesInfo: CHALLENGES,
-    cfg: c, you, isHost: s.host === id, captain: s.captain, turn: s.turn, queue: s.queue, mistakes: s.mistakes, maxMistakes: s.maxMistakes,
+    cfg: c, opts: s.opts ?? { randomChar: false, charPool: Object.keys(CHARACTERS), equip: "all" }, you, isHost: s.host === id, captain: s.captain, turn: s.turn, queue: s.queue, mistakes: s.mistakes, maxMistakes: s.maxMistakes,
     markers: c?.blackest && !done ? [] : s.markers, validated: c?.blackest && !done ? [] : s.validated,
     equipment: s.equipment.map((e) => (e.state === "hidden" ? { id: null, state: "hidden" } : e)), labels: s.labels, radar: s.radar, stabilized: s.stabilized,
     record: s.record, result: s.result, seq: s.seq, events: s.events, pending: s.pending ? { ...s.pending, then: undefined } : null, m: pub,
     players: s.players.map((p, i) => ({
-      name: p.name, color: p.color, kind: p.kind, online: online.includes(p.id), host: p.id === s.host,
+      name: p.name, color: p.color, kind: p.kind, online: online.includes(p.id), host: p.id === s.host, wish: p.wish ?? null,
       char: c?.constraints === "weakest" && !m.revealed && !done && i !== you ? "hidden" : p.char, charUsed: p.charUsed,
       constraint: c?.constraints === "weakest" && !m.revealed && i !== you && !done ? (p.constraint ? "?" : null) : p.constraint, cOff: p.cOff,
       side: p.side ?? [], oxygen: p.oxygen, numbers: p.numbers ?? [], hand: i === you ? p.hand ?? [] : null, handCount: p.hand?.length ?? 0, setupLeft: p.setupLeft,

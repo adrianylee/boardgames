@@ -4,9 +4,8 @@ body { min-height:100vh; background:var(--cork) radial-gradient(#0000001a 1px, t
 button { font:inherit; color:inherit; cursor:pointer; }
 .screen { min-height:100vh; display:grid; place-items:center; padding:20px; }
 /* Index card ruling: title band, red rule directly under it, then text sitting on blue lines (48px pitch). */
-.index { --rule:48px; --top:62px; background:#fff; box-shadow:0 14px 24px -10px #0006; background-image:linear-gradient(#f05a5a, #f05a5a), repeating-linear-gradient(#0000 0 calc(var(--rule) - 1px), #8ab4e8 calc(var(--rule) - 1px) var(--rule));
-  background-size:100% 2px, 100% 100%; background-repeat:no-repeat, repeat; background-position:0 calc(var(--top) - 2px), 0 var(--top); overflow:hidden; }
-.home.index { --top:84px; }
+/* A literal index card: the title sits on a red line; each of the rows sits on its own blue line. Nothing else is ruled. */
+.index { background:#fff; box-shadow:0 14px 24px -10px #0006; overflow:hidden; }
 .home { width:min(460px,100%); padding:22px 26px 26px; transform:rotate(-1.2deg); }
 .home h1 { font-family:var(--hand); font-weight:400; font-size:64px; margin:0; line-height:1; } .lede { margin:4px 0 18px; font-weight:700; }
 label { display:block; font-weight:800; margin-bottom:12px; } .opt { font-weight:600; opacity:.6; }
@@ -26,8 +25,9 @@ input { display:block; width:100%; margin-top:5px; padding:10px 12px; border:2px
 .board { display:flex; flex-wrap:wrap; gap:28px; padding:28px 22px 60px; align-items:flex-start; justify-content:center; }
 /* Index card: twice the prototype size */
 .card { width:520px; padding:0 24px 14px; transform:rotate(-1.5deg); }
-.card h2 { margin:0; height:var(--top); padding-bottom:8px; font-size:16px; text-transform:uppercase; letter-spacing:.12em; display:flex; justify-content:space-between; align-items:flex-end; }
-.card p { margin:0; height:var(--rule); font-family:var(--hand); font-size:46px; line-height:1; display:flex; align-items:flex-end; padding-bottom:4px; padding-left:6px; }
+.card { padding:14px 24px 26px; }
+.card h2 { margin:0 0 4px; padding:10px 0 4px; font-size:16px; line-height:1; text-transform:uppercase; letter-spacing:.12em; display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2.5px solid #f05a5a; }
+.card p { margin:0; height:54px; font-family:var(--hand); font-size:46px; line-height:1; display:flex; align-items:flex-end; padding:0 0 2px 6px; border-bottom:1.5px solid #8ab4e8; }
 .card p .w { position:relative; display:inline-block; }
 .card p.pick .w { color:var(--ink); } .card p.dim { opacity:.32; }
 .circ { position:absolute; left:-22px; right:-22px; top:-12px; bottom:-12px; width:calc(100% + 44px); height:calc(100% + 24px); overflow:visible; pointer-events:none; }

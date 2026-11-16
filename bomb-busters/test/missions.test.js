@@ -17,6 +17,7 @@ function candidates(s, pi) {
     if (pd.type === "designate") { const good = s.players.findIndex((q) => live(q).some((t) => t.kind === "blue" && t.n === pd.v)); out.push({ type: "designate", to: good >= 0 ? good : pi }); s.players.forEach((_, i) => out.push({ type: "designate", to: i })); }
     if (pd.type === "volunteer") { out.push({ type: "snip" }); s.players.forEach((_, i) => out.push({ type: "designate", to: i })); }
     if (pd.type === "walkie") for (const t of own) out.push({ type: "walkieGive", tile: t.id });
+    if (pd.type === "chooseCut") for (const id of pd.ids) out.push({ type: "chooseCut", id });
     if (pd.type === "guess") for (const v of p.hand) out.push({ type: "guess", card: v });
     if (pd.type === "give") for (const x of p.numbers.filter((x) => x.up)) s.players.forEach((_, i) => out.push({ type: "give", card: x.v, to: i }));
     if (pd.type === "draft") out.push({ type: "draftPick", i: 0 });

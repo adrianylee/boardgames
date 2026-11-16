@@ -20,6 +20,12 @@
   const fuse = (at = 0, dur = 0.5) => { for (let k = 0; k < dur * 30; k++) noise({ at: at + k / 30 + Math.random() * 0.02, dur: 0.02, gain: 0.08 + Math.random() * 0.1, freq: 3000 + Math.random() * 3000 }); };
   const sounds = {
     click() { noise({ dur: 0.025, gain: 0.18, freq: 4200, q: 4 }); },
+    // Successful cuts: blue = clean snip and a "disarmed" chirp; yellow = snip and a caution warble; red = snip, heavy thunk, steam hiss.
+    cutBlue() { sounds.snip(); tone(1568, { at: 0.07, dur: 0.07, type: "square", gain: 0.04 }); tone(2093, { at: 0.15, dur: 0.12, type: "square", gain: 0.04 }); },
+    cutYellow() { sounds.snip(); [880, 1175, 880, 1175].forEach((f, i) => tone(f, { at: 0.08 + i * 0.07, dur: 0.07, type: "triangle", gain: 0.06 })); },
+    cutRed() { sounds.snip(); tone(95, { at: 0.05, dur: 0.45, type: "sine", gain: 0.3, slide: -45 }); noise({ at: 0.08, dur: 0.6, gain: 0.14, freq: 5200, type: "highpass" }); tone(700, { at: 0.3, dur: 0.4, type: "triangle", gain: 0.05, slide: -380 }); },
+    // Wrong guess: a two-tone error klaxon.
+    wrong() { tone(415, { dur: 0.17, type: "square", gain: 0.07 }); tone(311, { at: 0.2, dur: 0.38, type: "square", gain: 0.07 }); noise({ dur: 0.3, gain: 0.12, freq: 300, type: "lowpass" }); },
     // Pointing at a wire: the bomb's countdown beeps twice.
     point() { tone(1760, { dur: 0.06, type: "square", gain: 0.05 }); tone(1760, { at: 0.14, dur: 0.06, type: "square", gain: 0.05 }); },
     // Wire cutters: a sharp snap with a spark.

@@ -110,6 +110,50 @@
     "cover": { "type": "image", "src": "bomb-busters.svg" }
   },
   {
+    "id": "spot-it",
+    "name": "Spot It!",
+    "kind": "Speed matching",
+    "blurb": "Any two cards share exactly one symbol. Be first to find it.",
+    "players": "2–8",
+    "time": "15 min",
+    "url": "https://spot-it.adrianylee.workers.dev/",
+    "bg": "#f4efe6",
+    "cover": { "type": "image", "src": "spot-it.svg" }
+  },
+  {
+    "id": "love-letter",
+    "name": "Love Letter",
+    "kind": "Deduction cards",
+    "blurb": "Twenty-one cards, one Princess. Get your letter to her first.",
+    "players": "2–6",
+    "time": "20 min",
+    "url": "https://love-letter.adrianylee.workers.dev/",
+    "bg": "#22362b",
+    "cover": { "type": "image", "src": "love-letter.svg" }
+  },
+  {
+    "id": "just-one",
+    "name": "Just One",
+    "kind": "Co-op words",
+    "blurb": "Pin one-word clues to the board, but matching clues cancel out.",
+    "players": "3–7",
+    "time": "20 min",
+    "url": "https://just-one.adrianylee.workers.dev/",
+    "bg": "#b98a56",
+    "cover": { "type": "image", "src": "just-one.svg" }
+  },
+  {
+    "id": "hot-streak",
+    "name": "Hot Streak",
+    "kind": "Racing & betting",
+    "blurb": "Bet on three races between the world's most off-brand mascots.",
+    "players": "2–8",
+    "time": "30 min",
+    "url": "https://hot-streak.adrianylee.workers.dev/",
+    "bg": "#f4ead6",
+    "cover": { "type": "image", "src": "hot-streak.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",

@@ -4,6 +4,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 let S = null, ws = null, seat = null, lastSeq = 0, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
 let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, nudgeAt = 0, pickMission = null, resultShown = "", modalKind = "";
 let sel = {}, eqMode = null, xtra = {};
+let swapIds = [], peekC = false, lastBot = null, lastBotDir = null;
+const ROBOT = '<svg viewBox="0 0 64 78" aria-hidden="true"><line x1="32" y1="11" x2="32" y2="3" stroke="#3b4252" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="4" r="3.6" fill="#ff5d5d"/><rect x="9" y="10" width="46" height="31" rx="13" fill="#e9eef7" stroke="#3b4252" stroke-width="3"/><rect x="15" y="16" width="34" height="19" rx="8" fill="#24324a"/><circle cx="28" cy="25" r="4" fill="#7ee0ff"/><circle cx="43" cy="25" r="4" fill="#7ee0ff"/><path d="M30 31q6 3 12 0" stroke="#7ee0ff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 50l-8 5M49 50l8-5" stroke="#3b4252" stroke-width="3" stroke-linecap="round"/><rect x="15" y="43" width="34" height="21" rx="7" fill="#f2b632" stroke="#3b4252" stroke-width="3"/><circle cx="32" cy="53.5" r="4.2" fill="#fff" stroke="#3b4252" stroke-width="2"/><rect x="13" y="65" width="38" height="9" rx="4.5" fill="#3b4252"/><circle cx="22" cy="69.5" r="2.4" fill="#9aa3b5"/><circle cx="32" cy="69.5" r="2.4" fill="#9aa3b5"/><circle cx="42" cy="69.5" r="2.4" fill="#9aa3b5"/></svg>';
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 function resetSel() { sel = { mine: null, targets: [], tool: null, src: null, second: null, value: null, special: null }; eqMode = null; xtra = {}; }
@@ -108,6 +110,10 @@ function onState(next) {
   const evs = S.events.filter((e) => e.seq > lastSeq);
   lastSeq = S.seq;
   if (!first) animate(evs, prev);
+  if (!first && prev) {
+    if (prev.phase !== "setup" && S.phase === "setup") flashBig("Setup: place info tokens", mySetup() ? `${setupHead()} ${setupText()}` : `${who(S.queue?.[0])} goes first, then everyone in turn. ${setupHead()} Do not say anything about your wires!`);
+    else if (S.phase === "setup" && prev.queue?.[0] !== S.queue?.[0] && mySetup()) flashBig("Your turn: info token", `${setupHead()} ${setupText()}`);
+  }
   first = false;
   syncModal();
 }
@@ -118,9 +124,12 @@ function animate(evs, prev) {
     switch (e.t) {
       case "point": setTimeout(() => { sfx("point"); e.ids.forEach((id) => tileEl(id)?.classList.add("pointed")); if (e.by !== S.you) toast(`${who(e.by)} points at ${who(e.to)}'s wire${e.ids.length > 1 ? "s" : ""}: “Is it ${e.values.map(valText).join(" or ")}?”`); }, at); delay += 650; break;
       case "special": setTimeout(() => { sfx("point"); e.ids.forEach((id) => tileEl(id)?.classList.add("pointed")); }, at); delay += 650; break;
-      case "cut": setTimeout(() => { tileEl(e.id)?.classList.add("just"); sfx("snip"); }, at); delay += 160; break;
+      case "cut": setTimeout(() => { tileEl(e.id)?.classList.add("just"); const k = findTile(e.id)?.t.kind; sfx(k === "red" ? "cutRed" : k === "yellow" ? "cutYellow" : "cutBlue"); }, at); delay += 160; break;
+      case "walkie": swapIds = [e.gave, e.got]; setTimeout(() => { render(); toast(`${who(e.by)} and ${who(e.to)} swapped wires. Both are highlighted until the next turn ends.`); }, at); break;
+      case "turn": case "open": if (swapIds.length && !evs.some((x) => x.t === "walkie")) { swapIds = []; setTimeout(render, at); } break;
+      case "chooseCut": if (e.by !== S.you) setTimeout(() => toast(`Two wires match! ${who(e.by)} chooses which one is cut.`), at); break;
       case "success": setTimeout(() => sfx("defused"), at); break;
-      case "miss": setTimeout(() => { sfx("buzz"); tileEl(e.id)?.querySelector(".tag")?.classList.add("new"); }, at); delay += 200; break;
+      case "miss": setTimeout(() => { sfx("wrong"); tileEl(e.id)?.querySelector(".tag")?.classList.add("new"); }, at); delay += 200; break;
       case "dial": setTimeout(() => { const g = $("#gauge"); if (!g) return; g.classList.remove("ticked", "rewound"); void g.offsetWidth; g.classList.add("ticked"); if (e.back) { g.classList.add("rewound"); sfx("rewind"); } else sfx("tick"); }, at); delay += 300; break;
       case "boom": setTimeout(() => { if (e.why === "abandoned") return; sfx("boom"); const fx = document.createElement("div"); fx.className = "boom"; fx.innerHTML = "<b>BOOM!</b>"; document.body.append(fx); setTimeout(() => fx.remove(), 2700); shake($("#game")); }, at); delay += 2400; break;
       case "won": setTimeout(() => { sfx("win"); confetti(); }, at); delay += 1600; break;
@@ -162,9 +171,10 @@ function missionCards(selN, clickable) {
   for (const m of S.missions) (groups[m.level] ??= []).push(m);
   return Object.entries(groups).map(([lvl, list]) => `<div class="mgroup"><h4>${esc(lvl)}</h4><div class="mgrid">${list.map((m) => {
     const rec = S.record[m.n], off = !!m.unavailable || (m.min && S.players.length < m.min);
-    const r = m.red?.[1] ? `<span><i class="rw red"></i>${m.red[0] === m.red[1] ? m.red[0] : `${m.red[0]}/${m.red[1]}`}</span>` : "";
-    const y = m.yel === "players" ? `<span><i class="rw yel"></i>1 each</span>` : m.yel?.[1] ? `<span><i class="rw yel"></i>${m.yel[0] === m.yel[1] ? m.yel[0] : `${m.yel[0]}/${m.yel[1]}`}</span>` : "";
-    return `<button class="mcard ${m.n === selN ? "sel" : ""} ${off ? "off" : ""}" data-mission="${m.n}" ${clickable && !m.unavailable ? "" : "disabled"} title="${esc(m.unavailable || (m.min && S.players.length < m.min ? `Needs ${m.min}+ experts` : m.brief || ""))}"><i>${m.n}</i><b>${esc(m.name)}</b><p>${esc(m.unavailable || m.brief || "")}</p>
+    const r = m.red?.[1] ? `<span class="rq r">${m.red[0] === m.red[1] ? m.red[0] : `${m.red[0]}/${m.red[1]}`} red</span>` : "";
+    const y = m.yel === "players" ? `<span class="rq y">1 yellow each</span>` : m.yel?.[1] ? `<span class="rq y">${m.yel[0] === m.yel[1] ? m.yel[0] : `${m.yel[0]}/${m.yel[1]}`} yellow</span>` : "";
+    const wish = S.players.filter((p) => p.wish === m.n); void clickable;
+    return `<button class="mcard ${m.n === selN ? "sel" : ""} ${off ? "off" : ""} ${wish.length ? "wished" : ""}" data-mission="${m.n}" ${!m.unavailable ? "" : "disabled"} title="${esc(m.unavailable || (m.min && S.players.length < m.min ? `Needs ${m.min}+ experts` : m.brief || ""))}"><i>${m.n}</i>${wish.length ? `<span class="wishers">${wish.map((p) => `<em style="--c:${p.color}" title="${esc(p.name)} would like this mission">${esc(p.name.slice(0, 1).toUpperCase())}</em>`).join("")}</span>` : ""}<b>${esc(m.name)}</b><p>${esc(m.unavailable || m.brief || "")}</p>
       <span class="reqs-mini">${r}${y}${m.eq ? "<span>+ equipment</span>" : ""}${m.provisional ? '<span class="prov">provisional</span>' : ""}</span>
       ${rec ? `<span class="rec">${rec.won ? `<span class="w">${rec.won}✔</span> ` : ""}${rec.lost ? `<span class="l">${rec.lost}✘</span>` : ""}</span>` : ""}</button>`;
   }).join("")}</div></div>`).join("");
@@ -172,11 +182,12 @@ function missionCards(selN, clickable) {
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--c:${p.color}" class="${p.online ? "" : "off"}">${avatarHTML(p)}${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--c:${p.color}" class="${p.online ? "" : "off"}">${avatarHTML(p)}${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.wish ? `<span class="tag wish">wants #${p.wish}</span>` : ""}</li>`).join("")
     + Array.from({ length: 5 - S.players.length }, () => '<li class="empty">Open seat</li>').join("");
   $("#missions").innerHTML = missionCards(S.mission, S.isHost);
+  renderOpts();
   $("#startBtn").hidden = !S.isHost; $("#startBtn").disabled = S.players.length < 2;
-  $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Bomb Busters needs 2 to 5 experts. Share the invite." : `Mission ${S.mission} selected. Start when everyone is here.`) : "Waiting for the host to start a mission…";
+  $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Bomb Busters needs 2 to 5 experts. Share the invite." : `Mission ${S.mission} selected. Start when everyone is here.`) : "Waiting for the host to start. Click a mission to suggest it: your pick shows next to your name and on the card.";
 }
 const numCard = (v, cls = "", attrs = "") => `<span class="ncard ${cls}" ${attrs}>${v}</span>`;
 function missionWidgets() {
@@ -190,9 +201,9 @@ function missionWidgets() {
   if (m.card != null && (c.bat || c.sir || c.volunteers)) out.push(`<div class="mw"><small>Number card</small>${numCard(m.card, "hot")}</div>`);
   if (m.up) out.push(`<div class="mw wide"><small>Face-up numbers · pick one on your turn</small><div class="row">${[...m.up].sort((a, b) => a - b).map((v) => numCard(v, xtra.pick === v ? "sel" : "", myTurn() ? `data-pick="${v}" role="button"` : "")).join("") || "<em>none — they flip back next turn</em>"}</div></div>`);
   if (m.avail) out.push(`<div class="mw wide"><small>Available numbers · pick two, add or subtract</small><div class="row">${m.avail.map((v) => numCard(v, xtra.calc?.includes(v) ? "sel" : "", myTurn() ? `data-calc="${v}" role="button"` : "")).join("")}</div></div>`);
-  if (m.line) out.push(`<div class="mw wide"><small>Nano's line · facing ${m.dir > 0 ? "→" : "←"}</small><div class="row">${m.line.map((v, i) => numCard(v, `${m.lineDown.includes(v) ? "down" : ""} ${i === (xtra.nanoTo ?? m.idx) ? "nano" : ""}`, myTurn() && (i - m.idx) * m.dir >= 0 && !m.lineDown.includes(v) ? `data-nano="${i}" role="button"` : "")).join("")}</div></div>`);
-  if (m.nano && c.nano === "robot") out.push(`<div class="mw"><small>Nano the Robot</small><b class="big">${m.nano.pos}</b><em>${m.nano.count} wire${m.nano.count === 1 ? "" : "s"} · moving ${m.nano.dir > 0 ? "up" : "down"}</em></div>`);
-  if (m.nano && c.nano === "dial") out.push(`<div class="mw"><small>Nano · 12 = boom</small><div class="nanotrack">${Array.from({ length: 13 }, (_, i) => `<i class="${i === m.nano.pos ? "on" : ""} ${i === 12 ? "skull" : ""}">${i === 12 ? "☠" : i}</i>`).join("")}</div></div>`);
+  if (false && m.line) out.push(`<div class="mw wide"><small>Nano's line · facing ${m.dir > 0 ? "→" : "←"}</small><div class="row">${m.line.map((v, i) => numCard(v, `${m.lineDown.includes(v) ? "down" : ""} ${i === (xtra.nanoTo ?? m.idx) ? "nano" : ""}`, myTurn() && (i - m.idx) * m.dir >= 0 && !m.lineDown.includes(v) ? `data-nano="${i}" role="button"` : "")).join("")}</div></div>`);
+  if (false && m.nano && c.nano === "robot") out.push(`<div class="mw"><small>Nano the Robot</small><b class="big">${m.nano.pos}</b><em>${m.nano.count} wire${m.nano.count === 1 ? "" : "s"} · moving ${m.nano.dir > 0 ? "up" : "down"}</em></div>`);
+  if (false && m.nano && c.nano === "dial") out.push(`<div class="mw"><small>Nano · 12 = boom</small><div class="nanotrack">${Array.from({ length: 13 }, (_, i) => `<i class="${i === m.nano.pos ? "on" : ""} ${i === 12 ? "skull" : ""}">${i === 12 ? "☠" : i}</i>`).join("")}</div></div>`);
   if (m.oxy) out.push(`<div class="mw"><small>Oxygen reserve</small><b class="big">${m.oxy.reserve - m.oxy.used}</b><em>of ${m.oxy.reserve} this round</em></div>`);
   if (m.carry != null) out.push(`<div class="mw"><small>Oxygen carried</small><b class="big">${m.carry}</b><em>reserve ${m.reserve}</em></div>`);
   if (m.reserve != null && m.carry == null) out.push(`<div class="mw"><small>Oxygen reserve</small><b class="big">${m.reserve}</b></div>`);
@@ -213,14 +224,15 @@ function renderBoard() {
   const lo = c.blue?.[0] ?? 1, hi = c.blue?.[1] ?? 12;
   const track = Array.from({ length: 12 }, (_, k) => {
     const n = k + 1, inPlay = n >= lo && n <= hi, cuts = allTiles().filter((t) => t.cut && t.kind === "blue" && t.n === n).length;
-    const mk = S.markers.filter((x) => Math.floor(x.v) === n).map((x, j) => `<i class="mk ${x.sure ? "" : "maybe"} ${x.kind === "red" ? "r" : "y"}" style="--j:${j}" title="${x.sure ? "A" : "Maybe a"} ${x.kind} wire of value ${fmtV(x.v)}">${fmtV(x.v)}</i>`).join("");
-    return `<span class="n ${inPlay ? "" : "off"} ${S.validated.includes(n) ? "done" : ""}" data-n="${n}">${n}${mk ? `<span class="mks">${mk}</span>` : ""}${inPlay && !c.blackest ? `<span class="cnt">${cuts}/4</span>` : ""}</span>`;
+    const mkh = (x) => `<i class="mk ${x.sure ? "" : "maybe"} ${x.kind === "red" ? "r" : "y"}" title="${x.sure ? "A" : "Possibly a"} ${x.kind} wire worth ${fmtV(x.v)}${x.sure ? "" : " (not certain)"}">${fmtV(x.v)}${x.sure ? "" : "<u>?</u>"}</i>`;
+    const reds = S.markers.filter((x) => Math.floor(x.v) === n && x.kind === "red").map(mkh).join(""), yels = S.markers.filter((x) => Math.floor(x.v) === n && x.kind !== "red").map(mkh).join("");
+    return `<span class="tcol"><span class="mks top">${reds}</span><span class="n ${inPlay ? "" : "off"} ${S.validated.includes(n) ? "done" : ""}" data-n="${n}">${n}${inPlay && !c.blackest ? `<span class="cnt">${cuts}/4</span>` : ""}</span><span class="mks bot">${yels}</span></span>`;
   }).join("");
   const equip = S.equipment.length ? S.equipment.map((e) => {
     if (e.state === "hidden") return `<button class="eq hidden" disabled><i>?</i><b>Face down</b><small>flips when a number is finished</small></button>`;
     const info = S.equipmentInfo[e.id], when = info.when, can = e.state === "ready" && S.phase === "play" && !pend() && (when === "any" ? S.you >= 0 : myTurn()) && when !== "instant", on = eqMode?.id === e.id || sel.src === "eq" && { triple: "3", super: "5", xray: "10" }[sel.tool] === e.id;
     const unlockTxt = info.unlock === "Y" ? `after ${info.need} yellow wires are cut` : `after ${info.need === 4 ? "all 4" : "two"} ${info.unlock}s are cut`;
-    return `<button class="eq ${e.state} ${can ? "can" : ""} ${on ? "on" : ""}" data-eq="${e.id}" ${can ? "" : "disabled"} title="${esc(info.text)}"><i>${info.need === 4 ? `${info.unlock}·${info.unlock}` : info.unlock === "Y" ? "Y" : info.unlock}</i>${eqIcon(e.id)}<b>${esc(info.name)}</b><small>${e.state === "used" ? "used" : e.state === "ready" ? (can ? "tap to use" : when === "instant" ? "instant" : "ready") : unlockTxt}${e.tape != null ? ` + two ${e.tape}s` : ""}</small></button>`;
+    return `<span class="eqw" data-eqtip="${e.id}"><button class="eq ${e.state} ${can ? "can" : ""} ${on ? "on" : ""}" data-eq="${e.id}" ${can ? "" : "disabled"}><i class="${info.need === 4 ? "two" : ""}">${info.need === 4 ? `2×${info.unlock}` : info.unlock === "Y" ? "Y" : info.unlock}</i>${eqIcon(e.id)}<b>${esc(info.name)}</b><small>${e.state === "used" ? "used" : e.state === "ready" ? (can ? "tap to use" : when === "instant" ? "instant" : "ready") : unlockTxt}${e.tape != null ? ` + two ${e.tape}s` : ""}</small></button></span>`;
   }).join("") : `<p class="none">${M().eqDeck ? `${M().eqDeck} equipment cards are waiting.` : "No equipment on this mission."}</p>`;
   $("#board").innerHTML = `
     <div class="mission"><small>Mission ${m.n} · ${esc(m.level)}${c.provisional ? " · provisional" : ""}</small><div class="mname">${esc(m.name)}</div>
@@ -229,8 +241,9 @@ function renderBoard() {
       ${c.rules?.length ? `<details class="mrules" open><summary>Mission rules</summary><ul>${c.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></details>` : ""}</div>
     <div class="gauge ${left <= 1 && S.phase === "play" ? "danger" : ""} ${c.nano === "dial" ? "unused" : ""}" id="gauge" role="img" aria-label="Detonator: ${left} mistakes left">${dialSVG(Math.max(0, Math.min(5, left)), Math.min(5, S.maxMistakes))}
       <div class="g-read"><b>${c.nano === "dial" ? "—" : Math.max(0, left)}</b> <span>${c.nano === "dial" ? "dial not used" : `mistake${left === 1 ? "" : "s"} left`}</span></div></div>
-    <div class="track-wrap"><small>Wire tracker${c.blackest ? " · hidden this mission" : ""}</small><div class="track">${track}</div>${missionWidgets() ? `<div class="mwidgets">${missionWidgets()}</div>` : ""}</div>
-    <div class="equip-wrap"><small>Equipment</small><div class="equip">${equip}</div></div>`;
+    <div class="track-wrap"><small>Wire tracker${c.blackest ? " · hidden this mission" : ""}</small><div class="track">${track}</div>${nanoHTML()}${missionWidgets() ? `<div class="mwidgets">${missionWidgets()}</div>` : ""}</div>
+    <div class="equip-wrap"><small>Equipment · hover a card for details</small><div class="equip">${equip}</div></div>`;
+  animateBot();
 }
 function tagHTML(g) {
   if (g.k === "eo") return `<em class="tag eo">${g.v === "even" ? "E" : "O"}</em>`;
@@ -243,7 +256,7 @@ function tileHTML(t, pi, mine) {
   const lbl = lab ? `<span class="lbl" title="${lab.eq ? "Same value as the next wire" : "Different value from the next wire"}">${lab.eq ? "=" : "≠"}</span>` : "";
   const tags = !t.cut && t.tags?.length ? `<span class="tags">${t.tags.map(tagHTML).join("")}</span>` : "";
   const shown = !!t.kind;
-  const cls = ["w", shown ? "open" : "back", t.cut ? "cut" : "", t.kind === "yellow" ? "yel" : t.kind === "red" ? "red" : "", isRedish(t) && t.kind === "blue" ? "asred" : "",
+  const cls = ["w", swapIds.includes(t.id) ? "swapped" : "", shown ? "open" : "back", t.cut ? "cut" : "", t.kind === "yellow" ? "yel" : t.kind === "red" ? "red" : "", isRedish(t) && t.kind === "blue" ? "asred" : "",
     sel.mine === t.id || sel.second === t.id || eqMode?.picks?.includes(t.id) ? "sel" : "", sel.targets.includes(t.id) ? "target" : "", clickable(t, pi) ? "can" : "", t.flip ? "flip" : "", t.x ? "xw" : ""].join(" ");
   const face = shown ? (t.kind === "blue" ? `<b>${t.n}</b>` : `<i class='core'></i><small class="dec">${fmtV(t.v)}</small>`) : "";
   const badges = `${t.x ? '<span class="badge x" title="X wire: not in order">X</span>' : ""}${t.flip ? `<span class="badge fl" title="${mine ? "Flipped: only your teammates can see it" : "Flipped toward you: its owner cannot see it"}">↻</span>` : ""}${t.trip && mine ? '<span class="badge tr" title="Your tripwire">T</span>' : ""}`;
@@ -270,7 +283,7 @@ function charBadge(p) {
   if (!p.char) return `<span class="charbadge none" title="No personal equipment">—</span>`;
   if (p.char === "hidden") return `<span class="charbadge none" title="Characters are face down">?</span>`;
   const ch = charInfo(p.char) ?? charInfo("double");
-  return `<span class="charbadge ${p.charUsed ? "used" : ""}" title="${esc(ch.name)}${p.charUsed ? " (used)" : " (ready)"}">${charArt(p.char)}<em>${p.charUsed ? "used" : ch.mark}</em></span>`;
+  return `<span class="charbadge ${p.charUsed ? "used" : ""}" data-chartip="${p.char === "captain" ? "double" : p.char}">${charArt(p.char)}<em>${p.charUsed ? "used" : ch.mark}</em></span>`;
 }
 function sideHTML(p) {
   const bits = [];
@@ -290,7 +303,7 @@ function renderMates() {
     const role = [i === S.captain ? "Captain" : "", M().rookie === i ? "Rookie" : "", M().rhett === i ? "Rhett Herrings" : ""].filter(Boolean).map((r) => `<span class="flag">${r}</span>`).join("");
     return `<div class="mate ${turn ? "turn" : ""} ${p.online ? "" : "off"} ${p.left ? "" : "empty"}" style="--c:${p.color}">${avatarHTML(p)}
       <div class="mh"><b>${esc(p.name)}</b><small>${p.left} wire${p.left === 1 ? "" : "s"} left${radar}</small>${role}</div>
-      ${standsHTML(p, i, false)}${charBadge(p)}${sideHTML(p)}</div>`;
+      ${standsHTML(p, i, false)}${cline(p)}${charBadge(p)}${sideHTML(p)}</div>`;
   }).join("");
   scroll();
 }
@@ -304,7 +317,7 @@ function renderHand() {
     : `<button class="use" type="button" data-charuse="${ch.use}" ${canUse ? "" : "disabled"}>${p.charUsed ? "Used this mission" : "Use now"}</button>`;
   const roles = [S.captain === S.you ? "Captain" : "", M().rookie === S.you ? "the rookie" : "", M().rhett === S.you ? "Rhett Herrings (your tokens lie)" : ""].filter(Boolean).join(" · ");
   $("#handrow").innerHTML = `<section class="hand"><div class="hand-h">${avatarHTML(p)}<b>Your stand${p.stands.length > 1 ? "s" : ""}</b><span>${roles ? roles + " · " : ""}only you can see these${p.stands.length > 1 ? " · your two stands form one hand" : ""}</span></div>
-    <div class="mine">${standsHTML(p, S.you, true)}</div>${sideHTML(p)}${p.hand?.length ? `<div class="mside"><small>Your number cards</small>${p.hand.map((v) => numCard(v)).join("")}</div>` : ""}</section>
+    <div class="mine">${standsHTML(p, S.you, true)}</div>${cline(p)}${sideHTML(p)}${p.hand?.length ? `<div class="mside"><small>Your number cards</small>${p.hand.map((v) => numCard(v)).join("")}</div>` : ""}</section>
     <aside class="charcard ${p.charUsed ? "used" : ""} ${ch ? "" : "nochar"}" aria-label="Your character"><small>Your ability</small>${ch ? `<div class="char-art">${charArt(p.char)}<span class="x2">${ch.mark}</span></div><b>${esc(ch.name)}</b><p>${esc(ch.text)}</p>${btn}` : `<p>${p.char === "hidden" ? "Characters are face down." : "No personal equipment this mission."}</p>`}</aside>`;
   scroll();
 }
@@ -356,6 +369,7 @@ function pendingHead(pd) {
     case "shift": return mine ? "New round: shift the constraints?" : `${who(pd.by)} decides whether to shift the constraints.`;
     case "pickC": return mine ? "Choose your constraint." : `${who(pd.by)} is choosing a constraint.`;
     case "pickEnd": return mine ? "Choose where the arrow starts." : `${who(pd.by)} is placing the arrow.`;
+    case "chooseCut": return mine ? "Two of your wires match: choose which one is cut." : `${who(pd.by)} is choosing which matching wire is cut.`;
   }
   return "";
 }
@@ -424,7 +438,7 @@ function turnExtrasNote() {
   const c = C(), m = M();
   if (c.pickNumber) return `<p class="hint">${xtra.pick ? `Cutting the <b>${xtra.pick}</b> card.` : "Pick a face-up number card on the board first."}</p>`;
   if (c.calc) { const [x, y] = xtra.calc ?? []; const res = x != null && y != null ? (xtra.op === "-" ? Math.abs(x - y) : x + y) : null; return `<div class="hint">Cards: <b>${x ?? "?"}</b> <button class="chip" data-act="toggleOp">${xtra.op === "-" ? "−" : "+"}</button> <b>${y ?? "?"}</b> = <b>${res ?? "?"}</b></div>`; }
-  if (c.nano === "line") return `<div class="hint">Nano on <b>${m.line[xtra.nanoTo ?? m.idx]}</b> · <button class="chip ${xtra.face ? "on" : ""}" data-act="toggleFace">${xtra.face ? "turn Nano around after" : "keep Nano's facing"}</button></div>`;
+  if (false && c.nano === "line") return `<div class="hint">Nano on <b>${m.line[xtra.nanoTo ?? m.idx]}</b> · <button class="chip ${xtra.face ? "on" : ""}" data-act="toggleFace">${xtra.face ? "turn Nano around after" : "keep Nano's facing"}</button></div>`;
   return "";
 }
 function anyTimeButtons() {
@@ -523,6 +537,9 @@ function closeModal() { $("#modal").hidden = true; modalKind = ""; }
 // Pending choices open as a pop-out for the expert who must decide.
 function syncModal() {
   const pd = pend();
+  if (!(myPending() && pd.type === "pickC")) peekC = false;
+  showPeekBar(myPending() && pd.type === "pickC" && peekC);
+  if (myPending() && pd.type === "pickC" && peekC) { if (modalKind === "pending") closeModal(); return; }
   if (myPending() && pd.type !== "walkie" && pd.type !== "volunteer") { const html = pendingModal(pd); if (html) return openModal(html, "pending"); }
   if (S.phase === "pick" && !myPending()) return openModal(pickWaitHTML(), "pending");
   if (mySetup() && C().info === "negative") return openModal(`<h2>Negative impressions</h2><p>Choose a value you do NOT have${me().setupLeft > 1 ? ` (${me().setupLeft} to show)` : ""}.</p><div class="nums wide">${negOptions()}</div>`, "pending");
@@ -541,7 +558,12 @@ function pickWaitHTML() {
 function pendingModal(pd) {
   const m = M();
   switch (pd.type) {
-    case "pickC": return `<h2>Choose your constraint</h2><p>Starting with the captain, everyone picks one. You must follow it on every turn.</p><div class="ccards">${pd.options.map((L) => `<button class="cpickbtn" data-pickc="${L}">${constraintCard(L, "big")}</button>`).join("")}</div>
+    case "chooseCut": {
+      const pos = (id) => { for (const [si, st] of me().stands.entries()) for (const [i, t] of st.entries()) if (t.id === id) return `${me().stands.length > 1 ? `Stand ${si + 1}, ` : ""}wire ${i + 1} from the left`; return "That wire"; };
+      return `<h2>Both wires match!</h2><p>${who(pd.actor)} pointed at two of your ${valText(pd.v)}s. You choose which one is cut.</p><div class="modal-foot">${pd.ids.map((id) => `<button class="btn primary" data-choosecut="${id}">${pos(id)}</button>`).join("")}</div>`;
+    }
+    case "pickC": return `<h2>Choose your constraint</h2><p>Starting with the captain, everyone picks one. You must follow it on every turn. Greyed cards are already taken (you can still pick them).</p><div class="ccards">${pd.options.map((L) => { const by = S.players.filter((p) => p.constraint === L).map((p) => esc(p.name)); return `<button class="cpickbtn ${by.length ? "taken" : ""}" data-pickc="${L}">${constraintCard(L, "big")}${by.length ? `<em class="takenby">Taken by ${by.join(", ")}</em>` : ""}</button>`; }).join("")}</div>
+      <div class="modal-foot"><button class="btn" data-act="peekC">Look at my wires first</button></div>
       <p class="sub">Taken: ${S.players.filter((p) => p.constraint).map((p) => `${esc(p.name)} (${p.constraint})`).join(", ") || "none yet"}</p>`;
     case "pickEnd": return `<h2>Panic under the Palm Trees</h2><p>Put the arrow at either end of the line. Those values must be cut in order from the arrow.</p><div class="row big">${m.palm.line.map((v) => numCard(v)).join("")}</div><div class="modal-foot"><button class="btn primary" data-pickend="L">Arrow on the left ▶</button><button class="btn primary" data-pickend="R">◀ Arrow on the right</button></div>`;
     case "seqEnd": return `<h2>Move the arrow</h2><div class="row big">${m.palm.line.map((v) => numCard(v)).join("")}</div><div class="modal-foot"><button class="btn primary" data-seqend="L">Left end ▶</button><button class="btn primary" data-seqend="R">◀ Right end</button></div>`;
@@ -638,7 +660,11 @@ function onTool(t, src) {
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
   const w = e.target.closest(".w[data-id]"); if (w) return onTile(w);
+  const pkc = e.target.closest("[data-act='peekC'],[data-act='unpeekC']"); if (pkc) { peekC = pkc.dataset.act === "peekC"; syncModal(); return; }
+  const ccut = e.target.closest("[data-choosecut]"); if (ccut) { send({ type: "chooseCut", id: ccut.dataset.choosecut }); closeModal(); return; }
+  const eqs = e.target.closest("[data-equipset]"); if (eqs && !eqs.disabled) { send({ type: "opts", equip: eqs.dataset.equipset }); return; }
   const mc = e.target.closest("[data-mission]");
+  if (mc && !mc.disabled && !S.isHost) { send({ type: "wish", n: Number(mc.dataset.mission) }); return; }
   if (mc && !mc.disabled) { const n = Number(mc.dataset.mission); if (S.phase === "lobby") send({ type: "mission", n }); else { pickMission = n; openModal(resultHTML(), "result"); } return; }
   const eq = e.target.closest("[data-eq]"); if (eq && !eq.disabled) return onEquip(eq.dataset.eq);
   const tool = e.target.closest("[data-tool]"); if (tool && !tool.disabled) return onTool(tool.dataset.tool, tool.dataset.src);
@@ -711,6 +737,83 @@ document.addEventListener("wheel", (e) => {
   if ((e.deltaY < 0 && el.scrollLeft <= 0) || (e.deltaY > 0 && el.scrollLeft >= max - 1)) return;
   e.preventDefault(); el.style.scrollBehavior = "auto"; el.scrollLeft += e.deltaY; el.style.scrollBehavior = "";
 }, { passive: false });
+// ---------- v4 helpers ----------
+function renderOpts() {
+  let el = $("#lobbyOpts"); if (!el) { el = document.createElement("div"); el.id = "lobbyOpts"; el.className = "lobby-opts"; document.querySelector(".lobby-grid").after(el); }
+  const o = S.opts, h = S.isHost, dis = h ? "" : "disabled";
+  el.innerHTML = `<div class="opt"><small>Starting abilities</small><label class="sw"><input type="checkbox" data-opt="randomChar" ${o.randomChar ? "checked" : ""} ${dis}> Give every expert a random ability when the mission starts</label>
+      <div class="pool ${o.randomChar ? "" : "muted"}">${Object.entries(S.characters).map(([k, ch]) => `<label class="pchip ${o.charPool.includes(k) ? "on" : ""}" data-chartip="${k}"><input type="checkbox" data-pool="${k}" ${o.charPool.includes(k) ? "checked" : ""} ${h && o.randomChar ? "" : "disabled"}>${esc(ch.name)}</label>`).join("")}</div>
+      <p class="sub">${o.randomChar ? "Abilities are drawn from the checked pool (missions that remove an ability still do)." : "Off: the captain and everyone else get the mission's usual abilities."}</p></div>
+    <div class="opt"><small>Equipment</small><div class="seg"><button type="button" data-equipset="all" class="${o.equip === "all" ? "on" : ""}" ${dis}>All equipment</button><button type="button" data-equipset="starter" class="${o.equip === "starter" ? "on" : ""}" ${dis}>Starter equipment</button></div>
+      <p class="sub">${o.equip === "starter" ? "Only the original cards 1–12, each unlocked by cutting one pair." : "Adds the yellow-wire and double-wire expansion cards (from mission 9 on)."}</p></div>`;
+}
+document.addEventListener("change", (e) => {
+  const t = e.target; if (!S) return;
+  if (t.dataset?.opt === "randomChar") send({ type: "opts", randomChar: t.checked });
+  if (t.dataset?.pool) { const pool = [...document.querySelectorAll("[data-pool]")].filter((x) => x.checked).map((x) => x.dataset.pool); if (!pool.length) { t.checked = true; toast("Keep at least one ability in the pool.", "bad"); return; } send({ type: "opts", charPool: pool }); }
+});
+function nanoHTML() {
+  const c = C(), m = M(); if (!c.nano || !["play", "setup", "won", "lost"].includes(S.phase)) return "";
+  let cards = [], pos = 0, dir = 1, title = "", how = "", extra = "";
+  if (c.nano === "robot" && m.nano) {
+    cards = Array.from({ length: 12 }, (_, k) => ({ v: k + 1 })); pos = m.nano.pos - 1; dir = m.nano.dir;
+    title = `Nano the Robot · carrying ${m.nano.count} face-down wire${m.nano.count === 1 ? "" : "s"}`;
+    how = `Nano faces ${dir > 0 ? "→ right (counting up)" : "← left (counting down)"}. After every turn it rolls one card that way and turns around at 1 and 12. Cut the ${m.nano.pos}s while Nano stands there to take one of its wires.`;
+  } else if (c.nano === "dial" && m.nano) {
+    cards = Array.from({ length: 13 }, (_, k) => ({ v: k, skull: k === 12 })); pos = m.nano.pos; dir = 1;
+    title = "Nano is the timer";
+    how = "Success: Nano +1 · success on the number Nano stands on: Nano −1 · failure: Nano +2. If Nano reaches the skull, the bomb explodes.";
+  } else if (c.nano === "line" && m.line) {
+    const to = xtra.nanoTo ?? m.idx; pos = to; dir = m.dir;
+    cards = m.line.map((v, i) => ({ v, down: m.lineDown.includes(v), can: myTurn() && (i - m.idx) * m.dir >= 0 && !m.lineDown.includes(v) }));
+    title = "Nano to the Rescue";
+    how = `Nano faces ${m.dir > 0 ? "→ right" : "← left"}. On your turn move it forward that way (or leave it) onto a card you can cut, cut that value, then decide whether Nano turns around for the next expert.`;
+    if (myTurn()) extra = `<div class="nanobtns"><span>Nano on <b>${m.line[to]}</b>: click a card ahead to move it</span><button type="button" class="chip ${xtra.face ? "on" : ""}" data-act="toggleFace">${xtra.face ? "↺ Turn Nano around after my cut" : "Keep Nano facing the same way"}</button>${to !== m.idx ? `<button type="button" class="chip" data-nano="${m.idx}">Undo move</button>` : ""}</div>`;
+  } else return "";
+  const W = 100 / cards.length, left = ((pos + 0.5) * W).toFixed(3) + "%";
+  return `<div class="nano"><div class="nano-h"><b>${title}</b><span>${how}</span></div>
+    <div class="nano-row" style="--n:${cards.length}">${cards.map((x, i) => `<span class="ncard2 ${x.down ? "down" : ""} ${x.skull ? "skull" : ""} ${i === pos ? "here" : ""} ${x.can ? "can" : ""}" ${x.can ? `data-nano="${i}" role="button" tabindex="0"` : ""}>${x.skull ? "☠" : x.v}</span>`).join("")}
+    <div class="bot ${dir < 0 ? "left" : ""}" style="left:${left}">${ROBOT}<i class="facing">${dir < 0 ? "◀" : "▶"}</i></div></div>${extra}</div>`;
+}
+function animateBot() {
+  const b = document.querySelector(".nano .bot"); if (!b) { lastBot = null; lastBotDir = null; return; }
+  const to = b.style.left, dir = b.classList.contains("left"), svg = b.querySelector("svg");
+  if (lastBot != null && lastBot !== to) { b.style.transition = "none"; b.style.left = lastBot; void b.offsetWidth; b.style.transition = ""; b.style.left = to; }
+  if (lastBotDir != null && lastBotDir !== dir) { svg.style.transition = "none"; svg.style.transform = lastBotDir ? "scaleX(-1)" : "scaleX(1)"; void svg.offsetWidth; svg.style.transition = ""; svg.style.transform = ""; }
+  lastBot = to; lastBotDir = dir;
+}
+function cline(p) {
+  const shared = ["captain", "rotate", "paired"].includes(C().constraints) ? M().visible : null, L = p.constraint && p.constraint !== "?" ? p.constraint : shared;
+  if (!L || !S.constraintsInfo[L]) return "";
+  return `<div class="cline ${p.cOff ? "off" : ""}"><b>${L}</b><span>${esc(S.constraintsInfo[L])}</span>${p.cOff ? "<em>switched off</em>" : shared && !p.constraint ? "<em>everyone</em>" : ""}</div>`;
+}
+function showPeekBar(on) {
+  let el = $("#peekbar");
+  if (!on) { el?.remove(); return; }
+  if (!el) { el = document.createElement("div"); el.id = "peekbar"; document.body.append(el); }
+  el.innerHTML = `<span>Looking at your wires</span><button class="btn primary" type="button" data-act="unpeekC">Back to choosing a constraint</button>`;
+}
+function flashBig(title, text) {
+  document.querySelectorAll(".flashbig").forEach((x) => x.remove());
+  const f = document.createElement("div"); f.className = "flashbig"; f.innerHTML = `<b>${title}</b><span>${text}</span>`;
+  document.body.append(f); sfx("arm"); setTimeout(() => f.remove(), 3900);
+}
+function tipEl() { let t = $("#eqtip"); if (!t) { t = document.createElement("div"); t.id = "eqtip"; t.hidden = true; document.body.append(t); } return t; }
+document.addEventListener("mouseover", (e) => {
+  const el = e.target.closest?.("[data-eqtip],[data-chartip]"), tip = tipEl();
+  if (!el || !S) { tip.hidden = true; return; }
+  if (el.dataset.eqtip) {
+    const info = S.equipmentInfo[el.dataset.eqtip]; if (!info) { tip.hidden = true; return; }
+    const unlock = info.unlock === "Y" ? `Unlocks after ${info.need} yellow wires are cut` : info.need === 4 ? `Unlocks when all four ${info.unlock}s are cut` : `Unlocks when two ${info.unlock}s are cut`;
+    const when = { any: "Use at any time", turn: "Use on your turn", start: "Use at the start of your turn", instant: "Takes effect as soon as it unlocks" }[info.when] ?? "";
+    tip.innerHTML = `<b>${esc(info.name)}</b><small>${unlock} · ${when}</small><p>${esc(info.text)}</p>`;
+  } else {
+    const ch = S.characters[el.dataset.chartip]; if (!ch) { tip.hidden = true; return; }
+    tip.innerHTML = `<b>${esc(ch.name)}</b><small>Personal ability · once per mission</small><p>${esc(ch.text)}</p>`;
+  }
+  tip.hidden = false;
+});
+document.addEventListener("mousemove", (e) => { const tip = $("#eqtip"); if (!tip || tip.hidden) return; tip.style.left = Math.min(innerWidth - 340, e.clientX + 16) + "px"; tip.style.top = Math.min(innerHeight - 180, e.clientY + 18) + "px"; });
 function syncAudioBtns() {
   const s = soundOn(), mu = musicOn();
   $("#soundBtn").classList.toggle("on", s); $("#soundBtn").setAttribute("aria-pressed", String(s)); $("#soundBtn").title = s ? "Sound effects: on" : "Sound effects: off";

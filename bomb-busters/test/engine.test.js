@@ -102,7 +102,28 @@ test("Double Detector: once per mission, two wires, succeeds if either matches",
   const two = live(b).slice(0, 2);
   act(s, a.id, { type: "dual", mine: mine.id, targets: two.map((t) => t.id), tool: "double", src: "char" });
   assert.equal(a.charUsed, true);
+  if (s.pending?.type === "chooseCut") {
+    // Both wires match: the teammate whose stand it is picks which one is cut.
+    assert.equal(s.pending.by, s.players.indexOf(b));
+    assert.throws(() => act(s, a.id, { type: "chooseCut", id: two[1].id }), /Waiting/);
+    act(s, b.id, { type: "chooseCut", id: two[1].id });
+    assert.ok(two[1].cut && !two[0].cut);
+  }
   assert.ok(two.some((t) => t.cut) || s.mistakes === 1);
+});
+
+test("double detector on two matching wires: the owner chooses which is cut", () => {
+  for (let k = 0; k < 400; k++) {
+    const s = team(3, 1); doSetup(s);
+    const a = cur(s), bi = (s.turn + 1) % 3, b = s.players[bi];
+    const mine = live(a).find((t) => t.kind === "blue"); if (!mine) continue;
+    const pair = live(b).filter((t) => t.kind === "blue" && t.n === mine.n); if (pair.length < 2) continue;
+    act(s, a.id, { type: "dual", mine: mine.id, targets: pair.slice(0, 2).map((t) => t.id), tool: "double", src: "char" });
+    assert.equal(s.pending?.type, "chooseCut");
+    act(s, b.id, { type: "chooseCut", id: pair[1].id });
+    assert.ok(pair[1].cut && !pair[0].cut && mine.cut);
+    return;
+  }
 });
 
 test("solo cut needs every remaining copy in your hand; reveal needs only reds", () => {

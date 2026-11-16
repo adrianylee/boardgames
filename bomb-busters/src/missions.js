@@ -65,7 +65,7 @@ export const MISSIONS = [
     rules: ["Captain Careless has no Double Detector and cannot use equipment.", "If Captain Careless fails a Dual Cut, the bomb explodes."] }),
   m(29, "Guessing Game", { red: R(3), two: { noCaptainInfo: true }, guessing: true, brief: "Number cards in hand. The player on your right hides one each turn.",
     rules: ["Before your turn, the player on your right puts one of their number cards face down.", "After your turn it is revealed: if you just cut that value, the dial advances. You take the card."] }),
-  m(30, "Speed Mission!", { red: R(1, 2), yel: R(4), timer: 10, provisional: true, brief: "Race the clock: 10 minutes (the card plays a sound file)." }),
+  m(30, "Speed Mission!", { red: R(1, 2), yel: R(4), timer: 10, provisional: true, unavailable: "Temporarily locked: this mission needs the card's sound file.", brief: "Race the clock: 10 minutes (the card plays a sound file)." }),
 
   m(31, "With One Hand Tied Behind My Back", { red: R(2, 3), constraints: "choose", brief: "Starting with the captain, everyone picks a constraint (A–E).",
     rules: ["Apply your constraint on every turn.", "If you cannot at the start of your turn, it flips face down and you play normally."] }),
@@ -87,7 +87,7 @@ export const MISSIONS = [
   m(40, "Hard to Die (A Christmas Tale)", { red: R(3), two: { noCaptainInfo: true }, info: "count", brief: "×1 / ×2 / ×3 info tokens." }),
   m(41, "Latin Bombshell", { red: R(1, 3), yel: "players", two: { red: R(2, 3) }, tripwires: true, dialStart: 1, provisional: true, brief: "Yellow TRIPWIRES, one each, cut one by one.",
     rules: ["Yellow wires are not cut normally. Special action: point at a teammate's wire and say \"tripwire\".", "If it is yellow it is cut and the dial moves back 1. If not, it gets an info token and the dial advances.", "If all you have left is your own tripwire (and reds), skip your turn."] }),
-  m(42, "Time to Run Away and Join the Circus", { red: R(1, 3), yel: R(4), brief: "The Joker's circus (the card plays a sound file). Play as usual." }),
+  m(42, "Time to Run Away and Join the Circus", { red: R(1, 3), yel: R(4), unavailable: "Temporarily locked: this mission needs the card's sound file.", brief: "The Joker's circus (the card plays a sound file). Play as usual." }),
 
   m(43, "Nano the Robot", { red: R(3), nano: "robot", ex: [10], noChar: ["xray"], two: { randomCaptainInfo: true }, brief: "Nano holds face-down wires and walks the track.",
     rules: ["After every turn Nano moves 1 space (it bounces at 12 and 1).", "Cutting wires of Nano's current number takes one of Nano's wires into your hand.", "Every wire must be cut, including Nano's."] }),
