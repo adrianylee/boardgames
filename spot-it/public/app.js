@@ -3,6 +3,14 @@ const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 // 57 symbols (emoji glyphs, rendered with Noto Color Emoji): distinct shapes and colours.
 const SYM = ["🍎", "🍌", "🍇", "🍉", "🍓", "🍒", "🍍", "🥕", "🌽", "🍄", "🌵", "🌲", "🌻", "🌹", "🍁", "🍀", "⭐", "🌙", "☀️", "⚡", "❄️", "🔥", "💧", "🌈", "☁️", "⛄", "🐶", "🐱", "🐭", "🐰", "🦊", "🐼", "🐸", "🐵", "🐔", "🐧", "🐢", "🐙", "🦋", "🐞", "🐝", "🦄", "🐳", "🦖", "👻", "💀", "🎃", "🎈", "🎁", "🔑", "💡", "⏰", "⚓", "🚀", "✏️", "🎸", "🎯"];
+// Symbols 57–72 join for the 73-card deck (led by the puppy), 73–90 for the 91-card deck (led by the snow pea).
+SYM.push("@puppy", "🐷", "🐮", "🐻", "🦁", "🦒", "🐘", "🦔", "🐬", "🦀", "🐌", "🍋", "🍑", "🥝", "🍩", "🍪",
+  "@pea", "🎂", "🍕", "🌮", "⚽", "🏀", "🎲", "🧩", "👑", "💎", "🔔", "📷", "🎨", "🛸", "🧲", "☂️", "🧁", "🦜");
+const ICONS = {
+  "@puppy": '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M23 48C5 50 2 74 15 80c9 3 13-8 12-17z" fill="#fff" stroke="#8fc3ea" stroke-width="3.5"/><path d="M77 48c18 2 21 26 8 32-9 3-13-8-12-17z" fill="#fff" stroke="#8fc3ea" stroke-width="3.5"/><ellipse cx="50" cy="56" rx="29" ry="26" fill="#fff" stroke="#8fc3ea" stroke-width="3.5"/><path d="M66 31c8-13 25-6 17 4-6 6-13 0-8-5" fill="none" stroke="#8fc3ea" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="40" cy="56" rx="4.2" ry="5.2" fill="#2f6fb5"/><ellipse cx="60" cy="56" rx="4.2" ry="5.2" fill="#2f6fb5"/><circle cx="41.4" cy="54" r="1.4" fill="#fff"/><circle cx="61.4" cy="54" r="1.4" fill="#fff"/><ellipse cx="32" cy="66" rx="5.5" ry="3.2" fill="#ffb7c9"/><ellipse cx="68" cy="66" rx="5.5" ry="3.2" fill="#ffb7c9"/><path d="M46 65q4 4 8 0" stroke="#2f6fb5" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>',
+  "@pea": '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30C40 9 65 11 67 22 57 35 41 37 30 30z" fill="#5fae45" stroke="#3f8a2e" stroke-width="3"/><path d="M31 30c12-4 24-8 36-8" stroke="#3f8a2e" stroke-width="2.2" fill="none"/><path d="M13 72C29 41 63 26 89 30 77 55 46 76 13 72z" fill="#7cc35a" stroke="#3f8a2e" stroke-width="3"/><circle cx="37" cy="59" r="7.5" fill="#b4e286"/><circle cx="53" cy="51" r="7.5" fill="#b4e286"/><circle cx="69" cy="42" r="6.5" fill="#b4e286"/><path d="M89 30c7-8 3-17-6-15" stroke="#3f8a2e" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>',
+};
+const symHTML = (s) => ICONS[SYM[s]] ?? SYM[s];
 const TAUNTS = [
   "Are you even looking at the cards?", "I could find matches faster with my eyes closed.", "Take your time. Really. We've got all decade.",
   "It's literally the only one that matches.", "Did you lose a contact lens in there?", "Pattern recognition: not your thing, huh?",
@@ -60,30 +68,31 @@ $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("si-so
 function rng(seed) { let x = (seed * 2654435761) % 4294967296 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
 const layoutCache = new Map();
 function layout(card) {
-  if (layoutCache.has(card)) return layoutCache.get(card);
+  const key = `${S.plane}:${card}`;
+  if (layoutCache.has(key)) return layoutCache.get(key);
   const r = rng(card * 7 + 3), shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const syms = shuf([...S.cards[card]]), ks = shuf([1.5, 1.357, 1.214, 1.071, 0.929, 0.786, 0.643, 0.5]);
-  let b = 0.235, P = null, rad = null;
+  const syms = shuf([...S.cards[card]]), n = syms.length, ks = shuf(Array.from({ length: n }, (_, i) => 1.5 - i / (n - 1)));
+  let b = 0.235 * Math.sqrt(8 / n), P = null, rad = null;
   for (let attempt = 0; attempt < 80 && !P; attempt++) {
     rad = ks.map((k) => b * k);
     const Q = rad.map((ri) => { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (0.9 - ri); return [Math.cos(a) * d, Math.sin(a) * d]; });
     for (let it = 0; it < 500; it++) {
       let moved = false;
-      for (let i = 0; i < 8; i++) for (let j = i + 1; j < 8; j++) {
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
         const dx = Q[j][0] - Q[i][0], dy = Q[j][1] - Q[i][1], d = Math.hypot(dx, dy) || 1e-6, min = rad[i] + rad[j] + 0.025;
         if (d < min) { const push = (min - d) / 2 + 1e-4, ux = dx / d, uy = dy / d; Q[i][0] -= ux * push; Q[i][1] -= uy * push; Q[j][0] += ux * push; Q[j][1] += uy * push; moved = true; }
       }
-      for (let i = 0; i < 8; i++) { const d = Math.hypot(Q[i][0], Q[i][1]), lim = 0.92 - rad[i]; if (d > lim) { Q[i][0] *= lim / d; Q[i][1] *= lim / d; moved = true; } }
+      for (let i = 0; i < n; i++) { const d = Math.hypot(Q[i][0], Q[i][1]), lim = 0.92 - rad[i]; if (d > lim) { Q[i][0] *= lim / d; Q[i][1] *= lim / d; moved = true; } }
       if (!moved) { P = Q; break; }
     }
     if (!P) b *= 0.975;
   }
   const out = syms.map((s, i) => ({ s, x: 50 + P[i][0] * 50, y: 50 + P[i][1] * 50, d: rad[i] * 100, rot: Math.round(r() * 300 - 150) }));
-  layoutCache.set(card, out); return out;
+  layoutCache.set(key, out); return out;
 }
 function disc(card, size, attrs = "", cls = "") {
   if (card == null) return `<div class="disc empty ${cls}" style="width:${size}px;height:${size}px">empty</div>`;
-  return `<div class="disc ${cls}" style="width:${size}px;height:${size}px" ${attrs}>${layout(card).map((l) => `<button class="sym" data-sym="${l.s}" style="left:${l.x}%;top:${l.y}%;width:${l.d}%;height:${l.d}%;--r:${l.rot}deg;font-size:${((size * l.d) / 100) * 0.74}px" aria-label="symbol">${SYM[l.s]}</button>`).join("")}</div>`;
+  return `<div class="disc ${cls}" style="width:${size}px;height:${size}px" ${attrs}>${layout(card).map((l) => `<button class="sym" data-sym="${l.s}" style="left:${l.x}%;top:${l.y}%;width:${l.d}%;height:${l.d}%;--r:${l.rot}deg;font-size:${((size * l.d) / 100) * 0.74}px" aria-label="symbol">${symHTML(l.s)}</button>`).join("")}</div>`;
 }
 
 // ---------- helpers ----------
@@ -162,9 +171,10 @@ function renderLobby() {
   const hcApplies = S.handicapGames.includes(S.game);
   $("#lobbybar").innerHTML = `<div class="gamepick">${Object.entries(S.games).map(([k, v]) => `<button class="gp ${k === S.game ? "sel" : ""}" data-game="${k}" ${h ? "" : "disabled"}><b>${v.name}</b><small>${v.goal}</small></button>`).join("")}</div>
     <div class="settings">
-      <div class="set"><h4>Deck size</h4><input type="range" id="deckRange" min="${S.deckMin}" max="${S.deckMax}" value="${st.deckSize}" ${dis} aria-label="Deck size"><div id="deckLbl">${st.deckSize} cards${st.deckSize === S.deckStd ? " (standard)" : ""}</div></div>
+      <div class="set"><h4>Deck</h4><div class="seg">${S.deckSizes.map((n) => `<button type="button" data-deck="${n}" class="${st.deckSize === n ? "on" : ""}" ${dis}>${n}</button>`).join("")}</div>
+        <div class="deckinfo">${st.deckSize} cards · ${{ 55: 8, 57: 8, 73: 9, 91: 10 }[st.deckSize]} symbols each${st.deckSize === S.deckStd ? " (standard)" : st.deckSize === 73 ? " · adds the puppy" : st.deckSize === 91 ? " · adds the puppy and snow pea" : ""}</div></div>
       <div class="set"><h4>Tournament</h4><label class="switch"><input type="checkbox" data-set="tour" ${st.tournament ? "checked" : ""} ${h && !locked ? "" : "disabled"}>Eliminate the worst player each game</label>${locked ? `<small>Tournament in progress: no new players can join.</small>` : ""}</div>
-      <div class="set"><h4>Balancing · extra starting cards</h4><small>${hcApplies ? "Applies to this game." : "Only applies to The Well, Poisoned Gift and Hot Potato."}</small>
+      <div class="set"><h4>Balancing · extra starting cards (up to +15)</h4><small>${hcApplies ? "Applies to this game." : "Only applies to The Well, Poisoned Gift and Hot Potato."}</small>
         ${S.players.map((p, i) => `<div class="row"><span>${esc(p.name)}</span><span class="step">${h ? `<button data-hc="${i}" data-d="-1" aria-label="Fewer">−</button>` : ""}<b>+${p.handicap}</b>${h ? `<button data-hc="${i}" data-d="1" aria-label="More">+</button>` : ""}</span></div>`).join("")}</div>
       <div class="set" style="display:flex;flex-direction:column;gap:8px">${h ? `<button class="btn primary" data-act="start" ${inGame().length < 2 && !S.settings.tournament ? "disabled" : ""}>${tourLive() ? `Start tournament game ${S.tour.game + 1}` : `Start ${g.name}`}</button>` : "<span class='pill'>Waiting for the host…</span>"}
         <span class="invite"><input readonly value="${location.origin}/?room=${S.code}" aria-label="Invite link"><button class="btn sm" data-act="copy">Copy invite</button></span></div>
@@ -193,13 +203,19 @@ function renderTable() {
     tbl.innerHTML = `${spectHTML}<div class="grid3 ${myLock || !meIn ? "dim" : ""}">${S.board.map((c, i) => (c == null ? disc(null, T) : disc(c, T, `data-board="${i}" role="button" aria-label="Card ${i + 1}"`, picks.includes(i) ? "sel" : ""))).join("")}</div>`;
     return;
   }
-  const tap = g === "gift" || g === "potato", k = Math.max(1, opp.length), lab = 36, sp = spectHTML ? 28 : 0;
-  const O = Math.max(80, Math.min(H * (tap ? 0.36 : 0.27), (W - 16 * (k - 1)) / k - 8, 340));
-  const hasCenter = g !== "potato" && S.center, cols = (hasCenter ? 1 : 0) + (meIn ? 1 : 0) || 1;
-  const M = Math.max(130, Math.min(H - O - lab * 2 - sp - 24, (W - 60) / cols - 20, 600));
-  const top = opp.map((pi, i) => seatHTML(pi, O, i >= opp.length / 2 && opp.length > 1)).join("");
-  const center = hasCenter ? `<div class="seat center-seat">${disc(S.center.top, M, 'data-center="1"')}<small>${g === "well" ? "The well" : g === "gift" ? "The poisoned gift" : "Centre pile"} · ${S.center.count}</small></div>` : "";
-  tbl.innerHTML = `${spectHTML}<div class="row">${top}</div><div class="row" style="gap:40px">${center}${meIn ? seatHTML(S.you, M, !!hasCenter) : ""}</div>`;
+  // The pile sits in the middle as the biggest card; your own card is directly in front of you, a little smaller.
+  // Opponents line the sides (or sit across the top when there is only one).
+  const tap = g === "gift" || g === "potato", lab = 36, one = opp.length === 1, hasCenter = !!(g !== "potato" && S.center);
+  const left = one ? [] : opp.filter((_, i) => i % 2 === 0), right = one ? [] : opp.filter((_, i) => i % 2 === 1);
+  const avail = H - (spectHTML ? 28 : 0) - lab * (one ? 3 : 2) - 24;
+  const C = hasCenter ? Math.max(140, Math.min(avail * (one ? 0.45 : 0.58), W * 0.4, 560)) : 0;
+  const M = Math.max(110, Math.min(hasCenter ? C * 0.72 : avail * (one ? 0.6 : 0.8), W * 0.4, 420));
+  const O1 = one ? Math.max(70, Math.min(avail - C - M, tap ? 300 : 240)) : 0;
+  const rows = Math.max(1, left.length, right.length), sideW = (W - Math.max(C, M) - 60) / 2;
+  const OS = Math.max(70, Math.min((H - 10) / rows - lab - 18, sideW - 30, tap ? 260 : 210));
+  const side = (list, flip) => `<div class="tcol">${list.map((pi) => seatHTML(pi, OS, flip)).join("")}</div>`;
+  const center = hasCenter ? `<div class="seat center-seat">${disc(S.center.top, C, 'data-center="1"')}<small>${g === "well" ? "The well" : g === "gift" ? "The poisoned gift" : "Centre pile"} · ${S.center.count}</small></div>` : "";
+  tbl.innerHTML = `${spectHTML}<div class="tgrid">${side(left, false)}<div class="tmid">${one ? `<div class="row">${seatHTML(opp[0], O1, false)}</div>` : ""}${center}${meIn ? seatHTML(S.you, M, false) : ""}</div>${side(right, true)}</div>`;
 }
 function renderLeft() {
   if ($("#leftPanel").hidden) return;
@@ -262,6 +278,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   const ch = e.target.closest("[data-cheer]"); if (ch) return send({ type: "cheer", target: Number(ch.dataset.cheer) });
+  const dk = e.target.closest("[data-deck]"); if (dk && !dk.disabled) return send({ type: "deckSize", n: Number(dk.dataset.deck) });
   const hc = e.target.closest("[data-hc]"); if (hc) { const i = Number(hc.dataset.hc); return send({ type: "handicap", player: i, n: S.players[i].handicap + Number(hc.dataset.d) }); }
   const gp = e.target.closest("[data-game]"); if (gp && !gp.disabled) return send({ type: "game", game: gp.dataset.game });
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
