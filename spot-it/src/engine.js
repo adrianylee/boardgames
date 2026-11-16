@@ -75,14 +75,18 @@ function start(s, rng) {
 function lockout(s, pi) { s.players[pi].lock = Date.now() + LOCK_MS; ev(s, { t: "wrong", by: pi }); }
 function triplets(board) {
   const count = new Map();
-  board.forEach((c, i) => DECK[c].forEach((x) => count.set(x, [...(count.get(x) ?? []), i])));
+  board.forEach((c, i) => { if (c != null) DECK[c].forEach((x) => count.set(x, [...(count.get(x) ?? []), i])); });
   return [...count.entries()].filter(([, ix]) => ix.length >= 3);
 }
-// Keep the 3×3 grid: if no 3 visible cards share a symbol, swap board cards with deck cards until some do.
-function ensureTriplet(s, rng = Math.random) {
-  for (let t = 0; t < 400 && !triplets(s.board).length && s.deck.length; t++) {
-    const bi = Math.floor(rng() * s.board.length), di = Math.floor(rng() * s.deck.length);
-    [s.board[bi], s.deck[di]] = [s.deck[di], s.board[bi]];
+// Keep the 3×3 grid: if no 3 visible cards share a symbol, swap cards with the deck until some do.
+// Only the `slots` that were just refilled are swapped first, so cards the players did not take stay put.
+function ensureTriplet(s, rng = Math.random, slots = null) {
+  const pool = (slots ?? s.board.map((_, i) => i)).filter((i) => s.board[i] != null);
+  for (const from of slots ? [pool, s.board.map((_, i) => i).filter((i) => s.board[i] != null)] : [pool]) {
+    for (let t = 0; t < 400 && !triplets(s.board).length && s.deck.length && from.length; t++) {
+      const bi = from[Math.floor(rng() * from.length)], di = Math.floor(rng() * s.deck.length);
+      [s.board[bi], s.deck[di]] = [s.deck[di], s.board[bi]];
+    }
   }
 }
 
@@ -176,9 +180,9 @@ export function act(s, id, a, rng = Math.random) {
     const common = DECK[s.board[ix[0]]].filter((x) => DECK[s.board[ix[1]]].includes(x) && DECK[s.board[ix[2]]].includes(x));
     if (!common.length) return lockout(s, pi);
     const taken = ix.map((i) => s.board[i]);
-    ix.sort((x, y) => y - x).forEach((i) => p.pile.push(s.board.splice(i, 1)[0]));
-    while (s.board.length < 9 && s.deck.length) s.board.push(s.deck.pop());
-    ensureTriplet(s, rng);
+    p.pile.push(...taken);
+    for (const i of ix) s.board[i] = s.deck.length ? s.deck.pop() : null;
+    ensureTriplet(s, rng, ix);
     ev(s, { t: "triplet", by: pi, sym: common[0], cards: taken });
     if (!triplets(s.board).length) finish(s, "none", rng);
     return;

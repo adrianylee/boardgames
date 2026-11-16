@@ -158,7 +158,7 @@ function render() {
 }
 function renderLobby() {
   if (S.phase === "play") { $("#lobbybar").innerHTML = S.isHost ? `<button class="btn sm" data-act="stop">End game</button>` : ""; return; }
-  const st = S.settings, h = S.isHost, dis = h ? "" : "disabled", locked = tourLive();
+  const g = S.games[S.game], st = S.settings, h = S.isHost, dis = h ? "" : "disabled", locked = tourLive();
   const hcApplies = S.handicapGames.includes(S.game);
   $("#lobbybar").innerHTML = `<div class="gamepick">${Object.entries(S.games).map(([k, v]) => `<button class="gp ${k === S.game ? "sel" : ""}" data-game="${k}" ${h ? "" : "disabled"}><b>${v.name}</b><small>${v.goal}</small></button>`).join("")}</div>
     <div class="settings">
@@ -190,7 +190,7 @@ function renderTable() {
   const spectHTML = spect.length || !meIn ? `<div class="spect">${[...(meIn ? [] : [S.you]), ...spect].map((i) => `<span>${pname(i)} · eliminated</span>`).join("")}</div>` : "";
   if (g === "triplet") {
     const myLock = me.lock > now(), T = Math.max(90, Math.min((H - 30 - (spectHTML ? 26 : 0)) / 3 - 12, (W - 30) / 3 - 12));
-    tbl.innerHTML = `${spectHTML}<div class="grid3 ${myLock || !meIn ? "dim" : ""}">${S.board.map((c, i) => disc(c, T, `data-board="${i}" role="button" aria-label="Card ${i + 1}"`, picks.includes(i) ? "sel" : "")).join("")}</div>`;
+    tbl.innerHTML = `${spectHTML}<div class="grid3 ${myLock || !meIn ? "dim" : ""}">${S.board.map((c, i) => (c == null ? disc(null, T) : disc(c, T, `data-board="${i}" role="button" aria-label="Card ${i + 1}"`, picks.includes(i) ? "sel" : ""))).join("")}</div>`;
     return;
   }
   const tap = g === "gift" || g === "potato", k = Math.max(1, opp.length), lab = 36, sp = spectHTML ? 28 : 0;
@@ -205,7 +205,7 @@ function renderLeft() {
   if ($("#leftPanel").hidden) return;
   const me = S.players[S.you], ids = inGame(), lead = ids.slice().sort((a, b) => S.players[b].count - S.players[a].count)[0], t = now(), lk = me.lock - t;
   $("#leftPanel").innerHTML = `<h3>Table state</h3>
-    <p><span class="big">${S.board.length}</span> cards face up in a 3×3 grid</p>
+    <p><span class="big">${S.board.filter((c) => c != null).length}</span> cards face up in a 3×3 grid</p>
     <p><span class="big">${S.deck}</span> card${S.deck === 1 ? "" : "s"} left in the deck</p>
     <p>${lead != null && S.players[lead].count ? `<b>${pname(lead)}</b> ${lead === S.you ? "lead" : "leads"} with ${S.players[lead].count} card${S.players[lead].count === 1 ? "" : "s"}.` : "Nobody has scored yet."}</p>
     <p>You hold <b>${me.count}</b> card${me.count === 1 ? "" : "s"}. ${S.phase === "play" ? `Selected <b>${picks.length}/3</b>.` : ""}</p>

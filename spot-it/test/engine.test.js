@@ -26,7 +26,16 @@ function playOut(s) {
     if (game === "tower" || game === "well") { if (!p.pile.length) continue; act(s, p.id, { type: "match", sym: shared(top(s.center), top(p.pile))[0] }); }
     else if (game === "gift") { const ti = s.players.findIndex((q, i) => i !== pi && !q.out && q.pile.length); act(s, p.id, { type: "match", target: ti, sym: shared(top(s.center), top(s.players[ti].pile))[0] }); }
     else if (game === "potato") { if (!p.pile.length) continue; const ti = s.players.findIndex((q, i) => i !== pi && !q.out && q.pile.length); act(s, p.id, { type: "match", target: ti, sym: shared(top(p.pile), top(s.players[ti].pile))[0] }); }
-    else { assert.equal(s.board.length <= 9, true); const cnt = new Map(); s.board.forEach((c, i) => DECK[c].forEach((x) => cnt.set(x, [...(cnt.get(x) ?? []), i]))); const ix = [...cnt.values()].find((v) => v.length >= 3); act(s, p.id, { type: "triplet", cards: ix.slice(0, 3) }); }
+    else {
+      assert.equal(s.board.length, 9);
+      const cnt = new Map(); s.board.forEach((c, i) => { if (c != null) DECK[c].forEach((x) => cnt.set(x, [...(cnt.get(x) ?? []), i])); });
+      const ix = [...cnt.values()].find((v) => v.length >= 3).slice(0, 3), before = [...s.board];
+      act(s, p.id, { type: "triplet", cards: ix });
+      if (s.phase === "play") {
+        const moved = before.map((c, i) => (!ix.includes(i) && s.board[i] !== c ? i : null)).filter((i) => i != null);
+        assert.ok(moved.length === 0 || s.deck.length === 0 || moved.length < 3, "cards that were not taken stay in place");
+      }
+    }
   }
   assert.equal(s.phase, "over", `${game} stuck`);
 }
