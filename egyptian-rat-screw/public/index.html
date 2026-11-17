@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3e9d2">
+<title>Egyptian Rat Screw</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=DM+Sans:wght@400;500;700&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="boot">
+<main id="home" class="screen" hidden>
+  <div class="card-panel">
+    <img src="/rat.svg" alt="" class="homeart">
+    <h1>Egyptian Rat Screw</h1>
+    <p class="lede">Flip, watch the pile, and slap first. Win every card to win the round.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Cleo"></label>
+      <label>Room code <span class="opt">(leave blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="top">
+    <img src="/rat.svg" alt="" class="toplogo"><h1>Egyptian Rat Screw</h1>
+    <span class="pill" id="roomTag"></span><span class="pill" id="roundTag"></span>
+    <div class="rulepills" id="rulePills"></div>
+    <div class="topr">
+      <button class="btn sm" id="nudgeBtn" type="button" hidden>🔔 Nudge</button>
+      <button class="btn sm" id="stopBtn" type="button" hidden>End round</button>
+      <button class="ib tog on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+    </div>
+  </header>
+  <div class="stage">
+    <section class="tbl" id="tbl">
+      <div id="board"></div>
+      <div id="fx"></div>
+      <div id="cursors"></div>
+    </section>
+    <aside class="panel">
+      <section class="pbox lb"><h3>Slap times</h3><div id="leader"></div></section>
+      <section class="pbox grow"><h3>Table log</h3><ol class="log" id="log"></ol></section>
+      <section class="pbox chat"><h3>Chat</h3><ol class="msgs" id="msgs"></ol>
+        <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="300" placeholder="Say something…"><button class="btn sm primary">Send</button></form></section>
+    </aside>
+  </div>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/app.js"></script>
+<script src="/legal.js" data-publisher="Bicycle or the United States Playing Card Company" data-buy="https://bicyclecards.com/product/bicycle-standard-index-playing-cards" defer></script>
+</body>
+</html>

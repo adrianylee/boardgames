@@ -211,5 +211,16 @@
     "url": "https://cactus-cards.jasonxyz.workers.dev/",
     "bg": "#eef2ec",
     "cover": { "type": "image", "src": "cactus.svg" }
+  },
+  {
+    "id": "egyptian-rat-screw",
+    "name": "Egyptian Rat Screw",
+    "kind": "Slap cards",
+    "blurb": "Flip, spot the pattern and slap the pile first. Timed to the thousandth.",
+    "players": "2–12",
+    "time": "15 min",
+    "url": "https://egyptianratscrew.beancryptomogul.workers.dev/",
+    "bg": "#174a3b",
+    "cover": { "type": "image", "src": "egyptian-rat-screw.svg" }
   }
 ]

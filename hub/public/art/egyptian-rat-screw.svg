@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#174a3b"/>
+  <circle cx="400" cy="300" r="270" fill="#1f5e4b" stroke="#b88a2e" stroke-width="14"/>
+  <g transform="translate(205 150) rotate(-14)"><rect width="150" height="210" rx="14" fill="#fffdf7" stroke="#1d2433" stroke-width="4"/><text x="16" y="44" font-family="Georgia,serif" font-weight="700" font-size="38" fill="#c8323a">7</text><text x="75" y="132" text-anchor="middle" font-size="72" fill="#c8323a">♥</text></g>
+  <g transform="translate(445 140) rotate(12)"><rect width="150" height="210" rx="14" fill="#fffdf7" stroke="#1d2433" stroke-width="4"/><text x="16" y="44" font-family="Georgia,serif" font-weight="700" font-size="38" fill="#1d2433">7</text><text x="75" y="132" text-anchor="middle" font-size="72" fill="#1d2433">♠</text></g>
+  <g transform="translate(318 210)">
+    <rect width="164" height="230" rx="14" fill="#1a3166" stroke="#e2b13c" stroke-width="5"/>
+    <circle cx="82" cy="115" r="62" fill="#1a3166" stroke="#e2b13c" stroke-width="4"/>
+    <svg x="30" y="63" width="104" height="104" viewBox="0 0 100 100">
+      <circle cx="27" cy="30" r="13" fill="#a9b1c2"/><circle cx="27" cy="30" r="7" fill="#e7a3b4"/>
+      <circle cx="73" cy="30" r="13" fill="#a9b1c2"/><circle cx="73" cy="30" r="7" fill="#e7a3b4"/>
+      <path d="M50 22C34 22 26 32 25 44L17 84H33L36 62H64L67 84H83L75 44C74 32 66 22 50 22Z" fill="#e2b13c"/>
+      <path d="M22 58H34M20 68H34M18 78H33M66 58H78M66 68H80M67 78H82M30 36Q50 28 70 36M28 44Q50 36 72 44" stroke="#1f3f7a" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M34 46Q50 40 66 46L56 80Q50 88 44 80Z" fill="#c3cad8"/>
+      <path d="M34 46Q50 40 66 46L64 52Q50 47 36 52Z" fill="#1f3f7a"/>
+      <circle cx="43" cy="58" r="3.4" fill="#141b2d"/><circle cx="57" cy="58" r="3.4" fill="#141b2d"/>
+      <circle cx="50" cy="81" r="4.2" fill="#e57b96"/>
+    </svg>
+  </g>
+  <g transform="translate(520 330) rotate(-25)" fill="#f2994a" stroke="#fff" stroke-width="5" stroke-linejoin="round">
+    <path transform="scale(6)" d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11h.5V3.5a1.5 1.5 0 0 1 3 0V11h.5V4.5a1.5 1.5 0 0 1 3 0V12h.5V7.5a1.5 1.5 0 0 1 3 0V15c0 4-3 7-7 7h-1c-3 0-4.5-1.5-6-3.5L4 14.5a1.5 1.5 0 0 1 2.3-1.9L8 14.5Z" stroke-width=".9"/>
+  </g>
+</svg>

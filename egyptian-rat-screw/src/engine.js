@@ -1,0 +1,274 @@
+// Egyptian Rat Screw rules. Pure functions over a plain state object; the Worker owns time and storage.
+// Hands: hand[0] is the next card to flip. Pile: pile.at(-1) is the face-up top, pile[0] the bottom.
+
+export const RULES = {
+  doubles: ["Doubles", "Two cards of the same rank in a row (5-5)."],
+  sandwich: ["Sandwich", "Same rank with one card between (5-K-5)."],
+  topbottom: ["Top & bottom", "The top card matches the bottom card of the pile."],
+  tens: ["Tens", "Two cards in a row add to 10. Ace = 1 (3-7, A-9)."],
+  jokers: ["Jokers", "Adds 2 Jokers per deck. A Joker on top is an instant slap."],
+  four: ["Four in a row", "Four ranks in sequence, up or down (5-6-7-8). No wrapping."],
+  flush: ["Flush", "Five cards in a row of the same suit."],
+  marriage: ["Marriage", "A King and a Queen next to each other."],
+  divorce: ["Divorce", "King-anything-Queen, or Queen-anything-King."],
+  gaydivorce: ["Gay divorce", "K-anything-K or Q-anything-Q."],
+  six9: ["69", "A 6 and a 9 next to each other."],
+  six9s: ["69 sandwich", "6-anything-9 or 9-anything-6."],
+  affair: ["Affair", "A Jack and a Queen next to each other."],
+};
+const DEFAULT_RULES = Object.fromEntries(Object.keys(RULES).map((k) => [k, k === "doubles" || k === "sandwich"]));
+export const COLORS = ["#e5484d", "#2f80ed", "#30a46c", "#f2994a", "#8e4ec6", "#12a5b8", "#d6409f", "#c9a400", "#6e56cf", "#8d5b3a", "#3e63dd", "#5b6b7a"];
+const FACE = { 11: 1, 12: 2, 13: 3, 1: 4 };
+export const MAX_PLAYERS = 12, FLIP_GAP = 600, SLAP_WINDOW = 5000, COLLECT_GRACE = 1200, OFFLINE_AUTO = 4000;
+
+const emit = (s, e) => { s.events.push({ ...e, seq: ++s.seq }); if (s.events.length > 60) s.events.splice(0, s.events.length - 60); };
+const bump = (s, now) => { s.pv++; s.pvAt = now; };
+const idx = (s, id) => s.players.findIndex((p) => p.id === id);
+
+export function createRoom(code, name, id) {
+  const s = {
+    code, host: id, phase: "lobby", round: 0, players: [],
+    settings: { rules: { ...DEFAULT_RULES }, twoDecks: false, noHover: false, farAway: false, chances: 2, burn: 1 },
+    pile: [], pv: 0, pvAt: 0, turn: -1, challenge: null, window: null, collect: null, lastFlipAt: 0, dealer: -1,
+    slaps: [], slapId: 0, winner: null, events: [], seq: 0,
+  };
+  join(s, name, id);
+  return s;
+}
+
+export function join(s, name, id) {
+  if (s.players.length >= MAX_PLAYERS) throw Error(`This table is full (${MAX_PLAYERS} players).`);
+  if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) throw Error("That name is already taken at this table.");
+  const used = new Set(s.players.map((p) => p.color));
+  // Joining mid-round: you start with no cards and slap back in like anyone who is out.
+  s.players.push({ id, name, color: COLORS.find((c) => !used.has(c)), hand: [], chances: s.settings.chances, out: s.phase !== "lobby", elim: false, wins: 0 });
+  emit(s, { t: "join", p: s.players.length - 1 });
+}
+
+export function slapRule(pile, R) {
+  const n = pile.length;
+  if (!n) return null;
+  const c = (k) => (k < n ? pile[n - 1 - k] : null), t0 = c(0), t1 = c(1), t2 = c(2);
+  const pair = (a, b, x, y) => !!(a && b && ((a.r === x && b.r === y) || (a.r === y && b.r === x)));
+  if (R.jokers && t0.r === 0) return "jokers";
+  if (R.doubles && t1 && t0.r > 0 && t0.r === t1.r) return "doubles";
+  if (R.sandwich && t2 && t0.r > 0 && t0.r === t2.r) return "sandwich";
+  if (R.gaydivorce && t2 && t0.r === t2.r && (t0.r === 12 || t0.r === 13)) return "gaydivorce";
+  if (R.marriage && pair(t0, t1, 12, 13)) return "marriage";
+  if (R.divorce && pair(t0, t2, 12, 13)) return "divorce";
+  if (R.affair && pair(t0, t1, 11, 12)) return "affair";
+  if (R.six9 && pair(t0, t1, 6, 9)) return "six9";
+  if (R.six9s && pair(t0, t2, 6, 9)) return "six9s";
+  if (R.tens && t1 && t0.r >= 1 && t0.r <= 10 && t1.r >= 1 && t1.r <= 10 && t0.r + t1.r === 10) return "tens";
+  if (R.four && n >= 4) {
+    const r = [0, 1, 2, 3].map((k) => c(k).r), d = r[1] - r[0];
+    if (r.every((x) => x > 0) && (d === 1 || d === -1) && r[2] - r[1] === d && r[3] - r[2] === d) return "four";
+  }
+  if (R.flush && n >= 5) {
+    const su = [0, 1, 2, 3, 4].map((k) => c(k).s);
+    if (su.every((x) => x !== "J" && x === su[0])) return "flush";
+  }
+  if (R.topbottom && n >= 2 && t0.r > 0 && t0.r === pile[0].r) return "topbottom";
+  return null;
+}
+
+function buildDeck(s) {
+  const cards = [];
+  for (let d = 0; d < (s.settings.twoDecks ? 2 : 1); d++) {
+    for (const su of "SHDC") for (let r = 1; r <= 13; r++) cards.push({ r, s: su });
+    if (s.settings.rules.jokers) cards.push({ r: 0, s: "J" }, { r: 0, s: "J" });
+  }
+  const rnd = new Uint32Array(cards.length);
+  crypto.getRandomValues(rnd);
+  for (let i = cards.length - 1; i > 0; i--) { const j = rnd[i] % (i + 1); [cards[i], cards[j]] = [cards[j], cards[i]]; }
+  return cards.map((c, i) => ({ ...c, id: i }));
+}
+
+const nextHolder = (s, from) => {
+  const n = s.players.length;
+  for (let k = 1; k <= n; k++) { const i = (from + k + n) % n; if (s.players[i].hand.length) return i; }
+  return -1;
+};
+
+function goOut(s, pi) {
+  const p = s.players[pi];
+  p.out = true;
+  if (p.chances <= 0) { p.elim = true; emit(s, { t: "elim", p: pi }); } else emit(s, { t: "out", p: pi, left: p.chances });
+}
+
+function start(s, now) {
+  const deck = buildDeck(s), n = s.players.length;
+  s.dealer = (s.dealer + 1) % n;
+  for (const p of s.players) Object.assign(p, { hand: [], out: false, elim: false, chances: s.settings.chances });
+  deck.forEach((c, i) => s.players[(s.dealer + 1 + i) % n].hand.push(c));
+  Object.assign(s, { phase: "play", round: s.round + 1, pile: [], turn: (s.dealer + 1) % n, challenge: null, window: null, collect: null, lastFlipAt: now, slaps: [], winner: null });
+  bump(s, now);
+  emit(s, { t: "start", round: s.round, cards: deck.length });
+}
+
+function award(s, to, now, how) {
+  const p = s.players[to], n = s.pile.length;
+  p.hand.push(...s.pile); // the pile keeps its order and goes under the winner's deck
+  s.pile = [];
+  bump(s, now);
+  emit(s, { t: "take", p: to, n, how });
+  if (p.out) { p.out = false; emit(s, { t: "back", p: to }); }
+  Object.assign(s, { challenge: null, collect: null, window: null, turn: to, lastFlipAt: now });
+  checkOver(s);
+}
+
+function checkOver(s) {
+  if (s.phase !== "play" || s.window) return;
+  const holders = s.players.map((p, i) => (p.hand.length ? i : -1)).filter((i) => i >= 0);
+  const contenders = s.players.filter((p) => p.out && !p.elim).length;
+  if (holders.length === 1 && (!s.pile.length || !contenders)) {
+    const w = holders[0], p = s.players[w];
+    p.hand.push(...s.pile);
+    s.pile = [];
+    for (const [i, q] of s.players.entries()) if (i !== w && !q.elim) { q.out = true; q.elim = true; }
+    p.wins++;
+    Object.assign(s, { phase: "over", winner: w, challenge: null, collect: null, window: null });
+    emit(s, { t: "over", p: w });
+  }
+}
+
+// Keep the turn on someone who can flip; if nobody holds cards the pile goes to whoever should win it.
+function fixTurn(s, now, flipper) {
+  if (s.collect || s.window || s.phase !== "play") return;
+  if (s.turn >= 0 && s.players[s.turn]?.hand.length) return;
+  const nx = nextHolder(s, s.turn >= 0 ? s.turn : flipper);
+  if (nx >= 0) s.turn = nx;
+  else s.collect = { to: s.challenge ? s.challenge.by : flipper, at: now + COLLECT_GRACE };
+}
+
+function flip(s, pi, now) {
+  if (s.window || s.collect) throw Error("Wait for the pile to be collected.");
+  if (s.turn !== pi) throw Error("It's not your turn.");
+  const p = s.players[pi];
+  if (!p.hand.length) throw Error("You have no cards.");
+  if (now - s.lastFlipAt < FLIP_GAP) return;
+  const card = p.hand.shift();
+  s.pile.push(card);
+  bump(s, now);
+  s.lastFlipAt = now;
+  emit(s, { t: "flip", p: pi, card });
+  if (FACE[card.r]) { s.challenge = { by: pi, left: FACE[card.r], r: card.r }; s.turn = nextHolder(s, pi); }
+  else if (s.challenge) {
+    if (--s.challenge.left <= 0) { s.collect = { to: s.challenge.by, at: now + COLLECT_GRACE }; emit(s, { t: "challengeWon", p: s.challenge.by }); }
+  } else s.turn = nextHolder(s, pi);
+  if (!p.hand.length) goOut(s, pi);
+  fixTurn(s, now, pi);
+  checkOver(s);
+}
+
+function slap(s, pi, a, now) {
+  const p = s.players[pi];
+  if (p.elim) throw Error("You're out of chances. Enjoy the show!");
+  if (!s.pile.length) return;
+  if (p.out && !a.fromBox) throw Error("To slap back in, start with your cursor inside your box.");
+  const elapsed = now - s.pvAt;
+  const rt = Math.round(a.pv === s.pv ? Math.max(50, Math.min(Number(a.rt) || elapsed, elapsed)) : elapsed);
+  if (s.window) {
+    if (s.window.entries.some((e) => e.p === pi)) return;
+    s.window.entries.push({ p: pi, rt });
+    s.window.entries.sort((x, y) => x.rt - y.rt);
+    emit(s, { t: "slapLate", p: pi, rt });
+    return;
+  }
+  const rule = slapRule(s.pile, s.settings.rules);
+  if (rule) {
+    s.window = { rule, until: now + SLAP_WINDOW, entries: [{ p: pi, rt }], id: ++s.slapId };
+    s.collect = null;
+    emit(s, { t: "slap", p: pi, rule, rt });
+    return;
+  }
+  if (p.out) {
+    p.chances--;
+    emit(s, { t: "miss", p: pi, left: p.chances });
+    if (p.chances <= 0) { p.elim = true; emit(s, { t: "elim", p: pi }); }
+    checkOver(s);
+    return;
+  }
+  const burned = p.hand.splice(0, Math.min(s.settings.burn, p.hand.length));
+  s.pile.unshift(...burned.reverse());
+  bump(s, now);
+  emit(s, { t: "burn", p: pi, n: burned.length });
+  if (!p.hand.length) goOut(s, pi);
+  fixTurn(s, now, pi);
+  checkOver(s);
+}
+
+// Advance timers. Returns true if anything changed.
+export function tick(s, now, online) {
+  if (s.phase !== "play") return false;
+  if (s.window && now >= s.window.until) {
+    const w = s.window;
+    s.slaps.push({ id: w.id, rule: w.rule, entries: w.entries });
+    if (s.slaps.length > 12) s.slaps.shift();
+    s.window = null;
+    award(s, w.entries[0].p, now, w.rule);
+    return true;
+  }
+  if (s.collect && now >= s.collect.at) { award(s, s.collect.to, now, "challenge"); return true; }
+  const tp = s.players[s.turn];
+  if (!s.window && !s.collect && tp && online && !online.includes(tp.id) && now - Math.max(s.lastFlipAt, s.pvAt) >= OFFLINE_AUTO) {
+    flip(s, s.turn, now);
+    return true;
+  }
+  return false;
+}
+
+export function nextDue(s, online) {
+  if (s.phase !== "play") return null;
+  if (s.window) return s.window.until;
+  if (s.collect) return s.collect.at;
+  const tp = s.players[s.turn];
+  if (tp && !online.includes(tp.id)) return Math.max(s.lastFlipAt, s.pvAt) + OFFLINE_AUTO;
+  return null;
+}
+
+export function act(s, id, a, now) {
+  const pi = idx(s, id);
+  if (pi < 0) throw Error("You are not seated here.");
+  const host = s.host === id, setup = s.phase !== "play";
+  const needHost = () => { if (!host) throw Error("Only the host can change that."); if (!setup) throw Error("Change settings between rounds."); };
+  switch (a?.type) {
+    case "flip": if (s.phase !== "play") return; return flip(s, pi, now);
+    case "slap": if (s.phase !== "play") return; return slap(s, pi, a, now);
+    case "rule": needHost(); if (!(a.key in RULES)) throw Error("Unknown rule."); s.settings.rules[a.key] = !!a.on; return;
+    case "opt": needHost(); if (!["twoDecks", "noHover", "farAway"].includes(a.key)) throw Error("Unknown option."); s.settings[a.key] = !!a.on; return;
+    case "chances": needHost(); s.settings.chances = Math.max(1, Math.min(5, Math.round(Number(a.n)) || 1)); return;
+    case "burn": needHost(); s.settings.burn = Math.max(1, Math.min(3, Math.round(Number(a.n)) || 1)); return;
+    case "start":
+      if (!host) throw Error("Only the host can start.");
+      if (!setup) throw Error("A round is already running.");
+      if (s.players.length < 2) throw Error("You need at least 2 players.");
+      return start(s, now);
+    case "lobby": if (!host) throw Error("Only the host can do that."); s.phase = "lobby"; emit(s, { t: "lobby" }); return;
+    case "stop": if (!host) throw Error("Only the host can end the round."); if (s.phase === "play") { s.phase = "lobby"; s.window = s.collect = s.challenge = null; emit(s, { t: "stopped" }); } return;
+    case "kick": {
+      if (!host || s.phase === "play") throw Error("The host can remove players between rounds.");
+      const k = Number(a.p);
+      if (!s.players[k] || s.players[k].id === id) throw Error("Can't remove that player.");
+      s.players.splice(k, 1);
+      if (s.dealer >= s.players.length) s.dealer = -1;
+      return;
+    }
+  }
+  throw Error("Unknown action.");
+}
+
+export function waitingOn(s) {
+  return s.phase === "play" && !s.window && !s.collect && s.players[s.turn] ? s.players[s.turn].id : null;
+}
+
+export function view(s, id, online, now) {
+  const you = idx(s, id);
+  return {
+    code: s.code, phase: s.phase, round: s.round, you, isHost: s.host === id, now, settings: s.settings, rules: RULES,
+    players: s.players.map((p) => ({ name: p.name, color: p.color, count: p.hand.length, out: p.out, elim: p.elim, chances: p.chances, wins: p.wins, online: online.includes(p.id), host: p.id === s.host })),
+    pile: { count: s.pile.length, top: s.pile.slice(-6), bottom: s.pile[0] ?? null },
+    pv: s.pv, turn: s.turn, challenge: s.challenge, window: s.window, collect: s.collect, slaps: s.slaps, winner: s.winner,
+    flipGap: FLIP_GAP, events: s.events, seq: s.seq,
+  };
+}
