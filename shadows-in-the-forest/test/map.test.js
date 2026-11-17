@@ -2,47 +2,76 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as M from "../public/shared/map.js";
 
-test("the path is one connected graph with branching junctions, 16 moss stones and 2 red start stones", () => {
-  const seen = new Set([0]), stack = [0];
-  while (stack.length) for (const n of M.NEXT[stack.pop()]) if (!seen.has(n)) { seen.add(n); stack.push(n); }
-  assert.equal(seen.size, M.STONES.length, "every stone is reachable");
-  assert.ok(M.STONES.length >= 90, `a bigger map (${M.STONES.length} stones)`);
-  assert.equal(M.JUNCTIONS.length, 8);
-  assert.equal(M.MOSS.length, 16);
-  assert.equal(M.RED.length, 2);
-  for (const s of M.STONES) for (const n of M.NEXT[s.id]) { const d = Math.hypot(M.STONES[n].x - s.x, M.STONES[n].z - s.z); assert.ok(d > 0.8 && d < 1.7, `stone spacing ${d.toFixed(2)}`); }
-  for (const s of M.STONES) assert.ok(M.inBoard(s.x, s.z, 0.8), "stones sit on the board");
+const area = (pts) => Math.abs(pts.reduce((a, [x, z], i) => { const [x2, z2] = pts[(i + 1) % pts.length]; return a + x * z2 - x2 * z; }, 0)) / 2;
+const oldBoard = Array.from({ length: 120 }, (_, i) => { const a = (i / 120) * Math.PI * 2, R = 13.4 * (1 + 0.06 * Math.sin(3 * a + 0.5) + 0.04 * Math.cos(5 * a + 1.2)); return [Math.cos(a) * R * 1.42, Math.sin(a) * R]; });
+
+test("the board is twice the old board's area", () => {
+  assert.ok(Math.abs(area(M.BOARD) / area(oldBoard) - 2) < 0.01, `ratio ${(area(M.BOARD) / area(oldBoard)).toFixed(3)}`);
 });
 
-test("16 hiding places, none touching the path, all on the board, all taller than a Shadowling", () => {
-  assert.equal(M.HIDERS.length, 16);
-  for (const h of M.HIDERS) {
-    const gap = Math.min(...M.STONES.map((s) => Math.hypot(s.x - h.x, s.z - h.z))) - h.r;
-    assert.ok(gap >= 0.85, `hiding place ${h.id} clears the path (${gap.toFixed(2)})`);
-    assert.ok(M.inBoard(h.x, h.z, h.r + 1.2));
-    assert.ok(h.h > M.SH_H && h.h > M.LIGHT_Y);
+test("every game gets a different forest with three times the old 16 hiding places, in all eight kinds", () => {
+  const a = M.makeMap(1), b = M.makeMap(2);
+  assert.notDeepEqual(a.obstacles.map((o) => [o.x, o.z]), b.obstacles.map((o) => [o.x, o.z]));
+  for (let seed = 1; seed <= 12; seed++) {
+    const m = M.makeMap(seed * 101);
+    assert.ok(m.obstacles.length >= 48, `seed ${seed}: ${m.obstacles.length} obstacles`);
+    assert.deepEqual(new Set(m.obstacles.map((o) => o.type)), new Set(Object.keys(M.KINDS)));
+    for (const o of m.obstacles) {
+      assert.ok(M.inBoard(o.x, o.z), "obstacles sit on the board");
+      assert.ok(Math.hypot(o.x, o.z) > M.CLEARING, "the lantern's stone circle stays clear");
+    }
   }
 });
 
-test("light: behind a hiding place is dark, open ground is lit; dark paths exist and avoid light", () => {
-  const L = M.STONES[M.RED[0]];
-  let hidden = 0;
-  for (const h of M.HIDERS) {
-    const dx = h.x - L.x, dz = h.z - L.z, d = Math.hypot(dx, dz), p = { x: h.x + (dx / d) * (h.r + M.SH_R + 0.15), z: h.z + (dz / d) * (h.r + M.SH_R + 0.15) };
-    if (M.walkable(p.x, p.z) && !M.bodyLit(L, p.x, p.z)) hidden++;
+test("Shadowlings start at fixed spots, spread far apart, in the dark and free to move", () => {
+  for (const n of [4, 5]) {
+    assert.deepEqual(M.spawnPoints(n), M.spawnPoints(n));
+    const p = M.spawnPoints(n);
+    let closest = Infinity;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) closest = Math.min(closest, Math.hypot(p[i].x - p[j].x, p[i].z - p[j].z));
+    assert.ok(closest > 20, `${n} spawns at least ${closest.toFixed(1)} apart`);
+    for (let seed = 1; seed <= 10; seed++) {
+      const m = M.makeMap(seed, n);
+      for (const s of m.spawns) { assert.ok(M.walkable(m, s.x, s.z)); assert.ok(!M.bodyLit(m, { x: 0, z: 0 }, s.x, s.z), "hidden from the lantern's start"); }
+    }
   }
-  assert.ok(hidden >= 12, `most hiding places shelter a Shadowling (${hidden})`);
-  assert.ok(M.bodyLit(L, L.x + 1, L.z), "right next to the lantern is lit");
-  const spots = M.HIDERS.map((h) => { const dx = h.x - L.x, dz = h.z - L.z, d = Math.hypot(dx, dz); return { x: h.x + (dx / d) * (h.r + 0.55), z: h.z + (dz / d) * (h.r + 0.55) }; }).filter((p) => M.darkOk(L, p.x, p.z));
-  let paths = 0;
-  for (let i = 1; i < spots.length; i++) { const p = M.darkPath(L, spots[0], spots[i]); if (p) { paths++; for (let k = 1; k < p.length; k++) assert.ok(M.segDark(L, p[k - 1], p[k]), "every leg stays in the dark"); } }
-  assert.ok(paths >= 1, "at least one dark route between hiding places");
-  assert.equal(M.darkPath(L, spots[0], { x: L.x + 1, z: L.z }), null, "cannot walk into the light");
 });
 
-test("a punch slides the target and freezes it if it slides into the light", () => {
-  const L = M.STONES[M.RED[0]], h = M.HIDERS[0];
-  const dx = h.x - L.x, dz = h.z - L.z, d = Math.hypot(dx, dz), p = { x: h.x + (dx / d) * (h.r + 0.5), z: h.z + (dz / d) * (h.r + 0.5) };
-  const side = M.knockback(L, p, -dz / d, dx / d, 4);
-  assert.ok(side.frozen || side.bonk || Math.hypot(side.x - p.x, side.z - p.z) > 0.5);
+test("light never passes through an obstacle, round or log-shaped", () => {
+  const L = { x: 0, z: 0, reach: 20 };
+  const tree = { obstacles: [{ id: 0, type: "M", x: 5, z: 0, r: 1.15, h: 3.3, ux: 0, uz: 0 }] };
+  assert.equal(M.pointLit(tree, L, 9, 0), false);
+  assert.equal(M.pointLit(tree, L, 9, 0.5), false);
+  assert.equal(M.pointLit(tree, L, 9, 4), true);
+  const log = { obstacles: [{ id: 0, type: "G", x: 5, z: 0, r: 0.62, h: 1.24, ux: 0, uz: 1.5 }] };
+  assert.equal(M.pointLit(log, L, 9, 2.2), false, "the shadow of a log's length");
+  assert.equal(M.bodyLit(log, L, 9, 0), false);
+  assert.equal(M.bodyLit(log, L, 9, 6), true);
+});
+
+test("the drawn light fan agrees with the freezing test", () => {
+  const m = M.makeMap(7), L = { x: 0.4, z: -0.3, reach: 60 }, fan = M.castLight(m, L, 540);
+  let checked = 0, wrong = 0;
+  for (let i = 0; i < 4000; i++) {
+    const x = ((i * 7919) % 1000) / 1000 * 2 * M.EXTENT.x - M.EXTENT.x, z = ((i * 104729) % 997) / 997 * 2 * M.EXTENT.z - M.EXTENT.z;
+    if (!M.walkable(m, x, z, 0.05)) continue;
+    checked++;
+    if (M.shaded(fan, x, z) && M.pointLit(m, L, x, z)) wrong++;
+  }
+  assert.ok(checked > 1500);
+  assert.equal(wrong, 0, "nothing drawn as shade is actually lit");
+});
+
+test("the light reaches only so far", () => {
+  const open = { obstacles: [] }, L = { x: 0, z: 0, reach: 10 };
+  assert.equal(M.bodyLit(open, L, 10.2, 0), true, "the edge of a body inside the reach");
+  assert.equal(M.bodyLit(open, L, 10.5, 0), false);
+});
+
+test("bodies slide around obstacles and never enter them", () => {
+  const m = M.makeMap(3);
+  for (const o of m.obstacles.slice(0, 20)) {
+    const start = { x: o.x + o.r + 2, z: o.z }, end = M.moveBody(m, start, -6, 0.2);
+    for (const q of m.obstacles) assert.ok(M.spineDist(q, end.x, end.z) >= q.r + M.SH_R - 1e-3);
+  }
 });

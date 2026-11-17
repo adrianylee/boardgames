@@ -1,100 +1,150 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view } from "../src/engine.js";
+import { createRoom, join, act, tick, view } from "../src/engine.js";
 import * as M from "../public/shared/map.js";
 
 let seed = 3;
 const rng = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 2 ** 32; };
-function table(n, count = 3) {
-  const s = createRoom("ABCD", "P0", "id0"); for (let i = 1; i < n; i++) join(s, "P" + i, "id" + i);
-  act(s, "id0", { type: "settings", count }); act(s, "id0", { type: "start", seeker: 0 }, rng); return s;
-}
 const id = (i) => "id" + i;
-// A dark spot just behind a given hiding place, as seen from the lantern.
-function behind(s, h, extra = 0.55) { const L = M.STONES[s.lantern.at], dx = h.x - L.x, dz = h.z - L.z, d = Math.hypot(dx, dz); return { x: h.x + (dx / d) * (h.r + extra), z: h.z + (dz / d) * (h.r + extra) }; }
-function hideAll(s) {
-  const L = M.STONES[s.lantern.at], used = new Set();
-  for (const x of s.sh) {
-    const h = M.HIDERS.find((hh) => !used.has(hh.id) && (() => { const p = behind(s, hh); return M.darkOk(L, p.x, p.z) && M.hiderUnder(p.x, p.z) === hh.id; })());
-    used.add(h.id); const p = behind(s, h); act(s, id(x.owner), { type: "place", sid: x.id, x: p.x, z: p.z });
-  }
+function table(n) {
+  const s = createRoom("ABCD", "P0", id(0));
+  for (let i = 1; i < n; i++) join(s, "P" + i, id(i));
+  act(s, id(0), { type: "start", seeker: 0 }, rng);
+  return s;
 }
+const run = (s, secs, away = []) => { for (let t = 0; t < secs; t += 0.05) tick(s, 0.05, away); };
+// An empty clearing with one tree, so the light is easy to reason about.
+function clearing(s, obstacles = [{ id: 0, type: "L", x: 6, z: 0, r: 1.45, h: 4.4, ux: 0, uz: 0 }]) {
+  s.map = { seed: 1, obstacles, spawns: s.map.spawns };
+  s.phase = "play"; s.ready = 0;
+}
+const place = (x, p) => { x.x = p.x; x.z = p.z; };
 
-test("setup: lantern on a red stone, every Shadowling hidden in the dark under its own hiding place", () => {
+test("2 to 5 players; one sprite each; bots make up at least 4 Shadowlings", () => {
+  const two = table(2);
+  assert.equal(two.sh.length, 4);
+  assert.equal(two.sh.filter((x) => x.owner === 1).length, 1);
+  assert.equal(two.sh.filter((x) => x.owner === -1).length, 3);
+  const five = table(5);
+  assert.equal(five.sh.length, 4);
+  assert.deepEqual(five.sh.map((x) => x.owner).sort(), [1, 2, 3, 4]);
+  const lobby = createRoom("ABCD", "P0", id(0));
+  for (let i = 1; i < 5; i++) join(lobby, "P" + i, id(i));
+  assert.throws(() => join(lobby, "P5", id(5)), /full/);
+  const solo = createRoom("ABCD", "P0", id(0));
+  assert.throws(() => act(solo, id(0), { type: "start" }), /2 to 5/);
+});
+
+test("the lantern starts in the middle; Shadowlings start at the fixed spots", () => {
   const s = table(3);
-  assert.equal(s.phase, "light");
-  assert.throws(() => act(s, id(1), { type: "lantern", stone: M.RED[0] }), /Seeker/);
-  assert.throws(() => act(s, id(0), { type: "lantern", stone: 5 }), /red stones/);
-  act(s, id(0), { type: "lantern", stone: M.RED[0] });
-  const L = M.STONES[M.RED[0]];
-  assert.throws(() => act(s, id(s.sh[0].owner), { type: "place", sid: 0, x: L.x + 1, z: L.z }), /light/);
-  hideAll(s);
-  assert.equal(s.phase, "seek");
-  const sv = view(s, id(0));
-  assert.equal(sv.sh.length, 0, "the Seeker cannot see hidden Shadowlings");
-  assert.equal(view(s, id(1)).sh.length, 3);
+  assert.deepEqual([s.lamp.x, s.lamp.z], [0, 0]);
+  assert.deepEqual(s.sh.map((x) => ({ x: x.x, z: x.z })), M.spawnPoints(4));
+  assert.equal(s.phase, "ready");
+  run(s, s.rules.ready + 0.1);
+  assert.equal(s.phase, "play");
 });
 
-test("seeker: must roll, moves stone by stone, cannot turn back except on moss", () => {
-  const s = table(2); act(s, id(0), { type: "lantern", stone: M.RED[0] }); hideAll(s);
-  assert.throws(() => act(s, id(0), { type: "step", to: M.NEXT[s.lantern.at][0] }), /Roll/);
-  seed = 11; act(s, id(0), { type: "roll" }, () => 0.5); // a 4
-  assert.equal(s.roll.left, 4);
-  const first = M.NEXT[s.lantern.at][0];
-  act(s, id(0), { type: "step", to: first });
-  if (M.STONES[first].kind !== "moss") assert.throws(() => act(s, id(0), { type: "step", to: M.RED[0] }), /moss/);
+test("a new random forest each game", () => {
+  const s = table(2), first = s.map.seed;
+  s.phase = "over";
+  act(s, id(0), { type: "start" }, rng);
+  assert.notEqual(s.map.seed, first);
+  assert.equal(s.seeker, 1, "the lantern passes to the next player");
 });
 
-test("a first roll of 1 moves one stone and then rolls again, once", () => {
-  const s = table(2); act(s, id(0), { type: "lantern", stone: M.RED[0] }); hideAll(s);
-  act(s, id(0), { type: "roll" }, () => 0);
-  assert.equal(s.roll.left, 1);
-  act(s, id(0), { type: "step", to: M.NEXT[s.lantern.at][0] });
-  if (s.phase === "seek") {
-    assert.equal(s.roll.needRoll, true);
-    act(s, id(0), { type: "roll" }, () => 0);
-    act(s, id(0), { type: "step", to: M.NEXT[s.lantern.at].find((n) => n !== s.lantern.prev) });
-    assert.notEqual(s.phase, "seek", "no third roll");
-  }
+test("the lantern walks at half a Shadowling's speed", () => {
+  const s = table(5);
+  clearing(s, []);
+  const me = s.sh.find((x) => x.owner === 1);
+  for (const x of s.sh) place(x, { x: 15, z: 12 });
+  s.lamp.x = -15; s.lamp.z = 0;
+  act(s, id(0), { type: "input", x: 0, z: -1 });
+  act(s, id(1), { type: "input", x: 0, z: -1 });
+  run(s, 1);
+  assert.ok(Math.abs(-s.lamp.z - s.rules.shadowSpeed / 2) < 0.1, `lantern moved ${(-s.lamp.z).toFixed(2)}`);
+  assert.ok(Math.abs(12 - me.z - s.rules.shadowSpeed) < 0.1, `Shadowling moved ${(12 - me.z).toFixed(2)}`);
 });
 
-test("light freezes, punches shove, friends rescue, and the game ends both ways", () => {
-  for (let g = 0; g < 30; g++) {
-    seed = 100 + g; const s = table(3 + (g % 4), 3 + (g % 4)); act(s, id(0), { type: "lantern", stone: M.RED[g % 2] }); hideAll(s);
-    let guard = 0;
-    while (s.phase !== "over" && guard++ < 400) {
-      if (s.phase === "seek") {
-        if (s.roll.needRoll) { act(s, id(0), { type: "roll" }, rng); continue; }
-        const at = s.lantern.at, opts = M.NEXT[at].filter((n) => n !== s.lantern.prev || M.STONES[at].kind === "moss");
-        act(s, id(0), { type: "step", to: opts[Math.floor(rng() * opts.length)] });
-        for (const x of s.sh) if (!x.frozen) assert.ok(!M.bodyLit(M.STONES[s.lantern.at], x.x, x.z), "nobody stays unfrozen in the light");
-      } else if (s.phase === "shadows") {
-        const L = M.STONES[s.lantern.at], live = s.sh.filter((x) => !x.frozen);
-        for (const x of live) {
-          const target = s.sh.find((f) => f.frozen) ?? live[0];
-          const goal = { x: target.x + 0.9, z: target.z };
-          try { act(s, id(x.owner), { type: "move", sid: x.id, x: goal.x, z: goal.z }); } catch (e) { assert.match(e.message, /shadows/); }
-          const p = M.darkPath(L, { x: x.x, z: x.z }, { x: x.x, z: x.z }); void p;
-        }
-        const [a, b] = live; if (a && b && Math.hypot(a.x - b.x, a.z - b.z) <= M.TOUCH) { try { act(s, id(a.owner), { type: "punch", sid: a.id, target: b.id }); } catch {} }
-        for (const x of s.sh) if (!x.frozen) assert.ok(!M.bodyLit(L, x.x, x.z));
-        for (let i = 1; i < s.players.length && s.phase === "shadows"; i++) if (!s.done.includes(i)) act(s, id(i), { type: "done" });
-      }
-    }
-    assert.equal(s.phase, "over", `game ${g} ended`);
-    assert.ok(["seeker", "shadows"].includes(s.winner));
-  }
+test("light freezes instantly; obstacles block it; frozen Shadowlings do not", () => {
+  const s = table(5);
+  clearing(s);
+  const [a, b, c, d] = s.sh;
+  place(a, { x: 10, z: 0 });   // behind the tree
+  place(b, { x: 3, z: 0 });    // in the open, between the lantern and c
+  place(c, { x: 4.3, z: 0.05 });
+  place(d, { x: 10, z: 0.3 });
+  b.frozen = true;
+  tick(s, 0.05);
+  assert.equal(a.frozen, false, "the tree shades a");
+  assert.equal(c.frozen, true, "frozen b does not shade c");
 });
 
-test("punching: needs reach and a cooldown; a shove into the light freezes", () => {
-  const s = table(3, 3); act(s, id(0), { type: "lantern", stone: M.RED[0] }); hideAll(s);
-  s.phase = "shadows"; s.deadline = Date.now() + 40000; s.roll = null;
-  const [a, b] = s.sh; b.x = a.x + 0.8; b.z = a.z; b.owner = 2; a.owner = 1;
-  const L = M.STONES[s.lantern.at];
-  if (!M.darkOk(L, b.x, b.z)) { b.x = a.x - 0.8; }
-  try {
-    act(s, id(1), { type: "punch", sid: a.id, target: b.id });
-    assert.throws(() => act(s, id(1), { type: "punch", sid: a.id, target: b.id }), /breath|Frozen|closer/);
-  } catch (e) { assert.match(e.message, /closer|Frozen/); }
-  assert.throws(() => act(s, id(2), { type: "punch", sid: a.id, target: b.id }), /own/);
+test("a friend's touch thaws a frozen Shadowling after 5 seconds", () => {
+  const s = table(5);
+  clearing(s);
+  const [f, u, x, y] = s.sh;
+  place(f, { x: 9.5, z: 0 }); place(u, { x: 10.4, z: 0.2 }); place(x, { x: 10.5, z: -0.4 }); place(y, { x: 11, z: 0 });
+  f.frozen = true;
+  run(s, 4.5);
+  assert.equal(f.frozen, true);
+  assert.ok(f.thaw > 4);
+  place(u, { x: 13, z: 0 }); place(x, { x: 13, z: 1 }); place(y, { x: 13, z: -1 });
+  tick(s, 0.05);
+  assert.equal(f.thaw, 0, "stepping away restarts the thaw");
+  place(u, { x: 10.4, z: 0.2 });
+  run(s, s.rules.thaw + 0.1);
+  assert.equal(f.frozen, false);
+});
+
+test("frozen Shadowlings can be shoved", () => {
+  const s = table(5);
+  clearing(s);
+  const [f, u] = s.sh;
+  place(f, { x: 9.5, z: 0 }); place(u, { x: 8.5, z: 0 });
+  place(s.sh[2], { x: 12, z: 3 }); place(s.sh[3], { x: 12, z: -3 });
+  f.frozen = true;
+  act(s, id(u.owner), { type: "shove" });
+  run(s, 0.6);
+  assert.ok(f.x > 9.5 + s.rules.shove - 0.2, `slid to ${f.x.toFixed(2)}`);
+  assert.throws(() => act(s, id(f.owner), { type: "shove" }), /Frozen/);
+});
+
+test("gathered and still for 5 seconds wins, and the lantern sees the countdown", () => {
+  const s = table(5);
+  clearing(s);
+  s.sh.forEach((x, k) => place(x, { x: 10 + (k % 2) * 0.9, z: -0.4 + Math.floor(k / 2) * 0.9 }));
+  run(s, 2);
+  assert.equal(s.phase, "play");
+  assert.ok(view(s, id(0)).gather > 1.9, "the lantern's view carries the countdown");
+  assert.equal(view(s, id(0)).sh.length, 0, "but not where they are");
+  act(s, id(1), { type: "input", x: 0, z: 1 });
+  tick(s, 0.05);
+  act(s, id(1), { type: "input", x: 0, z: 0 });
+  assert.equal(s.gather, 0, "moving resets the countdown");
+  run(s, s.rules.hold + 0.2);
+  assert.equal(s.winner, "shadows");
+});
+
+test("the lantern wins when every Shadowling is frozen", () => {
+  const s = table(2);
+  clearing(s, []);
+  s.sh.forEach((x, k) => place(x, { x: 2 + k, z: 1 }));
+  run(s, 0.05);
+  assert.equal(s.winner, "seeker");
+});
+
+test("bots fill the empty seats and mind offline players", () => {
+  const s = table(2);
+  const spawn = s.sh.map((x) => ({ x: x.x, z: x.z }));
+  run(s, s.rules.ready + 6);
+  assert.ok(s.sh.filter((x) => x.owner === -1).some((x) => x.frozen || Math.hypot(x.x - spawn[x.id].x, x.z - spawn[x.id].z) > 2), "bots move on their own");
+  clearing(s, [{ id: 0, type: "L", x: 12, z: 8, r: 1.45, h: 4.4, ux: 0, uz: 0 }]);
+  s.lamp.reach = 5;
+  const human = s.sh.find((x) => x.owner === 1);
+  for (const x of s.sh) place(x, { x: 14, z: 9.5 });
+  place(human, { x: -12, z: -8 });
+  run(s, 4);
+  assert.deepEqual([human.x, human.z], [-12, -8], "a present player's Shadowling waits for its player");
+  run(s, 4, [id(1)]);
+  assert.ok(Math.hypot(human.x + 12, human.z + 8) > 5, "an absent player's Shadowling is played by a bot");
 });

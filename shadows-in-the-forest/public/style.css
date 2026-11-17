@@ -22,9 +22,6 @@ input:focus, select:focus { outline:none; border-color:var(--leaf); }
 .tr { margin-left:auto; display:flex; gap:8px; align-items:center; }
 .ib { width:40px; height:40px; border-radius:50%; border:0; background:#fffdf8; display:grid; place-items:center; box-shadow:0 4px 12px #0002; } .ib svg { width:20px; height:20px; } .ib.on { background:var(--ink); color:#fff; }
 .nudgebtn { display:inline-flex; gap:6px; align-items:center; } .nudgebtn svg { width:16px; height:16px; }
-.timer { width:200px; height:12px; border-radius:8px; background:#ffffff88; overflow:hidden; position:relative; box-shadow:0 2px 8px #0002; }
-.timer i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#6fae6a,#ffd9a0); } .timer b { position:absolute; right:-44px; top:-4px; font-size:13px; color:#fff; text-shadow:0 1px 3px #0008; }
-.timer.hot i { background:linear-gradient(90deg,#e0614f,#ffb36b); }
 .panel { position:fixed; left:14px; top:66px; width:260px; max-height:calc(100vh - 170px); overflow:auto; background:#fffdf8ee; border-radius:18px; padding:12px 14px; box-shadow:0 14px 34px -14px #1d2b3366; z-index:5; backdrop-filter:blur(6px); }
 .panel h3 { margin:2px 0 6px; font-family:"Baloo 2"; font-size:18px; }
 .pl { display:flex; align-items:center; gap:8px; padding:5px 0; font-weight:700; font-size:14px; border-bottom:1px dashed #0001; }
@@ -38,12 +35,6 @@ input:focus, select:focus { outline:none; border-color:var(--leaf); }
 .note { font-size:13px; color:var(--muted); font-weight:600; margin:6px 0 0; line-height:1.4; } .note b { color:var(--ink); }
 .actionbar { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); display:flex; gap:10px; align-items:center; background:#fffdf8ee; padding:10px 14px; border-radius:18px; box-shadow:0 14px 34px -14px #1d2b3366; z-index:5; max-width:calc(100vw - 32px); flex-wrap:wrap; justify-content:center; }
 .actionbar:empty { display:none; } .actionbar .msg { font-weight:800; } .actionbar .sub { font-size:13px; color:var(--muted); font-weight:700; }
-.eyes { position:fixed; inset:0; background:radial-gradient(circle at 50% 55%,#0000 0,#000c 55%,#000 80%); z-index:4; display:grid; place-items:center; pointer-events:none; }
-.eyes div { text-align:center; color:#fff; } .eyes b { display:block; font-family:"Baloo 2"; font-size:40px; } .eyes span { font-weight:700; opacity:.8; }
-.dice { position:fixed; inset:0; display:grid; place-items:center; z-index:8; pointer-events:none; }
-.die { width:110px; height:110px; border-radius:22px; background:#eaffd6; box-shadow:0 0 40px #b8ff8a, 0 16px 30px #0006; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:16px; gap:4px; }
-.die i { width:18px; height:18px; border-radius:50%; background:#29402a; place-self:center; } .die.spin { animation:spin .9s cubic-bezier(.3,1.3,.5,1); }
-@keyframes spin { 0% { transform:rotate(-540deg) scale(.3); } 100% { transform:rotate(0) scale(1); } }
 .help { position:fixed; right:16px; top:64px; font-size:12px; font-weight:700; color:#fff; background:#0004; padding:6px 10px; border-radius:10px; z-index:5; }
 .pow { position:fixed; z-index:9; font-family:"Baloo 2"; font-weight:800; font-size:34px; color:#fff; -webkit-text-stroke:2px #1d2b33; pointer-events:none; animation:pow .7s ease-out forwards; transform:translate(-50%,-50%); }
 .pow.ice { color:#bfe9ff; } @keyframes pow { 0% { transform:translate(-50%,-50%) scale(.4) rotate(-12deg); opacity:0; } 25% { transform:translate(-50%,-80%) scale(1.2) rotate(6deg); opacity:1; } 100% { transform:translate(-50%,-140%) scale(1) rotate(0); opacity:0; } }
@@ -57,4 +48,11 @@ input:focus, select:focus { outline:none; border-color:var(--leaf); }
 .modal { position:fixed; inset:0; background:#1d2b3366; display:grid; place-items:center; z-index:30; padding:20px; }
 .modal-card { background:var(--card); border-radius:22px; padding:24px; width:min(480px,100%); box-shadow:0 24px 60px -20px #000a; text-align:center; }
 .modal-card h2 { font-family:"Baloo 2"; font-size:38px; margin:0 0 4px; } .foot { display:flex; gap:8px; justify-content:center; margin-top:14px; flex-wrap:wrap; }
-@media (max-width:760px) { .panel { width:200px; top:auto; bottom:90px; max-height:40vh; } .help, .topbar h1 { display:none; } .timer { width:120px; } }
+@media (max-width:760px) { .panel { width:200px; top:auto; bottom:90px; max-height:40vh; } .help, .topbar h1 { display:none; }  }
+.gather { position:fixed; left:50%; top:104px; transform:translateX(-50%); width:min(420px,calc(100vw - 32px)); height:34px; border-radius:17px; background:#1d2b33dd; overflow:hidden; z-index:6; box-shadow:0 10px 28px -8px #000a; }
+.gather i { position:absolute; inset:0 auto 0 0; background:linear-gradient(90deg,#6fae6a,#b8f08a); transition:width .1s linear; }
+.gather b { position:absolute; inset:0; display:grid; place-items:center; color:#fff; font-weight:800; text-shadow:0 1px 3px #000a; }
+.count { position:fixed; inset:0; display:grid; place-content:center; text-align:center; z-index:6; pointer-events:none; color:#fff; text-shadow:0 4px 24px #000c; }
+.count b { font-family:"Baloo 2"; font-size:120px; line-height:1; } .count span { font-weight:800; font-size:20px; }
+.actionbar .msg { max-width:520px; } .btn small { font-weight:700; opacity:.7; }
+.shb { cursor:default; }

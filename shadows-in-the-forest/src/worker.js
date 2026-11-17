@@ -1,12 +1,15 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn } from "./engine.js";
+// While a game runs the room ticks the world 20 times a second and streams a small snapshot to every seat.
+import { createRoom, join, act, tick, snap, view, waitingOn } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 const EMPTY_TTL = 30 * 60 * 1000;
+const TICK_MS = 50, SAVE_MS = 2000;
+const running = (s) => s?.phase === "ready" || s?.phase === "play";
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 
 export default {
@@ -36,7 +39,8 @@ export class Room {
   constructor(ctx) {
     this.ctx = ctx;
     this.rate = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; });
+    this.loop = null;
+    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; this.syncLoop(); });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   get s() { return this.record?.state; }
@@ -64,6 +68,21 @@ export class Room {
     } });
   }
   waitingOn() { return waitingOn(this.s); }
+  syncLoop() {
+    if (running(this.s) && !this.loop) { this.last = Date.now(); this.savedAt = this.last; this.loop = setInterval(() => this.step(), TICK_MS); }
+    else if (!running(this.s) && this.loop) { clearInterval(this.loop); this.loop = null; }
+  }
+  step() {
+    const s = this.s; if (!s) return this.syncLoop();
+    const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000), online = this.online(), phase = s.phase;
+    this.last = now;
+    tick(s, dt, s.players.filter((p) => !online.includes(p.id)).map((p) => p.id));
+    if (s.phase !== phase) { this.broadcast(); this.persist(); this.syncLoop(); return; }
+    for (const w of this.ctx.getWebSockets()) {
+      try { const a = w.deserializeAttachment(); w.send(JSON.stringify({ type: "tick", state: snap(s, a.id, s.seq - 12) })); } catch {}
+    }
+    if (now - this.savedAt > SAVE_MS) { this.savedAt = now; this.persist(); }
+  }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
   async fetch(req) {
     try {
@@ -121,7 +140,7 @@ export class Room {
       const rate = this.rate.get(id) ?? { time: now, n: 0 };
       if (now - rate.time > 10000) { rate.time = now; rate.n = 0; }
       this.rate.set(id, rate);
-      if (++rate.n > 60) throw Error("Please slow down.");
+      if (++rate.n > 400) throw Error("Please slow down.");
       if (a?.type === "sync") return ws.send(this.frame(id));
       if (a?.type === "chat") {
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
@@ -141,11 +160,12 @@ export class Room {
         await this.persist();
         return this.broadcast();
       }
-      const next = structuredClone(this.s);
-      act(next, id, a);
-      this.record.state = next;
-      await this.persist();
-      this.broadcast();
+      // act() validates before it changes anything, so it runs on the live state the loop is ticking.
+      const phase = this.s.phase;
+      act(this.s, id, a);
+      if (a?.type === "input") return;
+      this.syncLoop();
+      if (this.s.phase !== phase || a?.type !== "shove") { await this.persist(); this.broadcast(); }
     } catch (e) {
       try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
     }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#a9ddd2">
+<meta name="theme-color" content="#2a3d4a">
 <title>Shadows in the Forest</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
   <div class="card home">
     <p class="kick">A game of light and shadow</p>
     <h1>Shadows in the Forest</h1>
-    <p class="lede">One Seeker swings the lantern. Everyone else hides in the shadows and tries to gather under one tree.</p>
+    <p class="lede">One player carries the lantern through the forest. Everyone else is a Shadowling sneaking through the dark to gather together.</p>
     <form id="seatForm" autocomplete="off">
       <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
       <label>Room code <span class="opt">(blank to start a new forest)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
@@ -28,14 +28,13 @@
   <canvas id="scene"></canvas>
   <header class="topbar">
     <h1>Shadows in the Forest</h1><span class="pill" id="roomTag"></span><span class="pill phase" id="phaseTag"></span>
-    <div class="timer" id="timer" hidden><i></i><b></b></div>
     <div class="tr"><span id="nudge"></span><button class="ib on" id="soundBtn" type="button" title="Sound" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></button></div>
   </header>
   <aside class="panel" id="panel"></aside>
   <div class="actionbar" id="actionbar"></div>
-  <div class="eyes" id="eyes" hidden><div><b>Eyes closed</b><span id="eyesText">The Shadowlings are moving through the forest…</span></div></div>
-  <div class="dice" id="dice" hidden><div class="die" id="die"></div></div>
-  <div class="help" id="help">Drag to turn the forest · right-drag to pan · scroll to zoom</div>
+  <div class="gather" id="gather" hidden><i></i><b></b></div>
+  <div class="count" id="count" hidden></div>
+  <div class="help" id="help">WASD / arrows or hold the mouse to walk · Space to shove · right-drag or Q/E to turn · scroll to zoom</div>
 </main>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>

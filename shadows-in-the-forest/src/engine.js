@@ -1,180 +1,148 @@
-// Shadows in the Forest: rules engine. Geometry (paths, hiding places, light) lives in the shared map module.
-import { STONES, NEXT, RED, TOUCH, darkPath, darkOk, knockback, hiderUnder, bodyLit } from "../public/shared/map.js";
+// Shadows in the Forest: real-time rules engine. Geometry (forest, light, movement) lives in the shared map module.
+// Phases: lobby -> ready (dark countdown) -> play -> over -> ready ...
+// Players send a walking direction; tick() advances the world and decides every freeze, thaw and win.
+import { RULES, SH_R, LAMP_R, lampSpeed, makeMap, moveBody, bodyLit } from "../public/shared/map.js";
+import { thinkBots } from "./bots.js";
 
 const fail = (m) => { throw Error(m); };
-export const SEATS = ["#e8364e", "#2f6df6", "#2e9b4f", "#f59f00", "#8b5cf6", "#0ca5b8", "#e8590c"];
-export const SHADOW_MS = 45000;
-const PUNCH_CD = 1100;
-const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 160) s.events.splice(0, s.events.length - 160); };
+export const SEATS = ["#e8364e", "#2f6df6", "#2e9b4f", "#f59f00", "#8b5cf6"];
+export const MAX_PLAYERS = SEATS.length;
+const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 80) s.events.splice(0, s.events.length - 80); };
 const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k % SEATS.length] });
-const light = (s) => STONES[s.lantern.at];
-const shadowPlayers = (s) => s.players.map((_, i) => i).filter((i) => i !== s.seeker);
-const live = (s) => s.sh.filter((x) => !x.frozen);
+const running = (s) => s.phase === "ready" || s.phase === "play";
+const between = (s) => s.phase === "lobby" || s.phase === "over";
+const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createRoom(code, name, id) {
-  return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], settings: { count: 4 }, seeker: 0, lantern: null, roll: null, sh: [], pairs: [], done: [], deadline: null, round: 0, winner: null, seq: 0, events: [] };
+  return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], seeker: 0, rules: { ...RULES }, map: null, lamp: null, sh: [], t: 0, ready: 0, gather: 0, winner: null, seq: 0, events: [] };
 }
 export function join(s, name, id) {
-  if (s.phase !== "lobby" && s.phase !== "over") fail("A game is in progress. Join between games.");
-  if (s.players.length >= 7) fail("The table is full (7 players).");
+  if (!between(s)) fail("A game is in progress. Join between games.");
+  if (s.players.length >= MAX_PLAYERS) fail(`The table is full (${MAX_PLAYERS} players).`);
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken.");
   s.players.push(newPlayer(id, name, s.players.length));
 }
-export const waitingOn = (s) => {
-  const id = (i) => s.players[i]?.id ?? null;
-  if (s.phase === "light" || s.phase === "seek") return id(s.seeker);
-  if (s.phase === "hide") return id(s.sh.find((x) => x.x == null)?.owner);
-  if (s.phase === "shadows") return id(shadowPlayers(s).find((i) => !s.done.includes(i)));
-  return null;
-};
+export const waitingOn = (s) => (between(s) ? s.host : null);
 
 function start(s, a, rng) {
-  if (s.players.length < 2) fail("Shadows in the Forest needs 2 to 7 players.");
   const n = s.players.length;
+  if (n < 2) fail(`Shadows in the Forest needs 2 to ${MAX_PLAYERS} players.`);
   s.seeker = s.phase === "lobby" ? (a.seeker != null && s.players[Number(a.seeker)] ? Number(a.seeker) : Math.floor(rng() * n)) : (s.seeker + 1) % n;
-  const owners = shadowPlayers(s), count = Math.max(3, Math.min(6, s.settings.count | 0));
-  s.sh = Array.from({ length: count }, (_, k) => ({ id: k, owner: owners[k % owners.length], x: null, z: null, frozen: false, cd: 0 }));
-  s.lantern = null; s.roll = null; s.pairs = []; s.done = []; s.deadline = null; s.round = 0; s.winner = null;
-  s.phase = "light"; ev(s, { t: "start", seeker: s.seeker, count });
+  const humans = s.players.map((_, i) => i).filter((i) => i !== s.seeker), count = Math.max(s.rules.minShadows, humans.length);
+  const owners = Array.from({ length: count }, (_, k) => humans[k] ?? -1);
+  for (let i = count - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [owners[i], owners[j]] = [owners[j], owners[i]]; }
+  s.map = makeMap(Math.floor(rng() * 2 ** 31), count, s.rules.obstacles);
+  s.sh = s.map.spawns.map((p, k) => ({ id: k, owner: owners[k], x: p.x, z: p.z, ix: 0, iz: 0, frozen: false, thaw: 0, cd: 0, slide: null, moved: false }));
+  s.lamp = { x: 0, z: 0, ix: 0, iz: 0, reach: s.rules.reach };
+  s.t = 0; s.ready = s.rules.ready; s.gather = 0; s.winner = null; s.phase = "ready";
+  ev(s, { t: "start", seeker: s.seeker });
 }
-// The Shadowlings win when all of them, masks on, are under the same hiding place.
-function together(s) {
-  if (s.sh.some((x) => x.frozen || x.x == null)) return false;
-  const h = s.sh.map((x) => hiderUnder(x.x, x.z));
-  return h[0] != null && h.every((v) => v === h[0]);
-}
-function win(s, side) { s.phase = "over"; s.winner = side; s.deadline = null; ev(s, { t: "win", side }); }
-function freezeLit(s, why) {
-  const L = light(s), hit = [];
-  for (const x of live(s)) if (x.x != null && bodyLit(L, x.x, x.z)) { x.frozen = true; hit.push(x.id); }
-  if (hit.length) ev(s, { t: "freeze", ids: hit, why, at: hit.map((i) => ({ id: i, x: s.sh[i].x, z: s.sh[i].z })) });
-  if (!live(s).length) win(s, "seeker");
-  return hit;
-}
-function beginSeek(s) {
-  s.phase = "seek"; s.deadline = null; s.done = [];
-  s.roll = { rolls: 0, left: 0, value: null, needRoll: true, bonus: false };
-  ev(s, { t: "seekTurn" });
-}
-function beginShadows(s) {
-  s.phase = "shadows"; s.round++; s.done = []; s.deadline = Date.now() + SHADOW_MS; s.roll = null;
-  // Un-freezing: the pair stayed together through the Seeker's turn, so the mask goes back on.
-  for (const [f, u] of s.pairs) {
-    const F = s.sh[f], U = s.sh[u];
-    if (F.frozen && !U.frozen && Math.hypot(F.x - U.x, F.z - U.z) <= TOUCH + 0.2) { F.frozen = false; ev(s, { t: "unfreeze", id: f, by: u }); }
-  }
-  s.pairs = [];
-  ev(s, { t: "shadowTurn", round: s.round, deadline: s.deadline });
-  if (together(s)) win(s, "shadows");
-}
-function endShadows(s) {
-  // A Shadowling touching a frozen friend under a hiding place starts the rescue; both must stay put.
-  s.pairs = [];
-  for (const F of s.sh.filter((x) => x.frozen)) {
-    const U = live(s).find((u) => Math.hypot(u.x - F.x, u.z - F.z) <= TOUCH);
-    if (U) { s.pairs.push([F.id, U.id]); ev(s, { t: "rescue", id: F.id, by: U.id }); }
-  }
-  if (together(s)) return win(s, "shadows");
-  beginSeek(s);
+function win(s, side) { s.phase = "over"; s.winner = side; s.gather = 0; ev(s, { t: "win", side }); }
+
+export function shove(s, by) {
+  const R = s.rules;
+  if (s.phase !== "play") fail("Not now.");
+  if (by.frozen) fail("Frozen Shadowlings can't shove.");
+  if (s.t < by.cd) fail("Catch your breath first!");
+  let target = null, best = R.touch;
+  for (const o of s.sh) if (o !== by) { const d = gap(o, by); if (d <= best) { best = d; target = o; } }
+  if (!target) fail("Nobody in reach to shove.");
+  const dx = best > 1e-6 ? (target.x - by.x) / best : 1, dz = best > 1e-6 ? (target.z - by.z) / best : 0;
+  target.slide = { dx, dz, left: R.shove };
+  by.cd = s.t + R.shoveCd;
+  ev(s, { t: "shove", by: by.id, target: target.id, frozen: target.frozen });
 }
 
 export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id);
   if (pi < 0) fail("You are not at this table.");
-  const host = s.host === id, seeker = pi === s.seeker, now = Date.now();
+  const mine = () => (pi === s.seeker ? null : s.sh.find((x) => x.owner === pi));
   switch (a?.type) {
-    case "settings": {
-      if (!host) fail("Only the host changes settings.");
-      if (s.phase !== "lobby" && s.phase !== "over") fail("Change settings between games.");
-      if (a.count != null) s.settings.count = Math.max(3, Math.min(6, Number(a.count) || 4));
+    case "start":
+      if (s.host !== id) fail("Only the host can start.");
+      if (!between(s)) fail("A game is running.");
+      return start(s, a, rng);
+    case "input": {
+      if (!running(s)) return;
+      const e = pi === s.seeker ? s.lamp : mine();
+      let x = Number(a.x), z = Number(a.z);
+      if (!e || !Number.isFinite(x) || !Number.isFinite(z)) return;
+      const m = Math.hypot(x, z);
+      if (m > 1) { x /= m; z /= m; }
+      e.ix = x; e.iz = z;
       return;
     }
-    case "start": if (!host) fail("Only the host can start."); if (s.phase !== "lobby" && s.phase !== "over") fail("A game is running."); return start(s, a, rng);
-    case "lantern": {
-      if (s.phase !== "light" || !seeker) fail("The Seeker places the lantern.");
-      const st = Number(a.stone); if (!RED.includes(st)) fail("Place the lantern on one of the red stones at the edge of the board.");
-      s.lantern = { at: st, prev: null }; s.phase = "hide"; ev(s, { t: "lantern", at: st }); return;
-    }
-    case "place": {
-      if (s.phase !== "hide") fail("Not hiding now.");
-      const x = s.sh[Number(a.sid)]; if (!x || x.owner !== pi) fail("Place one of your own Shadowlings.");
-      const px = Number(a.x), pz = Number(a.z), h = hiderUnder(px, pz);
-      if (!darkOk(light(s), px, pz)) fail("That spot is in the lantern's light.");
-      if (h == null) fail("Start hidden under a hiding place.");
-      if (s.sh.some((o) => o !== x && o.x != null && hiderUnder(o.x, o.z) === h)) fail("Each Shadowling starts under a different hiding place.");
-      x.x = +px.toFixed(3); x.z = +pz.toFixed(3); ev(s, { t: "place", id: x.id });
-      if (s.sh.every((o) => o.x != null)) { ev(s, { t: "hidden" }); beginSeek(s); }
-      return;
-    }
-    case "roll": {
-      if (s.phase !== "seek" || !seeker) fail("Only the Seeker rolls.");
-      const r = s.roll; if (!r.needRoll) fail("Move the lantern first.");
-      const v = 1 + Math.floor(rng() * 6);
-      r.rolls++; r.value = v; r.left = v; r.needRoll = false; if (r.rolls === 1 && v === 1) r.bonus = true;
-      ev(s, { t: "roll", v, again: r.rolls > 1 }); return;
-    }
-    case "step": {
-      if (s.phase !== "seek" || !seeker) fail("Only the Seeker moves the lantern.");
-      const r = s.roll; if (r.needRoll || r.left <= 0) fail("Roll the die first.");
-      const to = Number(a.to), at = s.lantern.at;
-      if (!NEXT[at].includes(to)) fail("Move one stone at a time along the path.");
-      if (to === s.lantern.prev && STONES[at].kind !== "moss") fail("The lantern keeps going the same way. It can only turn back on a moss stone.");
-      s.lantern = { at: to, prev: at }; r.left--;
-      ev(s, { t: "step", at: to, from: at, left: r.left });
-      freezeLit(s, "lantern");
-      if (s.phase === "over") return;
-      if (r.left === 0) { if (r.bonus && r.rolls === 1) { r.needRoll = true; ev(s, { t: "rollAgain" }); } else beginShadows(s); }
-      return;
-    }
-    case "move": {
-      if (s.phase !== "shadows") fail("Shadowlings move on their turn.");
-      const x = s.sh[Number(a.sid)]; if (!x || x.owner !== pi) fail("Move one of your own Shadowlings.");
-      if (x.frozen) fail("That Shadowling is frozen. A friend has to rescue it.");
-      const path = darkPath(light(s), { x: x.x, z: x.z }, { x: Number(a.x), z: Number(a.z) });
-      if (!path) fail("No way to get there through the shadows.");
-      const end = path.at(-1); x.x = end.x; x.z = end.z;
-      ev(s, { t: "move", id: x.id, path }); return;
-    }
-    case "punch": {
-      if (s.phase !== "shadows") fail("Punch during the Shadowlings' turn.");
-      const p = s.sh[Number(a.sid)], t = s.sh[Number(a.target)];
-      if (!p || p.owner !== pi) fail("Punch with one of your own Shadowlings.");
-      if (!t || t === p) fail("Pick another Shadowling to punch.");
-      if (p.frozen || t.frozen) fail("Frozen Shadowlings can't punch or be punched.");
-      if (now < p.cd) fail("Catch your breath first!");
-      const d = Math.hypot(t.x - p.x, t.z - p.z); if (d > TOUCH) fail("Get closer to punch.");
-      const dx = d ? (t.x - p.x) / d : 1, dz = d ? (t.z - p.z) / d : 0, from = { x: t.x, z: t.z }, res = knockback(light(s), from, dx, dz);
-      t.x = res.x; t.z = res.z; p.cd = now + PUNCH_CD;
-      if (res.frozen) t.frozen = true;
-      ev(s, { t: "punch", by: p.id, target: t.id, from, to: { x: t.x, z: t.z }, frozen: res.frozen, bonk: !!res.bonk });
-      if (res.frozen) ev(s, { t: "freeze", ids: [t.id], why: "punch", at: [{ id: t.id, x: t.x, z: t.z }] });
-      if (!live(s).length) win(s, "seeker");
-      return;
-    }
-    case "done": {
-      if (s.phase !== "shadows" || seeker) fail("Not now.");
-      if (s.done.includes(pi)) s.done = s.done.filter((i) => i !== pi); else s.done.push(pi);
-      if (shadowPlayers(s).every((i) => s.done.includes(i))) endShadows(s);
-      return;
-    }
-    case "timeout": {
-      if (s.phase !== "shadows" || !s.deadline || now < s.deadline - 800) fail("Time is not up.");
-      ev(s, { t: "timeUp" }); return endShadows(s);
+    case "shove": {
+      const me = mine();
+      if (!me) fail("Only Shadowlings shove.");
+      return shove(s, me);
     }
   }
   fail("Unknown action.");
 }
 
+// Advances the world by dt seconds. `away` lists the ids of players who are offline: a bot
+// minds their Shadowling until they return.
+export function tick(s, dt, away = []) {
+  if (s.phase === "ready") {
+    s.ready -= dt;
+    if (s.ready <= 0) { s.ready = 0; s.phase = "play"; ev(s, { t: "go" }); }
+    return;
+  }
+  if (s.phase !== "play") return;
+  const R = s.rules, map = s.map, L = s.lamp;
+  s.t += dt;
+  thinkBots(s, s.sh.filter((x) => !x.frozen && (x.owner < 0 || away.includes(s.players[x.owner].id))));
+
+  if (L.ix || L.iz) Object.assign(L, moveBody(map, L, L.ix * lampSpeed(R) * dt, L.iz * lampSpeed(R) * dt, LAMP_R));
+  for (const x of s.sh) {
+    const px = x.x, pz = x.z;
+    if (x.slide) {
+      const step = Math.min(x.slide.left, R.shoveSpeed * dt);
+      Object.assign(x, moveBody(map, x, x.slide.dx * step, x.slide.dz * step, SH_R));
+      x.slide.left -= step;
+      if (x.slide.left <= 1e-6 || gap(x, { x: px, z: pz }) < step * 0.4) x.slide = null;
+    } else if (!x.frozen && (x.ix || x.iz)) Object.assign(x, moveBody(map, x, x.ix * R.shadowSpeed * dt, x.iz * R.shadowSpeed * dt, SH_R));
+    x.moved = gap(x, { x: px, z: pz }) > 1e-4;
+  }
+
+  for (const f of s.sh) {
+    if (!f.frozen) continue;
+    const helper = s.sh.find((u) => !u.frozen && gap(u, f) <= R.touch);
+    f.thaw = helper ? f.thaw + dt : 0;
+    if (f.thaw >= R.thaw) { f.frozen = false; f.thaw = 0; ev(s, { t: "thaw", id: f.id, by: helper.id }); }
+  }
+  const hit = [];
+  for (const x of s.sh) if (!x.frozen && bodyLit(map, L, x.x, x.z)) { x.frozen = true; x.thaw = 0; hit.push(x.id); }
+  if (hit.length) ev(s, { t: "freeze", ids: hit });
+  if (s.sh.every((x) => x.frozen)) return win(s, "seeker");
+
+  let spread = 0;
+  for (const a of s.sh) for (const b of s.sh) spread = Math.max(spread, gap(a, b));
+  if (spread <= R.gather && s.sh.every((x) => !x.frozen && !x.moved)) {
+    if (!s.gather) ev(s, { t: "gather" });
+    s.gather += dt;
+    if (s.gather >= R.hold) win(s, "shadows");
+  } else if (s.gather) { s.gather = 0; ev(s, { t: "scatter" }); }
+}
+
 // The Seeker never sees a Shadowling the light has not touched.
-export function view(s, id, online = []) {
-  const you = s.players.findIndex((p) => p.id === id), isSeeker = you === s.seeker && s.phase !== "lobby" && s.phase !== "over";
-  const showSh = (x) => !isSeeker || x.frozen;
-  const sh = s.sh.filter(showSh).map((x) => ({ id: x.id, owner: x.owner, x: x.x, z: x.z, frozen: x.frozen, cd: x.cd }));
-  const events = isSeeker ? s.events.filter((e) => !["move", "place", "rescue"].includes(e.t)).map((e) => (e.t === "punch" ? { seq: e.seq, t: "punch", frozen: e.frozen, ...(e.frozen ? { target: e.target, to: e.to } : {}) } : e)) : s.events;
+const r3 = (v) => Math.round(v * 1000) / 1000;
+export function snap(s, id, since = 0) {
+  const you = s.players.findIndex((p) => p.id === id), blind = you === s.seeker && running(s);
   return {
-    code: s.code, phase: s.phase, you, isHost: s.host === id, isSeeker, seeker: s.seeker, settings: s.settings, lantern: s.lantern, roll: s.roll,
-    sh, total: s.sh.length, frozenCount: s.sh.filter((x) => x.frozen).length, pairs: isSeeker ? [] : s.pairs, done: s.done, deadline: s.deadline, now: Date.now(),
-    round: s.round, winner: s.winner, seq: s.seq, events,
-    players: s.players.map((p, i) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, role: s.phase === "lobby" ? null : i === s.seeker ? "seeker" : "shadow", done: s.done.includes(i) })),
+    phase: s.phase, t: r3(s.t), ready: r3(s.ready), gather: r3(s.gather), seq: s.seq,
+    lamp: s.lamp && { x: r3(s.lamp.x), z: r3(s.lamp.z) },
+    sh: s.sh.filter((x) => !blind || x.frozen).map((x) => ({ id: x.id, owner: x.owner, x: r3(x.x), z: r3(x.z), frozen: x.frozen, thaw: r3(x.thaw), cd: r3(Math.max(0, x.cd - s.t)), sliding: !!x.slide })),
+    total: s.sh.length, frozenCount: s.sh.filter((x) => x.frozen).length,
+    events: s.events.filter((e) => e.seq > since && !(blind && e.t === "shove" && !e.frozen)),
+  };
+}
+export function view(s, id, online = []) {
+  const you = s.players.findIndex((p) => p.id === id);
+  return {
+    ...snap(s, id),
+    code: s.code, you, isHost: s.host === id, isSeeker: you === s.seeker && s.phase !== "lobby", seeker: s.seeker, rules: s.rules, map: s.map, winner: s.winner,
+    players: s.players.map((p, i) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, role: s.phase === "lobby" ? null : i === s.seeker ? "seeker" : "shadow" })),
   };
 }
