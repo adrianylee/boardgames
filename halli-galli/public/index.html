@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c58c55">
+<title>Halli Galli</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="card-panel">
+    <div class="hero" id="hero" aria-hidden="true"></div>
+    <h1>Halli Galli</h1>
+    <p class="lede">Flip fruit, count fast, and be first to ring the bell when exactly five of one fruit show.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Maya"></label>
+      <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="top">
+    <h1>Halli Galli</h1><span class="pill" id="roomTag"></span><span class="pill soft" id="modeTag"></span>
+    <div class="topr">
+      <button class="btn sm gold" id="voteBtn" type="button" hidden></button>
+      <button class="btn sm" id="nudgeBtn" type="button" hidden>Nudge</button>
+      <button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
+      <button class="ib tog on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+    </div>
+  </header>
+  <section class="lobby" id="lobby" hidden></section>
+  <p class="status" id="status" hidden aria-live="polite"></p>
+  <div class="stage" id="stage" hidden>
+    <section class="tbl" id="tbl">
+      <div id="seats"></div>
+      <button class="bell" id="bell" type="button" aria-label="Ring the bell (Space)"><span class="plate"></span><span class="pulse"></span><span class="dome"><span class="knob"></span></span></button>
+      <div class="verdict" id="verdict" hidden></div>
+      <div id="fx" aria-hidden="true"></div>
+    </section>
+    <aside class="panel"><h3>Table log</h3><ol class="log" id="log"></ol></aside>
+  </div>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/app.js"></script>
+<script src="/legal.js" data-game="Halli Galli" data-publisher="AMIGO" data-buy="https://www.target.com/p/amigo-games-halli-galli-game/-/A-1002760378" defer></script>
+</body>
+</html>
