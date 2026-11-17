@@ -73,6 +73,7 @@
     "players": "2–4",
     "time": "30 min",
     "url": "https://sea-salt-and-paper.beancryptomogul.workers.dev/",
+    "shot": "shots/sea-salt-and-paper",
     "bg": "#c9a777",
     "cover": { "type": "image", "src": "sea-salt-and-paper.svg" }
   },
@@ -84,6 +85,7 @@
     "players": "2–4",
     "time": "40 min",
     "url": "https://azul.beancryptomogul.workers.dev/",
+    "shot": "shots/azul",
     "bg": "#efece6",
     "cover": { "type": "image", "src": "azul.svg" }
   },
@@ -95,6 +97,7 @@
     "players": "3–5",
     "time": "45 min",
     "url": "https://cryptid.beancryptomogul.workers.dev/",
+    "shot": "shots/cryptid",
     "bg": "#2a1810",
     "cover": { "type": "image", "src": "cryptid.svg" }
   },
@@ -117,6 +120,7 @@
     "players": "2–8",
     "time": "15 min",
     "url": "https://spot-it.beancryptomogul.workers.dev/",
+    "shot": "shots/spot-it",
     "bg": "#f4efe6",
     "cover": { "type": "image", "src": "spot-it.svg" }
   },
