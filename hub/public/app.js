@@ -37,7 +37,6 @@ async function main() {
   const grid = document.getElementById("grid");
   try {
     const games = await (await fetch("/games.json", { cache: "no-cache" })).json();
-    document.getElementById("count").textContent = `${games.length} games`;
     grid.innerHTML = games.map(card).join("") + '<div class="soon">More games<br>coming soon</div>';
   } catch (err) {
     grid.innerHTML = '<p class="error">The shelf could not be loaded. Please refresh.</p>';
