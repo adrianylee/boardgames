@@ -79,18 +79,16 @@ test('each player keeps one bay with workers 1 and 2 side by side on the bottom 
   assert.ok(first.workers['p0:1'].x < first.workers['p0:2'].x && first.workers['p0:2'].x < first.workers['p1:1'].x);
 });
 
-test('each round spawns exactly 5 power-ups per player of every kind, anywhere off the mats, apart and clear of the start spots', () => {
+test('each round spawns exactly 5 power-ups per player of every kind, only between the mats and the start row, apart', () => {
   const kinds = new Map();
   for (const players of [1, 3, 8]) {
     for (let i = 0; i < 100; i += 1) {
       const made = createArena({ round: 1, bettors: Array.from({ length: players }, (_, n) => ({ id: 'p' + n, bank: 0, bay: n })) },
         arenaLayout(board, players), Math.random);
-      const homes = Object.values(made.workers).map((worker) => worker.home);
       assert.equal(made.powerups.length, 5 * players);
       for (const item of made.powerups) {
-        assert.ok(item.y >= ARENA.matBottom + RULES.powerupRadius && item.y <= ARENA.height - ARENA.workerRadius, 'below the mats, inside the field');
+        assert.ok(item.y >= ARENA.matBottom + RULES.powerupRadius && item.y <= ARENA.startTop - RULES.powerupRadius, 'between the mats and the start row');
         assert.ok(item.x >= ARENA.workerRadius && item.x <= ARENA.width - ARENA.workerRadius);
-        assert.ok(homes.every((home) => Math.hypot(home.x - item.x, home.y - item.y) > ARENA.workerRadius + RULES.powerupRadius), 'not grabbed at GO');
         assert.ok(made.powerups.every((other) => other === item || Math.hypot(other.x - item.x, other.y - item.y) >= 2 * RULES.powerupRadius), 'no overlaps');
         kinds.set(item.kind, (kinds.get(item.kind) ?? 0) + 1);
       }
@@ -100,10 +98,6 @@ test('each round spawns exactly 5 power-ups per player of every kind, anywhere o
       }
     }
   }
-  const startRow = [];
-  for (let i = 0; i < 50; i += 1) startRow.push(...createArena({ round: 1, bettors: [{ id: 'p0', bank: 0, bay: 0 }] }, arenaLayout(board, 1), Math.random)
-    .powerups.filter((item) => item.y >= ARENA.startTop));
-  assert.ok(startRow.length > 0, 'the start row gets power-ups too');
   assert.equal(createArena({ round: 1, bettors: [{ id: 'p0', bank: 0, bay: 0 }, { id: 'p1', bank: 0, bay: 1 }] }, arenaLayout(board, 2), () => .5)
     .powerups.length, 10, 'the count holds even when no clear spot turns up');
   assert.deepEqual([...kinds.keys()].sort(), ['boost', 'freeze', 'stun']);

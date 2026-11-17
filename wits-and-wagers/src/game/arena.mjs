@@ -105,18 +105,16 @@ export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout,
 }
 
 /**
- * Power-ups land anywhere a worker can walk below the mats, the start row included, clear of every worker's start
- * spot (so nothing is grabbed at GO) and of each other. The strip above the mats is left out: the controls bar covers it.
+ * Power-ups land anywhere in the three speed bands, never on the mats or in the start row, and clear of each other.
  * A spot is redrawn a few times to find a clear one, then the last draw is kept so the count is always exact.
  */
 function spawnPowerups(arena, count, random) {
-  const homes = Object.values(arena.workers).map((worker) => worker.home);
   const apart = (spot, others, gap) => others.every((other) => Math.hypot(other.x - spot.x, other.y - spot.y) >= gap);
   for (let i = 0; i < count; i += 1) {
     let spot;
     for (let tries = 0; tries < 40; tries += 1) {
-      spot = { x: between(FIELD.left, FIELD.right, random), y: between(ARENA.matBottom + RULES.powerupRadius, FIELD.bottom, random) };
-      if (apart(spot, homes, ARENA.workerRadius + RULES.powerupRadius + 8) && apart(spot, arena.powerups, 2 * RULES.powerupRadius + 8)) break;
+      spot = { x: between(FIELD.left, FIELD.right, random), y: between(ARENA.matBottom + RULES.powerupRadius, ARENA.startTop - RULES.powerupRadius, random) };
+      if (apart(spot, arena.powerups, 2 * RULES.powerupRadius + 8)) break;
     }
     arena.powerups.push({ id: arena.nextId++, ...spot, kind: randomKind(random) });
   }
