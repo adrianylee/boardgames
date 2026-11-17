@@ -3,12 +3,12 @@
 Online Egyptian Rat Screw for 2–12 players. It runs as a Cloudflare Worker (`egyptianratscrew`) with one SQLite Durable Object per room.
 
 - `src/engine.js`: the rules (slap patterns, face-card challenges, burns, slap-back-in chances). Pure functions.
-- `src/worker.js`: room plumbing (create/join/resume, WebSocket, chat, nudges, cursor relay). The Durable Object alarm runs the 5 s slap window, the 1.2 s challenge grace and auto-flips for disconnected players.
+- `src/worker.js`: room plumbing (create/join/resume, WebSocket, chat, nudges, cursor relay). The Durable Object alarm runs the 3 s slap window, the 5 s reveal, the 1.2 s challenge grace and the 11 s disconnect grace.
 - `public/`: the vanilla JS client. You sit at the bottom of the circle and the table rotates to match.
 
 ## Rules as built
 - Click your own deck to flip. There are at least 0.6 s between flips.
-- Slap by clicking the centre pile. The first correct slap opens a 5 s window. Later slaps are ranked by reaction time (+x.xxx s), and the fastest wins the pile, which goes under their deck in order.
+- Slap by clicking the centre pile. The first correct slap opens a 3 s window. Later slaps are ranked by reaction time (+x.xxx s). Then for 5 s nobody can flip while everyone sees the slapped stack and a banner naming the slap. After that the fastest slapper takes the pile under their deck, in order.
 - A wrong slap burns 1–3 cards (host setting) to the bottom of the pile.
 - When you run out of cards you are out but can slap back in. Your cursor must be resting in your seat box when the card lands. Each wrong slap-in costs a chance (1–5, default 2). Being correct but too slow costs nothing.
 - A correct slap takes the pile even during a face-card challenge, or during the 1.2 s before a won challenge is collected.
@@ -16,3 +16,6 @@ Online Egyptian Rat Screw for 2–12 players. It runs as a Cloudflare Worker (`e
 - Table options: Two decks, No hover (entering the red zone counts as a slap), and Far Away (cards are half size and decks sit at the table edges).
 
 Deploy (from Windows): `cmd /c "pushd \\wsl.localhost\ubuntu\home\adria\boardgames\board-games\egyptian-rat-screw && npx --yes wrangler deploy"`
+
+## Disconnects
+A player who disconnects mid-round has 11 s to rejoin, with a countdown on their seat. After that their cards are dealt one at a time to the players still holding cards, clockwise, starting with whoever holds the fewest. Players who are out waiting to slap in get none. The player who left becomes out and can slap back in if they return.

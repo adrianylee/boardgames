@@ -2,7 +2,6 @@
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const RN = { 1: "A", 11: "J", 12: "Q", 13: "K" }, SU = { S: "♠", H: "♥", D: "♦", C: "♣" };
-const SLAP_WINDOW = 5000, COLLECT_GRACE = 1200;
 const HAND = (c) => `<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11h.5V3.5a1.5 1.5 0 0 1 3 0V11h.5V4.5a1.5 1.5 0 0 1 3 0V12h.5V7.5a1.5 1.5 0 0 1 3 0V15c0 4-3 7-7 7h-1c-3 0-4.5-1.5-6-3.5L4 14.5a1.5 1.5 0 0 1 2.3-1.9L8 14.5Z" fill="${c}" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>`;
 
 let S = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true, skew = 0, G = null;
@@ -99,6 +98,8 @@ const pname = (i) => (i === S.you ? "You" : esc(S.players[i]?.name ?? "?"));
 const P = (i) => `<b style="color:${S.players[i]?.color}">${pname(i)}</b>`;
 const ruleName = (k) => (k === "challenge" ? "Challenge" : S.rules[k]?.[0] ?? k);
 const secs = (ms) => (ms / 1000).toFixed(3);
+const hold = (kind) => (S.hold?.kind === kind ? S.hold : null);
+const awayLeft = (until) => Math.max(0, Math.ceil((until - now()) / 1000));
 function cardHTML(c, cls = "", style = "") {
   if (!c) return `<div class="card back ${cls}" style="${style}"></div>`;
   if (c.r === 0) return `<div class="card joker ${cls}" style="${style}"><span class="ci tl">J<br>O<br>K<br>E<br>R</span><span class="cc">★</span><span class="ci br">J<br>O<br>K<br>E<br>R</span></div>`;
@@ -144,6 +145,9 @@ function logLine(e) {
     case "back": return [`${P(e.p)} slapped back in!`, e.p, "big"];
     case "over": return [`🏆 ${P(e.p)} ${e.p === S.you ? "win" : "wins"} round ${S.round}!`, e.p, "big"];
     case "stopped": return ["The host ended the round.", null, "big"];
+    case "left": return [`${P(e.p)} disconnected`, e.p, "bad"];
+    case "returned": return [`${P(e.p)} reconnected`, e.p];
+    case "gone": return [`${P(e.p)} didn't return · ${e.n} cards dealt to ${e.to.map(P).join(", ")}`, e.p, "bad big"];
   }
   return null;
 }
@@ -218,7 +222,16 @@ function effect(e) {
   const sp = (i) => G.seat(i), col = (i) => S.players[i]?.color ?? "#333";
   const jitter = () => ({ x: G.cx + (Math.random() - 0.5) * G.pw * 0.6, y: G.cy + (Math.random() - 0.5) * G.ph * 0.4 });
   switch (e.t) {
-    case "flip": sfx.flip(); fly(cardHTML(e.card), G.pw, sp(e.p), G.top ?? pileC(), { dur: 170, s0: G.dw / G.pw, r0: 0, r1: tilt(e.card) }); break;
+    case "flip": sfx.flip(); fly(cardHTML(e.card), G.pw, sp(e.p), pileC(), { dur: 170, s0: G.dw / G.pw, r0: 0, r1: tilt(e.card) }); break;
+    case "reveal": tone(523, 0, 0.12, "triangle", 0.07); tone(784, 0.1, 0.25, "triangle", 0.07); break;
+    case "gone": {
+      sfx.out();
+      e.to.forEach((q, k) => { for (let j = 0; j < 3; j++) fly(cardHTML(null), G.dw, sp(e.p), sp(q), { dur: 520, delay: k * 120 + j * 60 }); });
+      stamp("elim", "LEFT THE TABLE", sp(e.p));
+      break;
+    }
+    case "left": toast(`${esc(S.players[e.p]?.name ?? "Someone")} disconnected · ${S.timing.away / 1000}s to rejoin`); break;
+    case "returned": toast(`${esc(S.players[e.p]?.name ?? "Someone")} is back`); break;
     case "burn": {
       sfx.bad();
       for (let k = 0; k < e.n; k++) fly(cardHTML(null), G.dw, sp(e.p), { x: G.cx - G.pw * 0.7, y: G.cy + G.ph * 0.25 }, { dur: 420, delay: k * 90, s1: 0.8, r1: -20, fade: true });
@@ -231,10 +244,9 @@ function effect(e) {
       sfx.slap(); shakePile();
       fxEl(`slaphand ${e.t === "slap" ? "" : "late"}`, HAND(col(e.p)), pt, "", e.t === "slap" ? 5200 : 1600);
       if (e.t === "slap") {
-        stamp("rule", `${ruleName(e.rule).toUpperCase()}!`, { x: G.cx, y: G.cy - G.ph * 0.75 });
         fxEl("tlabel", `${pname(e.p)} ${secs(e.rt)}s`, pt, `--c:${col(e.p)}`, 1400);
       } else if (e.t === "slapLate") {
-        const lead = S.window?.entries?.[0]?.rt ?? e.rt;
+        const lead = hold("window")?.entries?.[0]?.rt ?? e.rt;
         fxEl("tlabel", `${pname(e.p)} +${secs(Math.max(0, e.rt - lead))}`, pt, `--c:${col(e.p)}`, 1400);
       } else {
         sfx.bad(); stamp("burn", `MISS · ${e.left} LEFT`, { x: sp(e.p).x, y: sp(e.p).y - G.dh * 0.6 });
@@ -270,7 +282,7 @@ function render() {
   $("#roundTag").textContent = S.round ? `Round ${S.round}` : "Lobby";
   $("#rulePills").innerHTML = Object.keys(S.rules).filter((k) => S.settings.rules[k]).map((k) => `<span title="${esc(S.rules[k][1])}">${esc(S.rules[k][0])}</span>`).join("");
   $("#stopBtn").hidden = !(S.isHost && S.phase === "play");
-  const nudgeable = S.phase === "play" && !S.window && !S.collect && S.turn >= 0 && S.turn !== S.you;
+  const nudgeable = S.phase === "play" && !S.hold && S.turn >= 0 && S.turn !== S.you;
   $("#nudgeBtn").hidden = !nudgeable;
   G = geom();
   renderBoard(); renderLeader(); renderLog(); renderChat();
@@ -281,7 +293,8 @@ function renderBoard() {
   let h = felt;
   // Seats
   S.players.forEach((p, i) => {
-    const { x, y } = g.seat(i), mine = i === S.you, turn = play && S.turn === i && !S.window && !S.collect;
+    const { x, y } = g.seat(i), mine = i === S.you, turn = play && S.turn === i && !S.hold;
+    const away = play && p.awayAt != null && p.count ? `<span class="away" data-until="${p.awayAt + S.timing.away}">Disconnected · ${awayLeft(p.awayAt + S.timing.away)}s</span>` : "";
     const showBox = play && ((p.out && !p.elim) || mine);
     h += `<div class="seatbox ${mine ? "me" : ""} ${showBox ? "show" : ""} ${mine && p.out && !p.elim && inRect(lastPt, myBox()) ? "armed" : ""}" ${mine ? 'id="mybox"' : ""} style="left:${x}px;top:${y + 10}px;width:${g.bw}px;height:${g.bh}px"></div>`;
     const layers = p.count ? Math.min(5, Math.ceil(p.count / 6)) : 0;
@@ -293,43 +306,34 @@ function renderBoard() {
       : mine && p.elim && play ? `<span class="hint">Eliminated · spectating</span>` : "";
     h += `<div class="seat ${mine ? "me" : ""} ${turn ? "turn" : ""} ${p.out ? "out" : ""} ${p.elim && play ? "elim" : ""}" style="left:${x}px;top:${y + 10}px;--c:${p.color};--w:${g.dw}px">
       <div class="deck ${p.count ? "" : "none"} ${can ? "can" : ""}" ${can ? 'data-act="flip"' : ""}>${deck}</div>
-      <span class="tag">${p.online ? "" : '<span class="off" title="Offline"></span>'}<span class="nm">${p.host ? "♛ " : ""}${mine ? "You" : esc(p.name)}</span>${play || S.phase === "over" ? `<span class="cnt">${p.count}</span>` : ""}</span>${pips}${hint}</div>`;
+      <span class="tag">${p.online ? "" : '<span class="off" title="Offline"></span>'}<span class="nm">${p.host ? "♛ " : ""}${mine ? "You" : esc(p.name)}</span>${play || S.phase === "over" ? `<span class="cnt">${p.count}</span>` : ""}</span>${pips}${hint}${away}</div>`;
   });
-  // Pile: the top five fan out so sandwiches, runs and flushes are readable.
-  const top = S.pile.top, show = top.slice(-5), k = show.length, step = g.pw * 0.24, span = (k - 1) * step;
-  const topX = g.cx + span / 2;
-  g.top = { x: topX, y: g.cy };
+  // Pile: one squared-up stack; only the top card shows.
+  const top = S.pile.top;
   let pile = "";
-  if (!S.pile.count) pile = `<div class="pile-empty" style="left:${g.cx - g.pw / 2}px;top:${g.cy - g.ph / 2}px;width:${g.pw}px;height:${g.ph}px">${play ? "Pile" : ""}</div>`;
-  show.forEach((c, j) => {
-    const depth = k - 1 - j, x = topX - depth * step;
-    pile += cardHTML(c, `pilecard ${c.id === justFlipped && depth === 0 ? "arrive" : ""}`, `--w:${g.pw}px;left:${x - g.pw / 2}px;top:${g.cy - g.ph / 2}px;transform:rotate(${tilt(c)}deg)`);
-  });
-  if (S.settings.rules.topbottom && S.pile.count >= 2 && S.pile.bottom) {
-    const bx = topX + g.pw * 0.5 + g.dw * 0.75;
-    pile += cardHTML(S.pile.bottom, "bottomcard", `--w:${g.dw}px;left:${bx - g.dw / 2}px;top:${g.cy - g.dh / 2}px`);
-    pile += `<span class="bottomtag" style="left:${bx}px;top:${g.cy + g.dh / 2 + 3}px">bottom</span>`;
+  if (!top) pile = `<div class="pile-empty" style="left:${g.cx - g.pw / 2}px;top:${g.cy - g.ph / 2}px;width:${g.pw}px;height:${g.ph}px"></div>`;
+  else {
+    const layers = Math.min(4, Math.ceil(S.pile.count / 8));
+    for (let k = layers; k >= 1; k--) pile += `<div class="card under" style="--w:${g.pw}px;left:${g.cx - g.pw / 2 + k * 1.2}px;top:${g.cy - g.ph / 2 + k * 1.6}px"></div>`;
+    pile += cardHTML(top, `pilecard ${top.id === justFlipped ? "arrive" : ""}`, `--w:${g.pw}px;left:${g.cx - g.pw / 2}px;top:${g.cy - g.ph / 2}px;transform:rotate(${tilt(top)}deg)`);
   }
   h += `<div id="pileBox" class="pilebox" style="left:0;top:0">${pile}</div>`;
-  const hit = { x: g.cx - span / 2 - g.pw / 2 - 10, y: g.cy - g.ph / 2 - 14, w: span + g.pw + 20, h: g.ph + 28 };
-  const pad = g.pw * 0.35;
-  g.zone = { x: hit.x - pad, y: hit.y - pad, w: hit.w + pad * 2, h: hit.h + pad * 2 };
+  const hit = { x: g.cx - g.pw / 2 - 10, y: g.cy - g.ph / 2 - 14, w: g.pw + 20, h: g.ph + 28 };
+  // No-hover zone: a square 130% the size of the old card-hugging zone, so side seats are as far from it as top and bottom.
+  const side = 1.3 * (hit.h + g.pw * 0.7);
+  g.zone = { x: g.cx - side / 2, y: g.cy - side / 2, w: side, h: side };
   if (play) {
-    h += `<div class="pilehit" data-act="slap" style="left:${hit.x}px;top:${hit.y}px;width:${hit.w}px;height:${hit.h}px" title="Slap!"></div>`;
-    if (S.settings.noHover) h += `<div class="nohover" style="left:${g.zone.x}px;top:${g.zone.y}px;width:${g.zone.w}px;height:${g.zone.h}px"><b>NO HOVER · entering = slap</b></div>`;
-    h += `<span class="pilecount" style="left:${g.cx}px;top:${g.cy + g.ph / 2 + 12}px">${S.pile.count} card${S.pile.count === 1 ? "" : "s"} in the pile</span>`;
+    h += `<div class="pilehit" data-act="slap" style="left:${hit.x}px;top:${hit.y}px;width:${hit.w}px;height:${hit.h}px"></div>`;
+    if (S.settings.noHover) h += `<div class="nohover" style="left:${g.zone.x}px;top:${g.zone.y}px;width:${side}px;height:${side}px"><b>NO HOVER</b></div>`;
   }
-  // Status badges and the live slap window
-  const above = g.cy - g.ph / 2 - 16 - (S.settings.noHover ? pad : 0);
-  if (play && S.window) {
-    const left = Math.max(0, S.window.until - now()), r = Math.max(g.pw, g.ph) * 0.72, len = 2 * Math.PI * r;
-    h += `<div class="ring" style="left:${g.cx - r}px;top:${g.cy - r}px;width:${r * 2}px;height:${r * 2}px"><svg viewBox="0 0 ${r * 2} ${r * 2}"><circle cx="${r}" cy="${r}" r="${r - 4}" style="stroke-dasharray:${len};--len:${len};animation-duration:${SLAP_WINDOW}ms;animation-delay:-${SLAP_WINDOW - left}ms"/></svg></div>`;
-    h += `<div class="live" style="left:${g.cx}px;top:${above}px;transform:translate(-50%,-100%)"><h5>${esc(ruleName(S.window.rule))} · ${(left / 1000).toFixed(1)}s to slap</h5>${lbRows(S.window.entries)}</div>`;
-  } else if (play && S.collect) {
-    h += `<div class="badge win" style="left:${g.cx}px;top:${above}px">${P(S.collect.to)} ${S.collect.to === S.you ? "win" : "wins"} the challenge · slap to steal!</div>`;
-  } else if (play && S.challenge) {
-    h += `<div class="badge chal" style="left:${g.cx}px;top:${above}px">${RN[S.challenge.r]} played · ${pname(S.turn)} ${S.challenge.left} ${S.challenge.left === 1 ? "try" : "tries"} to hit a face card</div>`;
+  const above = (S.settings.noHover ? g.zone.y : g.cy - g.ph / 2) - 16;
+  const win = hold("window"), rev = hold("reveal");
+  if (play && win) {
+    const T = S.timing.window, left = Math.max(0, win.until - now()), r = Math.max(g.pw, g.ph) * 0.72, len = 2 * Math.PI * r;
+    h += `<div class="ring" style="left:${g.cx - r}px;top:${g.cy - r}px;width:${r * 2}px;height:${r * 2}px"><svg viewBox="0 0 ${r * 2} ${r * 2}"><circle cx="${r}" cy="${r}" r="${r - 4}" style="stroke-dasharray:${len};--len:${len};animation-duration:${T}ms;animation-delay:-${T - left}ms"/></svg></div>`;
+    h += `<div class="live" style="left:${g.cx}px;top:${above}px;transform:translate(-50%,-100%)"><h5>${(left / 1000).toFixed(1)}s</h5>${lbRows(win.entries)}</div>`;
   }
+  if (play && rev) h += revealHTML(rev);
   if (S.phase === "over") {
     h += `<div class="badge win" style="left:${g.cx}px;top:${g.cy - g.ph / 2 - 16}px">🏆 ${P(S.winner)} ${S.winner === S.you ? "win" : "wins"} the round</div>`;
     h += `<div class="badge" style="left:${g.cx}px;top:${g.cy + g.ph / 2 + 50}px">${S.isHost ? `<button class="btn sm primary" data-act="start">Play again</button> <button class="btn sm" data-act="lobby">Change settings</button>` : "Waiting for the host…"}</div>`;
@@ -360,6 +364,15 @@ function lobbyHTML() {
       ${host ? `<button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>${S.players.length < 2 ? "Waiting for players…" : "Deal the cards"}</button>` : `<span class="wait">Waiting for the host…</span>`}
     </div></div></div>`;
 }
+function revealHTML(h) {
+  const g = G, cards = h.cards, k = cards.length, avail = Math.min(g.W * 0.86, 720);
+  const cw = Math.max(34, Math.min(g.pw * 1.05, avail / (1 + 0.45 * (k - 1)))), step = cw * 0.45;
+  const elapsed = S.timing.reveal - Math.max(0, h.until - now());
+  return `<div class="reveal" style="left:${g.cx}px;top:${g.cy}px;animation-duration:${S.timing.reveal}ms;animation-delay:-${elapsed}ms">
+    <div class="rbanner" style="--c:${S.players[h.winner]?.color}"><b>${esc(ruleName(h.rule))}!</b><span>${pname(h.winner)} ${h.winner === S.you ? "take" : "takes"} ${h.count} card${h.count === 1 ? "" : "s"} · ${secs(h.entries[0].rt)}s</span></div>
+    <div class="rstack" style="width:${cw + step * (k - 1)}px;height:${cw * 1.4}px">${cards.map((c, j) => cardHTML(c, "", `--w:${cw}px;left:${j * step}px;top:0`)).join("")}</div>
+  </div>`;
+}
 function lbRows(entries) {
   if (!entries?.length) return "";
   const lead = entries[0].rt;
@@ -367,7 +380,8 @@ function lbRows(entries) {
 }
 function renderLeader() {
   const sets = [];
-  if (S.window) sets.push(`<div class="lbset live"><h4><span>● Live · ${esc(ruleName(S.window.rule))}</span><span>reaction</span></h4>${lbRows(S.window.entries)}</div>`);
+  const win = hold("window");
+  if (win) sets.push(`<div class="lbset live"><h4><span>● Live · ${esc(ruleName(win.rule))}</span><span>reaction</span></h4>${lbRows(win.entries)}</div>`);
   for (const sl of S.slaps.slice().reverse()) sets.push(`<div class="lbset"><h4><span>#${sl.id} · ${esc(ruleName(sl.rule))}</span><span>${pname(sl.entries[0].p)} won</span></h4>${lbRows(sl.entries)}</div>`);
   $("#leader").innerHTML = sets.join("") || `<p class="lbempty">Every correct slap shows here. The fastest time wins the pile and everyone else sees how far behind they were, to the thousandth.</p>`;
 }
@@ -444,7 +458,12 @@ tblEl.addEventListener("mousedown", (e) => {
   else if (e.target.closest('[data-act="flip"]')) { e.preventDefault(); send({ type: "flip" }); }
 });
 window.addEventListener("resize", () => { if (S) render(); });
-setInterval(() => { if (S?.phase === "play" && S.window) { const l = document.querySelector(".live h5"); if (l) l.textContent = `${ruleName(S.window.rule)} · ${(Math.max(0, S.window.until - now()) / 1000).toFixed(1)}s to slap`; } }, 100);
+setInterval(() => {
+  if (S?.phase !== "play") return;
+  const win = hold("window"), l = document.querySelector(".live h5");
+  if (win && l) l.textContent = `${(Math.max(0, win.until - now()) / 1000).toFixed(1)}s`;
+  for (const el of document.querySelectorAll(".away[data-until]")) el.textContent = `Disconnected · ${awayLeft(Number(el.dataset.until))}s`;
+}, 100);
 
 $("#nudgeBtn").onclick = () => {
   send({ type: "nudge" });

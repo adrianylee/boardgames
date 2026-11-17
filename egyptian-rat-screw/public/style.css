@@ -59,15 +59,13 @@ input { display:block; width:100%; margin-top:5px; padding:10px 12px; border:2px
 .pilecard.arrive { animation:arrive .01s .17s backwards; } @keyframes arrive { from { opacity:0; } }
 .pilebox { position:absolute; }
 .pile-empty { position:absolute; border:2px dashed #ffffff55; border-radius:10px; display:grid; place-items:center; color:#ffffffaa; font-weight:700; font-size:13px; text-align:center; }
-.pilecount { position:absolute; transform:translate(-50%,0); color:#fff; font-weight:700; font-size:12px; background:#0005; border-radius:99px; padding:1px 9px; white-space:nowrap; }
 .pilehit { position:absolute; cursor:pointer; border-radius:12px; z-index:5; }
 .pilehit:hover { box-shadow:0 0 0 3px #ffffff55; }
-.bottomcard { position:absolute; opacity:.92; } .bottomtag { position:absolute; color:#fff; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; transform:translate(-50%,0); }
 .nohover { position:absolute; border:3px dashed #ff4d4d; background:#ff4d4d14; border-radius:16px; z-index:4; pointer-events:none; animation:nh 1.6s ease-in-out infinite; }
 .nohover b { position:absolute; left:50%; top:-22px; transform:translateX(-50%); font-size:10px; color:#fff; background:#d93636; border-radius:99px; padding:1px 8px; letter-spacing:.06em; white-space:nowrap; }
 @keyframes nh { 50% { border-color:#ff9a9a; } }
 .badge { position:absolute; transform:translate(-50%,-100%); background:#fffdf7; border:2px solid var(--ink); border-radius:99px; padding:3px 12px; font-size:12.5px; font-weight:700; white-space:nowrap; z-index:6; box-shadow:2px 3px 0 #0003; }
-.badge.chal { background:var(--gold); } .badge.win { background:#fff; }
+.badge.win { background:#fff; }
 .ring { position:absolute; border-radius:50%; pointer-events:none; z-index:3; }
 .ring svg { width:100%; height:100%; transform:rotate(-90deg); overflow:visible; }
 .ring circle { fill:none; stroke:var(--gold); stroke-width:6; stroke-linecap:round; animation:ring linear forwards; }
@@ -151,3 +149,12 @@ input { display:block; width:100%; margin-top:5px; padding:10px 12px; border:2px
 .foot { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:14px; }
 @media (max-width:900px) { .panel { width:230px; } .rulepills { display:none; } }
 @media (max-width:700px) { .stage { flex-direction:column; } .panel { width:auto; height:240px; flex-direction:row; } .pbox { flex:1; max-height:none !important; height:auto !important; } .pbox.grow { display:none; } }
+.card.under { box-shadow:none; }
+.away { font-size:11px; font-weight:700; color:#fff; background:#d93636; border-radius:99px; padding:1px 9px; white-space:nowrap; animation:pulse 1s ease-in-out infinite; }
+/* Reveal: the slapped stack and its banner, shown to everyone, fading out at the end */
+.reveal { position:absolute; transform:translate(-50%,-50%); z-index:12; display:flex; flex-direction:column; align-items:center; gap:12px; pointer-events:none; animation:revealfade linear both; }
+@keyframes revealfade { 0% { opacity:0; transform:translate(-50%,-46%) scale(.94); } 6% { opacity:1; transform:translate(-50%,-50%) scale(1); } 82% { opacity:1; } 100% { opacity:0; } }
+.rbanner { background:var(--c); color:#fff; border:3px solid #fff; border-radius:14px; padding:6px 20px; text-align:center; box-shadow:0 6px 0 #0003; }
+.rbanner b { display:block; font-family:"Cinzel",serif; font-weight:800; font-size:26px; letter-spacing:.06em; text-transform:uppercase; }
+.rbanner span { font-size:13px; font-weight:700; }
+.rstack { position:relative; } .rstack .card { box-shadow:0 4px 10px #0004; }

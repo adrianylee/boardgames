@@ -1,7 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see spot-it/src/worker.js).
-// One SQLite Durable Object per room; the rules live in ./engine.js. Timers (the 5 s slap window,
-// the challenge grace, auto-flips for disconnected players) run on the Durable Object alarm.
-import { createRoom, join, act, view, waitingOn, tick, nextDue } from "./engine.js";
+// One SQLite Durable Object per room; the rules live in ./engine.js. Timers (the slap window, the
+// reveal, the challenge grace, the disconnect grace) run on the Durable Object alarm.
+import { createRoom, join, act, view, waitingOn, tick, nextDue, setAway } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -48,7 +48,7 @@ export class Room {
   async persist() {
     if (!this.record) return;
     await this.ctx.storage.put("room", this.record);
-    const due = nextDue(this.s, this.online());
+    const due = nextDue(this.s);
     await this.ctx.storage.setAlarm(Math.min(Date.now() + 60000, due ?? Infinity));
   }
   broadcast() {
@@ -107,6 +107,7 @@ export class Room {
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        setAway(this.s, id, null);
         await this.persist();
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
@@ -158,7 +159,7 @@ export class Room {
         return this.broadcast();
       }
       const next = structuredClone(this.s);
-      tick(next, now, this.online());
+      tick(next, now);
       act(next, id, a, now);
       this.record.state = next;
       await this.persist();
@@ -170,7 +171,8 @@ export class Room {
   async webSocketClose(ws) {
     try { ws.close(); } catch {}
     if (!this.record) return;
-    const online = this.online();
+    const online = this.online(), id = ws.deserializeAttachment()?.id;
+    if (id && !online.includes(id)) setAway(this.s, id, Date.now());
     if (!online.length) this.record.emptyAt ??= Date.now();
     else if (!online.includes(this.s.host)) this.s.host = online[0];
     await this.persist();
@@ -181,7 +183,7 @@ export class Room {
     if (!this.record) return;
     const now = Date.now(), online = this.online();
     let changed = false;
-    for (let i = 0; i < 4 && tick(this.s, now, online); i++) changed = true;
+    for (let i = 0; i < 16 && tick(this.s, now); i++) changed = true;
     if (!online.length) this.record.emptyAt ??= now;
     if (this.record.emptyAt && now - this.record.emptyAt >= EMPTY_TTL) {
       this.record = null;
