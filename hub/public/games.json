@@ -222,5 +222,27 @@
     "url": "https://egyptianratscrew.beancryptomogul.workers.dev/",
     "bg": "#174a3b",
     "cover": { "type": "image", "src": "egyptian-rat-screw.svg" }
+  },
+  {
+    "id": "thats-not-a-hat",
+    "name": "That's Not a Hat",
+    "kind": "Memory bluffing",
+    "blurb": "Pass gifts face down, remember what they are, and bluff when you can't.",
+    "players": "2–8",
+    "time": "15 min",
+    "url": "https://thats-not-a-hat.beancryptomogul.workers.dev/",
+    "bg": "#fbfaf6",
+    "cover": { "type": "image", "src": "thats-not-a-hat.svg" }
+  },
+  {
+    "id": "halli-galli",
+    "name": "Halli Galli",
+    "kind": "Speed reaction",
+    "blurb": "Flip fruit cards and ring the bell the moment five of a kind show.",
+    "players": "2–6",
+    "time": "15 min",
+    "url": "https://halli-galli.beancryptomogul.workers.dev/",
+    "bg": "#c58c55",
+    "cover": { "type": "image", "src": "halli-galli.svg" }
   }
 ]
