@@ -209,3 +209,17 @@ test("random games with both expansions always end cleanly", () => {
     assert.equal(s.phase, "over", `game ${g} did not finish`);
   }
 });
+
+test("the view says which collection a seahorse fills, for its holder and for everyone once revealed", () => {
+  const s = table(2, { salt: true });
+  const [p, q] = s.players;
+  p.hand = [c("seahorse", "white"), c("sailor"), c("shell"), c("shell")];
+  q.hand = [c("seahorse", "white"), c("crab")];
+  assert.equal(view(s, "id0").players[0].seahorse, "sailor", "the scoring's own choice: a second sailor is worth most");
+  assert.equal(view(s, "id0").players[1].seahorse, null, "a hidden hand says nothing");
+  assert.equal(view(s, "id1").players[1].seahorse, null, "no collection to grow: not counting");
+  q.revealed = true;
+  assert.equal(view(s, "id0").players[1].seahorse, null);
+  p.hand = [c("octopus"), c("octopus")];
+  assert.equal(view(s, "id0").players[0].seahorseNext, "octopus", "what a seahorse would fill if it joined your hand");
+});

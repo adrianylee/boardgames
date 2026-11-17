@@ -43,7 +43,9 @@ A kit may provide `card(card, extra, attrs)` (the whole card element, replacing 
 (called with each batch of new game events right after the table is drawn, in the same task, so an
 animation can hide a card before it is painted). It must keep the card
 element's classes and `data-*` attributes so selection and hover details keep working.
-`paper-cloth/` is the reference kit.
+`origami/` (Paper & Cloth, the default) and `paper-cloth/` (the corkboard) are the reference kits.
+A kit may also fan the hand: its stylesheet sets `--fan-rot`, `--fan-rot-open`, `--fan-dip` and `--fan-o` on `.hand`
+(see `origami/theme.css`), and app.js keeps the fanned cards inside the hand box.
 
 Any card type left out of `art` keeps the built-in folded-paper drawing, so a theme can
 be added a few models at a time.

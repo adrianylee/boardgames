@@ -82,7 +82,7 @@
   document.fonts?.ready.then(() => window.fitNames());
   // Extra Pepper event card.
   const EV_ICON = { duo: '<path d="M6 7h5v10H6zM13 7h5v10h-5z"/>', points: '<circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/>', rule: '<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6"/>', new: '<path d="M12 4v16M4 12h16"/>' };
-  window.eventHTML = (key, info, cls = "") => `<div class="evcard ev-${info.group} ${cls}" title="${info.text}"><span class="evtop"><svg viewBox="0 0 24 24" aria-hidden="true">${EV_ICON[info.group]}</svg><span>${info.group === "duo" ? "Duo effect" : info.group === "points" ? "Points" : info.group === "rule" ? "Rule" : "New rule"}</span>
-    <i class="award ${info.award}" title="Kept by the player with the ${info.award} points">${info.award === "most" ? "▲ most" : "▼ fewest"}</i></span><b>${info.name}</b><p>${info.text}</p>${window.Themes?.kit()?.eventArt?.(key, info.group) ?? ""}</div>`;
+  window.eventHTML = (key, info, cls = "", extra = "") => `<div class="evcard ev-${info.group} ${cls}" title="${info.text}"><span class="evtop"><svg viewBox="0 0 24 24" aria-hidden="true">${EV_ICON[info.group]}</svg><span>${info.group === "duo" ? "Duo effect" : info.group === "points" ? "Points" : info.group === "rule" ? "Rule" : "New rule"}</span>
+    <i class="award ${info.award}" title="Kept by the player with the ${info.award} points">${info.award === "most" ? "▲ most" : "▼ fewest"}</i></span><b>${info.name}</b><p>${info.text}</p>${extra}${window.Themes?.kit()?.eventArt?.(key, info.group) ?? ""}</div>`;
   window.backHTML = (n, cls = "") => Array.from({ length: n }, (_, i) => `<span class="back ${cls}" style="--i:${i};--n:${n}"></span>`).join("");
 })();

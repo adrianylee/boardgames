@@ -1,8 +1,17 @@
 [
   {
-    "id": "paper-cloth",
+    "id": "origami",
     "name": "Paper & Cloth",
-    "description": "Folded paper and cloth cards on a corkboard craft table.",
+    "description": "Linen-weave cards with deckle-cut paper layers on the craft table.",
+    "swatches": ["#c9a777", "#2a6f6b", "#eee4cf", "#e2634a"],
+    "css": "/themes/origami/theme.css",
+    "js": ["/themes/origami/cards.js", "/themes/origami/fx.js"],
+    "kit": "origami"
+  },
+  {
+    "id": "paper-cloth",
+    "name": "Paper & Cloth Corkboard",
+    "description": "Detailed folded-paper models on a corkboard craft table.",
     "swatches": ["#b88a5a", "#2f5d50", "#fbf5e6", "#e5533a"],
     "css": "/themes/paper-cloth/theme.css",
     "js": ["/themes/paper-cloth/cards.js", "/themes/paper-cloth/tools.js", "/themes/paper-cloth/fx.js"],

@@ -8,9 +8,11 @@ static assets — no build step.
 - `src/worker.js` — rooms, seats and WebSockets (shared with Ra)
 - `public/` — the table UI, the "Craft Table" folded-paper card art, synthesised sound
 - `public/themes/` — selectable themes; see its README to add one with custom art
-- `public/themes/paper-cloth/` — the default "Paper & Cloth" theme: paper-and-cloth card art
-  for every card (base, Extra Salt, Extra Pepper events), the corkboard table, home and lobby
-- `prototypes/` — the design explorations; design C, then paper & cloth, was chosen
+- `public/themes/origami/` — the default "Paper & Cloth" theme, style 4 of `prototypes/origami5/`:
+  linen cards with deckle-cut paper models for every card (base, Extra Salt, Extra Pepper
+  events) on the Craft Table, a fanned hand that sways like cloth, and the pennant banner
+- `public/themes/paper-cloth/` — "Paper & Cloth Corkboard": detailed models on a corkboard
+- `prototypes/` — the design explorations; origami style 4 (paper & cloth) is the default
 
 ```bash
 npm test                 # rules tests
@@ -42,4 +44,7 @@ npx wrangler deploy      # https://sea-salt-and-paper.beancryptomogul.workers.de
 - Shark + swimmer: the thief and the victim are told which card moved; others are not.
 - Card names use Josefin Sans capitals in Craft Table and a Caveat hand on a stitched label
   in Paper & Cloth.
+- An Extra Pepper card a player holds lies face up in front of them (their panel, your Played
+  column, their row of the round results) and flies there when won; `test/events.test.js`
+  checks every card's award direction and that its rule applies to its holder.
 - Card art is original; no artwork or photographs from the published game are used.

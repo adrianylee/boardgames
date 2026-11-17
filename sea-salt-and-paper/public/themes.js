@@ -4,7 +4,9 @@
 // window.ThemeKits[kit], and an `art` map that swaps individual pieces for custom image files.
 // See /themes/README.md for how to add one.
 (() => {
-  const KEY = (window.GAME_ID || "game") + "-theme";
+  // A new key whenever the default theme changes on purpose, so every device starts on the new default
+  // once (a choice saved under an older key is ignored).
+  const KEY = (window.GAME_ID || "game") + "-theme" + (window.THEME_EPOCH ? "-" + window.THEME_EPOCH : "");
   const loaded = new Map();
   const script = (src) => {
     if (!loaded.has(src)) loaded.set(src, new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => bad(Error("Could not load " + src)); document.body.append(s); }));

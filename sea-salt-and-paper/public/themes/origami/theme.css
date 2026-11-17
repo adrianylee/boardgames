@@ -1,0 +1,105 @@
+/* Paper & Cloth: style 4 of the origami card-art prototypes (prototypes/origami5, #4) over the Craft
+   Table base. The page, notes, sea and mat are the base stylesheet's, as in the prototype; this file
+   draws the cards (linen card, deckle-cut paper, stitched label), the cloth backs, the pennant banner
+   and the cloth sway of the hand. Card overlays are sized in container units of the card face, so
+   they keep the prototype's proportions at every card size. cards.js sets --ori-linen and --ori-back. */
+[data-theme="origami"] { --ori-r:calc(var(--card-w) * .0763); --ori-mini-r:calc(var(--mini-w) * .1); }
+
+/* ---------- card faces ---------- */
+[data-theme="origami"] .card { background:none; border-color:transparent; border-radius:var(--ori-r); box-shadow:none; }
+[data-theme="origami"] .card::before { display:none; }
+[data-theme="origami"] .card.mini { border-radius:var(--ori-mini-r); box-shadow:none; }
+.ori-b { position:absolute; inset:-3px; transform-origin:50% 0; will-change:transform; }
+.card.mini .ori-b { inset:-2px; }
+.ori-f { position:absolute; inset:0; overflow:hidden; container-type:inline-size; border-radius:var(--ori-r); transform-origin:50% 0; box-shadow:0 1px 2px rgba(50,30,10,.35),0 9px 16px rgba(50,30,10,.28); }
+.card.mini .ori-f { border-radius:var(--ori-mini-r); box-shadow:0 2px 5px rgba(50,30,10,.35); }
+.ori-art { position:absolute; inset:0; width:100%; height:100%; display:block; user-select:none; -webkit-user-drag:none; }
+.ori-role { position:absolute; z-index:2; top:7.63cqw; left:7.63cqw; font:900 6.78cqw/1 Nunito,sans-serif; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; pointer-events:none;
+  background:#3a2c1c var(--ori-linen); color:#fbf5e6; padding:3.39cqw 5.93cqw; border-radius:2.54cqw; outline:1px dashed rgba(251,245,230,.6); outline-offset:-2.54cqw; rotate:-4deg; box-shadow:1px 2px 2px rgba(0,0,0,.3); }
+.ori-dot { position:absolute; z-index:2; top:7.63cqw; right:7.63cqw; width:11.86cqw; height:11.86cqw; border-radius:50%; background:var(--c); border:1.69cqw solid #3a2c1c; pointer-events:none;
+  box-shadow:inset 0 0 0 1.27cqw rgba(255,255,255,.4),1px 2px 2px rgba(0,0,0,.35); }
+[data-theme="origami"] .card .ori-f .cname { position:absolute; z-index:2; left:0; right:0; top:81.5%; bottom:auto; height:12.5%; display:grid; place-items:center; pointer-events:none;
+  font:700 16.95cqw/1 Caveat,cursive; letter-spacing:0; text-transform:none; color:#3a2c1c; white-space:nowrap; }
+.ori-shine { position:absolute; inset:0; z-index:3; overflow:hidden; pointer-events:none; }
+.ori-shine::after { content:""; position:absolute; top:-20%; bottom:-20%; left:0; width:60%; background:linear-gradient(100deg,transparent,rgba(255,248,230,.35),transparent); transform:translateX(-160%) skewX(-14deg); opacity:0; }
+.card.mini .ori-role, .card.mini .ori-dot, .card.mini .cname, .card.mini .ori-shine { display:none; }
+[data-theme="origami"] .card.empty { border:3px dashed color-mix(in srgb,var(--ink) 50%,transparent); border-radius:10px; opacity:.5; }
+
+/* Selected, lifted and clickable cards: the prototype's outline and lifts. */
+[data-theme="origami"] .card.sel, [data-theme="origami"] .pile.can .card { box-shadow:none; border-color:transparent; }
+[data-theme="origami"] .card.sel .ori-f, [data-theme="origami"] .pile.can .card .ori-f { outline:3px solid var(--accent2); outline-offset:2px; }
+/* Hovering lifts a hand card's art, not the card: the card under the mouse stays put, so the hover never
+   flickers between neighbours (the prototype lifts .lift inside a fixed .slot the same way). */
+[data-theme="origami"] .hand > .card:hover:not(.sel) { transform:none; }
+[data-theme="origami"] .hand > .card.sel { transform:translateY(-40px); }
+[data-theme="origami"] .hand > .card .ori-b { transition:translate .55s cubic-bezier(.45,.05,.35,1), scale .55s cubic-bezier(.45,.05,.35,1); }
+[data-theme="origami"] .hand > .card:hover .ori-b { translate:0 -26px; scale:1.05; }
+[data-theme="origami"] .hand > .card.sel:hover .ori-b { translate:0 -6px; }
+/* A card that arrives without a flight from fx.js settles in; transform and opacity only. */
+[data-theme="origami"] .card.new { animation:ori-deal .34s cubic-bezier(.3,.1,.25,1) both; }
+@keyframes ori-deal { from { transform:translateY(-26px) scale(.94); opacity:0; } }
+[data-theme="origami"] .modal-card:has([data-keep]) { animation:none; }
+
+/* ---------- the hand: fanned as in the prototype, swaying like cloth ---------- */
+[data-theme="origami"] .hand { --fan-rot:3.2deg; --fan-rot-open:4.6deg; --fan-dip:3px; --fan-o:1.4; }
+[data-theme="origami"] .hand > .card { transition:transform .55s cubic-bezier(.45,.05,.35,1), rotate .55s cubic-bezier(.45,.05,.35,1), translate .55s cubic-bezier(.45,.05,.35,1); }
+[data-theme="origami"] .hand .card .ori-b { animation:ori-sway 4.6s ease-in-out infinite; animation-delay:calc(var(--k, 0) * -.7s); }
+[data-theme="origami"] .hand .card .ori-f { animation:ori-flutter 9s ease-in-out infinite; animation-delay:calc(var(--k, 0) * -1.3s); }
+[data-theme="origami"] .hand .card .ori-shine::after { animation:ori-shine 9s ease-in-out infinite; animation-delay:calc(var(--k, 0) * .9s + 4s); }
+@keyframes ori-sway { 0%,100% { transform:rotate(-.7deg) skewX(.5deg); } 50% { transform:rotate(.7deg) skewX(-.6deg) translateY(-2px); } }
+@keyframes ori-flutter { 0%,82%,100% { transform:none; } 86% { transform:skewX(2.5deg) rotate(-1deg); } 91% { transform:skewX(-2deg) rotate(.8deg); } 96% { transform:skewX(.8deg); } }
+@keyframes ori-shine { 0%,72% { transform:translateX(-160%) skewX(-14deg); opacity:0; } 74% { opacity:1; } 92% { transform:translateX(360%) skewX(-14deg); opacity:1; } 100% { transform:translateX(360%) skewX(-14deg); opacity:0; } }
+
+/* ---------- card backs: teal cloth with paper waves and a folded boat ---------- */
+[data-theme="origami"] .back { border-color:transparent; border-radius:4px; background:var(--ori-back) center/100% 100% no-repeat; box-shadow:0 2px 4px rgba(50,30,10,.35); }
+/* The draw pile: two backs, the lower one turned, as in the prototype. Both are pseudo-elements, so
+   the pile keeps the base box and its count stays on top. */
+[data-theme="origami"] .back.big { position:relative; transform:none; background:none; box-shadow:none; }
+[data-theme="origami"] .back.big::before, [data-theme="origami"] .back.big::after { content:""; position:absolute; inset:-3px; border-radius:var(--ori-r); background:var(--ori-back) center/100% 100% no-repeat; box-shadow:0 9px 16px rgba(50,30,10,.28); }
+[data-theme="origami"] .back.big::before { rotate:4deg; translate:5px 4px; }
+[data-theme="origami"] .fancard .back.big::before, .ori-fx .back.big::before { display:none; }
+[data-theme="origami"] .fancard:not(:disabled):hover .back, [data-theme="origami"] .fancard:focus-visible .back { box-shadow:none; }
+[data-theme="origami"] .fancard:not(:disabled):hover .back::after, [data-theme="origami"] .fancard:focus-visible .back::after { box-shadow:0 0 0 4px var(--accent2), 0 9px 16px rgba(50,30,10,.28); }
+[data-theme="origami"] .pile.can .back { box-shadow:none; }
+[data-theme="origami"] .pile.can .back::after { box-shadow:0 0 0 3px var(--accent2), 0 9px 16px rgba(50,30,10,.28); }
+
+/* ---------- banner: a cloth pennant that drops in on its string and swings ---------- */
+[data-theme="origami"] .banner > div { position:relative; overflow:hidden; background:#e2634a var(--ori-linen); color:#fff; border:2px dashed rgba(255,255,255,.75); outline:8px solid #e2634a; border-radius:6px; box-shadow:0 18px 30px rgba(40,20,5,.35); padding:18px 44px 22px; transform-origin:50% -240px; }
+[data-theme="origami"] .banner.calm > div { background-color:#2f8f8a; outline-color:#2f8f8a; }
+[data-theme="origami"] .banner > div::after { content:""; position:absolute; top:-20%; bottom:-20%; left:0; width:30%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent); transform:translateX(-160%) skewX(-14deg); opacity:0; }
+[data-theme="origami"] .banner b { font-size:clamp(46px,8vw,88px); line-height:.95; } [data-theme="origami"] .banner span { font-family:Caveat,cursive; font-size:18px; }
+[data-theme="origami"] .banner.go > div { animation:ori-banner 1.9s ease-in-out both; } [data-theme="origami"] .banner.go > div::after { animation:ori-sheen .9s .3s ease-in-out both; }
+@keyframes ori-banner { 0% { transform:translateY(-120%) rotate(-12deg); opacity:0; } 18% { transform:rotate(6deg); opacity:1; } 28% { transform:rotate(-3deg); } 38% { transform:rotate(1.5deg); } 48%,82% { transform:rotate(0deg); opacity:1; } 100% { transform:translateY(30px) rotate(4deg); opacity:0; } }
+@keyframes ori-sheen { 0% { transform:translateX(-160%) skewX(-14deg); opacity:0; } 15% { opacity:1; } 100% { transform:translateX(360%) skewX(-14deg); opacity:0; } }
+
+/* ---------- Extra Pepper event cards: linen card, stitched header in the group's colour, folded emblem ---------- */
+[data-theme="origami"] .evcard { --g:#f6bd8c; position:relative; overflow:hidden; background:#f6efdf var(--ori-linen); border-color:transparent; border-radius:9px; color:#3a2c1c;
+  box-shadow:inset 0 0 0 4px #fbf5e6, inset 0 0 0 5px rgba(60,40,20,.14), 0 1px 2px rgba(50,30,10,.35), 0 9px 16px rgba(50,30,10,.28); }
+[data-theme="origami"] .evcard.ev-points { --g:#f1c84b; } [data-theme="origami"] .evcard.ev-rule { --g:#f0a9c0; } [data-theme="origami"] .evcard.ev-new { --g:#9ccf8e; }
+[data-theme="origami"] .evcard::before { content:""; position:absolute; inset:5px 5px auto; height:24px; border-radius:5px 5px 0 0; background:color-mix(in srgb,var(--g) 55%,#fffaf0) var(--ori-linen); border-bottom:1px dashed rgba(60,40,20,.45); }
+[data-theme="origami"] .evcard > * { position:relative; z-index:1; }
+[data-theme="origami"] .evcard > .evart { display:block; position:absolute; z-index:0; right:6px; bottom:6px; width:80px; height:80px; opacity:.9; pointer-events:none; }
+[data-theme="origami"] .evcard p { color:rgba(58,44,28,.85); }
+[data-theme="origami"] .evcard.held { padding-right:46px; }
+[data-theme="origami"] .evcard.held > .evart { width:40px; height:40px; right:4px; bottom:3px; }
+[data-theme="origami"] .evcard.empty { background:none; box-shadow:none; border:3px dashed color-mix(in srgb,var(--ink) 50%,transparent); } [data-theme="origami"] .evcard.empty::before { display:none; }
+
+/* ---------- home and lobby: a fan of cards in place of the folded boat ---------- */
+[data-theme="origami"] .hero-art { display:none; }
+[data-theme="origami"] .ori-only { display:flex; }
+.ori-hero { justify-content:center; align-items:flex-end; height:100px; margin:-4px 0 14px; }
+.ori-fancard { position:relative; flex:none; width:62px; height:86px; margin:0 -8px; border-radius:6px; overflow:hidden; rotate:calc(var(--i) * 11deg); translate:0 calc(var(--i) * var(--i) * 7px); transform-origin:50% 100%;
+  box-shadow:0 1px 2px rgba(50,30,10,.35),0 6px 10px rgba(50,30,10,.28); animation:ori-sway 4.6s ease-in-out infinite; animation-delay:calc(var(--i) * -1.4s); }
+.ori-fancard img { position:absolute; inset:0; width:100%; height:100%; }
+
+/* ---------- scripted flights (fx.js) in a fixed layer above the table ---------- */
+.ori-fx { position:fixed; inset:0; z-index:44; pointer-events:none; overflow:hidden; }
+.ori-fx > * { position:absolute; left:0; top:0; will-change:transform; }
+.ori-fx .ori-face, .ori-fx .ori-backface { position:absolute; inset:0; }
+.ori-fx .back.big { width:100%; height:100%; margin:0; }
+.ori-fx .card { position:absolute; inset:0; width:100%; height:100%; margin:0; rotate:0deg; translate:none; }
+.ori-fx .sailboat, .ori-fx .sharkfin { width:96px; height:96px; filter:drop-shadow(1px 3px 2px rgba(20,10,0,.3)); }
+.ori-fx .spark { width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:radial-gradient(circle at 35% 35%,#fff,#e7c46a 60%,#a07a2a); box-shadow:0 1px 2px rgba(0,0,0,.4); }
+
+@media (prefers-reduced-motion:reduce) { [data-theme="origami"] .hand .card .ori-b, [data-theme="origami"] .hand .card .ori-f, [data-theme="origami"] .hand .card .ori-shine::after, .ori-fancard { animation:none; } }
+[data-theme="origami"] .evcap { background:#fbf5e6 var(--ori-linen); color:#3a2c1c; outline:1px dashed rgba(60,40,20,.5); outline-offset:-3px; padding:4px 8px; box-shadow:1px 2px 2px rgba(50,30,10,.18); }

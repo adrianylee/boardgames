@@ -96,7 +96,7 @@ export function scorePlayer(hand, played, fx = new Set()) {
     for (const t of Object.keys(MAX)) if (counts[t] >= 1 && counts[t] < MAX[t]) { const v = collect({ ...counts, [t]: counts[t] + 1 }); if (v > best) { best = v; seahorse = t; } }
     if (seahorse) counts[seahorse]++;
   }
-  const names = { shell: "Shells", octopus: "Octopuses", penguin: "Penguins", sailor: "Sailors" };
+  const names = { shell: fx.has("shells") ? "Shells · Dance of the Shells" : "Shells", octopus: fx.has("kraken") ? "Octopuses · The Kraken" : "Octopuses", penguin: "Penguins", sailor: "Sailors" };
   for (const t of Object.keys(names)) add(names[t] + (seahorse === t ? " (with seahorse)" : ""), table[t](counts[t]));
   if (n("lighthouse")) add("Lighthouse · 1 per boat", n("boat"));
   if (n("shoal")) add("Shoal · 1 per fish", n("fish"));
@@ -522,8 +522,11 @@ export function view(s, id, online = []) {
       const show = i === you || open || p.revealed, fx = effects(s, i), sc = show ? scorePlayer(p.hand, p.played, fx) : null;
       // What each held mermaid scores now, and what one more mermaid would score for you.
       const mermaidNext = i === you ? scorePlayer([...p.hand, { t: "mermaid", c: "white" }], p.played, fx).mermaids.at(-1) : undefined;
+      // Which collection a held seahorse fills in the scoring (null: none), and for you, which one a
+      // seahorse would fill if it joined your hand.
+      const seahorseNext = i === you ? scorePlayer([...p.hand.filter((x) => x.t !== "seahorse"), { t: "seahorse", c: "white" }], p.played, fx).seahorse : undefined;
       return { name: p.name, color: p.color, score: p.score, played: p.played, handCount: p.hand.length, hand: show ? p.hand : null, reef: p.reef.length,
-        revealed: p.revealed, event: p.event, pts: show ? sc.pts : scorePlayer([], p.played, fx).pts, mermaids: sc?.mermaids ?? null, mermaidNext,
+        revealed: p.revealed, event: p.event, pts: show ? sc.pts : scorePlayer([], p.played, fx).pts, mermaids: sc?.mermaids ?? null, mermaidNext, seahorse: show ? sc.seahorse : null, seahorseNext,
         online: online.includes(p.id), host: p.id === s.host };
     }),
   };

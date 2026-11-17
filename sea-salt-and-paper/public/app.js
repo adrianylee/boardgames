@@ -114,7 +114,7 @@ function playOne(e) {
     case "drawDeck": sfx("card"); break;
     case "keep": case "takeDiscard": sfx(e.t === "keep" ? "discard" : "card"); break;
     case "duo": { sfx("duo"); const pair = DUO_TEXT[e.kind][0].replace(/^Play s/, "S"); banner(CARD_INFO[e.kind] ? CARD_INFO[e.kind][0] + " duo!" : pair + "!", `${who} — ${DUO_TEXT[e.kind][1]}`); break; }
-    case "fishDraw": sfx("card"); break;
+    case "fishDraw": sfx("card"); if (prevEvent(e)?.t === "fishDraw") fxToast(e, "sunfish", "drew two cards from the deck"); break;
     case "crabTake": sfx("card"); toast(`${who} took a card from a discard pile.`); break;
     case "steal": { sfx("steal"); shake(e.from); const cn = e.card ? `<b>${esc(CARD_INFO[e.card.t][0])}</b>${COLORS[e.card.c] ? ` (${esc(COLORS[e.card.c][1].toLowerCase())})` : ""}` : "a card"; if (e.from === S.you) toast(`🦈 ${who} stole your ${cn}!`, "bad"); else if (e.by === S.you) toast(`You stole ${cn} from ${pname(e.from)}.`); else toast(`${who} stole a card from ${pname(e.from)}!`, "bad"); break; }
     case "stealAim": sfx("duo"); if (e.from === S.you) toast(`${who} ${e.by === S.you ? "are" : "is"} choosing a card from your hand — shuffle it!`, "bad"); break;
@@ -123,17 +123,65 @@ function playOne(e) {
     case "stop": sfx("stop"); banner("STOP!", `${who} end${e.by === S.you ? "" : "s"} the round`); break;
     case "lastChance": sfx("lastChance"); banner("Last chance!", `${who} bet${e.by === S.you ? "" : "s"} — everyone else gets one more turn`); break;
     case "roundEnd": if (e.type === "void") { sfx("void"); } else { sfx("win"); confetti(); } break;
-    case "mermaids": sfx("win"); banner("Four mermaids!", `${who} win${e.by === S.you ? "" : "s"} the game`); confetti(); break;
+    case "mermaids": sfx("win"); banner(e.n === 3 ? "Three mermaids!" : "Four mermaids!", `${who} win${e.by === S.you ? "" : "s"} the game${e.n === 3 ? ` · ${evn("mermaids3")}` : ""}`); confetti(); break;
     case "round": banner("Round " + e.n, e.event ? `Event: ${S.eventInfo[e.event].name}` : "Shuffle up and deal", true); sfx("fold"); break;
     case "sting": sfx("steal"); if (e.who.includes(S.you)) toast(`🪼 ${who} stung you: next turn you can only draw the top card.`, "bad"); else banner("Sting!", `${who} played a jellyfish`); break;
     case "drawTop": sfx("card"); break;
-    case "lobsterTake": case "hermitTake": case "angelTake": case "dolphins": sfx("card"); break;
-    case "swapDone": sfx("steal"); shake(e.from); if (e.from === S.you) toast(`${who} swapped a card with you.`, "bad"); break;
-    case "pairSteal": sfx("steal"); shake(e.from); toast(`${who} took a played pair from ${pname(e.from)}.`, "bad"); break;
-    case "reef": sfx("fold"); toast(`${who} hid a shell in the coral reef — immune to attacks.`); break;
-    case "eventWon": toast(`${who} ${e.by === S.you ? "keep" : "keeps"} ${esc(S.eventInfo[e.event].name)}.`); break;
-    case "eventLost": toast(`${who} ${e.by === S.you ? "lose" : "loses"} ${esc(S.eventInfo[e.event].name)}.`); break;
+    case "lobsterTake": sfx("card"); break;
+    case "hermitTake": sfx("card"); if (prevEvent(e)?.t !== "hermitTake") fxToast(e, "hermit", "took the top card of each discard pile"); break;
+    case "angelTake": sfx("card"); fxToast(e, "angelfish", "took a discard of the matching colour"); break;
+    case "dolphins": sfx("card"); fxToast(e, "dolphins", "discarded a collection card and drew a bonus card"); break;
+    case "swapDone": sfx("steal"); shake(e.from); fxToast(e, "rodeo", `swapped a card with ${e.from === S.you ? "you" : pname(e.from)}`, e.from === S.you ? "bad" : ""); break;
+    case "swapSkip": fxToast(e, "rodeo", "looked at a hand and kept their cards"); break;
+    case "pairSteal": sfx("steal"); shake(e.from); fxToast(e, "rodeo", `took a played pair from ${e.from === S.you ? "you" : pname(e.from)}`, "bad"); break;
+    case "reef": sfx("fold"); fxToast(e, "reef", "hid a shell in the coral reef — immune to attacks"); break;
+    case "eventWon": sfx("fold"); flyEvent(e); toast(`<b>${evn(e.event)}</b> goes to ${e.by === S.you ? "you" : who} (${S.eventInfo[e.event].award} points). Its rule now applies to ${e.by === S.you ? "you" : "them"}.`); break;
+    case "eventLost": toast(`${who} ${e.by === S.you ? "lose" : "loses"} <b>${evn(e.event)}</b>.`); break;
+    case "eventChoice": toast(`${who} already ${e.by === S.you ? "hold" : "holds"} an event card and ${e.by === S.you ? "choose" : "chooses"} which to keep.`); break;
+    case "eventDiscard": toast(`<b>${evn(e.event)}</b> is discarded: tied for ${S.eventInfo[e.event].award} points.`); break;
   }
+}
+const evn = (k) => esc(S.eventInfo[k].name);
+const prevEvent = (e) => S.events.find((x) => x.seq === e.seq - 1);
+// An Extra Pepper rule just changed what happened: say which card did it.
+function fxToast(e, key, what, kind = "") {
+  if (S.event !== key && S.players[e.by]?.event !== key) return;
+  toast(`<b>${evn(key)}</b>: ${e.by === S.you ? "you" : pname(e.by)} ${what}.`, kind);
+}
+// A won event card flies to its new holder: from the award line of the round results into their row
+// when the results are open, otherwise from the table's event spot to their place at the table.
+// Every seat sees it.
+function flyEvent(e) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const inModal = !$("#modal").hidden && modalKind === "result";
+  const to = inModal ? $(`.res[data-rp="${e.by}"] .evcard.held`) : e.by === S.you ? $("#played .evcard.held") : $(`.opp[data-p="${e.by}"] .evcard.held`);
+  const from = (inModal ? $(".evaward .evcard") : $("#table .evpile")) ?? to;
+  if (!to || !from) return;
+  to.style.visibility = "hidden";
+  // The result rows drop in one after another: measure once they have settled.
+  setTimeout(() => {
+    if (!to.isConnected) return;
+    to.scrollIntoView({ block: "nearest" });
+    flyFrom(from.getBoundingClientRect(), to);
+  }, inModal ? 900 : 0);
+}
+function flyFrom(a, to) {
+  const b = to.getBoundingClientRect();
+  if (!b.width) { to.style.visibility = ""; return; }
+  const g = to.cloneNode(true);
+  g.classList.add("evflight");
+  g.style.cssText = `position:fixed;left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;margin:0;z-index:70;pointer-events:none`;
+  g.style.visibility = "";
+  document.body.append(g);
+  const s = Math.max(a.width / b.width, 0.6), dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  const lift = Math.min(0, a.top - b.top) - 60;
+  const fly = g.animate([
+    { transform: `translate(${dx}px,${dy}px) scale(${s}) rotate(-6deg)`, opacity: 0.4 },
+    { transform: `translate(${dx * 0.5}px,${dy * 0.5 + lift}px) scale(${(s + 1) / 2 * 1.15}) rotate(4deg)`, opacity: 1, offset: 0.5 },
+    { transform: "none", opacity: 1 },
+  ], { duration: 1100, easing: "cubic-bezier(.3,.1,.25,1)", fill: "both" });
+  const land = () => { to.style.visibility = ""; g.remove(); to.animate([{ transform: "scale(1.12)", outline: "4px solid var(--accent2)" }, { transform: "none", outline: "0px solid transparent" }], { duration: 700, easing: "ease-out" }); };
+  Promise.race([fly.finished, new Promise((r) => setTimeout(r, 1800))]).then(land, land);
 }
 
 // ---------- effects ----------
@@ -182,12 +230,14 @@ function renderLobby() {
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Share the invite to fill the table." : "Start when everyone is here.") : "Waiting for the host to start…";
 }
 function miniCards(cards) { return cards.map((c) => cardHTML(c, "mini")).join(""); }
+// The Extra Pepper card a player holds, face up in front of them.
+const heldHTML = (p) => (p.event ? eventHTML(p.event, S.eventInfo[p.event], "held") : "");
 function oppHTML(p, i) {
   const active = S.phase === "play" && S.turn === i, caller = S.lastChance?.caller === i;
   const hand = p.hand ? `<div class="ohand open">${miniCards(p.hand)}</div>` : `<div class="ohand">${backHTML(p.handCount)}</div>`;
   return `<div class="opp ${active ? "turn" : ""} ${p.online ? "" : "off"}" data-p="${i}" style="--pc:${p.color}">
     <div class="oname"><i>${esc(p.name[0].toUpperCase())}</i>${esc(p.name)}${caller ? '<span class="flag">Last chance</span>' : ""}${S.stung?.includes(i) ? '<span class="flag">Stung</span>' : ""}${p.reef ? '<span class="flag">Reef</span>' : ""}${active ? '<span class="flag go">Playing</span>' : ""}<b>${p.score}</b></div>
-    ${hand}<div class="oplayed">${p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("")}</div>
+    ${hand}<div class="oplayed">${heldHTML(p)}${p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("")}</div>
     <small>${p.handCount} card${p.handCount === 1 ? "" : "s"} in hand · ${p.played.length} duo${p.played.length === 1 ? "" : "s"}${p.hand ? ` · ${p.pts} pts` : ""}</small></div>`;
 }
 function renderTable() {
@@ -197,7 +247,7 @@ function renderTable() {
     return `<div class="pile ${click ? "can" : ""}" ${click ? `data-pile="${k}" role="button" tabindex="0"` : ""}>${d.top ? cardHTML(d.top, fresh ? "new" : "") : '<div class="card empty"></div>'}<small>${k ? "Right" : "Left"} discard · ${d.n}</small></div>`;
   };
   const deck = `<div class="pile deck ${S.deckCount <= 8 ? "low" : ""} ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b aria-hidden="true">${S.deckCount}<i>left</i></b><small>${stung ? "Stung: draw 1" : "Draw pile"}</small><span class="deckleft" aria-live="polite">${S.deckCount} card${S.deckCount === 1 ? "" : "s"} left</span></div>`;
-  const ev = S.options?.pepper ? `<div class="pile evpile">${S.event ? eventHTML(S.event, S.eventInfo[S.event]) : '<div class="evcard empty"><b>No event</b></div>'}<small>This round's event</small></div>` : "";
+  const ev = S.options?.pepper ? `<div class="pile evpile">${S.event ? eventHTML(S.event, S.eventInfo[S.event], "current", `<span class="evcap">Applies to everyone this round · ${S.eventInfo[S.event].award === "most" ? "Highest" : "Lowest"} score keeps it</span>`) : '<div class="evcard empty"><b>No event</b></div>'}<small>This round's event</small></div>` : "";
   put($("#table"), ev + pile(0) + deck + pile(1));
   $("#table").classList.toggle("withev", !!ev);
 }
@@ -207,33 +257,52 @@ function renderHand() {
   put($("#handTitle"), `Your hand · <b>${p.pts}</b> point${p.pts === 1 ? "" : "s"}${p.pts >= S.threshold ? " — enough to end the round" : ""}`);
   put($("#hand"), hand.length ? hand.map((c) => cardHTML(c, `${sel.includes(c.id) ? "sel" : ""} ${!first && !prevHand.has(c.id) ? "new" : ""} ${can ? "can" : ""}`, can ? 'role="button" tabindex="0" data-hand="1"' : "")).join("") : '<p class="hint">No cards yet.</p>');
   layoutHand();
-  put($("#played"), p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>');
+  put($("#played"), heldHTML(p) + (p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>'));
 }
-// The hand is always one row of overlapping cards that fits its box. Hovering it fans the row out,
-// spilling past the box but staying on screen, so every card can be read. Sizes come from a
-// ResizeObserver, so laying out the hand never reads layout during a render.
-let handWidth = 0, cardWidth = 177, handMid = 0, viewWidth = 0;
+// The hand is one row of overlapping cards that stays inside its box, at rest and when hovering
+// spreads it out. A theme may fan it like a held hand (--fan-rot per card from the middle, turned
+// about a point --fan-o card heights below the card's top, dipping --fan-dip per step squared): the
+// spacing and turn are chosen so the outermost turned and lifted cards still fit, and the box is
+// padded below for the dip. At rest the spacing is 85 percent of the spread one. Sizes come from a
+// ResizeObserver and the fan from the theme's stylesheet, read once per theme, so laying out the
+// hand never reads layout during a render.
+let handWidth = 0, cardWidth = 177, cardHeight = 246, fan = null;
 function layoutHand() {
-  const el = $("#hand"), n = S?.you >= 0 ? (me().hand ?? []).length : 0;
-  if (!n || !handWidth) { el.style.removeProperty("--cols"); el.style.removeProperty("--cols-open"); return; }
-  const cw = cardWidth, gap = 10, full = cw + gap, margin = 24;
-  const cols = (w) => (n > 1 ? `repeat(${n - 1}, ${Math.min(full, (w - cw) / (n - 1)).toFixed(1)}px) ${cw}px` : `${cw}px`);
-  // The fanned-out row may be wider than the hand; it is slid sideways so it stays on screen.
-  const open = Math.max(handWidth, Math.min(n * full - gap, viewWidth - 2 * margin)), left = handMid - open / 2;
-  const shift = Math.max(0, margin - left) - Math.max(0, left + open - (viewWidth - margin));
-  el.style.setProperty("--cols", cols(handWidth));
-  el.style.setProperty("--cols-open", cols(open));
-  el.style.setProperty("--open-shift", `${shift.toFixed(1)}px`);
+  const el = $("#hand"), cards = [...el.children].filter((c) => c.classList.contains("card")), n = cards.length;
+  if (!n || !handWidth) { for (const p of ["--cols", "--cols-open", "--fr", "--fr-open", "--fan-pad"]) el.style.removeProperty(p); return; }
+  const theme = document.documentElement.dataset.theme;
+  if (fan?.theme !== theme) {
+    const cs = getComputedStyle(el), num = (p, d) => { const v = parseFloat(cs.getPropertyValue(p)); return Number.isFinite(v) ? v : d; };
+    fan = { theme, rot: num("--fan-rot", 0), open: num("--fan-rot-open", 0), dip: num("--fan-dip", 0), o: num("--fan-o", 0.5) };
+  }
+  const cw = cardWidth, ch = cardHeight, gap = 10, kmax = (n - 1) / 2, rad = (d) => (d * Math.PI) / 180;
+  // Half the width an outermost card covers about its column's centre: turned by its fan angle (or the
+  // base theme's 2 degree tilt), grown 5 percent by the hover lift, plus room for the cloth sway.
+  const reach = (deg) => { const t = rad(Math.max(kmax * deg, 2)); return ((cw / 2) * Math.cos(t) + fan.o * ch * Math.sin(t)) * 1.05 + 10; };
+  // A long hand turns less per card: its end cards turn at most 9 degrees, so the turn does not eat the room the cards need.
+  let open = kmax ? Math.min(fan.open, 9 / kmax) : fan.open, rot = fan.open ? (open * fan.rot) / fan.open : 0;
+  while (open > 0.1 && reach(open) > handWidth / 2) { rot *= 0.8; open *= 0.8; }
+  const spread = kmax ? Math.max(0, Math.min(cw + gap, (handWidth / 2 - reach(open)) / kmax)) : 0, rest = spread * 0.85;
+  const cols = (step) => (n > 1 ? `repeat(${n - 1}, ${step.toFixed(1)}px) ${cw}px` : `${cw}px`);
+  // How far the outermost card's lower corner drops below the row when turned and dipped.
+  const t = rad(kmax * open), drop = kmax ? (cw / 2) * Math.sin(t) - (1 - fan.o) * ch * (1 - Math.cos(t)) + kmax * kmax * fan.dip : 0;
+  el.style.setProperty("--cols", cols(rest));
+  el.style.setProperty("--cols-open", cols(spread));
+  el.style.setProperty("--fr", `${rot.toFixed(2)}deg`);
+  el.style.setProperty("--fr-open", `${open.toFixed(2)}deg`);
+  el.style.setProperty("--fan-pad", `${Math.max(0, Math.ceil(drop)) + 6}px`);
+  el.classList.toggle("fanned", fan.rot > 0);
+  cards.forEach((c, i) => { const k = i - kmax; c.style.setProperty("--k", k); c.style.setProperty("--k2", k * k); });
 }
 new ResizeObserver(([e]) => {
-  const w = Math.floor(e.contentRect.width), cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--card-w")) || 177;
-  const r = e.target.getBoundingClientRect(), mid = Math.round(r.left + r.width / 2), vw = document.documentElement.clientWidth;
+  const w = Math.floor(e.contentRect.width), cs = getComputedStyle(document.documentElement), cw = parseFloat(cs.getPropertyValue("--card-w")) || 177, ch = parseFloat(cs.getPropertyValue("--card-h")) || 246;
   // Next frame: re-laying out the hand changes its height, which would notify this observer again.
-  if (w !== handWidth || cw !== cardWidth || mid !== handMid || vw !== viewWidth) { handWidth = w; cardWidth = cw; handMid = mid; viewWidth = vw; requestAnimationFrame(() => { if (S && S.phase !== "lobby") layoutHand(); }); }
+  if (w !== handWidth || cw !== cardWidth || ch !== cardHeight) { handWidth = w; cardWidth = cw; cardHeight = ch; requestAnimationFrame(() => { if (S && S.phase !== "lobby") layoutHand(); }); }
 }).observe($("#hand"));
-function renderActions() {
+// The End turn bar is replaced only when it changes, so its pulse runs on without restarting.
+function renderActions() { put($("#endbar"), turnHTML() ?? ""); }
+function turnHTML() {
   const el = $("#actions"), t = $("#turnTitle"), st = $("#status");
-  $("#endbar").innerHTML = "";
   $("#turnCard")?.classList.remove("pulse");
   if (S.phase !== "play") { t.textContent = S.phase === "over" ? "Game over" : "Round over"; st.textContent = ""; el.innerHTML = '<button class="btn" data-act="showResult">Show results</button>' + (S.phase === "roundEnd" && !S.isHost ? nudgeHTML(S.players.findIndex((p) => p.host)) : ""); return; }
   if (!myTurn()) {
@@ -246,22 +315,24 @@ function renderActions() {
   if (S.step === "draw") { st.textContent = stung ? "You were stung by a jellyfish: click the deck to draw its top card. That's all this turn." : "Take a card: click the deck to draw two and keep one, or take the top of a discard pile."; el.innerHTML = ""; $("#turnCard")?.classList.add("pulse"); return; }
   if (S.step !== "play") { st.textContent = "Finish your action."; el.innerHTML = ""; return; }
   const next = esc(S.players[(S.turn + 1) % S.players.length].name);
-  const endBtn = `<button class="btn endturn half" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : next}</small></button>`;
+  // Ending the turn is the move left when no duo can be played from the hand (or you were stung):
+  // then the button glows a soft red.
+  const hand = me().hand ?? [], done = stung || !hand.some((a, i) => hand.some((b, j) => j > i && duoKind(a, b)));
+  const endBtn = `<button class="btn endturn half ${done ? "done" : ""}" data-act="endTurn">End turn<small>pass to ${S.extraTurns ? "your extra turn" : next}</small></button>`;
   $("#turnCard")?.classList.add("pulse");
   if (stung) {
     st.textContent = "Stung: you cannot play cards or end the round this turn.";
     el.innerHTML = "";
-    $("#endbar").innerHTML = `<button class="btn duo half" disabled>Play a duo<small>not while stung</small></button>${endBtn}`;
-    return;
+    return `<button class="btn duo half" disabled>Play a duo<small>not while stung</small></button>${endBtn}`;
   }
   const k = selectionKind(), txt = k?.kind ? duoText(k.kind) : null;
   const canEnd = me().pts >= S.threshold && !S.lastChance, noStop = S.myEffects?.includes("diodon");
   const shells = (me().hand ?? []).filter((c) => c.t === "shell");
   const reef = S.myEffects?.includes("reef") && !me().reef && shells.length ? `<button class="btn" data-act="reef" data-id="${shells[0].id}">Hide a shell in the reef<small>immune to attacks · that shell scores 0</small></button>` : "";
   st.textContent = "Select two cards to play a duo" + (S.options?.salt ? " (add a starfish for a trio)" : "") + ", or end your turn." + (S.extraTurns ? ` You have ${S.extraTurns} extra turn${S.extraTurns > 1 ? "s" : ""} coming.` : "");
-  el.innerHTML = `${S.lastChance ? "" : `<button class="btn" data-act="stop" ${canEnd && !noStop ? "" : "disabled"}>Stop<small>${noStop ? "Diodon Fish: only Last chance" : canEnd ? "everyone scores their cards now" : `needs ${S.threshold} points`}</small></button>
+  el.innerHTML = `${S.lastChance ? "" : `<button class="btn" data-act="stop" ${canEnd && !noStop ? "" : "disabled"}>Stop<small>${noStop ? "Diodon Fish: only Last chance" : canEnd ? "everyone scores their cards now" : `needs ${S.threshold} points${S.myEffects?.includes("chest") ? " (Treasure Chest)" : ""}`}</small></button>
     <button class="btn" data-act="lastChance" ${canEnd ? "" : "disabled"}>Last chance<small>${canEnd ? "bet your hand stays the best" : `needs ${S.threshold} points`}</small></button>`}${reef}`;
-  $("#endbar").innerHTML = `<button class="btn duo half" data-act="duo" ${txt ? "" : "disabled"}>${txt ? (k.trio ? "Play starfish trio" : txt[0]) : "Play a duo"}<small>${txt ? (k.trio ? "+2 points · no effect" : txt[1]) : sel.length >= 2 ? "those cards are not a duo" : "select two matching cards"}</small></button>${endBtn}`;
+  return `<button class="btn duo half" data-act="duo" ${txt ? "" : "disabled"}>${txt ? (k.trio ? "Play starfish trio" : txt[0]) : "Play a duo"}<small>${txt ? (k.trio ? "+2 points · no effect" : txt[1]) : sel.length >= 2 ? "those cards are not a duo" : "select two matching cards"}</small></button>${endBtn}`;
 }
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/><path d="M2 21q2.5-2 5 0t5 0 5 0 5 0"/></svg>';
 function nudgeHTML(w) {
@@ -296,7 +367,8 @@ function logLine(e) {
     case "reef": return `${w} hid a shell in the coral reef.`;
     case "angelTake": return `${w} took a matching discard (Angelfish).`;
     case "dolphins": return `${w} drew a bonus card (Dolphins).`;
-    case "eventWon": return `${w} kept <b>${esc(S.eventInfo[e.event].name)}</b>.`;
+    case "eventWon": return `${w} won <b>${esc(S.eventInfo[e.event].name)}</b> (${S.eventInfo[e.event].award} points) and keeps it in front of ${e.by === S.you ? "you" : "them"}.`;
+    case "eventChoice": return `${w} must choose which event card to keep.`;
     case "eventLost": return `${w} lost <b>${esc(S.eventInfo[e.event].name)}</b>.`;
     case "eventDiscard": return `<b>${esc(S.eventInfo[e.event].name)}</b> was discarded (tie).`;
     default: return "";
@@ -332,9 +404,15 @@ function keepHTML() {
       <small>${k ? "Right" : "Left"} pile · ${d.n} card${d.n === 1 ? "" : "s"}${forced === k ? " · must be filled" : ""}</small></button>`;
   };
   return `<h2>You drew two cards</h2><p>Keep one. The other goes face up on a discard pile${forced != null ? " — it must go on the empty one" : ""}.</p>
-    <div class="keepwrap"><div><h3>1 · Keep</h3><div class="pickrow">${S.drawn.map((c) => cardHTML(c, `can ${keepId === c.id ? "sel" : ""} ${keepId == null ? "new" : ""}`, `data-keep="${c.id}" role="button" tabindex="0"`)).join("")}</div></div>
-    <div><h3>2 · Discard onto</h3><div class="pickrow piles">${pile(0)}${pile(1)}</div></div></div>
+    <div class="keepwrap"><div class="keepcol"><h3>1 · Keep</h3><div class="pickrow">${S.drawn.map((c) => cardHTML(c, `can ${keepId === c.id ? "sel" : ""} ${keepId == null ? "new" : ""}`, `data-keep="${c.id}" role="button" tabindex="0"`)).join("")}</div></div>
+    ${keepHandHTML()}
+    <div class="keepdis"><h3>2 · Discard onto</h3><div class="pickrow piles">${pile(0)}${pile(1)}</div></div></div>
     <p class="hint">${keepId == null ? "Click the card you want to keep." : `Now click the pile where the ${CARD_INFO[other.t][0].toLowerCase()} goes.`}</p>`;
+}
+// Your hand inside the keep picker, so the two drawn cards can be compared with it.
+function keepHandHTML() {
+  const hand = me().hand ?? [];
+  return `<div class="keephand"><h3>Your hand · ${me().pts} point${me().pts === 1 ? "" : "s"}</h3>${hand.length ? `<div class="keephand-row" style="--n:${hand.length}">${hand.map((c) => cardHTML(c)).join("")}</div>` : '<p class="hint">No cards yet.</p>'}</div>`;
 }
 let swapMine = null;
 function swapHTML() {
@@ -365,17 +443,32 @@ function stealPickHTML() {
 }
 function resultHTML() {
   const r = S.result, over = S.phase === "over";
-  const head = r.type === "void" ? "The deck ran out" : r.type === "mermaids" ? "Four mermaids!" : r.type === "stop" ? `${pname(r.caller)} said STOP` : `${pname(r.caller)} called LAST CHANCE — ${r.success ? "and won the bet" : "and lost the bet"}`;
+  const head = r.type === "void" ? "The deck ran out" : r.type === "mermaids" ? (S.events.findLast((e) => e.t === "mermaids")?.n === 3 ? "Three mermaids!" : "Four mermaids!") : r.type === "stop" ? `${pname(r.caller)} said STOP` : `${pname(r.caller)} called LAST CHANCE — ${r.success ? "and won the bet" : "and lost the bet"}`;
   const sub = r.type === "void" ? "The round ends with no scoring." : r.type === "mermaids" ? `${pname(r.caller)} win${r.caller === S.you ? "" : "s"} the game outright.` : r.type === "stop" ? "Everyone scores the points on their cards."
     : r.success ? "The caller scores their cards plus their colour bonus. Everyone else scores only their colour bonus." : "The caller scores only their colour bonus. Everyone else scores their cards.";
   const rows = S.players.map((p, i) => {
     const row = r.rows[i], cards = [...(p.hand ?? []), ...p.played.flat()];
-    return `<div class="res ${over && S.winners.includes(i) ? "won" : ""}" style="--pc:${p.color};--d:${i}"><div class="reshead"><b>${esc(p.name)}</b><span>${row.pts} card pts · colour bonus ${row.colorBonus}</span><strong>+${row.gained}</strong><em>${p.score}</em></div>
+    return `<div class="res ${over && S.winners.includes(i) ? "won" : ""}" data-rp="${i}" style="--pc:${p.color};--d:${i}"><div class="reshead"><b>${esc(p.name)}</b><span>${row.pts} card pts · colour bonus ${row.colorBonus}</span>${heldHTML(p)}<strong>+${row.gained}</strong><em>${p.score}</em></div>
       <div class="rescards">${miniCards(cards) || '<span class="hint">no cards</span>'}</div><div class="lines">${row.lines.map((l) => `<span>${l.label} <b>${l.pts}</b></span>`).join("")}</div></div>`;
   }).join("");
   const foot = over ? `<p class="winner">${S.winners.map((i) => esc(S.players[i].name)).join(" & ")} win${S.winners.length > 1 || S.winners[0] === S.you && false ? "" : "s"} the game!</p>${S.isHost ? '<button class="btn primary" data-act="rematch">New game</button>' : '<p class="hint">The host can set up a new game.</p>'}`
     : S.isHost ? '<button class="btn primary" data-act="nextRound">Next round</button>' : '<p class="hint">Waiting for the host to start the next round…</p>';
-  return `<h2>${head}</h2><p>${sub}</p>${rows}<div class="btnrow">${foot}<button class="btn ghost" data-act="closeResult">View the table</button></div>`;
+  return `<h2>${head}</h2><p>${sub}</p>${awardHTML()}${rows}<div class="btnrow">${foot}<button class="btn ghost" data-act="closeResult">View the table</button></div>`;
+}
+// Extra Pepper: where this round's event card went, from the events after the round ended.
+function awardHTML() {
+  const end = S.events.findLastIndex((e) => e.t === "roundEnd");
+  if (end < 0 || !S.options?.pepper) return "";
+  const after = S.events.slice(end + 1), lost = after.filter((e) => e.t === "eventLost");
+  const won = after.findLast((e) => e.t === "eventWon"), pick = after.find((e) => e.t === "eventChoice"), gone = after.find((e) => e.t === "eventDiscard");
+  const key = won?.event ?? pick?.event ?? gone?.event;
+  const lostLine = lost.map((e) => `${pname(e.by)} ${e.by === S.you ? "lose" : "loses"} <b>${evn(e.event)}</b>.`).join(" ");
+  if (!key) return lostLine ? `<p class="evaward-lost">${lostLine}</p>` : "";
+  const info = S.eventInfo[key], dir = info.award === "most" ? "the most" : "the fewest";
+  const text = won ? `<b>${evn(won.event)}</b> goes to <b>${won.by === S.you ? "you" : pname(won.by)}</b>, with ${dir} points. It stays in front of ${won.by === S.you ? "you" : "them"} and its rule applies to ${won.by === S.you ? "you" : "them"} while ${won.by === S.you ? "you keep" : "they keep"} ${dir} points.`
+    : pick ? `${pick.by === S.you ? "You have" : pname(pick.by) + " has"} ${dir} points and already ${pick.by === S.you ? "hold" : "holds"} an event card: ${pick.by === S.you ? "choose" : "they choose"} which one to keep.`
+    : `<b>${evn(key)}</b> is discarded: players tied for ${dir} points.`;
+  return `<div class="evaward">${eventHTML(key, info)}<p>${text}${lostLine ? " " + lostLine : ""}</p></div>`;
 }
 function settingsHTML() {
   return `<h2>Settings</h2><h3>Theme</h3>${Themes.pickerHTML()}<p class="hint">Your choice is saved on this device.</p>
@@ -494,6 +587,16 @@ function mermaidNow(c) {
   const tornado = m.c && !m.pts && m.n ? " · The Tornado: mermaids score nothing" : "";
   return `<div class="tip-mermaid" data-pts="${m.pts}" data-colour="${m.c ?? ""}"><b>${m.pts}</b><span>${whose === "In your hand it" ? "In your hand it would score" : `${whose} is worth`} <b>${m.pts} point${m.pts === 1 ? "" : "s"}</b> now: it ${what}${tornado}.</span>${col}</div>`;
 }
+// Which collection a seahorse fills right now, from the engine's own scoring (S.players[i].seahorse).
+// A seahorse nobody visibly holds shows what it would fill in your hand.
+const COLLECTOR = { shell: "Shell", octopus: "Octopus", penguin: "Penguin", sailor: "Sailor" };
+function seahorseNow(c) {
+  const holder = S?.players.findIndex((p) => p.hand?.some((x) => x.id === c.id)), p = S?.players[holder];
+  const [fills, whose] = p ? [p.seahorse, holder === S.you ? "Your seahorse, scored now" : `${esc(p.name)}'s seahorse, scored now`]
+    : S?.you >= 0 && me().seahorseNext !== undefined ? [me().seahorseNext, "If it joined your hand"] : [undefined, ""];
+  if (fills === undefined) return "";
+  return `<div class="tip-mermaid tip-seahorse" data-fills="${fills ?? ""}"><span><b>${fills ? `Counting as: ${COLLECTOR[fills]} collector` : "Not counting as a collector"}</b><br>${whose}${fills ? "" : " · it needs a shell, octopus, penguin or sailor collection it can grow"}.</span></div>`;
+}
 function tipHTML(c) {
   const [name, role, rule] = CARD_INFO[c.t], cols = DECK_COLORS[c.t], [hex, colorName] = COLORS[c.c];
   const by = {}; for (const k of cols) by[k] = (by[k] ?? 0) + 1;
@@ -506,7 +609,7 @@ function tipHTML(c) {
     ? `You hold ${have} ${name.toLowerCase()} and ${relHave} ${CARD_INFO[rel][0].toLowerCase()}${relHave === 1 ? "" : "s"}.`
     : `You hold ${have} of these${rel ? ` and ${relHave} ${CARD_INFO[rel][0].toLowerCase()}${relHave === 1 ? "" : "s"}` : ""}.`;
   return `<div class="tip-h"><b>${name}</b><span class="tip-role">${role}</span><span class="tip-col"><i style="background:${hex}"></i>${colorName}</span></div>
-    <p>${rule}</p>${c.t === "mermaid" ? mermaidNow(c) : ""}<div class="tip-ladder">${ladder}</div>
+    <p>${rule}</p>${c.t === "mermaid" ? mermaidNow(c) : ""}${c.t === "seahorse" ? seahorseNow(c) : ""}<div class="tip-ladder">${ladder}</div>
     <div class="tip-deck"><b>${cols.length}</b> in the deck${cols.length > 1 ? ":" : ""} ${cols.length > 1 ? Object.entries(by).map(([k, n]) => `<span><i style="background:${COLORS[k][0]}"></i>${n} ${COLORS[k][1].toLowerCase()}</span>`).join("") : `<span><i style="background:${COLORS[cols[0]][0]}"></i>${COLORS[cols[0]][1].toLowerCase()}</span>`}</div>
     ${yours ? `<p class="tip-you">${yours}</p>` : ""}`;
 }

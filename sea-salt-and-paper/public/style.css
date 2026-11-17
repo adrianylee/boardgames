@@ -77,11 +77,14 @@ main { min-width:0; }
 .card.mini { width:var(--mini-w); height:var(--mini-h); border-width:2px; border-radius:7px; box-shadow:2px 2px 0 var(--shadow); } .card.mini::before { inset:4px; } .card.mini .cname, .card.mini .corner, .card.mini .dot { display:none; } .card.mini .orig { width:84%; }
 .card.new { animation:deal .55s cubic-bezier(.3,1.3,.5,1) both; } @keyframes deal { from { transform:translate(-40px,-160px) rotate(-25deg) scale(.6); opacity:0; } }
 .mat { background:var(--mat); border:2px solid var(--ink); border-radius:20px; padding:16px 18px; display:grid; grid-template-columns:fit-content(260px) minmax(0,1fr); gap:22px; align-items:start; }
-/* The hand: one row; app.js sets --cols so cards overlap to fit, and --cols-open so hovering fans them out. */
-.hand { position:relative; z-index:1; min-width:0; contain:inline-size; display:grid; grid-template-columns:var(--cols); grid-auto-flow:column; grid-auto-rows:var(--card-h); justify-content:center; padding-top:22px; min-height:calc(var(--card-h) + 22px); transition:grid-template-columns .28s cubic-bezier(.2,.8,.3,1); }
+/* The hand: one row inside its box. app.js sets --cols so the cards overlap to fit, --cols-open for the
+   wider spread on hover, and, when the theme fans the hand (--fan-rot), each card's turn (--k times
+   --fr) and dip (--k2 times --fan-dip) plus the padding below that the dip needs (--fan-pad). */
+.hand { --fan-rot:0deg; --fan-rot-open:0deg; --fan-dip:0px; --fan-o:.5; position:relative; z-index:1; min-width:0; contain:inline-size; display:grid; grid-template-columns:var(--cols); grid-auto-flow:column; grid-auto-rows:var(--card-h); justify-content:center; padding-top:22px; padding-bottom:var(--fan-pad, 0px); min-height:calc(var(--card-h) + 22px); transition:grid-template-columns .28s cubic-bezier(.2,.8,.3,1); }
 .hand:hover, .hand:focus-within { z-index:5; grid-template-columns:var(--cols-open, var(--cols)); }
-.hand > .card { transition:translate .28s cubic-bezier(.2,.8,.3,1); }
-.hand:hover > .card, .hand:focus-within > .card { translate:var(--open-shift, 0) 0; }
+.hand > .card { transform-origin:50% calc(var(--fan-o) * 100%); transition:transform .2s cubic-bezier(.3,1.5,.5,1), box-shadow .2s, rotate .28s cubic-bezier(.2,.8,.3,1), translate .28s cubic-bezier(.2,.8,.3,1); }
+.hand.fanned > .card:nth-child(n) { rotate:calc(var(--k, 0) * var(--fr, 0deg)); translate:0 calc(var(--k2, 0) * var(--fan-dip)); }
+.hand.fanned:hover > .card:nth-child(n), .hand.fanned:focus-within > .card:nth-child(n) { rotate:calc(var(--k, 0) * var(--fr-open, 0deg)); }
 @media (prefers-reduced-motion:reduce) { .hand, .hand > .card { transition:none; } }
 .hand > .hint { width:max-content; }
 .hand .card:nth-child(odd) { rotate:-2deg; } .hand .card:nth-child(even) { rotate:2deg; }
@@ -130,17 +133,15 @@ main { min-width:0; }
 .tip-mermaid { display:flex; align-items:center; gap:9px; margin:6px 0; padding:6px 8px; border-radius:9px; background:color-mix(in srgb,var(--accent) 16%,transparent); font-size:13px; font-weight:700; }
 .tip-mermaid > b { font-family:var(--font-hand); font-size:32px; line-height:.8; color:var(--accent2); } .tip-mermaid .tip-col { flex:none; } .tip-you { font-size:12.5px; font-weight:800; color:var(--accent2); margin-bottom:0 !important; }
 
-/* ---------- pulsing turn menu ----------
-   Pulses run on transform and opacity only, on a ring drawn by a pseudo-element, so the compositor
-   animates them without repainting (a box-shadow pulse repainted and re-rasterised every frame of
-   your turn and made card draws stutter). */
-@keyframes ring { from { transform:scale(.985); opacity:.6; } to { transform:scale(1.05); opacity:0; } }
-#turnCard.pulse::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:0 0 0 4px var(--accent2); pointer-events:none; animation:ring 1.5s ease-out infinite; }
+/* ---------- your turn ----------
+   No frame or ring moves around the turn note or the End turn button. When ending the turn is the
+   move left (app.js adds .done), End turn glows a soft light red: a fixed glow on a pseudo-element
+   whose opacity alone pulses, so the compositor runs it without repainting. */
 #turnCard.pulse #turnTitle { color:var(--accent2); }
-.btn.endturn { position:relative; background:var(--paper); border-color:var(--accent2); animation:endpulse 1.5s ease-in-out infinite; }
-@keyframes endpulse { 50% { transform:scale(1.03); } }
-.btn.endturn::after { content:""; position:absolute; inset:-3px; border-radius:inherit; box-shadow:0 0 0 5px rgba(216,67,47,.55); pointer-events:none; animation:ring 1.4s ease-out infinite; }
-.btn.endturn:hover, .btn.endturn:hover::after { animation:none; } .btn.endturn:hover::after { opacity:0; }
+.btn.endturn { position:relative; background:var(--paper); border-color:var(--accent2); }
+.btn.endturn.done::after { content:""; position:absolute; inset:-4px; border-radius:inherit; box-shadow:0 0 0 3px rgba(255,150,132,.95), 0 0 22px 8px rgba(255,120,100,.75); pointer-events:none; opacity:0; animation:endglow 1.6s ease-in-out infinite; }
+@keyframes endglow { 50% { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .btn.endturn.done::after { animation:none; opacity:.7; } }
 
 /* ---------- shark + swimmer: choose a face-down card ---------- */
 .fan { display:flex; justify-content:center; align-items:flex-end; min-height:290px; padding:34px 30px 6px; margin:6px 0; }
@@ -190,6 +191,7 @@ main { min-width:0; }
 .sea.withev { justify-content:center; }
 .evpile { max-width:220px; }
 .evcard { width:200px; min-height:var(--card-h); text-align:left; background:var(--paper); border:3px solid var(--ink); border-radius:10px 14px 10px 16px; box-shadow:4px 4px 0 var(--shadow); padding:9px 11px 10px; display:grid; align-content:start; gap:5px; transform:rotate(-2deg); }
+.evcard { grid-template-columns:minmax(0,1fr); } .evtop { flex-wrap:wrap; }
 .evcard.empty { place-content:center; opacity:.5; text-align:center; }
 .evcard b { font-family:var(--font-hand); font-size:22px; line-height:1.05; } .evcard p { margin:0; font-size:12px; line-height:1.3; font-weight:700; color:var(--muted); }
 .evtop { display:flex; align-items:center; gap:6px; font-size:10.5px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
@@ -199,15 +201,26 @@ main { min-width:0; }
 .evpick { background:none; border:3px dashed transparent; border-radius:16px; padding:6px; cursor:pointer; } .evpick:hover { border-color:var(--accent2); transform:translateY(-4px); }
 .pairpick { background:none; border:2px dashed var(--ink); border-radius:12px; padding:8px; cursor:pointer; display:flex; gap:4px; } .pairpick:hover { border-color:var(--accent2); background:color-mix(in srgb,var(--accent2) 10%,transparent); }
 
-/* ---------- the bar: Play a duo (left, white) | End turn (right, red, pulsing) ---------- */
+/* Extra Pepper cards a player holds: face up in front of them (their panel, your Played column and
+   their row of the round results), smaller than the table's event card, the rule on hover. */
+.evcard.held { width:auto; max-width:210px; min-height:0; padding:6px 9px 8px; gap:3px; transform:rotate(-1.5deg); box-shadow:3px 3px 0 var(--shadow); }
+.evcard.held b { font-size:19px; } .evcard.held p { display:none; }
+.oplayed > .evcard.held, #played > .evcard.held { flex:none; margin:0 0 10px; }
+#played > .evcard.held { max-width:100%; }
+.reshead .evcard.held { flex:none; margin:-4px 8px -4px 0; color:var(--ink); }
+.evaward { display:flex; align-items:center; gap:16px; margin:4px 0 14px; padding:10px 14px; border:2px dashed color-mix(in srgb,var(--ink) 45%,transparent); border-radius:14px; }
+.evaward .evcard { flex:none; width:170px; min-height:0; } .evaward p { margin:0; font-size:14.5px; }
+.evflight { will-change:transform; }
+@media (max-width:640px) { .evaward { flex-direction:column; align-items:flex-start; } .evcard.held b { font-size:17px; } }
+
+/* ---------- the bar: Play a duo (left, white) | End turn (right, red) ---------- */
 .endbar { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
 .endbar .btn.half { width:100%; margin:0; padding:14px 18px; text-align:center; font-family:var(--font-hand); font-size:34px; line-height:1; border-width:3px; border-radius:14px 18px 12px 20px; }
 .endbar .btn.half small { font-family:var(--font-body); font-size:13px; margin-top:4px; }
 .endbar .btn.duo { background:#fff; color:var(--ink); }
-.endbar .btn.endturn { background:#d8432f; color:#fff; border-color:var(--ink); animation:redpulse 1.4s ease-in-out infinite; }
+.endbar .btn.endturn { background:#d8432f; color:#fff; border-color:var(--ink); }
 .endbar .btn.endturn small { color:#ffe9e3; opacity:1; }
-@keyframes redpulse { 50% { transform:scale(1.015); } }
-.endbar .btn.endturn:hover { animation:none; filter:brightness(1.06); }
+.endbar .btn.endturn:hover { filter:brightness(1.06); }
 
 /* ---------- lobby expansion toggles ---------- */
 .toggle { display:flex; gap:12px; align-items:flex-start; cursor:pointer; margin:0 0 10px; padding:10px 12px; border:2px dashed color-mix(in srgb,var(--ink) 40%,transparent); border-radius:12px; text-align:left; font-weight:700; }
@@ -227,5 +240,27 @@ main { min-width:0; }
 .evtop > span { white-space:nowrap; }
 .endbar .btn.half { display:flex; flex-direction:column; align-items:center; justify-content:center; }
 
-/* Pieces only a theme kit shows (see /themes/paper-cloth/). */
-.pc-only, .pc-scene, .pc-deco, .evart { display:none; }
+/* Pieces only a theme kit shows (see /themes/origami/ and /themes/paper-cloth/). */
+.pc-only, .pc-scene, .pc-deco, .evart, .ori-only { display:none; }
+
+/* Your hand inside the keep picker: one overlapping row of smaller cards on wide screens, wrapped rows
+   of small cards on phones. Hovering a card lifts it to read. */
+/* Wide: Keep | Discard onto, your hand below both. Narrow: Keep, your hand, then Discard onto. */
+.keepwrap > .keepcol { grid-column:1; grid-row:1; } .keepwrap > .keepdis { grid-column:2; grid-row:1; } .keepwrap > .keephand { grid-column:1 / -1; grid-row:2; }
+.keephand { margin-top:10px; padding-top:8px; border-top:1.5px dashed color-mix(in srgb,var(--ink) 35%,transparent); }
+.keephand h3 { margin-top:4px; }
+.keephand-row { display:flex; justify-content:center; padding:4px 0 6px; }
+.keephand .card { --card-w:118px; --card-h:164px; width:118px; height:164px; rotate:0deg; }
+.keephand .card + .card { margin-left:min(8px, calc((100% - var(--n) * 118px) / (var(--n) - 1))); }
+.keephand .card:hover { z-index:2; transform:translateY(-10px); }
+.keephand .cname { font-size:15px; }
+@media (max-width:640px) {
+  .keepwrap > .keepcol, .keepwrap > .keepdis, .keepwrap > .keephand { grid-column:auto; grid-row:auto; }
+  .keephand { margin-top:2px; }
+  .keephand-row { flex-wrap:wrap; gap:6px; }
+  .keephand .card { --card-w:76px; --card-h:106px; width:76px; height:106px; }
+  .keephand .card + .card { margin-left:0; }
+  .keephand .cname { font-size:12px; bottom:6px; } .keephand .corner { font-size:8px; padding:2px 5px; top:-6px; left:-6px; } .keephand .dot { top:6px; right:6px; width:9px; height:9px; }
+}
+/* The round's event card says who it applies to and who keeps it. */
+.evcap { display:block; margin-top:2px; padding:3px 7px; border-radius:7px; font-size:11px; font-weight:900; line-height:1.3; letter-spacing:.02em; background:color-mix(in srgb,var(--accent2) 14%,transparent); color:var(--ink); }
