@@ -103,16 +103,19 @@ function choose(room, index, now) {
   room.deadline = now + room.settings.guessSeconds * 1_000;
 }
 
-// Each bettor keeps the bay they were first given, so they start every round in the same spot.
+// Every round each bettor draws a fresh bay at random from a shuffle, so no two bettors ever share one.
 function openArena(room, deps, liveAt) {
+  const random = deps.random ?? Math.random;
   const bettors = room.players.filter((p) => !p.left && p.id in room.guesses);
-  room.arenaBays ??= {};
-  for (const p of bettors) room.arenaBays[p.id] ??= Object.keys(room.arenaBays).length;
-  const bays = Math.max(room.matSeats ?? 0, Object.keys(room.arenaBays).length);
+  const bays = Array.from({ length: Math.max(room.matSeats ?? 0, bettors.length) }, (_, bay) => bay);
+  for (let i = bays.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [bays[i], bays[j]] = [bays[j], bays[i]];
+  }
   room.arena = createArena({
     round: room.round, liveAt, ground: room.groundChips ?? [],
-    bettors: bettors.map((p) => ({ id: p.id, bank: p.bank, bay: room.arenaBays[p.id] })),
-  }, arenaLayout(room.board, bays), deps.random ?? Math.random);
+    bettors: bettors.map((p, i) => ({ id: p.id, bank: p.bank, bay: bays[i] })),
+  }, arenaLayout(room.board, bays.length), random);
 }
 
 function advance(room, now, deps, online) {
@@ -223,7 +226,7 @@ function updateSettings(room, settings, deps) {
 function resetGame(room) {
   Object.assign(room, { phase: 'lobby', round: 0, pickerSeat: 0, pickerId: null, questionId: null, playedQuestions: [],
     options: [], guesses: {}, guessDrafts: {}, drawings: {}, wagers: {}, board: [], result: null, ready: {},
-    replay: {}, reactions: [], matSeats: null, roundSeats: null, arena: null, arenaBays: null, groundChips: [] });
+    replay: {}, reactions: [], matSeats: null, roundSeats: null, arena: null, groundChips: [] });
   room.players = room.players.filter((p) => !p.left).map((p) => ({ ...p, bank: 0, firstRound: 1 }));
   updateAutoRounds(room);
 }

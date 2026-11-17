@@ -326,7 +326,7 @@ function onState(next) {
     if (boardScroll && main.querySelector('.board')) main.querySelector('.board').scrollLeft = boardScroll;
     if (prev && prev.phase !== next.phase && ['guess', 'bet'].includes(next.phase)) {
       sound(next.phase === 'guess' ? 'pick' : 'bet', muted);
-      message(next.phase === 'guess' ? 'Guessing is open.' : next.arena ? 'Load your workers. The brawl starts in 3 seconds.' : 'Betting is open.');
+      message(next.phase === 'guess' ? 'Guessing is open.' : next.arena ? 'Load your chips now: drag the sliders. The brawl starts in 5 seconds.' : 'Betting is open.');
     }
   }
   arena?.update(next);

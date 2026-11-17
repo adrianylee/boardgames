@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { ARENA, RULES, SPEED, readFrame } from '../src/game/arena.mjs';
+import { ARENA, POWERUPS, RULES, SPEED, readFrame } from '../src/game/arena.mjs';
 import { connectSeat, inspect } from './smoke-room.mjs';
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,16 +37,21 @@ export async function smokePvp(base) {
     const view = betting.arena;
     assert.deepEqual(view.workers.map((worker) => worker.slot), [1, 2, 1, 2, 1, 2]);
     assert.equal(view.mats[0].id, 'all-too-high');
-    assert.ok(view.frame.b.length >= 5 && view.frame.b.length <= 9, 'round(1.5 to 3 boosts per bettor)');
+    assert.ok(view.frame.u.length >= 5 && view.frame.u.length <= 9, 'round(1.5 to 3 power-ups per bettor)');
+    assert.ok(readFrame(view, view.frame).powerups.every(({ kind }) => kind in POWERUPS), 'every power-up is a known kind');
+    assert.deepEqual(view.frame.s, [], 'no shots before the brawl');
+    assert.ok(view.frame.w.every((worker) => worker.length === 11 && worker.slice(8).every((n) => n === 0)), 'no charges, guns or freezes yet');
+    const bays = view.players.map((player) => player.bay);
+    assert.equal(new Set(bays).size, bays.length, 'every player has a bay of their own');
     await assert.rejects(leader.act({ type: 'wagers', round: 1, chips: [{ slotId: 'all-too-high', extra: 0 }, null] }), /workers place the bets/);
 
     const liveAt = view.frame.t + view.frame.c;
-    assert.ok(view.frame.c > 0 && view.frame.c <= RULES.loadMs, 'betting opens in the loading stage');
+    assert.ok(view.frame.c > RULES.loadMs - 1_500 && view.frame.c <= RULES.loadMs, 'betting opens in the 5 second loading stage');
     assert.equal(betting.deadline - liveAt, 30_000, 'the 30 second betting clock starts after the loading stage');
 
     // Walk a worker whose column holds no boost, so the crossing is timed at plain speed.
     const owners = await Promise.all(roster.map(async (seat) => (await seat.state()).me));
-    const clear = view.workers.findIndex((worker) => view.frame.b.every(([, x]) => Math.abs(x - worker.home.x) > 40));
+    const clear = view.workers.findIndex((worker) => view.frame.u.every(([, x]) => Math.abs(x - worker.home.x) > 40));
     const mine = Math.max(0, clear);
     const walker = view.workers[mine];
     const { socket } = roster[owners.indexOf(walker.owner)];
@@ -65,11 +70,13 @@ export async function smokePvp(base) {
     assert.ok(loadingFrames.length > 20, 'frames flow during the loading stage');
     assert.ok(frames.every((frame) => frame.w.every((worker) => worker[1] === ARENA.spawnY && worker[3] === 0 && worker[6] === 0)),
       'no worker moved or punched while loading, and a punch left no cooldown');
-    assert.ok(loadingFrames.at(-1).t >= liveAt - 100 && loadingFrames.length >= 30, 'the stage lasted about 3 seconds');
+    assert.ok(loadingFrames.at(-1).t >= liveAt - 100 && loadingFrames.at(-1).t - loadingFrames[0].t >= RULES.loadMs - 1_500 && loadingFrames.length >= 50,
+      'the stage lasted about 5 seconds');
     const live = frames.find((frame) => frame.c <= 0);
     assert.ok(live.t >= liveAt, 'the first live frame is not before liveAt');
 
     socket.send(JSON.stringify({ arena: { ...go, p: 9 } }));
+    socket.send(JSON.stringify({ arena: { ...go, p: 2, a: [1] } }));
     await pause(500);
     assert.ok(frames.every((frame) => frame.w[mine][1] === ARENA.spawnY), 'a malformed input moves nothing');
     socket.send(JSON.stringify({ arena: go }));
@@ -96,7 +103,7 @@ export async function smokePvp(base) {
     await leader.state((s) => s.phase === 'lobby');
     await Promise.all(roster.slice(1).map((seat) => seat.act({ type: 'leave' })));
     await leader.act({ type: 'leave' });
-    return { crossing, boosted, framesIn5s: window };
+    return { crossing, boosted, framesIn5s: window, loadingMs: loadingFrames.at(-1).t - loadingFrames[0].t };
   } finally {
     for (const seat of roster) seat.socket.close();
   }
@@ -104,7 +111,7 @@ export async function smokePvp(base) {
 
 if (process.argv[1]?.replaceAll('\\', '/').endsWith('/smoke-pvp.mjs')) {
   const target = new URL(process.argv[2] ?? 'http://127.0.0.1:8787');
-  const { crossing, boosted, framesIn5s } = await smokePvp(target);
-  console.log('PVP round verified at ' + target.origin + ': start row to mat in ' + crossing.toFixed(2) + ' s' +
+  const { crossing, boosted, framesIn5s, loadingMs } = await smokePvp(target);
+  console.log('PVP round verified at ' + target.origin + ': ' + loadingMs + ' ms of loading seen, start row to mat in ' + crossing.toFixed(2) + ' s' +
     (boosted ? ' (with a boost)' : '') + ', ' + framesIn5s + ' frames in 5 s');
 }

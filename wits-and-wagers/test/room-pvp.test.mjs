@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { addPlayer, applyAction, expirePhase, newRoom, roomView } from '../src/game/room.mjs';
-import { ARENA, RULES, arenaStage, tick } from '../src/game/arena.mjs';
+import { ARENA, RULES, arenaStage, homeSpot, tick } from '../src/game/arena.mjs';
 
 const question = { prompt: 'How many?', answer: 10, unit: 'days', category: 'Test', source: { url: 'https://example.com/' } };
 const deps = { getQuestion: () => question, drawQuestions: () => ['a', 'b'], random: () => .5 };
@@ -53,16 +53,16 @@ test('the PVP betting timer defaults to 30 seconds and the host can still choose
   assert.equal(game.room.deadline, 15_000 + RULES.loadMs + 45_000, 'the betting clock starts after the loading stage');
 });
 
-test('PVP betting opens with a 3 second loading stage that the server stores with the arena', () => {
+test('PVP betting opens with a 5 second loading stage that the server stores with the arena', () => {
   const game = table();
   const live = openBetting(game);
   const { room } = game;
-  assert.equal(RULES.loadMs, 3_000);
-  assert.equal(room.arena.liveAt, 15_000 + 3_000);
+  assert.equal(RULES.loadMs, 5_000);
+  assert.equal(room.arena.liveAt, 15_000 + 5_000);
   assert.equal(live, room.arena.liveAt);
   assert.equal(room.deadline - room.arena.liveAt, room.settings.betSeconds * 1_000);
   assert.equal(arenaStage(room.arena, 15_000), 'loading');
-  assert.equal(game.view(0, 15_000).arena.frame.c, 3_000);
+  assert.equal(game.view(0, 15_000).arena.frame.c, 5_000);
   tick(room.arena, { 'p0:1': { dir: { x: 0, y: -1 }, punch: true } }, 0, 16_000);
   assert.equal(room.arena.workers['p0:1'].y, ARENA.spawnY);
   const restored = structuredClone(room);
@@ -84,7 +84,7 @@ test('PVP betting gives each guesser two workers and takes no slider wagers', ()
   assert.deepEqual(view.arena.workers.map((worker) => [worker.owner, worker.slot]), [['p0', 1], ['p0', 2], ['p1', 1], ['p1', 2]]);
   assert.equal(view.arena.bays, 3);
   assert.deepEqual(view.arena.mats.map((mat) => mat.id), ['all-too-high', 'guess-0', 'guess-1']);
-  assert.ok(view.arena.frame.b.length >= 3 && view.arena.frame.b.length <= 6, 'round(1.5 to 3 boosts for each of two bettors)');
+  assert.ok(view.arena.frame.u.length >= 3 && view.arena.frame.u.length <= 6, 'round(1.5 to 3 power-ups for each of two bettors)');
   assert.ok(!JSON.stringify(view).includes('secret-'));
   assert.throws(() => game.act(0, { type: 'wagers', round: 1, chips: [{ slotId: 'guess-0', extra: 0 }, null] }), /workers place the bets/);
 });
@@ -143,12 +143,11 @@ test('a losing mat forfeits what the worker carried, including chips it picked u
   ]);
 });
 
-test('spilled chips wait on the floor for the next round and bays never move', () => {
+test('spilled chips wait on the floor for the next round', () => {
   const game = table();
   const { room } = game;
   room.players[0].bank = 500;
   const opened = openBetting(game);
-  const homes = Object.values(room.arena.workers).map((worker) => [worker.id, worker.home]);
   tick(room.arena, { 'p0:1': { load: 500 } }, 0, opened);
   Object.assign(room.arena.workers['p0:1'], { x: 800, y: 450 });
   expirePhase(room, room.deadline, deps);
@@ -158,7 +157,6 @@ test('spilled chips wait on the floor for the next round and bays never move', (
   assert.equal(game.view().arena, null);
 
   const reopened = openBetting(game, [10, 50], room.touchedAt);
-  assert.deepEqual(Object.values(room.arena.workers).map((worker) => [worker.id, worker.home]), homes);
   assert.deepEqual(room.arena.ground.map(({ x, y, chips }) => [x, y, chips]), [[800, 450, 500]]);
   Object.assign(room.arena.workers['p1:2'], { x: 800, y: 460 });
   tick(room.arena, {}, 0, reopened + 50);
@@ -185,4 +183,41 @@ test('a rematch clears the arena floor', () => {
   assert.deepEqual(room.groundChips, []);
   assert.equal(room.arena, null);
   assert.equal(room.settings.pvp, true, 'the modifier carries into the rematch');
+});
+
+test('every round each bettor draws a fresh random bay, never shared, with both workers side by side in it', () => {
+  const rolls = [.1, .9, .5, .3, .7, .2, .8, .6, .4, .05];
+  let i = 0;
+  const shuffled = { ...deps, random: () => rolls[i++ % rolls.length] };
+  const room = newRoom('BAYS', 0);
+  for (let p = 0; p < 4; p += 1) addPlayer(room, { id: 'p' + p, name: 'Player ' + p, auth: 'secret-' + p, color: p }, 0);
+  applyAction(room, room.players[0], { type: 'settings', settings: { rounds: 8, guessSeconds: 15, betSeconds: 15, pvp: true } }, 0, shuffled);
+  const seen = [];
+  for (let round = 1; round <= 6; round += 1) {
+    const now = room.touchedAt;
+    if (round === 1) applyAction(room, room.players[0], { type: 'start' }, now, shuffled);
+    applyAction(room, room.players.find((p) => p.id === room.pickerId), { type: 'choose', round, index: 0 }, now, shuffled);
+    room.players.forEach((p, n) => applyAction(room, p, { type: 'guess', round, value: 10 * (n + 1) }, now, shuffled));
+    expirePhase(room, room.deadline, shuffled);
+    const { arena } = room;
+    const bays = Object.values(arena.players).map((player) => player.bay);
+    assert.equal(new Set(bays).size, 4, 'no two players share a bay');
+    assert.ok(bays.every((bay) => Number.isInteger(bay) && bay >= 0 && bay < arena.layout.bays));
+    for (const worker of Object.values(arena.workers)) {
+      const bay = arena.players[worker.owner].bay;
+      assert.deepEqual(worker.home, homeSpot(arena.layout, bay, worker.slot), 'both workers start in their own bay');
+      assert.deepEqual([worker.x, worker.y], [worker.home.x, worker.home.y]);
+    }
+    seen.push(bays.join());
+    expirePhase(room, room.deadline, shuffled);
+    room.players.forEach((p) => applyAction(room, p, { type: 'ready', round }, room.touchedAt, shuffled));
+  }
+  assert.ok(new Set(seen).size > 1, 'the bays change between rounds: ' + seen.join(' | '));
+});
+
+test('the betting deadline is the end of the loading stage plus the bet seconds', () => {
+  const game = table({ settings: { betSeconds: 40 } });
+  openBetting(game);
+  assert.equal(game.room.deadline, game.room.arena.liveAt + 40_000);
+  assert.equal(game.room.arena.liveAt - 15_000, 5_000);
 });

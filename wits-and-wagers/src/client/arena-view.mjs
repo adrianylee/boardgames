@@ -1,4 +1,4 @@
-import { ARENA, RULES, inStartRow, moveWorker, pointerAction, readFrame } from '../game/arena.mjs';
+import { ARENA, POWERUPS, RULES, inStartRow, moveWorker, pointerAction, readFrame } from '../game/arena.mjs';
 import { BASE_VALUE, chipLayers, compareCash, moneyValue, subCash } from '../game/money.mjs';
 import { answerValue, cash, chipStyles, esc, getPlayer, paint, pile } from './views.mjs';
 import { reduced, shake } from './feedback.mjs';
@@ -15,10 +15,12 @@ const HOLD_MS = 2_500;
 const MUSTER_MS = 1_300;
 const MARCH_MS = 1_500;
 const GO_MS = 800;
-const COUNTDOWN = Math.ceil(RULES.loadMs / 1_000);
+const COUNTDOWN = 3;
 const NO_CLICK = '.arena-dock, .arena-keys, .arena-go, .pvp-reveal, button, a';
 const FONT = '"DM Sans Variable", system-ui, sans-serif';
 const TAU = Math.PI * 2;
+const ICE = '#a6defe';
+const CHARGE = '#3fa9ff';
 
 const pct = (value, total) => (value / total * 100).toFixed(3) + '%';
 const clamp01 = (value) => Math.min(1, Math.max(0, value));
@@ -33,14 +35,26 @@ function tint(hex, amount) {
   return `rgb(${channel(0)},${channel(1)},${channel(2)})`;
 }
 
-/** One chip per worker, shared by the key strip and the countdown overlay so the two never disagree. */
+/**
+ * One chip per worker, shared by the key strip and the countdown overlay so the two never disagree. While a
+ * worker holds the freeze gun its chip is `armed` and swaps the punch key for the shot; `.power` shows what it holds.
+ */
 const CONTROLS = `<span class="ctl" data-worker="1"><b class="who">Worker 1</b>
     <span class="how"><span class="keycaps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> move</span>
-    <span class="how"><kbd>Space</kbd> punch</span></span>
+    <span class="how unarmed"><kbd>Space</kbd> punch</span>
+    <span class="how armed"><kbd>Space</kbd> freeze shot ahead</span><span class="power"></span></span>
   <span class="ctl" data-worker="2"><b class="who">Worker 2</b>
     <span class="how pointer-mouse"><kbd>Right click</kbd> move</span>
-    <span class="how pointer-mouse"><kbd>Left click</kbd> punch</span>
-    <span class="how pointer-touch"><kbd>Tap</kbd> move</span></span>`;
+    <span class="how pointer-mouse unarmed"><kbd>Left click</kbd> punch</span>
+    <span class="how pointer-mouse armed"><kbd>Left click</kbd> freeze shot at cursor</span>
+    <span class="how pointer-touch"><kbd>Tap</kbd> move</span><span class="power"></span></span>`;
+
+const LEGEND = `<ul class="go-legend">
+    <li><i class="power-dot" data-kind="boost"></i><span><b>Yellow bolt</b> A 3 s sprint at triple speed.</span></li>
+    <li><i class="power-dot" data-kind="stun"></i><span><b>Red fist</b> The next 3 punches that land each stun and drop a chip. On a mat they knock twice as far.</span></li>
+    <li><i class="power-dot" data-kind="freeze"></i><span><b>Blue gun</b> The next attack is a freeze shot. Space fires worker 1 the way it faces. Left click fires worker 2 at the cursor.
+      Frozen for 3 s, every hit drops a chip.</span></li>
+  </ul><p>Sliders show only while a worker is in the start row. Mats block stuns and freezes: there a hit only knocks back.</p>`;
 
 export function arenaMarkup(s) {
   const { arena } = s;
@@ -79,9 +93,11 @@ export function arenaMarkup(s) {
       <div class="arena-mats">${mats}</div>
       <div class="arena-start"><span class="arena-start-label">Start · load chips here</span>${bays}</div>
       <canvas class="arena-canvas" aria-hidden="true"></canvas>
-      <div class="arena-go" id="arena-go" data-step="" aria-hidden="true"><strong class="go-number" id="go-number"></strong>${myBay === undefined ? '' :
+      <div class="arena-go" id="arena-go" data-step="" aria-hidden="true">${myBay === undefined ? '' :
+        `<p class="go-banner" id="go-banner"><strong>Load your chips</strong><span>Drag the sliders now. The brawl starts in <b id="go-left">5</b></span></p>`}
+        <strong class="go-number" id="go-number"></strong>${myBay === undefined ? '' :
         `<div class="go-controls"><h2>Controls</h2><div class="go-chips">${CONTROLS}</div>
-        <p>Drag a slider to load chips onto its worker. Each slider shows only while its worker is in the start row.</p></div>`}</div>${dock}
+        ${LEGEND}</div>`}</div>${dock}
       <div class="pvp-reveal" id="pvp-reveal" hidden></div>
       <p id="arena-status" class="sr-only" role="status"></p>
     </div></div></section>`;
@@ -100,6 +116,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   const statusEl = arenaEl.querySelector('#arena-status');
   const goEl = arenaEl.querySelector('#arena-go');
   const numberEl = goEl.querySelector('#go-number');
+  const leftEl = goEl.querySelector('#go-left');
   const me = initial.me;
   const mountedAt = performance.now();
   let state = initial;
@@ -115,8 +132,10 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   let steeredAt = 0;
   let counted = null;
   let wasPlaying = false;
+  let aimPoint = null;
   const keys = new Set();
   const effects = [];
+  const log = [];
   const pending = [null, null];
   const promised = [null, null];
   const piles = new Map(scene.ground.map((pile) => [pile.id, mountedAt - 1_000]));
@@ -126,7 +145,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   }]));
   const mine = scene.workers.map((worker, index) => ({ worker, index })).filter(({ worker }) => worker.owner === me)
     .map(({ worker, index }) => ({ id: worker.id, index, slot: worker.slot, x: worker.x, y: worker.y, dir: null, target: null,
-      stunUntil: worker.stunUntil, boostUntil: worker.boostUntil }));
+      face: { x: 0, y: -1 }, stunUntil: worker.stunUntil, boostUntil: worker.boostUntil }));
   const local = new Map(mine.map((worker) => [worker.id, worker]));
   const serverNow = () => Date.now() - skew;
   const colorOf = (id) => paint(getPlayer(state, id)?.color);
@@ -259,39 +278,129 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     ctx.closePath();
   }
 
-  function drawBoost(boost, perf) {
-    const pulse = still() ? 0 : Math.sin(perf / 260 + boost.id);
-    const glow = ctx.createRadialGradient(boost.x, boost.y, 2, boost.x, boost.y, 34 + pulse * 4);
-    glow.addColorStop(0, '#fff3a6ee');
-    glow.addColorStop(.35, '#ffd23f77');
-    glow.addColorStop(1, '#ffd23f00');
+  function polygon(points) {
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.closePath();
+  }
+
+  function ink(fill, line) {
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = line;
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.fill();
+  }
+
+  /** Each icon is drawn around (0, 0) at about 28 units across. */
+  const ICONS = {
+    boost() {
+      polygon([[3, -13], [-8, 2], [-1, 2], [-4, 13], [8, -3], [1, -3]]);
+      ink('#ffdf3a', '#5a3b00');
+    },
+    stun() {
+      ctx.beginPath();
+      ctx.roundRect(-10, -9, 20, 16, 6);
+      ink('#e8413c', '#4a0d0b');
+      ctx.beginPath();
+      ctx.roundRect(-8, 6, 16, 7, 2);
+      ink('#a91f1b', '#4a0d0b');
+      ctx.strokeStyle = '#4a0d0b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (const x of [-3.5, 1, 5.5]) {
+        ctx.moveTo(x, -9);
+        ctx.lineTo(x, -3);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#ffb3ad';
+      ellipse(-4, -5, 2.4, 1.6);
+      ctx.fill();
+    },
+    freeze() {
+      polygon([[-13, -6], [7, -6], [9, -3], [13, -3], [13, 1], [9, 1], [7, 3], [-4, 3], [-6, 12], [-12, 12], [-10, 3], [-13, 3]]);
+      ink('#4fb8ff', '#06284a');
+      ctx.fillStyle = '#e7f7ff';
+      ctx.fillRect(-9, -4, 12, 2.2);
+      star(15.5, -1, 3.4, 0);
+      ctx.fill();
+    },
+  };
+
+  function drawPowerup(item, perf) {
+    const { color } = POWERUPS[item.kind];
+    const pulse = still() ? 0 : Math.sin(perf / 260 + item.id);
+    const glow = ctx.createRadialGradient(item.x, item.y, 2, item.x, item.y, 34 + pulse * 4);
+    glow.addColorStop(0, '#ffffffcc');
+    glow.addColorStop(.35, color + '88');
+    glow.addColorStop(1, color + '00');
     ctx.fillStyle = glow;
-    ellipse(boost.x, boost.y, 38, 38);
+    ellipse(item.x, item.y, 38, 38);
     ctx.fill();
     ctx.save();
-    ctx.translate(boost.x, boost.y);
+    ctx.translate(item.x, item.y);
     ctx.rotate(still() ? 0 : perf / 900);
     ctx.setLineDash([7, 6]);
     ctx.lineWidth = 2;
-    ctx.strokeStyle = '#fff6c9';
-    ellipse(0, 0, RULES.boostRadius + 3, RULES.boostRadius + 3);
+    ctx.strokeStyle = tint(color, .6);
+    ellipse(0, 0, RULES.powerupRadius + 3, RULES.powerupRadius + 3);
     ctx.stroke();
     ctx.restore();
     ctx.setLineDash([]);
     const size = 1 + pulse * .08;
     ctx.save();
-    ctx.translate(boost.x, boost.y);
+    ctx.translate(item.x, item.y);
     ctx.scale(size, size);
-    ctx.beginPath();
-    for (const [x, y] of [[3, -13], [-8, 2], [-1, 2], [-4, 13], [8, -3], [1, -3]]) ctx.lineTo(x, y);
-    ctx.closePath();
-    ctx.fillStyle = '#ffdf3a';
-    ctx.strokeStyle = '#5a3b00';
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.stroke();
+    ICONS[item.kind]();
+    ctx.restore();
+  }
+
+  // A shot is drawn ahead of its last frame by the time since, so it flies smoothly between the server's ticks.
+  function drawShot(shot, now, perf) {
+    const ahead = RULES.shotSpeed * clamp01((now - scene.t) / 150) * .15;
+    const x = shot.x + shot.dx * ahead;
+    const y = shot.y + shot.dy * ahead;
+    for (let i = 4; i >= 1; i -= 1) {
+      ctx.globalAlpha = .45 - i * .08;
+      ctx.fillStyle = i % 2 ? ICE : CHARGE;
+      ellipse(x - shot.dx * i * 13, y - shot.dy * i * 13, 11 - i * 1.6, 11 - i * 1.6);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    const glow = ctx.createRadialGradient(x, y, 1, x, y, 28);
+    glow.addColorStop(0, '#ffffff');
+    glow.addColorStop(.35, '#8fd6ffee');
+    glow.addColorStop(1, '#3fa9ff00');
+    ctx.fillStyle = glow;
+    ellipse(x, y, 28, 28);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(still() ? 0 : perf / 60);
+    ctx.fillStyle = '#ffffff';
+    star(0, 0, RULES.shotRadius + 3, 0);
     ctx.fill();
     ctx.restore();
+  }
+
+  function shatter(x, y) {
+    const shards = Array.from({ length: 9 }, (_, i) => ({ angle: i * TAU / 9 + Math.random() * .4, reach: 30 + Math.random() * 26, spin: Math.random() * 6 }));
+    effect(520, (k) => {
+      ctx.globalAlpha = 1 - k;
+      ctx.fillStyle = ICE;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      for (const shard of shards) {
+        ctx.save();
+        ctx.translate(x + Math.cos(shard.angle) * shard.reach * easeOut(k), y + Math.sin(shard.angle) * shard.reach * easeOut(k) + 18 * k * k);
+        ctx.rotate(shard.spin * k);
+        polygon([[0, -6], [3.5, 0], [0, 6], [-3.5, 0]]);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
   }
 
   function drawPile(pile, perf) {
@@ -319,6 +428,9 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     const dizzy = now < actor.dizzyUntil;
     const stunned = now < worker.stunUntil;
     const sprint = now < worker.boostUntil;
+    const frozen = live && now < worker.frozenUntil;
+    const charged = live && worker.stunCharges > 0;
+    const armed = live && worker.freezeShots > 0;
     const hurt = clamp01(1 - (perf - actor.hurtAt) / 280);
     const hop = clamp01((perf - actor.hopAt) / 900);
     const lift = Math.sin(actor.stride) ** 2 * 3 * actor.moving + (hop < 1 ? Math.abs(Math.sin(hop * TAU)) * 16 * (1 - hop) : 0);
@@ -361,7 +473,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
 
     ctx.save();
     ctx.translate(x, y);
-    if (dizzy && !still()) ctx.rotate(Math.sin(perf / 95) * .2);
+    if (dizzy && !frozen && !still()) ctx.rotate(Math.sin(perf / 95) * .2);
     else if (actor.moving > .05) ctx.rotate(Math.sin(actor.stride) * .07 * actor.moving);
     const squash = 1 + Math.sin(actor.stride * 2) * .035 * actor.moving - hurt * .1;
     ctx.scale(2 - squash, squash);
@@ -390,12 +502,44 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
           ctx.stroke();
         }
       }
-      ctx.fillStyle = tint(color, .3);
-      ctx.strokeStyle = tint(color, -.6);
+      const fx = Math.cos(angle) * reach;
+      const fy = Math.sin(angle) * reach * .9;
+      if (charged) {
+        // Charged fists glow blue and crackle, so everyone can see who holds the red power-up.
+        const flicker = still() ? .5 : (Math.sin(perf / 70 + side * 2) + 1) / 2;
+        const aura = ctx.createRadialGradient(fx, fy, 2, fx, fy, 18 + flicker * 5);
+        aura.addColorStop(0, '#e6f6ffff');
+        aura.addColorStop(.4, CHARGE + 'cc');
+        aura.addColorStop(1, CHARGE + '00');
+        ctx.fillStyle = aura;
+        ellipse(fx, fy, 23, 23);
+        ctx.fill();
+        ctx.strokeStyle = '#e6f6ff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        for (let bolt = 0; bolt < 2; bolt += 1) {
+          const turn = (still() ? 0 : perf / 110) + bolt * Math.PI + side;
+          ctx.moveTo(fx + Math.cos(turn) * 6, fy + Math.sin(turn) * 6);
+          ctx.lineTo(fx + Math.cos(turn + .5) * 10, fy + Math.sin(turn + .5) * 10 + 2);
+          ctx.lineTo(fx + Math.cos(turn + .2) * 14, fy + Math.sin(turn + .2) * 14);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = charged ? '#5cb8ff' : tint(color, .3);
+      ctx.strokeStyle = charged ? '#0b3a66' : tint(color, -.6);
       ctx.lineWidth = 2;
-      ellipse(Math.cos(angle) * reach, Math.sin(angle) * reach * .9, 6.4, 6.4);
+      ellipse(fx, fy, charged ? 7.4 : 6.4, charged ? 7.4 : 6.4);
       ctx.fill();
       ctx.stroke();
+      if (armed && side === 1) {
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(actor.face);
+        ctx.scale(.7, .7);
+        ctx.translate(10, 0);
+        ICONS.freeze();
+        ctx.restore();
+      }
     }
 
     const body = ctx.createRadialGradient(-6, -8, 2, 0, 0, R);
@@ -448,7 +592,54 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+    if (frozen) {
+      // A block of ice over the body: a pale tint, a faceted rim and a glint.
+      ctx.globalAlpha = .72;
+      ctx.fillStyle = ICE;
+      polygon(Array.from({ length: 8 }, (_, i) => [Math.cos(i * TAU / 8 + .2) * (R + 5), Math.sin(i * TAU / 8 + .2) * (R + 5)]));
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffffcc';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-R * .55, -R * .2);
+      ctx.lineTo(-R * .15, -R * .62);
+      ctx.moveTo(-R * .4, R * .15);
+      ctx.lineTo(-R * .2, -R * .05);
+      ctx.stroke();
+    }
     ctx.restore();
+    if (frozen) {
+      const left = clamp01((worker.frozenUntil - now) / RULES.freezeMs);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#0b2f4d99';
+      ellipse(x, y, R + 10, R + 10);
+      ctx.stroke();
+      ctx.strokeStyle = ICE;
+      ctx.beginPath();
+      ctx.arc(x, y, R + 10, -Math.PI / 2, -Math.PI / 2 + TAU * left);
+      ctx.stroke();
+    }
+    if (charged) {
+      const bx = x + R * .95;
+      const by = y - R * .95;
+      ctx.fillStyle = CHARGE;
+      ctx.strokeStyle = '#e6f6ff';
+      ctx.lineWidth = 2;
+      ellipse(bx, by, 8.5, 8.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = `900 11px ${FONT}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(String(worker.stunCharges), bx, by + .5);
+      ctx.textBaseline = 'alphabetic';
+    }
 
     if (now < worker.immuneUntil) {
       ctx.save();
@@ -485,7 +676,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       label(x, top - 9, cash(carried));
       top -= 18;
     }
-    if (dizzy) {
+    if (dizzy && !frozen) {
       for (let i = 0; i < 3; i += 1) {
         const turn = (still() ? 0 : perf / 230) + i * TAU / 3;
         ctx.fillStyle = '#ffe14d';
@@ -522,6 +713,30 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     ctx.fillStyle = '#fffdf4';
     ellipse(target.x, target.y, 3, 2);
     ctx.fill();
+  }
+
+  // While one of your workers holds the gun, a dotted line shows where its shot would fly.
+  function drawAim(perf) {
+    if (!playing()) return;
+    for (const own of mine) {
+      if (!(scene.workers[own.index].freezeShots > 0)) continue;
+      const actor = actors.get(own.id);
+      const toward = own.slot === 2 && aimPoint ? { x: aimPoint.x - actor.x, y: aimPoint.y - actor.y } : own.face;
+      const length = Math.hypot(toward.x, toward.y);
+      if (!length) continue;
+      const reach = Math.min(RULES.shotRange, 260);
+      ctx.save();
+      ctx.strokeStyle = ICE;
+      ctx.globalAlpha = .75;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 8]);
+      ctx.lineDashOffset = still() ? 0 : -perf / 30;
+      ctx.beginPath();
+      ctx.moveTo(actor.x, actor.y);
+      ctx.lineTo(actor.x + toward.x / length * reach, actor.y + toward.y / length * reach);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   const convoyProgress = (perf) => outro ? (perf - outro.t0 - outro.hold) / (MUSTER_MS + MARCH_MS) : 0;
@@ -573,13 +788,22 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     }
   }
 
+  // The loading stage shows the banner first, then the 3, 2, 1 of its last three seconds, then GO.
   function syncCountdown(now) {
     const left = scene.liveAt - now;
-    const step = !live ? null : left > 0 ? Math.min(COUNTDOWN, Math.ceil(left / 1_000)) : left > -GO_MS ? 0 : null;
+    if (leftEl && left > 0) leftEl.textContent = String(Math.ceil(left / 1_000));
+    const ticking = Math.ceil(left / 1_000);
+    const step = !live ? null : left > COUNTDOWN * 1_000 ? 'load' : left > 0 ? ticking : left > -GO_MS ? 0 : null;
     if (step === counted) return;
     counted = step;
     goEl.dataset.step = step ?? '';
     if (step === null) return;
+    if (step === 'load') {
+      numberEl.textContent = '';
+      if (!still()) goEl.querySelector('#go-banner')?.animate([{ transform: 'scale(.86)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+        { duration: 320, easing: 'ease-out' });
+      return;
+    }
     numberEl.textContent = step === 0 ? 'GO!' : String(step);
     play(step === 0 ? 'go' : 'count');
     if (still()) return;
@@ -635,19 +859,31 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       actor.x = spot.x;
       actor.y = spot.y;
       actor.trail = actor.trail.filter((point) => perf - point.at < 340);
-      if (live && walking && now < worker.boostUntil && !still() && perf - (actor.trail.at(-1)?.at ?? 0) > 34) {
+      if (live && walking && now < worker.boostUntil && !still() && perf - (actor.trail.at(-1)?.at ?? 0) > 22) {
         actor.trail.push({ x: actor.x, y: actor.y, at: perf });
       }
     }
 
+    for (const worker of scene.workers) {
+      const actor = actors.get(worker.id);
+      const frozen = live && now < worker.frozenUntil;
+      if (actor.frozen && !frozen && live) {
+        shatter(actor.x, actor.y);
+        if (worker.owner === me) play('pickup');
+      }
+      actor.frozen = frozen;
+    }
+
     ctx.setTransform(unit, 0, 0, unit, 0, 0);
     ctx.clearRect(0, 0, W, H);
-    if (live) for (const boost of scene.boosts) drawBoost(boost, perf);
+    if (live) for (const item of scene.powerups) drawPowerup(item, perf);
     for (const pile of scene.ground) drawPile(pile, perf);
     drawTarget(perf);
+    drawAim(perf);
     for (const worker of [...scene.workers].sort((a, b) => actors.get(a.id).y - actors.get(b.id).y)) {
       drawWorker(worker, actors.get(worker.id), now, perf);
     }
+    if (live) for (const shot of scene.shots) drawShot(shot, now, perf);
     for (let i = effects.length - 1; i >= 0; i -= 1) {
       const item = effects[i];
       const k = (perf - item.born) / item.life;
@@ -669,46 +905,79 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     }
   }
 
+  // What the victim's owner reads for each outcome of a landed blow.
+  const BLOW_NOTICES = {
+    stun: (slot) => `Worker ${slot} is stunned!`,
+    hit: (slot) => `Worker ${slot} was hit!`,
+    shove: (slot, offMat) => offMat ? `Worker ${slot} was knocked off the mat!` : `Worker ${slot} was shoved`,
+    freeze: (slot) => `Worker ${slot} is frozen for 3 seconds!`,
+    smash: (slot) => `Frozen worker ${slot} was smashed`,
+  };
+  const PICKUPS = {
+    boost: { text: 'SPRINT!', notice: null },
+    stun: { text: 'STUN FISTS ×3', notice: (slot) => `Worker ${slot} has stun fists: its next 3 punches that land stun and drop a chip` },
+    freeze: { text: 'FREEZE GUN', notice: (slot) => `Worker ${slot} has the freeze gun: ${slot === 1 ? 'Space fires the way it faces' : 'left click fires at the cursor'}` },
+  };
+
+  function showBlow(event, actor, own, next) {
+    const target = next.workers[event.on];
+    const victim = target && actors.get(target.id);
+    if (own || target?.owner === me) play(!victim ? 'punch' : ['stun', 'freeze', 'smash'].includes(event.outcome) ? 'stun' : 'hit');
+    if (!victim) return;
+    if (event.outcome === 'immune') {
+      ring(victim.x, victim.y, '#e8fbff', 30, 300);
+      return;
+    }
+    victim.hurtAt = performance.now();
+    const icy = event.outcome === 'freeze' || event.outcome === 'smash';
+    const at = event.type === 'shot' ? victim : { x: lerp(actor.x, victim.x, .7), y: lerp(actor.y, victim.y, .7) };
+    burst(at.x, at.y, icy ? ICE : event.outcome === 'stun' ? '#ffe14d' : '#ffffff', event.outcome === 'hit' || event.outcome === 'shove' ? 24 : 34);
+    if (event.outcome === 'freeze') ring(victim.x, victim.y, ICE, 44, 600);
+    if (event.outcome === 'smash') shatter(victim.x, victim.y);
+    if (event.outcome === 'stun') victim.dizzyUntil = target.stunUntil;
+    if (target.owner !== me) return;
+    shake(root);
+    notify(BLOW_NOTICES[event.outcome](target.slot, event.outcome === 'shove' && scene.workers[event.on].mat && !target.mat));
+  }
+
   function showEvent(event, next) {
     const worker = next.workers[event.by];
     const actor = actors.get(worker.id);
     const own = worker.owner === me;
     if (event.type === 'punch') {
-      const target = next.workers[event.on];
-      const victim = target && actors.get(target.id);
+      const victim = event.on >= 0 && actors.get(next.workers[event.on].id);
       const angle = victim ? Math.atan2(victim.y - actor.y, victim.x - actor.x) : actor.face;
       if (!actor.punch || performance.now() - actor.punch.at > 320) actor.punch = { at: performance.now(), angle };
       else actor.punch.angle = angle;
-      if (own || target?.owner === me) play(event.outcome === 'whiff' ? 'punch' : event.outcome === 'stun' ? 'stun' : 'hit');
-      if (!victim) return;
-      if (event.outcome === 'immune') {
-        ring(victim.x, victim.y, '#e8fbff', 30, 300);
-        return;
-      }
-      victim.hurtAt = performance.now();
-      burst(lerp(actor.x, victim.x, .7), lerp(actor.y, victim.y, .7), event.outcome === 'stun' ? '#ffe14d' : '#ffffff', event.outcome === 'stun' ? 34 : 24);
-      if (event.outcome === 'stun') victim.dizzyUntil = target.stunUntil;
-      if (target.owner !== me) return;
-      shake(root);
-      const offMat = event.outcome === 'shove' && scene.workers[event.on].mat && !target.mat;
-      notify(event.outcome === 'stun' ? `Worker ${target.slot} is stunned!` : offMat ? `Worker ${target.slot} was knocked off the mat!` :
-        event.outcome === 'shove' ? `Worker ${target.slot} was shoved` : `Worker ${target.slot} was hit!`);
+      showBlow(event, actor, own, next);
+    } else if (event.type === 'shot') {
+      showBlow(event, actor, own, next);
+    } else if (event.type === 'shoot') {
+      ring(event.x, event.y, ICE, 30, 300);
+      burst(event.x, event.y, ICE, 22);
+      if (own) play('punch');
+    } else if (event.type === 'fizzle') {
+      ring(event.x, event.y, ICE, 16, 300);
     } else if (event.type === 'drop') {
       toss({ x: actor.x, y: actor.y - R - 8 }, event, event.chips);
       floater(actor.x, actor.y - R - 22, '−' + cash(event.chips), '#ff9d9d');
       if (own) {
-        notify(`Worker ${worker.slot} was stunned and dropped ${cash(event.chips)}`);
+        notify(`Worker ${worker.slot} dropped ${cash(event.chips)}`);
         play('drop');
       }
     } else if (event.type === 'pickup') {
       toss(event, { x: actor.x, y: actor.y - R - 8 }, event.chips, 320);
       floater(actor.x, actor.y - R - 22, '+' + cash(event.chips), '#a6f5c2');
       if (own) play('pickup');
-    } else if (event.type === 'boost') {
-      ring(event.x, event.y, '#ffe36a', 44);
-      burst(event.x, event.y, '#fff1a8', 30);
-      floater(actor.x, actor.y - R - 22, 'SPRINT!', '#ffe36a');
-      if (own) play('boost');
+    } else if (event.type === 'powerup') {
+      const { color } = POWERUPS[event.kind];
+      const { text, notice } = PICKUPS[event.kind];
+      ring(event.x, event.y, color, 44);
+      burst(event.x, event.y, tint(color, .5), 30);
+      floater(actor.x, actor.y - R - 22, text, tint(color, .25));
+      if (!own) return;
+      play('boost');
+      if (notice) notify(notice(worker.slot));
     }
   }
 
@@ -740,6 +1009,16 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       value.dataset.amount = spare;
       value.textContent = cash(spare);
       root.querySelector('#pvp-piles').innerHTML = pile(spare, 3);
+    }
+    for (const own of mine) {
+      const worker = scene.workers[own.index];
+      const power = [worker.stunCharges > 0 ? `<i data-kind="stun">Stun fists ×${worker.stunCharges}</i>` : '',
+        worker.freezeShots > 0 ? '<i data-kind="freeze">Freeze gun</i>' : ''].join('');
+      for (const chip of arenaEl.querySelectorAll(`.arena-keys .ctl[data-worker="${own.slot}"]`)) {
+        chip.classList.toggle('armed', live && worker.freezeShots > 0);
+        const slot = chip.querySelector('.power');
+        if (slot.innerHTML !== power) slot.innerHTML = power;
+      }
     }
     const standing = new Map(mine.map((own) => [scene.workers[own.index].mat, own.slot]));
     for (const mat of arenaEl.querySelectorAll('.pvp-mat')) mat.classList.toggle('held', live && standing.has(mat.dataset.slot));
@@ -819,13 +1098,15 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     send({ d: held });
   }
 
-  function punch(slot) {
+  // An attack: a punch, or a freeze shot while the worker holds the gun. Worker 2 aims a shot at `aim`.
+  function punch(slot, aim) {
     const own = mine.find((candidate) => candidate.slot === slot);
     if (!own || !playing()) return;
     const now = serverNow();
     const worker = scene.workers[own.index];
     if (now < worker.stunUntil || now < worker.punchReadyAt - INTERP_MS) return;
-    send({ p: 1 << (slot - 1) });
+    send(aim ? { p: 1 << (slot - 1), a: [Math.round(aim.x), Math.round(aim.y)] } : { p: 1 << (slot - 1) });
+    if (worker.freezeShots > 0) return;
     const actor = actors.get(own.id);
     let angle = actor.face;
     let nearest = RULES.punchRadius * 1.3;
@@ -856,20 +1137,24 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     steer();
   }
 
+  function arenaPoint(event) {
+    const rect = arenaEl.getBoundingClientRect();
+    return {
+      x: Math.min(W - R, Math.max(R, (event.clientX - rect.left) / rect.width * W)),
+      y: Math.min(H - R, Math.max(R, (event.clientY - rect.top) / rect.height * H)),
+    };
+  }
+
   function onPointer(event) {
     if (!live || !mine.length || event.target.closest(NO_CLICK)) return;
     const action = pointerAction(event);
     if (!action || !playing()) return;
     if (action === 'punch') {
-      punch(2);
+      punch(2, arenaPoint(event));
       return;
     }
     const second = mine.find((own) => own.slot === 2);
-    const rect = arenaEl.getBoundingClientRect();
-    const target = {
-      x: Math.min(W - R, Math.max(R, (event.clientX - rect.left) / rect.width * W)),
-      y: Math.min(H - R, Math.max(R, (event.clientY - rect.top) / rect.height * H)),
-    };
+    const target = arenaPoint(event);
     second.target = target;
     send({ t: [Math.round(target.x), Math.round(target.y)] });
     ring(target.x, target.y, colorOf(me), 22, 380);
@@ -902,11 +1187,13 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   window.addEventListener('keyup', onKey);
   window.addEventListener('blur', release);
   arenaEl.addEventListener('pointerdown', onPointer);
+  arenaEl.addEventListener('pointermove', (event) => { aimPoint = arenaPoint(event); });
   arenaEl.addEventListener('contextmenu', noMenu);
   dock?.addEventListener('input', onLoad);
   dock?.addEventListener('change', onLoad);
   // The e2e suite reads the arena through this, since the canvas has no DOM to inspect.
-  arenaEl.inspect = () => ({ live, loading: live && serverNow() < scene.liveAt, liveAt: scene.liveAt, now: serverNow(), t: scene.t, convoy: convoyProgress(performance.now()), loaded: scene.loaded, boosts: scene.boosts, ground: scene.ground,
+  arenaEl.inspect = () => ({ live, loading: live && serverNow() < scene.liveAt, liveAt: scene.liveAt, now: serverNow(), t: scene.t, convoy: convoyProgress(performance.now()), loaded: scene.loaded, powerups: scene.powerups, shots: scene.shots, ground: scene.ground,
+    bays: Object.fromEntries(view.players.map(({ id, bay }) => [id, bay])), events: log,
     workers: scene.workers.map((worker) => ({ ...worker, drawn: { x: actors.get(worker.id).x, y: actors.get(worker.id).y } })) });
 
   function startConvoy(animate) {
@@ -939,7 +1226,11 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       }
       for (const pile of next.ground) if (!piles.has(pile.id)) piles.set(pile.id, perf + 240);
       reconcile(next);
-      for (const event of next.events) showEvent(event, next);
+      for (const event of next.events) {
+        showEvent(event, next);
+        log.push({ ...event, t: frame.t, by: next.workers[event.by]?.id, ...('on' in event ? { on: next.workers[event.on]?.id ?? null } : {}) });
+      }
+      log.splice(0, log.length - 80);
       scene = next;
       syncHud();
       syncDock();

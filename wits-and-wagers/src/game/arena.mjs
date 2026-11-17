@@ -9,8 +9,9 @@ export const ARENA = Object.freeze({
 });
 
 export const RULES = Object.freeze({
-  loadMs: 3_000, crossMs: 10_000,
-  boostsPerPlayer: [1.5, 3], boostMs: 3_000, boostFactor: 1.5, boostRadius: 16,
+  loadMs: 5_000, crossMs: 10_000,
+  powerupsPerPlayer: [1.5, 3], powerupRadius: 16, boostMs: 3_000, boostFactor: 3,
+  stunCharges: 3, chargedKnockback: 2, freezeMs: 3_000, shotSpeed: 640, shotRange: 960, shotRadius: 10,
   punchCooldownMs: 1_000, punchRadius: 64, knockback: 64,
   hitStunMs: 350, comboWindowMs: 1_000, fullStunMs: 1_200, immunityMs: 500,
   pickupRadius: 30, scatter: [44, 68], mergeRadius: 26,
@@ -18,6 +19,19 @@ export const RULES = Object.freeze({
 
 /** Units per second: a straight unboosted walk from the spawn line to the mats takes crossMs. */
 export const SPEED = (ARENA.spawnY - ARENA.matBottom) / (RULES.crossMs / 1_000);
+
+/** Every power-up kind: how often it spawns against the others, its colour, and what walking over it grants. */
+export const POWERUPS = Object.freeze({
+  boost: { weight: 2, color: '#ffdf3a', grant: (worker, now) => { worker.boostUntil = now + RULES.boostMs; } },
+  stun: { weight: 1, color: '#e8413c', grant: (worker) => { worker.stunCharges = RULES.stunCharges; } },
+  freeze: { weight: 1, color: '#4fb8ff', grant: (worker) => { worker.freezeShots = 1; } },
+});
+const KINDS = Object.keys(POWERUPS);
+
+function randomKind(random) {
+  let roll = random() * KINDS.reduce((sum, kind) => sum + POWERUPS[kind].weight, 0);
+  return KINDS.find((kind) => (roll -= POWERUPS[kind].weight) < 0) ?? KINDS.at(-1);
+}
 
 const EDGE = 1e-6;
 const FIELD = Object.freeze({
@@ -58,7 +72,7 @@ export const arenaStage = (arena, now) => now < arena.liveAt ? 'loading' : 'live
 
 export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout, random) {
   const arena = {
-    round, liveAt, layout, players: {}, workers: {}, boosts: [], events: [],
+    round, liveAt, layout, players: {}, workers: {}, powerups: [], shots: [], events: [],
     ground: ground.map((pile) => ({ ...pile })),
     nextId: 1 + Math.max(0, ...ground.map((pile) => pile.id)),
   };
@@ -67,17 +81,19 @@ export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout,
     for (const slot of [1, 2]) {
       const home = homeSpot(layout, bay, slot);
       arena.workers[id + ':' + slot] = {
-        id: id + ':' + slot, owner: id, slot, home, x: home.x, y: home.y, dir: null, target: null,
-        chips: 0, mat: null, stunUntil: 0, immuneUntil: 0, boostUntil: 0, punchReadyAt: 0, hits: [],
+        id: id + ':' + slot, owner: id, slot, home, x: home.x, y: home.y, dir: null, target: null, face: { x: 0, y: -1 },
+        chips: 0, mat: null, stunUntil: 0, immuneUntil: 0, boostUntil: 0, punchReadyAt: 0, frozenUntil: 0,
+        stunCharges: 0, freezeShots: 0, hits: [],
       };
     }
   }
-  const count = Math.round(between(...RULES.boostsPerPlayer, random) * bettors.length);
+  const count = Math.round(between(...RULES.powerupsPerPlayer, random) * bettors.length);
   for (let i = 0; i < count; i += 1) {
-    arena.boosts.push({
+    arena.powerups.push({
       id: arena.nextId++,
       x: between(FIELD.left + 30, FIELD.right - 30, random),
       y: between(ARENA.matBottom + 50, ARENA.startTop - 50, random),
+      kind: randomKind(random),
     });
   }
   return arena;
@@ -93,12 +109,14 @@ export function moveWorker(worker, dtMs, now) {
   if (now < worker.stunUntil) return;
   const reach = SPEED * (now < worker.boostUntil ? RULES.boostFactor : 1) * dtMs / 1_000;
   if (worker.dir) {
+    worker.face = { ...worker.dir };
     worker.x += worker.dir.x * reach;
     worker.y += worker.dir.y * reach;
   } else if (worker.target) {
     const dx = worker.target.x - worker.x;
     const dy = worker.target.y - worker.y;
     const distance = Math.hypot(dx, dy);
+    if (distance) worker.face = { x: dx / distance, y: dy / distance };
     if (distance <= reach) {
       Object.assign(worker, worker.target, { target: null });
     } else {
@@ -129,36 +147,69 @@ function load(arena, worker, wanted) {
   player.loaded = addCash(player.loaded, extra);
 }
 
-// The one place that decides what a landed punch does to its target.
-function land(arena, attacker, target, now, random) {
+function dropOne(arena, target, random) {
+  const chip = randomChip(target.chips, random);
+  if (!chip) return;
+  target.chips = subCash(target.chips, chip);
+  const angle = random() * 2 * Math.PI;
+  const reach = between(...RULES.scatter, random);
+  dropChips(arena, { x: target.x + Math.cos(angle) * reach, y: target.y + Math.sin(angle) * reach }, chip, target);
+}
+
+/**
+ * The one place that decides what a landed blow does to its target. A blow is a punch, a charged punch (the
+ * attacker holds stun charges, and any punch that connects spends one) or a freeze shot. A mat blocks every
+ * stun and freeze and only knocks the target back. A frozen target counts as stunned: every blow drops a chip.
+ */
+function land(arena, attacker, target, now, random, shot = null) {
+  const charged = !shot && attacker.stunCharges > 0;
+  if (charged) attacker.stunCharges -= 1;
   if (now < target.immuneUntil) return 'immune';
   if (target.mat) {
-    const away = heading({ x: target.x - attacker.x, y: target.y - attacker.y }) ?? { x: 0, y: 1 };
-    Object.assign(target, inField({ x: target.x + away.x * RULES.knockback, y: target.y + away.y * RULES.knockback }));
+    const away = (shot ? { x: shot.dx, y: shot.dy } : heading({ x: target.x - attacker.x, y: target.y - attacker.y })) ?? { x: 0, y: 1 };
+    const reach = RULES.knockback * (charged ? RULES.chargedKnockback : 1);
+    Object.assign(target, inField({ x: target.x + away.x * reach, y: target.y + away.y * reach }));
     target.mat = matAt(arena.layout, target);
     return 'shove';
   }
+  if (now < target.frozenUntil) {
+    dropOne(arena, target, random);
+    return 'smash';
+  }
+  if (shot) {
+    target.hits = [];
+    target.frozenUntil = now + RULES.freezeMs;
+    target.stunUntil = Math.max(target.stunUntil, target.frozenUntil);
+    return 'freeze';
+  }
   target.hits = [...target.hits.filter((at) => now - at < RULES.comboWindowMs), now];
-  if (target.hits.length < 2) {
+  if (!charged && target.hits.length < 2) {
     target.stunUntil = Math.max(target.stunUntil, now + RULES.hitStunMs);
     return 'hit';
   }
   target.hits = [];
   target.stunUntil = now + RULES.fullStunMs;
   target.immuneUntil = now + RULES.immunityMs;
-  const chip = randomChip(target.chips, random);
-  if (chip) {
-    target.chips = subCash(target.chips, chip);
-    const angle = random() * 2 * Math.PI;
-    const reach = between(...RULES.scatter, random);
-    dropChips(arena, { x: target.x + Math.cos(angle) * reach, y: target.y + Math.sin(angle) * reach }, chip, target);
-  }
+  dropOne(arena, target, random);
   return 'stun';
 }
 
-function punch(arena, attacker, now, random) {
+/** Worker 2 aims at the clicked point. Worker 1, or a click on the worker itself, fires the way the worker faces. */
+function fire(arena, attacker, aim) {
+  attacker.freezeShots -= 1;
+  const dir = (aim && heading({ x: aim.x - attacker.x, y: aim.y - attacker.y })) ?? attacker.face;
+  arena.shots.push({ id: arena.nextId++, by: attacker.id, x: attacker.x, y: attacker.y, dx: dir.x, dy: dir.y, left: RULES.shotRange });
+  arena.events.push({ type: 'shoot', by: attacker.id, x: attacker.x, y: attacker.y });
+}
+
+/** An attack is a freeze shot while the worker holds the gun, and a punch otherwise. Both share the cooldown. */
+function attack(arena, attacker, aim, now, random) {
   if (now < attacker.stunUntil || now < attacker.punchReadyAt) return;
   attacker.punchReadyAt = now + RULES.punchCooldownMs;
+  if (attacker.freezeShots > 0) {
+    fire(arena, attacker, aim);
+    return;
+  }
   let target = null;
   let nearest = RULES.punchRadius;
   for (const rival of Object.values(arena.workers)) {
@@ -171,12 +222,44 @@ function punch(arena, attacker, now, random) {
   });
 }
 
+/**
+ * A freeze shot flies in a straight line. Each tick sweeps the segment it covers, so a fast shot cannot skip a
+ * worker between frames, and it lands on the first rival the segment touches.
+ */
+function flyShots(arena, dtMs, now, random) {
+  const reach = ARENA.workerRadius + RULES.shotRadius;
+  for (const shot of [...arena.shots]) {
+    const shooter = arena.workers[shot.by];
+    const step = Math.min(shot.left, RULES.shotSpeed * dtMs / 1_000);
+    let target = null;
+    let along = Infinity;
+    for (const rival of Object.values(arena.workers)) {
+      if (rival.owner === shooter.owner) continue;
+      const t = clamp((rival.x - shot.x) * shot.dx + (rival.y - shot.y) * shot.dy, 0, step);
+      const miss = Math.hypot(rival.x - shot.x - shot.dx * t, rival.y - shot.y - shot.dy * t);
+      if (miss <= reach && t < along) [target, along] = [rival, t];
+    }
+    if (target) {
+      arena.shots.splice(arena.shots.indexOf(shot), 1);
+      arena.events.push({ type: 'shot', by: shooter.id, on: target.id, outcome: land(arena, shooter, target, now, random, shot) });
+      continue;
+    }
+    shot.x += shot.dx * step;
+    shot.y += shot.dy * step;
+    shot.left -= step;
+    if (shot.left <= EDGE || shot.x < 0 || shot.x > ARENA.width || shot.y < 0 || shot.y > ARENA.height) {
+      arena.shots.splice(arena.shots.indexOf(shot), 1);
+      arena.events.push({ type: 'fizzle', by: shooter.id, x: shot.x, y: shot.y });
+    }
+  }
+}
+
 function collect(arena, worker, now) {
   const reaches = (item, radius) => Math.hypot(item.x - worker.x, item.y - worker.y) <= radius;
-  for (const boost of arena.boosts.filter((item) => reaches(item, ARENA.workerRadius + RULES.boostRadius))) {
-    worker.boostUntil = now + RULES.boostMs;
-    arena.events.push({ type: 'boost', by: worker.id, x: boost.x, y: boost.y });
-    arena.boosts.splice(arena.boosts.indexOf(boost), 1);
+  for (const item of arena.powerups.filter((candidate) => reaches(candidate, ARENA.workerRadius + RULES.powerupRadius))) {
+    POWERUPS[item.kind].grant(worker, now);
+    arena.events.push({ type: 'powerup', kind: item.kind, by: worker.id, x: item.x, y: item.y });
+    arena.powerups.splice(arena.powerups.indexOf(item), 1);
   }
   for (const pile of arena.ground.filter((item) => reaches(item, RULES.pickupRadius))) {
     worker.chips = addCash(worker.chips, pile.chips);
@@ -186,9 +269,10 @@ function collect(arena, worker, now) {
 }
 
 /**
- * Advance the arena. `inputs` maps a worker id to `{ dir, target, punch, load }`, each optional:
- * dir and target replace the worker's standing orders, punch and load happen once. While the arena is loading
- * only loads count: movement and punches are dropped and nothing moves or picks anything up.
+ * Advance the arena. `inputs` maps a worker id to `{ dir, target, punch, aim, load }`, each optional:
+ * dir and target replace the worker's standing orders, punch (aimed at `aim` when the worker holds the gun) and
+ * load happen once. While the arena is loading only loads count: movement and attacks are dropped and nothing
+ * moves or picks anything up.
  */
 export function tick(arena, inputs, dtMs, now, random = Math.random) {
   arena.events = [];
@@ -202,13 +286,14 @@ export function tick(arena, inputs, dtMs, now, random = Math.random) {
     if (input.load !== undefined) load(arena, worker, input.load);
   }
   if (loading) return;
-  for (const worker of workers) if (inputs[worker.id]?.punch) punch(arena, worker, now, random);
+  for (const worker of workers) if (inputs[worker.id]?.punch) attack(arena, worker, inputs[worker.id].aim, now, random);
   const liveMs = Math.min(dtMs, now - arena.liveAt);
   for (const worker of workers) {
     moveWorker(worker, liveMs, now);
     worker.mat = matAt(arena.layout, worker);
     if (now >= worker.stunUntil) collect(arena, worker, now);
   }
+  flyShots(arena, liveMs, now, random);
 }
 
 /**
@@ -234,6 +319,7 @@ export function settleArena(arena) {
 }
 
 const tenth = (value) => Math.round(value * 10) / 10;
+const hundredth = (value) => Math.round(value * 100) / 100;
 
 /** The moving parts, small enough to send every tick. Timers travel as milliseconds remaining. `c` is the exception: it keeps counting below zero after liveAt. */
 export function arenaFrame(arena, now, events = []) {
@@ -244,11 +330,12 @@ export function arenaFrame(arena, now, events = []) {
   return {
     t: now, c: arena.liveAt - now,
     w: workers.map((w) => [tenth(w.x), tenth(w.y), w.chips, left(w.stunUntil), left(w.immuneUntil),
-      left(w.boostUntil), left(w.punchReadyAt), mats.get(w.mat) ?? -1]),
+      left(w.boostUntil), left(w.punchReadyAt), mats.get(w.mat) ?? -1, w.stunCharges, w.freezeShots, left(w.frozenUntil)]),
     l: Object.values(arena.players).map((player) => player.loaded),
-    b: arena.boosts.map(({ id, x, y }) => [id, tenth(x), tenth(y)]),
+    u: arena.powerups.map(({ id, x, y, kind }) => [id, tenth(x), tenth(y), KINDS.indexOf(kind)]),
+    s: arena.shots.map(({ id, x, y, dx, dy }) => [id, tenth(x), tenth(y), hundredth(dx), hundredth(dy)]),
     g: arena.ground.map(({ id, x, y, chips }) => [id, tenth(x), tenth(y), chips]),
-    e: events.map((event) => ({ ...event, by: index.get(event.by), ...(event.type === 'punch' ? { on: index.get(event.on) ?? -1 } : {}) })),
+    e: events.map((event) => ({ ...event, by: index.get(event.by), ...('on' in event ? { on: index.get(event.on) ?? -1 } : {}) })),
   };
 }
 
@@ -266,12 +353,14 @@ export function readFrame(view, frame) {
   return {
     t: frame.t, liveAt: frame.t + frame.c,
     workers: view.workers.map((worker, i) => {
-      const [x, y, chips, stun, immune, boost, punch, mat] = frame.w[i];
+      const [x, y, chips, stun, immune, boost, punch, mat, stunCharges, freezeShots, frozen] = frame.w[i];
       return { ...worker, x, y, chips, stunUntil: frame.t + stun, immuneUntil: frame.t + immune,
-        boostUntil: frame.t + boost, punchReadyAt: frame.t + punch, mat: view.mats[mat]?.id ?? null };
+        boostUntil: frame.t + boost, punchReadyAt: frame.t + punch, mat: view.mats[mat]?.id ?? null,
+        stunCharges, freezeShots, frozenUntil: frame.t + frozen };
     }),
     loaded: Object.fromEntries(view.players.map(({ id }, i) => [id, frame.l[i]])),
-    boosts: frame.b.map(([id, x, y]) => ({ id, x, y })),
+    powerups: frame.u.map(([id, x, y, kind]) => ({ id, x, y, kind: KINDS[kind] })),
+    shots: frame.s.map(([id, x, y, dx, dy]) => ({ id, x, y, dx, dy })),
     ground: frame.g.map(([id, x, y, chips]) => ({ id, x, y, chips })),
     events: frame.e,
   };
@@ -280,23 +369,28 @@ export function readFrame(view, frame) {
 const pair = (value) => Array.isArray(value) && value.length === 2;
 
 /**
- * Validate a client message: `{ d: [dx, dy], t: [x, y] | null, p: bits, l: [chips | null, chips | null] }`,
- * every field optional. Returns null when any field is malformed.
+ * Validate a client message: `{ d: [dx, dy], t: [x, y] | null, p: bits, a: [x, y], l: [chips | null, chips | null] }`,
+ * every field optional. `a` is where worker 2 aims a freeze shot. Returns null when any field is malformed.
  */
 export function parseInput(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const input = {};
+  const point = (value) => pair(value) && value.every(Number.isFinite);
   if (raw.d !== undefined) {
     if (!pair(raw.d) || !raw.d.every((n) => n === -1 || n === 0 || n === 1)) return null;
     input.dir = { x: raw.d[0], y: raw.d[1] };
   }
   if (raw.t !== undefined) {
-    if (raw.t !== null && !(pair(raw.t) && raw.t.every(Number.isFinite))) return null;
+    if (raw.t !== null && !point(raw.t)) return null;
     input.target = raw.t && { x: raw.t[0], y: raw.t[1] };
   }
   if (raw.p !== undefined) {
     if (![1, 2, 3].includes(raw.p)) return null;
     input.punch = raw.p;
+  }
+  if (raw.a !== undefined) {
+    if (!point(raw.a)) return null;
+    input.aim = { x: raw.a[0], y: raw.a[1] };
   }
   if (raw.l !== undefined) {
     if (!pair(raw.l) || !raw.l.every((chips) => chips === null || (validCash(chips) && BigInt(chips) % BigInt(BASE_VALUE) === 0n))) return null;
@@ -306,8 +400,9 @@ export function parseInput(raw) {
 }
 
 /**
- * What a pointer press asks of worker 2: a right click moves it, a left click punches, and a touch has no
- * buttons so a tap moves it. Anything else (middle click, back button) does nothing.
+ * What a pointer press asks of worker 2: a right click moves it, a left click attacks (a punch, or a freeze shot
+ * at the clicked point while it holds the gun), and a touch has no buttons so a tap moves it. Anything else
+ * (middle click, back button) does nothing.
  */
 export function pointerAction({ button, pointerType }) {
   if (pointerType === 'touch') return 'move';
@@ -319,6 +414,7 @@ export function queueInput(pending, playerId, input) {
   const orders = [1, 2].map((slot) => pending[playerId + ':' + slot] ??= {});
   if (input.dir) orders[0].dir = input.dir;
   if (input.target !== undefined) orders[1].target = input.target;
+  if (input.aim) orders[1].aim = input.aim;
   orders.forEach((order, i) => {
     if (input.punch & (1 << i)) order.punch = true;
     if (input.load?.[i] != null) order.load = input.load[i];

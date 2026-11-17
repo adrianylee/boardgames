@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ARENA, RULES, SPEED, arenaFrame, arenaLayout, arenaStage, arenaView, createArena, parseInput, pointerAction, queueInput, readFrame,
+import { ARENA, POWERUPS, RULES, SPEED, arenaFrame, arenaLayout, arenaStage, arenaView, createArena, parseInput, pointerAction, queueInput, readFrame,
   settleArena, tick } from '../src/game/arena.mjs';
 
 const STEP = 50;
@@ -10,7 +10,7 @@ const sequence = (...values) => { let i = 0; return () => values[i++ % values.le
 function arena({ players = 3, banks = [], ground = [], random = () => .5, liveAt } = {}) {
   const bettors = Array.from({ length: players }, (_, i) => ({ id: 'p' + i, bank: banks[i] ?? 0, bay: i }));
   const made = createArena({ round: 1, bettors, ground, liveAt }, arenaLayout(board, players), random);
-  made.boosts = [];
+  made.powerups = [];
   return made;
 }
 
@@ -47,31 +47,36 @@ test('each player keeps one bay with workers 1 and 2 side by side on the bottom 
   assert.ok(first.workers['p0:1'].x < first.workers['p0:2'].x && first.workers['p0:2'].x < first.workers['p1:1'].x);
 });
 
-test('each round spawns round(1.5 to 3 times the players) boosts between the start row and the mats', () => {
+test('each round spawns round(1.5 to 3 times the players) power-ups of every kind between the start row and the mats', () => {
   const count = (players, roll) => createArena({ round: 1, bettors: Array.from({ length: players }, (_, i) => ({ id: 'p' + i, bank: 0, bay: i })) },
-    arenaLayout(board, players), sequence(roll, .5)).boosts;
+    arenaLayout(board, players), sequence(roll, .5)).powerups;
   assert.equal(count(4, 0).length, 6);
   assert.equal(count(4, .999999).length, 12);
   assert.equal(count(3, 0).length, 5);
   assert.equal(count(3, .5).length, 7);
+  const kinds = new Map();
   for (let i = 0; i < 200; i += 1) {
-    const boosts = createArena({ round: 1, bettors: Array.from({ length: 5 }, (_, n) => ({ id: 'p' + n, bank: 0, bay: n })) },
-      arenaLayout(board, 5), Math.random).boosts;
-    assert.ok(boosts.length >= 8 && boosts.length <= 15, 'between round(7.5) and 15 for five players');
-    assert.ok(boosts.every((boost) => boost.y > ARENA.matBottom && boost.y < ARENA.startTop));
+    const powerups = createArena({ round: 1, bettors: Array.from({ length: 5 }, (_, n) => ({ id: 'p' + n, bank: 0, bay: n })) },
+      arenaLayout(board, 5), Math.random).powerups;
+    assert.ok(powerups.length >= 8 && powerups.length <= 15, 'between round(7.5) and 15 for five players');
+    assert.ok(powerups.every((item) => item.y > ARENA.matBottom && item.y < ARENA.startTop));
+    for (const { kind } of powerups) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
   }
+  assert.deepEqual([...kinds.keys()].sort(), ['boost', 'freeze', 'stun']);
+  const total = [...kinds.values()].reduce((sum, n) => sum + n, 0);
+  for (const [kind, n] of kinds) assert.ok(Math.abs(n / total - POWERUPS[kind].weight / 4) < .05, kind + ' spawns by its weight');
 });
 
-test('crossing a boost gives a 3 second sprint at +50% speed', () => {
+test('crossing a boost gives a 3 second sprint at triple speed', () => {
   const made = arena();
   const runner = made.workers['p0:1'];
   place(runner, 400, 600);
-  made.boosts = [{ id: 99, x: 400, y: 600 }];
+  made.powerups = [{ id: 99, x: 400, y: 600, kind: 'boost' }];
   tick(made, { [runner.id]: { dir: { x: 1, y: 0 } } }, 0, 1_000);
-  assert.deepEqual(made.boosts, []);
+  assert.deepEqual(made.powerups, []);
   assert.equal(runner.boostUntil, 1_000 + 3_000);
   run(made, 1_000, {}, 1_000);
-  assert.ok(Math.abs(runner.x - (400 + SPEED * 1.5)) < 1e-6);
+  assert.ok(Math.abs(runner.x - (400 + SPEED * 3)) < 1e-6, '200% faster than a plain walk');
   run(made, 2_000, {}, 2_000);
   const sprinted = runner.x;
   run(made, 1_000, {}, 4_000);
@@ -226,7 +231,7 @@ test('the loading stage freezes workers, drops movement and punches, keeps boost
   const [one, two] = Object.values(made.workers);
   const rival = made.workers['p1:1'];
   place(rival, one.x + 20, one.y);
-  made.boosts = [{ id: 99, x: one.x, y: one.y }];
+  made.powerups = [{ id: 99, x: one.x, y: one.y, kind: 'boost' }];
   const home = { x: one.x, y: one.y };
   assert.equal(arenaStage(made, 0), 'loading');
   assert.equal(arenaStage(made, liveAt - 1), 'loading');
@@ -237,7 +242,7 @@ test('the loading stage freezes workers, drops movement and punches, keeps boost
   assert.deepEqual([one.x, one.y], [home.x, home.y]);
   assert.equal(two.target, null);
   assert.equal(one.dir, null);
-  assert.equal(made.boosts.length, 1, 'a boost under a frozen worker is not collected');
+  assert.equal(made.powerups.length, 1, 'a boost under a frozen worker is not collected');
   assert.equal(one.boostUntil, 0);
   assert.equal(made.events.length, 0);
   assert.equal(one.punchReadyAt, 0, 'the punch was dropped, not queued');
@@ -246,8 +251,8 @@ test('the loading stage freezes workers, drops movement and punches, keeps boost
   tick(made, { [one.id]: { dir: { x: 0, y: -1 } } }, STEP, liveAt);
   assert.equal(one.y, home.y, 'a tick that lands exactly on liveAt has had no live time to move');
   tick(made, {}, STEP, liveAt + STEP);
-  assert.equal(made.boosts.length, 0, 'boosts work after the stage');
-  assert.ok(Math.abs(home.y - one.y - SPEED * RULES.boostFactor * STEP / 1_000) < 1e-6, 'movement starts once the stage ends, here at sprint speed');
+  assert.equal(made.powerups.length, 0, 'boosts work after the stage');
+  assert.ok(Math.abs(home.y - one.y - SPEED * 3 * STEP / 1_000) < 1e-6, 'movement starts once the stage ends, here at sprint speed');
 });
 
 test('a tick that straddles liveAt only moves workers for the live part', () => {
@@ -318,7 +323,7 @@ test('spilled chips stay for the next round and any worker can pick them up', ()
 
   const next = createArena({ round: 2, bettors: [{ id: 'p0', bank: 0, bay: 0 }, { id: 'p1', bank: 0, bay: 1 }], ground },
     arenaLayout(board, 2), () => .5);
-  next.boosts = [];
+  next.powerups = [];
   assert.deepEqual(next.ground.map(({ x, y, chips }) => [x, y, chips]), [[900, 450, 500]]);
   const rival = next.workers['p1:2'];
   place(rival, 900, 500);
@@ -351,36 +356,217 @@ test('workers stay inside the arena and a click target is walked to and then cle
   assert.deepEqual([two.x, two.y, two.target], [ARENA.width - ARENA.workerRadius, ARENA.workerRadius, null]);
 });
 
-test('a frame round-trips positions, timers, mats, loads, boosts and ground chips', () => {
+test('a frame round-trips positions, timers, mats, loads, power-ups, shots, charges and ground chips', () => {
   const made = arena({ banks: [700], ground: [{ id: 3, x: 100, y: 300, chips: 2_500 }] });
-  made.boosts = [{ id: 9, x: 640, y: 480 }];
+  made.powerups = [{ id: 9, x: 640, y: 480, kind: 'boost' }, { id: 10, x: 700, y: 500, kind: 'stun' }, { id: 11, x: 760, y: 520, kind: 'freeze' }];
   const [one] = Object.values(made.workers);
   tick(made, { [one.id]: { load: 700 } }, 0, 0);
   place(one, 800, 100);
-  one.boostUntil = 4_000;
+  Object.assign(one, { boostUntil: 4_000, frozenUntil: 2_500, stunCharges: 2, freezeShots: 1 });
+  made.shots = [{ id: 12, by: 'p1:2', x: 300.04, y: 400, dx: .6, dy: -.8, left: 500 }];
   tick(made, {}, 0, 1_000);
   const view = arenaView(made, 1_000);
   const decoded = readFrame(view, JSON.parse(JSON.stringify(view.frame)));
   assert.deepEqual(decoded.workers[0], { id: 'p0:1', owner: 'p0', slot: 1, home: one.home, x: 800, y: 100, chips: 700,
-    stunUntil: 1_000, immuneUntil: 1_000, boostUntil: 4_000, punchReadyAt: 1_000, mat: 'guess-0' });
+    stunUntil: 1_000, immuneUntil: 1_000, boostUntil: 4_000, punchReadyAt: 1_000, mat: 'guess-0',
+    stunCharges: 2, freezeShots: 1, frozenUntil: 2_500 });
   assert.deepEqual(decoded.loaded, { p0: 700, p1: 0, p2: 0 });
-  assert.deepEqual(decoded.boosts, [{ id: 9, x: 640, y: 480 }]);
+  assert.deepEqual(decoded.powerups, made.powerups);
+  assert.deepEqual(decoded.shots, [{ id: 12, x: 300, y: 400, dx: .6, dy: -.8 }]);
   assert.deepEqual(decoded.ground, [{ id: 3, x: 100, y: 300, chips: 2_500 }]);
 });
 
 test('client input is validated at the boundary, and punch bits bind to the worker of the same number', () => {
   for (const bad of [null, 'x', { d: [2, 0] }, { d: [0] }, { t: [1, NaN] }, { t: 'here' }, { p: 4 }, { p: 0 }, { l: [50, null] },
-    { l: [-100, null] }, { l: [100] }, { l: ['1e3', null] }]) {
+    { l: [-100, null] }, { l: [100] }, { l: ['1e3', null] }, { p: 2, a: [1] }, { p: 2, a: null }, { a: [Infinity, 0] }]) {
     assert.equal(parseInput(bad), null, JSON.stringify(bad));
   }
   const pending = {};
-  queueInput(pending, 'p0', parseInput({ d: [1, -1], t: [300, 200], p: 3, l: [null, 400] }));
+  queueInput(pending, 'p0', parseInput({ d: [1, -1], t: [300, 200], p: 3, a: [640, 90], l: [null, 400] }));
   assert.deepEqual(pending, {
     'p0:1': { dir: { x: 1, y: -1 }, punch: true },
-    'p0:2': { target: { x: 300, y: 200 }, punch: true, load: 400 },
+    'p0:2': { target: { x: 300, y: 200 }, aim: { x: 640, y: 90 }, punch: true, load: 400 },
   });
   queueInput(pending, 'p0', parseInput({ d: [0, 0], t: null }));
   assert.deepEqual(pending['p0:1'].dir, { x: 0, y: 0 });
   assert.equal(pending['p0:2'].target, null);
   assert.equal(pending['p0:1'].punch, true, 'a queued punch survives a later movement message');
+});
+
+const pickUp = (made, worker, kind, now) => {
+  made.powerups = [{ id: 90, x: worker.x, y: worker.y, kind }];
+  tick(made, {}, 0, now);
+  assert.deepEqual(made.powerups, [], 'walking over it picks it up');
+};
+const drops = (made) => made.events.filter((event) => event.type === 'drop');
+const shotsLanded = (made) => made.events.filter((event) => event.type === 'shot').map(({ on, outcome }) => [on, outcome]);
+
+test('the red power-up makes the next three punches that connect full stuns that each drop a chip, then punches are normal again', () => {
+  const made = arena({ banks: [0, 0, 5_000] });
+  const [attacker, , , , victim] = Object.values(made.workers);
+  tick(made, { [victim.id]: { load: 2_000 } }, 0, 0);
+  place(attacker, 770, 500);
+  place(victim, 800, 500);
+  pickUp(made, attacker, 'stun', 500);
+  assert.equal(attacker.stunCharges, 3);
+
+  place(victim, 770 + RULES.punchRadius + 5, 500);
+  tick(made, punchBy(attacker), 0, 1_000);
+  assert.deepEqual(outcomes(made), ['whiff']);
+  assert.equal(attacker.stunCharges, 3, 'a punch that hits nobody keeps the charge');
+  place(victim, 800, 500);
+  let carried = victim.chips;
+  for (const [i, at] of [2_000, 3_000, 4_000].entries()) {
+    tick(made, punchBy(attacker), 0, at, sequence(.99, .25, .5));
+    assert.deepEqual(outcomes(made), ['stun'], 'a single charged punch is a full stun');
+    assert.equal(victim.stunUntil, at + RULES.fullStunMs);
+    assert.equal(drops(made).length, 1);
+    assert.equal(BigInt(victim.chips), BigInt(carried) - BigInt(drops(made)[0].chips));
+    carried = victim.chips;
+    assert.equal(attacker.stunCharges, 2 - i);
+  }
+  tick(made, punchBy(attacker), 0, 5_000);
+  assert.deepEqual(outcomes(made), ['hit'], 'charges spent, the normal two-hit rule is back');
+  assert.equal(drops(made).length, 0);
+});
+
+test('a charged punch on an immune target is spent without a stun', () => {
+  const made = arena({ banks: [0, 0, 500] });
+  const [attacker, , , , victim] = Object.values(made.workers);
+  place(attacker, 770, 500);
+  place(victim, 800, 500);
+  attacker.stunCharges = 3;
+  victim.immuneUntil = 1_500;
+  tick(made, punchBy(attacker), 0, 1_000);
+  assert.deepEqual(outcomes(made), ['immune']);
+  assert.equal(attacker.stunCharges, 2);
+  assert.equal(victim.stunUntil, 0);
+});
+
+test('on a mat a charged punch cannot stun but knocks the defender back twice as far', () => {
+  const shoved = (charges) => {
+    const made = arena({ banks: [0, 0, 500] });
+    const [attacker, , , , defender] = Object.values(made.workers);
+    tick(made, { [defender.id]: { load: 500 } }, 0, 0);
+    place(defender, 800, 100);
+    place(attacker, 800, 60);
+    attacker.stunCharges = charges;
+    tick(made, {}, 0, 500);
+    assert.equal(defender.mat, 'guess-0');
+    tick(made, punchBy(attacker), 0, 1_000);
+    assert.deepEqual(outcomes(made), ['shove']);
+    assert.deepEqual([defender.stunUntil, defender.chips, made.ground.length], [0, 500, 0], 'no stun and no dropped chip');
+    return { distance: defender.y - 100, charges: attacker.stunCharges };
+  };
+  assert.deepEqual(shoved(0), { distance: RULES.knockback, charges: 0 });
+  assert.deepEqual(shoved(3), { distance: 2 * RULES.knockback, charges: 2 });
+});
+
+test('the blue gun turns the next attack into a freeze shot that flies straight and freezes the first rival it touches', () => {
+  const made = arena({ banks: [0, 0, 0] });
+  const [gunner, , near, , far] = Object.values(made.workers);
+  const reach = ARENA.workerRadius + RULES.shotRadius;
+  place(gunner, 300, 400);
+  place(near, 700, 400 + reach - 1);
+  place(far, 900, 400);
+  pickUp(made, gunner, 'freeze', 500);
+  assert.equal(gunner.freezeShots, 1);
+  tick(made, { [gunner.id]: { dir: { x: 1, y: 0 } } }, 0, 900);
+  tick(made, { [gunner.id]: { dir: { x: 0, y: 0 }, punch: true } }, 0, 1_000);
+  assert.deepEqual(outcomes(made), [], 'it fires instead of punching');
+  assert.equal(made.events[0].type, 'shoot');
+  assert.equal(gunner.freezeShots, 0);
+  assert.deepEqual(made.shots.map(({ x, y, dx, dy }) => [x, y, dx, dy]), [[300, 400, 1, 0]], 'worker 1 fires the way it last faced');
+
+  let now = 1_000;
+  while (!shotsLanded(made).length && now < 3_000) tick(made, {}, STEP, now += STEP);
+  assert.deepEqual(shotsLanded(made), [[near.id, 'freeze']]);
+  const flight = (700 - 300 - Math.sqrt(reach ** 2 - (reach - 1) ** 2)) / RULES.shotSpeed * 1_000;
+  assert.ok(now - 1_000 >= flight && now - 1_000 < flight + STEP, 'the shot travels at its speed');
+  assert.deepEqual(made.shots, []);
+  assert.equal(near.frozenUntil, now + RULES.freezeMs);
+  assert.equal(far.frozenUntil, 0, 'the shot stops at the first worker');
+
+  tick(made, { [gunner.id]: { punch: true } }, 0, now + 1_000);
+  assert.equal(made.events[0].type, 'punch', 'the gun held one shot, so the next attack is a punch');
+});
+
+test('worker 2 aims a freeze shot at the clicked point, and a shot off the line flies past and fizzles at its range', () => {
+  const made = arena();
+  const [, gunner, rival] = Object.values(made.workers);
+  place(gunner, 200, 600);
+  place(rival, 600, 600 - ARENA.workerRadius - RULES.shotRadius - 2);
+  gunner.freezeShots = 1;
+  tick(made, queueInput({}, 'p0', parseInput({ p: 2, a: [600, 300] })), 0, 1_000);
+  const [{ dx, dy }] = made.shots;
+  assert.ok(Math.abs(dx - .8) < 1e-9 && Math.abs(dy + .6) < 1e-9, 'aimed from the worker at the click');
+  let now = 1_000;
+  for (let i = 0; i < 60 && made.shots.length; i += 1) tick(made, {}, STEP, now += STEP);
+  assert.equal(rival.frozenUntil, 0);
+  const fizzle = made.events.at(-1);
+  assert.equal(fizzle.type, 'fizzle');
+  assert.ok(Math.abs(Math.hypot(fizzle.x - 200, fizzle.y - 600) - RULES.shotRange) < 1e-6, 'it flies its full range');
+});
+
+test('a frozen worker cannot move or act for 3 s, and every hit on it drops a chip without granting immunity', () => {
+  const made = arena({ banks: [0, 0, 5_000] });
+  const [gunner, , a, , victim] = Object.values(made.workers);
+  tick(made, { [victim.id]: { load: 1_500 } }, 0, 0);
+  place(gunner, 700, 400);
+  place(victim, 760, 400);
+  place(a, 790, 400);
+  Object.assign(gunner, { freezeShots: 1, face: { x: 1, y: 0 } });
+  tick(made, { [gunner.id]: { punch: true } }, STEP, 1_000);
+  assert.deepEqual(shotsLanded(made), [[victim.id, 'freeze']]);
+  const thawAt = 1_000 + RULES.freezeMs;
+  assert.equal(victim.frozenUntil, thawAt);
+
+  tick(made, { [victim.id]: { dir: { x: 0, y: -1 }, punch: true } }, 500, 1_500);
+  assert.equal(victim.y, 400, 'frozen in place');
+  assert.equal(victim.punchReadyAt, 0, 'and cannot punch');
+  const before = victim.chips;
+  tick(made, punchBy(gunner, a), 0, 2_000, sequence(.99, .25, .5));
+  assert.deepEqual(outcomes(made), ['smash', 'smash'], 'two hits in one tick both count');
+  assert.equal(drops(made).length, 2, 'each hit drops a chip');
+  assert.equal(victim.immuneUntil, 0);
+  assert.equal(BigInt(before) - BigInt(victim.chips), drops(made).reduce((sum, drop) => sum + BigInt(drop.chips), 0n));
+  assert.equal(victim.stunUntil, thawAt, 'hits do not extend the freeze');
+
+  tick(made, {}, STEP, thawAt - 1);
+  assert.equal(victim.y, 400);
+  tick(made, {}, STEP, thawAt + STEP);
+  assert.ok(victim.y < 400, 'thawed after 3 s, it walks on');
+  tick(made, punchBy(a), 0, thawAt + 1_000);
+  assert.deepEqual(outcomes(made), ['hit'], 'thawed, the normal rules apply');
+});
+
+test('a mat blocks the freeze: the shot only knocks the defender back along its flight', () => {
+  const made = arena({ banks: [0, 0, 500] });
+  const [gunner, , , , defender] = Object.values(made.workers);
+  tick(made, { [defender.id]: { load: 500 } }, 0, 0);
+  place(defender, 800, 140);
+  place(gunner, 800, 400);
+  Object.assign(gunner, { freezeShots: 1, face: { x: 0, y: -1 } });
+  tick(made, {}, 0, 500);
+  assert.equal(defender.mat, 'guess-0');
+  let now = 1_000;
+  tick(made, { [gunner.id]: { punch: true } }, STEP, now);
+  while (!shotsLanded(made).length) tick(made, {}, STEP, now += STEP);
+  assert.deepEqual(shotsLanded(made), [[defender.id, 'shove']]);
+  assert.deepEqual([defender.frozenUntil, defender.stunUntil, defender.chips], [0, 0, 500]);
+  assert.equal(defender.y, 140 - RULES.knockback, 'pushed the way the shot flew');
+});
+
+test('a shot passes through the shooter\'s own other worker', () => {
+  const made = arena();
+  const [gunner, partner, rival] = Object.values(made.workers);
+  place(gunner, 300, 500);
+  place(partner, 400, 500);
+  place(rival, 500, 500);
+  Object.assign(gunner, { freezeShots: 1, face: { x: 1, y: 0 } });
+  let now = 1_000;
+  tick(made, { [gunner.id]: { punch: true } }, STEP, now);
+  while (!shotsLanded(made).length) tick(made, {}, STEP, now += STEP);
+  assert.deepEqual(shotsLanded(made), [[rival.id, 'freeze']]);
+  assert.equal(partner.frozenUntil, 0);
 });

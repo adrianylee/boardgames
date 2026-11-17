@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { ROOM_CODE, cleanName, newToken, randomCode, tokenHash } from './identity.mjs';
 import { GameError, addPlayer, applyAction, expirePhase, newRoom, roomView, updatePresence } from '../game/room.mjs';
 import { deckSummary, dependencies } from './game-data.mjs';
-import { arenaFrame, parseInput, queueInput, tick } from '../game/arena.mjs';
+import { POWERUPS, arenaFrame, parseInput, queueInput, tick } from '../game/arena.mjs';
 
 const TICK_MS = 50;
 const ARENA_SAVE_MS = 2_000;
@@ -12,6 +12,23 @@ const MAX_BODY = 4_096;
 const IDLE_MS = 48 * 60 * 60 * 1_000;
 const WS_PROTOCOL = 'wits.v1';
 const ROOM_KEY = 'room';
+
+/**
+ * Test only: the e2e suite starts `wrangler dev --var ARENA_TEST_POWERUPS:<spec>` to replace the random power-ups.
+ * The spec is a comma list of `kind/slot/rise`: that kind, `rise` units above the home of every bettor's worker
+ * `slot`. Production never sets the variable.
+ */
+function seedPowerups(arena, spec) {
+  arena.seeded = true;
+  arena.powerups = [];
+  for (const entry of spec.split(',')) {
+    const [kind, slot, rise] = entry.split('/');
+    if (!(kind in POWERUPS)) continue;
+    for (const worker of Object.values(arena.workers).filter((candidate) => candidate.slot === Number(slot))) {
+      arena.powerups.push({ id: arena.nextId++, kind, x: worker.home.x, y: worker.home.y - Number(rise) });
+    }
+  }
+}
 
 function json(body, status = 200) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
@@ -112,6 +129,7 @@ export class Room extends DurableObject {
       return;
     }
     if (this.live?.arena !== room.arena) {
+      if (this.env.ARENA_TEST_POWERUPS && !room.arena.seeded) seedPowerups(room.arena, this.env.ARENA_TEST_POWERUPS);
       this.live = { arena: room.arena, inputs: {}, buckets: new Map(), at: Date.now(), saved: Date.now() };
     }
     this.live.deadline = room.deadline;
