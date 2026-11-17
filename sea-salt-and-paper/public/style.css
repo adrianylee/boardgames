@@ -56,10 +56,14 @@ main { min-width:0; }
 .opp.turn { border-style:solid; border-color:var(--accent2); background:color-mix(in srgb,var(--paper) 35%,transparent); box-shadow:4px 4px 0 var(--accent2); } .opp.off { opacity:.6; }
 .oname { display:flex; align-items:center; gap:8px; font-weight:900; } .oname i { width:28px; height:28px; border-radius:50%; border:2px solid var(--ink); background:var(--pc); color:#fff; display:grid; place-items:center; font-style:normal; } .oname b { margin-left:auto; font-family:var(--font-hand); font-size:30px; line-height:.8; }
 .flag { font-size:10.5px; background:var(--ink); color:var(--paper); border-radius:99px; padding:2px 8px; text-transform:uppercase; letter-spacing:.06em; } .flag.go { background:var(--accent2); color:#fff; }
-.ohand { display:flex; min-height:78px; margin:8px 0 4px; padding-right:16px; } .ohand.open { flex-wrap:wrap; gap:4px; } .oplayed { display:flex; gap:10px; flex-wrap:wrap; } .opp small { font-weight:700; color:var(--muted); display:block; margin-top:4px; }
+.ohand { display:flex; min-height:78px; margin:8px 0 4px; } .ohand.open { flex-wrap:wrap; gap:4px; } .oplayed { display:flex; gap:10px; flex-wrap:wrap; } .opp small { font-weight:700; color:var(--muted); display:block; margin-top:4px; }
 /* Card backs in opponents' hands have no entry animation: the table is re-rendered for every move,
    and an entry animation here replayed on every seat whenever anyone drew. */
 .back { flex:none; width:51px; height:72px; margin-right:-15px; border:2px solid var(--ink); border-radius:6px; background:var(--back) repeating-linear-gradient(90deg,transparent 0 6px,rgba(255,255,255,.25) 6px 8px); transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * 4deg)); }
+/* An opponent's backs overlap more as the hand grows so the row fits its panel, and the fan narrows so
+   the end cards do not tip out past the border. */
+.ohand .back { margin-right:0; transform:rotate(calc((var(--i) - (var(--n) - 1) / 2) * min(4deg, 28deg / var(--n)))); }
+.ohand .back + .back { margin-left:min(-15px, calc((100% - var(--n) * 51px) / (var(--n) - 1))); }
 .back.big { display:block; width:var(--card-w); height:var(--card-h); margin:0; border-width:3px; border-radius:12px; transform:rotate(-3deg); box-shadow:4px 4px 0 var(--shadow), 8px 8px 0 color-mix(in srgb,var(--back) 70%,#000); }
 .sea { display:flex; justify-content:center; gap:34px; margin:22px 0; padding:24px; background:var(--sea); border:2px solid var(--ink); border-radius:30px 22px 34px 20px; flex-wrap:wrap; }
 .pile { text-align:center; position:relative; transition:transform .2s; } .pile small { display:block; margin-top:10px; font-family:var(--font-hand); font-size:22px; }
@@ -80,10 +84,10 @@ main { min-width:0; }
 .card.mini { width:var(--mini-w); height:var(--mini-h); border-width:2px; border-radius:7px; box-shadow:2px 2px 0 var(--shadow); } .card.mini::before { inset:4px; } .card.mini .cname, .card.mini .corner, .card.mini .dot { display:none; } .card.mini .orig { width:84%; }
 .card.new { animation:deal .55s cubic-bezier(.3,1.3,.5,1) both; } @keyframes deal { from { transform:translate(-40px,-160px) rotate(-25deg) scale(.6); opacity:0; } }
 .mat { background:var(--mat); border:2px solid var(--ink); border-radius:20px; padding:16px 18px; display:grid; grid-template-columns:fit-content(260px) minmax(0,1fr); gap:22px; align-items:start; }
-/* The hand: one flat row inside its box. app.js sets --cols so the cards overlap to fit and --cols-open
-   for the wider spread on hover. */
+/* The hand: one flat row inside its box. app.js sets --cols so the cards overlap to fit, and opens the
+   card pointed at or focused (layoutHand). */
 .hand { position:relative; z-index:1; min-width:0; contain:inline-size; display:grid; grid-template-columns:var(--cols); grid-auto-flow:column; grid-auto-rows:var(--card-h); justify-content:center; padding-top:22px; min-height:calc(var(--card-h) + 22px); transition:grid-template-columns .28s cubic-bezier(.2,.8,.3,1); }
-.hand:hover, .hand:focus-within { z-index:5; grid-template-columns:var(--cols-open, var(--cols)); }
+.hand:hover, .hand:focus-within { z-index:5; }
 .hand > .card { transition:transform .2s cubic-bezier(.3,1.5,.5,1), box-shadow .2s; }
 @media (prefers-reduced-motion:reduce) { .hand, .hand > .card { transition:none; } }
 .hand > .hint { width:max-content; }
@@ -210,7 +214,7 @@ main { min-width:0; }
 .evcard.held { width:auto; max-width:210px; min-height:0; padding:6px 9px 8px; gap:3px; transform:rotate(-1.5deg); box-shadow:3px 3px 0 var(--shadow); }
 .evcard.held b { font-size:19px; } .evcard.held p { display:none; }
 .oplayed > .evcard.held, #played > .evcard.held { flex:none; margin:0 0 10px; }
-#played > .evcard.held { max-width:100%; }
+#played > .evcard.held, .opp .oplayed > .evcard.held { max-width:100%; }
 .reshead .evcard.held { flex:none; margin:-4px 8px -4px 0; color:var(--ink); }
 .evaward { display:flex; align-items:center; gap:16px; margin:4px 0 14px; padding:10px 14px; border:2px dashed color-mix(in srgb,var(--ink) 45%,transparent); border-radius:14px; }
 .evaward .evcard { flex:none; width:170px; min-height:0; } .evaward p { margin:0; font-size:14.5px; }

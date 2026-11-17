@@ -259,22 +259,62 @@ function renderHand() {
   layoutHand();
   put($("#played"), heldHTML(p) + (p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>'));
 }
-// The hand is one flat row of overlapping cards that stays inside its box, at rest and when hovering
-// spreads it out. At rest the spacing is 85 percent of the spread one. Sizes come from a ResizeObserver,
-// so laying out the hand never reads layout during a render.
-let handWidth = 0, cardWidth = 177, cardHeight = 246;
+// The hand is one flat row of overlapping cards that stays inside its box. The card under the pointer,
+// or with keyboard focus, opens and shows its whole face without the row growing. Where two whole
+// cards fit with slivers beside them ("spread"), its column widens to a whole card and the others
+// close up. Where they do not ("raise"), the row keeps an even spread, the open card is drawn on top,
+// and the cards after it stack the other way so each still shows its right edge. Sizes come from a
+// ResizeObserver, so laying out the hand never reads layout during a render.
+let handWidth = 0, cardWidth = 177, cardHeight = 246, handGeom = null;
+const handOpen = { pointer: -1, focus: -1 };
 function layoutHand() {
-  const el = $("#hand"), n = el.querySelectorAll(":scope > .card").length;
-  if (!n || !handWidth) { el.style.removeProperty("--cols"); el.style.removeProperty("--cols-open"); return; }
-  const cw = cardWidth, gap = 10, kmax = (n - 1) / 2, tilt = (2 * Math.PI) / 180;
+  const el = $("#hand"), cards = el.querySelectorAll(":scope > .card"), n = cards.length;
+  if (!n || !handWidth) { el.style.removeProperty("--cols"); handGeom = null; return; }
+  const cw = cardWidth, gap = 10, sliver = 12, tilt = (2 * Math.PI) / 180;
   // Half the width an end card covers about its column's centre: tilted 2 degrees (Craft Table), grown
-  // 5 percent by the hover lift, plus a margin.
+  // 5 percent by the hover lift, plus a margin. `room` is the width the columns may take.
   const reach = ((cw / 2) * Math.cos(tilt) + (cardHeight / 2) * Math.sin(tilt)) * 1.05 + 10;
-  const spread = kmax ? Math.max(0, Math.min(cw + gap, (handWidth / 2 - reach) / kmax)) : 0;
-  const cols = (step) => (n > 1 ? `repeat(${n - 1}, ${step.toFixed(1)}px) ${cw}px` : `${cw}px`);
-  el.style.setProperty("--cols", cols(spread * 0.85));
-  el.style.setProperty("--cols-open", cols(spread));
+  const room = Math.max(cw, handWidth - 2 * reach + cw), even = n > 1 ? Math.min(cw + gap, (room - cw) / (n - 1)) : 0, rest = even * 0.85;
+  // The open column is exactly one card wide: a card opened from the right slides left by the open
+  // column less a sliver, and any gap there would leave the pointer over nothing.
+  const closed = n > 2 ? Math.min(cw + gap, (room - 2 * cw) / (n - 2)) : cw + gap;
+  const mode = n > 1 && room >= 2 * cw && closed >= sliver ? "spread" : "raise";
+  const step = mode === "spread" ? closed : even, wide = mode === "spread" ? Math.max(cw, closed) : even;
+  const k = Math.min(handOpen.pointer >= 0 ? handOpen.pointer : handOpen.focus, n - 1), px = (v) => `${Math.max(0, v).toFixed(1)}px`;
+  // The last card always shows whole, so opening it keeps the layout that widens the card before it,
+  // and it does not slide out from under the pointer.
+  const w = mode === "spread" && k === n - 1 ? n - 2 : k;
+  const tracks = [...Array.from({ length: n - 1 }, (_, i) => px(k < 0 ? rest : i === w ? wide : step)), `${cw}px`];
+  el.style.setProperty("--cols", tracks.join(" "));
+  cards.forEach((c, i) => { c.style.zIndex = k < 0 ? "" : i === k ? n + 1 : i > k && mode === "raise" ? n - (i - k) : i + 1; });
+  handGeom = { n, k, mode, cw, step, wide, rest, left: (handWidth - ((n - 2) * step + wide + cw)) / 2, restLeft: (handWidth - ((n - 1) * rest + cw)) / 2 };
 }
+// The topmost card at x (from the hand's left edge) in the layout with card k open (-1: at rest),
+// read from the target layout rather than the animating one. Once card k opens under the pointer it
+// stays the answer, so moving cards never re-target a still pointer and the hand cannot flicker.
+function handCardAt(x, k) {
+  const g = handGeom, idx = (v) => Math.max(0, Math.min(g.n - 1, Math.floor(v)));
+  if (g.n === 1) return 0;
+  if (k < 0) return idx((x - g.restLeft) / g.rest);
+  if (g.mode === "spread" && k === g.n - 1) return x < g.left + (k - 1) * g.step + g.wide ? Math.min(k - 1, idx((x - g.left) / g.step)) : k;
+  const at = g.left + k * g.step;
+  if (x < at) return idx((x - g.left) / g.step);
+  if (x <= at + g.cw) return k;
+  return Math.max(k, g.mode === "raise" ? idx(k + Math.ceil((x - at - g.cw) / g.step)) : idx((x - g.left - g.wide + g.step) / g.step));
+}
+function openHandCard(which, k) { if (handOpen[which] !== k) { handOpen[which] = k; layoutHand(); } }
+$("#hand").addEventListener("pointermove", (e) => {
+  if (e.pointerType === "touch" || !handGeom) return;
+  const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+  // From rest, the card hit in the rest layout may sit elsewhere once open; settle on the card that is
+  // under the pointer in its own open layout (two steps at most).
+  let k = handGeom.k;
+  for (let i = 0, next; i < 4 && (next = handCardAt(x, k)) !== k; i++) k = next;
+  openHandCard("pointer", k);
+});
+$("#hand").addEventListener("pointerleave", () => openHandCard("pointer", -1));
+$("#hand").addEventListener("focusin", (e) => { const c = e.target.closest(".card"); if (c) openHandCard("focus", [...$("#hand").children].indexOf(c)); });
+$("#hand").addEventListener("focusout", (e) => { if (!e.currentTarget.contains(e.relatedTarget)) openHandCard("focus", -1); });
 new ResizeObserver(([e]) => {
   const w = Math.floor(e.contentRect.width), cs = getComputedStyle(document.documentElement), cw = parseFloat(cs.getPropertyValue("--card-w")) || 177, ch = parseFloat(cs.getPropertyValue("--card-h")) || 246;
   // Next frame: re-laying out the hand changes its height, which would notify this observer again.
