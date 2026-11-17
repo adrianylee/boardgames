@@ -18,9 +18,8 @@ const done = (a) => a.finished.catch(() => {});
 // The events of one batch play 320 ms apart, as app.js plays their sounds and banners.
 const STAGGER = 320;
 
-// The prototype's pop: a lift with a cloth skew and wobble. Cards in your hand pop without the turn and skew:
-// they are already turned about a point below the hand, where a further turn would swing them out of
-// the hand's box.
+// The prototype's pop: a lift with a cloth skew and wobble. Cards in your hand pop straight up, so the
+// flat hand stays flat and inside its box.
 const POP = [{ transform: "none" }, { transform: "translateY(-12px) rotate(-3deg) skewX(2deg) scale(1.06)", offset: 0.3 }, { transform: "translateY(-4px) rotate(2deg) skewX(-1.5deg)", offset: 0.65 }, { transform: "none" }];
 const HAND_POP = [{ transform: "none" }, { transform: "translateY(-14px) scale(1.03)", offset: 0.3 }, { transform: "translateY(-4px)", offset: 0.65 }, { transform: "none" }];
 function pop(els, delay = 0, stagger = 70) {
@@ -31,7 +30,6 @@ function ghostOf(el) {
   const c = el.cloneNode(true);
   for (const n of [c, ...c.querySelectorAll("*")]) for (const a of [...n.attributes]) if (a.name.startsWith("data-") || a.name === "role" || a.name === "tabindex" || a.name === "id") n.removeAttribute(a.name);
   c.classList.remove("new", "can", "sel", "under", "ghost");
-  c.style.removeProperty("--k"); c.style.removeProperty("--k2");
   return c;
 }
 // Fly a ghost of `card` from the rect `a` to the element `to`, which stays hidden until it lands, on

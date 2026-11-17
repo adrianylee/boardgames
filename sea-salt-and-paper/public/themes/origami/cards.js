@@ -1,7 +1,7 @@
 // Paper & Cloth card art: style 4 of the origami card-art prototypes (prototypes/origami5, #4).
 // Each model is the facet geometry of the built-in folded-paper art (window.ART in /cards.js), laid
-// as deckle-cut paper on a linen card with soft lifted shadows and a fibre texture. The seahorse is
-// its own model, and Extra Pepper event cards get emblems drawn the same way.
+// as deckle-cut paper on a linen card with soft lifted shadows and a fibre texture. Extra Pepper
+// event cards get emblems drawn the same way.
 // Every card face, back and emblem is built once into a standalone SVG image (a blob URL), so the
 // browser parses and rasterises it once and every copy on the page reuses it. The role word, colour
 // dot and name are HTML over the image: they need the page's web fonts.
@@ -44,40 +44,7 @@ function parseArt(str) {
 const poly = (shade, ...pts) => ({ k: "poly", pts, shade });
 const move = (geo, dx, dy, s = 1) => geo.map((g) => ({ ...g, ...(g.pts && { pts: g.pts.map(([x, y]) => [dx + x * s, dy + y * s]) }), ...(g.c && { c: [dx + g.c[0] * s, dy + g.c[1] * s], r: g.r * s }) }));
 
-// A tube along a spine of [x, y, width] points, cut into chevron plates like a seahorse's armour:
-// each plate's front (left, towards the light) half alternates the two lit tones, its back half is in
-// shade. Tones are soft: the seahorse is folded from one pale sheet.
-function tube(spine) {
-  const side = spine.map(([x, y, w], i) => {
-    const a = spine[Math.max(0, i - 1)], b = spine[Math.min(spine.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / d, ty = (b[1] - a[1]) / d;
-    const p = [x - ty * (w / 2), y + tx * (w / 2)], q = [x + ty * (w / 2), y - tx * (w / 2)];
-    const [front, back] = p[0] <= q[0] ? [p, q] : [q, p];
-    return { m: [x + tx * w * 0.22, y + ty * w * 0.22], front, back };
-  });
-  const out = [];
-  for (let i = 0; i < side.length - 1; i++) {
-    const p = side[i], q = side[i + 1];
-    out.push(soft(2, p.m, p.back, q.back, q.m), soft(i % 2, p.front, p.m, q.m, q.front));
-  }
-  return out;
-}
-const soft = (tone, ...pts) => ({ k: "poly", pts, shade: tone, tone });
-// The seahorse, after the owner's reference: a white folded seahorse with a pointed crest, a long
-// straight snout angled forward and down, a slim neck into a rounder belly with angular plates down
-// the front, and a tail curled into a tight spiral of small segments. Lit from the upper left. No face.
-const SEAHORSE = [
-  ...tube([[57, 30, 10], [55, 38, 13], [53.5, 47, 20], [54, 56, 24], [56, 65, 21], [58, 73, 14], [58, 80, 9.5], [57.5, 86, 8],
-    // the tail curls into a tightening spiral
-    ...Array.from({ length: 12 }, (_, i) => { const t = i / 11, th = ((140 - 400 * t) * Math.PI) / 180, r = 8.5 - 6.6 * t; return [67.5 + r * Math.cos(th), 89 + r * Math.sin(th), 7 - 5.3 * t]; })]),
-  soft(1, [64, 45], [73, 48], [68, 52]), soft(2, [68, 52], [73, 48], [72, 57], [65, 58]),
-  soft(0, [56, 12], [60, 2.5], [60.5, 12.5]), soft(2, [60, 2.5], [64.5, 14], [60.5, 12.5]),
-  soft(0, [51.5, 15.5], [57, 11], [65, 14.5], [58, 20]),
-  soft(3, [58, 20], [65, 14.5], [66.5, 23.5], [62, 30], [58, 30]),
-  soft(1, [51.5, 15.5], [58, 20], [58, 30], [52, 30], [50.5, 24]),
-  soft(0, [51.5, 16.5], [23, 35], [51, 20.5]), soft(2, [51, 20.5], [23, 35], [24.5, 37], [51, 24.5]),
-];
 const GEO = Object.fromEntries(Object.keys(ART).map((t) => [t, parseArt(ART[t])]));
-GEO.seahorse = SEAHORSE;
 
 // Emblems for the Extra Pepper events, in the same facet language.
 const ring = (cx, cy, rx, ry, n, rot = 0) => Array.from({ length: n }, (_, i) => { const a = rot + (i / n) * 2 * Math.PI; return [cx + rx * Math.cos(a), cy + ry * Math.sin(a)]; });
@@ -111,17 +78,25 @@ const DEFS = `<pattern id="linen" patternUnits="userSpaceOnUse" width="48" heigh
 // ---------- style 4 renderers: icon on a 100x100 square, card face and back on 100x140 ----------
 const ramp4 = (hex) => [mix(hex, "#fffaf0", 0.84), mix(hex, "#fffaf0", 0.48), hex, mix(hex, "#3b2a1a", 0.28)];
 function icon(geo, hex) {
-  const ramp = ramp4(hex), softRamp = [mix(hex, "#fffaf0", 0.7), mix(hex, "#3b2a1a", 0.07), mix(hex, "#3b2a1a", 0.15), mix(hex, "#3b2a1a", 0.25)], polys = geo.filter((s) => s.k === "poly"), under = polys.filter((s) => !s.skin && (s.fill ? lum(s.fill) < 0.5 : s.shade >= 2));
-  const face = (s) => `<polygon points="${ps(s.pts)}" fill="${s.fill ?? (s.tone != null ? softRamp[s.tone] : ramp[s.shade])}" stroke="rgba(60,40,20,.28)" stroke-width=".45" stroke-linejoin="round"${s.glow ? ' opacity=".7"' : ""}/>`;
+  const ramp = ramp4(hex), polys = geo.filter((s) => s.k === "poly"), under = polys.filter((s) => !s.skin && (s.fill ? lum(s.fill) < 0.5 : s.shade >= 2));
+  const face = (s) => `<polygon points="${ps(s.pts)}" fill="${s.fill ?? ramp[s.shade]}" stroke="rgba(60,40,20,.28)" stroke-width=".45" stroke-linejoin="round"${s.glow ? ' opacity=".7"' : ""}/>`;
   const rest = geo.filter((s) => s.k !== "poly").map((s) => s.k === "dot" ? `<circle cx="${s.c[0]}" cy="${s.c[1]}" r="${s.r}" fill="#2a2018"/>` : s.k === "ring" ? `<circle cx="${s.c[0]}" cy="${s.c[1]}" r="${s.r}" fill="none" stroke="${ramp[3]}" stroke-width="3.4"/>` : `<polyline points="${ps(s.pts)}" fill="none" stroke="#2a2018" stroke-width="1.5" stroke-linecap="round"/>`).join("");
   return `<g filter="url(#lift2)">${under.map(face).join("")}</g><g filter="url(#lift)">${polys.filter((s) => !under.includes(s)).map(face).join("")}</g>${rest}`;
+}
+// A model at 72% is placed with its own box centred on the art area: the panel (x 7-93) from below the
+// role badge and colour dot (y 22.6, their measured bottom) down to the panel's edge (y 110).
+const AREA_C = [50, (22.6 + 110) / 2], MODEL_K = 0.72;
+function centred(geo) {
+  const b = [Infinity, Infinity, -Infinity, -Infinity], add = ([x, y], r = 0) => { b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], y - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], y + r); };
+  for (const s of geo) s.pts ? s.pts.forEach((p) => add(p)) : add(s.c, s.r + (s.k === "ring" ? 1.7 : 0));
+  return `translate(${+(AREA_C[0] - (MODEL_K * (b[0] + b[2])) / 2).toFixed(2)} ${+(AREA_C[1] - (MODEL_K * (b[1] + b[3])) / 2).toFixed(2)}) scale(${MODEL_K})`;
 }
 function face(t, c) {
   const hex = COLORS[c][0];
   return `<rect width="100" height="140" fill="#eee4cf"/><rect width="100" height="140" fill="url(#linen)"/>`
     + `<rect x="7" y="7" width="86" height="103" rx="4" fill="${mix(hex, "#fffaf0", 0.3)}" filter="url(#cut)"/>`
     + `<path d="M7 88Q13.5 83 20 88T33 88T46 88T59 88T72 88T85 88T93 88V110H7Z" fill="${mix(hex, "#fffaf0", 0.58)}" filter="url(#cut)"/>`
-    + `<g transform="translate(14 12) scale(.72)">${icon(GEO[t], hex)}</g>`
+    + `<g transform="${centred(GEO[t])}">${icon(GEO[t], hex)}</g>`
     + '<rect x="14" y="114" width="72" height="18" rx="2" fill="#fbf5e6" filter="url(#lift)"/><rect x="16.5" y="116.5" width="67" height="13" rx="1.5" fill="none" stroke="#a08a6a" stroke-width=".5" stroke-dasharray="1.6 1.2"/>'
     + '<rect width="100" height="140" fill="url(#fibre)" opacity=".6"/>';
 }
@@ -147,6 +122,10 @@ function card(c, extra = "", attrs = "") {
   return `<div class="card ${extra}" data-id="${c.id}" data-t="${c.t}" data-c="${c.c}" style="--c:${hex}" ${attrs} aria-label="${name}, ${colorName}"><span class="ori-b"><span class="ori-f">`
     + `<img class="ori-art" src="${faceURL(c.t, c.c)}" alt="" draggable="false"><span class="ori-role">${role}</span><span class="ori-dot" title="${colorName}"></span><span class="cname">${name}</span><i class="ori-shine"></i></span></span></div>`;
 }
+// The redesigned Extra Pepper picture (?ev2): the event's shared facet art on a deckle-cut panel in its colour.
+const EV_GEO = Object.fromEntries(Object.keys(window.EV_ART ?? {}).map((k) => [k, parseArt(EV_ART[k])]));
+const eventPicURL = (key) => image(`evpic|${key}`, 100, 100, () => `<rect x="3" y="3" width="94" height="94" rx="4" fill="${mix(EVENT_HUE[key], "#fffaf0", 0.3)}" filter="url(#cut)"/><g transform="translate(9 8) scale(.82)">${icon(EV_GEO[key], EVENT_HUE[key])}</g><rect x="3" y="3" width="94" height="94" fill="url(#fibre)" opacity=".5"/>`);
+const eventPic = (key) => `<img class="evpic" src="${eventPicURL(key)}" alt="" draggable="false">`;
 const eventArt = (key, group) => `<img class="evart" src="${emblemURL(key, group)}" alt="" draggable="false">`;
 const iconHTML = (t, c, cls = "") => `<img class="${cls}" src="${iconURL(t, c)}" alt="" draggable="false">`;
 
@@ -162,5 +141,5 @@ document.documentElement.style.setProperty("--ori-linen", `url(${LINEN})`);
 document.documentElement.style.setProperty("--ori-back", `url(${backURL()})`);
 mountHeroes();
 window.Origami = { GEO, EMBLEM, faceURL, backURL, iconURL, emblemURL, iconHTML, face, back, icon, DEFS };
-(window.ThemeKits ??= {}).origami = Object.assign(window.ThemeKits.origami ?? {}, { card, eventArt });
+(window.ThemeKits ??= {}).origami = Object.assign(window.ThemeKits.origami ?? {}, { card, eventArt, eventPic });
 })();

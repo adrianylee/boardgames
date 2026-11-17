@@ -10,8 +10,7 @@ static assets — no build step.
 - `public/themes/` — selectable themes; see its README to add one with custom art
 - `public/themes/origami/` — the default "Paper & Cloth" theme, style 4 of `prototypes/origami5/`:
   linen cards with deckle-cut paper models for every card (base, Extra Salt, Extra Pepper
-  events) on the Craft Table, a fanned hand that sways like cloth, and the pennant banner
-- `public/themes/paper-cloth/` — "Paper & Cloth Corkboard": detailed models on a corkboard
+  events) on the Craft Table, the same flat hand as Craft Table, and the pennant banner
 - `prototypes/` — the design explorations; origami style 4 (paper & cloth) is the default
 
 ```bash

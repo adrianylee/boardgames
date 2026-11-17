@@ -9,26 +9,9 @@
     "kit": "origami"
   },
   {
-    "id": "paper-cloth",
-    "name": "Paper & Cloth Corkboard",
-    "description": "Detailed folded-paper models on a corkboard craft table.",
-    "swatches": ["#b88a5a", "#2f5d50", "#fbf5e6", "#e5533a"],
-    "css": "/themes/paper-cloth/theme.css",
-    "js": ["/themes/paper-cloth/cards.js", "/themes/paper-cloth/tools.js", "/themes/paper-cloth/fx.js"],
-    "kit": "paper-cloth"
-  },
-  {
     "id": "craft",
     "name": "Craft Table",
     "description": "Kraft paper, taped notes and outlined folds.",
     "swatches": ["#c9a777", "#fbf5e6", "#2f8f8a", "#e2634a"]
-  },
-  {
-    "id": "tide",
-    "name": "Night Tide (sample)",
-    "description": "A sample second theme — copy this folder to build your own.",
-    "swatches": ["#0a2a47", "#e9f4ff", "#52e0c8", "#ff8a5c"],
-    "css": "/themes/tide/theme.css",
-    "art": {}
   }
 ]

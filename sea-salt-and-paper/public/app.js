@@ -247,7 +247,7 @@ function renderTable() {
     return `<div class="pile ${click ? "can" : ""}" ${click ? `data-pile="${k}" role="button" tabindex="0"` : ""}>${d.top ? cardHTML(d.top, fresh ? "new" : "") : '<div class="card empty"></div>'}<small>${k ? "Right" : "Left"} discard · ${d.n}</small></div>`;
   };
   const deck = `<div class="pile deck ${S.deckCount <= 8 ? "low" : ""} ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b aria-hidden="true">${S.deckCount}<i>left</i></b><small>${stung ? "Stung: draw 1" : "Draw pile"}</small><span class="deckleft" aria-live="polite">${S.deckCount} card${S.deckCount === 1 ? "" : "s"} left</span></div>`;
-  const ev = S.options?.pepper ? `<div class="pile evpile">${S.event ? eventHTML(S.event, S.eventInfo[S.event], "current", `<span class="evcap">Applies to everyone this round · ${S.eventInfo[S.event].award === "most" ? "Highest" : "Lowest"} score keeps it</span>`) : '<div class="evcard empty"><b>No event</b></div>'}<small>This round's event</small></div>` : "";
+  const ev = S.options?.pepper ? `<div class="pile evpile">${S.event ? eventHTML(S.event, S.eventInfo[S.event], "current") + `<span class="evcap">Applies to everyone this round · ${S.eventInfo[S.event].award === "most" ? "Highest" : "Lowest"} score keeps it</span>` : '<div class="evcard empty"><b>No event</b></div>'}<small>This round's event</small></div>` : "";
   put($("#table"), ev + pile(0) + deck + pile(1));
   $("#table").classList.toggle("withev", !!ev);
 }
@@ -259,40 +259,21 @@ function renderHand() {
   layoutHand();
   put($("#played"), heldHTML(p) + (p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>'));
 }
-// The hand is one row of overlapping cards that stays inside its box, at rest and when hovering
-// spreads it out. A theme may fan it like a held hand (--fan-rot per card from the middle, turned
-// about a point --fan-o card heights below the card's top, dipping --fan-dip per step squared): the
-// spacing and turn are chosen so the outermost turned and lifted cards still fit, and the box is
-// padded below for the dip. At rest the spacing is 85 percent of the spread one. Sizes come from a
-// ResizeObserver and the fan from the theme's stylesheet, read once per theme, so laying out the
-// hand never reads layout during a render.
-let handWidth = 0, cardWidth = 177, cardHeight = 246, fan = null;
+// The hand is one flat row of overlapping cards that stays inside its box, at rest and when hovering
+// spreads it out. At rest the spacing is 85 percent of the spread one. Sizes come from a ResizeObserver,
+// so laying out the hand never reads layout during a render.
+let handWidth = 0, cardWidth = 177, cardHeight = 246;
 function layoutHand() {
-  const el = $("#hand"), cards = [...el.children].filter((c) => c.classList.contains("card")), n = cards.length;
-  if (!n || !handWidth) { for (const p of ["--cols", "--cols-open", "--fr", "--fr-open", "--fan-pad"]) el.style.removeProperty(p); return; }
-  const theme = document.documentElement.dataset.theme;
-  if (fan?.theme !== theme) {
-    const cs = getComputedStyle(el), num = (p, d) => { const v = parseFloat(cs.getPropertyValue(p)); return Number.isFinite(v) ? v : d; };
-    fan = { theme, rot: num("--fan-rot", 0), open: num("--fan-rot-open", 0), dip: num("--fan-dip", 0), o: num("--fan-o", 0.5) };
-  }
-  const cw = cardWidth, ch = cardHeight, gap = 10, kmax = (n - 1) / 2, rad = (d) => (d * Math.PI) / 180;
-  // Half the width an outermost card covers about its column's centre: turned by its fan angle (or the
-  // base theme's 2 degree tilt), grown 5 percent by the hover lift, plus room for the cloth sway.
-  const reach = (deg) => { const t = rad(Math.max(kmax * deg, 2)); return ((cw / 2) * Math.cos(t) + fan.o * ch * Math.sin(t)) * 1.05 + 10; };
-  // A long hand turns less per card: its end cards turn at most 9 degrees, so the turn does not eat the room the cards need.
-  let open = kmax ? Math.min(fan.open, 9 / kmax) : fan.open, rot = fan.open ? (open * fan.rot) / fan.open : 0;
-  while (open > 0.1 && reach(open) > handWidth / 2) { rot *= 0.8; open *= 0.8; }
-  const spread = kmax ? Math.max(0, Math.min(cw + gap, (handWidth / 2 - reach(open)) / kmax)) : 0, rest = spread * 0.85;
+  const el = $("#hand"), n = el.querySelectorAll(":scope > .card").length;
+  if (!n || !handWidth) { el.style.removeProperty("--cols"); el.style.removeProperty("--cols-open"); return; }
+  const cw = cardWidth, gap = 10, kmax = (n - 1) / 2, tilt = (2 * Math.PI) / 180;
+  // Half the width an end card covers about its column's centre: tilted 2 degrees (Craft Table), grown
+  // 5 percent by the hover lift, plus a margin.
+  const reach = ((cw / 2) * Math.cos(tilt) + (cardHeight / 2) * Math.sin(tilt)) * 1.05 + 10;
+  const spread = kmax ? Math.max(0, Math.min(cw + gap, (handWidth / 2 - reach) / kmax)) : 0;
   const cols = (step) => (n > 1 ? `repeat(${n - 1}, ${step.toFixed(1)}px) ${cw}px` : `${cw}px`);
-  // How far the outermost card's lower corner drops below the row when turned and dipped.
-  const t = rad(kmax * open), drop = kmax ? (cw / 2) * Math.sin(t) - (1 - fan.o) * ch * (1 - Math.cos(t)) + kmax * kmax * fan.dip : 0;
-  el.style.setProperty("--cols", cols(rest));
+  el.style.setProperty("--cols", cols(spread * 0.85));
   el.style.setProperty("--cols-open", cols(spread));
-  el.style.setProperty("--fr", `${rot.toFixed(2)}deg`);
-  el.style.setProperty("--fr-open", `${open.toFixed(2)}deg`);
-  el.style.setProperty("--fan-pad", `${Math.max(0, Math.ceil(drop)) + 6}px`);
-  el.classList.toggle("fanned", fan.rot > 0);
-  cards.forEach((c, i) => { const k = i - kmax; c.style.setProperty("--k", k); c.style.setProperty("--k2", k * k); });
 }
 new ResizeObserver(([e]) => {
   const w = Math.floor(e.contentRect.width), cs = getComputedStyle(document.documentElement), cw = parseFloat(cs.getPropertyValue("--card-w")) || 177, ch = parseFloat(cs.getPropertyValue("--card-h")) || 246;
@@ -613,6 +594,14 @@ function tipHTML(c) {
     <div class="tip-deck"><b>${cols.length}</b> in the deck${cols.length > 1 ? ":" : ""} ${cols.length > 1 ? Object.entries(by).map(([k, n]) => `<span><i style="background:${COLORS[k][0]}"></i>${n} ${COLORS[k][1].toLowerCase()}</span>`).join("") : `<span><i style="background:${COLORS[cols[0]][0]}"></i>${COLORS[cols[0]][1].toLowerCase()}</span>`}</div>
     ${yours ? `<p class="tip-you">${yours}</p>` : ""}`;
 }
+// An Extra Pepper card's popup: its rule, who keeps it, and what it means where it lies.
+function eventTipHTML(el) {
+  const info = S?.eventInfo?.[el.dataset.ev];
+  if (!info) return null;
+  const where = el.closest("#table") ? "It applies to everyone this round." : el.classList.contains("held") ? "Its rule applies only to the player who holds it." : "";
+  return `<div class="tip-h"><b>${info.name}</b><span class="tip-role">${EVENT_KIND[info.group]}</span></div><p>${info.text}</p>
+    <p class="tip-you">At the end of the round, the player with the ${info.award} points keeps it. ${where}</p>`;
+}
 (() => {
   const tip = document.createElement("div");
   tip.className = "tip"; tip.hidden = true; tip.setAttribute("role", "tooltip");
@@ -626,6 +615,7 @@ function tipHTML(c) {
     tip.style.left = x + "px"; tip.style.top = y + "px";
   };
   const showFor = (el) => {
+    if (el.dataset.ev) { const html = eventTipHTML(el); if (!html) return; cur = el; tip.innerHTML = html; tip.hidden = false; place(el); return; }
     const id = Number(el.dataset.id), t = el.dataset.t;
     if (!t) return;
     const card = { id, t, c: el.dataset.c };
@@ -633,12 +623,12 @@ function tipHTML(c) {
     cur = el; tip.innerHTML = tipHTML(card); tip.hidden = false; place(el);
   };
   document.addEventListener("pointerover", (e) => {
-    const el = e.target.closest(".card[data-t]");
+    const el = e.target.closest(".card[data-t], .evcard[data-ev]");
     if (el === cur) return;
     if (!el || e.pointerType === "touch") { tip.hidden = true; cur = null; return; }
     showFor(el);
   });
-  document.addEventListener("focusin", (e) => { const el = e.target.closest?.(".card[data-t]"); if (el) showFor(el); });
+  document.addEventListener("focusin", (e) => { const el = e.target.closest?.(".card[data-t], .evcard[data-ev]"); if (el) showFor(el); });
   document.addEventListener("scroll", () => { tip.hidden = true; cur = null; }, true);
   document.addEventListener("pointerdown", () => { tip.hidden = true; cur = null; });
 })();
