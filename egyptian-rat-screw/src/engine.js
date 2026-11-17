@@ -23,7 +23,7 @@ export const RULES = {
 const DEFAULT_RULES = Object.fromEntries(Object.keys(RULES).map((k) => [k, k === "doubles" || k === "sandwich"]));
 export const COLORS = ["#e5484d", "#2f80ed", "#30a46c", "#f2994a", "#8e4ec6", "#12a5b8", "#d6409f", "#c9a400", "#6e56cf", "#8d5b3a", "#3e63dd", "#5b6b7a"];
 const FACE = { 11: 1, 12: 2, 13: 3, 1: 4 };
-export const MAX_PLAYERS = 12, FLIP_GAP = 600, SLAP_WINDOW = 3000, REVEAL = 5000, COLLECT_GRACE = 1200, AWAY_GRACE = 11000;
+export const MAX_PLAYERS = 12, FLIP_GAP = 600, SLAP_WINDOW = 3000, REVEAL = 7000, COLLECT_GRACE = 1200, AWAY_GRACE = 11000, VOTE = 10000;
 
 const emit = (s, e) => { s.events.push({ ...e, seq: ++s.seq }); if (s.events.length > 60) s.events.splice(0, s.events.length - 60); };
 const bump = (s, now) => { s.pv++; s.pvAt = now; };
@@ -33,7 +33,7 @@ export function createRoom(code, name, id) {
   const s = {
     code, host: id, phase: "lobby", round: 0, players: [],
     settings: { rules: { ...DEFAULT_RULES }, twoDecks: false, noHover: false, farAway: false, chances: 2, burn: 1 },
-    pile: [], pv: 0, pvAt: 0, turn: -1, challenge: null, hold: null, lastFlipAt: 0, dealer: -1,
+    pile: [], pv: 0, pvAt: 0, turn: -1, challenge: null, hold: null, vote: null, lastFlipAt: 0, dealer: -1,
     slaps: [], slapId: 0, winner: null, events: [], seq: 0,
   };
   join(s, name, id);
@@ -105,7 +105,7 @@ function start(s, now) {
   s.dealer = (s.dealer + 1) % n;
   for (const p of s.players) Object.assign(p, { hand: [], out: false, elim: false, chances: s.settings.chances });
   deck.forEach((c, i) => s.players[(s.dealer + 1 + i) % n].hand.push(c));
-  Object.assign(s, { phase: "play", round: s.round + 1, pile: [], turn: (s.dealer + 1) % n, challenge: null, hold: null, lastFlipAt: now, slaps: [], winner: null });
+  Object.assign(s, { phase: "play", round: s.round + 1, pile: [], turn: (s.dealer + 1) % n, challenge: null, hold: null, vote: null, lastFlipAt: now, slaps: [], winner: null });
   bump(s, now);
   emit(s, { t: "start", round: s.round, cards: deck.length });
 }
@@ -131,7 +131,7 @@ function checkOver(s) {
     s.pile = [];
     for (const [i, q] of s.players.entries()) if (i !== w && !q.elim) { q.out = true; q.elim = true; }
     p.wins++;
-    Object.assign(s, { phase: "over", winner: w, challenge: null, hold: null });
+    Object.assign(s, { phase: "over", winner: w, challenge: null, hold: null, vote: null });
     emit(s, { t: "over", p: w });
   }
 }
@@ -142,7 +142,33 @@ function fixTurn(s, now, flipper) {
   if (s.turn >= 0 && s.players[s.turn]?.hand.length) return;
   const nx = nextHolder(s, s.turn >= 0 ? s.turn : flipper);
   if (nx >= 0) s.turn = nx;
-  else s.hold = { kind: "collect", to: s.challenge ? s.challenge.by : flipper, until: now + COLLECT_GRACE };
+  else s.hold = { kind: "collect", to: s.challenge ? s.challenge.by : flipper, face: s.challenge?.r ?? null, until: now + COLLECT_GRACE };
+}
+
+// Every collection pauses play so everyone can read the stack and how it was won (a slap rule or a face card).
+function reveal(s, now, winner, how) {
+  s.hold = { kind: "reveal", winner, rule: how.rule ?? null, face: how.face ?? null, entries: how.entries ?? null, cards: s.pile.slice(-20), count: s.pile.length, until: now + REVEAL };
+  emit(s, { t: "reveal", p: winner, rule: how.rule ?? null, face: how.face ?? null });
+}
+
+function endAsDraw(s) {
+  Object.assign(s, { phase: "lobby", hold: null, challenge: null, vote: null });
+  emit(s, { t: "draw" });
+}
+
+// Anyone can call for a draw. It passes the moment a simple majority of connected players say yes.
+function vote(s, id, on, online, now) {
+  if (!s.vote) {
+    if (!on) return;
+    s.vote = { by: idx(s, id), yes: [], no: [], until: now + VOTE };
+    emit(s, { t: "voteStart", p: s.vote.by });
+  }
+  const v = s.vote;
+  v.yes = v.yes.filter((x) => x !== id);
+  v.no = v.no.filter((x) => x !== id);
+  (on ? v.yes : v.no).push(id);
+  const voters = s.players.filter((p) => online.includes(p.id)).map((p) => p.id);
+  if (v.yes.filter((x) => voters.includes(x)).length * 2 > voters.length) endAsDraw(s);
 }
 
 function flip(s, pi, now) {
@@ -158,7 +184,7 @@ function flip(s, pi, now) {
   emit(s, { t: "flip", p: pi, card });
   if (FACE[card.r]) { s.challenge = { by: pi, left: FACE[card.r], r: card.r }; s.turn = nextHolder(s, pi); }
   else if (s.challenge) {
-    if (--s.challenge.left <= 0) { s.hold = { kind: "collect", to: s.challenge.by, until: now + COLLECT_GRACE }; emit(s, { t: "challengeWon", p: s.challenge.by }); }
+    if (--s.challenge.left <= 0) { s.hold = { kind: "collect", to: s.challenge.by, face: s.challenge.r, until: now + COLLECT_GRACE }; emit(s, { t: "challengeWon", p: s.challenge.by }); }
   } else s.turn = nextHolder(s, pi);
   if (!p.hand.length) goOut(s, pi);
   fixTurn(s, now, pi);
@@ -233,14 +259,19 @@ const awayDue = (s) => s.players.map((p, i) => [i, p]).filter(([i, p]) => p.away
 // Advance timers. Returns true if anything changed.
 export function tick(s, now) {
   if (s.phase !== "play") return false;
+  if (s.vote && now >= s.vote.until) {
+    s.vote = null;
+    emit(s, { t: "voteFailed" });
+    return true;
+  }
   const h = s.hold;
   if (h && now >= h.until) {
     if (h.kind === "window") {
       s.slaps.push({ id: h.id, rule: h.rule, entries: h.entries });
       if (s.slaps.length > 12) s.slaps.shift();
-      s.hold = { kind: "reveal", rule: h.rule, entries: h.entries, id: h.id, winner: h.entries[0].p, cards: s.pile.slice(-12), count: s.pile.length, until: now + REVEAL };
-      emit(s, { t: "reveal", p: h.entries[0].p, rule: h.rule });
-    } else award(s, h.kind === "reveal" ? h.winner : h.to, now, h.kind === "reveal" ? h.rule : "challenge");
+      reveal(s, now, h.entries[0].p, { rule: h.rule, entries: h.entries });
+    } else if (h.kind === "collect") reveal(s, now, h.to, { face: h.face });
+    else award(s, h.winner, now, h.rule ?? "challenge");
     return true;
   }
   const due = awayDue(s).find(([, at]) => now >= at);
@@ -250,7 +281,7 @@ export function tick(s, now) {
 
 export function nextDue(s) {
   if (s.phase !== "play") return null;
-  const t = [s.hold?.until, ...awayDue(s).map(([, at]) => at)].filter((x) => x != null);
+  const t = [s.hold?.until, s.vote?.until, ...awayDue(s).map(([, at]) => at)].filter((x) => x != null);
   return t.length ? Math.min(...t) : null;
 }
 
@@ -281,7 +312,7 @@ export function act(s, id, a, now) {
       if (s.players.length < 2) throw Error("You need at least 2 players.");
       return start(s, now);
     case "lobby": if (!host) throw Error("Only the host can do that."); s.phase = "lobby"; emit(s, { t: "lobby" }); return;
-    case "stop": if (!host) throw Error("Only the host can end the round."); if (s.phase === "play") { s.phase = "lobby"; s.hold = s.challenge = null; emit(s, { t: "stopped" }); } return;
+    case "vote": if (s.phase !== "play") return; return vote(s, id, !!a.on, a.online ?? [], now);
     case "kick": {
       if (!host || s.phase === "play") throw Error("The host can remove players between rounds.");
       const k = Number(a.p);
@@ -305,6 +336,7 @@ export function view(s, id, online, now) {
     players: s.players.map((p) => ({ name: p.name, color: p.color, count: p.hand.length, out: p.out, elim: p.elim, chances: p.chances, wins: p.wins, online: online.includes(p.id), host: p.id === s.host, awayAt: p.awayAt })),
     pile: { count: s.pile.length, top: s.pile.at(-1) ?? null },
     pv: s.pv, turn: s.turn, challenge: s.challenge, hold: s.hold, slaps: s.slaps, winner: s.winner,
-    events: s.events, seq: s.seq, timing: { window: SLAP_WINDOW, reveal: REVEAL, away: AWAY_GRACE },
+    vote: s.vote ? { by: s.vote.by, until: s.vote.until, yes: s.vote.yes.map((x) => idx(s, x)), no: s.vote.no.map((x) => idx(s, x)), need: Math.floor(online.length / 2) + 1 } : null,
+    events: s.events, seq: s.seq, timing: { window: SLAP_WINDOW, reveal: REVEAL, away: AWAY_GRACE, vote: VOTE },
   };
 }

@@ -6,7 +6,7 @@ const HAND = (c) => `<svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3
 
 let S = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true, skew = 0, G = null;
 let LOG = [], landT = performance.now(), armed = false, lastPt = null, inZone = false, justFlipped = null, lastPv = -1;
-let lastNudge = 0, nudgeCount = 0, nudgeT = 0, lastChat = 0, soundOn = localStorage.getItem("ers-sound") !== "off";
+let lastNudge = 0, nudgeCount = 0, nudgeT = 0, soundOn = localStorage.getItem("ers-sound") !== "off";
 const CUR = new Map();
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -88,7 +88,6 @@ const sfx = {
   elim: () => { noise(0.4, 0.3); [392, 330, 262, 196].forEach((f, i) => tone(f, i * 0.15, 0.35, "sawtooth", 0.05)); },
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.45, "triangle", 0.08)),
   bell: () => { tone(1318, 0, 1.2, "sine", 0.12); tone(1760, 0, 0.9, "sine", 0.06); tone(2637, 0, 0.5, "sine", 0.03); },
-  chat: () => tone(880, 0, 0.08, "sine", 0.04),
 };
 $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ers-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
 
@@ -144,7 +143,9 @@ function logLine(e) {
     case "elim": return [`${P(e.p)} is eliminated`, e.p, "bad big"];
     case "back": return [`${P(e.p)} slapped back in!`, e.p, "big"];
     case "over": return [`🏆 ${P(e.p)} ${e.p === S.you ? "win" : "wins"} round ${S.round}!`, e.p, "big"];
-    case "stopped": return ["The host ended the round.", null, "big"];
+    case "voteStart": return [`${P(e.p)} called a vote to end the round as a draw`, e.p, "big"];
+    case "voteFailed": return ["The draw vote failed. Play on.", null];
+    case "draw": return ["The table voted to end the round as a draw.", null, "big"];
     case "left": return [`${P(e.p)} disconnected`, e.p, "bad"];
     case "returned": return [`${P(e.p)} reconnected`, e.p];
     case "gone": return [`${P(e.p)} didn't return · ${e.n} cards dealt to ${e.to.map(P).join(", ")}`, e.p, "bad big"];
@@ -172,9 +173,6 @@ function onState(next) {
     toast(`🔔 ${esc(S.players[S.nudge.from]?.name ?? "Someone")} nudged you${S.nudge.count > 1 ? ` ×${S.nudge.count}` : ""}. Your turn!`);
   }
   lastNudge = S.nudge?.id ?? 0;
-  const lc = S.chat.at(-1)?.id ?? 0;
-  if (!first && lc > lastChat && S.chat.at(-1).p !== S.you) sfx.chat();
-  lastChat = lc;
   if (S.phase === "over" && prevPhase === "play") setTimeout(showResult, 1100);
   if (S.phase !== "over" && !$("#modal").hidden && $("#modalCard").dataset.kind === "result") $("#modal").hidden = true;
   first = false;
@@ -231,6 +229,9 @@ function effect(e) {
       break;
     }
     case "left": toast(`${esc(S.players[e.p]?.name ?? "Someone")} disconnected · ${S.timing.away / 1000}s to rejoin`); break;
+    case "voteStart": tone(660, 0, 0.15, "triangle", 0.06); tone(660, 0.2, 0.15, "triangle", 0.06); break;
+    case "voteFailed": toast("The draw vote failed. Play on."); break;
+    case "draw": toast("Round ended as a draw. Back to the lobby."); break;
     case "returned": toast(`${esc(S.players[e.p]?.name ?? "Someone")} is back`); break;
     case "burn": {
       sfx.bad();
@@ -281,11 +282,11 @@ function render() {
   $("#roomTag").textContent = `Room ${S.code}`;
   $("#roundTag").textContent = S.round ? `Round ${S.round}` : "Lobby";
   $("#rulePills").innerHTML = Object.keys(S.rules).filter((k) => S.settings.rules[k]).map((k) => `<span title="${esc(S.rules[k][1])}">${esc(S.rules[k][0])}</span>`).join("");
-  $("#stopBtn").hidden = !(S.isHost && S.phase === "play");
+  $("#stopBtn").hidden = !(S.phase === "play" && !S.vote);
   const nudgeable = S.phase === "play" && !S.hold && S.turn >= 0 && S.turn !== S.you;
   $("#nudgeBtn").hidden = !nudgeable;
   G = geom();
-  renderBoard(); renderLeader(); renderLog(); renderChat();
+  renderBoard(); renderLeader(); renderLog();
 }
 function renderBoard() {
   const g = G, me = S.players[S.you], play = S.phase === "play";
@@ -295,8 +296,7 @@ function renderBoard() {
   S.players.forEach((p, i) => {
     const { x, y } = g.seat(i), mine = i === S.you, turn = play && S.turn === i && !S.hold;
     const away = play && p.awayAt != null && p.count ? `<span class="away" data-until="${p.awayAt + S.timing.away}">Disconnected · ${awayLeft(p.awayAt + S.timing.away)}s</span>` : "";
-    const showBox = play && ((p.out && !p.elim) || mine);
-    h += `<div class="seatbox ${mine ? "me" : ""} ${showBox ? "show" : ""} ${mine && p.out && !p.elim && inRect(lastPt, myBox()) ? "armed" : ""}" ${mine ? 'id="mybox"' : ""} style="left:${x}px;top:${y + 10}px;width:${g.bw}px;height:${g.bh}px"></div>`;
+    if (mine && play && p.out && !p.elim) h += `<div class="seatbox ${inRect(lastPt, myBox()) ? "armed" : ""}" id="mybox" style="left:${x}px;top:${y + 10}px;width:${g.bw}px;height:${g.bh}px"></div>`;
     const layers = p.count ? Math.min(5, Math.ceil(p.count / 6)) : 0;
     const deck = Array.from({ length: layers }, (_, k) => cardHTML(null, "", `left:${(layers - 1 - k) * 1.3}px;top:${(layers - 1 - k) * 1.3}px`)).join("");
     const can = mine && turn;
@@ -334,6 +334,7 @@ function renderBoard() {
     h += `<div class="live" style="left:${g.cx}px;top:${above}px;transform:translate(-50%,-100%)"><h5>${(left / 1000).toFixed(1)}s</h5>${lbRows(win.entries)}</div>`;
   }
   if (play && rev) h += revealHTML(rev);
+  if (play && S.vote) h += voteHTML(S.vote);
   if (S.phase === "over") {
     h += `<div class="badge win" style="left:${g.cx}px;top:${g.cy - g.ph / 2 - 16}px">🏆 ${P(S.winner)} ${S.winner === S.you ? "win" : "wins"} the round</div>`;
     h += `<div class="badge" style="left:${g.cx}px;top:${g.cy + g.ph / 2 + 50}px">${S.isHost ? `<button class="btn sm primary" data-act="start">Play again</button> <button class="btn sm" data-act="lobby">Change settings</button>` : "Waiting for the host…"}</div>`;
@@ -364,12 +365,25 @@ function lobbyHTML() {
       ${host ? `<button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>${S.players.length < 2 ? "Waiting for players…" : "Deal the cards"}</button>` : `<span class="wait">Waiting for the host…</span>`}
     </div></div></div>`;
 }
+function voteHTML(v) {
+  const mine = v.yes.includes(S.you) ? "yes" : v.no.includes(S.you) ? "no" : null;
+  return `<div class="votebar"><div class="rbanner" style="--c:var(--lapis)"><b>End as a draw?</b>
+    <span>${pname(v.by)} called a vote · ${v.yes.length} of ${v.need} yes needed · <i data-vuntil="${v.until}">${awayLeft(v.until)}s</i></span>
+    <div class="vbtns">${mine ? `<em>You voted ${mine === "yes" ? "to end it" : "to keep playing"}</em>` : `<button class="btn sm gold" data-vote="yes">Yes, end it</button><button class="btn sm" data-vote="no">Keep playing</button>`}</div></div></div>`;
+}
+const FACE_NAME = { 11: "Jack", 12: "Queen", 13: "King", 1: "Ace" };
+function revealTitle(h) {
+  const who = pname(h.winner), you = h.winner === S.you, takes = `${who} ${you ? "take" : "takes"} ${h.count} card${h.count === 1 ? "" : "s"}`;
+  if (h.rule) return `<b>${esc(ruleName(h.rule))}!</b><span>${takes} · ${secs(h.entries[0].rt)}s</span>`;
+  if (h.face) return `<b>${you ? "Your" : `${who}'s`} ${FACE_NAME[h.face]} wins it!</b><span>${takes}</span>`;
+  return `<b>Last card standing</b><span>${takes}</span>`;
+}
 function revealHTML(h) {
   const g = G, cards = h.cards, k = cards.length, avail = Math.min(g.W * 0.86, 720);
   const cw = Math.max(34, Math.min(g.pw * 1.05, avail / (1 + 0.45 * (k - 1)))), step = cw * 0.45;
   const elapsed = S.timing.reveal - Math.max(0, h.until - now());
   return `<div class="reveal" style="left:${g.cx}px;top:${g.cy}px;animation-duration:${S.timing.reveal}ms;animation-delay:-${elapsed}ms">
-    <div class="rbanner" style="--c:${S.players[h.winner]?.color}"><b>${esc(ruleName(h.rule))}!</b><span>${pname(h.winner)} ${h.winner === S.you ? "take" : "takes"} ${h.count} card${h.count === 1 ? "" : "s"} · ${secs(h.entries[0].rt)}s</span></div>
+    <div class="rbanner" style="--c:${S.players[h.winner]?.color}">${revealTitle(h)}</div>
     <div class="rstack" style="width:${cw + step * (k - 1)}px;height:${cw * 1.4}px">${cards.map((c, j) => cardHTML(c, "", `--w:${cw}px;left:${j * step}px;top:0`)).join("")}</div>
   </div>`;
 }
@@ -388,11 +402,6 @@ function renderLeader() {
 function renderLog() {
   const el = $("#log"), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
   el.innerHTML = LOG.map(([h, by, cls]) => `<li class="${cls || ""}" style="--c:${by != null ? S.players[by]?.color : "var(--ink)"}"><i></i><span>${h}</span></li>`).join("");
-  if (atEnd || first) el.scrollTop = el.scrollHeight;
-}
-function renderChat() {
-  const el = $("#msgs"), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 8;
-  el.innerHTML = S.chat.map((m) => `<li style="--c:${S.players[m.p]?.color ?? "#888"}"><i></i><span><b>${m.p === S.you ? "You" : esc(m.name)}:</b> ${esc(m.text)}</span></li>`).join("");
   if (atEnd || first) el.scrollTop = el.scrollHeight;
 }
 function showResult() {
@@ -463,6 +472,7 @@ setInterval(() => {
   const win = hold("window"), l = document.querySelector(".live h5");
   if (win && l) l.textContent = `${(Math.max(0, win.until - now()) / 1000).toFixed(1)}s`;
   for (const el of document.querySelectorAll(".away[data-until]")) el.textContent = `Disconnected · ${awayLeft(Number(el.dataset.until))}s`;
+  for (const el of document.querySelectorAll("[data-vuntil]")) el.textContent = `${awayLeft(Number(el.dataset.vuntil))}s`;
 }, 100);
 
 $("#nudgeBtn").onclick = () => {
@@ -472,8 +482,7 @@ $("#nudgeBtn").onclick = () => {
   clearTimeout(nudgeT);
   nudgeT = setTimeout(() => { nudgeCount = 0; $("#nudgeBtn").textContent = "🔔 Nudge"; }, 1500);
 };
-$("#stopBtn").onclick = () => { if (confirm("End this round and go back to the lobby?")) send({ type: "stop" }); };
-$("#chatForm").onsubmit = (e) => { e.preventDefault(); const t = $("#chatInput").value.trim(); if (t) send({ type: "chat", text: t }); $("#chatInput").value = ""; };
+$("#stopBtn").onclick = () => send({ type: "vote", on: true });
 document.addEventListener("click", (e) => {
   if (!S) return;
   const t = e.target;
@@ -481,7 +490,8 @@ document.addEventListener("click", (e) => {
   const opt = t.closest("[data-opt]"); if (opt && !opt.disabled) return send({ type: "opt", key: opt.dataset.opt, on: !S.settings[opt.dataset.opt] });
   const ch = t.closest("[data-chances]"); if (ch && !ch.disabled) return send({ type: "chances", n: Number(ch.dataset.chances) });
   const bn = t.closest("[data-burn]"); if (bn && !bn.disabled) return send({ type: "burn", n: Number(bn.dataset.burn) });
-  const kk = t.closest("[data-kick]"); if (kk) { if (confirm(`Remove ${S.players[Number(kk.dataset.kick)]?.name} from the table?`)) send({ type: "kick", p: Number(kk.dataset.kick) }); return; }
+  const kk = t.closest("[data-kick]"); if (kk) return send({ type: "kick", p: Number(kk.dataset.kick) });
+  const vt = t.closest("[data-vote]"); if (vt) return send({ type: "vote", on: vt.dataset.vote === "yes" });
   const b = t.closest("[data-act]"); if (!b || b.disabled) return;
   const a = b.dataset.act;
   if (a === "slap" || a === "flip") return;

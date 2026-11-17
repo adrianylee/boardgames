@@ -63,7 +63,6 @@ export class Room {
     const idx = (pid) => this.s.players.findIndex((p) => p.id === pid), n = this.record.nudge;
     return JSON.stringify({ type: "state", state: {
       ...view(this.s, id, online, Date.now()),
-      chat: (this.record.chat ?? []).map((m) => ({ id: m.id, p: idx(m.from), name: m.name, text: m.text })),
       nudge: n ? { id: n.id, from: idx(n.from), to: idx(n.to), count: n.count } : null,
     } });
   }
@@ -139,16 +138,6 @@ export class Room {
       this.rate.set(id, rate);
       if (++rate.n > 120) throw Error("Please slow down.");
       if (a?.type === "sync") return ws.send(this.frame(id));
-      if (a?.type === "chat") {
-        const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
-        if (!text) return;
-        const chat = (this.record.chat ??= []);
-        const name = this.s.players.find((p) => p.id === id)?.name ?? "?";
-        chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, from: id, name, text });
-        if (chat.length > 120) chat.splice(0, chat.length - 120);
-        await this.persist();
-        return this.broadcast();
-      }
       if (a?.type === "nudge") {
         const to = waitingOn(this.s);
         if (!to) throw Error("Nobody to nudge right now.");
@@ -158,6 +147,7 @@ export class Room {
         await this.persist();
         return this.broadcast();
       }
+      if (a?.type === "vote") a.online = this.online();
       const next = structuredClone(this.s);
       tick(next, now);
       act(next, id, a, now);
