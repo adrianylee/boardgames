@@ -1,16 +1,7 @@
 // Spot It — table client.
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-// 57 symbols (emoji glyphs, rendered with Noto Color Emoji): distinct shapes and colours.
-const SYM = ["🍎", "🍌", "🍇", "🍉", "🍓", "🍒", "🍍", "🥕", "🌽", "🍄", "🌵", "🌲", "🌻", "🌹", "🍁", "🍀", "⭐", "🌙", "☀️", "⚡", "❄️", "🔥", "💧", "🌈", "☁️", "⛄", "🐶", "🐱", "🐭", "🐰", "🦊", "🐼", "🐸", "🐵", "🐔", "🐧", "🐢", "🐙", "🦋", "🐞", "🐝", "🦄", "🐳", "🦖", "👻", "💀", "🎃", "🎈", "🎁", "🔑", "💡", "⏰", "⚓", "🚀", "✏️", "🎸", "🎯"];
-// Symbols 57–72 join for the 73-card deck (led by the puppy), 73–90 for the 91-card deck (led by the snow pea).
-SYM.push("@puppy", "🐷", "🐮", "🐻", "🦁", "🦒", "🐘", "🦔", "🐬", "🦀", "🐌", "🍋", "🍑", "🥝", "🍩", "🍪",
-  "@pea", "🎂", "🍕", "🌮", "⚽", "🏀", "🎲", "🧩", "👑", "💎", "🔔", "📷", "🎨", "🛸", "🧲", "☂️", "🧁", "🦜");
-const ICONS = {
-  "@puppy": '<svg aria-hidden="true" viewBox="0 0 100 100"><path d="M31 76c-9-1-13 8-7 12 5 3 10-2 7-6-2-2-5 0-4 2" fill="none" stroke="#9fb6d3" stroke-width="5.6" stroke-linecap="round"/><path d="M31 76c-9-1-13 8-7 12 5 3 10-2 7-6-2-2-5 0-4 2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/><ellipse cx="21" cy="45" rx="20" ry="9.5" transform="rotate(-14 21 45)" fill="#fff" stroke="#9fb6d3" stroke-width="2.6"/><ellipse cx="79" cy="45" rx="20" ry="9.5" transform="rotate(14 79 45)" fill="#fff" stroke="#9fb6d3" stroke-width="2.6"/><ellipse cx="19" cy="47" rx="13" ry="4.5" transform="rotate(-14 19 47)" fill="#e3ecf7"/><ellipse cx="81" cy="47" rx="13" ry="4.5" transform="rotate(14 81 47)" fill="#e3ecf7"/><ellipse cx="50" cy="75" rx="15" ry="13" fill="#fff" stroke="#9fb6d3" stroke-width="2.6"/><path d="M26 50c0-14 11-23 24-23 4-5 11-5 14-1 7 3 12 12 12 24 0 12-11 20-26 20S26 62 26 50z" fill="#fff" stroke="#9fb6d3" stroke-width="2.6"/><path d="M30 58c5 7 12 10 20 10s15-3 20-10c-4 8-11 12-20 12s-16-4-20-12z" fill="#e3ecf7"/><ellipse cx="43" cy="67" rx="4.6" ry="5.4" fill="#fff" stroke="#9fb6d3" stroke-width="2.08"/><ellipse cx="57" cy="67" rx="4.6" ry="5.4" fill="#fff" stroke="#9fb6d3" stroke-width="2.08"/><ellipse cx="40" cy="49" rx="3.4" ry="4.8" fill="#3ea6ee"/><ellipse cx="60" cy="49" rx="3.4" ry="4.8" fill="#3ea6ee"/><circle cx="41" cy="47.3" r="1.3" fill="#fff"/><circle cx="61" cy="47.3" r="1.3" fill="#fff"/><ellipse cx="34.5" cy="56.5" rx="4.8" ry="2.8" fill="#ffbfd0"/><ellipse cx="65.5" cy="56.5" rx="4.8" ry="2.8" fill="#ffbfd0"/><path d="M46 56.5q2 2.2 4 0q2 2.2 4 0" fill="none" stroke="#6f86ad" stroke-width="1.8" stroke-linecap="round"/></svg>',
-  "@pea": '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30C40 9 65 11 67 22 57 35 41 37 30 30z" fill="#5fae45" stroke="#3f8a2e" stroke-width="3"/><path d="M31 30c12-4 24-8 36-8" stroke="#3f8a2e" stroke-width="2.2" fill="none"/><path d="M13 72C29 41 63 26 89 30 77 55 46 76 13 72z" fill="#7cc35a" stroke="#3f8a2e" stroke-width="3"/><circle cx="37" cy="59" r="7.5" fill="#b4e286"/><circle cx="53" cy="51" r="7.5" fill="#b4e286"/><circle cx="69" cy="42" r="6.5" fill="#b4e286"/><path d="M89 30c7-8 3-17-6-15" stroke="#3f8a2e" stroke-width="3.2" fill="none" stroke-linecap="round"/></svg>',
-};
-const symHTML = (s) => ICONS[SYM[s]] ?? SYM[s];
+const SYM_IX = new Map(SYM.map((s, i) => [s, i]));
 const TAUNTS = [
   "Are you even looking at the cards?", "I could find matches faster with my eyes closed.", "Take your time. Really. We've got all decade.",
   "It's literally the only one that matches.", "Did you lose a contact lens in there?", "Pattern recognition: not your thing, huh?",
@@ -64,35 +55,16 @@ const sfx = {
 };
 $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("si-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
 
-// ---------- card layout: 8 symbols, sizes 0.5×–1.5× of the average, never overlapping ----------
-function rng(seed) { let x = (seed * 2654435761) % 4294967296 || 1; return () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; }; }
+// ---------- card layout (symbols.js): sizes 0.5×–1.5×, footprints never overlapping ----------
 const layoutCache = new Map();
 function layout(card) {
   const key = `${S.plane}:${card}`;
-  if (layoutCache.has(key)) return layoutCache.get(key);
-  const r = rng(card * 7 + 3), shuf = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const syms = shuf([...S.cards[card]]), n = syms.length, ks = shuf(Array.from({ length: n }, (_, i) => 1.5 - i / (n - 1)));
-  let b = 0.235 * Math.sqrt(8 / n), P = null, rad = null;
-  for (let attempt = 0; attempt < 80 && !P; attempt++) {
-    rad = ks.map((k) => b * k);
-    const Q = rad.map((ri) => { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * (0.9 - ri); return [Math.cos(a) * d, Math.sin(a) * d]; });
-    for (let it = 0; it < 500; it++) {
-      let moved = false;
-      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
-        const dx = Q[j][0] - Q[i][0], dy = Q[j][1] - Q[i][1], d = Math.hypot(dx, dy) || 1e-6, min = rad[i] + rad[j] + 0.025;
-        if (d < min) { const push = (min - d) / 2 + 1e-4, ux = dx / d, uy = dy / d; Q[i][0] -= ux * push; Q[i][1] -= uy * push; Q[j][0] += ux * push; Q[j][1] += uy * push; moved = true; }
-      }
-      for (let i = 0; i < n; i++) { const d = Math.hypot(Q[i][0], Q[i][1]), lim = 0.92 - rad[i]; if (d > lim) { Q[i][0] *= lim / d; Q[i][1] *= lim / d; moved = true; } }
-      if (!moved) { P = Q; break; }
-    }
-    if (!P) b *= 0.975;
-  }
-  const out = syms.map((s, i) => ({ s, x: 50 + P[i][0] * 50, y: 50 + P[i][1] * 50, d: rad[i] * 100, rot: Math.round(r() * 300 - 150) }));
-  layoutCache.set(key, out); return out;
+  if (!layoutCache.has(key)) layoutCache.set(key, layoutCard(S.cards[card].map((i) => SYM[i]), card * 7 + 3));
+  return layoutCache.get(key);
 }
 function disc(card, size, attrs = "", cls = "") {
   if (card == null) return `<div class="disc empty ${cls}" style="width:${size}px;height:${size}px">empty</div>`;
-  return `<div class="disc ${cls}" style="width:${size}px;height:${size}px" ${attrs}>${layout(card).map((l) => `<button class="sym" data-sym="${l.s}" style="left:${l.x}%;top:${l.y}%;width:${l.d}%;height:${l.d}%;--r:${l.rot}deg;font-size:${((size * l.d) / 100) * 0.74}px" aria-label="symbol">${symHTML(l.s)}</button>`).join("")}</div>`;
+  return `<div class="disc ${cls}" style="width:${size}px;height:${size}px" ${attrs}>${symButtons(layout(card), (k) => SYM_IX.get(k))}</div>`;
 }
 
 // ---------- helpers ----------
@@ -106,7 +78,7 @@ const tauntFor = (pi) => TAUNTS[(Math.floor(now() / 6000) * 7 + pi * 13) % TAUNT
 
 // ---------- events ----------
 function logLine(e) {
-  const P = (i) => `<b style="color:${S.players[i]?.color}">${pname(i)}</b>`, sym = (s) => `<span class="e">${SYM[s]}</span>`;
+  const P = (i) => `<b style="color:${S.players[i]?.color}">${pname(i)}</b>`, sym = (s) => `<span class="e">${symInner(SYM[s])}</span>`;
   switch (e.t) {
     case "start": return [`▶ ${esc(S.games[e.game].name)} begins${e.tour ? ` · tournament game ${e.tour}` : ""}`, null, "big"];
     case "take": return [`${P(e.by)} took the centre card ${sym(e.sym)}`, e.by];
@@ -172,7 +144,7 @@ function renderLobby() {
   $("#lobbybar").innerHTML = `<div class="gamepick">${Object.entries(S.games).map(([k, v]) => `<button class="gp ${k === S.game ? "sel" : ""}" data-game="${k}" ${h ? "" : "disabled"}><b>${v.name}</b><small>${v.goal}</small></button>`).join("")}</div>
     <div class="settings">
       <div class="set"><h4>Deck</h4><div class="seg">${S.deckSizes.map((n) => `<button type="button" data-deck="${n}" class="${st.deckSize === n ? "on" : ""}" ${dis}>${n}</button>`).join("")}</div>
-        <div class="deckinfo">${st.deckSize} cards · ${{ 55: 8, 57: 8, 73: 9, 91: 10 }[st.deckSize]} symbols each${st.deckSize === S.deckStd ? " (standard)" : st.deckSize === 73 ? " · adds the puppy" : st.deckSize === 91 ? " · adds the puppy and snow pea" : ""}</div></div>
+        <div class="deckinfo">${st.deckSize} cards · ${{ 55: 8, 57: 8, 73: 9, 91: 10 }[st.deckSize]} symbols each${st.deckSize === S.deckStd ? " (standard)" : st.deckSize === 73 ? " · adds the puppy" : st.deckSize === 91 ? " · adds the puppy and the dog" : ""}</div></div>
       <div class="set"><h4>Tournament</h4><label class="switch"><input type="checkbox" data-set="tour" ${st.tournament ? "checked" : ""} ${h && !locked ? "" : "disabled"}>Eliminate the worst player each game</label>${locked ? `<small>Tournament in progress: no new players can join.</small>` : ""}</div>
       <div class="set"><h4>Balancing · extra starting cards (up to +25)</h4><small>${hcApplies ? "Applies to this game." : "Only applies to The Well, Poisoned Gift and Hot Potato."}</small>
         ${S.players.map((p, i) => `<div class="row"><span>${esc(p.name)}</span><span class="step">${h ? `<button data-hc="${i}" data-d="-1" aria-label="Fewer">−</button>` : ""}<b>+${p.handicap}</b>${h ? `<button data-hc="${i}" data-d="1" aria-label="More">+</button>` : ""}</span></div>`).join("")}</div>

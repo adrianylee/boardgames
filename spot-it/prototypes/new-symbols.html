@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spot It · new symbols</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;700&family=DM+Serif+Display&family=Noto+Color+Emoji&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../public/style.css">
+<style>
+  body { padding:28px 20px 60px; }
+  main { max-width:980px; margin:0 auto; }
+  h1 { font-size:34px; } h2 { font:700 15px "DM Sans",sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin:36px 0 12px; }
+  .row { display:flex; flex-wrap:wrap; gap:36px; align-items:center; }
+  .note { color:var(--muted); font-size:14px; max-width:420px; line-height:1.45; }
+  .pair { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; }
+  .tile { border-radius:18px; padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:end; justify-items:center; }
+  .tile.dark { background:#14141c; } .tile.light { background:#fffaf2; border:2px solid var(--line); }
+  .tile img { max-width:100%; max-height:420px; display:block; }
+  .tile.dark .cap { color:#aab; } .cap { font-size:12px; color:var(--muted); text-align:center; margin-top:6px; }
+  .rings .sym::after { content:""; position:absolute; left:50%; top:50%; width:calc(var(--f) * 100%); height:calc(var(--f) * 100%); transform:translate(-50%,-50%); border:1.5px dashed #e0457b99; border-radius:50%; }
+  @media (max-width:700px) { .pair { grid-template-columns:1fr; } }
+</style></head>
+<body><main id="app"></main>
+<script src="../public/footprints.js"></script>
+<script src="../public/symbols.js" data-art="../public/art/"></script>
+<script>
+// Cards use the game's own layout and markup (public/symbols.js). ?card=N picks the seed, ?symbols=a,b,… the set, ?rings=1 draws each footprint.
+const q = new URLSearchParams(location.search);
+const card = Number(q.get("card") ?? 3), size = Number(q.get("size") ?? Math.min(520, innerWidth - 40));
+const symbols = q.get("symbols")?.split(",") ?? ["@puppy", "@dog", "🍎", "⭐", "🐱", "🚀", "🍕", "👑"];
+const disc = (syms, seed, px) => `<div class="disc ${q.get("rings") ? "rings" : ""}" style="width:${px}px;height:${px}px">${symButtons(layoutCard(syms, seed))}</div>`;
+const cut = (src) => `<img src="../public/art/${src}.png" alt="${src} cut-out">`;
+const tile = (cls) => `<figure class="tile ${cls}" style="margin:0">${["puppy", "dog"].map((n) => `<div>${cut(n)}<div class="cap">${n}.png</div></div>`).join("")}</figure>`;
+
+document.getElementById("app").innerHTML = `
+  <h1>New symbols, as drawn</h1>
+  <p class="note">Prototype only. The puppy and the dog are the user's drawings, cut out of their backgrounds, sitting among normal emoji on a real card layout.</p>
+  <h2>One card, ${symbols.length} symbols</h2>
+  <div class="row">
+    ${disc(symbols, card * 7 + 3, size)}
+    <div class="note">Each symbol is sized by its real drawn extent at any rotation, so no two ever touch. The largest symbol on a card is 3× the smallest.</div>
+  </div>
+  <h2>Cut-outs on dark and light</h2>
+  <div class="pair">${tile("dark")}${tile("light")}</div>
+`;
+for (const b of document.querySelectorAll(".rings .sym")) b.style.setProperty("--f", FOOT[b.dataset.sym]);
+</script></body></html>
