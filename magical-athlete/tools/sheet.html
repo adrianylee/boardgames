@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Racer contact sheet</title>
+<style>
+body{margin:0;background:#fff7e0;font:800 15px system-ui,sans-serif;color:#111}
+.grid{display:grid;grid-template-columns:repeat(var(--cols,8),1fr);gap:10px;padding:14px}
+.cell{background:#fff;border:3px solid #111;border-radius:8px;box-shadow:4px 4px 0 #111;text-align:center;padding:4px 2px 6px}
+.cell svg{display:block;width:100%;height:auto}
+.cell b{display:block;font-size:14px}
+</style></head><body>
+<div class="grid" id="grid"></div>
+<script src="../public/art-1.js"></script>
+<script src="../public/art-2.js"></script>
+<script src="../public/art-3.js"></script>
+<script src="../public/art.js"></script>
+<script>
+// ?ids=a,b,c limits the sheet; ?cols=6 sets the column count; ?names=0 hides labels (the blind read test).
+const q = new URLSearchParams(location.search);
+const ALL = Object.keys(window.MA_ART_PARTS).concat(['bigbaby', 'longlegs', 'flipflop']).sort();
+const ids = q.get('ids') ? q.get('ids').split(',') : ALL;
+const grid = document.getElementById('grid');
+grid.style.setProperty('--cols', q.get('cols') || 8);
+grid.innerHTML = ids.map((id, k) => `<div class="cell"><svg viewBox="-80 -190 160 205"><defs>${MAArt.defs()}</defs><line x1="-70" y1="0" x2="70" y2="0" stroke="#ddd" stroke-width="2"/><ellipse rx="34" ry="8" fill="#000" opacity=".15"/>${MAArt.racer(id, { bob: false })}</svg>${q.get('names') === '0' ? `<b>${k + 1}</b>` : `<b>${id}</b>`}</div>`).join('');
+window.READY = true;
+</script></body></html>

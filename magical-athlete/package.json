@@ -1,0 +1,16 @@
+{
+  "name": "magical-athlete",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/engine.js && node --check src/race.js && node --check src/racers.js && node --check src/boards.js && node --check src/worker.js && node --check public/app.js && node --check public/board.js && node --check public/art.js",
+    "test": "node --test test/*.test.js",
+    "sweep": "node test/sweep.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}

@@ -1,0 +1,590 @@
+// Magical Athlete: table client. Keeps the socket, renders each phase from the server view, and
+// plays the race's event trail (S.race.fx) step by step on the board before showing the next decision.
+const $ = (q) => document.querySelector(q);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SEAT = ["#ec3b2f", "#2f5fe0", "#1faa59", "#ff7b1c", "#7a3fe0", "#13b3a8"];
+const NUDGE_WINDOW = 1500, FIN = 30;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let META = null, S = null, ws = null, seat = null, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
+let tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, myNudge = { n: 0, at: 0, t: 0 };
+let hoverKey = null, speed = 1, sel = [], targeting = null, picked = null, stageKey = "", lastQ = 0, queue = [], busy = false, V = null, PATH = null, bannerT = 0;
+try { speed = +localStorage.getItem("ma-speed") || 1; } catch {}
+const params = new URLSearchParams(location.search);
+let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
+
+const R = (id) => META.racers[id];
+const who = (i) => esc(S.players[i]?.name ?? "?");
+const racer = (key) => S.race.racers.find((r) => r.key === key);
+const rname = (key) => { const r = racer(key); return r ? R(r.id).name : "?"; };
+const art = (id, cls = "") => `<svg class="${cls}" viewBox="-80 -190 160 205" aria-hidden="true"><defs>${MAArt.defs()}</defs>${MAArt.racer(id, { bob: false })}</svg>`;
+const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 20) : ms / speed));
+
+// ---------- seat & connection ----------
+const seatKey = (code) => "ma-seat-" + code;
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(j.error || "Something went wrong.");
+  return j;
+}
+function enter(j) { seat = j; room = j.code; localStorage.setItem(seatKey(j.code), j.token); history.replaceState(null, "", "/?room=" + j.code); connect(); }
+function connect() {
+  clearTimeout(retryT);
+  const old = ws;
+  if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch {} }
+  const sock = (ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`));
+  sock.onopen = () => { retry = 0; lastMsg = Date.now(); };
+  sock.onmessage = (e) => {
+    lastMsg = Date.now();
+    if (e.data === "pong") return;
+    const m = JSON.parse(e.data);
+    if (m.type === "state") onState(m.state); else if (m.type === "error") toast(esc(m.message), "bad");
+  };
+  sock.onclose = (e) => {
+    if (ws !== sock) return;
+    if (e.code === 4001) return openModal(`<h2>Seat opened elsewhere</h2><p>This seat is now being played from another tab. Tabs in the same browser share one seat; use a private window or another browser for a second player.</p><button class="btn primary" data-act="retake">Play here instead</button>`);
+    retryT = setTimeout(connect, Math.min(8000, 600 * 2 ** retry++));
+  };
+}
+setInterval(() => {
+  if (!seat || ws?.readyState !== 1) return;
+  ws.send("ping");
+  setTimeout(() => { if (ws?.readyState === 1 && Date.now() - lastMsg > 12000) connect(); }, 6000);
+}, 15000);
+function resync() { if (!seat || document.hidden) return; if (!ws || ws.readyState > 1) connect(); else if (ws.readyState === 1) ws.send(JSON.stringify({ type: "sync" })); }
+document.addEventListener("visibilitychange", resync); addEventListener("online", resync); addEventListener("pageshow", resync);
+const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
+const answer = (v) => { targeting = null; sfx("click"); send({ type: "answer", v }); };
+
+async function boot() {
+  META = await (await fetch("/api/meta")).json();
+  syncSound(); syncSpeed(); parade();
+  const token = room && localStorage.getItem(seatKey(room));
+  if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
+  show("home"); $("#nameInput").value = localStorage.getItem("ma-name") || ""; $("#codeInput").value = room; syncSeatBtn();
+}
+const syncSeatBtn = () => { $("#seatBtn").textContent = $("#codeInput").value.trim() ? "Join the table" : "Open a table"; };
+$("#codeInput").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); syncSeatBtn(); });
+$("#seatForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const name = $("#nameInput").value.trim(), code = $("#codeInput").value.trim();
+  $("#homeErr").textContent = "";
+  if (code && code.length !== 4) return ($("#homeErr").textContent = "Table codes are 4 letters.");
+  localStorage.setItem("ma-name", name); $("#seatBtn").disabled = true;
+  try { enter(await post(code ? `/api/${code}/join` : "/api/create", { name })); } catch (err) { $("#homeErr").textContent = err.message; }
+  $("#seatBtn").disabled = false;
+});
+function show(id) { for (const k of ["home", "lobby", "game"]) $("#" + k).hidden = k !== id; document.body.dataset.screen = id; if (id !== "game") document.body.dataset.board = "home"; }
+function parade() {
+  const ids = Object.keys(META.racers).sort(() => Math.random() - 0.5).slice(0, 9);
+  $("#parade").innerHTML = ids.map((id) => art(id)).join("");
+}
+
+// ---------- state ----------
+function onState(next) {
+  S = next;
+  const cid = S.chat.at(-1)?.id ?? 0;
+  if (!first && cid > lastChat && S.chat.at(-1).p !== S.you) { sfx("chat"); if (tab !== "chat") $("#chatBadge").hidden = false; }
+  lastChat = cid;
+  const nid = S.nudge?.id ?? 0;
+  if (!first && nid > lastNudge && S.nudge.to === S.you) {
+    sfx("bell"); toast(`${who(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` &times;${S.nudge.count}` : ""}. It's your move.`, "nudge");
+    shake($("#game"));
+  }
+  lastNudge = nid;
+  const fx = S.race?.fx ?? [];
+  if (first) lastQ = Math.max(0, ...fx.map((f) => f.q));
+  const fresh = fx.filter((f) => f.q > lastQ);
+  if (fresh.length) lastQ = fresh.at(-1).q;
+  first = false;
+  render(fresh);
+}
+function render(fresh = []) {
+  if (S.phase === "lobby") { show("lobby"); stageKey = ""; queue = []; lastQ = 0; return renderLobby(); }
+  show("game");
+  $("#roomTag").textContent = `Table ${S.code}`;
+  $("#racePips").innerHTML = S.opts.boards.map((b, i) => `<span class="pip ${i === S.raceNo && S.phase !== "final" && S.phase !== "draft" ? "on" : i < S.raceNo || S.phase === "final" ? "done" : ""}">${i + 1} ${esc(META.boards[b].name)}</span>`).join("");
+  renderStage(fresh);
+  renderSide();
+}
+function renderSide() { renderNow(); renderPlayers(); if (!busy) renderLog(); renderChat(); }
+
+function renderLobby() {
+  const host = S.host === S.you, n = S.players.length;
+  $("#lobbyCode").textContent = S.code;
+  $("#shareLink").value = `${location.origin}/?room=${S.code}`;
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li class="${p.online ? "" : "off"}"><i class="dot" style="background:${SEAT[i]}"></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${i === S.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+    + (n < META.max ? '<li class="off">Open seat</li>' : "");
+  $("#lobbyBoards").innerHTML = S.opts.boards.map((b, i) => `<div class="slot"><b>RACE ${i + 1}</b>${host
+    ? `<select data-race="${i}" aria-label="Board for race ${i + 1}">${Object.keys(META.boards).map((k) => `<option value="${k}" ${k === b ? "selected" : ""}>${esc(META.boards[k].name)}</option>`).join("")}</select>`
+    : esc(META.boards[b].name)}</div>`).join("");
+  $("#doubleRow").hidden = n !== 3; $("#doubleInput").checked = S.opts.double; $("#doubleInput").disabled = !host;
+  $("#startBtn").hidden = !host; $("#startBtn").disabled = n < META.min;
+  const mode = n === 2 ? "Two players draft 8 racers each and send 2 per race." : n === 3 && S.opts.double ? "Double racers: 8 each, 2 per race." : "Everyone drafts 4 racers and sends 1 per race.";
+  $("#lobbyNote").textContent = host ? (n < META.min ? "You need 2 to 6 players. Share the invite." : mode + " Start when everyone is here.") : "Waiting for the host to start. " + mode;
+}
+$("#lobbyBoards").addEventListener("change", (e) => { const b = [...S.opts.boards]; b[+e.target.dataset.race] = e.target.value; send({ type: "opts", boards: b }); });
+$("#doubleInput").addEventListener("change", (e) => send({ type: "opts", double: e.target.checked }));
+$("#startBtn").addEventListener("click", () => send({ type: "start" }));
+$("#copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#shareLink").value); toast("Invite link copied."); } catch { $("#shareLink").select(); } });
+
+// ---------- racer cards ----------
+function card(id, o = {}) {
+  const r = R(id), tag = o.button ? "button" : "div";
+  return `<${tag} class="rcard ${r.set === "base" ? "" : "sw"} ${o.cls ?? ""}" ${o.button ? `type="button" data-act="${o.act}" data-id="${id}" ${o.disabled ? "disabled" : ""}` : ""}>
+    <span class="band">${esc(r.name)}</span>${art(id)}${o.ord ? `<span class="ord">${o.ord}</span>` : ""}<i>${esc(r.power)}</i><p>${esc(r.text)}</p></${tag}>`;
+}
+const mini = (id, cls = "", extra = "", look = id) => `<span class="mini ${cls}" data-card="${id}" title="${esc(R(id).name + ": " + R(id).text)}">${art(look)}${esc(R(id).name)}${extra}</span>`;
+function hands(turn = -1) {
+  return `<div class="hands">${S.players.map((p, i) => `<div class="hand ${i === turn ? "turn" : ""}"><i class="dot" style="background:${SEAT[i]}"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>
+    ${p.hand.map((c) => mini(c, p.used.includes(c) ? "used" : "")).join("") || "<span>no racers yet</span>"}${p.rerun ? mini("rerunner", "", " ↻") : ""}</div>`).join("")}</div>`;
+}
+
+// ---------- stage: one view per phase ----------
+function renderStage(fresh) {
+  const st = $("#stage");
+  if (S.phase === "draft") {
+    document.body.dataset.board = "home"; stageKey = "draft";
+    const d = S.draft, mine = d.turn === S.you;
+    st.innerHTML = `<div class="table"><h2>The draft: round ${d.round + 1} of ${d.rounds}</h2>
+      <p>${mine ? "Your pick. Choose a racer for your team." : `${who(d.turn)} is choosing.`} It is a snake draft, so the order doubles back.</p>
+      <div class="order">${d.left.slice(0, 12).map((i) => `<span>${who(i)}</span>`).join("")}</div>
+      <h3>THE LINE-UP</h3><div class="cards">${d.line.map((c) => card(c, { button: true, act: "draft", disabled: !mine })).join("")}</div>
+      <h3>TEAMS SO FAR</h3>${hands(d.turn)}</div>`;
+    return;
+  }
+  if (S.phase === "pick") {
+    const b = S.opts.boards[S.raceNo], me = S.players[S.you], done = !!S.myPick;
+    document.body.dataset.board = b; stageKey = "pick";
+    sel = sel.filter((c) => me.hand.includes(c) && !me.used.includes(c)).slice(0, S.per);
+    st.innerHTML = `<div class="table"><h2>Race ${S.raceNo + 1}: ${esc(META.boards[b].name)}</h2><p>${esc(META.boards[b].blurb)} 1st takes ${META.gold[S.raceNo]} points, 2nd takes ${META.silver[S.raceNo]}. ${who(S.start)} goes first.</p>
+      <h3>${done ? "YOU ARE ON THE START LINE" : `CHOOSE ${S.per === 2 ? "2 RACERS, IN TURN ORDER" : "YOUR RACER"}`}</h3>
+      <div class="cards">${me.hand.map((c) => { const used = me.used.includes(c), k = (done ? S.myPick : sel).indexOf(c); return card(c, { button: true, act: "sel", disabled: used || done, cls: (used ? "dim " : "") + (k >= 0 ? "sel" : ""), ord: k >= 0 && S.per > 1 ? k + 1 : 0 }); }).join("")}</div>
+      <p style="margin-top:12px">${done ? "Waiting for: " + (S.players.filter((p) => !p.picked).map((p) => esc(p.name)).join(", ") || "nobody") : `<button class="btn primary big" data-act="lock" ${sel.length === S.per ? "" : "disabled"}>Send to the start line</button> Picks are revealed together.`}</p>
+      <h3>EVERYONE'S TEAMS</h3>${hands()}</div>`;
+    return;
+  }
+  if (S.phase === "final") {
+    document.body.dataset.board = "home"; stageKey = "final";
+    const top = Math.max(...S.players.map((p) => p.points)), order = S.players.map((p, i) => i).sort((a, b) => S.players[b].points - S.players[a].points);
+    const champs = order.filter((i) => S.players[i].points === top);
+    st.innerHTML = `<div class="table"><h2>Final standings</h2><p>${champs.map(who).join(" and ")} ${champs.length > 1 ? "tie for the win. Celebrate together!" : "wins Magical Athlete!"}</p>
+      <div class="podium">${champs.map((i) => `<div class="place first">${art(S.players[i].hand[0] ?? "bigbaby")}<div class="plinth">${who(i)}<br>${top} pts</div></div>`).join("")}</div>
+      <table class="score"><tr><th>Player</th>${S.results.map((r) => `<th>${r.no + 1}. ${esc(META.boards[r.board].name)}</th>`).join("")}<th>Total</th></tr>
+      ${order.map((i) => `<tr class="${S.players[i].points === top ? "win" : ""}"><td><i class="dot" style="background:${SEAT[i]};display:inline-block;vertical-align:-2px"></i> ${who(i)}</td>${S.results.map((r) => `<td>${r.earned[i] > 0 ? "+" : ""}${r.earned[i]}${r.placed[0]?.owner === i ? ' <span class="medal gold">1st</span>' : ""}${r.placed[1]?.owner === i || (r.sweep && r.placed[0]?.owner === i) ? ' <span class="medal">2nd</span>' : ""}</td>`).join("")}<td><b>${S.players[i].points}</b></td></tr>`).join("")}</table>
+      <p style="margin-top:14px">${S.host === S.you ? '<button class="btn primary big" data-act="rematch">Rematch</button>' : "The host can start a rematch."}</p></div>`;
+    return;
+  }
+  const race = S.race, key = `${race.no}:${race.board}:${JSON.stringify(race.specials)}`;
+  document.body.dataset.board = race.board;
+  if (key !== stageKey) { stageKey = key; mountBoard(fresh.length > 0); }
+  queue.push(...fresh);
+  if (!busy) { if (queue.length) pump(); else settle(); }
+}
+
+// ---------- the board ----------
+const stampText = (t, x, y, size, fill, o) => MABoard.stext(t, x, y, size, fill, o);
+function portalSvg(s) {
+  const [x, y] = PATH[s.i], c = MABoard.PAIR[s.pair].c, ink = MABoard.INK;
+  return `<g class="portal" data-i="${s.i}" transform="translate(${x} ${y})"><g class="arms">${[44, 32, 20].map((r, k) => `<circle r="${r}" fill="none" stroke="${k % 2 ? ink.white : c}" stroke-width="${k ? 6 : 8}" stroke-dasharray="${k ? "40 14" : "60 16"}"/>`).join("")}
+    ${[0, 120, 240].map((r) => `<path d="M0 0C14 -6 26 -2 30 12" transform="rotate(${r})" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`).join("")}</g><circle r="6" fill="${ink.white}"/>
+    <g transform="translate(34 -36)"><circle r="16" fill="${ink.white}" stroke="${ink.ink}" stroke-width="4"/><g fill="${c}" stroke="${ink.ink}" stroke-width="2.5">${MABoard.PAIR[s.pair].glyph}</g></g></g>`;
+}
+function twistProp() {
+  if (S.race.board !== "twistyTwirl") return "";
+  const [x, y] = PATH[15], id = V.twist, ink = MABoard.INK;
+  if (!id) return `<g class="twistprop">${MABoard.twistCard(x + 4, y - 4)}</g>`;
+  const col = { redStop: ink.red, blueBounce: ink.blue, spinner: ink.yellow, tangled: ink.pink }[id], words = META.twists[id].name.toUpperCase().split(" ");
+  return `<g class="twistprop" transform="translate(${x + 4} ${y - 4}) rotate(-6)">${MABoard.prn('<rect x="-44" y="-58" width="88" height="116" rx="10"/>', ink.white, { under: ink.ink, kw: 5 })}<rect x="-44" y="-58" width="88" height="30" rx="8" fill="${col}"/>
+    ${words.map((w, k) => stampText(w, 0, -8 + k * 19 + (3 - words.length) * 9, w.length > 6 ? 12 : 15, ink.ink, { under: null })).join("")}</g>`;
+}
+function flags() {
+  return META.corners.map((i, k) => { const [x, y] = PATH[i]; return `<g transform="translate(${x + 36} ${y - 30})"><rect x="-3" y="-44" width="6" height="48" rx="2" fill="#fffaf0" stroke="#1d1838" stroke-width="3"/><path d="M3 -42h34l-8 11l8 11h-34z" fill="${k ? "#ff4fa0" : "#3fd6ff"}" stroke="#1d1838" stroke-width="3"/><text x="17" y="-25" text-anchor="middle" font-family="Rubik Mono One" font-size="13" fill="#1d1838">${k + 1}</text></g>`; }).join("");
+}
+function racerEl(r) {
+  const me = r.owner === S.you;
+  return `<g class="rc ${me ? "mine" : ""}" data-key="${r.key}"><ellipse rx="36" ry="11" fill="#000" opacity=".28"/><ellipse class="spot" rx="54" ry="18" fill="none" stroke="#ffe600" stroke-width="8"/>
+    <ellipse class="base" rx="36" ry="11" fill="none" stroke="${SEAT[r.owner]}" stroke-width="8"/><ellipse class="ring" cy="-4" rx="54" ry="19"/>
+    <g transform="scale(.78)" filter="url(#inkRough)"><g class="hogs"></g><g class="lift"><g class="bd">${MAArt.racer(V.were[r.key] ? "weremouth" : r.id, { delay: (r.key.charCodeAt(1) % 7) / 7 })}</g></g></g>
+    <g class="you" transform="translate(0 -118)"><path d="M-10 0h20l-10 13z" fill="${SEAT[r.owner]}" stroke="#1d1838" stroke-width="3" stroke-linejoin="round"/></g></g>`;
+}
+function freshV() {
+  const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, points: S.players.map((p) => p.points), cur: race.cur };
+  for (const r of race.racers) { v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
+  return v;
+}
+function mountBoard(animated) {
+  const race = S.race;
+  PATH = MABoard.path(race.board);
+  V = freshV();
+  if (animated) { // start from the line-up, then play the trail
+    for (const r of race.racers) { V.pos[r.key] = 0; V.down[r.key] = false; V.gone[r.key] = false; V.were[r.key] = false; }
+    V.hogs = []; V.twist = null; V.points = S.players.map((p, i) => p.points - (S.results.length > race.no ? S.results[race.no].earned[i] : 0));
+  }
+  $("#stage").innerHTML = `<div class="boardscroll" id="boardScroll"><div class="boardwrap" id="boardWrap"><div class="static">${MABoard.svg(race.board, race.specials)}</div>
+    <svg class="live" id="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(META.boards[race.board].name)} race track">
+      <defs><filter id="inkRough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="6" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
+      <g id="hits">${PATH.map((p, i) => `<circle class="sp" data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="${i === FIN ? 60 : 44}"/>`).join("")}</g>
+      <g id="props"></g><g id="racers">${race.racers.map(racerEl).join("")}</g><g id="fxl"></g></svg>
+    <div class="dicebox" id="dicebox"></div><div class="banner" id="banner" hidden></div></div></div>
+    <div class="zoombar"><button class="icon-btn" data-act="zoom" type="button">Zoom board</button></div>`;
+  drawProps(); layout(true);
+  if (animated && race.turnNo <= 1) banner(`Race ${race.no + 1}: ${META.boards[race.board].name}`, `${race.racers.map((r) => R(r.id).name).join(" · ")}`, 2200);
+}
+function drawProps() {
+  const race = S.race;
+  $("#props").innerHTML = flags() + race.specials.filter((s) => s.kind === "portal").map(portalSvg).join("") + twistProp()
+    + V.hogs.filter((h) => !h.rider).map((h) => `<g transform="translate(${PATH[h.pos][0] - 34} ${PATH[h.pos][1] + 22}) scale(.6)" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${MAArt.draw("hog").s}</g>`).join("");
+}
+function slots() {
+  const by = {}, out = {};
+  for (const r of S.race.racers) if (!V.gone[r.key]) (by[V.pos[r.key]] ??= []).push(r.key);
+  for (const [p, keys] of Object.entries(by)) {
+    const [x, y] = PATH[Math.min(+p, FIN)], n = keys.length, rows = Math.ceil(n / 4);
+    keys.forEach((k, i) => { const row = Math.floor(i / 4), w = Math.min(4, n - row * 4); out[k] = { x: x + ((i % 4) - (w - 1) / 2) * 40, y: y + 18 + row * 32 - (rows - 1) * 14 }; });
+  }
+  return out;
+}
+function layout(instant) {
+  const at = slots(), host = $("#racers");
+  if (!host) return;
+  for (const r of S.race.racers) {
+    const el = host.querySelector(`[data-key="${r.key}"]`), p = at[r.key];
+    el.classList.toggle("gone", !!V.gone[r.key]); el.classList.toggle("down", !!V.down[r.key]); el.classList.toggle("cur", V.cur === r.key && !V.gone[r.key]);
+    el.querySelector(".base").setAttribute("stroke", SEAT[V.owner[r.key]]); el.querySelector(".you path").setAttribute("fill", SEAT[V.owner[r.key]]);
+    el.classList.toggle("mine", V.owner[r.key] === S.you);
+    const hogs = V.hogs.filter((h) => h.rider === r.key).length;
+    el.querySelector(".hogs").innerHTML = hogs ? MAArt.draw("hog").s : ""; el.querySelector(".hogs").setAttribute("stroke", "#111"); el.querySelector(".hogs").setAttribute("stroke-width", "3");
+    el.querySelector(".lift").setAttribute("transform", hogs ? "translate(0 -34)" : "");
+    if (!p) continue;
+    if (instant) el.style.transition = "none";
+    el.style.transform = `translate(${p.x}px,${p.y}px)`; el.dataset.y = p.y;
+    if (instant) { el.getBoundingClientRect(); el.style.transition = ""; }
+  }
+  [...host.children].sort((a, b) => a.dataset.y - b.dataset.y).forEach((el) => host.append(el));
+}
+const xy = (key) => slots()[key] ?? { x: PATH[Math.min(V.pos[key] ?? 0, FIN)][0], y: PATH[Math.min(V.pos[key] ?? 0, FIN)][1] };
+const el = (key) => $(`#racers [data-key="${key}"]`);
+async function flash(node, cls, ms) { if (!node) return; node.classList.remove(cls); void node.getBoundingClientRect(); node.classList.add(cls); await wait(ms); node.classList.remove(cls); }
+function burst(at, text, color = "#ff4fa0", dy = -150) {
+  const p = typeof at === "string" ? xy(at) : at, lay = $("#fxl");
+  if (!lay) return;
+  lay.insertAdjacentHTML("beforeend", `<g class="fx" transform="translate(${p.x} ${Math.max(70, p.y + dy)})"><g>${MABoard.burst(0, 0, Math.min(170, text.length * 6.6 + 36), -6, color, text, text.length > 16 ? 14 : text.length > 10 ? 17 : 22)}</g></g>`);
+  const node = lay.lastElementChild; setTimeout(() => node.remove(), 1150 / speed);
+}
+const BITS = {
+  heart: '<path d="M0 6C-14 -4 -7 -14 0 -6C7 -14 14 -4 0 6Z"/>', star: `<polygon points="${MAArt.K.starPts(11, 4.6)}"/>`, drop: '<path d="M0 -12C7 -2 8 4 0 8C-8 4 -7 -2 0 -12Z"/>',
+  zed: '<path d="M-7 -8h14l-14 16h14" fill="none" stroke-width="4"/>', spark: '<path d="M0 -12l3 9l9 3l-9 3l-3 9l-3 -9l-9 -3l9 -3z"/>', note: '<path d="M-4 8a5 4 0 1 1 0 -.1V-12l10 -3v5l-6 2z"/>',
+  coin: '<circle r="9"/><path d="M0 -5v10" fill="none"/>', skull: '<path d="M-8 -2a8 8 0 1 1 16 0v5h-4v4h-8v-4h-4z"/><circle cx="-3" cy="-2" r="2" fill="#111" stroke="none"/><circle cx="3" cy="-2" r="2" fill="#111" stroke="none"/>',
+  die: '<rect x="-9" y="-9" width="18" height="18" rx="4"/><circle r="2.4" fill="#111" stroke="none"/>', swirl: '<path d="M0 0a3 3 0 1 1 3 3a7 7 0 1 1 -7 -7a11 11 0 1 1 11 11" fill="none" stroke-width="4"/>',
+  leaf: '<path d="M-10 6C-8 -8 4 -12 10 -8C10 4 0 10 -10 6Z"/>', bubble: '<circle r="8" fill-opacity=".5"/><circle cx="-3" cy="-3" r="2" fill="#fff" stroke="none"/>', bolt: '<path d="M2 -13l-9 14h6l-3 12l10 -15h-6z"/>', puff: '<circle cx="-5" cy="1" r="6"/><circle cx="5" cy="1" r="6"/><circle cy="-4" r="7"/>',
+};
+function bits(at, shape, color, n = 7) {
+  const p = typeof at === "string" ? xy(at) : at, lay = $("#fxl");
+  if (!lay || reduced) return;
+  for (let k = 0; k < n; k++) {
+    const a = (Math.PI * 2 * k) / n + Math.random() * 0.6, d = 50 + Math.random() * 50;
+    lay.insertAdjacentHTML("beforeend", `<g transform="translate(${p.x} ${p.y - 50})"><g class="bit" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 30).toFixed(0)}px;--rot:${(Math.random() * 300 - 150).toFixed(0)}deg" fill="${color}" stroke="#1d1838" stroke-width="2.5" stroke-linejoin="round">${BITS[shape]}</g></g>`);
+    const node = lay.lastElementChild; setTimeout(() => node.remove(), 820 / speed);
+  }
+}
+// Board effects act out their theme on the square itself: a root whips up, the sun breaks through, a living tree swings.
+const SCENES = {
+  root: '<path d="M-46 26Q-30 -34 -6 -6Q14 16 30 -30Q36 -46 22 -52" fill="none" stroke="#1d1838" stroke-width="18" stroke-linecap="round"/><path d="M-46 26Q-30 -34 -6 -6Q14 16 30 -30Q36 -46 22 -52" fill="none" stroke="#a5653d" stroke-width="10" stroke-linecap="round"/>',
+  sun: `<polygon points="-18,-230 18,-230 64,34 -64,34" fill="#ffe66b" opacity=".55"/><g transform="translate(0 -230)"><polygon points="${MAArt.K.starPts(52, 30, 10)}" fill="#ffd23f" stroke="#1d1838" stroke-width="4"/><circle r="24" fill="#fff3a0"/></g>`,
+  tree: '<path d="M96 -70Q40 -84 6 -40" fill="none" stroke="#1d1838" stroke-width="26" stroke-linecap="round"/><path d="M96 -70Q40 -84 6 -40" fill="none" stroke="#7d4a33" stroke-width="16" stroke-linecap="round"/><circle cx="4" cy="-38" r="17" fill="#7d4a33" stroke="#1d1838" stroke-width="5"/>',
+  red: '<circle r="52" fill="none" stroke="#ec3b2f" stroke-width="12"/><path d="M-34 -34L34 34" stroke="#ec3b2f" stroke-width="12" stroke-linecap="round"/>',
+  blue: '<path d="M-40 10Q0 -90 40 10" fill="none" stroke="#2f5fe0" stroke-width="10" stroke-linecap="round" stroke-dasharray="4 18"/>',
+};
+function scene(kind, p) {
+  const lay = $("#fxl");
+  if (!lay || !SCENES[kind]) return;
+  lay.insertAdjacentHTML("beforeend", `<g class="fx" transform="translate(${p[0]} ${p[1]})"><g>${SCENES[kind]}</g></g>`);
+  const node = lay.lastElementChild; setTimeout(() => node.remove(), 1150 / speed);
+}
+function banner(title, text, ms = 2000) {
+  const b = $("#banner");
+  if (!b) return;
+  b.innerHTML = `<div><h2>${esc(title)}</h2><p>${esc(text)}</p></div>`; b.hidden = false;
+  clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, ms / (reduced ? 1 : speed));
+}
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const dieSvg = (v) => `<svg viewBox="0 0 30 30">${(PIPS[v] ?? []).map((k) => `<circle cx="${7 + (k % 3) * 8}" cy="${7 + Math.floor(k / 3) * 8}" r="3" fill="#1d1838"/>`).join("")}</svg>`;
+
+// Each power gets its own burst (its printed name), colour, confetti shape and body move.
+const MOVES = ["shake", "spin", "grow", "jump", "wiggle", "flash", "squash", "stretch", "tilt", "pulse", "nod", "flip"];
+const LOOK = { alchemist: "coin #ffc72c", babayaga: "leaf #1faa59", banana: "star #ffc72c", bigbaby: "heart #ff4fa0", blimp: "puff #b9bcc7", centaur: "bolt #ff7b1c", cheerleader: "star #ec3b2f", coach: "note #2f5fe0", copycat: "swirl #ff7b1c",
+  dicemonger: "die #ec3b2f", duelist: "spark #2f5fe0", egg: "puff #fff4dc", flipflop: "swirl #ff7b1c", genius: "bolt #ffc72c", gunk: "drop #3be04a", hare: "zed #2f5fe0", heckler: "note #ec3b2f", hypnotist: "swirl #7a3fe0", inchworm: "leaf #b6f03c",
+  lackey: "star #b9bcc7", leaptoad: "drop #1faa59", longlegs: "spark #3be04a", loveableloser: "heart #2f5fe0", magician: "star #7a3fe0", mastermind: "bolt #7a3fe0", mouth: "heart #ec3b2f", partyanimal: "note #ff4fa0", rocketscientist: "spark #ff7b1c",
+  romantic: "heart #ff4fa0", scoocher: "puff #ff7b1c", sisyphus: "puff #8d8f9c", skipper: "drop #2f5fe0", stickler: "bolt #ec3b2f", suckerfish: "bubble #3fd6ff", thirdwheel: "swirl #ffc72c", twin: "star #13b3a8", bitemark: "skull #9a5a2b",
+  blunderdog: "star #2f5fe0", cheatah: "die #ffc72c", critic: "note #7a3fe0", diva: "note #ff4fa0", doppelgangster: "skull #232a8c", gloth: "zed #7a3fe0", hogknight: "star #b9bcc7", hopfrog: "drop #1faa59", hotel: "coin #ec3b2f", icarus: "puff #ff7b1c",
+  kingtripper: "coin #ffc72c", kraken: "bubble #7a3fe0", lesaboteur: "bolt #1d1838", magicalathlete: "star #3fd6ff", mole: "puff #9a5a2b", mrdiceguy: "die #fffaf0", mush: "bubble #ec3b2f", nemesis: "bolt #7a3fe0", nepobaby: "coin #ffc72c", null: "swirl #ff2e88",
+  overtaker: "skull #1d1838", partypooper: "drop #8d8f9c", penguin: "drop #3fd6ff", rerunner: "swirl #ff7b1c", showoff: "spark #ffc72c", soulmate: "heart #ec3b2f", speeddemon: "spark #ec3b2f", spoilsport: "drop #ffc72c", stepdad: "heart #2f5fe0",
+  streaker: "star #ff4fa0", stunner: "spark #ff4fa0", switcharoo: "swirl #ff7b1c", tail: "leaf #13b3a8", thehose: "drop #3fd6ff", understudy: "note #ec3b2f" };
+const look = (p) => { const [shape, color] = (LOOK[p] ?? "star #ff4fa0").split(" "); return { shape, color, move: MOVES[Object.keys(META.racers).indexOf(p) % MOVES.length] }; };
+
+// ---------- playing the event trail ----------
+async function pump() {
+  busy = true;
+  // Scores on screen start from before the queued chip changes and catch up as each one plays.
+  V.points = S.players.map((p, i) => p.points - queue.reduce((t, f) => t + (f.t === "pts" && f.owner === i ? f.n : 0), 0));
+  renderSide();
+  while (queue.length) { const f = queue.shift(); try { await play(f); } catch (e) { console.error(e); } }
+  busy = false; settle();
+}
+function settle() {
+  if (!S.race || !$("#live")) return;
+  V = freshV(); drawProps(); layout(); renderSide();
+  if (S.phase === "results") showResults();
+}
+function setDice(f) {
+  const cap = { main: "rolls", duel: "duels", hose: "sprays", nemesis: "rolls too", showoff: "rolls again" }[f.why] ?? "rolls";
+  $("#dicebox").innerHTML = `<div class="cap">${esc(rname(f.r))} ${cap}</div>` + f.dice.map((v) => `<div class="die roll ${f.void ? "void" : ""}">${dieSvg(v)}</div>`).join("");
+}
+async function hopTo(keys, pos, back) {
+  for (const k of keys) V.pos[k] = pos;
+  layout(); sfx(back ? "back" : "hop");
+  for (const k of keys) flash(el(k), "hop", 260);
+  await wait(235);
+}
+async function play(f) {
+  const name = f.r ? rname(f.r) : "";
+  switch (f.t) {
+    case "turn": V.cur = f.r; layout(); $("#dicebox").innerHTML = ""; if (V.owner[f.r] === S.you) sfx("turn"); await wait(180); break;
+    case "dice": sfx("roll"); setDice(f); await wait(f.void ? 420 : 560); break;
+    case "power": { const L = look(f.p), label = R(f.p).power.replace(/[.!]+$/, "") + (f.d ? ` ${f.d > 0 ? "+" : ""}${f.d}` : "") + "!"; sfx("pow"); burst(f.r, label, L.color); bits(f.r, L.shape, L.color); flash(el(f.r), "pw-" + L.move, 600); if (f.p === "flipflop") flash(el(f.r), "flop", 500); await wait(520); break; }
+    case "move": { const keys = [f.r, ...f.riders], back = f.path[0] < f.from; for (const p of f.path) await hopTo(keys, Math.min(p, FIN), back); break; }
+    case "warp": { const n = el(f.r); sfx("warp"); n?.classList.add("warp"); await wait(230); V.pos[f.r] = f.to; layout(true); n?.classList.remove("warp"); await wait(260); break; }
+    case "swap": { const a = el(f.a), b = el(f.b); sfx("warp"); a?.classList.add("warp"); b?.classList.add("warp"); await wait(240); V.pos[f.a] = f.pa; V.pos[f.b] = f.pb; layout(true); a?.classList.remove("warp"); b?.classList.remove("warp"); if (f.src === "twist") burst(f.a, "ALL TANGLED UP!", "#ff4fa0"); await wait(300); break; }
+    case "bump": flash(el(f.by), "huge", 500); flash(el(f.r), "bumped", 420); V.pos[f.r] = f.to; layout(); sfx("back"); await wait(430); break;
+    case "special": {
+      const C = { root: ["TRIP!", "#ff7b1c", "leaf"], sun: [`+${f.n}`, "#ffc72c", "spark"], tree: [`${f.n}`, "#7a3fe0", "leaf"], red: ["RED MEANS STOP!", "#ec3b2f", "bolt"], blue: ["BLUE BOUNCE!", "#2f5fe0", "drop"] }[f.kind];
+      scene(f.kind, PATH[f.at]); burst(f.r, C[0], C[1]); bits(f.r, C[2], C[1]); flash(el(f.r), f.kind === "sun" || f.kind === "blue" ? "pw-jump" : "pw-shake", 500); await wait(430); break;
+    }
+    case "portal": { const n = el(f.r), a = $(`.portal[data-i="${f.from}"]`), b = $(`.portal[data-i="${f.to}"]`); sfx("warp"); a?.classList.add("zap"); b?.classList.add("zap"); burst(f.r, "ZWOOP!", MABoard.PAIR[f.pair].c); n?.classList.add("warp"); await wait(420); V.pos[f.r] = f.to; layout(true); n?.classList.remove("warp"); await wait(420); a?.classList.remove("zap"); b?.classList.remove("zap"); break; }
+    case "twist": V.twist = f.id; drawProps(); sfx("card"); flash($(".twistprop"), "flip", 900); banner("Twist! " + META.twists[f.id].name, META.twists[f.id].text, 3200); await wait(2400); break;
+    case "spin": burst({ x: PATH[0][0], y: PATH[0][1] }, `SPINNER SAYS ${f.c.toUpperCase()}`, MABoard.INK[f.c], -70); if (f.hit) { await wait(300); burst(f.r, "+2!", MABoard.INK[f.c]); } await wait(420); break;
+    case "trip": V.down[f.r] = true; layout(); sfx("trip"); if (f.src !== "root" && f.src !== "red") burst(f.r, "TRIP!", "#ff7b1c"); bits(f.r, "star", "#ffc72c", 5); await wait(380); break;
+    case "recover": V.down[f.r] = false; layout(); await wait(220); break;
+    case "out": sfx("out"); burst(f.r, f.src === "dive" ? "TAKES A DIVE!" : "OUT!", "#1d1838"); bits(f.r, "puff", "#b9bcc7", 9); await wait(380); V.gone[f.r] = true; layout(); await wait(240); break;
+    case "finish": sfx("finish"); burst(f.r, f.place === 1 ? "1ST! GOLD" : "2ND! SILVER", f.place === 1 ? "#ffc72c" : "#b9bcc7"); for (const c of ["#ff4fa0", "#3fd6ff", "#ffc72c"]) bits(f.r, "star", c, 6); await wait(700); V.gone[f.r] = true; layout(); await wait(200); break;
+    case "pts": { V.points[f.owner] += f.n; sfx("chip"); if (f.r && !V.gone[f.r]) burst(f.r, `${f.n > 0 ? "+" : ""}${f.n} ${Math.abs(f.n) === 1 ? "POINT" : "POINTS"}`, f.n > 0 ? "#1faa59" : "#ec3b2f", -205); renderPlayers(); const n = $(`#players li[data-i="${f.owner}"] .pts`); n?.classList.add("pop"); await wait(380); break; }
+    case "nomove": burst(f.r, f.why === "skip" ? "NAP TIME" : f.why === "caught" ? "CAUGHT!" : "NO MOVE", "#8d8f9c"); await wait(360); break;
+    case "block": burst(f.r, "NOT EXACT!", "#ec3b2f"); flash(el(f.r), "bumped", 400); await wait(380); break;
+    case "hog": { const h = V.hogs.find((x) => x.rider !== f.r) ?? (V.hogs.push({ rider: null, pos: 0 }), V.hogs.at(-1)); h.rider = f.r; drawProps(); layout(); burst(f.r, "PIGGYBACK!", "#ff4fa0"); await wait(360); break; }
+    case "transform": V.were[f.r] = true; { const n = el(f.r); if (n) n.querySelector(".bd").innerHTML = MAArt.racer("weremouth"); } flash(el(f.r), "huge", 500); await wait(420); break;
+    case "gain": burst(f.r, `NOW ${R(f.p).name.toUpperCase()}`, "#13b3a8", -205); await wait(420); break;
+    case "trade": [V.owner[f.a], V.owner[f.b]] = [V.owner[f.b], V.owner[f.a]]; layout(); burst(f.b, "TRADED!", "#ff7b1c"); await wait(420); break;
+    case "cheat": burst(f.r, `IT WAS A ${f.n}`, "#ffc72c", -205); await wait(420); break;
+    case "guess": burst(f.r, `CALLS A ${f.n}`, "#ffc72c"); await wait(380); break;
+    case "predict": burst(f.r, `PICKS ${rname(f.x).toUpperCase()}`, f.how ? "#ec3b2f" : "#7a3fe0"); bits(f.x, f.how ? "heart" : "bolt", f.how ? "#ec3b2f" : "#7a3fe0", 5); await wait(480); break;
+    case "spray": bits(f.r, "drop", "#3fd6ff", 10); await wait(260); break;
+    case "end": await wait(500); break;
+    default: break;
+  }
+}
+function showResults() {
+  const res = S.results.at(-1), b = $("#banner");
+  if (!res || !b) return;
+  const why = { foul: "Spoilsport cried foul. The race is cancelled.", stuck: "Nobody was getting anywhere, so the race ends here.", mastermind: "Mastermind called the winner!", last: "Only one racer was left standing." }[res.why] ?? "Two racers are home.";
+  const place = (p, k) => p ? `<div class="place ${k ? "second" : "first"}">${art(p.id)}<div class="plinth">${k ? "2ND" : "1ST"} +${k ? META.silver[res.no] : META.gold[res.no]}<br>${who(p.owner)}</div></div>` : "";
+  clearTimeout(bannerT);
+  b.hidden = false; b.style.pointerEvents = "auto"; b.classList.add("res");
+  b.innerHTML = `<div style="transform:none;max-height:92%;overflow:auto"><h2>Race ${res.no + 1} is over</h2><p>${why}</p>
+    <div class="podium">${place(res.placed[1], 1)}${place(res.placed[0], 0)}${res.sweep ? `<div class="place second"><div class="plinth">2ND +${META.silver[res.no]}<br>${who(res.placed[0].owner)} too</div></div>` : ""}</div>
+    <table class="score"><tr><th>Player</th><th>This race</th><th>Total</th></tr>${S.players.map((p, i) => `<tr><td>${who(i)}</td><td>${res.earned[i] > 0 ? "+" : ""}${res.earned[i]}</td><td><b>${res.totals[i]}</b></td></tr>`).join("")}</table>
+    <p>${S.host === S.you ? `<button class="btn primary big" data-act="next">${res.no + 1 < S.races ? "Next race" : "Final standings"}</button>` : `Waiting for ${who(S.host)} to continue.`}</p></div>`;
+}
+
+// ---------- side panels ----------
+const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
+function waitingOn() {
+  if (S.phase === "draft") return S.draft.turn;
+  if (S.phase === "pick") return S.players.findIndex((p) => !p.picked);
+  if (S.phase === "race") return S.race.prompt?.who ?? -1;
+  if (S.phase === "results" || S.phase === "final") return S.host;
+  return -1;
+}
+const chip = (key, act = "target") => `<button class="btn chipbtn" data-act="${act}" data-key="${key}" type="button">${art(racer(key).were ? "weremouth" : racer(key).id)}${esc(rname(key))}</button>`;
+function renderNow() {
+  const title = $("#nowTitle"), status = $("#status"), actions = $("#actions");
+  let text = "", html = "";
+  for (const n of document.querySelectorAll(".rc.target, .sp.pick")) n.classList.remove("target", "pick");
+  if (S.phase === "draft") { title.textContent = "THE DRAFT"; text = S.draft.turn === S.you ? "Your pick: choose a racer from the line-up." : `${who(S.draft.turn)} is drafting.`; }
+  else if (S.phase === "pick") { title.textContent = `RACE ${S.raceNo + 1}`; text = S.myPick ? "On the start line. Waiting for the others." : "Choose who races for you."; }
+  else if (S.phase === "final") { title.textContent = "GAME OVER"; text = "That's four races."; }
+  else if (S.phase === "results") { title.textContent = "RACE OVER"; text = busy ? "Watch the finish…" : S.host === S.you ? "Start the next race when everyone is ready." : `Waiting for ${who(S.host)}.`; }
+  else {
+    const pr = S.race.prompt, mine = pr && pr.who === S.you;
+    title.textContent = S.race.turnNo ? `RACE ${S.race.no + 1} · TURN ${S.race.turnNo}` : `RACE ${S.race.no + 1} · BEFORE THE RACE`;
+    if (busy || !pr) text = "Watch the track…";
+    else if (!mine) text = `Waiting for ${who(pr.who)}. ${esc(pr.text)}`;
+    else {
+      text = esc(pr.text);
+      const skip = pr.none ? `<button class="btn no" data-act="ans" data-v="null" type="button">Skip</button>` : "";
+      if (pr.ui === "main") {
+        const o = Object.fromEntries(pr.opts.map((x) => [x.o, x]));
+        if (targeting) { text = "Flop flip with which racer? Click one on the track."; html = o.flipflop.targets.map((k) => chip(k)).join("") + `<button class="btn no" data-act="untarget" type="button">Cancel</button>`; markTargets(o.flipflop.targets); }
+        else {
+          if (o.roll) html += `<button class="btn diebtn live" data-act="roll" type="button" aria-label="Roll the die">${dieSvg(5)}</button>`;
+          if (o.longlegs) html += `<button class="btn yes" data-act="alt" data-o="longlegs" type="button">JOG 5</button>`;
+          if (o.mole) html += `<button class="btn yes" data-act="alt" data-o="mole" type="button">TUNNEL 6</button>`;
+          if (o.flipflop) html += `<button class="btn yes" data-act="aim" type="button">FLOP FLIP</button>`;
+          if (o.cheatah) { text = (o.roll ? text + " Or set" : "Set") + " your die in secret. The player to your right will try to guess it."; html += o.cheatah.nums.map((n) => `<button class="btn num" data-act="cheat" data-n="${n}" type="button">${n}</button>`).join(""); }
+          markTargets([pr.r]);
+        }
+      } else if (pr.ui === "yn") html = `<button class="btn yes" data-act="ans" data-v="true" type="button">Yes</button><button class="btn no" data-act="ans" data-v="false" type="button">No</button>`;
+      else if (pr.ui === "racer") { html = pr.opts.map((k) => chip(k)).join("") + skip; markTargets(pr.opts); }
+      else if (pr.ui === "space") { html = pr.opts.map((i) => `<button class="btn num" data-act="ans" data-v="${i}" type="button">Space ${i}</button>`).join("") + skip; for (const i of pr.opts) $(`.sp[data-i="${i}"]`)?.classList.add("pick"); }
+      else if (pr.ui === "num") html = pr.opts.map((n) => `<button class="btn num" data-act="ans" data-v="${n}" type="button">${n}</button>`).join("") + skip;
+      else if (pr.ui === "reroll") html = pr.opts.map((v) => v === "keep" ? `<button class="btn yes" data-act="ans" data-v="&quot;keep&quot;" type="button">Keep it</button>` : `<button class="btn" data-act="ans" data-v="&quot;${v}&quot;" type="button">Reroll (${esc(R(v.split(":")[0]).name)})</button>`).join("");
+      else if (pr.ui === "card") html = `<div class="cards" style="width:100%">${pr.opts.map((c) => card(c, { button: true, act: "anscard" })).join("")}</div>` + skip;
+    }
+  }
+  if (S.phase === "race" && !busy && S.race.canCall && S.host === S.you) html += `<button class="btn no" data-act="callit" type="button" title="Nobody is getting anywhere? End the race with no more points.">Call the race off</button>`;
+  status.innerHTML = text; actions.innerHTML = html;
+  renderNudge();
+}
+function markTargets(keys) { for (const k of keys) el(k)?.classList.add("target"); }
+function renderNudge() {
+  const w = waitingOn(), n = $("#nudge");
+  if (w < 0 || w === S.you || busy) { n.innerHTML = ""; return; }
+  const live = Date.now() - myNudge.at < NUDGE_WINDOW && myNudge.to === w;
+  n.innerHTML = `<button class="btn nudgebtn" data-act="nudge" type="button">${BELL}Nudge ${who(w)}${live ? `<span class="nudgecount" aria-hidden="true">&times;${myNudge.n}</span>` : ""}</button>`;
+}
+function renderPlayers() {
+  const race = S.phase === "race" || S.phase === "results" ? S.race : null, w = waitingOn();
+  $("#players").innerHTML = S.players.map((p, i) => {
+    const mine = race ? race.racers.filter((r) => (V?.owner[r.key] ?? r.owner) === i).map((r) => mini(r.id, r.status === "out" ? "gone" : r.place === 1 ? "won" : r.place === 2 ? "second" : "", r.as ? ` as ${esc(R(r.as).name)}` : "", r.were ? "weremouth" : r.id)).join("")
+      : S.phase === "draft" ? `${p.hand.length} drafted` : `${p.hand.length - p.used.length} racer${p.hand.length - p.used.length === 1 ? "" : "s"} left${S.phase === "pick" ? (p.picked ? " · ready" : " · choosing") : ""}`;
+    return `<li data-i="${i}" class="${i === w ? "turn" : ""} ${p.online ? "" : "off"}"><i class="dot" style="background:${SEAT[i]}"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b><span class="pts">${race && V && busy ? V.points[i] : p.points}</span><span class="mine">${mine}</span></li>`;
+  }).join("");
+}
+function renderLog() { const l = $("#log"); l.innerHTML = S.log.map((t) => `<li>${esc(t)}</li>`).join(""); l.scrollTop = l.scrollHeight; }
+function renderChat() {
+  const l = $("#chatList");
+  if (S.chat.length === chatSeen && l.children.length) return;
+  chatSeen = S.chat.length;
+  l.innerHTML = S.chat.map((m) => `<li><b style="color:${SEAT[m.p] ?? "#1d1838"}">${who(m.p)}:</b> ${esc(m.text)}</li>`).join("") || "<li>No messages yet.</li>"; l.scrollTop = l.scrollHeight;
+}
+function showCard(id, key) {
+  const c = $("#racerCard"), r = key && S.race ? racer(key) : null;
+  c.hidden = false;
+  c.innerHTML = `${art(r?.were ? "weremouth" : id)}<h3>${esc(R(id).name)}</h3><i>${esc(R(id).power)}</i><p>${esc(R(id).text)}</p>
+    <span class="who">${r ? `${who(r.owner)}'s racer · ${r.status === "racing" ? "space " + r.pos + (r.tripped ? " · tripped" : "") : r.status === "finished" ? (r.place === 1 ? "finished 1st" : "finished 2nd") : "eliminated"}${r.as ? ` · racing as ${esc(R(r.as).name)}: ${esc(R(r.as).text)}` : ""}${r.extra.length ? ` · also has ${r.extra.map((p) => esc(R(p).name)).join(", ")}` : ""}${r.copy ? ` · copying ${esc(rname(r.copy))}` : ""}` : R(id).set === "base" ? "Base game" : "Second Wind"}</span>`;
+}
+
+// ---------- tooltips ----------
+function spaceInfo(i) {
+  const race = S.race, sp = race.specials.find((s) => s.i === i), dot = race.board === "twistyTwirl" && i > 0 && i < FIN && i !== 15 ? ["red", "blue", "yellow", "green"][i % 4] : null;
+  let t = i === 0 ? "Start" : i === FIN ? "Finish" : `Space ${i}`, d = i === 0 ? "Everyone begins here. Start counts as a space." : i === FIN ? `1st takes ${META.gold[race.no]} points, 2nd takes ${META.silver[race.no]}, and the race ends.` : "";
+  if (sp?.kind === "trip") { t += ": root"; d = "Stop here and a root trips you. You skip your next main move."; }
+  if (sp?.kind === "move") { t += sp.n > 0 ? `: sunbeam +${sp.n}` : `: living tree ${sp.n}`; d = sp.n > 0 ? `The trees part. Stop here and jump forward ${sp.n}.` : `A living tree shoves you back ${-sp.n}.`; }
+  if (sp?.kind === "portal") { t += ": portal"; d = `Stop here and pop out at space ${sp.to}. Your turn ends there.`; }
+  if (sp?.kind === "twist") { t += ": twist card"; d = race.twist ? `${META.twists[race.twist].name}. ${META.twists[race.twist].text}` : "The first racer to pass or stop here flips the twist card."; }
+  if (dot) d += ` ${dot[0].toUpperCase() + dot.slice(1)} dot.${race.twist === "redStop" && dot === "red" ? " Stop here and you trip." : race.twist === "blueBounce" && dot === "blue" ? " Stop here and hop to the next blue dot." : ""}`;
+  if (META.corners.includes(i)) d += ` ${i === META.corners[0] ? "First" : "Second"} corner.`;
+  return `<b>${t}</b>${d || "Nothing special."}`;
+}
+function tipFor(target) {
+  const rc = target.closest?.(".rc"), sp = target.closest?.(".sp");
+  if (rc) { const r = racer(rc.dataset.key); return `<b>${esc(R(r.id).name)} · ${who(r.owner)}</b>${esc(R(r.as ?? r.id).text)}${r.tripped ? " (Tripped.)" : ""}`; }
+  if (sp) return spaceInfo(+sp.dataset.i);
+  return "";
+}
+document.addEventListener("pointermove", (e) => {
+  const tip = $("#tip"), inside = e.target.closest?.("#live");
+  const html = inside && S?.race ? tipFor(e.target) : "", over = inside && e.target.closest(".rc")?.dataset.key;
+  if (over && over !== hoverKey && S?.race) showCard(racer(over).id, over);
+  hoverKey = over || null;
+  if (!html || e.pointerType === "touch") { tip.hidden = true; return; }
+  tip.innerHTML = html; tip.hidden = false;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 275) + "px"; tip.style.top = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 8) + "px";
+});
+
+// ---------- clicks ----------
+document.addEventListener("click", (e) => {
+  const rc = e.target.closest(".rc"), sp = e.target.closest(".sp"), cardEl = e.target.closest("[data-card]"), b = e.target.closest("[data-act]"), pr = S?.race?.prompt;
+  const mine = pr && pr.who === S.you && !busy && S.phase === "race";
+  if (rc) {
+    const key = rc.dataset.key;
+    showCard(racer(key).id, key);
+    if (!mine) return;
+    if (pr.ui === "racer" && pr.opts.includes(key)) return answer(key);
+    if (pr.ui === "main" && targeting && targeting.includes(key)) return answer({ o: "flipflop", target: key });
+    if (pr.ui === "main" && !targeting && key === pr.r && pr.opts.some((o) => o.o === "roll")) return answer({ o: "roll" });
+    return;
+  }
+  if (sp && mine && pr.ui === "space" && pr.opts.includes(+sp.dataset.i)) return answer(+sp.dataset.i);
+  if (cardEl && !b) return showCard(cardEl.dataset.card);
+  if (!b) return;
+  const a = b.dataset.act;
+  if (a === "draft") send({ type: "draft", card: b.dataset.id });
+  else if (a === "sel") { const id = b.dataset.id; sel = sel.includes(id) ? sel.filter((c) => c !== id) : [...sel, id].slice(-S.per); showCard(id); renderStage([]); }
+  else if (a === "lock") send({ type: "pick", ids: sel });
+  else if (a === "roll") answer({ o: "roll" });
+  else if (a === "alt") answer({ o: b.dataset.o });
+  else if (a === "aim") { targeting = pr.opts.find((o) => o.o === "flipflop").targets; renderNow(); }
+  else if (a === "untarget") { targeting = null; renderNow(); }
+  else if (a === "target") { if (pr.ui === "main") answer({ o: "flipflop", target: b.dataset.key }); else answer(b.dataset.key); }
+  else if (a === "cheat") answer({ o: "cheatah", n: +b.dataset.n });
+  else if (a === "ans") answer(JSON.parse(b.dataset.v));
+  else if (a === "anscard") answer(b.dataset.id);
+  else if (a === "next") send({ type: "next" });
+  else if (a === "callit") send({ type: "callit" });
+  else if (a === "rematch") send({ type: "rematch" });
+  else if (a === "zoom") $("#boardScroll").classList.toggle("zoom");
+  else if (a === "close") closeModal();
+  else if (a === "retake") { closeModal(); connect(); }
+  else if (a === "set") { galleryState.set = b.dataset.set; gallery(); }
+  else if (a === "nudge") {
+    const w = waitingOn(), now = Date.now();
+    myNudge = { n: now - myNudge.at < NUDGE_WINDOW && myNudge.to === w ? myNudge.n + 1 : 1, at: now, to: w };
+    send({ type: "nudge" }); renderNudge();
+    clearTimeout(myNudge.t); myNudge.t = setTimeout(() => S && renderNudge(), NUDGE_WINDOW + 20);
+  }
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (targeting) { targeting = null; renderNow(); } closeModal(); } });
+document.querySelector(".tabs").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tab]"); if (!t) return;
+  tab = t.dataset.tab;
+  for (const x of document.querySelectorAll(".tabs [data-tab]")) x.setAttribute("aria-selected", x === t);
+  $("#log").hidden = tab !== "log"; $("#chat").hidden = tab !== "chat";
+  if (tab === "chat") { $("#chatBadge").hidden = true; $("#chatInput").focus(); }
+});
+$("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#chatInput").value.trim(); if (v) send({ type: "chat", text: v }); $("#chatInput").value = ""; });
+
+// ---------- toasts, modal, gallery, rules ----------
+function toast(msg, kind = "") { const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t); setTimeout(() => t.remove(), 4600); }
+function shake(node) { node.classList.remove("shake"); void node.offsetWidth; node.classList.add("shake"); }
+function openModal(html) { $("#modalCard").innerHTML = `<button class="icon-btn modal-close" data-act="close" type="button">Close</button>` + html; $("#modal").hidden = false; }
+function closeModal() { $("#modal").hidden = true; }
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+const galleryState = { set: "all", q: "" };
+function gallery() {
+  const ids = Object.keys(META.racers).filter((id) => (galleryState.set === "all" || R(id).set === galleryState.set) && (R(id).name + R(id).text + R(id).power).toLowerCase().includes(galleryState.q)).sort((a, b) => R(a).name.localeCompare(R(b).name));
+  openModal(`<h2>The racers (${ids.length})</h2><div class="filters">${[["all", "All 72"], ["base", "Base game"], ["second-wind", "Second Wind"]].map(([k, t]) => `<button class="icon-btn ${galleryState.set === k ? "on" : ""}" data-act="set" data-set="${k}" type="button">${t}</button>`).join("")}
+    <input id="galleryQ" placeholder="Search a name or power" value="${esc(galleryState.q)}" aria-label="Search racers"></div><div class="cards">${ids.map((id) => card(id)).join("")}</div>`);
+  const q = $("#galleryQ"); q.addEventListener("input", () => { galleryState.q = q.value.toLowerCase(); gallery(); const n = $("#galleryQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
+}
+function rules() {
+  openModal(`<h2>How to play</h2>
+    <p>Draft a team of racers, then run four races. Each racer runs once. Most points after race four wins, and ties stay tied.</p>
+    <h3>YOUR TURN</h3><ul><li>Start-of-turn powers happen first.</li><li>Click the die (or your racer) to roll and move that many spaces. That is your <b>main move</b>. Some racers can do something else instead.</li>
+    <li>A power that says "can" is your choice. Everything else is mandatory.</li><li>A <b>tripped</b> racer skips its next main move, but its powers still work.</li>
+    <li><b>Move</b> counts for passing and triggers. <b>Warp</b> does not.</li><li>When powers collide: the track first, then the racer whose turn it is, then the others clockwise.</li></ul>
+    <h3>WINNING A RACE</h3><p>The race ends the moment a second racer finishes. 1st takes ${META.gold.join(", ")} points over the four races and 2nd takes ${META.silver.join(", ")}. If only one racer is left, it takes the next place. If nobody can ever move again, the race ends with no more points.</p>
+    <h3>THE BOARDS</h3><ul>${Object.values(META.boards).map((b) => `<li><b>${esc(b.name)}.</b> ${esc(b.blurb)}</li>`).join("")}<li>Flags 1 and 2 mark the corners (spaces ${META.corners.join(" and ")}) for Blimp, Gloth and Nepo Baby. A special square works once per racer per turn.</li></ul>
+    <h3>TWIST CARDS (TWISTY TWIRL)</h3><ul>${Object.values(META.twists).map((t) => `<li><b>${esc(t.name)}.</b> ${esc(t.text)}</li>`).join("")}</ul>
+    <h3>TEAMS</h3><p>With 4 to 6 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
+}
+$("#galleryBtn").addEventListener("click", gallery); $("#homeGallery").addEventListener("click", gallery); $("#rulesBtn").addEventListener("click", rules);
+function syncSound() { $("#soundBtn").textContent = sfxOn() ? "Sound on" : "Sound off"; }
+$("#soundBtn").addEventListener("click", () => { sfxToggle(); syncSound(); });
+function syncSpeed() { $("#speedBtn").textContent = speed + "x"; document.documentElement.style.setProperty("--speed", speed); }
+$("#speedBtn").addEventListener("click", () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; try { localStorage.setItem("ma-speed", speed); } catch {} syncSpeed(); });
+// Test hook: lets an automated check wait for the board to finish animating.
+window.maIdle = () => !busy && queue.length === 0;
+
+boot();

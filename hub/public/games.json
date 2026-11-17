@@ -165,6 +165,17 @@
     "cover": { "type": "image", "src": "shadows-in-the-forest.svg" }
   },
   {
+    "id": "magical-athlete",
+    "name": "Magical Athlete",
+    "kind": "Racing chaos",
+    "blurb": "Draft four oddball racers and break every rule across four races.",
+    "players": "2–6",
+    "time": "30 min",
+    "url": "https://magical-athlete.beaneucalyptus2.workers.dev/",
+    "bg": "#ffc72c",
+    "cover": { "type": "image", "src": "magical-athlete.svg" }
+  },
+  {
     "id": "cliffhoof",
     "name": "Cliffhoof",
     "kind": "Dice climbing",
