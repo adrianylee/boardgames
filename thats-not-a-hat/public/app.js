@@ -111,51 +111,54 @@ const LINES = {
 
 // ---------- art ----------
 const giftSvg = (g) => `<svg viewBox="0 0 64 64" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GIFTS[g].art}</svg>`;
-// The arrow on a card back, turned so that on screen it sweeps from its holder toward the seat that will get the card.
-// Ink arrows pass clockwise, white arrows counter-clockwise.
-function arrowSvg(G, holder, dir) {
-  const a = G.seat[holder], b = G.seat[(holder + dir + G.n) % G.n], rad = Math.atan2(b.y - a.y, b.x - a.x);
-  const bulgesInward = Math.sin(rad) * a.ux - Math.cos(rad) * a.uy >= 0;
-  const col = dir > 0 ? INK : "#fff", d = "M16 70Q48 6 76 54", head = "88,74 63,62 87,48";
-  const halo = dir > 0 ? "" : `<path d="${d}" stroke="${INK}" stroke-width="15" fill="none" stroke-linecap="round"/><polygon points="${head}" fill="${INK}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`;
-  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="rotate(${(rad * 180 / Math.PI).toFixed(1)} 50 50)${bulgesInward ? "" : " matrix(1 0 0 -1 0 100)"}">${halo}<path d="${d}" stroke="${col}" stroke-width="9" fill="none" stroke-linecap="round"/><polygon points="${head}" fill="${col}" stroke="${col}" stroke-width="2" stroke-linejoin="round"/></g></svg>`;
+// The arrow on a card back, as its holder sees it facing the table: a black arrow passes to their right
+// (counter-clockwise, dir -1), a white arrow to their left (clockwise, dir +1).
+function arrowSvg(dir) {
+  const right = dir < 0, col = right ? INK : "#fff", shape = '<path d="M14 50H58"/><polygon points="56,26 88,50 56,74"/>';
+  const halo = right ? "" : `<g stroke="${INK}" stroke-width="20" fill="${INK}" stroke-linejoin="round" stroke-linecap="round">${shape}</g>`;
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g${right ? "" : ' transform="matrix(-1 0 0 1 100 0)"'}>${halo}<g stroke="${col}" stroke-width="12" fill="${col}" stroke-linejoin="round" stroke-linecap="round">${shape}</g></g></svg>`;
 }
 const faceHTML = (g) => `${giftSvg(g)}<span class="nm">${gname(g)}</span>`;
 const mini = (g) => `<i class="mini" title="${gname(g)}">${giftSvg(g)}</i>`;
 
 // ---------- geometry ----------
-// Seats sit on an ellipse, you at the bottom, seat order running clockwise. A seat's gifts stack from the rim
-// toward the centre: slot 0 is the old gift (nearest its owner), newer gifts sit above it.
+// Seats sit at equal angles around the table, you at the bottom, seat order running clockwise. Each seat is a
+// horizontal row of upright cards: slot 0 is the old gift, newer gifts sit to its right, and the last slot is kept
+// free for a gift arriving or being shown, so no card ever lands on another. Cards shrink until no seat's box
+// (its card row, its name tag) touches another seat's or the shop's. Tags shrink with the cards; the chosen width
+// is applied to every tag as its max-width. The shop's count badge sits on the shop card's top edge.
+const TAG_H = 30, PAD = 8, BADGE = 10;
+function layout(W, H, n, slots, tagMax = matchMedia("(max-width:900px)").matches ? 124 : 176) {
+  const cx = W / 2, cy = H / 2, box = (x, y, w, h) => ({ l: x - w / 2, r: x + w / 2, t: y - h / 2, b: y + h / 2 });
+  const hit = (a, b) => a.l < b.r + 6 && b.l < a.r + 6 && a.t < b.b + 6 && b.t < a.b + 6;
+  for (let cw = clamp(Math.min(W * 0.14, H * 0.13), 30, 88); ; cw *= 0.96) {
+    const ch = cw * 1.4, gap = Math.round(cw * 0.14), rw = slots * cw + (slots - 1) * gap, tw = Math.round(clamp(cw * 2.6, 84, tagMax));
+    const rx = cx - Math.max(rw, tw) / 2 - PAD, ry = cy - ch / 2 - TAG_H - PAD;
+    const seats = Array.from({ length: n }, (_, k) => {
+      const ang = Math.PI / 2 + k * 2 * Math.PI / n, x = cx + rx * Math.cos(ang), y = cy + ry * Math.sin(ang), below = y >= cy - 1;
+      return { x, y, below, boxes: [box(x, y, rw, ch), box(x, y + (below ? 1 : -1) * (ch / 2 + TAG_H / 2 + 2), tw, TAG_H)] };
+    });
+    const groups = [...seats.map((s) => s.boxes), [box(cx + 2, cy, cw + 10, ch + 2 * BADGE)]];
+    const clear = groups.every((A, i) => groups.every((B, j) => j <= i || A.every((a) => B.every((b) => !hit(a, b)))));
+    if (clear || cw < 26) return { cw, ch, gap, rw, tw, cx, cy, seats };
+  }
+}
 function geo(st) {
   const tbl = $("#tbl"), W = tbl.clientWidth, H = tbl.clientHeight, n = st.players.length, you = Math.max(0, st.you);
-  const cw = clamp(Math.min(W * 0.14, H * 0.125) * (n > 6 ? 0.9 : 1), 40, 88), ch = cw * 1.4, cx = W / 2, cy = H / 2;
-  const rx = W / 2 - Math.max(cw / 2 + 10, 54), ry = H / 2 - ch / 2 - 34;
-  const seats = st.players.map((_, i) => {
-    const ang = Math.PI / 2 + ((i - you + n) % n) * 2 * Math.PI / n, x = cx + rx * Math.cos(ang), y = cy + ry * Math.sin(ang), D = Math.hypot(cx - x, cy - y);
-    const ux = (cx - x) / D, uy = (cy - y) / D, loose = 0.8 * Math.abs(ux) * cw + 0.6 * Math.abs(uy) * ch;
-    // Gifts overlap more when a full stack plus a gift on offer would otherwise run into the shop.
-    const step = clamp((D - ch * 1.08) / ((st.columns ? 2 : 1) + 0.45), loose * 0.55, loose);
-    return { x, y, ux, uy, D, step, below: y >= cy - 1 };
-  });
-  const along = (i, d) => ({ x: seats[i].x + seats[i].ux * d, y: seats[i].y + seats[i].uy * d });
+  const slots = (st.columns ? 2 : 1) + 1, L = layout(W, H, n, slots), { cw, ch, cx, cy } = L;
+  const seats = st.players.map((_, i) => L.seats[(i - you + n) % n]);
+  const slot = (i, k) => ({ x: seats[i].x - L.rw / 2 + cw / 2 + k * (cw + L.gap), y: seats[i].y, r: 0, s: 1, z: 3 + k });
   return {
-    W, H, n, cw, ch, cx, cy, seat: seats,
-    // Stacks overlap. Across the table they grow downward, so there the older gift lies on top to keep its name readable.
-    slot: (i, k) => ({ ...along(i, k * seats[i].step), r: 0, s: 1, z: seats[i].uy > 0.3 ? 9 - k : 3 + k }),
-    offer: (i, len) => ({ ...along(i, (len + 0.45) * seats[i].step), r: 7, s: 1, z: 15 }),
-    // A card being shown is held up beside the line to the shop, on the side of the seat it is about to go to.
-    hand: (i, to) => {
-      const s = seats[i], p = along(i, s.D * 0.52), side = (seats[to].x - s.x) * -s.uy + (seats[to].y - s.y) * s.ux < -1 ? -1 : 1;
-      return { x: p.x - s.uy * side * cw * 1.3, y: p.y + s.ux * side * cw * 1.3, r: 0, s: 1.3, z: 20 };
+    W, H, n, cw, ch, cx, cy, tw: L.tw, seat: seats, slot,
+    offer: (i, len) => ({ ...slot(i, len), z: 15 }),
+    hand: (i) => ({ ...slot(i, slots - 1), z: 20 }),
+    // A speech bubble of size w×h, just clear of the seat's row on the side facing the shop.
+    bubble: (i, w, h) => {
+      const s = seats[i], dx = cx - s.x, dy = cy - s.y, D = Math.hypot(dx, dy) || 1, ux = dx / D, uy = dy / D;
+      const d = Math.min(Math.abs(ux) > 1e-3 ? (L.rw + w) / 2 / Math.abs(ux) : Infinity, Math.abs(uy) > 1e-3 ? (ch + h) / 2 / Math.abs(uy) : Infinity) + 8;
+      return { x: s.x + ux * d, y: s.y + uy * d };
     },
-    // A speech bubble of size w×h, just clear of the seat's top gift (and of a gift on offer there when `far`).
-    // On a narrow table a side seat has no room between itself and the shop, so its bubble goes over its cards instead.
-    bubble: (i, len, w, h, far) => {
-      const s = seats[i], top = Math.max(0, len - 1) * s.step, d = (Math.max(0, len - 1) + (far ? 1.3 : 0)) * s.step + Math.abs(s.ux) * (cw + w) / 2 + Math.abs(s.uy) * (ch + h) / 2 + 8;
-      if (Math.abs(s.ux) > 0.7 && d + w / 2 > s.D - cw * 0.6) return { x: s.x + s.ux * top / 2, y: s.y + s.uy * top / 2 + (s.below ? -1 : 1) * (ch / 2 + h / 2 + 8) };
-      return along(i, d);
-    },
-    tag: (i) => ({ x: seats[i].x, y: seats[i].y + (seats[i].below ? 1 : -1) * (ch / 2 + 17) }),
+    tag: (i) => ({ x: seats[i].x, y: seats[i].y + (seats[i].below ? 1 : -1) * (ch / 2 + TAG_H / 2 + 2) }),
     shop: { x: cx, y: cy, r: 0, s: 1, z: 2 },
   };
 }
@@ -169,7 +172,7 @@ function mkCard(G, c, holder, p, cls = "") {
   const el = document.createElement("div");
   el.className = "card " + cls;
   el.style.width = G.cw + "px"; el.style.height = G.ch + "px"; el.style.setProperty("--cw", G.cw + "px");
-  el.innerHTML = `<div class="in${c.up ? "" : " down"}"><div class="f">${c.up && c.g != null ? faceHTML(c.g) : ""}</div><div class="b">${holder == null ? "" : arrowSvg(G, holder, c.dir)}</div></div>`;
+  el.innerHTML = `<div class="in${c.up ? "" : " down"}"><div class="f">${c.up && c.g != null ? faceHTML(c.g) : ""}</div><div class="b">${holder == null ? "" : arrowSvg(c.dir)}</div></div>`;
   place(el, p);
   return el;
 }
@@ -193,7 +196,7 @@ async function flip(el, up, g) {
 async function shake(el) {
   if (reduce) return;
   const p = el._p, k = (r, dx) => ({ transform: `translate(calc(-50% + ${dx}px),-50%) rotate(${p.r + r}deg) scale(${p.s})` });
-  await settle(el.animate([k(0, 0), k(-9, -6), k(8, 6), k(-6, -4), k(4, 3), k(0, 0)], { duration: 460 }), 460);
+  await settle(el.animate([k(0, 0), k(0, -8), k(0, 8), k(0, -5), k(0, 4), k(0, 0)], { duration: 460 }), 460);
 }
 function say(G, i, len, text, kind, ttl = 0) {
   const box = $("#bubbles");
@@ -201,7 +204,7 @@ function say(G, i, len, text, kind, ttl = 0) {
   const b = document.createElement("div");
   b.className = `bubble ${kind}`; b.dataset.key = `${i}:${text}`; b.textContent = text;
   box.append(b);
-  const w = b.offsetWidth, h = b.offsetHeight, p = G.bubble(i, len, w, h, kind === "react");
+  const w = b.offsetWidth, h = b.offsetHeight, p = G.bubble(i, w, h);
   b.style.left = clamp(p.x, w / 2 + 6, G.W - w / 2 - 6) + "px"; b.style.top = clamp(p.y, h / 2 + 6, G.H - h / 2 - 6) + "px";
   if (ttl) setTimeout(() => { b.classList.add("out"); setTimeout(() => b.remove(), 220); }, ttl);
 }
@@ -218,7 +221,7 @@ const PLAY = {
     if (e.next != null) $("#cards").insertBefore(mkCard(G, { up: true, g: e.next }, null, G.shop, "shop"), el);
     $("#shopCount").textContent = shopLabel(e.left);
     lift(el); sfx.draw();
-    el.querySelector(".b").innerHTML = arrowSvg(G, e.who, e.dir);
+    el.querySelector(".b").innerHTML = arrowSvg(e.dir);
     await tween(el, { s: 1.3, y: G.cy - G.ch * 0.18 }, 240, "ease-out");
     await tween(el, G.hand(e.who, (e.who + e.dir + G.n) % G.n), 560);
   },
@@ -226,7 +229,7 @@ const PLAY = {
     const G = geo(prev), el = e.src === "shop" ? $("#hand") : giftEl(e.from, 0), len = prev.players[e.from].gifts.length;
     if (!el) return;
     lift(el);
-    el.querySelector(".b").innerHTML = arrowSvg(G, e.to, e.dir);
+    el.querySelector(".b").innerHTML = arrowSvg(e.dir);
     $(`#seats .tag[data-seat="${e.to}"]`)?.classList.add("target");
     $("#drop")?.remove();
     if ("g" in e) await flip(el, false);
@@ -251,7 +254,7 @@ const PLAY = {
     sfx.refuse();
     await sleep(reduce ? 400 : 750);
     lift(el);
-    await tween(el, { s: 1.45, r: 0 }, 200, "ease-out");
+    await tween(el, { s: 1.08, y: el._p.y - 6 }, 200, "ease-out");
     await flip(el, true, e.g);
     await shake(el);
     hush("claim");
@@ -260,7 +263,7 @@ const PLAY = {
     await sleep(1500);
     const t = $(`#seats .tag[data-seat="${e.loser}"] .pile`)?.getBoundingClientRect(), o = $("#tbl").getBoundingClientRect();
     sfx.penalty();
-    if (t) await tween(el, { x: t.left + t.width / 2 - o.left, y: t.top + t.height / 2 - o.top, s: 0.3, r: -8 }, 620, "cubic-bezier(.5,0,.6,1)");
+    if (t) await tween(el, { x: t.left + t.width / 2 - o.left, y: t.top + t.height / 2 - o.top, s: 0.3, r: 0 }, 620, "cubic-bezier(.5,0,.6,1)");
     banner("");
   },
 };
@@ -339,7 +342,7 @@ function modal(html, cls = "") { $("#modalCard").className = "modal-card " + cls
 const mover = (st) => (st.turn ? (st.turn.t === "offer" ? st.turn.to : st.turn.who) : st.players.findIndex((p) => p.host));
 
 // ---------- render ----------
-const shopLabel = (n) => `Gift shop · ${n}`;
+const shopLabel = (n) => `${n} left`;
 function render() {
   $("#game").hidden = false;
   $("#roomTag").textContent = "Room " + S.code;
@@ -377,14 +380,15 @@ function renderTable() {
     tag.dataset.seat = i;
     tag.innerHTML = `<span class="nm">${esc(p.name)}</span><span class="pile">${p.pile.map(mini).join("")}${'<i class="mini empty"></i>'.repeat(Math.max(0, S.limit - p.pile.length))}</span>${S.rounds > 1 ? `<span class="tot" title="Total penalty points">${p.total + (S.phase === "play" ? p.pile.length : 0)}</span>` : ""}`;
     seats.append(tag);
+    tag.style.maxWidth = G.tw + "px";
     const w = tag.offsetWidth;
     tag.style.left = clamp(t.x, w / 2 + 4, G.W - w / 2 - 4) + "px"; tag.style.top = t.y + "px";
     p.gifts.forEach((c, k) => { const el = mkCard(G, c, i, G.slot(i, k), "gift"); el.dataset.seat = i; el.dataset.slot = k; cards.append(el); });
   });
-  for (let k = Math.min(3, S.shop.count - 1); k >= 1; k--) cards.append(mkCard(G, { up: true, g: null }, null, { ...G.shop, x: G.cx + k * 2.5, y: G.cy + k * 2.5, z: 1 }, "shop under"));
+  for (let k = Math.min(3, S.shop.count - 1); k >= 1; k--) cards.append(mkCard(G, { up: true, g: null }, null, { ...G.shop, x: G.cx + k * 1.5, y: G.cy + k * 1.5, z: 1 }, "shop under"));
   if (S.shop.top != null) { const top = mkCard(G, { up: true, g: S.shop.top }, null, G.shop, "shop"); top.id = "shopTop"; if (T?.t === "draw" && T.who === S.you) { top.classList.add("can"); top.dataset.act = "draw"; } cards.append(top); }
   const label = document.createElement("div");
-  label.id = "shopCount"; label.textContent = shopLabel(S.shop.count); label.style.left = G.cx + "px"; label.style.top = G.cy + G.ch / 2 + 16 + "px";
+  label.id = "shopCount"; label.textContent = shopLabel(S.shop.count); label.style.left = G.cx + "px"; label.style.top = G.cy - G.ch / 2 + "px";
   cards.append(label);
   if (T?.t === "show") { const el = mkCard(G, { up: true, g: T.g, dir: T.dir }, T.who, G.hand(T.who, T.to), "shown"); el.id = "hand"; cards.append(el); }
   if (T?.t === "offer") { const el = mkCard(G, { up: false, dir: T.dir }, T.to, G.offer(T.to, S.players[T.to].gifts.length), "offered"); el.id = "offer"; cards.append(el); }
@@ -484,7 +488,7 @@ function rules() {
       <li>Nobody may peek at a face-down gift, their own included. Forgot what it is? Bluff.</li>
       <li>The game ends when someone has ${S?.limit ?? 3} penalty points. Fewest points wins.</li>
     </ol>
-    <p class="hint">Ink arrows pass clockwise, white arrows counter-clockwise. The seat that will get the gift is always highlighted.</p>
+    <p class="hint">A black arrow (→) passes to the holder's right, a white arrow (←) to their left. The seat that will get the gift is always highlighted.</p>
     <div class="foot"><button class="btn primary" data-act="close">Got it</button></div>`);
 }
 
@@ -519,6 +523,6 @@ $("#chatForm").onsubmit = (e) => { e.preventDefault(); const t = $("#chatInput")
 let resizeT = 0;
 addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (S && !busy && S.phase !== "lobby") renderTable(); }, 120); });
 
-$("#hero").innerHTML = [4, 12, 8].map((g, k) => `<div class="hc" style="--t:${[-9, 0, 9][k]}deg">${k === 1 ? `<div class="b"><svg viewBox="0 0 100 100"><path d="M16 70Q48 6 76 54" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/><polygon points="88,74 63,62 87,48" fill="${INK}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/></svg></div>` : `<div class="f">${giftSvg(g)}</div>`}</div>`).join("");
+$("#hero").innerHTML = [4, 12, 8].map((g, k) => `<div class="hc">${k === 1 ? `<div class="b">${arrowSvg(-1)}</div>` : `<div class="f">${giftSvg(g)}</div>`}</div>`).join("");
 syncSound();
 boot();
