@@ -9,5 +9,5 @@ A private online table, deployed as the `azul` Cloudflare Worker (one SQLite Dur
 
 ```bash
 npm test
-npx wrangler deploy      # https://azul.beaneucalyptus2.workers.dev
+npx wrangler deploy      # https://azul.beancryptomogul.workers.dev
 ```

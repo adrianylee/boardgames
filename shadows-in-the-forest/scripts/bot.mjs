@@ -1,6 +1,6 @@
 // Test bot: joins a room and plays whichever role it is given. node scripts/bot.mjs <ROOM> [name] [base]
 import * as M from "../public/shared/map.js";
-const room = process.argv[2], name = process.argv[3] ?? "Bot", base = process.argv[4] ?? "https://shadows-in-the-forest.beaneucalyptus2.workers.dev";
+const room = process.argv[2], name = process.argv[3] ?? "Bot", base = process.argv[4] ?? "https://shadows-in-the-forest.beancryptomogul.workers.dev";
 const r = await fetch(`${base}/api/${room}/join`, { method: "POST", headers: { "content-type": "application/json", origin: base }, body: JSON.stringify({ name }) });
 const seat = await r.json(); if (!r.ok) { console.log(seat); process.exit(1); }
 const ws = new WebSocket(`${base.replace("https", "wss")}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`);

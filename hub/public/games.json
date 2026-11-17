@@ -6,7 +6,7 @@
     "blurb": "Trade, plant and harvest beans around a private table.",
     "players": "3–7",
     "time": "45 min",
-    "url": "https://bean-table.beaneucalyptus2.workers.dev/",
+    "url": "https://bean-table.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f6efdc,#e3d6b4)",
     "cover": { "type": "fan", "card": "#fbf5e6", "images": ["beananza-sailor.jpg", "beananza-flower.jpg", "beananza-chili.jpg"] }
   },
@@ -17,7 +17,7 @@
     "blurb": "Send three clues, crack the code, keep your words secret.",
     "players": "3–12",
     "time": "30 min",
-    "url": "https://decrypto.beaneucalyptus2.workers.dev/",
+    "url": "https://decrypto.beancryptomogul.workers.dev/",
     "bg": "#202122",
     "cover": { "type": "image", "src": "decrypto.svg" }
   },
@@ -28,7 +28,7 @@
     "blurb": "Earn coins on every roll and race to three landmarks.",
     "players": "2–5",
     "time": "45 min",
-    "url": "https://machikoro2.beaneucalyptus2.workers.dev/",
+    "url": "https://machikoro2.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#bfe8ff,#7cc4f2)",
     "cover": { "type": "fan", "card": "#fff7ea", "images": ["machi-wheat-field.webp", "machi-radio-tower.webp", "machi-cafe.webp"] }
   },
@@ -39,7 +39,7 @@
     "blurb": "Pull ingredients from your bag and brew without blowing up.",
     "players": "2–8",
     "time": "45 min",
-    "url": "https://quacks.beaneucalyptus2.workers.dev/",
+    "url": "https://quacks.beancryptomogul.workers.dev/",
     "bg": "#2a1745",
     "cover": { "type": "image", "src": "quacks.svg" }
   },
@@ -50,7 +50,7 @@
     "blurb": "Trivia where you don't need the answer — just who has it.",
     "players": "2–20",
     "time": "25 min",
-    "url": "https://wits-and-wagers.beaneucalyptus2.workers.dev/",
+    "url": "https://wits-and-wagers.beancryptomogul.workers.dev/",
     "bg": "#15382c",
     "cover": { "type": "image", "src": "wits.svg" }
   },
@@ -61,7 +61,7 @@
     "blurb": "Bid your sun disks for little living dioramas across three epochs of Egypt.",
     "players": "2–5",
     "time": "45 min",
-    "url": "https://ra.beaneucalyptus2.workers.dev/",
+    "url": "https://ra.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(180deg,#fde9c2,#f1cc90)",
     "cover": { "type": "image", "src": "ra.svg" }
   },
@@ -72,7 +72,7 @@
     "blurb": "Fold, collect, and call the round before the tide turns.",
     "players": "2–4",
     "time": "30 min",
-    "url": "https://sea-salt-and-paper.beaneucalyptus2.workers.dev/",
+    "url": "https://sea-salt-and-paper.beancryptomogul.workers.dev/",
     "bg": "#c9a777",
     "cover": { "type": "image", "src": "sea-salt-and-paper.svg" }
   },
@@ -83,7 +83,7 @@
     "blurb": "Draft glazed tiles and dress the palace wall.",
     "players": "2–4",
     "time": "40 min",
-    "url": "https://azul.beaneucalyptus2.workers.dev/",
+    "url": "https://azul.beancryptomogul.workers.dev/",
     "bg": "#efece6",
     "cover": { "type": "image", "src": "azul.svg" }
   },
@@ -94,7 +94,7 @@
     "blurb": "Share just enough of your clue to find the creature first.",
     "players": "3–5",
     "time": "45 min",
-    "url": "https://cryptid.beaneucalyptus2.workers.dev/",
+    "url": "https://cryptid.beancryptomogul.workers.dev/",
     "bg": "#2a1810",
     "cover": { "type": "image", "src": "cryptid.svg" }
   },
@@ -105,7 +105,7 @@
     "blurb": "Cut matching wires together before the dial hits the skull.",
     "players": "2–5",
     "time": "30 min",
-    "url": "https://bomb-busters.beaneucalyptus2.workers.dev/",
+    "url": "https://bomb-busters.beancryptomogul.workers.dev/",
     "bg": "#f2efe8",
     "cover": { "type": "image", "src": "bomb-busters.svg" }
   },
@@ -116,7 +116,7 @@
     "blurb": "Any two cards share exactly one symbol. Be first to find it.",
     "players": "2–8",
     "time": "15 min",
-    "url": "https://spot-it.beaneucalyptus2.workers.dev/",
+    "url": "https://spot-it.beancryptomogul.workers.dev/",
     "bg": "#f4efe6",
     "cover": { "type": "image", "src": "spot-it.svg" }
   },
@@ -127,7 +127,7 @@
     "blurb": "Twenty-one cards, one Princess. Get your letter to her first.",
     "players": "2–6",
     "time": "20 min",
-    "url": "https://love-letter.beaneucalyptus2.workers.dev/",
+    "url": "https://love-letter.beancryptomogul.workers.dev/",
     "bg": "#22362b",
     "cover": { "type": "image", "src": "love-letter.svg" }
   },
@@ -138,7 +138,7 @@
     "blurb": "Pin one-word clues to the board, but matching clues cancel out.",
     "players": "3–7",
     "time": "20 min",
-    "url": "https://just-one.beaneucalyptus2.workers.dev/",
+    "url": "https://just-one.beancryptomogul.workers.dev/",
     "bg": "#b98a56",
     "cover": { "type": "image", "src": "just-one.svg" }
   },
@@ -149,7 +149,7 @@
     "blurb": "Bet on three races between the world's most off-brand mascots.",
     "players": "2–8",
     "time": "30 min",
-    "url": "https://hot-streak.beaneucalyptus2.workers.dev/",
+    "url": "https://hot-streak.beancryptomogul.workers.dev/",
     "bg": "#f4ead6",
     "cover": { "type": "image", "src": "hot-streak.svg" }
   },
@@ -160,7 +160,7 @@
     "blurb": "Sneak through the shadows while the Seeker swings the lantern.",
     "players": "2–7",
     "time": "20 min",
-    "url": "https://shadows-in-the-forest.beaneucalyptus2.workers.dev/",
+    "url": "https://shadows-in-the-forest.beancryptomogul.workers.dev/",
     "bg": "#a9ddd2",
     "cover": { "type": "image", "src": "shadows-in-the-forest.svg" }
   },
@@ -171,7 +171,7 @@
     "blurb": "Draft four oddball racers and break every rule across four races.",
     "players": "2–6",
     "time": "30 min",
-    "url": "https://magical-athlete.beaneucalyptus2.workers.dev/",
+    "url": "https://magical-athlete.beancryptomogul.workers.dev/",
     "bg": "#ffc72c",
     "cover": { "type": "image", "src": "magical-athlete.svg" }
   },

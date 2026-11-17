@@ -11,7 +11,7 @@ Worker (one SQLite Durable Object per room, static assets, no build step).
 
 ```bash
 npm test
-npx wrangler deploy      # https://bomb-busters.beaneucalyptus2.workers.dev
+npx wrangler deploy      # https://bomb-busters.beancryptomogul.workers.dev
 ```
 
 ## What is implemented

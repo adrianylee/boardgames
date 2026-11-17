@@ -9,7 +9,7 @@ A private online table, deployed as the `cryptid` Cloudflare Worker (one SQLite 
 
 ```bash
 npm test
-npx wrangler deploy      # https://cryptid.beaneucalyptus2.workers.dev
+npx wrangler deploy      # https://cryptid.beancryptomogul.workers.dev
 ```
 
 ## Rules notes
