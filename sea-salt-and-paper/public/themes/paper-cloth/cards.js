@@ -1,24 +1,25 @@
 // Paper & cloth card art for Sea Salt & Paper. Card layout follows the published game's conventions:
 // a white linen border around a flat, saturated field in the card's colour, a white badge top left
-// with the card's role word over a folded icon, a column of point values under it for collections
-// and multipliers, one small faceless folded model sitting low in the middle on a minimal prop, and
-// the card's name on a stitched paper label at the bottom.
+// with the card's role word over a folded icon, one large faceless folded model in the middle on a
+// prop, and the card's name on a stitched paper label at the bottom. Point values live in the hover
+// details, not on the card.
 // Per card type, drawn from the card's colour tones k:
 //   model(k)      the folded figure, drawn in any coordinates
 //   prop(k, f)    optional pieces behind the model (a rock, grass), in card units (100 x 140)
 //   front(k, f)   optional pieces in front of it (water lapping a hull)
 // f is fit(t): f.at(x, y) maps a model point to card units and f.box is the model's box on the card.
 // Nobody places a model by hand: fit(t) scales the model's bounding box to fill box(t), so every
-// figure has the same size and stands on the same ground line, clear of the badge and the label.
+// figure has the same size and is centred in the same box, clear of the badge and the label. Props
+// may run under the badge and the label: those are painted after the art, so text is always on top.
 (() => {
 const CREAM = "#fffaf0", UMBER = "#3b2a1a", EDGE = "rgba(60,40,20,.28)";
 const FIELD = { x: 3.4, y: 3.4, w: 93.2, h: 133.2, rx: 5.2 };
-const SIZE = 44, SIZES = { shell: 32 }, GROUND = 101;
+const SIZE = 70.4, SIZES = { shell: 51.2 }, GROUND = 107;
 const box = (t) => { const s = SIZES[t] ?? SIZE; return { cx: 50, cy: GROUND - s / 2, w: s, h: s }; };
 // The small 50 px cards drop the badge, label and props and give the model most of the field.
 const MINI = { cx: 50, cy: 72, w: 70, h: 70 };
-// The role badge, the point column under it and the name label keep their areas clear of the model.
-const BADGE = { x: 6.5, y: 8, w: 17, h: 18, word: 5.2 }, COL = { x: 15, y0: 34.5, step: 7.2 }, CORNER = { x1: 25, y1: 75 };
+// The role badge and the name label keep their areas clear of the model.
+const BADGE = { x: 6.5, y: 8, w: 17, h: 18, word: 5.2 };
 const LABEL = { x: 12, y: 114.5, w: 76, h: 17.5 };
 const hx = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const toHex = (a) => "#" + a.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
@@ -68,9 +69,23 @@ const lum = (hex) => { const [r, g, b] = hx(hex).map((u) => { u /= 255; return u
 function tones(hex) {
   const v = vivid(hex), L = lum(v);
   return {
-    hex: v, hi: mix(v, CREAM, 0.78), lit: mix(v, CREAM, 0.45), mid: mix(v, CREAM, 0.08), shade: mix(v, UMBER, 0.22), deep: mix(v, UMBER, 0.46),
-    icon: L > 0.6 ? mix(v, UMBER, 0.42) : v, num: L > 0.5 ? mix(v, UMBER, 0.58) : CREAM,
+    hex: v, hi: mix(v, CREAM, 0.64), lit: mix(v, CREAM, 0.34), mid: mix(v, CREAM, 0.08), shade: mix(v, UMBER, 0.22), deep: mix(v, UMBER, 0.46),
+    icon: L > 0.6 ? mix(v, UMBER, 0.42) : v,
   };
+}
+// Accent cloths and papers for patches, scarves, flags, seaweed and stripes: the swatches whose hue is
+// farthest from the card's own, so they contrast with the field. Each comes as a folded pair
+// (lit, dark). Near-neutral cards (black, grey, white) take the warm swatches.
+const SWATCHES = [["coral", "#e8775c"], ["gold", "#f0b440"], ["teal", "#2fa39a"], ["plum", "#8d5bb0"], ["leaf", "#6aa84f"], ["rose", "#e46f9a"], ["sky", "#4f9fd8"]];
+const hueGap = (a, b) => { const d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); };
+const accentCache = new Map();
+function accents(k) {
+  if (accentCache.has(k.hex)) return accentCache.get(k.hex);
+  const [h, sat] = toHsl(k.hex), ranked = sat < 0.2 ? SWATCHES.slice(0, 3) : [...SWATCHES].sort((p, q) => hueGap(toHsl(q[1])[0], h) - hueGap(toHsl(p[1])[0], h));
+  const pair = (hex) => ({ hi: mix(hex, CREAM, 0.35), lit: hex, dark: mix(hex, UMBER, 0.3) });
+  const out = { a: pair(ranked[0][1]), b: pair(ranked[1][1]), c: pair(ranked[2][1]) };
+  accentCache.set(k.hex, out);
+  return out;
 }
 // Cream paper for skin, sails and bellies, folded the same way as the coloured paper.
 const PAPER = { hi: "#fffdf7", lit: "#f7f1e4", mid: "#ece3d2", shade: "#ddd3c1", deep: "#c4b59c", hex: "#f3ecdd" };
@@ -145,13 +160,35 @@ function waveBand(x0, x1, y0, amp, period, depth, fill) {
 const darker = (k, t) => Object.fromEntries(Object.entries(k).map(([key, v]) => [key, mix(v, UMBER, t)]));
 const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, yi] = poly[i], [xj, yj] = poly[j]; if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c; } return c; };
 const bubbles = (list) => list.map(([x, y, r]) => `<circle cx="${+x.toFixed(2)}" cy="${+y.toFixed(2)}" r="${r}" fill="${CREAM}" fill-opacity=".14" stroke="${CREAM}" stroke-opacity=".7" stroke-width=".55"/>`).join("");
-// A low paper rock: facets fanned from the middle of the base up to a ridge line, in a stone grey
-// leaning toward the card colour.
-function rock(x0, x1, top, h, k) {
-  const stone = mix("#a39b8e", k.hex, 0.22), base = top + h, w = x1 - x0, c = [x0 + w * 0.52, base];
-  const ridge = [[x0, base], [x0 + w * 0.06, top + h * 0.5], [x0 + w * 0.2, top + h * 0.14], [x0 + w * 0.42, top], [x0 + w * 0.6, top + h * 0.1], [x0 + w * 0.8, top + h * 0.28], [x0 + w * 0.95, top + h * 0.62], [x1, base]];
-  const fills = [mix(stone, CREAM, 0.4), mix(stone, CREAM, 0.2), stone, mix(stone, UMBER, 0.12), mix(stone, UMBER, 0.24)];
-  return `<g filter="url(#pc-lift)">${ridge.slice(0, -1).map((A, i) => facet([A, ridge[i + 1], c], fills[Math.min(fills.length - 1, Math.max(0, i - 1))])).join("")}</g>`;
+// A paper rock in a stone grey leaning toward the card colour, with felt moss in an accent colour on
+// its ridge. A low rock (h up to 20) is facets fanned from the middle of its base up to the ridge; a
+// tall one is a boulder: a lit band of facets under the ridge, darker faces below it down to the base,
+// and stitched strata across them.
+function rock(x0, x1, top, h, k, moss = true) {
+  const stone = mix("#a39b8e", k.hex, 0.6), base = top + h, w = x1 - x0;
+  const st = { hi: mix(stone, CREAM, 0.42), lit: mix(stone, CREAM, 0.22), mid: stone, shade: mix(stone, UMBER, 0.14), deep: mix(stone, UMBER, 0.26) };
+  let s, ridge;
+  if (h <= 20) {
+    ridge = [[0, 1], [0.06, 0.5], [0.2, 0.14], [0.42, 0], [0.6, 0.1], [0.8, 0.28], [0.95, 0.62], [1, 1]].map(([u, v]) => [x0 + w * u, top + v * h]);
+    const c = [x0 + w * 0.52, base], fills = [st.hi, st.lit, st.mid, st.shade, st.deep];
+    s = ridge.slice(0, -1).map((A, i) => facet([A, ridge[i + 1], c], fills[Math.min(4, Math.max(0, i - 1))])).join("");
+  } else {
+    const crest = Math.min(h * 0.5, 22);
+    ridge = [[0, 0.62], [0.07, 0.22], [0.2, 0.05], [0.38, 0], [0.56, 0.06], [0.74, 0.14], [0.9, 0.34], [1, 0.66]].map(([u, v]) => [x0 + w * u, top + v * crest]);
+    const shoulder = ridge.map(([x, y], i) => [x + (i === 0 ? 0 : i === ridge.length - 1 ? 0 : (i < 4 ? 1.2 : -1.2)), y + 9 + (i % 2) * 2.2]);
+    s = "";
+    for (let i = 0; i < ridge.length - 1; i++) {
+      const A = ridge[i], B = ridge[i + 1], dx = B[0] - A[0], dy = B[1] - A[1];
+      s += facet([A, B, shoulder[i + 1], shoulder[i]], facing(st, dy - 0.3 * dx, -dx * 0.6 - Math.abs(dy)));
+      s += facet([shoulder[i], shoulder[i + 1], [shoulder[i + 1][0], base], [shoulder[i][0], base]], i % 2 ? st.shade : mix(st.mid, st.shade, 0.4));
+    }
+    s += [0.4, 0.7].map((t) => stitch(shoulder.map(([x, y], i) => [x, y + t * (base - y) + (i % 2 ? 1.5 : -1)]), st.deep, 0.5)).join("");
+  }
+  if (moss) {
+    const m = accents(k).b, big = h > 20, tuft = (A, B, d) => { const L = lerp(A, B, 0.12), R = lerp(A, B, 0.88), M = lerp(A, B, 0.5); return felt([L, [L[0] + 0.4, L[1] - d * 0.5], [M[0], M[1] - d], [R[0] - 0.4, R[1] - d * 0.6], R, [M[0], M[1] + d * 0.6]], m.lit); };
+    s += tuft(ridge[2], ridge[3], big ? 3.4 : 2.2) + tuft(ridge[4], ridge[5], big ? 2.8 : 1.8);
+  }
+  return `<g filter="url(#pc-lift)">${s}</g>`;
 }
 // A slab of folded ice: a lit top face and a shaded front, faintly tinted toward the card colour.
 function floe(x0, x1, top, h, k) {
@@ -159,6 +196,18 @@ function floe(x0, x1, top, h, k) {
   const topFace = [[x0 + 2, top + d], [x0 + 6, top], [x1 - 3, top], [x1, top + d]];
   return `<g filter="url(#pc-lift)">${facet(topFace, mix(ice, "#ffffff", 0.5))}${facet([[x0 + 2, top + d], [x1, top + d], [x1 - 2, top + h], [x0 + 4, top + h]], mix(ice, "#7f9fb0", 0.25))}`
     + `${facet([[x0 + 2, top + d], [x0 + 4, top + h], [x0, top + h * 0.6]], mix(ice, "#7f9fb0", 0.4))}${crease([x0 + (x1 - x0) * 0.4, top + d], [x0 + (x1 - x0) * 0.36, top + h], "#5d7f90", 0.5)}</g>`;
+}
+// An ice shelf across the whole field from `top` down: a lit top face, a pale blue front cut into
+// facets with icicles hanging from the lip, faintly tinted toward the card colour.
+function shelf(top, k) {
+  const ice = mix("#dcecf3", k.hex, 0.14), x0 = FIELD.x - 1, x1 = FIELD.x + FIELD.w + 1, lip = top + 5, bottom = FIELD.y + FIELD.h + 1;
+  const topFace = [[x0, lip], [x0 + 4, top + 1.2], [30, top], [62, top + 0.8], [x1 - 3, top - 0.2], [x1, lip]];
+  const cuts = [x0, 18, 33, 50, 64, 80, x1], tonesF = [mix(ice, "#7f9fb0", 0.18), mix(ice, "#ffffff", 0.25), mix(ice, "#7f9fb0", 0.3), mix(ice, "#ffffff", 0.1), mix(ice, "#7f9fb0", 0.22), mix(ice, "#ffffff", 0.3)];
+  let s = facet(topFace, mix(ice, "#ffffff", 0.6));
+  for (let i = 0; i < cuts.length - 1; i++) s += facet([[cuts[i], lip], [cuts[i + 1], lip], [cuts[i + 1] + (i % 2 ? 2 : -2), bottom], [cuts[i] + (i % 2 ? -1 : 2), bottom]], tonesF[i]);
+  s += [10, 26, 44, 57, 72, 88].map((x, i) => facet([[x - 2.2, lip], [x + 2.2, lip], [x + 0.3, lip + 4 + (i % 3) * 1.6]], mix(ice, "#ffffff", 0.45))).join("");
+  s += crease([x0 + 2, lip + 0.2], [x1 - 2, lip + 0.2], "#5d7f90", 0.5) + crease([40, lip + 6], [37, bottom], "#5d7f90", 0.35) + crease([70, lip + 4], [73, bottom], "#5d7f90", 0.35);
+  return `<g filter="url(#pc-lift)">${s}</g>`;
 }
 const grassTones = (k) => { const g = mix("#5d8f4e", k.hex, 0.22); return [g, mix(g, UMBER, 0.22)]; };
 // A blade of sea grass from the floor: two facets split along the midrib.
@@ -176,7 +225,8 @@ function tentacle(k, ctrl, sub, side, suckers) {
     const a = pts[i - 1], b = pts[i + 1], tx = b[0] - a[0], ty = b[1] - a[1], L = Math.hypot(tx, ty) || 1, w = pts[i][2];
     if (w < 1.7) continue;
     const x = pts[i][0] - (ty / L) * side * w * 0.5, y = pts[i][1] + (tx / L) * side * w * 0.5, r = w * 0.2;
-    s += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r.toFixed(2)}" fill="${k.hi}" stroke="${k.shade}" stroke-width=".35"/><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * 0.42).toFixed(2)}" fill="${k.lit}"/>`;
+    const ac = accents(k).a;
+    s += `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${r.toFixed(2)}" fill="${ac.hi}" stroke="${k.shade}" stroke-width=".35"/><circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${(r * 0.42).toFixed(2)}" fill="${ac.lit}"/>`;
   }
   return s;
 }
@@ -212,7 +262,7 @@ const TYPES = {
       return `<g filter="url(#pc-lift)">${kelp(g, b.x1 + 4, b.y1 + 3, (b.y1 - b.y0) * 0.75, -3, 4.2, 7, 0.8)}</g>`;
     },
     model(k) {
-      const dorsal = fan([62, 42], [63.5, 61], [69, 39], [82, 50], [70, 63], 7, [k.hi, k.lit]);
+      const acc = accents(k), dorsal = fan([62, 42], [63.5, 61], [69, 39], [82, 50], [70, 63], 7, [acc.a.hi, acc.a.lit]);
       const pectoral = fan([62, 31], [63, 37.5], [66.5, 28.5], [72, 33], [67, 39], 3, [k.lit, k.hi]);
       const spine = [[60, 27, 9], [60, 35, 10], [55, 45, 20], [52.5, 55, 25], [55, 65, 21], [61, 74, 13], [62, 83, 8], [57, 89, 7], [50, 91, 6], [45, 87, 5], [46, 81, 4], [51, 80, 3], [52.5, 84, 1.4]];
       const crest = facet([[55.5, 13.5], [55, 7.5], [59, 12]], k.lit) + facet([[58.5, 12], [60.5, 3.5], [63, 11.5]], k.hi) + facet([[62.5, 11.8], [67, 6], [66.5, 13.6]], k.shade);
@@ -226,14 +276,15 @@ const TYPES = {
   boat: {
     model(k) {
       const sail = [[52.5, 11], [66, 24], [76, 37], [84, 53], [52.5, 53]];
-      const main = `<polygon points="${P(sail)}" fill="${k.hi}"/><polygon points="${P(sail)}" fill="url(#pc-linen)" opacity=".55"/>`
+      const acc = accents(k);
+      const main = `<polygon points="${P(sail)}" fill="${k.hi}"/>${piece([[52.5, 36], [75.2, 36], [78.5, 42], [52.5, 42]], acc.a.lit)}<polygon points="${P(sail)}" fill="url(#pc-linen)" opacity=".55"/>`
         + piece([[52.5, 11], [58.5, 30], [58.5, 53], [52.5, 53]], mix(k.lit, k.hi, 0.45)) + `<polygon points="${P(sail)}" fill="none" stroke="${EDGE}" stroke-width=".4"/>`
         + (DETAIL ? [[22, 63.9], [33, 72.9], [44, 79.5]].map(([y, x]) => `<line x1="52.5" y1="${y}" x2="${x}" y2="${y + 1.2}" stroke="${k.shade}" stroke-width=".35" stroke-opacity=".55"/>`).join("") : "")
         + stitch([[54, 14], [65.2, 25.3], [74.9, 38], [81.8, 51.8]], k.shade) + stitch([[54, 51.6], [81, 51.6]], k.shade);
       const jib = facet([[47.5, 15], [33, 52], [19, 52]], k.lit) + facet([[47.5, 15], [47.5, 52], [33, 52]], k.hi) + crease([47.5, 15], [33, 52], k.deep) + stitch([[21.5, 50.6], [46.3, 50.6]], k.shade);
       const rig = DETAIL ? `<g stroke="${k.deep}" stroke-width=".4" stroke-opacity=".6"><line x1="50" y1="9" x2="9" y2="57"/><line x1="50" y1="9" x2="91" y2="60"/></g>` : "";
       const spars = piece([[49.2, 7], [50.8, 7], [51.2, 61], [48.8, 61]], k.deep) + piece([[50, 53], [86, 53.6], [86, 55.2], [50, 55]], k.deep)
-        + facet([[50.8, 7.5], [63.5, 10.5], [50.8, 10.5]], k.mid) + facet([[50.8, 10.5], [63.5, 10.5], [50.8, 13.5]], k.shade);
+        + facet([[50.8, 7.5], [63.5, 10.5], [50.8, 10.5]], acc.b.lit) + facet([[50.8, 10.5], [63.5, 10.5], [50.8, 13.5]], acc.b.dark);
       const G0 = [5, 56], G1 = [93, 59.5], R0 = [10, 60], R1 = [90, 63.5], K0 = [27, 83], K1 = [76, 83], M0 = [38, 61.6], M1 = [66, 62.8], KM = [52, 83];
       const planks = DETAIL ? [[68, 15.9, 86.8], [76, 21.8, 81]].map(([y, x0, x1]) => `<line x1="${x0}" y1="${y}" x2="${x1}" y2="${y + 1.5}" stroke="${k.deep}" stroke-width=".35" stroke-opacity=".5"/>`).join("") : "";
       const hull = facet([R0, R1, K1, K0], k.shade) + planks + facet([M0, M1, KM], k.lit) + crease(M0, KM, k.deep) + crease(M1, KM, k.deep)
@@ -258,7 +309,7 @@ const TYPES = {
       const ang = (i) => a0 + ((a1 - a0) * i) / n;
       // The lower valve, lined with cloth, shows as a stitched rim around the paper ribs.
       const lining = [[50, 83], ...Array.from({ length: 49 }, (_, i) => on(a0 - 0.16 + ((a1 - a0 + 0.32) * i) / 48, r + 5.5, [50, 46.5]))];
-      const cloth = `<polygon points="${P(lining)}" fill="${k.hi}" stroke="${EDGE}" stroke-width=".4"/><polygon points="${P(lining)}" fill="url(#pc-linen)" opacity=".7"/>`
+      const cloth = `<polygon points="${P(lining)}" fill="${accents(k).a.hi}" stroke="${EDGE}" stroke-width=".4"/><polygon points="${P(lining)}" fill="url(#pc-linen)" opacity=".7"/>`
         + stitch(Array.from({ length: 40 }, (_, i) => on(a0 - 0.1 + ((a1 - a0 + 0.2) * i) / 39, r + 3.4, [50, 46.5])), k.shade, 0.5);
       const ear = (pts, tone) => facet(pts, tone) + crease(lerp(pts[0], pts[1], 0.5), lerp(pts[2], pts[3], 0.5), k.deep, 0.5);
       const ears = ear([[50, 79], [34, 80], [31, 72.5], [42, 70]], k.lit) + ear([[50, 79], [66, 80], [69, 72.5], [58, 70]], k.mid);
@@ -286,7 +337,7 @@ const TYPES = {
       const bot = [[6, 51], [16, 63], [28, 70], [40, 73.5], [52, 72.5], [63, 66], [72, 58.5], [79, 53.5]];
       const mid = top.map((p, i) => (i ? [p[0], (p[1] + bot[i][1]) / 2 + 1.5] : p));
       const body = [...top, ...[...bot].reverse()];
-      const dorsal = fan([30, 29], [64, 31.6], [33, 12], [50, 3], [73, 27], 10, [k.lit, k.mid]);
+      const acc = accents(k), dorsal = fan([30, 29], [64, 31.6], [33, 12], [50, 3], [73, 27], 10, [acc.a.hi, acc.a.lit]);
       const anal = fan([48, 72.8], [70, 59.8], [53, 86], [66, 85], [78, 64], 7, [k.mid, k.shade]);
       const pelvic = fan([29, 70], [38, 73], [27, 82], [33, 85], [42, 80], 4, [k.lit, k.mid]);
       const tail = fan([77, 42.5], [77, 57.5], [97, 24], [85, 50], [97, 76], 10, [k.lit, k.mid]) + stitch([[95.5, 26.5], [87, 50], [95.5, 73.5]], k.shade, 0.5);
@@ -299,18 +350,19 @@ const TYPES = {
       }
       const gill = (DETAIL ? `<path d="M28 30Q21 50 28 70" fill="none" stroke="${k.deep}" stroke-width=".55" stroke-opacity=".6"/>` : "") + facet([[28, 30], [24, 50], [28, 70], [25, 50]], k.shade);
       const lateral = stitch(mid.slice(2), k.hi, 0.55);
-      const pectoral = fan([31, 53], [33.5, 58.5], [42, 53], [48, 59], [43, 67], 4, [k.hi, k.lit]);
+      const pectoral = fan([31, 53], [33.5, 58.5], [42, 53], [48, 59], [43, 67], 4, [acc.b.hi, acc.b.lit]);
       return `<g filter="url(#pc-lift2)">${dorsal}${anal}${pelvic}${tail}${panels}</g>${scales}${lateral}${gill}<g filter="url(#pc-lift)">${pectoral}</g>`;
     },
   },
-  // An octopus on a low rock, one blade of grass beside it.
+  // An octopus beside a tall rock on the right, seaweed growing out of the rock.
   octopus: {
     prop(k, f) {
-      const b = f.box, w = b.x1 - b.x0;
-      return blade(b.x1 - 2, b.y1 + 1, 24, 5, 3.4, grassTones(k)) + rock(b.x0 + w * 0.08, b.x1 - w * 0.08, b.y1 - 4, 9, k);
+      const b = f.box, x0 = b.x1 - (b.x1 - b.x0) * 0.22, x1 = FIELD.x + FIELD.w + 6, top = b.y0 + (b.y1 - b.y0) * 0.6, sea = accents(k);
+      const weed = `<g filter="url(#pc-lift)">${kelp(grassTones(k), x0 + 6, top + 4, 30, -5, 3.4, 7, 0.4)}${kelp([sea.a.lit, sea.a.dark], x0 + 13, top + 2, 38, 4, 3.8, 8, 1.6)}${kelp(grassTones(k), x0 + 20, top + 6, 24, 6, 3, 6, 2.6)}</g>`;
+      return weed + rock(x0, x1, top, FIELD.y + FIELD.h + 2 - top, k);
     },
     model(k) {
-      const kb = darker(k, 0.14);
+      const kb = darker(k, 0.08);
       const back = [
         [[40, 47, 10], [29, 50, 9], [19, 48, 7.5], [11, 42, 6], [8, 33, 4.5], [12, 26, 3.2], [18, 28, 2.2], [16, 33, 1.3]],
         [[60, 47, 10], [71, 50, 9], [81, 48, 7.5], [89, 42, 6], [92, 33, 4.5], [88, 26, 3.2], [82, 28, 2.2], [84, 33, 1.3]],
@@ -339,11 +391,11 @@ const TYPES = {
         + `<g filter="url(#pc-lift2)">${mantle}</g>`;
     },
   },
-  // A crab on a paper rock.
+  // A crab perched on a big paper boulder that runs down the card under the label.
   crab: {
     prop(k, f) {
-      const b = f.box, w = b.x1 - b.x0;
-      return rock(b.x0 + w * 0.12, b.x1 - w * 0.12, b.y1 - 3.5, 8.5, k);
+      const b = f.box, w = b.x1 - b.x0, top = b.y1 - 12;
+      return rock(b.x0 + w * 0.02, b.x1 - w * 0.02, top, FIELD.y + FIELD.h + 2 - top, k);
     },
     model(k) { return crabModel(k); },
   },
@@ -356,7 +408,7 @@ const TYPES = {
       return beam + `<g filter="url(#pc-lift)">${block}</g>`;
     },
     model(k) {
-      const W = { hi: "#fffdf7", lit: "#f7f1e4", shade: "#ddd3c1" }, C = { hi: k.lit, lit: k.mid, shade: k.shade };
+      const acc = accents(k).a, W = { hi: "#fffdf7", lit: "#f7f1e4", shade: "#ddd3c1" }, C = { hi: acc.hi, lit: acc.lit, shade: acc.dark };
       const hw = (y) => 8 + ((y - 36) / (92 - 36)) * 5;
       let tower = "";
       [36, 47, 58, 70, 81, 92].forEach((y, i, ys) => {
@@ -383,7 +435,7 @@ const TYPES = {
     },
     model(k) {
       const back = facet([[20, 62], [28, 55], [42, 51.5], [56, 52.5], [64, 58], [62, 63], [22, 64]], k.shade) + facet([[28, 55], [42, 51.5], [56, 52.5], [52, 56], [32, 57.5]], k.mid);
-      const suit = patch([[30, 55.2], [44, 52], [52, 53], [50, 61.5], [31, 62.5]], k.lit, k.deep, 0.65, 1.1)
+      const suit = patch([[30, 55.2], [44, 52], [52, 53], [50, 61.5], [31, 62.5]], accents(k).a.lit, k.deep, 0.65, 1.1)
         + (DETAIL ? [0.35, 0.65].map((t) => `<line x1="${30 + 21 * t}" y1="${54.7 - 2.6 * t}" x2="${31 + 19 * t}" y2="${62.4 - 1 * t}" stroke="${k.deep}" stroke-width=".9" stroke-opacity=".35"/>`).join("") : "");
       const legs = segment([22, 60], [10, 57], 5.5, 4.2, [PAPER.lit, PAPER.shade], 1) + facet([[10, 57], [4, 53], [3.5, 58], [9, 59.5]], PAPER.mid);
       const splash = [[[2, 52], [6, 44], [7, 51]], [[6, 50], [11, 42], [10.5, 50]], [[0, 56], [-4, 50], [3, 54]]].map((p, i) => facet(p, i % 2 ? k.hi : PAPER.hi)).join("");
@@ -416,29 +468,34 @@ const TYPES = {
       const pectoral = facet([[30, 61], [26, 78], [42, 63.5]], k.shade) + facet([[30, 61], [33, 69], [42, 63.5]], k.mid);
       const pelvic = facet([[60, 61], [63, 69], [67, 59]], k.shade);
       const gills = [22, 25.5, 29].map((x) => crease([x, 46 + (x - 22) * 0.2], [x - 1.5, 57], k.deep, 0.6)).join("");
-      const seam = stitch(mid.slice(1), k.hi, 0.5);
-      return `<g filter="url(#pc-lift)">${second}${pelvic}</g><g filter="url(#pc-lift2)">${dorsal}${tail}${panels}</g>${seam}${gills}<g filter="url(#pc-lift)">${pectoral}</g>`;
+      const seam = stitch(mid.slice(1), k.hi, 0.5), acc = accents(k);
+      const darn = patch([[54, 41], [66, 42.5], [65, 49.5], [53.5, 48.6]], acc.a.lit, acc.a.hi, 0.55, 0.9);
+      return `<g filter="url(#pc-lift)">${second}${pelvic}</g><g filter="url(#pc-lift2)">${dorsal}${tail}${panels}</g>${seam}${gills}${darn}<g filter="url(#pc-lift)">${pectoral}</g>`;
     },
   },
-  // A standing penguin on a slab of ice: dark folded back, a linen belly, felt beak and feet.
+  // A standing penguin on an ice shelf that fills the bottom of the card: dark folded back, a linen
+  // belly, a felt scarf, a felt beak for a nose (no eyes, no mouth) and felt feet.
   penguin: {
-    prop(k, f) { const b = f.box, w = b.x1 - b.x0; return floe(b.x0 - w * 0.25, b.x1 + w * 0.25, b.y1 - 1.5, 7, k); },
-    model(k) { return penguinModel(k); },
+    prop(k, f) { return shelf(f.box.y1 - 3, k); },
+    model(k) { return penguinModel(k, false, accents(k).a); },
   },
   // Three penguins huddled on one slab of ice.
   colony: {
     prop(k, f) { const b = f.box, w = b.x1 - b.x0; return floe(b.x0 - w * 0.06, b.x1 + w * 0.06, b.y1 - 2.5, 7.5, k); },
     model(k) {
       const back = darker(k, 0.12);
-      return `<g transform="translate(-30 6) scale(.86)">${penguinModel(back)}</g><g transform="translate(60 6) scale(.86)">${penguinModel(back, true)}</g><g transform="translate(14 14)">${penguinModel(k)}</g>`;
+      const sc = accents(k);
+      return `<g transform="translate(-30 6) scale(.86)">${penguinModel(back, false, sc.b)}</g><g transform="translate(60 6) scale(.86)">${penguinModel(back, true, sc.c)}</g><g transform="translate(14 14)">${penguinModel(k, false, sc.a)}</g>`;
     },
   },
-  // A sailor: white cap, square collar, striped cloth shirt, a coil of rope at his feet.
+  // A sailor on the deck boards: white cap, square collar, striped cloth shirt, a signal flag held up
+  // in one hand.
   sailor: {
     prop(k, f) {
-      const [x, y] = f.at(76, 95), s = f.s;
-      const ring = (ry) => `<ellipse cx="${x}" cy="${y - ry * s * 0.15}" rx="${(14 - ry * 0.5) * s}" ry="${4.4 * s}" fill="${FELT.rope}" stroke="${FELT.woodDark}" stroke-width=".45"/>` + (DETAIL ? `<ellipse cx="${x}" cy="${y - ry * s * 0.15}" rx="${(14 - ry * 0.5) * s * 0.82}" ry="${4.4 * s * 0.6}" fill="none" stroke="${FELT.woodDark}" stroke-width=".4" stroke-dasharray="1 .8"/>` : "");
-      return `<g filter="url(#pc-lift)">${[0, 6, 12].map(ring).join("")}</g>`;
+      const y = f.at(50, 97)[1], b = f.box;
+      let s = "";
+      for (let i = 0; i < 3; i++) { const y0 = y + i * 4.2; s += facet([[b.x0 - 10 + i * 2, y0], [b.x1 + 10 - i * 2, y0], [b.x1 + 9 - i * 2, y0 + 3.6], [b.x0 - 9 + i * 2, y0 + 3.6]], i % 2 ? FELT.woodDark : FELT.wood) + crease([b.x0 - 6 + i * 9, y0 + 0.4], [b.x0 - 6 + i * 9, y0 + 3.2], UMBER, 0.4); }
+      return `<g filter="url(#pc-lift)">${s}</g>`;
     },
     model(k) {
       const trousers = patch([[36, 64], [64, 64], [63, 93], [53, 93], [50, 72], [47, 93], [37, 93]], k.deep, k.hi, 0.6, 1.2) + crease([50, 66], [50, 72], k.hi, 0.6);
@@ -447,10 +504,14 @@ const TYPES = {
       for (const y of [44, 51, 58]) shirt += piece([[35.6 + (y - 36) * -0.02, y], [64.4, y], [64.6, y + 3.2], [35.4, y + 3.2]], k.mid);
       shirt += facet([[50, 36], [63, 36], [65, 65], [50, 65]], "rgba(60,40,20,.12)");
       const collar = patch([[37, 35], [63, 35], [62, 45], [50, 52], [38, 45]], k.hex, PAPER.hi, 0.5, 1.4) + felt([[46.5, 47], [53.5, 47], [50, 55]], FELT.coral);
-      const arm = (s) => segment([50 + 13 * s, 37], [50 + 18 * s, 61], 7, 5.6, s < 0 ? [PAPER.lit, k.mid] : [k.mid, k.shade], 2) + facet([[50 + 15.5 * s, 61], [50 + 20.5 * s, 61], [50 + 19.5 * s, 66], [50 + 16 * s, 66]], PAPER.mid);
+      const arm = segment([37, 37], [32, 61], 7, 5.6, [PAPER.lit, k.mid], 2) + facet([[34.5, 61], [29.5, 61], [30.5, 66], [34, 66]], PAPER.mid);
+      // The raised arm holds a short pole with a two-colour signal flag split on the diagonal.
+      const sig = accents(k), pole = piece([[73.2, 4], [74.8, 4], [75.2, 46], [72.8, 46]], FELT.woodDark) + `<circle cx="74" cy="3.6" r="1.6" fill="${FELT.gold}" stroke="${EDGE}" stroke-width=".35"/>`;
+      const flag = patch([[75, 5.5], [96, 7.5], [75, 24]], sig.a.lit, sig.a.hi, 0.5, 0.9) + patch([[96, 7.5], [95, 25.5], [75, 24]], sig.b.lit, sig.b.hi, 0.5, 0.9) + crease([75, 24], [96, 7.5], UMBER, 0.4);
+      const raised = segment([63, 38], [72, 25], 7, 5.6, [k.mid, k.shade], 2) + facet([[70, 31], [77, 29], [77, 23], [70.5, 22.5]], PAPER.mid);
       const hat = facet([[40.5, 18], [59.5, 18], [60, 14], [57, 11], [43, 11], [40, 14]], PAPER.hi) + facet([[50, 11], [57, 11], [60, 14], [59.5, 18], [50, 18]], PAPER.shade)
         + facet([[39, 18], [61, 18], [61, 20.5], [39, 20.5]], k.deep) + stitch([[39.8, 19.3], [60.2, 19.3]], PAPER.hi, 0.4);
-      return `<g filter="url(#pc-lift)">${shoes}${trousers}</g><g filter="url(#pc-lift2)">${arm(-1)}${arm(1)}${shirt}${collar}</g><g filter="url(#pc-lift2)">${head(50, 27, 7.5, 8)}${hat}</g>`;
+      return `<g filter="url(#pc-lift)">${shoes}${trousers}</g><g filter="url(#pc-lift2)">${arm}${shirt}${collar}</g><g filter="url(#pc-lift2)">${head(50, 27, 7.5, 8)}${hat}</g><g filter="url(#pc-lift2)">${pole}${flag}${raised}</g>`;
     },
   },
   // A captain in a cloth coat and peaked cap, standing at the ship's wheel.
@@ -469,7 +530,7 @@ const TYPES = {
       const legs = facet([[39, 72], [49, 72], [48, 94], [39, 94]], k.deep) + facet([[51, 72], [61, 72], [61, 94], [52, 94]], mix(k.deep, UMBER, 0.15));
       const boots = facet([[38, 93], [49, 93], [49, 97], [35, 97]], UMBER) + facet([[51, 93], [62, 93], [65, 97], [51, 97]], mix(UMBER, "#000000", 0.2));
       const coat = patch([[37, 36], [63, 36], [66, 78], [34, 78]], k.shade, k.hi, 0.65, 1.3);
-      const lapels = facet([[42, 36], [50, 36], [50, 56], [44, 44]], k.mid) + facet([[50, 36], [58, 36], [56, 44], [50, 56]], k.deep) + facet([[46, 36], [54, 36], [50, 44]], PAPER.hi);
+      const lapels = facet([[42, 36], [50, 36], [50, 56], [44, 44]], k.mid) + facet([[50, 36], [58, 36], [56, 44], [50, 56]], k.deep) + felt([[46, 36], [54, 36], [50, 44]], accents(k).a.lit);
       const buttons = DETAIL ? [56, 63, 70].flatMap((y) => [[45.5, y], [54.5, y]]).map(([x, y]) => facet([[x, y - 1.3], [x + 1.3, y], [x, y + 1.3], [x - 1.3, y]], FELT.gold)).join("") : "";
       const belt = facet([[34.6, 66], [65.4, 66], [65.6, 69], [34.4, 69]], k.deep);
       const arm = (s) => segment([50 + 13 * s, 38], [50 + 19 * s, 60], 7.4, 6, s < 0 ? [k.mid, k.shade] : [k.shade, k.deep], 1) + facet([[50 + 16 * s, 60], [50 + 21.5 * s, 60], [50 + 20.5 * s, 65], [50 + 16.5 * s, 65]], PAPER.mid)
@@ -493,7 +554,7 @@ const TYPES = {
       const scales = DETAIL ? [[48, 63], [53, 69], [59, 75], [66, 80]].map(([x, y]) => `<path d="M${x - 3} ${y}q3 3 6 0" fill="none" stroke="${tk.deep}" stroke-width=".45" stroke-opacity=".55"/>`).join("") : "";
       const hairBack = felt([[42, 20], [36, 30], [33, 46], [35, 56], [41, 52], [43, 36]], FELT.coralDark);
       const torso = facet([[43, 33], [57, 33], [58, 46], [55, 57], [44, 57], [42, 46]], PAPER.lit) + facet([[50, 33], [57, 33], [58, 46], [55, 57], [50, 57]], PAPER.shade);
-      const wrap = patch([[42.5, 40], [57.5, 40], [57.8, 46], [42.2, 46]], k.lit, k.deep, 0.65, 0.9);
+      const wrap = patch([[42.5, 40], [57.5, 40], [57.8, 46], [42.2, 46]], accents(k).a.lit, k.deep, 0.65, 0.9);
       const arm = segment([56, 36], [63, 50], 5, 4.2, [PAPER.mid, PAPER.shade], 1) + segment([63, 50], [58, 58], 4.2, 3.6, [PAPER.lit, PAPER.shade], 0) + segment([44, 36], [38, 50], 5, 4.2, [PAPER.hi, PAPER.lit], 1);
       const hairFront = felt([[42, 18], [52, 14.5], [58, 18], [57.5, 24], [50, 19.5], [44, 24], [41.5, 34], [39, 30]], FELT.coral) + stitch([[44, 18], [41, 28]], FELT.coralDark, 0.45);
       return `<g filter="url(#pc-lift)">${hairBack}${fluke}</g><g filter="url(#pc-lift2)">${tail}${scales}</g><g filter="url(#pc-lift2)">${torso}${wrap}${arm}</g><g filter="url(#pc-lift2)">${head(50, 24, 7, 8)}${hairFront}</g>`;
@@ -526,7 +587,7 @@ const TYPES = {
       }
       const rim = Array.from({ length: 8 }, (_, i) => { const x = 26 + i * 6.1; return facet([[x, 40.5], [x + 6.1, 40.5], [x + 3, 45]], i % 2 ? k.mid : k.lit); }).join("") + stitch([[27, 41.2], [74, 41.2]], k.deep, 0.45);
       const strands = [[30, 3], [37, -2.5], [63, 2.5], [70, -3]].map(([x, s]) => tentacle(darker(k, 0.08), [[x, 44, 2.2], [x + s, 58, 1.8], [x - s, 72, 1.4], [x + s * 0.6, 86, 1], [x, 96, 0.5]], 3, 1, false)).join("");
-      const ribbon = (x, s) => { const pts = catmull([[x, 44, 6], [x + 4 * s, 58, 6.5], [x - 3 * s, 72, 5.5], [x + 3 * s, 86, 4], [x + s, 94, 2]], 3); return plated({ ...k, hi: k.hi, lit: k.hi, mid: k.lit, shade: k.mid }, pts.map((p) => [...p]), 1, false); };
+      const acc = accents(k).a, ribbon = (x, s) => { const pts = catmull([[x, 44, 6], [x + 4 * s, 58, 6.5], [x - 3 * s, 72, 5.5], [x + 3 * s, 86, 4], [x + s, 94, 2]], 3); return plated({ ...k, hi: acc.hi, lit: acc.hi, mid: acc.lit, shade: acc.dark }, pts.map((p) => [...p]), 1, false); };
       const ribbons = ribbon(45, 1) + ribbon(55, -1);
       const linen = `<polygon points="${P([[25, 40], ...Array.from({ length: 11 }, (_, i) => on(a0 + (Math.PI * i) / 10)), [75, 40]])}" fill="url(#pc-linen)" opacity=".45"/>`;
       return `<g filter="url(#pc-lift)">${strands}</g><g filter="url(#pc-lift2)">${ribbons}</g><g filter="url(#pc-lift2)">${bell}${linen}${rim}</g>`;
@@ -570,7 +631,7 @@ const TYPES = {
       for (let i = 0; i < 5; i++) {
         const t = tip(i), L = notch(i - 1 < 0 ? 4 : i - 1), Rn = notch(i), d = [t[0] - C[0], t[1] - C[1]];
         s += facet([C, L, t], facing(k, d[1], -d[0])) + facet([C, t, Rn], facing(k, -d[1], d[0]));
-        if (DETAIL) for (let j = 1; j <= 5; j++) { const p = lerp(C, t, 0.2 + j * 0.13); dots += `<circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="${(1.3 - j * 0.14).toFixed(2)}" fill="${k.hi}" stroke="${k.shade}" stroke-width=".3"/>`; }
+        if (DETAIL) for (let j = 1; j <= 5; j++) { const p = lerp(C, t, 0.2 + j * 0.13); dots += `<circle cx="${p[0].toFixed(2)}" cy="${p[1].toFixed(2)}" r="${(1.3 - j * 0.14).toFixed(2)}" fill="${accents(k).a.hi}" stroke="${k.shade}" stroke-width=".3"/>`; }
       }
       const outline = Array.from({ length: 10 }, (_, i) => (i % 2 ? notch((i - 1) / 2) : tip(i / 2)));
       const cloth = `<polygon points="${P(outline)}" fill="url(#pc-linen)" opacity=".5"/>` + stitch([...inset(outline, 2.2), inset(outline, 2.2)[0]], k.deep, 0.45);
@@ -604,15 +665,16 @@ function crabModel(k) {
   return `<g filter="url(#pc-lift)">${legsSvg}</g><g filter="url(#pc-lift2)">${claw(false, [k.hi, k.lit, k.mid, k.shade])}${claw(true, [k.lit, k.mid, k.shade, k.deep])}</g>`
     + `${stalk(44.5, 42)}${stalk(55.5, 58)}<g filter="url(#pc-lift2)">${spines}${shell}</g>`;
 }
-function penguinModel(k, flip = false) {
+function penguinModel(k, flip = false, scarf = null) {
   const backL = facet([[50, 10], [40, 18], [36, 32], [32, 58], [36, 84], [44, 90], [42, 34]], k.shade), backR = facet([[50, 10], [60, 18], [64, 32], [68, 58], [64, 84], [56, 90], [58, 34]], k.deep);
   const crown = facet([[50, 10], [40, 18], [42, 26], [50, 22]], k.mid) + facet([[50, 10], [60, 18], [58, 26], [50, 22]], k.shade);
   const belly = [[44, 28], [50, 24], [56, 28], [61, 52], [58, 80], [50, 87], [42, 80], [39, 52]];
   const front = patch(belly, PAPER.hi, PAPER.deep, 0.65, 1.4) + facet([[50, 24], [56, 28], [61, 52], [58, 80], [50, 87]], "rgba(60,40,20,.08)");
-  const beak = felt([[42, 20], [32, 23.5], [42, 25]], FELT.gold) + facet([[42, 25], [32, 23.5], [41, 26.5]], FELT.goldDark);
+  const beak = `<g class="pc-nose">${felt([[44, 18.6], [29, 22.8], [43.5, 23.4]], FELT.coral)}${facet([[43.5, 23.4], [29, 22.8], [43, 26.6]], FELT.coralDark)}</g>`;
+  const wrap = scarf ? patch([[38.6, 27], [61.4, 27], [62, 31.6], [38, 31.6]], scarf.lit, scarf.hi, 0.5, 0.8) + patch([[55, 30], [60.5, 30.5], [62.5, 44], [57.5, 44.5]], scarf.dark, scarf.hi, 0.5, 0.8) : "";
   const flipL = facet([[37, 36], [24, 64], [30, 67], [40, 46]], k.mid) + crease([37, 38], [27, 64], k.deep, 0.5), flipR = facet([[63, 36], [74, 62], [69, 66], [60, 46]], k.deep);
   const feet = felt([[38, 88], [32, 95], [46, 95], [46, 89]], FELT.gold) + felt([[54, 89], [54, 95], [66, 95], [61, 88]], FELT.gold);
-  const g = `<g filter="url(#pc-lift)">${feet}${flipR}</g><g filter="url(#pc-lift2)">${backL}${backR}${front}${crown}${beak}</g><g filter="url(#pc-lift)">${flipL}</g>`;
+  const g = `<g filter="url(#pc-lift)">${feet}${flipR}</g><g filter="url(#pc-lift2)">${backL}${backR}${front}${crown}${beak}</g><g filter="url(#pc-lift)">${wrap}${flipL}</g>`;
   return flip ? `<g transform="matrix(-1 0 0 1 100 0)">${g}</g>` : g;
 }
 
@@ -681,17 +743,10 @@ const fits = {};
 const fit = (t) => (fits[t] ??= place(measure(t, TYPES[t].model(tones("#808080"))), box(t)));
 const miniFit = (t) => place(measure(t, TYPES[t].model(tones("#808080"))), MINI);
 
-// ---------- role badge, point column and name label ----------
+// ---------- role badge and name label ----------
 // The role comes from the live card data (CARD_INFO): "Duo", "Collect", "×Boat", "Special", "Trio",
-// "Mermaid". Point values are read from the same card's rule text; the checks compare them with the
-// rules engine.
+// "Mermaid".
 const kindOf = (t) => { const r = CARD_INFO[t][1]; return r.startsWith("×") ? "multiplier" : { Duo: "duo", Collect: "collector", Special: "special", Trio: "trio", Mermaid: "mermaid" }[r]; };
-function points(t) {
-  const rule = CARD_INFO[t][2], kind = kindOf(t);
-  if (kind === "collector") return rule.match(/^([\d /]+) points/)[1].split("/").map((v) => v.trim());
-  if (kind === "multiplier") return ["×" + rule.match(/^(\d+) points? per/)[1]];
-  return [];
-}
 const diamond = (cx, cy, r, a, b) => piece([[cx, cy - r], [cx, cy + r], [cx - r, cy]], a) + piece([[cx, cy - r], [cx + r, cy], [cx, cy + r]], b);
 // Small folded-paper role icons, drawn around (0, 0) within ±6, in two tones of the card colour.
 const ICONS = {
@@ -709,33 +764,50 @@ function textWidth(str, font, size, em) {
   ctx.font = `${font.weight} 100px ${font.family}`;
   return (ctx.measureText(str).width / 100) * size;
 }
-const NUNITO = { weight: 900, family: "Nunito" }, CAVEAT = { weight: 700, family: "Caveat" };
+const NUNITO = { weight: 900, family: "Nunito" }, JOSEFIN = { weight: 700, family: "'Josefin Sans'" };
 const tile = (X, Y, W, H, r) => `<rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="${r}" fill="#fffdf8"/><rect x="${X}" y="${Y}" width="${W}" height="${H}" rx="${r}" fill="url(#pc-linen)" opacity=".35"/>`;
-// The role word sits on a dark stitched cloth tag laid over the top of the icon tile, as on the
-// approved board; the colour swatch takes the top right corner.
+// A cloth appliqué sewn onto the card: a patch cut with slightly uneven edges, a weave over it, a
+// running stitch just inside its edge, whip stitches that go over the edge and into the card, and a
+// shadow only a hair deep so it lies flush. Drawn in its own box from (x, y), w by h.
+function sewn(x, y, w, h, cloth, thread, seed) {
+  const r = rng(seed), j = () => (r() - 0.5) * 0.5, x1 = x + w, y1 = y + h;
+  const edge = [[x + 0.4, y + j()], [x + w * 0.35, y + j()], [x + w * 0.7, y + j()], [x1 - 0.4, y + j()], [x1 + j(), y + h * 0.5], [x1 - 0.4, y1 + j()], [x + w * 0.62, y1 + j()], [x + w * 0.3, y1 + j()], [x + 0.4, y1 + j()], [x + j(), y + h * 0.5]];
+  let whip = "";
+  if (DETAIL) {
+    const n = Math.max(3, Math.round(w / 3.2)), st = (a, b) => `M${+a[0].toFixed(2)} ${+a[1].toFixed(2)}L${+b[0].toFixed(2)} ${+b[1].toFixed(2)}`;
+    for (let i = 0; i < n; i++) { const u = x + 1.6 + ((w - 3.2) * (i + 0.5)) / n; whip += st([u, y + 0.75], [u + 0.45, y - 0.85]) + st([u + 0.3, y1 - 0.75], [u - 0.15, y1 + 0.85]); }
+    for (const yy of [y + h * 0.5]) whip += st([x + 0.75, yy], [x - 0.85, yy - 0.4]) + st([x1 - 0.75, yy], [x1 + 0.85, yy + 0.4]);
+  }
+  return `<g filter="url(#pc-flush)"><polygon points="${P(edge)}" fill="${cloth}"/></g><polygon points="${P(edge)}" fill="url(#pc-linen)" opacity=".5"/>`
+    + (DETAIL ? `<rect x="${x + 1.1}" y="${y + 1.1}" width="${+(w - 2.2).toFixed(2)}" height="${+(h - 2.2).toFixed(2)}" rx=".6" fill="none" stroke="${thread}" stroke-opacity=".85" stroke-width=".38" stroke-dasharray="1.2 .85" stroke-linecap="round"/>`
+      + `<path d="${whip}" fill="none" stroke="${thread}" stroke-width=".42" stroke-linecap="round" stroke-opacity=".95"/>` : "");
+}
+// Embroidered lettering: thread-coloured capitals with a darker satin edge under them.
+const embroider = (cls, x, y, word, font, weight, size, spacing, fill, edge, fit = "") =>
+  `<text class="${cls}" x="${x}" y="${y}" text-anchor="middle" font-family="${font}" font-weight="${weight}" font-size="${size}" letter-spacing="${spacing}" fill="${fill}" stroke="${edge}" stroke-width=".32" stroke-linejoin="round" paint-order="stroke"${fit}>${word}</text>`;
+// The role word is embroidered on a dark cloth tag sewn over the top of the icon tile; the colour
+// swatch takes the top right corner.
 function badge(t, k) {
   const kind = kindOf(t), word = CARD_INFO[t][1].toUpperCase(), { x, y, w, h, word: size } = BADGE;
   const b = mix(k.icon, UMBER, 0.28), c = mix(k.icon, "#ffffff", 0.38);
-  const tw = Math.min(textWidth(word, NUNITO, size, 0.72) + word.length * 0.3, 36), tagW = tw + 5.4, tagH = 7.8, tx = x - 2, ty = y - 3.4;
-  const tag = `<g class="pc-tag" transform="rotate(-4 ${tx} ${ty + tagH})"><g filter="url(#pc-lift)"><rect x="${tx}" y="${ty}" width="${+tagW.toFixed(2)}" height="${tagH}" rx="1.6" fill="#3a2c1c"/></g>`
-    + `<rect x="${tx}" y="${ty}" width="${+tagW.toFixed(2)}" height="${tagH}" rx="1.6" fill="url(#pc-linen)" opacity=".5"/>`
-    + (DETAIL ? `<rect x="${tx + 1}" y="${ty + 1}" width="${+(tagW - 2).toFixed(2)}" height="${tagH - 2}" rx="1" fill="none" stroke="#fbf5e6" stroke-opacity=".6" stroke-width=".35" stroke-dasharray="1 .7"/>` : "")
-    + `<text class="pc-word" x="${+(tx + tagW / 2).toFixed(2)}" y="${ty + 5.75}" text-anchor="middle" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${size}" letter-spacing=".3" fill="#fbf5e6" textLength="${+tw.toFixed(2)}" lengthAdjust="spacingAndGlyphs">${word}</text></g>`;
+  const tw = Math.min(textWidth(word, NUNITO, size, 0.72) + word.length * 0.3, 36), tagW = tw + 6.4, tagH = 8.6, tx = x - 2, ty = y - 3.8;
+  const tag = `<g class="pc-tag" transform="rotate(-3 ${tx} ${ty + tagH})">${sewn(tx, ty, +tagW.toFixed(2), tagH, "#3a2c1c", "#f1e2c0", "tag" + word)}`
+    + embroider("pc-word", +(tx + tagW / 2).toFixed(2), +(ty + 6.15).toFixed(2), word, "Nunito,system-ui,sans-serif", 900, size, 0.3, "#fbf0d6", "#1e140a", ` textLength="${+tw.toFixed(2)}" lengthAdjust="spacingAndGlyphs"`) + `</g>`;
   const icon = `<g class="pc-icon" data-kind="${kind}" transform="translate(${x + w / 2} ${y + h / 2 + 2.6}) scale(1.05)">${ICONS[kind](k.icon, b, c)}</g>`;
   const sx = FX + FW - 11.5, sy = y;
   const swatch = `<g filter="url(#pc-lift)">${tile(sx, sy, 8.5, 8.5, 2.2)}</g><circle cx="${sx + 4.25}" cy="${sy + 4.25}" r="2.6" fill="${k.hex}" stroke="${k.deep}" stroke-opacity=".75" stroke-width=".45"/>`;
-  const vals = points(t);
-  const col = vals.length ? `<g class="pc-col" data-values="${vals.join(",")}" font-family="Nunito,system-ui,sans-serif" font-weight="900" font-size="${vals.length > 1 ? 6.4 : 7.4}" text-anchor="middle" fill="${k.num}">${vals.map((v, i) => `<text x="${COL.x}" y="${COL.y0 + i * COL.step}">${v}</text>`).join("")}</g>` : "";
-  return `<g filter="url(#pc-lift)">${tile(x, y, w, h, 3.6)}</g>${icon}${tag}${swatch}${col}`;
+  const tileStitch = DETAIL ? `<rect x="${x + 1.2}" y="${y + 1.2}" width="${w - 2.4}" height="${h - 2.4}" rx="2.6" fill="none" stroke="#a08a6a" stroke-width=".35" stroke-dasharray="1.1 .8"/>` : "";
+  return `<g class="pc-badge"><g filter="url(#pc-flush)">${tile(x, y, w, h, 3.6)}</g>${tileStitch}${icon}${tag}${swatch}</g>`;
 }
-// The name on a stitched paper label, in the hand of the first prototypes (Caveat). Long names are
-// pinned inside the label with textLength.
+// The name embroidered in Josefin Sans capitals (font 5, as on the Craft Table cards) on a linen label
+// sewn across the bottom of the card, to match the role tag. Long names are pinned inside the label
+// with textLength.
 function label(name) {
-  const { x, y, w, h } = LABEL, size = 13.5, est = textWidth(name, CAVEAT, size, 0.4), max = w - 8;
+  const { x, y, w, h } = LABEL, size = 7.6, word = name.toUpperCase(), spacing = 0.5, max = w - 9;
+  const est = textWidth(word, JOSEFIN, size, 0.66) + spacing * (word.length - 1);
   const fitW = est > max ? ` textLength="${max}" lengthAdjust="spacingAndGlyphs"` : "";
-  return `<g class="pc-label" filter="url(#pc-lift)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="#fbf5e6"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.6" fill="url(#pc-linen)" opacity=".55"/></g>`
-    + `<rect x="${x + 2}" y="${y + 2}" width="${w - 4}" height="${h - 4}" rx="1" fill="none" stroke="#a08a6a" stroke-width=".45" stroke-dasharray="1.6 1.2"/>`
-    + `<text class="pc-name" x="50" y="${y + h * 0.74}" text-anchor="middle" font-family="Caveat,cursive" font-weight="700" font-size="${size}" fill="#3a2c1c"${fitW}>${name}</text>`;
+  return `<g class="pc-label">${sewn(x, y, w, h, "#fbf5e6", "#9a7f5c", "label" + name)}`
+    + embroider("pc-name", 50, +(y + h / 2 + size * 0.36).toFixed(2), word, "'Josefin Sans',system-ui,sans-serif", 700, size, spacing, "#3a2c1c", "#c9b48f", fitW) + `</g>`;
 }
 
 // ---------- the shared frame ----------
@@ -748,6 +820,7 @@ const DEFS = `<pattern id="pc-linen" patternUnits="userSpaceOnUse" width="48" he
 <linearGradient id="pc-sheen" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1a0a" stop-opacity=".08"/></linearGradient>
 <clipPath id="pc-field"><rect x="${FX}" y="${FY}" width="${FW}" height="${FH}" rx="${FR}"/></clipPath>
 <filter id="pc-lift" x="-15%" y="-15%" width="130%" height="135%"><feDropShadow dx=".4" dy=".9" stdDeviation=".6" flood-color="#3a2410" flood-opacity=".4"/></filter>
+<filter id="pc-flush" x="-5%" y="-10%" width="112%" height="135%"><feDropShadow dx=".2" dy=".35" stdDeviation=".22" flood-color="#2a1a0a" flood-opacity=".45"/></filter>
 <filter id="pc-lift2" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx=".8" dy="1.8" stdDeviation="1.3" flood-color="#3a2410" flood-opacity=".38"/></filter>`;
 // White linen border, then the flat field: card colour, a soft sheen and paper grain.
 const frame = (fill) => `<rect width="100" height="140" fill="#fdfaf3"/><rect width="100" height="140" fill="url(#pc-linen)" opacity=".6"/>`
@@ -758,15 +831,19 @@ const modelAt = (f, inner) => `<g class="pc-model" transform="translate(${+f.x.t
 
 // opts.model = false draws the card without its figure, opts.art = false without figure and props
 // (the checks diff these against the full card).
-function cardSVG(t, c, opts = {}) {
+// A card face is two layers: the art (frame, props, model; no text) and the text (role badge and
+// name label) painted over it. On the page the art is a cached SVG image and the text a small inline
+// SVG after it; cardSVG puts both in one document for the checks.
+function artSVG(t, c, opts = {}) {
   const T = TYPES[t], k = tones(COLORS[c][0]), f = fit(t), art = opts.art !== false;
   return frame(k.hex)
-    + (art && T.prop ? `<g clip-path="url(#pc-field)">${T.prop(k, f)}</g>` : "")
+    + (art && T.prop ? `<g class="pc-prop" clip-path="url(#pc-field)">${T.prop(k, f)}</g>` : "")
     + (art && opts.model !== false ? modelAt(f, T.model(k)) : "")
-    + (art && T.front ? `<g clip-path="url(#pc-field)">${T.front(k, f)}</g>` : "")
-    + badge(t, k) + label(CARD_INFO[t][0])
-    + '<rect width="100" height="140" fill="url(#pc-fibre)" opacity=".05"/>';
+    + (art && T.front ? `<g class="pc-front" clip-path="url(#pc-field)">${T.front(k, f)}</g>` : "")
+    + '<rect class="pc-grain" width="100" height="140" fill="url(#pc-fibre)" opacity=".05"/>';
 }
+const textSVG = (t, c) => badge(t, tones(COLORS[c][0])) + label(CARD_INFO[t][0]);
+const cardSVG = (t, c, opts = {}) => artSVG(t, c, opts) + textSVG(t, c);
 // The 50 px card: the colour field and a larger model, nothing else.
 function miniSVG(t, c) {
   DETAIL = false;
@@ -789,13 +866,27 @@ function figureSVG(t, c, cls = "") {
   return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${modelAt(f, TYPES[t].model(k))}</svg>`;
 }
 
-// Card faces are cached as markup; widths measured before the fonts arrived are redone after.
-const cache = new Map();
-document.fonts?.ready.then(() => cache.clear());
-const svgTag = (t, c, cls, mini = false) => {
+// Each card's art is built once into a standalone SVG image (a blob URL per type, colour and size), so
+// the browser parses and rasterises it once and every copy (hand, table, picker, a card in flight)
+// reuses the decoded image instead of hundreds of inline polygons each. The text layer stays inline:
+// it needs the page's web fonts, which an SVG image cannot load. Text widths measured before the
+// fonts arrived are redone after.
+const artURLs = new Map(), texts = new Map();
+document.fonts?.ready.then(() => texts.clear());
+const artURL = (t, c, mini) => {
   const key = `${t}|${c}|${mini ? 1 : 0}`;
-  if (!cache.has(key)) cache.set(key, mini ? miniSVG(t, c) : cardSVG(t, c));
-  return `<svg class="${cls}" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">${cache.get(key)}</svg>`;
+  if (!artURLs.has(key)) {
+    const doc = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="140" viewBox="0 0 100 140" preserveAspectRatio="none"><defs>${DEFS}</defs>${mini ? miniSVG(t, c) : artSVG(t, c)}</svg>`;
+    artURLs.set(key, URL.createObjectURL(new Blob([doc], { type: "image/svg+xml" })));
+  }
+  return artURLs.get(key);
+};
+const svgTag = (t, c, cls, mini = false) => {
+  const img = `<img class="${cls}" src="${artURL(t, c, mini)}" alt="" draggable="false">`;
+  if (mini) return img;
+  const key = `${t}|${c}`;
+  if (!texts.has(key)) texts.set(key, textSVG(t, c));
+  return img + `<svg class="${cls} pctext" viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="true">${texts.get(key)}</svg>`;
 };
 // Same element, data attributes and aria label as the live card, so selection, hover details and
 // the layout all work unchanged; only the drawing inside differs and the corner, dot and name
@@ -814,6 +905,6 @@ const standalone = (t, c, w, h, opts) => `<svg xmlns="http://www.w3.org/2000/svg
 
 mountDefs();
 document.documentElement.style.setProperty("--linen", `url(${LINEN})`);
-window.PaperCloth = { TYPES, EMBLEMS, fit, miniFit, box, MINI, FIELD, CORNER, LABEL, BADGE, kindOf, points, tones, vivid, cardSVG, miniSVG, svgTag, emblemSVG, figureSVG, standalone, LINEN, mix };
+window.PaperCloth = { TYPES, EMBLEMS, fit, miniFit, box, MINI, FIELD, LABEL, BADGE, kindOf, tones, accents, vivid, cardSVG, miniSVG, svgTag, emblemSVG, figureSVG, standalone, LINEN, mix };
 (window.ThemeKits ??= {})["paper-cloth"] = Object.assign(window.ThemeKits["paper-cloth"] ?? {}, { card, eventArt: emblemSVG });
 })();

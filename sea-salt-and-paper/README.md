@@ -15,7 +15,7 @@ static assets — no build step.
 ```bash
 npm test                 # rules tests
 npx wrangler dev         # local table
-npx wrangler deploy      # https://sea-salt-and-paper.beaneucalyptus2.workers.dev
+npx wrangler deploy      # https://sea-salt-and-paper.beancryptomogul.workers.dev
 ```
 
 ## Rules notes

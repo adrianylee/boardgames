@@ -39,8 +39,9 @@ shown; they register a kit under `window.ThemeKits[<kit>]`, and `kit` names it:
 ```
 
 A kit may provide `card(card, extra, attrs)` (the whole card element, replacing `cardHTML`),
-`eventArt(key, group)` (extra markup inside an Extra Pepper event card) and `onEvent(event, state)`
-(called for every game event after the table is drawn, for animations). It must keep the card
+`eventArt(key, group)` (extra markup inside an Extra Pepper event card) and `onEvents(events, state)`
+(called with each batch of new game events right after the table is drawn, in the same task, so an
+animation can hide a card before it is painted). It must keep the card
 element's classes and `data-*` attributes so selection and hover details keep working.
 `paper-cloth/` is the reference kit.
 

@@ -2,7 +2,7 @@
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let lastNudge = 0, nudgeAt = 0;
-let S = null, ws = null, seat = null, lastSeq = 0, first = true, sel = [], keepId = null, retry = 0, modalKind = "", dismissed = "", prevHand = new Set(), prevTops = [null, null];
+let S = null, ws = null, seat = null, lastSeq = 0, first = true, sel = [], keepId = null, retry = 0, modalKind = "", dismissed = "", prevHand = new Set(), prevTops = [null, null], pileMoves = false;
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
@@ -88,10 +88,18 @@ function onState(next) {
     } else sfx("nudgeSoft");
   }
   lastNudge = nid;
-  render();
   const evs = S.events.filter((e) => e.seq > lastSeq);
   lastSeq = S.seq;
-  if (!first) { play(evs); if (prev && !(prev.phase === "play" && prev.turn === prev.you) && myTurn()) sfx("turn", 500); }
+  // A discard pile's new top card animates in only for the player whose move put it there (and at the
+  // start of a round). Everyone else's table just updates.
+  pileMoves = !first && evs.some((e) => e.by === S.you || e.t === "round");
+  render();
+  if (!first) {
+    // In the same task as the render, so a card that is about to fly is hidden before it is painted.
+    Themes.kit()?.onEvents?.(evs, S);
+    play(evs);
+    if (prev && !(prev.phase === "play" && prev.turn === prev.you) && myTurn()) sfx("turn", 500);
+  }
   first = false;
   prevHand = new Set(hand.map((c) => c.id));
   prevTops = S.discards.map((d) => d.top?.id ?? null);
@@ -102,7 +110,6 @@ function play(evs) {
 }
 function playOne(e) {
   const who = e.by != null ? pname(e.by) : "";
-  Themes.kit()?.onEvent?.(e, S);
   switch (e.t) {
     case "drawDeck": sfx("card"); break;
     case "keep": case "takeDiscard": sfx(e.t === "keep" ? "discard" : "card"); break;
@@ -111,7 +118,7 @@ function playOne(e) {
     case "crabTake": sfx("card"); toast(`${who} took a card from a discard pile.`); break;
     case "steal": { sfx("steal"); shake(e.from); const cn = e.card ? `<b>${esc(CARD_INFO[e.card.t][0])}</b>${COLORS[e.card.c] ? ` (${esc(COLORS[e.card.c][1].toLowerCase())})` : ""}` : "a card"; if (e.from === S.you) toast(`🦈 ${who} stole your ${cn}!`, "bad"); else if (e.by === S.you) toast(`You stole ${cn} from ${pname(e.from)}.`); else toast(`${who} stole a card from ${pname(e.from)}!`, "bad"); break; }
     case "stealAim": sfx("duo"); if (e.from === S.you) toast(`${who} ${e.by === S.you ? "are" : "is"} choosing a card from your hand — shuffle it!`, "bad"); break;
-    case "shuffle": sfx("shuffle"); document.querySelector(".fan")?.classList.remove("shuffling"); void document.querySelector(".fan")?.offsetWidth; document.querySelector(".fan")?.classList.add("shuffling"); break;
+    case "shuffle": sfx("shuffle"); document.querySelectorAll(".fan .fancard").forEach((c, k) => c.animate([{ translate: "0 0" }, { translate: `${(k - 3) * -22}px -40px`, offset: 0.3 }, { translate: `${(k - 3) * 18}px -10px`, offset: 0.6 }, { translate: "0 0" }], { duration: 600, delay: k * 25, easing: "cubic-bezier(.4,0,.2,1)" })); break;
     case "extraTurn": toast(`${who} sail${e.by === S.you ? "" : "s"} on — another turn.`); break;
     case "stop": sfx("stop"); banner("STOP!", `${who} end${e.by === S.you ? "" : "s"} the round`); break;
     case "lastChance": sfx("lastChance"); banner("Last chance!", `${who} bet${e.by === S.you ? "" : "s"} — everyone else gets one more turn`); break;
@@ -140,7 +147,7 @@ function toast(msg, kind = "") {
   const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t);
   setTimeout(() => t.classList.add("out"), 3600); setTimeout(() => t.remove(), 4100);
 }
-function shake(i) { const el = document.querySelector(`[data-p="${i}"]`); if (!el) return; el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+function shake(i) { document.querySelector(`[data-p="${i}"]`)?.animate([{ transform: "none" }, ...[-8, 8, -8, 8, -8, 8].map((x) => ({ transform: `translateX(${x}px) rotate(${x / 8}deg)` })), { transform: "none" }], { duration: 600 }); }
 function confetti() {
   const box = $("#confetti"), colors = Object.values(COLORS).map((c) => c[0]);
   for (let i = 0; i < 46; i++) {
@@ -151,13 +158,16 @@ function confetti() {
 }
 
 // ---------- render ----------
+// Replace a region's markup only when it changed: rebuilding unchanged card art on every update cost
+// whole frames and replayed entry animations on every seat.
+function put(el, html) { if (el.__html !== html) { el.__html = html; el.innerHTML = html; } }
 function render() {
   if (!S) return;
   if (S.phase === "lobby") { show("lobby"); renderLobby(); if (modalKind !== "settings") closeModal(); return; }
   show("game");
   $("#roomTag").textContent = `Room ${S.code} · round ${S.round} · first to ${S.target}`;
-  $("#score").innerHTML = S.players.map((p, i) => `<div class="srow ${i === S.you ? "me" : ""}"><span>${pname(i)}${p.online ? "" : " <em>(away)</em>"}${p.event ? ` <i class="evchip" title="${esc(S.eventInfo[p.event].text)}">${esc(S.eventInfo[p.event].name)}</i>` : ""}${p.reef ? ` <i class="evchip reef" title="Shell in the coral reef: immune to attacks">reef</i>` : ""}</span><b>${p.score}</b><div class="bar"><i style="width:${Math.min(100, (p.score / S.target) * 100)}%"></i></div></div>`).join("");
-  $("#opps").innerHTML = S.players.map((p, i) => (i === S.you ? "" : oppHTML(p, i))).join("");
+  put($("#score"), S.players.map((p, i) => `<div class="srow ${i === S.you ? "me" : ""}"><span>${pname(i)}${p.online ? "" : " <em>(away)</em>"}${p.event ? ` <i class="evchip" title="${esc(S.eventInfo[p.event].text)}">${esc(S.eventInfo[p.event].name)}</i>` : ""}${p.reef ? ` <i class="evchip reef" title="Shell in the coral reef: immune to attacks">reef</i>` : ""}</span><b>${p.score}</b><div class="bar"><i style="width:${Math.min(100, (p.score / S.target) * 100)}%"></i></div></div>`).join(""));
+  put($("#opps"), S.players.map((p, i) => (i === S.you ? "" : oppHTML(p, i))).join(""));
   renderTable(); renderHand(); renderActions(); renderLog(); renderModal();
   requestAnimationFrame(() => fitNames());
 }
@@ -183,21 +193,40 @@ function oppHTML(p, i) {
 function renderTable() {
   const canDraw = myTurn() && S.step === "draw", stung = myTurn() && S.stung?.includes(S.you), crabPick = myTurn() && S.step === "crab" && S.crab.pile == null;
   const pile = (k) => {
-    const d = S.discards[k], click = (canDraw && !stung && d.n) || (crabPick && d.n), fresh = !first && d.top && d.top.id !== prevTops[k];
+    const d = S.discards[k], click = (canDraw && !stung && d.n) || (crabPick && d.n), fresh = pileMoves && d.top && d.top.id !== prevTops[k];
     return `<div class="pile ${click ? "can" : ""}" ${click ? `data-pile="${k}" role="button" tabindex="0"` : ""}>${d.top ? cardHTML(d.top, fresh ? "new" : "") : '<div class="card empty"></div>'}<small>${k ? "Right" : "Left"} discard · ${d.n}</small></div>`;
   };
   const deck = `<div class="pile deck ${S.deckCount <= 8 ? "low" : ""} ${canDraw && S.deckCount ? "can" : ""}" ${canDraw && S.deckCount ? 'data-act="drawDeck" role="button" tabindex="0"' : ""}><span class="back big"></span><b aria-hidden="true">${S.deckCount}<i>left</i></b><small>${stung ? "Stung: draw 1" : "Draw pile"}</small><span class="deckleft" aria-live="polite">${S.deckCount} card${S.deckCount === 1 ? "" : "s"} left</span></div>`;
   const ev = S.options?.pepper ? `<div class="pile evpile">${S.event ? eventHTML(S.event, S.eventInfo[S.event]) : '<div class="evcard empty"><b>No event</b></div>'}<small>This round's event</small></div>` : "";
-  $("#table").innerHTML = ev + pile(0) + deck + pile(1);
+  put($("#table"), ev + pile(0) + deck + pile(1));
   $("#table").classList.toggle("withev", !!ev);
 }
 function renderHand() {
   if (S.you < 0) return;
   const p = me(), hand = p.hand ?? [], can = myTurn() && S.step === "play";
-  $("#handTitle").innerHTML = `Your hand · <b>${p.pts}</b> point${p.pts === 1 ? "" : "s"}${p.pts >= S.threshold ? " — enough to end the round" : ""}`;
-  $("#hand").innerHTML = hand.length ? hand.map((c) => cardHTML(c, `${sel.includes(c.id) ? "sel" : ""} ${!first && !prevHand.has(c.id) ? "new" : ""} ${can ? "can" : ""}`, can ? 'role="button" tabindex="0" data-hand="1"' : "")).join("") : '<p class="hint">No cards yet.</p>';
-  $("#played").innerHTML = p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>';
+  put($("#handTitle"), `Your hand · <b>${p.pts}</b> point${p.pts === 1 ? "" : "s"}${p.pts >= S.threshold ? " — enough to end the round" : ""}`);
+  put($("#hand"), hand.length ? hand.map((c) => cardHTML(c, `${sel.includes(c.id) ? "sel" : ""} ${!first && !prevHand.has(c.id) ? "new" : ""} ${can ? "can" : ""}`, can ? 'role="button" tabindex="0" data-hand="1"' : "")).join("") : '<p class="hint">No cards yet.</p>');
+  layoutHand();
+  put($("#played"), p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>');
 }
+// The hand is one row of cards that overlap as it grows; when the overlap would leave less than
+// HAND_PEEK px of a card showing, it wraps onto another row. The width comes from a ResizeObserver,
+// so laying out the hand never reads layout during a render.
+const HAND_PEEK = 46;
+let handWidth = 0, cardWidth = 177;
+function layoutHand() {
+  const el = $("#hand"), n = S?.you >= 0 ? (me().hand ?? []).length : 0;
+  if (!n || !handWidth) { el.style.gridTemplateColumns = ""; return; }
+  const cw = cardWidth, gap = 10;
+  const perRow = Math.max(1, Math.min(n, Math.floor((handWidth - cw) / HAND_PEEK) + 1)), cols = Math.min(n, perRow);
+  const step = cols > 1 ? Math.min(cw + gap, (handWidth - cw) / (cols - 1)) : cw;
+  el.style.gridTemplateColumns = cols > 1 ? `repeat(${cols - 1}, ${step.toFixed(1)}px) ${cw}px` : `${cw}px`;
+}
+new ResizeObserver(([e]) => {
+  const w = Math.floor(e.contentRect.width), cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--card-w")) || 177;
+  // Next frame: re-laying out the hand changes its height, which would notify this observer again.
+  if (w !== handWidth || cw !== cardWidth) { handWidth = w; cardWidth = cw; requestAnimationFrame(() => { if (S && S.phase !== "lobby") layoutHand(); }); }
+}).observe($("#hand"));
 function renderActions() {
   const el = $("#actions"), t = $("#turnTitle"), st = $("#status");
   $("#endbar").innerHTML = "";
@@ -272,8 +301,8 @@ function logLine(e) {
 function renderLog() { $("#log").innerHTML = S.events.slice(-9).reverse().map(logLine).filter(Boolean).map((l) => `<li>${l}</li>`).join(""); }
 
 // ---------- modals ----------
-function openModal(kind, html) { modalKind = kind; $("#modalCard").innerHTML = html; $("#modal").hidden = false; }
-function closeModal() { modalKind = ""; $("#modal").hidden = true; }
+function openModal(kind, html) { modalKind = kind; put($("#modalCard"), html); $("#modal").hidden = false; }
+function closeModal() { modalKind = ""; $("#modal").hidden = true; put($("#modalCard"), ""); }
 function renderModal() {
   if (myTurn() && S.step === "keep") return openModal("keep", keepHTML());
   if (myTurn() && S.step === "crab" && S.crab.pile != null) return openModal("crab", crabHTML());
@@ -444,6 +473,23 @@ function mineCount(t) {
   const p = S.players[S.you];
   return [...(p.hand ?? []), ...p.played.flat()].filter((c) => c.t === t).length;
 }
+// What a mermaid is worth right now, from the engine's own scoring (S.players[i].mermaids): the
+// mermaids a player holds take their colours in order, hand first, so this card's place among them
+// says which colour it counts. A mermaid nobody holds shows what it would add to your cards.
+function mermaidNow(c) {
+  const holder = S?.players.findIndex((p) => p.hand?.some((x) => x.id === c.id) || p.played.some((g) => g.some((x) => x.id === c.id)));
+  const p = S?.players[holder], list = p?.mermaids;
+  let m, whose;
+  if (list) {
+    const ids = [...(p.hand ?? []), ...p.played.flat()].filter((x) => x.t === "mermaid").map((x) => x.id), k = ids.indexOf(c.id);
+    m = list[k]; whose = holder === S.you ? (list.length > 1 ? `Your mermaid ${k + 1} of ${list.length}` : "Your mermaid") : `${esc(p.name)}'s mermaid`;
+  } else if (S?.you >= 0 && me().mermaidNext) { m = me().mermaidNext; whose = "In your hand it"; }
+  if (!m) return "";
+  const col = m.c ? `<span class="tip-col"><i style="background:${COLORS[m.c][0]}"></i>${COLORS[m.c][1].toLowerCase()}</span>` : "";
+  const what = m.c ? `counts your ${COLORS[m.c][1].toLowerCase()} cards (${m.n})` : "has no colour left to count";
+  const tornado = m.c && !m.pts && m.n ? " · The Tornado: mermaids score nothing" : "";
+  return `<div class="tip-mermaid" data-pts="${m.pts}" data-colour="${m.c ?? ""}"><b>${m.pts}</b><span>${whose === "In your hand it" ? "In your hand it would score" : `${whose} is worth`} <b>${m.pts} point${m.pts === 1 ? "" : "s"}</b> now: it ${what}${tornado}.</span>${col}</div>`;
+}
 function tipHTML(c) {
   const [name, role, rule] = CARD_INFO[c.t], cols = DECK_COLORS[c.t], [hex, colorName] = COLORS[c.c];
   const by = {}; for (const k of cols) by[k] = (by[k] ?? 0) + 1;
@@ -456,7 +502,7 @@ function tipHTML(c) {
     ? `You hold ${have} ${name.toLowerCase()} and ${relHave} ${CARD_INFO[rel][0].toLowerCase()}${relHave === 1 ? "" : "s"}.`
     : `You hold ${have} of these${rel ? ` and ${relHave} ${CARD_INFO[rel][0].toLowerCase()}${relHave === 1 ? "" : "s"}` : ""}.`;
   return `<div class="tip-h"><b>${name}</b><span class="tip-role">${role}</span><span class="tip-col"><i style="background:${hex}"></i>${colorName}</span></div>
-    <p>${rule}</p><div class="tip-ladder">${ladder}</div>
+    <p>${rule}</p>${c.t === "mermaid" ? mermaidNow(c) : ""}<div class="tip-ladder">${ladder}</div>
     <div class="tip-deck"><b>${cols.length}</b> in the deck${cols.length > 1 ? ":" : ""} ${cols.length > 1 ? Object.entries(by).map(([k, n]) => `<span><i style="background:${COLORS[k][0]}"></i>${n} ${COLORS[k][1].toLowerCase()}</span>`).join("") : `<span><i style="background:${COLORS[cols[0]][0]}"></i>${COLORS[cols[0]][1].toLowerCase()}</span>`}</div>
     ${yours ? `<p class="tip-you">${yours}</p>` : ""}`;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, buildDeck, scoreCards, points, DECK } from "../src/engine.js";
+import { createRoom, join, act, view, buildDeck, scoreCards, scorePlayer, points, DECK } from "../src/engine.js";
 
 let uid = 1000;
 const c = (t, col = "navy") => ({ id: ++uid, t, c: col });
@@ -49,6 +49,19 @@ test("scoring: duos, collectors, multipliers, mermaids, colour bonus", () => {
   const sc = scoreCards(hand);
   assert.equal(sc.lines.find((l) => l.label === "Mermaids").pts, 7);
   assert.equal(sc.colorBonus, 4);
+  assert.deepEqual(sc.mermaids, [{ c: "sky", n: 4, pts: 4 }, { c: "green", n: 3, pts: 3 }], "first mermaid counts the largest colour, the second the next");
+});
+
+test("mermaids: each names the colour it counts, extra mermaids score nothing, the view shows your next one", () => {
+  const three = scoreCards([c("mermaid", "white"), c("mermaid", "white"), c("mermaid", "white"), c("shell", "navy")]);
+  assert.deepEqual(three.mermaids, [{ c: "white", n: 3, pts: 3 }, { c: "navy", n: 1, pts: 1 }, { c: null, n: 0, pts: 0 }], "the white mermaids are a colour of their own");
+  assert.deepEqual(scorePlayer([c("mermaid", "white"), c("boat", "navy"), c("boat", "navy")], [], new Set(["tornado"])).mermaids, [{ c: "navy", n: 2, pts: 0 }], "The Tornado: mermaids score nothing");
+  const s = table();
+  s.players[0].hand = [c("mermaid", "white"), c("boat", "navy"), c("boat", "navy")];
+  const v = view(s, s.players[0].id);
+  assert.deepEqual(v.players[0].mermaids, [{ c: "navy", n: 2, pts: 2 }]);
+  assert.deepEqual(v.players[0].mermaidNext, { c: "navy", n: 2, pts: 2 }, "with two whites the first mermaid takes white, so a second would count navy");
+  assert.equal(v.players[1].mermaids, null, "hidden hands stay hidden");
 });
 
 test("turn: draw two keep one; an empty discard pile must receive the discard", () => {

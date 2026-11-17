@@ -103,11 +103,18 @@ export function scorePlayer(hand, played, fx = new Set()) {
   if (n("colony")) add("Penguin colony · 2 per penguin", 2 * counts.penguin);
   if (n("captain")) add("Captain · 3 per sailor", 3 * counts.sailor);
   if (n("castcrabs")) add("Cast of crabs · 1 per crab", n("crab"));
+  // Mermaids: the first counts the largest colour, the second the next largest, and so on (the white
+  // mermaids count as a colour too). Equal colours keep the order their first card was seen in;
+  // which of them a mermaid names does not change the points.
   const byColor = {};
   for (const x of all) byColor[x.c] = (byColor[x.c] ?? 0) + 1;
-  const sorted = Object.values(byColor).sort((a, b) => b - a);
-  if (!fx.has("tornado")) add("Mermaids", sorted.slice(0, n("mermaid")).reduce((a, b) => a + b, 0));
-  return { pts: lines.reduce((a, l) => a + l.pts, 0), lines, colorBonus: sorted[0] ?? 0, seahorse };
+  const ranked = Object.entries(byColor).sort((a, b) => b[1] - a[1]), sorted = ranked.map(([, k]) => k);
+  const mermaids = Array.from({ length: n("mermaid") }, (_, i) => {
+    const [c = null, k = 0] = ranked[i] ?? [];
+    return { c, n: k, pts: fx.has("tornado") ? 0 : k };
+  });
+  if (!fx.has("tornado")) add("Mermaids", mermaids.reduce((a, m) => a + m.pts, 0));
+  return { pts: lines.reduce((a, l) => a + l.pts, 0), lines, colorBonus: sorted[0] ?? 0, seahorse, mermaids };
 }
 // Base-game helper kept for tests and the client tooltip: everything counted as if held in hand.
 export const scoreCards = (cards) => scorePlayer(cards, []);
@@ -512,9 +519,12 @@ export function view(s, id, online = []) {
     swap: s.swap ? { target: s.swap.target, hand: myTurn && s.swap.target != null ? s.players[s.swap.target].hand : null } : null,
     stung: s.stung, event: s.event, eventInfo: EVENTS, eventChoice: s.eventChoice, myEffects: you >= 0 ? [...effects(s, you)] : [],
     players: s.players.map((p, i) => {
-      const show = i === you || open || p.revealed;
+      const show = i === you || open || p.revealed, fx = effects(s, i), sc = show ? scorePlayer(p.hand, p.played, fx) : null;
+      // What each held mermaid scores now, and what one more mermaid would score for you.
+      const mermaidNext = i === you ? scorePlayer([...p.hand, { t: "mermaid", c: "white" }], p.played, fx).mermaids.at(-1) : undefined;
       return { name: p.name, color: p.color, score: p.score, played: p.played, handCount: p.hand.length, hand: show ? p.hand : null, reef: p.reef.length,
-        revealed: p.revealed, event: p.event, pts: show ? points(s, i) : scorePlayer([], p.played, effects(s, i)).pts, online: online.includes(p.id), host: p.id === s.host };
+        revealed: p.revealed, event: p.event, pts: show ? sc.pts : scorePlayer([], p.played, fx).pts, mermaids: sc?.mermaids ?? null, mermaidNext,
+        online: online.includes(p.id), host: p.id === s.host };
     }),
   };
 }
