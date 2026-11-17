@@ -27,8 +27,7 @@ const place = (worker, x, y) => Object.assign(worker, { x, y });
 const punchBy = (...workers) => Object.fromEntries(workers.map((worker) => [worker.id, { punch: true }]));
 const outcomes = (made) => made.events.filter((event) => event.type === 'punch').map((event) => event.outcome);
 
-test('a straight unboosted walk from the start row reaches the mats in exactly 10 seconds', () => {
-  assert.equal(SPEED * 10, ARENA.spawnY - ARENA.matBottom);
+test('a straight unboosted walk from the start row through the three bands reaches the mats in exactly 10 seconds', () => {
   const made = arena();
   const walkers = Object.values(made.workers);
   const up = Object.fromEntries(walkers.map((worker) => [worker.id, { dir: { x: 0, y: -1 } }]));
@@ -39,6 +38,39 @@ test('a straight unboosted walk from the start row reaches the mats in exactly 1
   assert.ok(walkers.every((worker) => worker.mat !== null), 'every bay walks straight onto a mat');
 });
 
+/** Units per second a worker covers walking sideways for one second at height y, with or without a sprint. */
+function sideways(y, boosted = false) {
+  const made = arena();
+  const runner = place(made.workers['p0:1'], 100, y);
+  runner.boostUntil = boosted ? 1e9 : 0;
+  tick(made, { [runner.id]: { dir: { x: 1, y: 0 } } }, 0, 1_000);
+  run(made, 1_000, {}, 1_000);
+  return runner.x - 100;
+}
+
+test('the field between the start line and the mats walks at 150%, 100% then 90%, and a sprint adds 200% of base on top', () => {
+  const base = sideways(740);
+  const band = (ARENA.startTop - ARENA.matBottom) / 3;
+  const middle = (i) => ARENA.startTop - (i + .5) * band;
+  const ratio = (y, boosted) => Math.round(sideways(y, boosted) / base * 1_000) / 1_000;
+  assert.ok(Math.abs(base - SPEED) < 1e-9, 'the start row walks at base speed');
+  assert.deepEqual([0, 1, 2].map((i) => ratio(middle(i))), [1.5, 1, .9]);
+  assert.deepEqual([0, 1, 2].map((i) => ratio(middle(i), true)), [3.5, 3, 2.9]);
+  assert.deepEqual([ratio(140), ratio(140, true), ratio(30), ratio(740, true)], [1, 3, 1, 3], 'mats, the top strip and the start row are base');
+});
+
+test('a walk that crosses a band edge takes the same time at any tick rate', () => {
+  const walk = (step) => {
+    const made = arena();
+    const runner = made.workers['p0:1'];
+    tick(made, { [runner.id]: { dir: { x: 0, y: -1 } } }, 0, 1_000);
+    for (let now = 1_000; now < 7_000;) tick(made, {}, step, now += step);
+    return runner.y;
+  };
+  assert.ok(Math.abs(walk(50) - walk(8)) < 1e-6);
+  assert.ok(Math.abs(walk(50) - walk(1_000)) < 1e-6);
+});
+
 test('each player keeps one bay with workers 1 and 2 side by side on the bottom row', () => {
   const first = arena();
   const again = arena({ random: () => .9 });
@@ -47,27 +79,39 @@ test('each player keeps one bay with workers 1 and 2 side by side on the bottom 
   assert.ok(first.workers['p0:1'].x < first.workers['p0:2'].x && first.workers['p0:2'].x < first.workers['p1:1'].x);
 });
 
-test('each round spawns round(1.5 to 3 times the players) power-ups of every kind between the start row and the mats', () => {
-  const count = (players, roll) => createArena({ round: 1, bettors: Array.from({ length: players }, (_, i) => ({ id: 'p' + i, bank: 0, bay: i })) },
-    arenaLayout(board, players), sequence(roll, .5)).powerups;
-  assert.equal(count(4, 0).length, 6);
-  assert.equal(count(4, .999999).length, 12);
-  assert.equal(count(3, 0).length, 5);
-  assert.equal(count(3, .5).length, 7);
+test('each round spawns exactly 5 power-ups per player of every kind, anywhere off the mats, apart and clear of the start spots', () => {
   const kinds = new Map();
-  for (let i = 0; i < 200; i += 1) {
-    const powerups = createArena({ round: 1, bettors: Array.from({ length: 5 }, (_, n) => ({ id: 'p' + n, bank: 0, bay: n })) },
-      arenaLayout(board, 5), Math.random).powerups;
-    assert.ok(powerups.length >= 8 && powerups.length <= 15, 'between round(7.5) and 15 for five players');
-    assert.ok(powerups.every((item) => item.y > ARENA.matBottom && item.y < ARENA.startTop));
-    for (const { kind } of powerups) kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+  for (const players of [1, 3, 8]) {
+    for (let i = 0; i < 100; i += 1) {
+      const made = createArena({ round: 1, bettors: Array.from({ length: players }, (_, n) => ({ id: 'p' + n, bank: 0, bay: n })) },
+        arenaLayout(board, players), Math.random);
+      const homes = Object.values(made.workers).map((worker) => worker.home);
+      assert.equal(made.powerups.length, 5 * players);
+      for (const item of made.powerups) {
+        assert.ok(item.y >= ARENA.matBottom + RULES.powerupRadius && item.y <= ARENA.height - ARENA.workerRadius, 'below the mats, inside the field');
+        assert.ok(item.x >= ARENA.workerRadius && item.x <= ARENA.width - ARENA.workerRadius);
+        assert.ok(homes.every((home) => Math.hypot(home.x - item.x, home.y - item.y) > ARENA.workerRadius + RULES.powerupRadius), 'not grabbed at GO');
+        assert.ok(made.powerups.every((other) => other === item || Math.hypot(other.x - item.x, other.y - item.y) >= 2 * RULES.powerupRadius), 'no overlaps');
+        kinds.set(item.kind, (kinds.get(item.kind) ?? 0) + 1);
+      }
+      if (players === 8) {
+        const ys = made.powerups.map((item) => item.y);
+        if (i === 0) assert.ok(Math.min(...ys) < 400 && Math.max(...ys) > ARENA.startTop - 100, 'spread over the whole field');
+      }
+    }
   }
+  const startRow = [];
+  for (let i = 0; i < 50; i += 1) startRow.push(...createArena({ round: 1, bettors: [{ id: 'p0', bank: 0, bay: 0 }] }, arenaLayout(board, 1), Math.random)
+    .powerups.filter((item) => item.y >= ARENA.startTop));
+  assert.ok(startRow.length > 0, 'the start row gets power-ups too');
+  assert.equal(createArena({ round: 1, bettors: [{ id: 'p0', bank: 0, bay: 0 }, { id: 'p1', bank: 0, bay: 1 }] }, arenaLayout(board, 2), () => .5)
+    .powerups.length, 10, 'the count holds even when no clear spot turns up');
   assert.deepEqual([...kinds.keys()].sort(), ['boost', 'freeze', 'stun']);
   const total = [...kinds.values()].reduce((sum, n) => sum + n, 0);
-  for (const [kind, n] of kinds) assert.ok(Math.abs(n / total - POWERUPS[kind].weight / 4) < .05, kind + ' spawns by its weight');
+  for (const [kind, n] of kinds) assert.ok(Math.abs(n / total - POWERUPS[kind].weight / 4) < .03, kind + ' spawns by its weight');
 });
 
-test('crossing a boost gives a 3 second sprint at triple speed', () => {
+test('crossing a boost gives a 3 second sprint that adds 200% of base speed to the band', () => {
   const made = arena();
   const runner = made.workers['p0:1'];
   place(runner, 400, 600);
@@ -76,11 +120,11 @@ test('crossing a boost gives a 3 second sprint at triple speed', () => {
   assert.deepEqual(made.powerups, []);
   assert.equal(runner.boostUntil, 1_000 + 3_000);
   run(made, 1_000, {}, 1_000);
-  assert.ok(Math.abs(runner.x - (400 + SPEED * 3)) < 1e-6, '200% faster than a plain walk');
+  assert.ok(Math.abs(runner.x - (400 + SPEED * 3.5)) < 1e-6, '150% band plus 200%');
   run(made, 2_000, {}, 2_000);
   const sprinted = runner.x;
   run(made, 1_000, {}, 4_000);
-  assert.ok(Math.abs(runner.x - sprinted - SPEED) < 1e-6, 'normal speed once the sprint ends');
+  assert.ok(Math.abs(runner.x - sprinted - SPEED * 1.5) < 1e-6, 'band speed once the sprint ends');
 });
 
 test('a punch has a one second cooldown and a short reach', () => {

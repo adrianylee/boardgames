@@ -1,4 +1,4 @@
-import { ARENA, POWERUPS, RULES, inStartRow, moveWorker, pointerAction, readFrame } from '../game/arena.mjs';
+import { ARENA, POWERUPS, RULES, ZONES, inStartRow, moveWorker, pointerAction, readFrame } from '../game/arena.mjs';
 import { BASE_VALUE, chipLayers, compareCash, moneyValue, subCash } from '../game/money.mjs';
 import { answerValue, cash, chipStyles, esc, getPlayer, paint, pile } from './views.mjs';
 import { reduced, shake } from './feedback.mjs';
@@ -50,11 +50,16 @@ const CONTROLS = `<span class="ctl" data-worker="1"><b class="who">Worker 1</b>
     <span class="how pointer-touch"><kbd>Tap</kbd> move</span><span class="power"></span></span>`;
 
 const LEGEND = `<ul class="go-legend">
-    <li><i class="power-dot" data-kind="boost"></i><span><b>Yellow bolt</b> A 3 s sprint at triple speed.</span></li>
+    <li><i class="power-dot" data-kind="boost"></i><span><b>Yellow bolt</b> A 3 s sprint: +200% speed on top of the floor's.</span></li>
     <li><i class="power-dot" data-kind="stun"></i><span><b>Red fist</b> The next 3 punches that land each stun and drop a chip. On a mat they knock twice as far.</span></li>
     <li><i class="power-dot" data-kind="freeze"></i><span><b>Blue gun</b> The next attack is a freeze shot. Space fires worker 1 the way it faces. Left click fires worker 2 at the cursor.
       Frozen for 3 s, every hit drops a chip.</span></li>
-  </ul><p>Sliders show only while a worker is in the start row. Mats block stuns and freezes: there a hit only knocks back.</p>`;
+  </ul><p>The floor is fastest by the start: 150%, then 100%, then 90% by the mats. Sliders show only while a worker is in the start row.
+  Mats block stuns and freezes: there a hit only knocks back.</p>`;
+
+/** The three speed bands on the floor, fastest by the start. They never change, so the markup draws them once. */
+const ZONE_STRIPS = ZONES.map(({ factor, top, bottom }) => `<div class="arena-zone" data-pace="${factor > 1 ? 'fast' : factor < 1 ? 'slow' : 'even'}"
+  style="top:${pct(top, H)};height:${pct(bottom - top, H)}"><span>${Math.round(factor * 100)}%<small>speed</small></span></div>`).join('');
 
 export function arenaMarkup(s) {
   const { arena } = s;
@@ -90,6 +95,7 @@ export function arenaMarkup(s) {
     </header>
     <div class="pvp-stage"><div class="arena" id="arena">
       <div class="arena-keys" role="group" aria-label="Controls">${myBay === undefined ? 'Guess next round to send your workers in' : CONTROLS}</div>
+      <div class="arena-zones" aria-hidden="true">${ZONE_STRIPS}</div>
       <div class="arena-mats">${mats}</div>
       <div class="arena-start"><span class="arena-start-label">Start · load chips here</span>${bays}</div>
       <canvas class="arena-canvas" aria-hidden="true"></canvas>

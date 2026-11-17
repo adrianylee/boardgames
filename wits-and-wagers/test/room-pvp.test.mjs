@@ -84,7 +84,7 @@ test('PVP betting gives each guesser two workers and takes no slider wagers', ()
   assert.deepEqual(view.arena.workers.map((worker) => [worker.owner, worker.slot]), [['p0', 1], ['p0', 2], ['p1', 1], ['p1', 2]]);
   assert.equal(view.arena.bays, 3);
   assert.deepEqual(view.arena.mats.map((mat) => mat.id), ['all-too-high', 'guess-0', 'guess-1']);
-  assert.ok(view.arena.frame.u.length >= 3 && view.arena.frame.u.length <= 6, 'round(1.5 to 3 power-ups for each of two bettors)');
+  assert.equal(view.arena.frame.u.length, 10, '5 power-ups for each of two bettors');
   assert.ok(!JSON.stringify(view).includes('secret-'));
   assert.throws(() => game.act(0, { type: 'wagers', round: 1, chips: [{ slotId: 'guess-0', extra: 0 }, null] }), /workers place the bets/);
 });

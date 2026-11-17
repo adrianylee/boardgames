@@ -10,15 +10,28 @@ export const ARENA = Object.freeze({
 
 export const RULES = Object.freeze({
   loadMs: 5_000, crossMs: 10_000,
-  powerupsPerPlayer: [1.5, 3], powerupRadius: 16, boostMs: 3_000, boostFactor: 3,
+  powerupsPerPlayer: 5, powerupRadius: 16, boostMs: 3_000, boostFactor: 3,
   stunCharges: 3, chargedKnockback: 2, freezeMs: 3_000, shotSpeed: 640, shotRange: 960, shotRadius: 10,
   punchCooldownMs: 1_000, punchRadius: 64, knockback: 64,
   hitStunMs: 350, comboWindowMs: 1_000, fullStunMs: 1_200, immunityMs: 500,
   pickupRadius: 30, scatter: [44, 68], mergeRadius: 26,
 });
 
-/** Units per second: a straight unboosted walk from the spawn line to the mats takes crossMs. */
-export const SPEED = (ARENA.spawnY - ARENA.matBottom) / (RULES.crossMs / 1_000);
+/**
+ * The field between the start line and the mats is three equal bands, fastest by the start and slowest by the mats.
+ * Anywhere else (the start row, the mats, the strip above them) walks at base speed.
+ */
+const BAND = (ARENA.startTop - ARENA.matBottom) / 3;
+export const ZONES = Object.freeze([1.5, 1, .9].map((factor, i) =>
+  Object.freeze({ factor, top: ARENA.startTop - (i + 1) * BAND, bottom: ARENA.startTop - i * BAND })));
+const zoneFactor = (y) => ZONES.find((zone) => y >= zone.top && y < zone.bottom)?.factor ?? 1;
+const ZONE_EDGES = [ARENA.matBottom, ...ZONES.map((zone) => zone.bottom)];
+
+/** Base units per second, set so a straight unboosted walk from the spawn line through the bands to the mats takes crossMs. */
+export const SPEED = (ARENA.spawnY - ARENA.startTop + ZONES.reduce((sum, zone) => sum + BAND / zone.factor, 0)) / (RULES.crossMs / 1_000);
+
+/** A boost adds to the band's speed instead of multiplying it, so a sprint is worth the same anywhere on the field. */
+const walkSpeed = (y, boosted) => SPEED * (zoneFactor(y) + (boosted ? RULES.boostFactor - 1 : 0));
 
 /** Every power-up kind: how often it spawns against the others, its colour, and what walking over it grants. */
 export const POWERUPS = Object.freeze({
@@ -87,16 +100,26 @@ export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout,
       };
     }
   }
-  const count = Math.round(between(...RULES.powerupsPerPlayer, random) * bettors.length);
-  for (let i = 0; i < count; i += 1) {
-    arena.powerups.push({
-      id: arena.nextId++,
-      x: between(FIELD.left + 30, FIELD.right - 30, random),
-      y: between(ARENA.matBottom + 50, ARENA.startTop - 50, random),
-      kind: randomKind(random),
-    });
-  }
+  spawnPowerups(arena, RULES.powerupsPerPlayer * bettors.length, random);
   return arena;
+}
+
+/**
+ * Power-ups land anywhere a worker can walk below the mats, the start row included, clear of every worker's start
+ * spot (so nothing is grabbed at GO) and of each other. The strip above the mats is left out: the controls bar covers it.
+ * A spot is redrawn a few times to find a clear one, then the last draw is kept so the count is always exact.
+ */
+function spawnPowerups(arena, count, random) {
+  const homes = Object.values(arena.workers).map((worker) => worker.home);
+  const apart = (spot, others, gap) => others.every((other) => Math.hypot(other.x - spot.x, other.y - spot.y) >= gap);
+  for (let i = 0; i < count; i += 1) {
+    let spot;
+    for (let tries = 0; tries < 40; tries += 1) {
+      spot = { x: between(FIELD.left, FIELD.right, random), y: between(ARENA.matBottom + RULES.powerupRadius, FIELD.bottom, random) };
+      if (apart(spot, homes, ARENA.workerRadius + RULES.powerupRadius + 8) && apart(spot, arena.powerups, 2 * RULES.powerupRadius + 8)) break;
+    }
+    arena.powerups.push({ id: arena.nextId++, ...spot, kind: randomKind(random) });
+  }
 }
 
 function heading({ x, y }) {
@@ -104,26 +127,34 @@ function heading({ x, y }) {
   return length ? { x: x / length, y: y / length } : null;
 }
 
-/** Shared with the client, which predicts its own workers with the same step. */
+/** How far along `way` a worker at `y` walks before it crosses into another speed band. */
+function toNextBand(y, way) {
+  if (!way.y) return Infinity;
+  return Math.min(...ZONE_EDGES.map((edge) => (edge - y) / way.y).filter((along) => along > EDGE));
+}
+
+/**
+ * Shared with the client, which predicts its own workers with the same step. A step that crosses a band edge is
+ * split there, so how long a walk takes does not depend on the tick rate.
+ */
 export function moveWorker(worker, dtMs, now) {
   if (now < worker.stunUntil) return;
-  const reach = SPEED * (now < worker.boostUntil ? RULES.boostFactor : 1) * dtMs / 1_000;
-  if (worker.dir) {
-    worker.face = { ...worker.dir };
-    worker.x += worker.dir.x * reach;
-    worker.y += worker.dir.y * reach;
-  } else if (worker.target) {
-    const dx = worker.target.x - worker.x;
-    const dy = worker.target.y - worker.y;
-    const distance = Math.hypot(dx, dy);
-    if (distance) worker.face = { x: dx / distance, y: dy / distance };
-    if (distance <= reach) {
-      Object.assign(worker, worker.target, { target: null });
-    } else {
-      worker.x += dx / distance * reach;
-      worker.y += dy / distance * reach;
-    }
+  const goal = worker.dir ? null : worker.target;
+  let left = goal ? Math.hypot(goal.x - worker.x, goal.y - worker.y) : Infinity;
+  const way = worker.dir ?? (goal && left ? { x: (goal.x - worker.x) / left, y: (goal.y - worker.y) / left } : null);
+  if (way) worker.face = { ...way };
+  const boosted = now < worker.boostUntil;
+  let seconds = dtMs / 1_000;
+  while (way && seconds > 0 && left > 0) {
+    const speed = walkSpeed(worker.y + way.y * EDGE, boosted);
+    const step = Math.min(left, toNextBand(worker.y, way));
+    const reach = Math.min(step, speed * seconds);
+    worker.x += way.x * reach;
+    worker.y += way.y * reach;
+    left -= reach;
+    seconds = reach < step ? 0 : seconds - reach / speed;
   }
+  if (goal && left <= EDGE) Object.assign(worker, goal, { target: null });
   Object.assign(worker, inField(worker));
 }
 

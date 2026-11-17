@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { SEEDED_URL } from '../playwright.config.mjs';
-import { RULES, SPEED } from '../src/game/arena.mjs';
+import { RULES, SPEED, moveWorker } from '../src/game/arena.mjs';
 
 async function enter(page, name, code) {
   await page.goto(code ? '/?room=' + code : '/');
@@ -302,11 +302,15 @@ test.describe('with power-ups laid out per worker', () => {
         await b.waitForTimeout(120);
       }
       const [from, to] = [samples[0], samples.at(-1)];
-      const ratio = (from.y - to.y) / ((to.t - from.t) / 1_000) / SPEED;
-      console.log('boosted speed', JSON.stringify({ samples: samples.length, seconds: (to.t - from.t) / 1_000, unitsPerSecond: (from.y - to.y) / ((to.t - from.t) / 1_000), ratio }));
+      // Each band adds its own speed to the sprint's +200% of base, so the shared step says where a boosted walk ends.
+      const predicted = { x: 0, y: from.y, dir: { x: 0, y: -1 }, target: null, boostUntil: Infinity, stunUntil: 0 };
+      moveWorker(predicted, to.t - from.t, 0);
+      const ratio = (from.y - to.y) / (from.y - predicted.y);
+      console.log('boosted speed', JSON.stringify({ samples: samples.length, seconds: (to.t - from.t) / 1_000, from: from.y, to: to.y,
+        timesBase: (from.y - to.y) / ((to.t - from.t) / 1_000) / SPEED, ratio }));
       expect(to.t - from.t).toBeGreaterThan(800);
-      expect(ratio).toBeGreaterThan(2.9);
-      expect(ratio).toBeLessThan(3.1);
+      expect(ratio).toBeGreaterThan(.97);
+      expect(ratio).toBeLessThan(1.03);
       await waitFor(b, (data) => worker(data, bex, 1).boostUntil <= data.t || worker(data, bex, 1).y < 120, 4_000);
       await b.keyboard.up('w');
 

@@ -37,7 +37,8 @@ export async function smokePvp(base) {
     const view = betting.arena;
     assert.deepEqual(view.workers.map((worker) => worker.slot), [1, 2, 1, 2, 1, 2]);
     assert.equal(view.mats[0].id, 'all-too-high');
-    assert.ok(view.frame.u.length >= 5 && view.frame.u.length <= 9, 'round(1.5 to 3 power-ups per bettor)');
+    assert.equal(view.frame.u.length, RULES.powerupsPerPlayer * 3, '5 power-ups per bettor');
+    assert.ok(view.frame.u.every(([, , y]) => y > ARENA.matBottom), 'no power-up on the mats');
     assert.ok(readFrame(view, view.frame).powerups.every(({ kind }) => kind in POWERUPS), 'every power-up is a known kind');
     assert.deepEqual(view.frame.s, [], 'no shots before the brawl');
     assert.ok(view.frame.w.every((worker) => worker.length === 11 && worker.slice(8).every((n) => n === 0)), 'no charges, guns or freezes yet');

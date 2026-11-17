@@ -85,6 +85,19 @@ body > .winner-spotlight.pvp-mat { position:fixed; z-index:100; pointer-events:n
 body > .winner-spotlight.pvp-mat .card-value { font-size:1.4rem; }
 body > .winner-spotlight.pvp-mat .pvp-odds,body > .winner-spotlight.pvp-mat .pvp-authors { font-size:.62rem; }
 
+/* The speed bands between the start line and the mats: a faint wash per band and a small pill at the left edge. */
+.arena-zones { position:absolute; inset:0; z-index:0; pointer-events:none; }
+.arena-zone { --pace:#ffffff; position:absolute; left:0; right:0; border-top:.12cqw dashed #ffffff1f;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--pace) 11%,transparent),color-mix(in srgb,var(--pace) 4%,transparent) 40%,color-mix(in srgb,var(--pace) 4%,transparent) 60%,color-mix(in srgb,var(--pace) 9%,transparent)); }
+.arena-zone[data-pace="fast"] { --pace:#5cf0a2; }
+.arena-zone[data-pace="even"] { --pace:#000000; background:none; }
+.arena-zone[data-pace="slow"] { --pace:#ff9d5c; }
+.arena-zone span { position:absolute; left:.9cqw; top:50%; translate:0 -50%; display:flex; align-items:baseline; gap:.35em; padding:.18em .7em;
+  border-radius:2em; font-size:clamp(.55rem,1.05cqw,.95rem); font-weight:850; font-variant-numeric:tabular-nums; line-height:1.2;
+  color:color-mix(in srgb,var(--pace) 70%,#fff); background:#0b1512a6; box-shadow:inset 0 0 0 .1cqw color-mix(in srgb,var(--pace) 45%,transparent); }
+.arena-zone[data-pace="even"] span { color:#eaf6eebf; box-shadow:inset 0 0 0 .1cqw #ffffff2b; }
+.arena-zone small { font-size:.72em; font-weight:750; letter-spacing:.12em; text-transform:uppercase; opacity:.75; }
+
 .arena-start { position:absolute; z-index:1; left:0; right:0; top:86.25%; bottom:0; background:linear-gradient(#0b1815e6,#07100ef2); border-top:.2cqw solid var(--rail); }
 .arena-start-label { position:absolute; right:.9cqw; top:-2.3cqh; translate:0 -50%; font-size:clamp(.5rem,.9cqw,.8rem); font-weight:750; letter-spacing:.14em; text-transform:uppercase; color:#e9c65acc; }
 .arena-bay { position:absolute; top:0; bottom:0; display:flex; align-items:flex-end; justify-content:center; padding-bottom:.6cqh;
