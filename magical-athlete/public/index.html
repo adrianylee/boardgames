@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffc72c">
-<meta name="description" content="Magical Athlete: draft a team of oddball racers and run four chaotic races. A private online table for 2 to 6 players.">
+<meta name="description" content="Magical Athlete: draft a team of oddball racers and run four chaotic races. A private online table for 2 to 8 players.">
 <title>Magical Athlete</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
   <div class="card home-card">
     <h1 class="logo"><span>Magical</span><span>Athlete</span></h1>
     <p class="lede">Draft four oddball racers. Run four races. Break every rule on the way.</p>
-    <p class="sub">Base game and Second Wind in one box: 72 racers, 4 boards, 2 to 6 players.</p>
+    <p class="sub">Base game and Second Wind in one box: 72 racers, 4 boards, 2 to 8 players.</p>
     <form id="seatForm" autocomplete="off">
       <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Coach Kim"></label>
       <label>Table code <span class="opt">(leave blank to open a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}"></label>
@@ -88,6 +88,8 @@
 <script src="/art-3.js"></script>
 <script src="/art.js"></script>
 <script src="/board.js"></script>
+<script src="/die.js"></script>
+<script src="/announce.js"></script>
 <script src="/app.js"></script>
 <script src="/legal.js" data-game="Magical Athlete" data-publisher="CMYK" data-buy="https://www.cmyk.games/products/magical-athlete" defer></script>
 </body>

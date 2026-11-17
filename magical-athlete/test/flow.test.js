@@ -20,7 +20,7 @@ const unused = (p) => p.hand.filter((c) => !p.used.includes(c));
 function pickAll(s) { s.players.forEach((p, i) => { if (!s.picks[i]) act(s, p.id, { type: 'pick', ids: unused(p).slice(0, perRace(s)) }); }); }
 function raceAll(s, rng) { for (let n = 0; s.phase === 'race'; n++) { assert.ok(n < 6000, 'race did not end'); const pr = s.race.prompt; act(s, s.players[pr.who].id, { type: 'answer', v: autoAnswer(s, rng) }); invariants(s); } }
 
-test('lobby: 2 to 6 players, unique names, only the host sets up and starts', () => {
+test('lobby: 2 to 8 players, unique names, only the host sets up and starts', () => {
   const s = createRoom('ABCD', 'Ann', 'a', 1);
   assert.throws(() => act(s, 'a', { type: 'start' }), /at least 2/);
   join(s, 'Bob', 'b');
@@ -29,20 +29,20 @@ test('lobby: 2 to 6 players, unique names, only the host sets up and starts', ()
   assert.throws(() => act(s, 'a', { type: 'opts', boards: ['mildMile'] }), /four races/);
   act(s, 'a', { type: 'opts', boards: ['whirlyWorld', 'whirlyWorld', 'mildMile', 'wildWilds'] });
   assert.deepEqual(s.opts.boards, ['whirlyWorld', 'whirlyWorld', 'mildMile', 'wildWilds']);
-  for (const n of ['C', 'D', 'E', 'F']) join(s, n, n);
-  assert.throws(() => join(s, 'G', 'g'), /full/);
+  for (const n of ['C', 'D', 'E', 'F', 'G', 'H']) join(s, n, n);
+  assert.throws(() => join(s, 'I', 'i'), /full/);
   assert.deepEqual(SCHEDULE, ['mildMile', 'wildWilds', 'twistyTwirl', 'whirlyWorld'], 'combined-box order (MA p.20)');
 });
 
-test('draft, 4 players: flip 8, snake draft, then again starting one seat to the left', () => {
+test('draft, 4 players: flip 10, snake draft, then again starting one seat to the left', () => {
   const s = table(4), first = s.draft.start;
-  assert.equal(s.draft.line.length, 8);
+  assert.equal(s.draft.line.length, 10);
   const seen = draftAll(s), a = [0, 1, 2, 3].map((k) => (first + k) % 4), b = a.map((x) => (x + 1) % 4);
   assert.deepEqual(seen, [...a, ...a.slice().reverse(), ...b, ...b.slice().reverse()]);
   assert.deepEqual(s.players.map((p) => p.hand.length), [4, 4, 4, 4]);
-  assert.equal(s.deck.length, 72 - 16); assert.equal(s.phase, 'pick');
+  assert.equal(s.deck.length, 72 - 20); assert.equal(s.phase, 'pick');
 });
-test('draft, 2 players: lines of 8, ABBAABBA then the reverse, 8 racers each and 2 per race', () => {
+test('draft, 2 players: lines of 10, ABBAABBA then the reverse, 8 racers each and 2 per race', () => {
   const s = table(2), a = s.draft.start, b = 1 - a;
   assert.deepEqual(draftAll(s), [a, b, b, a, a, b, b, a, b, a, a, b, b, a, a, b]);
   assert.deepEqual(s.players.map((p) => p.hand.length), [8, 8]); assert.equal(perRace(s), 2);
@@ -53,6 +53,46 @@ test('draft, 3 players: 4 racers each, or 8 each with the double-racer variant',
   assert.deepEqual(s.players.map((p) => p.hand.length), [8, 8, 8]); assert.equal(perRace(s), 2);
   assert.deepEqual([0, 6, 12, 18].map((k) => seen[k]), [0, 1, 2, 3].map((k) => (first + k) % 3), 'the first drafter rotates each round');
 });
+// Each round offers two racers more than it has picks: players*2+2 with one racer per race.
+for (const [n, opts, line, rounds] of [[2, null, 10, 2], [3, null, 8, 2], [3, { double: true }, 8, 4], [4, null, 10, 2], [6, null, 14, 2], [8, null, 18, 2]]) {
+  test(`draft, ${n} players${opts ? ' (double)' : ''}: every round offers ${line}, and racers left over never come back`, () => {
+    const s = table(n, opts, 70 + n), gone = new Set();
+    for (let round = 0; round < rounds; round++) {
+      assert.equal(s.draft.round, round);
+      assert.equal(s.draft.line.length, line);
+      assert.ok(s.draft.line.every((c) => !gone.has(c)), 'a racer left over from an earlier round is offered again');
+      const offered = [...s.draft.line];
+      while (s.phase === 'draft' && s.draft.round === round) { const d = s.draft; act(s, s.players[d.order[d.at]].id, { type: 'draft', card: d.line[0] }); }
+      const kept = new Set(s.players.flatMap((p) => p.hand));
+      for (const c of offered) if (!kept.has(c)) gone.add(c);
+      assert.equal(gone.size, 2 * (round + 1));
+    }
+    assert.equal(s.phase, 'pick');
+    assert.ok([...gone].every((c) => !s.deck.includes(c)), 'left-over racers leave the deck');
+  });
+}
+test('see map: the board shown before the picks is the board the race is laid out on', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = createRoom('ABCD', 'P0', 'p0', seed);
+    for (let i = 1; i < 2 + (seed % 7); i++) join(s, 'P' + i, 'p' + i);
+    act(s, 'p0', { type: 'opts', boards: [SCHEDULE[seed % 4], 'wildWilds', 'whirlyWorld', SCHEDULE[(seed + 1) % 4]] });
+    act(s, 'p0', { type: 'start' });
+    const rng = mulberry32(seed), early = view(s, 'p0').upcoming;
+    assert.equal(early.no, 0);
+    draftAll(s);
+    for (let race = 0; race < RACES; race++) {
+      const seen = view(s, 'p0').upcoming;
+      assert.deepEqual(seen.board, s.opts.boards[race]);
+      if (race === 0) assert.deepEqual(seen, early, 'the draft already shows race 1 as it will be');
+      pickAll(s);
+      if (s.phase === 'race' || s.phase === 'results') assert.deepEqual(s.race.specials, seen.specials, `seed ${seed} race ${race + 1}`);
+      if (s.phase === 'race') raceAll(s, rng);
+      assert.equal(view(s, 'p0').upcoming, null);
+      act(s, 'p0', { type: 'next' });
+    }
+  }
+});
+
 test('draft: only the player on the clock can pick, and only from the line', () => {
   const s = table(4), who = s.draft.order[0], other = (who + 1) % 4;
   assert.equal(waitingOn(s), s.players[who].id);
@@ -60,7 +100,7 @@ test('draft: only the player on the clock can pick, and only from the line', () 
   assert.throws(() => act(s, s.players[who].id, { type: 'draft', card: 'nope' }), /not in the line-up/);
 });
 
-for (const n of [2, 3, 4, 5, 6]) test(`a full ${n}-player game runs four races on four boards to final scores`, () => {
+for (const n of [2, 3, 4, 5, 6, 7, 8]) test(`a full ${n}-player game runs four races on four boards to final scores`, () => {
   const s = table(n, null, 40 + n), rng = mulberry32(n);
   draftAll(s);
   for (let race = 0; race < RACES; race++) {

@@ -91,9 +91,10 @@ body[data-screen="game"] .parade { display:none; }
 .nudgebtn { display:inline-flex; align-items:center; gap:6px; font-size:13px; padding:5px 10px; }
 .nudgebtn svg { width:15px; height:15px; }
 .nudgecount { font-family:var(--head); color:var(--red); }
-.diebtn { width:64px; height:64px; padding:0; border-radius:14px; background:#fff; display:grid; place-items:center; }
-.diebtn svg { width:46px; height:46px; }
-.diebtn.live { background:var(--pink); animation:pulse calc(1.1s / var(--speed)) ease-in-out infinite; }
+.diebtn { min-width:64px; height:64px; padding:0 12px 0 8px; border-radius:14px; background:#fff; display:inline-flex; align-items:center; gap:6px; font-family:var(--head); font-size:13px; }
+.diebtn svg { width:46px; height:46px; flex:none; }
+.diebtn.live { background:var(--seat, var(--pink)); color:var(--pip, #fff); text-shadow:none; animation:pulse calc(1.1s / var(--speed)) ease-in-out infinite; }
+.diebtn.throwing { animation:none; opacity:.7; }
 .chipbtn { display:inline-flex; align-items:center; gap:4px; padding:3px 9px 3px 3px; }
 .chipbtn svg { width:30px; height:38px; }
 
@@ -104,6 +105,8 @@ body[data-screen="game"] .parade { display:none; }
 .players .pts::before { content:""; width:14px; height:14px; border-radius:50%; background:var(--orange); border:2.5px solid var(--ink); }
 .players .pts.pop { animation:pop .5s; }
 .players .mine { grid-column:1 / -1; display:flex; gap:4px; flex-wrap:wrap; align-items:center; font-size:12px; font-weight:700; }
+/* Seven or eight players: one line each, racers between the name and the points. */
+.players.many li { grid-template-columns:auto auto 1fr auto; padding:3px 8px; } .players.many .pts { grid-column:4; grid-row:1; font-size:17px; } .players.many .mine { grid-column:3; grid-row:1; justify-content:flex-end; }
 .mini { display:inline-flex; align-items:center; gap:2px; border:2px solid var(--ink); border-radius:8px; padding:0 6px 0 1px; background:var(--paper); cursor:pointer; }
 .mini svg { width:22px; height:28px; } .mini.gone { opacity:.45; text-decoration:line-through; } .mini.used { opacity:.4; }
 .mini.won { background:var(--yellow); } .mini.second { background:#d9dde6; }
@@ -135,12 +138,12 @@ body[data-screen="game"] .parade { display:none; }
 .rc.down .bd { transform:rotate(86deg) translateY(-10px); }
 .rc.hop .bd { animation:hopSquash calc(.26s / var(--speed)) ease-out; }
 .rc.warp .bd { transform:scale(0) rotate(200deg); }
-.rc.gone { opacity:0; pointer-events:none; transition:opacity .4s; }
+.rc.gone { opacity:0; pointer-events:none; transition:opacity calc(.4s / var(--speed)); }
 .rc.huge .bd { animation:huge calc(.5s / var(--speed)) ease-out; }
 .rc.bumped .bd { animation:bumped calc(.4s / var(--speed)) ease-out; }
 .rc .ring { display:none; fill:none; stroke:#fff; stroke-width:7; transform-box:fill-box; transform-origin:center; }
 .rc.target .ring { display:block; animation:pulse calc(.8s / var(--speed)) ease-in-out infinite; }
-.rc.cur .spot { opacity:1; } .rc .spot { opacity:0; transition:opacity .2s; }
+.rc.cur .spot { opacity:1; } .rc .spot { opacity:0; transition:opacity calc(.2s / var(--speed)); }
 .rc.mine .you { display:block; } .rc .you { display:none; }
 .rc:hover .bd { animation:wiggle .5s ease-in-out infinite; }
 .rc.pw-shake .bd { animation:pwShake calc(.6s / var(--speed)); } .rc.pw-spin .bd { animation:pwSpin calc(.6s / var(--speed)); }
@@ -154,15 +157,57 @@ body[data-screen="game"] .parade { display:none; }
 .bit { animation:bit calc(.8s / var(--speed)) ease-out forwards; }
 .trail { animation:trail calc(.45s / var(--speed)) ease-out forwards; }
 .portal .arms { transform-box:fill-box; transform-origin:center; animation:spin 2.4s linear infinite; }
-.portal.zap .arms { animation-duration:.35s; } .portal.zap { animation:pulse .35s 3; transform-box:fill-box; transform-origin:center; }
-.twistprop { transform-box:fill-box; transform-origin:center; transition:transform .4s; }
+.portal.zap .arms { animation-duration:calc(.35s / var(--speed)); } .portal.zap { animation:pulse calc(.35s / var(--speed)) 3; transform-box:fill-box; transform-origin:center; }
+.twistprop { transform-box:fill-box; transform-origin:center; transition:transform calc(.4s / var(--speed)); }
 .twistprop.flip { animation:cardflip calc(.9s / var(--speed)) ease-in-out; }
 @media (prefers-reduced-motion:no-preference) { .bob { transform-box:fill-box; transform-origin:50% 100%; animation:bob 1s ease-in-out infinite; } }
-.dicebox { position:absolute; right:2.2%; top:3%; display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; max-width:38%; pointer-events:none; }
-.dicebox .die { width:clamp(30px, 5.2vw, 60px); aspect-ratio:1; background:#fff; border:3px solid var(--ink); border-radius:18%; box-shadow:3px 3px 0 var(--ink); }
-.dicebox .die.roll { animation:tumble calc(.42s / var(--speed)) ease-out; } .dicebox .die.void { opacity:.45; transform:rotate(-12deg); }
-.dicebox .die.pick { background:var(--yellow); }
-.dicebox .cap { width:100%; text-align:right; font-family:var(--head); font-size:clamp(9px, 1.2vw, 13px); color:var(--on-bg); text-shadow:2px 2px 0 var(--ink); -webkit-text-stroke:.6px var(--ink); }
+/* The thrown die: Machi Koro 2's dice rules (machi-koro-2/src/client/style.css), sized down and coloured per seat. */
+.dice-flight { pointer-events:none; position:absolute; inset:0; z-index:6; perspective:850px; clip-path:inset(0 round 12px); }
+.flying-die, .die-shadow { --die-size:clamp(34px, 4.2vw, 58px); position:absolute; top:12px; left:12px; width:var(--die-size); height:var(--die-size); }
+.flying-die { display:block; transform-style:preserve-3d; }
+.flying-die[data-dim] { filter:saturate(.35) brightness(.9); }
+.die-shadow { margin-top:6px; border-radius:22%; background:#0000004d; filter:blur(6px); }
+.die-cube { position:relative; display:block; width:var(--die-size); height:var(--die-size); transform-style:preserve-3d; }
+.die-side, .die-flat, .die-core { position:absolute; inset:0; }
+.die-side, .die-flat {
+  display:grid; grid-template:repeat(3, 1fr) / repeat(3, 1fr); place-items:center; padding:12%; border-radius:17%;
+  background:var(--die-base); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--die-base), #000 14%);
+}
+.die-side i, .die-flat i { width:62%; aspect-ratio:1; border-radius:50%; background:var(--die-pip); }
+.die-side, .die-core { --depth:calc(var(--die-size) / 2); backface-visibility:hidden; }
+.die-core { --depth:calc(var(--die-size) * .475); inset:2.5%; border-radius:15%; background:color-mix(in srgb, var(--die-base), #000 7%); }
+.die-core.die-inner { --depth:calc(var(--die-size) * .42); inset:8%; border-radius:0; background:color-mix(in srgb, var(--die-base), #000 12%); }
+.die-front { transform:translateZ(var(--depth)); }
+.die-back { transform:rotateY(180deg) translateZ(var(--depth)); }
+.die-right { transform:rotateY(90deg) translateZ(var(--depth)); }
+.die-left { transform:rotateY(-90deg) translateZ(var(--depth)); }
+.die-top { transform:rotateX(90deg) translateZ(var(--depth)); }
+.die-bottom { transform:rotateX(-90deg) translateZ(var(--depth)); }
+.die-side:is(.die-right, .die-left) { background:color-mix(in srgb, var(--die-base), #000 9%); }
+.die-side.die-top { background:color-mix(in srgb, var(--die-base), #fff 12%); }
+.die-side.die-bottom { background:color-mix(in srgb, var(--die-base), #000 16%); }
+.die-canvas { display:none; position:absolute; inset:-37.5%; width:175%; height:175%; }
+.flying-die[data-solid] .die-canvas { display:block; }
+.flying-die[data-solid] .die-cube { visibility:hidden; }
+.die-flat { opacity:0; transform:translateZ(.5px); transition:opacity .25s ease-out; }
+.dice-flight[data-settled] .die-flat { opacity:1; }
+.dice-flight[data-settled] :is(.die-cube, .die-canvas) { visibility:hidden; transition:visibility 0s .25s; }
+/* Announcements: a strip across the middle of the board. Each line fades on its own. */
+.announce { position:absolute; left:0; right:0; top:50%; transform:translateY(-50%); z-index:7; display:grid; gap:6px; justify-items:center; pointer-events:none; padding:0 4%; }
+.ann { width:100%; max-width:780px; background:var(--white); border:3.5px solid var(--ink); border-left:14px solid var(--seat); border-radius:12px; box-shadow:6px 6px 0 var(--ink); padding:8px 16px; text-align:center;
+  animation:annlife var(--life, 3.4s) linear forwards; }
+.ann b { display:block; font-family:var(--head); font-size:clamp(13px, 2vw, 22px); line-height:1.15; color:var(--ink); }
+.ann span { display:block; font-size:clamp(12px, 1.5vw, 17px); margin-top:2px; }
+.ann.power { background:var(--yellow); }
+.ann.power b { color:var(--pink); text-shadow:2px 2px 0 var(--ink); -webkit-text-stroke:1px var(--ink); paint-order:stroke fill; }
+@keyframes annlife { 0% { opacity:0; transform:scale(.7) rotate(-2deg); } 6% { opacity:1; transform:scale(1.04) rotate(-1deg); } 10% { transform:none; } 80% { opacity:1; } 100% { opacity:0; } }
+/* See map */
+.tablehead { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.mapbtn { background:var(--cyan); }
+.mapcard { width:min(1100px, 100%); }
+.mapwrap { margin:8px 0; }
+.maplegend { columns:2 220px; font-size:13px; }
+.maplegend b { font-family:var(--head); font-size:11px; margin-right:4px; }
 .banner { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; z-index:5; }
 .banner > div { background:var(--white); border:4px solid var(--ink); border-radius:16px; box-shadow:8px 8px 0 var(--ink); padding:16px 26px; text-align:center; max-width:86%; animation:bannerin calc(.35s / var(--speed)) ease-out; transform:rotate(-2deg); }
 .banner h2 { font-family:var(--head); margin:0; font-size:clamp(18px, 3.4vw, 40px); color:var(--pink); text-shadow:3px 3px 0 var(--ink); -webkit-text-stroke:1.5px var(--ink); paint-order:stroke fill; }
@@ -237,7 +282,6 @@ table.score tr.win td { background:var(--yellow); }
 @keyframes pwPulse { 25%,75% { transform:scale(1.25); } 50% { transform:scale(.9); } }
 @keyframes pwNod { 25% { transform:translateY(8px) rotate(8deg); } 50% { transform:none; } 75% { transform:translateY(8px) rotate(-8deg); } }
 @keyframes pwFlip { 50% { transform:scaleX(-1) translateY(-16px); } }
-@keyframes tumble { 0% { transform:rotate(-200deg) scale(.4); } 70% { transform:rotate(16deg) scale(1.15); } 100% { transform:none; } }
 @keyframes bannerin { 0% { transform:scale(.3) rotate(-14deg); opacity:0; } 100% { transform:rotate(-2deg); opacity:1; } }
 @keyframes cardflip { 0% { transform:scale(1); } 40% { transform:scale(.06, 2.6); } 62% { transform:scale(2.6); } 100% { transform:scale(1); } }
 @keyframes toastin { from { transform:translateX(30px); opacity:0; } }
@@ -249,7 +293,8 @@ table.score tr.win td { background:var(--yellow); }
   .zoombar { display:flex; justify-content:flex-end; margin-top:6px; }
   .boardwrap { border-width:3px; box-shadow:4px 4px 0 var(--ink); border-radius:12px; }
   .log { height:130px; }
-  .boardwrap:has(.banner.res) { aspect-ratio:auto; } .boardwrap:has(.banner.res) > .static, .boardwrap:has(.banner.res) > .live, .boardwrap:has(.banner.res) > .dicebox { display:none; }
+  .boardwrap:has(.banner.res) { aspect-ratio:auto; } .boardwrap:has(.banner.res) > .static, .boardwrap:has(.banner.res) > .live, .boardwrap:has(.banner.res) > .dice-flight { display:none; }
+  .ann { padding:5px 10px; border-width:3px; border-left-width:10px; box-shadow:4px 4px 0 var(--ink); }
   .banner.res { position:static; padding:10px; } .banner.res > div { max-height:none !important; max-width:100%; width:100%; box-shadow:none; border:0; padding:8px 4px; background:transparent; }
   .boardwrap:has(.banner.res) { background:var(--white); } .podium svg { width:84px; height:106px; }
   .cards { grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:8px; }
@@ -260,6 +305,8 @@ table.score tr.win td { background:var(--yellow); }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   .bob, .portal .arms { animation:none !important; }
+  .die-flat, .dice-flight[data-settled] :is(.die-cube, .die-canvas) { transition:none; }
+  .ann { animation:none !important; }
 }
 .medal { display:inline-block; font-family:var(--head); font-size:9px; padding:1px 6px; border:2px solid var(--ink); border-radius:999px; background:#d9dde6; vertical-align:1px; }
 .medal.gold { background:var(--yellow); }

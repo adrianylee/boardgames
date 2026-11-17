@@ -5,7 +5,8 @@ This file records how the online game reads the two rulebooks, and every place w
 ## Game shape
 
 - One combined draft deck of 72 racers: 36 from the base game and 36 from Second Wind.
-- 4 to 6 players (and 3 by default) draft 4 racers each and send 1 per race. 2 players draft 8 each and send 2 per race. 3 players can choose that too (MA p.12, p.28).
+- 4 to 8 players (and 3 by default) draft 4 racers each and send 1 per race. 2 players draft 8 each and send 2 per race. 3 players can choose that too (MA p.12, p.28).
+- Each draft round lays out two more racers than it has picks: players × 2 + 2 with one racer per race, and 10 for two players, whose rounds have 8 picks. The two racers nobody takes leave the game, so a later round never offers them. This is a house rule; the books flip exactly as many racers as there are picks (MA p.12). 7 and 8 players are a house extension of the 6-player game.
 - Four races, one per board, in the combined-box order: Mild Mile, Wild Wilds, Twisty Twirl, Whirly World (MA p.20). The host can change the board for any race in the lobby.
 - A race ends the moment a second racer finishes (MA p.14). Most points after race four wins. Ties stay tied (MA p.19).
 - One-point chips are unlimited.

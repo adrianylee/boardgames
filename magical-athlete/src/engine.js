@@ -1,10 +1,10 @@
 // Magical Athlete: authoritative game flow. Pure functions over plain JSON.
 // lobby -> draft -> (pick -> race -> results) x4 -> final. One race is ./race.js; racers are ./racers.js.
 import { RACERS, RACER_IDS, publicRacers } from './racers.js';
-import { BOARDS, BOARD_IDS, SCHEDULE, TWISTS, FIN, MARKERS, CORNER1, CORNER2 } from './boards.js';
+import { BOARDS, BOARD_IDS, SCHEDULE, TWISTS, FIN, MARKERS, CORNER1, CORNER2, specialsFor } from './boards.js';
 import { createRace, answer, callOff, rnd, GOLD, SILVER, CALL_AFTER } from './race.js';
 
-export const RACES = 4, MIN_PLAYERS = 2, MAX_PLAYERS = 6;
+export const RACES = 4, MIN_PLAYERS = 2, MAX_PLAYERS = 8;
 const fail = (m) => { throw Error(m); };
 const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const seat = (name, id) => ({ id, name, points: 0, hand: [], used: [], rerun: false });
@@ -28,7 +28,8 @@ function dealRound(s) {
   const d = s.draft, n = s.players.length;
   if (n === 2) { const a = d.start, b = 1 - a; d.order = d.round === 0 ? [a, b, b, a, a, b, b, a] : [b, a, a, b, b, a, a, b]; }
   else d.order = snake(n, (d.start + d.round) % n);
-  d.line = s.deck.splice(0, d.order.length);
+  // Two more racers than there are picks. The two left over leave the game, so a later round never offers them.
+  d.line = s.deck.splice(0, d.order.length + 2);
   d.at = 0;
 }
 function startDraft(s) {
@@ -54,6 +55,15 @@ function draft(s, i, card) {
   s.phase = 'pick';
   s.start = Math.floor(rnd(s) * s.players.length);
   s.log.push(`${s.players[s.start].name} won the roll-off and goes first in race 1.`);
+}
+
+// The next race's board as createRace will lay it out. createRace places the special squares first,
+// from s.rs, and nothing draws from s.rs between now and then except the race-1 roll-off at the end of the draft.
+function upcoming(s) {
+  if (s.phase !== 'draft' && s.phase !== 'pick') return null;
+  const g = { rs: s.rs }, board = s.opts.boards[s.raceNo];
+  if (s.phase === 'draft') rnd(g);
+  return { no: s.raceNo, board, specials: specialsFor(board, () => rnd(g)) };
 }
 
 // ---------- races ----------
@@ -172,7 +182,7 @@ export function view(s, id, online = []) {
   return { code: s.code, phase: s.phase, you, host: s.players.findIndex((p) => p.id === s.host), opts: s.opts, per: perRace(s), raceNo: s.raceNo, races: RACES,
     players: s.players.map((p, i) => ({ name: p.name, points: p.points, online: online.includes(p.id), hand: p.hand, used: p.used, rerun: p.rerun, picked: !!s.picks[i] })),
     draft: d ? { line: d.line, turn: d.order[d.at], round: d.round, rounds: d.rounds, left: d.order.slice(d.at) } : null,
-    myPick: s.picks[you] ?? null, start: s.start, race: raceView(s), results: s.results, winners: s.winners, log: s.log.slice(-40) };
+    myPick: s.picks[you] ?? null, start: s.start, upcoming: upcoming(s), race: raceView(s), results: s.results, winners: s.winners, log: s.log.slice(-40) };
 }
 // Static reference data for the client: every racer card, the boards and the twist cards.
 export const meta = () => ({ racers: publicRacers(), boards: BOARDS, schedule: SCHEDULE, twists: TWISTS, gold: GOLD, silver: SILVER, fin: FIN, markers: MARKERS, corners: [CORNER1, CORNER2], min: MIN_PLAYERS, max: MAX_PLAYERS });

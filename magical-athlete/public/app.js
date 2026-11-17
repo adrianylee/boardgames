@@ -2,13 +2,17 @@
 // plays the race's event trail (S.race.fx) step by step on the board before showing the next decision.
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const SEAT = ["#ec3b2f", "#2f5fe0", "#1faa59", "#ff7b1c", "#7a3fe0", "#13b3a8"];
+const SEAT = ["#ec3b2f", "#2f5fe0", "#1faa59", "#ff7b1c", "#7a3fe0", "#13b3a8", "#ff4fa0", "#8a5a2b"];
+// Pip colour on each seat's die: dark ink where white pips would not read.
+const PIP = ["#fffaf0", "#fffaf0", "#fffaf0", "#1d1838", "#fffaf0", "#fffaf0", "#fffaf0", "#fffaf0"];
 const NUDGE_WINDOW = 1500, FIN = 30;
+// Every race animation runs at half the old pace. The speed button (1x, 2x, 4x) divides this new pace.
+const SLOW = 2, DIE_REST = 2400, ANNOUNCE_MS = 3400;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let META = null, S = null, ws = null, seat = null, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
 let tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, myNudge = { n: 0, at: 0, t: 0 };
-let hoverKey = null, speed = 1, sel = [], targeting = null, picked = null, stageKey = "", lastQ = 0, queue = [], busy = false, V = null, PATH = null, bannerT = 0;
+let hoverKey = null, speed = 1, sel = [], targeting = null, picked = null, stageKey = "", lastQ = 0, queue = [], busy = false, V = null, PATH = null, bannerT = 0, heard = new Map();
 try { speed = +localStorage.getItem("ma-speed") || 1; } catch {}
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -18,7 +22,10 @@ const who = (i) => esc(S.players[i]?.name ?? "?");
 const racer = (key) => S.race.racers.find((r) => r.key === key);
 const rname = (key) => { const r = racer(key); return r ? R(r.id).name : "?"; };
 const art = (id, cls = "") => `<svg class="${cls}" viewBox="-80 -190 160 205" aria-hidden="true"><defs>${MAArt.defs()}</defs>${MAArt.racer(id, { bob: false })}</svg>`;
-const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? Math.min(ms, 20) : ms / speed));
+// pace: an animation's length at the original 1x, stretched by SLOW and shortened by the speed button.
+const pace = (ms) => (reduced ? Math.min(ms, 20) : (ms * SLOW) / speed);
+const wait = (ms) => new Promise((r) => setTimeout(r, pace(ms)));
+const owned = (key, owner = V?.owner[key] ?? racer(key)?.owner) => `${who(owner)}'s ${esc(rname(key))}`;
 
 // ---------- seat & connection ----------
 const seatKey = (code) => "ma-seat-" + code;
@@ -56,6 +63,12 @@ function resync() { if (!seat || document.hidden) return; if (!ws || ws.readySta
 document.addEventListener("visibilitychange", resync); addEventListener("online", resync); addEventListener("pageshow", resync);
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 const answer = (v) => { targeting = null; sfx("click"); send({ type: "answer", v }); };
+function roll() {
+  const b = $('#actions [data-act="roll"]');
+  if (b?.disabled) return;
+  if (b) { b.disabled = true; b.classList.add("throwing"); b.querySelector("span").textContent = "Throwing…"; }
+  answer({ o: "roll" });
+}
 
 async function boot() {
   META = await (await fetch("/api/meta")).json();
@@ -97,10 +110,18 @@ function onState(next) {
   if (first) lastQ = Math.max(0, ...fx.map((f) => f.q));
   const fresh = fx.filter((f) => f.q > lastQ);
   if (fresh.length) lastQ = fresh.at(-1).q;
+  if (fresh.length) for (const h of MAAnnounce.hits(fresh, ownersBefore(fresh))) heard.set(h.q, h);
   first = false;
   render(fresh);
 }
+// Who held each racer when this batch started: the current owners with the batch's trades undone.
+function ownersBefore(batch) {
+  const own = Object.fromEntries((S.race?.racers ?? []).map((r) => [r.key, r.owner]));
+  for (const f of batch.slice().reverse()) if (f.t === "trade") [own[f.a], own[f.b]] = [own[f.b], own[f.a]];
+  return own;
+}
 function render(fresh = []) {
+  music(S.phase === "race" || (S.phase === "results" && (busy || fresh.length)) ? S.race.board : null);
   if (S.phase === "lobby") { show("lobby"); stageKey = ""; queue = []; lastQ = 0; return renderLobby(); }
   show("game");
   $("#roomTag").textContent = `Table ${S.code}`;
@@ -122,7 +143,7 @@ function renderLobby() {
   $("#doubleRow").hidden = n !== 3; $("#doubleInput").checked = S.opts.double; $("#doubleInput").disabled = !host;
   $("#startBtn").hidden = !host; $("#startBtn").disabled = n < META.min;
   const mode = n === 2 ? "Two players draft 8 racers each and send 2 per race." : n === 3 && S.opts.double ? "Double racers: 8 each, 2 per race." : "Everyone drafts 4 racers and sends 1 per race.";
-  $("#lobbyNote").textContent = host ? (n < META.min ? "You need 2 to 6 players. Share the invite." : mode + " Start when everyone is here.") : "Waiting for the host to start. " + mode;
+  $("#lobbyNote").textContent = host ? (n < META.min ? `You need ${META.min} to ${META.max} players. Share the invite.` : mode + " Start when everyone is here.") : "Waiting for the host to start. " + mode;
 }
 $("#lobbyBoards").addEventListener("change", (e) => { const b = [...S.opts.boards]; b[+e.target.dataset.race] = e.target.value; send({ type: "opts", boards: b }); });
 $("#doubleInput").addEventListener("change", (e) => send({ type: "opts", double: e.target.checked }));
@@ -147,8 +168,8 @@ function renderStage(fresh) {
   if (S.phase === "draft") {
     document.body.dataset.board = "home"; stageKey = "draft";
     const d = S.draft, mine = d.turn === S.you;
-    st.innerHTML = `<div class="table"><h2>The draft: round ${d.round + 1} of ${d.rounds}</h2>
-      <p>${mine ? "Your pick. Choose a racer for your team." : `${who(d.turn)} is choosing.`} It is a snake draft, so the order doubles back.</p>
+    st.innerHTML = `<div class="table"><div class="tablehead"><h2>The draft: round ${d.round + 1} of ${d.rounds}</h2>${mapBtn()}</div>
+      <p>${mine ? "Your pick. Choose a racer for your team." : `${who(d.turn)} is choosing.`} It is a snake draft, so the order doubles back. ${d.line.length} racers are on offer this round. The ones nobody takes leave the game.</p>
       <div class="order">${d.left.slice(0, 12).map((i) => `<span>${who(i)}</span>`).join("")}</div>
       <h3>THE LINE-UP</h3><div class="cards">${d.line.map((c) => card(c, { button: true, act: "draft", disabled: !mine })).join("")}</div>
       <h3>TEAMS SO FAR</h3>${hands(d.turn)}</div>`;
@@ -158,7 +179,7 @@ function renderStage(fresh) {
     const b = S.opts.boards[S.raceNo], me = S.players[S.you], done = !!S.myPick;
     document.body.dataset.board = b; stageKey = "pick";
     sel = sel.filter((c) => me.hand.includes(c) && !me.used.includes(c)).slice(0, S.per);
-    st.innerHTML = `<div class="table"><h2>Race ${S.raceNo + 1}: ${esc(META.boards[b].name)}</h2><p>${esc(META.boards[b].blurb)} 1st takes ${META.gold[S.raceNo]} points, 2nd takes ${META.silver[S.raceNo]}. ${who(S.start)} goes first.</p>
+    st.innerHTML = `<div class="table"><div class="tablehead"><h2>Race ${S.raceNo + 1}: ${esc(META.boards[b].name)}</h2>${mapBtn()}</div><p>${esc(META.boards[b].blurb)} 1st takes ${META.gold[S.raceNo]} points, 2nd takes ${META.silver[S.raceNo]}. ${who(S.start)} goes first.</p>
       <h3>${done ? "YOU ARE ON THE START LINE" : `CHOOSE ${S.per === 2 ? "2 RACERS, IN TURN ORDER" : "YOUR RACER"}`}</h3>
       <div class="cards">${me.hand.map((c) => { const used = me.used.includes(c), k = (done ? S.myPick : sel).indexOf(c); return card(c, { button: true, act: "sel", disabled: used || done, cls: (used ? "dim " : "") + (k >= 0 ? "sel" : ""), ord: k >= 0 && S.per > 1 ? k + 1 : 0 }); }).join("")}</div>
       <p style="margin-top:12px">${done ? "Waiting for: " + (S.players.filter((p) => !p.picked).map((p) => esc(p.name)).join(", ") || "nobody") : `<button class="btn primary big" data-act="lock" ${sel.length === S.per ? "" : "disabled"}>Send to the start line</button> Picks are revealed together.`}</p>
@@ -185,8 +206,8 @@ function renderStage(fresh) {
 
 // ---------- the board ----------
 const stampText = (t, x, y, size, fill, o) => MABoard.stext(t, x, y, size, fill, o);
-function portalSvg(s) {
-  const [x, y] = PATH[s.i], c = MABoard.PAIR[s.pair].c, ink = MABoard.INK;
+function portalSvg(s, P = PATH) {
+  const [x, y] = P[s.i], c = MABoard.PAIR[s.pair].c, ink = MABoard.INK;
   return `<g class="portal" data-i="${s.i}" transform="translate(${x} ${y})"><g class="arms">${[44, 32, 20].map((r, k) => `<circle r="${r}" fill="none" stroke="${k % 2 ? ink.white : c}" stroke-width="${k ? 6 : 8}" stroke-dasharray="${k ? "40 14" : "60 16"}"/>`).join("")}
     ${[0, 120, 240].map((r) => `<path d="M0 0C14 -6 26 -2 30 12" transform="rotate(${r})" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"/>`).join("")}</g><circle r="6" fill="${ink.white}"/>
     <g transform="translate(34 -36)"><circle r="16" fill="${ink.white}" stroke="${ink.ink}" stroke-width="4"/><g fill="${c}" stroke="${ink.ink}" stroke-width="2.5">${MABoard.PAIR[s.pair].glyph}</g></g></g>`;
@@ -199,8 +220,8 @@ function twistProp() {
   return `<g class="twistprop" transform="translate(${x + 4} ${y - 4}) rotate(-6)">${MABoard.prn('<rect x="-44" y="-58" width="88" height="116" rx="10"/>', ink.white, { under: ink.ink, kw: 5 })}<rect x="-44" y="-58" width="88" height="30" rx="8" fill="${col}"/>
     ${words.map((w, k) => stampText(w, 0, -8 + k * 19 + (3 - words.length) * 9, w.length > 6 ? 12 : 15, ink.ink, { under: null })).join("")}</g>`;
 }
-function flags() {
-  return META.corners.map((i, k) => { const [x, y] = PATH[i]; return `<g transform="translate(${x + 36} ${y - 30})"><rect x="-3" y="-44" width="6" height="48" rx="2" fill="#fffaf0" stroke="#1d1838" stroke-width="3"/><path d="M3 -42h34l-8 11l8 11h-34z" fill="${k ? "#ff4fa0" : "#3fd6ff"}" stroke="#1d1838" stroke-width="3"/><text x="17" y="-25" text-anchor="middle" font-family="Rubik Mono One" font-size="13" fill="#1d1838">${k + 1}</text></g>`; }).join("");
+function flags(P = PATH) {
+  return META.corners.map((i, k) => { const [x, y] = P[i]; return `<g transform="translate(${x + 36} ${y - 30})"><rect x="-3" y="-44" width="6" height="48" rx="2" fill="#fffaf0" stroke="#1d1838" stroke-width="3"/><path d="M3 -42h34l-8 11l8 11h-34z" fill="${k ? "#ff4fa0" : "#3fd6ff"}" stroke="#1d1838" stroke-width="3"/><text x="17" y="-25" text-anchor="middle" font-family="Rubik Mono One" font-size="13" fill="#1d1838">${k + 1}</text></g>`; }).join("");
 }
 function racerEl(r) {
   const me = r.owner === S.you;
@@ -227,22 +248,23 @@ function mountBoard(animated) {
       <defs><filter id="inkRough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="6" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
       <g id="hits">${PATH.map((p, i) => `<circle class="sp" data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="${i === FIN ? 60 : 44}"/>`).join("")}</g>
       <g id="props"></g><g id="racers">${race.racers.map(racerEl).join("")}</g><g id="fxl"></g></svg>
-    <div class="dicebox" id="dicebox"></div><div class="banner" id="banner" hidden></div></div></div>
+    <div class="banner" id="banner" hidden></div></div></div>
+    <div class="announce" id="announce" aria-live="polite"></div>
     <div class="zoombar"><button class="icon-btn" data-act="zoom" type="button">Zoom board</button></div>`;
   drawProps(); layout(true);
   if (animated && race.turnNo <= 1) banner(`Race ${race.no + 1}: ${META.boards[race.board].name}`, `${race.racers.map((r) => R(r.id).name).join(" · ")}`, 2200);
 }
 function drawProps() {
   const race = S.race;
-  $("#props").innerHTML = flags() + race.specials.filter((s) => s.kind === "portal").map(portalSvg).join("") + twistProp()
+  $("#props").innerHTML = flags() + race.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s)).join("") + twistProp()
     + V.hogs.filter((h) => !h.rider).map((h) => `<g transform="translate(${PATH[h.pos][0] - 34} ${PATH[h.pos][1] + 22}) scale(.6)" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${MAArt.draw("hog").s}</g>`).join("");
 }
 function slots() {
   const by = {}, out = {};
   for (const r of S.race.racers) if (!V.gone[r.key]) (by[V.pos[r.key]] ??= []).push(r.key);
   for (const [p, keys] of Object.entries(by)) {
-    const [x, y] = PATH[Math.min(+p, FIN)], n = keys.length, rows = Math.ceil(n / 4);
-    keys.forEach((k, i) => { const row = Math.floor(i / 4), w = Math.min(4, n - row * 4); out[k] = { x: x + ((i % 4) - (w - 1) / 2) * 40, y: y + 18 + row * 32 - (rows - 1) * 14 }; });
+    const [x, y] = PATH[Math.min(+p, FIN)], n = keys.length, per = n > 8 ? 5 : 4, gap = n > 8 ? 34 : 40, rows = Math.ceil(n / per);
+    keys.forEach((k, i) => { const row = Math.floor(i / per), w = Math.min(per, n - row * per); out[k] = { x: x + ((i % per) - (w - 1) / 2) * gap, y: y + 18 + row * 30 - (rows - 1) * 14 }; });
   }
   return out;
 }
@@ -271,7 +293,7 @@ function burst(at, text, color = "#ff4fa0", dy = -150) {
   const p = typeof at === "string" ? xy(at) : at, lay = $("#fxl");
   if (!lay) return;
   lay.insertAdjacentHTML("beforeend", `<g class="fx" transform="translate(${p.x} ${Math.max(70, p.y + dy)})"><g>${MABoard.burst(0, 0, Math.min(170, text.length * 6.6 + 36), -6, color, text, text.length > 16 ? 14 : text.length > 10 ? 17 : 22)}</g></g>`);
-  const node = lay.lastElementChild; setTimeout(() => node.remove(), 1150 / speed);
+  const node = lay.lastElementChild; setTimeout(() => node.remove(), pace(1150));
 }
 const BITS = {
   heart: '<path d="M0 6C-14 -4 -7 -14 0 -6C7 -14 14 -4 0 6Z"/>', star: `<polygon points="${MAArt.K.starPts(11, 4.6)}"/>`, drop: '<path d="M0 -12C7 -2 8 4 0 8C-8 4 -7 -2 0 -12Z"/>',
@@ -286,7 +308,7 @@ function bits(at, shape, color, n = 7) {
   for (let k = 0; k < n; k++) {
     const a = (Math.PI * 2 * k) / n + Math.random() * 0.6, d = 50 + Math.random() * 50;
     lay.insertAdjacentHTML("beforeend", `<g transform="translate(${p.x} ${p.y - 50})"><g class="bit" style="--dx:${(Math.cos(a) * d).toFixed(0)}px;--dy:${(Math.sin(a) * d - 30).toFixed(0)}px;--rot:${(Math.random() * 300 - 150).toFixed(0)}deg" fill="${color}" stroke="#1d1838" stroke-width="2.5" stroke-linejoin="round">${BITS[shape]}</g></g>`);
-    const node = lay.lastElementChild; setTimeout(() => node.remove(), 820 / speed);
+    const node = lay.lastElementChild; setTimeout(() => node.remove(), pace(820));
   }
 }
 // Board effects act out their theme on the square itself: a root whips up, the sun breaks through, a living tree swings.
@@ -301,16 +323,47 @@ function scene(kind, p) {
   const lay = $("#fxl");
   if (!lay || !SCENES[kind]) return;
   lay.insertAdjacentHTML("beforeend", `<g class="fx" transform="translate(${p[0]} ${p[1]})"><g>${SCENES[kind]}</g></g>`);
-  const node = lay.lastElementChild; setTimeout(() => node.remove(), 1150 / speed);
+  const node = lay.lastElementChild; setTimeout(() => node.remove(), pace(1150));
 }
 function banner(title, text, ms = 2000) {
   const b = $("#banner");
   if (!b) return;
   b.innerHTML = `<div><h2>${esc(title)}</h2><p>${esc(text)}</p></div>`; b.hidden = false;
-  clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, ms / (reduced ? 1 : speed));
+  clearTimeout(bannerT); bannerT = setTimeout(() => { b.hidden = true; }, reduced ? ms : pace(ms));
+}
+// A line across the middle of the board for every client. Lines stack (newest last) and fade on their own.
+function announce(html, cls = "", owner = null) {
+  const box = $("#announce"), sc = $("#boardScroll");
+  if (!box || !sc) return;
+  box.style.top = sc.offsetTop + sc.offsetHeight / 2 + "px";
+  const line = document.createElement("div");
+  line.className = "ann " + cls; line.innerHTML = html; line.style.setProperty("--seat", SEAT[owner] ?? "#1d1838");
+  const ms = (ANNOUNCE_MS * SLOW) / (reduced ? SLOW : speed);
+  line.style.setProperty("--life", ms + "ms");
+  box.append(line);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  setTimeout(() => line.remove(), ms);
+}
+function seedOf(text) { let h = 2166136261; for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619); return h >>> 0; }
+// The Machi Koro 2 throw (public/die.js), in the roller's seat colour, bouncing inside the board.
+// Every client derives the same seed from the event, so everyone sees the same throw.
+async function throwDie(f) {
+  const wrap = $("#boardWrap"), owner = V.owner[f.r] ?? racer(f.r)?.owner ?? 0, seed = seedOf(`${S.code}:${S.race.no}:${f.q}`);
+  const flight = reduced ? 0 : pace((3000 + (seed % 2001)) / SLOW);
+  if (wrap) MADie.throwDice(wrap, { dice: f.dice.map((v) => ({ face: v, base: SEAT[owner], pip: PIP[owner], dim: !!f.void })), seed, duration: flight, rest: reduced ? DIE_REST : pace(DIE_REST / SLOW), margin: 12, label: `${rname(f.r)} rolled ${f.dice.join(", ")}` });
+  await new Promise((r) => setTimeout(r, flight));
+  announce(`<b>${MAAnnounce.rollLine(f, (k) => owned(k))}</b>`, "roll", owner);
+  await wait(f.void ? 240 : 320);
+}
+function powerNews(f) {
+  const h = heard.get(f.q);
+  if (!h) return;
+  heard.delete(f.q);
+  const what = MAAnnounce.sentence(h, (k, o) => owned(k, o));
+  announce(`<b>${owned(h.r, h.owner)} · ${esc(R(f.p).power.replace(/[.!]+$/, ""))}!</b><span>${what.charAt(0).toUpperCase() + what.slice(1)}.</span>`, "power", h.owner);
 }
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-const dieSvg = (v) => `<svg viewBox="0 0 30 30">${(PIPS[v] ?? []).map((k) => `<circle cx="${7 + (k % 3) * 8}" cy="${7 + Math.floor(k / 3) * 8}" r="3" fill="#1d1838"/>`).join("")}</svg>`;
+const dieSvg = (v) => `<svg viewBox="0 0 30 30">${(PIPS[v] ?? []).map((k) => `<circle cx="${7 + (k % 3) * 8}" cy="${7 + Math.floor(k / 3) * 8}" r="3" fill="var(--pip, #1d1838)"/>`).join("")}</svg>`;
 
 // Each power gets its own burst (its printed name), colour, confetti shape and body move.
 const MOVES = ["shake", "spin", "grow", "jump", "wiggle", "flash", "squash", "stretch", "tilt", "pulse", "nod", "flip"];
@@ -338,10 +391,6 @@ function settle() {
   V = freshV(); drawProps(); layout(); renderSide();
   if (S.phase === "results") showResults();
 }
-function setDice(f) {
-  const cap = { main: "rolls", duel: "duels", hose: "sprays", nemesis: "rolls too", showoff: "rolls again" }[f.why] ?? "rolls";
-  $("#dicebox").innerHTML = `<div class="cap">${esc(rname(f.r))} ${cap}</div>` + f.dice.map((v) => `<div class="die roll ${f.void ? "void" : ""}">${dieSvg(v)}</div>`).join("");
-}
 async function hopTo(keys, pos, back) {
   for (const k of keys) V.pos[k] = pos;
   layout(); sfx(back ? "back" : "hop");
@@ -351,9 +400,9 @@ async function hopTo(keys, pos, back) {
 async function play(f) {
   const name = f.r ? rname(f.r) : "";
   switch (f.t) {
-    case "turn": V.cur = f.r; layout(); $("#dicebox").innerHTML = ""; if (V.owner[f.r] === S.you) sfx("turn"); await wait(180); break;
-    case "dice": sfx("roll"); setDice(f); await wait(f.void ? 420 : 560); break;
-    case "power": { const L = look(f.p), label = R(f.p).power.replace(/[.!]+$/, "") + (f.d ? ` ${f.d > 0 ? "+" : ""}${f.d}` : "") + "!"; sfx("pow"); burst(f.r, label, L.color); bits(f.r, L.shape, L.color); flash(el(f.r), "pw-" + L.move, 600); if (f.p === "flipflop") flash(el(f.r), "flop", 500); await wait(520); break; }
+    case "turn": V.cur = f.r; layout(); if (V.owner[f.r] === S.you) sfx("turn"); await wait(180); break;
+    case "dice": sfx("roll"); await throwDie(f); break;
+    case "power": { powerNews(f); const L = look(f.p), label = R(f.p).power.replace(/[.!]+$/, "") + (f.d ? ` ${f.d > 0 ? "+" : ""}${f.d}` : "") + "!"; sfx("pow"); burst(f.r, label, L.color); bits(f.r, L.shape, L.color); flash(el(f.r), "pw-" + L.move, 600); if (f.p === "flipflop") flash(el(f.r), "flop", 500); await wait(520); break; }
     case "move": { const keys = [f.r, ...f.riders], back = f.path[0] < f.from; for (const p of f.path) await hopTo(keys, Math.min(p, FIN), back); break; }
     case "warp": { const n = el(f.r); sfx("warp"); n?.classList.add("warp"); await wait(230); V.pos[f.r] = f.to; layout(true); n?.classList.remove("warp"); await wait(260); break; }
     case "swap": { const a = el(f.a), b = el(f.b); sfx("warp"); a?.classList.add("warp"); b?.classList.add("warp"); await wait(240); V.pos[f.a] = f.pa; V.pos[f.b] = f.pb; layout(true); a?.classList.remove("warp"); b?.classList.remove("warp"); if (f.src === "twist") burst(f.a, "ALL TANGLED UP!", "#ff4fa0"); await wait(300); break; }
@@ -387,6 +436,7 @@ async function play(f) {
 function showResults() {
   const res = S.results.at(-1), b = $("#banner");
   if (!res || !b) return;
+  music(null); $("#announce")?.replaceChildren();
   const why = { foul: "Spoilsport cried foul. The race is cancelled.", stuck: "Nobody was getting anywhere, so the race ends here.", mastermind: "Mastermind called the winner!", last: "Only one racer was left standing." }[res.why] ?? "Two racers are home.";
   const place = (p, k) => p ? `<div class="place ${k ? "second" : "first"}">${art(p.id)}<div class="plinth">${k ? "2ND" : "1ST"} +${k ? META.silver[res.no] : META.gold[res.no]}<br>${who(p.owner)}</div></div>` : "";
   clearTimeout(bannerT);
@@ -427,7 +477,7 @@ function renderNow() {
         const o = Object.fromEntries(pr.opts.map((x) => [x.o, x]));
         if (targeting) { text = "Flop flip with which racer? Click one on the track."; html = o.flipflop.targets.map((k) => chip(k)).join("") + `<button class="btn no" data-act="untarget" type="button">Cancel</button>`; markTargets(o.flipflop.targets); }
         else {
-          if (o.roll) html += `<button class="btn diebtn live" data-act="roll" type="button" aria-label="Roll the die">${dieSvg(5)}</button>`;
+          if (o.roll) html += `<button class="btn diebtn live" data-act="roll" type="button" aria-label="Roll the die" style="--seat:${SEAT[S.you]};--pip:${PIP[S.you]}">${dieSvg(5)}<span>Roll</span></button>`;
           if (o.longlegs) html += `<button class="btn yes" data-act="alt" data-o="longlegs" type="button">JOG 5</button>`;
           if (o.mole) html += `<button class="btn yes" data-act="alt" data-o="mole" type="button">TUNNEL 6</button>`;
           if (o.flipflop) html += `<button class="btn yes" data-act="aim" type="button">FLOP FLIP</button>`;
@@ -455,6 +505,7 @@ function renderNudge() {
 }
 function renderPlayers() {
   const race = S.phase === "race" || S.phase === "results" ? S.race : null, w = waitingOn();
+  $("#players").classList.toggle("many", S.players.length > 6);
   $("#players").innerHTML = S.players.map((p, i) => {
     const mine = race ? race.racers.filter((r) => (V?.owner[r.key] ?? r.owner) === i).map((r) => mini(r.id, r.status === "out" ? "gone" : r.place === 1 ? "won" : r.place === 2 ? "second" : "", r.as ? ` as ${esc(R(r.as).name)}` : "", r.were ? "weremouth" : r.id)).join("")
       : S.phase === "draft" ? `${p.hand.length} drafted` : `${p.hand.length - p.used.length} racer${p.hand.length - p.used.length === 1 ? "" : "s"} left${S.phase === "pick" ? (p.picked ? " · ready" : " · choosing") : ""}`;
@@ -513,7 +564,7 @@ document.addEventListener("click", (e) => {
     if (!mine) return;
     if (pr.ui === "racer" && pr.opts.includes(key)) return answer(key);
     if (pr.ui === "main" && targeting && targeting.includes(key)) return answer({ o: "flipflop", target: key });
-    if (pr.ui === "main" && !targeting && key === pr.r && pr.opts.some((o) => o.o === "roll")) return answer({ o: "roll" });
+    if (pr.ui === "main" && !targeting && key === pr.r && pr.opts.some((o) => o.o === "roll")) return roll();
     return;
   }
   if (sp && mine && pr.ui === "space" && pr.opts.includes(+sp.dataset.i)) return answer(+sp.dataset.i);
@@ -523,7 +574,8 @@ document.addEventListener("click", (e) => {
   if (a === "draft") send({ type: "draft", card: b.dataset.id });
   else if (a === "sel") { const id = b.dataset.id; sel = sel.includes(id) ? sel.filter((c) => c !== id) : [...sel, id].slice(-S.per); showCard(id); renderStage([]); }
   else if (a === "lock") send({ type: "pick", ids: sel });
-  else if (a === "roll") answer({ o: "roll" });
+  else if (a === "roll") roll();
+  else if (a === "map") mapView();
   else if (a === "alt") answer({ o: b.dataset.o });
   else if (a === "aim") { targeting = pr.opts.find((o) => o.o === "flipflop").targets; renderNow(); }
   else if (a === "untarget") { targeting = null; renderNow(); }
@@ -555,11 +607,27 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
 });
 $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#chatInput").value.trim(); if (v) send({ type: "chat", text: v }); $("#chatInput").value = ""; });
 
+// ---------- see map: the next race's board, special squares placed, before anyone picks ----------
+const mapBtn = () => (S.upcoming ? `<button class="btn mapbtn" data-act="map" type="button">See map</button>` : "");
+function mapView() {
+  const u = S.upcoming;
+  if (!u) return;
+  const P = MABoard.path(u.board), b = META.boards[u.board], twist = u.specials.find((s) => s.kind === "twist");
+  const what = (s) => s.kind === "trip" ? "root: stop here and you trip" : s.kind === "move" ? (s.n > 0 ? `sunbeam: jump forward ${s.n}` : `living tree: shoved back ${-s.n}`)
+    : s.kind === "portal" ? `portal to space ${s.to}` : "the twist card";
+  const list = u.specials.filter((s) => s.kind !== "portal" || s.i < s.to).map((s) => `<li><b>Space ${s.i}${s.kind === "portal" ? ` and ${s.to}` : ""}</b> ${s.kind === "portal" ? "portal pair: land on one, pop out of the other" : what(s)}</li>`).join("");
+  openModal(`<h2>Race ${u.no + 1} map: ${esc(b.name)}</h2><p>${esc(b.blurb)} ${u.specials.length && u.board !== "twistyTwirl" ? "This is the layout the race will use." : ""}</p>
+    <div class="boardwrap mapwrap" data-board="${u.board}"><div class="static">${MABoard.svg(u.board, u.specials)}</div>
+    <svg class="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(b.name)} map">${flags(P)}${u.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s, P)).join("")}${twist ? `<g>${MABoard.twistCard(P[15][0] + 4, P[15][1] - 4)}</g>` : ""}</svg></div>
+    <ul class="maplegend">${list || "<li>No special squares. Just run.</li>"}<li><b>Flags 1 and 2</b> the corners at spaces ${META.corners.join(" and ")}</li></ul>`);
+  $("#modalCard").classList.add("mapcard");
+}
+
 // ---------- toasts, modal, gallery, rules ----------
 function toast(msg, kind = "") { const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t); setTimeout(() => t.remove(), 4600); }
 function shake(node) { node.classList.remove("shake"); void node.offsetWidth; node.classList.add("shake"); }
 function openModal(html) { $("#modalCard").innerHTML = `<button class="icon-btn modal-close" data-act="close" type="button">Close</button>` + html; $("#modal").hidden = false; }
-function closeModal() { $("#modal").hidden = true; }
+function closeModal() { $("#modal").hidden = true; $("#modalCard").classList.remove("mapcard"); }
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
 const galleryState = { set: "all", q: "" };
 function gallery() {
@@ -577,12 +645,13 @@ function rules() {
     <h3>WINNING A RACE</h3><p>The race ends the moment a second racer finishes. 1st takes ${META.gold.join(", ")} points over the four races and 2nd takes ${META.silver.join(", ")}. If only one racer is left, it takes the next place. If nobody can ever move again, the race ends with no more points.</p>
     <h3>THE BOARDS</h3><ul>${Object.values(META.boards).map((b) => `<li><b>${esc(b.name)}.</b> ${esc(b.blurb)}</li>`).join("")}<li>Flags 1 and 2 mark the corners (spaces ${META.corners.join(" and ")}) for Blimp, Gloth and Nepo Baby. A special square works once per racer per turn.</li></ul>
     <h3>TWIST CARDS (TWISTY TWIRL)</h3><ul>${Object.values(META.twists).map((t) => `<li><b>${esc(t.name)}.</b> ${esc(t.text)}</li>`).join("")}</ul>
-    <h3>TEAMS</h3><p>With 4 to 6 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
+    <h3>THE DRAFT</h3><p>Each round of the draft shows two more racers than it has picks. The two nobody takes leave the game.</p>
+    <h3>TEAMS</h3><p>With 4 to 8 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
 }
 $("#galleryBtn").addEventListener("click", gallery); $("#homeGallery").addEventListener("click", gallery); $("#rulesBtn").addEventListener("click", rules);
 function syncSound() { $("#soundBtn").textContent = sfxOn() ? "Sound on" : "Sound off"; }
 $("#soundBtn").addEventListener("click", () => { sfxToggle(); syncSound(); });
-function syncSpeed() { $("#speedBtn").textContent = speed + "x"; document.documentElement.style.setProperty("--speed", speed); }
+function syncSpeed() { $("#speedBtn").textContent = speed + "x"; document.documentElement.style.setProperty("--speed", speed / SLOW); }
 $("#speedBtn").addEventListener("click", () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; try { localStorage.setItem("ma-speed", speed); } catch {} syncSpeed(); });
 // Test hook: lets an automated check wait for the board to finish animating.
 window.maIdle = () => !busy && queue.length === 0;
