@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Board Theme Compare</title>
+<meta name="description" content="The live table in the current Craft Table theme next to the same table in Paper & Cloth, both run from public/index.html with one mock state.">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@800&display=swap" rel="stylesheet">
+<style>
+body { margin:0; padding:16px; background:#2b2118; color:#fbf5e6; font:800 15px Nunito,system-ui,sans-serif; }
+.pair { display:flex; gap:20px; }
+figure { margin:0; display:grid; gap:8px; } figcaption b { font:700 30px Caveat,cursive; margin-right:10px; }
+iframe { width:1440px; height:1120px; border:0; border-radius:6px; background:#fff; }
+</style>
+</head>
+<body>
+<div class="pair">
+  <figure><figcaption><b>Live today</b>Craft Table theme, current card art</figcaption><iframe id="a" src="paper-cloth-board.html?theme=craft&still"></iframe></figure>
+  <figure><figcaption><b>Paper &amp; Cloth</b>same markup, same stylesheet, theme layer and card faces on top</figcaption><iframe id="b" src="paper-cloth-board.html?theme=papercloth&still"></iframe></figure>
+</div>
+<script>
+window.__ready = false;
+const done = (f) => new Promise((r) => { const t = setInterval(() => { if (f.contentWindow?.__ready) { clearInterval(t); r(); } }, 100); });
+Promise.all([done(a), done(b)]).then(() => { window.__errs = [...a.contentWindow.__errs, ...b.contentWindow.__errs]; window.__ready = true; });
+</script>
+</body>
+</html>

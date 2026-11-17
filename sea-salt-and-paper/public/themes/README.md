@@ -27,11 +27,29 @@ Players pick a theme in **Settings**; the choice is saved on their device.
 
 5. Redeploy (`npx wrangler deploy`).
 
+## Themes with their own card art (kits)
+
+A theme can also bring scripts. `js` lists files loaded once, in order, before the theme is
+shown; they register a kit under `window.ThemeKits[<kit>]`, and `kit` names it:
+
+```json
+{ "id": "paper-cloth", "css": "/themes/paper-cloth/theme.css",
+  "js": ["/themes/paper-cloth/cards.js", "/themes/paper-cloth/tools.js", "/themes/paper-cloth/fx.js"],
+  "kit": "paper-cloth" }
+```
+
+A kit may provide `card(card, extra, attrs)` (the whole card element, replacing `cardHTML`),
+`eventArt(key, group)` (extra markup inside an Extra Pepper event card) and `onEvent(event, state)`
+(called for every game event after the table is drawn, for animations). It must keep the card
+element's classes and `data-*` attributes so selection and hover details keep working.
+`paper-cloth/` is the reference kit.
+
 Any card type left out of `art` keeps the built-in folded-paper drawing, so a theme can
 be added a few models at a time.
 
 **Card keys:** `crab` `boat` `fish` `swimmer` `shark` `shell` `octopus` `penguin`
-`sailor` `lighthouse` `shoal` `colony` `captain` `mermaid`
+`sailor` `lighthouse` `shoal` `colony` `captain` `mermaid`, and with Extra Salt `jellyfish`
+`lobster` `castcrabs` `seahorse` `starfish`
 
 The first entry in `index.json` is the default theme. Images are flat renders: a 3D
 model needs to be exported to an image first.

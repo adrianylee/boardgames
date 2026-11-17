@@ -1,34 +1,47 @@
 // Theme loader shared by the game tables in this monorepo.
-// /themes/index.json lists the themes. Each may name a stylesheet (loaded after the
-// base styles) and an `art` map that swaps individual pieces for custom image files.
+// /themes/index.json lists the themes. Each may name a stylesheet (loaded after the base styles),
+// scripts (`js`, loaded once, in order) that register a kit of card art and table effects under
+// window.ThemeKits[kit], and an `art` map that swaps individual pieces for custom image files.
 // See /themes/README.md for how to add one.
 (() => {
   const KEY = (window.GAME_ID || "game") + "-theme";
+  const loaded = new Map();
+  const script = (src) => {
+    if (!loaded.has(src)) loaded.set(src, new Promise((ok, bad) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => bad(Error("Could not load " + src)); document.body.append(s); }));
+    return loaded.get(src);
+  };
   const T = {
     list: [], current: null, onchange: null,
     art(key) { return T.current?.art?.[key] ?? null; },
+    // The active theme's kit, once its scripts have loaded.
+    kit() { return (T.current?.kit && window.ThemeKits?.[T.current.kit]) || null; },
     async init() {
       try { T.list = await (await fetch("/themes/index.json", { cache: "no-cache" })).json(); } catch { T.list = []; }
       if (!T.list.length) T.list = [{ id: "default", name: "Default" }];
       let saved = null;
       try { saved = localStorage.getItem(KEY); } catch {}
-      T.apply(T.list.find((t) => t.id === saved) ?? T.list[0], false);
+      await T.apply(T.list.find((t) => t.id === saved) ?? T.list[0], false);
     },
-    set(id) {
+    async set(id) {
       const t = T.list.find((x) => x.id === id);
       if (!t) return;
       try { localStorage.setItem(KEY, id); } catch {}
-      T.apply(t, true);
+      await T.apply(t, true);
     },
-    apply(t, notify) {
-      T.current = t;
-      document.documentElement.dataset.theme = t.id;
-      let link = document.getElementById("theme-css");
+    // Resolves once the theme's stylesheet and scripts are in, so the render that follows is styled
+    // and card names are measured against the right fonts and sizes.
+    async apply(t, notify) {
+      let link = document.getElementById("theme-css"), css = null;
       if (t.css) {
         if (!link) { link = document.createElement("link"); link.rel = "stylesheet"; link.id = "theme-css"; document.head.append(link); }
-        link.href = t.css;
+        if (link.getAttribute("href") !== t.css) css = new Promise((ok) => { link.onload = link.onerror = ok; link.href = t.css; });
       } else link?.remove();
+      try { for (const src of t.js ?? []) await script(src); } catch (e) { console.error(e); }
+      await css;
+      T.current = t;
+      document.documentElement.dataset.theme = t.id;
       if (notify) T.onchange?.(t);
+      requestAnimationFrame(() => window.fitNames?.());
     },
     // Markup for the picker inside a settings dialog.
     pickerHTML() {

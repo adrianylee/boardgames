@@ -58,24 +58,31 @@
   window.COLORS = { navy: ["#27457c", "Dark blue"], sky: ["#7cc4e8", "Light blue"], black: ["#3a3f4b", "Black"], yellow: ["#f1c84b", "Yellow"], green: ["#9ccf8e", "Green"],
     purple: ["#a58ad6", "Purple"], grey: ["#b9c0cc", "Grey"], lorange: ["#f6bd8c", "Light orange"], orange: ["#e8792e", "Orange"], pink: ["#f0a9c0", "Pink"], white: ["#f6f3ea", "White"] };
   window.cardHTML = (c, extra = "", attrs = "") => {
-    const [name, role, rule] = CARD_INFO[c.t], [hex, colorName] = COLORS[c.c], img = window.Themes?.art(c.t);
+    const kit = window.Themes?.kit();
+    if (kit?.card) return kit.card(c, extra, attrs);
+    const [name, role] = CARD_INFO[c.t], [hex, colorName] = COLORS[c.c], img = window.Themes?.art(c.t);
     const art = img ? `<img class="orig" src="${img}" alt="">` : `<svg viewBox="0 0 100 100" class="orig" aria-hidden="true">${ART[c.t]}</svg>`;
     return `<div class="card ${extra}" data-id="${c.id}" data-t="${c.t}" data-c="${c.c}" style="--c:${hex}" ${attrs} aria-label="${name}, ${colorName}">
       <span class="corner">${role}</span><span class="dot" title="${colorName}"></span>${art}<span class="cname">${name}</span></div>`;
   };
-  // Shrink a card name until it fits its card (fonts and long names vary).
+  // Shrink a card name until its text fits its card (fonts and long names vary). The text is
+  // measured with a Range: the .cname box itself spans the whole card, so its own width says
+  // nothing about the name.
+  const textWidth = (n) => { const r = document.createRange(); r.selectNodeContents(n); return r.getBoundingClientRect().width; };
   window.fitNames = (root = document) => {
     root.querySelectorAll(".card .cname").forEach((n) => {
-      if (n.dataset.fit === n.textContent + n.parentElement.clientWidth) return;
+      const key = `${n.textContent}|${n.parentElement.clientWidth}|${document.documentElement.dataset.theme}`;
+      if (n.dataset.fit === key || !n.getClientRects().length) return;
       n.style.fontSize = "";
       const max = n.parentElement.clientWidth - 12; let s = parseFloat(getComputedStyle(n).fontSize);
-      while (n.scrollWidth > max && s > 8) { s -= 0.5; n.style.fontSize = s + "px"; }
-      n.dataset.fit = n.textContent + n.parentElement.clientWidth;
+      while (textWidth(n) > max && s > 8) { s -= 0.5; n.style.fontSize = s + "px"; }
+      n.dataset.fit = key;
     });
   };
+  document.fonts?.ready.then(() => window.fitNames());
   // Extra Pepper event card.
   const EV_ICON = { duo: '<path d="M6 7h5v10H6zM13 7h5v10h-5z"/>', points: '<circle cx="12" cy="12" r="7"/><path d="M12 8v8M8 12h8"/>', rule: '<path d="M6 4h12v16H6z"/><path d="M9 9h6M9 13h6"/>', new: '<path d="M12 4v16M4 12h16"/>' };
-  window.eventHTML = (key, info, cls = "") => `<div class="evcard ${cls}" title="${info.text}"><span class="evtop"><svg viewBox="0 0 24 24" aria-hidden="true">${EV_ICON[info.group]}</svg><span>${info.group === "duo" ? "Duo effect" : info.group === "points" ? "Points" : info.group === "rule" ? "Rule" : "New rule"}</span>
-    <i class="award ${info.award}" title="Kept by the player with the ${info.award} points">${info.award === "most" ? "▲ most" : "▼ fewest"}</i></span><b>${info.name}</b><p>${info.text}</p></div>`;
+  window.eventHTML = (key, info, cls = "") => `<div class="evcard ev-${info.group} ${cls}" title="${info.text}"><span class="evtop"><svg viewBox="0 0 24 24" aria-hidden="true">${EV_ICON[info.group]}</svg><span>${info.group === "duo" ? "Duo effect" : info.group === "points" ? "Points" : info.group === "rule" ? "Rule" : "New rule"}</span>
+    <i class="award ${info.award}" title="Kept by the player with the ${info.award} points">${info.award === "most" ? "▲ most" : "▼ fewest"}</i></span><b>${info.name}</b><p>${info.text}</p>${window.Themes?.kit()?.eventArt?.(key, info.group) ?? ""}</div>`;
   window.backHTML = (n, cls = "") => Array.from({ length: n }, (_, i) => `<span class="back ${cls}" style="--i:${i};--n:${n}"></span>`).join("");
 })();

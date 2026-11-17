@@ -1,0 +1,84 @@
+/* Paper & Cloth: a skin over public/style.css. It changes colours, textures and the card faces only.
+   Every rule keeps the box sizes of the base stylesheet (borders keep their width, no padding or
+   margin changes), so the table lays out exactly as the live game does. The board mock checks this
+   by comparing element boxes in both themes. Decorations are drawn outside the flow (::before, the
+   absolutely placed .pc-deco layer). Needs --cork, --linen and --log-tack set on :root. */
+:root[data-theme="papercloth"] {
+  --table:#b88a5a; --ink:#3a2c1c; --paper:#fbf5e6; --accent:#14a098; --accent2:#e5533a; --muted:rgba(58,44,28,.74);
+  --back:#1f6f8b; --tape1:rgba(22,163,154,.72); --tape2:rgba(229,83,58,.7);
+  --mat-green:#2f5d50; --mat-line:rgba(236,230,212,.13); --mat-major:rgba(236,230,212,.26); --chalk:#f3ead6;
+}
+[data-theme="papercloth"] body { background:#b88a5a var(--cork); background-attachment:scroll; }
+
+/* Notes: cream cotton paper under washi tape. */
+[data-theme="papercloth"] .note { background:var(--paper) var(--linen); box-shadow:2px 3px 0 rgba(60,35,10,.25), 0 10px 18px rgba(50,28,8,.28); }
+[data-theme="papercloth"] .note::before { background:repeating-linear-gradient(-45deg,rgba(22,163,154,.85) 0 6px,rgba(251,245,230,.9) 6px 12px); clip-path:polygon(0 8%,4% 0,2% 30%,5% 55%,1% 80%,4% 100%,96% 100%,100% 78%,97% 52%,100% 26%,96% 0,100% 6%); }
+[data-theme="papercloth"] aside .note:nth-child(even)::before { background:radial-gradient(circle,rgba(229,83,58,.95) 2px,transparent 2.4px) 0 0/10px 10px,rgba(251,245,230,.9); }
+/* The game log: a ruled page torn from a notepad, pinned to the cork with a thumbtack and taped at one
+   corner. All of it is painted by pseudo-elements, so the list and its rows keep their boxes. */
+[data-theme="papercloth"] .log { position:relative; isolation:isolate; }
+[data-theme="papercloth"] .log::before { content:""; position:absolute; z-index:-1; inset:-24px -10px -14px; rotate:-.6deg;
+  background:radial-gradient(circle at 50% 50%,#6e4a24 0 3px,rgba(110,74,36,.25) 3.6px,transparent 4.2px) 6px 4px/16px 12px repeat-x,
+    linear-gradient(90deg,transparent 5px,rgba(229,83,58,.55) 5px 6.5px,transparent 6.5px),var(--paper) var(--linen);
+  box-shadow:2px 3px 0 rgba(60,35,10,.22),0 10px 18px rgba(50,28,8,.28); }
+[data-theme="papercloth"] .log::after { content:""; position:absolute; top:-44px; left:50%; width:46px; height:40px; margin-left:-20px; background:var(--log-tack) center/contain no-repeat; pointer-events:none; }
+[data-theme="papercloth"] .log li { position:relative; }
+[data-theme="papercloth"] .log li::after { content:""; position:absolute; left:-4px; right:-6px; bottom:-3px; height:1px; background:rgba(31,111,139,.24); }
+[data-theme="papercloth"] .log li:last-child::before { content:""; position:absolute; right:-30px; bottom:-30px; width:62px; height:20px; rotate:-38deg; opacity:.92;
+  background:repeating-linear-gradient(90deg,rgba(255,201,40,.95) 0 10px,rgba(240,110,30,.9) 10px 13px);
+  clip-path:polygon(0 8%,4% 0,2% 30%,5% 55%,1% 80%,4% 100%,96% 100%,100% 78%,97% 52%,100% 26%,96% 0,100% 6%); }
+[data-theme="papercloth"] .srow .bar { background:repeating-linear-gradient(90deg,rgba(58,44,28,.1) 0 3px,transparent 3px 6px); }
+[data-theme="papercloth"] .bar i { background:repeating-linear-gradient(90deg,#14a098 0 5px,#0f857e 5px 7px); } [data-theme="papercloth"] .srow.me .bar i { background:repeating-linear-gradient(90deg,#e5533a 0 5px,#c43f28 5px 7px); }
+[data-theme="papercloth"] .btn { background:var(--paper) var(--linen); }
+[data-theme="papercloth"] .btn.primary { background:var(--accent2) var(--linen); }
+
+/* The play area sits on a cutting mat, drawn behind <main> so it takes no space. */
+[data-theme="papercloth"] #game > main { position:relative; isolation:isolate; --ink:var(--chalk); --muted:rgba(243,234,214,.78); --shadow:rgba(20,12,4,.55); color:var(--chalk); }
+[data-theme="papercloth"] #game > main::before { content:""; position:absolute; z-index:-1; inset:-14px -16px -16px; border-radius:12px; background-color:var(--mat-green);
+  background-image:linear-gradient(var(--mat-major) 1px,transparent 1px),linear-gradient(90deg,var(--mat-major) 1px,transparent 1px),linear-gradient(var(--mat-line) 1px,transparent 1px),linear-gradient(90deg,var(--mat-line) 1px,transparent 1px);
+  background-size:120px 120px,120px 120px,24px 24px,24px 24px; background-position:10px 8px;
+  box-shadow:inset 0 0 0 6px rgba(0,0,0,.12),inset 0 0 0 7px rgba(236,230,212,.18),0 3px 0 #1f3f36,0 16px 26px rgba(40,22,6,.4); }
+
+/* Opponents: chalk-stitched outlines on the mat. */
+[data-theme="papercloth"] .opp { border-color:rgba(243,234,214,.55); }
+[data-theme="papercloth"] .opp.turn { border-color:var(--accent2); background:rgba(251,245,230,.1); box-shadow:4px 4px 0 var(--accent2); }
+[data-theme="papercloth"] .oname i { border-color:var(--chalk); }
+[data-theme="papercloth"] .flag { background:var(--chalk); color:#3a2c1c; } [data-theme="papercloth"] .flag.go { background:var(--accent2); color:#fff; }
+
+/* Deck and discards on a sea-blue cotton swatch; your hand on a linen one. Borders stay 2 px. */
+[data-theme="papercloth"] .sea { border:2px dashed rgba(243,234,214,.75); background:radial-gradient(circle,rgba(243,234,214,.22) 2.2px,transparent 2.6px) 0 0/16px 16px,radial-gradient(circle,rgba(243,234,214,.22) 2.2px,transparent 2.6px) 8px 8px/16px 16px,#1d7f8c var(--linen);
+  box-shadow:0 0 0 5px #1d7f8c, 2px 4px 0 5px rgba(0,0,0,.25), 0 14px 22px 5px rgba(20,10,0,.3); }
+[data-theme="papercloth"] .mat { border:2px dashed rgba(58,44,28,.45); background:#efe0c2 var(--linen); color:#3a2c1c; --ink:#3a2c1c; --muted:rgba(58,44,28,.74); --shadow:rgba(40,22,6,.45);
+  box-shadow:0 0 0 5px #efe0c2, 2px 4px 0 5px rgba(0,0,0,.22), 0 14px 22px 5px rgba(20,10,0,.28); }
+[data-theme="papercloth"] .endbar { --ink:#3a2c1c; --shadow:rgba(20,12,4,.6); }
+[data-theme="papercloth"] .endbar .btn.duo { background:#fff var(--linen); }
+[data-theme="papercloth"] .endbar .btn.endturn { background:#e5533a var(--linen); }
+[data-theme="papercloth"] .deckleft { background:#3a2c1c; }
+
+/* Card backs: navy cloth with a stitched frame. */
+[data-theme="papercloth"] .back { border-color:#f3ead6; background:#24557e var(--linen); box-shadow:inset 0 0 0 2px #24557e, inset 0 0 0 3px rgba(243,234,214,.6); }
+[data-theme="papercloth"] .back.big { border-color:#f3ead6; background:radial-gradient(circle at 50% 42%,rgba(243,234,214,.18) 0 22px,transparent 23px),repeating-linear-gradient(45deg,rgba(243,234,214,.08) 0 2px,transparent 2px 9px),#24557e var(--linen);
+  box-shadow:inset 0 0 0 6px #24557e, inset 0 0 0 7.5px rgba(243,234,214,.7), 0 2px 3px rgba(20,10,0,.35), 6px 9px 0 -1px #1b3f60, 6px 9px 0 1px rgba(243,234,214,.5), 0 14px 20px rgba(20,10,0,.35); }
+
+/* Card faces: the paper-and-cloth SVG fills the whole card; the live corner, dot and name sit on it. */
+[data-theme="papercloth"] .card { background:none; border-color:transparent; border-radius:9px; container-type:inline-size; box-shadow:0 1px 2px rgba(40,20,5,.35),0 8px 14px rgba(40,20,5,.3); }
+[data-theme="papercloth"] .card::before { display:none; }
+[data-theme="papercloth"] .card .pcart { position:absolute; inset:-3px; width:calc(100% + 6px); height:calc(100% + 6px); clip-path:inset(0 round 9px); }
+[data-theme="papercloth"] .card.mini { border-radius:5px; box-shadow:0 2px 5px rgba(40,20,5,.4); } [data-theme="papercloth"] .card.mini .pcart { inset:-2px; width:calc(100% + 4px); height:calc(100% + 4px); clip-path:inset(0 round 5px); }
+[data-theme="papercloth"] .card .corner { top:5.5cqi; left:5.5cqi; font:900 6.6cqi/1 Nunito,sans-serif; letter-spacing:.06em; background:#3a2c1c var(--linen); color:#fbf5e6; padding:3.4cqi 5.6cqi; border-radius:2.5cqi; outline:1px dashed rgba(251,245,230,.6); outline-offset:-2.5cqi; rotate:-4deg; box-shadow:.85cqi 1.7cqi 1.7cqi rgba(0,0,0,.3); }
+[data-theme="papercloth"] .card .dot { top:5.5cqi; right:5.5cqi; width:11.5cqi; height:11.5cqi; border:1.7cqi solid #3a2c1c; box-shadow:inset 0 0 0 1.3cqi rgba(255,255,255,.4),.85cqi 1.7cqi 1.7cqi rgba(0,0,0,.35); }
+[data-theme="papercloth"] .card .cname { top:89.2%; bottom:auto; translate:0 -50%; width:max-content; margin-inline:auto; font:700 18cqi/1 Caveat,cursive; letter-spacing:0; text-transform:none; color:#3a2c1c; }
+[data-theme="papercloth"] .card.sel, [data-theme="papercloth"] .pile.can .card { border-color:transparent; box-shadow:0 0 0 3px var(--accent2),0 10px 16px rgba(40,20,5,.4); }
+
+/* Craft tools on the cork, in the side gutters of the 1240 px game column. They need about 105 px a
+   side, so narrower windows (whose gutters are under the controls) do not show them. */
+.pc-deco { display:none; }
+[data-theme="papercloth"] .pc-deco { display:block; position:absolute; inset:0 0 auto 0; height:0; z-index:0; pointer-events:none; overflow:clip visible; }
+@media (max-width:1419px) { [data-theme="papercloth"] .pc-deco { display:none; } }
+[data-theme="papercloth"] #game { position:relative; z-index:1; }
+.pc-deco > * { position:absolute; display:block; }
+.pc-deco .tool { overflow:visible; filter:drop-shadow(2px 4px 2.5px rgba(40,20,5,.38)) drop-shadow(0 10px 10px rgba(40,20,5,.18)); }
+.pc-deco .washi { width:110px; height:24px; opacity:.9; clip-path:polygon(0 8%,4% 0,2% 30%,5% 55%,1% 80%,4% 100%,96% 100%,100% 78%,97% 52%,100% 26%,96% 0,100% 6%); }
+.pc-deco .wa1 { background:repeating-linear-gradient(-45deg,rgba(247,140,180,.95) 0 6px,rgba(251,245,230,.9) 6px 12px); }
+.pc-deco .wa2 { background:radial-gradient(circle,rgba(20,160,152,.95) 2px,transparent 2.4px) 0 0/10px 10px,rgba(251,245,230,.88); }
+.pc-deco .wa3 { background:repeating-linear-gradient(90deg,rgba(255,201,40,.95) 0 14px,rgba(240,110,30,.9) 14px 18px); }

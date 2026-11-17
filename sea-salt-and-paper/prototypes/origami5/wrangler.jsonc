@@ -1,0 +1,8 @@
+// Temporary static preview of the five origami card-art styles. Assets only: no Worker code, no Durable Objects.
+{
+  "name": "seasalt-origami-preview",
+  "compatibility_date": "2026-04-07",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": { "directory": "." }
+}

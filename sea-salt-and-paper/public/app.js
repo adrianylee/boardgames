@@ -102,10 +102,11 @@ function play(evs) {
 }
 function playOne(e) {
   const who = e.by != null ? pname(e.by) : "";
+  Themes.kit()?.onEvent?.(e, S);
   switch (e.t) {
     case "drawDeck": sfx("card"); break;
     case "keep": case "takeDiscard": sfx(e.t === "keep" ? "discard" : "card"); break;
-    case "duo": sfx("duo"); banner(CARD_INFO[e.kind][0] + " duo!", `${who} — ${DUO_TEXT[e.kind][1]}`); break;
+    case "duo": { sfx("duo"); const pair = DUO_TEXT[e.kind][0].replace(/^Play s/, "S"); banner(CARD_INFO[e.kind] ? CARD_INFO[e.kind][0] + " duo!" : pair + "!", `${who} — ${DUO_TEXT[e.kind][1]}`); break; }
     case "fishDraw": sfx("card"); break;
     case "crabTake": sfx("card"); toast(`${who} took a card from a discard pile.`); break;
     case "steal": { sfx("steal"); shake(e.from); const cn = e.card ? `<b>${esc(CARD_INFO[e.card.t][0])}</b>${COLORS[e.card.c] ? ` (${esc(COLORS[e.card.c][1].toLowerCase())})` : ""}` : "a card"; if (e.from === S.you) toast(`🦈 ${who} stole your ${cn}!`, "bad"); else if (e.by === S.you) toast(`You stole ${cn} from ${pname(e.from)}.`); else toast(`${who} stole a card from ${pname(e.from)}!`, "bad"); break; }

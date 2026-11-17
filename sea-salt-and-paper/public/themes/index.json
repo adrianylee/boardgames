@@ -1,5 +1,14 @@
 [
   {
+    "id": "paper-cloth",
+    "name": "Paper & Cloth",
+    "description": "Folded paper and cloth cards on a corkboard craft table.",
+    "swatches": ["#b88a5a", "#2f5d50", "#fbf5e6", "#e5533a"],
+    "css": "/themes/paper-cloth/theme.css",
+    "js": ["/themes/paper-cloth/cards.js", "/themes/paper-cloth/tools.js", "/themes/paper-cloth/fx.js"],
+    "kit": "paper-cloth"
+  },
+  {
     "id": "craft",
     "name": "Craft Table",
     "description": "Kraft paper, taped notes and outlined folds.",

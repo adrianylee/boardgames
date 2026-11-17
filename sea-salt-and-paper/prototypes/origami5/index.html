@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-s="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Origami Card Styles</title>
+<meta name="description" content="Five origami card-art styles for Sea Salt & Paper, with hand and play animations. Throwaway prototype.">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&family=Josefin+Sans:wght@300;600;700&family=Silkscreen&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+body { padding-bottom:80px; }
+/* ---------- lab bar ---------- */
+.lab { position:sticky; top:0; z-index:55; background:color-mix(in srgb,var(--paper) 94%,transparent); border-bottom:2px solid var(--ink); box-shadow:0 3px 0 rgba(0,0,0,.12); padding:8px 16px 8px; }
+.labrow { max-width:1240px; margin:0 auto; display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.labtitle { font-family:var(--font-hand); font-size:26px; line-height:1; }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.tab { cursor:pointer; font-weight:900; font-size:13px; padding:6px 12px 6px 6px; border:2px solid var(--ink); border-radius:99px; background:#fff; display:inline-flex; align-items:center; gap:7px; }
+.tab kbd { font:900 11px/1 Nunito,sans-serif; width:20px; height:20px; display:grid; place-items:center; border-radius:50%; background:var(--ink); color:var(--paper); }
+.tab[aria-selected="true"] { background:var(--accent2); color:#fff; box-shadow:2px 2px 0 var(--ink); }
+.rmt { margin-left:auto; display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:800; cursor:pointer; } .rmt input { width:auto; }
+#blurb { max-width:1240px; margin:6px auto 4px; font-size:13px; font-weight:700; color:var(--muted); }
+#blurb b { color:var(--ink); }
+.acts { max-width:1240px; margin:0 auto; display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+.grp { font-family:var(--font-hand); font-size:19px; margin:0 2px 0 8px; } .grp:first-child { margin-left:0; }
+.act { cursor:pointer; font-weight:800; font-size:12px; padding:4px 10px; border:1.5px solid var(--ink); border-radius:8px; background:#fff; }
+.act:hover { background:var(--ink); color:var(--paper); } .act.alt { border-style:dashed; background:none; }
+body.busy .act[data-act], body.busy #reset { opacity:.45; pointer-events:none; }
+#game { padding-top:30px; }
+.turnhead { display:flex; align-items:center; gap:8px; } #again { display:inline-flex; align-items:center; gap:4px; font-size:12px; font-weight:900; background:var(--accent2); color:#fff; border-radius:99px; padding:2px 9px; }
+#again svg { width:14px; height:14px; }
+.bar i { width:100%; transform-origin:0 50%; transition:none; }
+
+/* ---------- cards ---------- */
+.oc { position:relative; flex:none; width:118px; height:164px; user-select:none; isolation:isolate; }
+.oc-b, .oc-f { position:absolute; inset:0; }
+.oc-f { overflow:hidden; }
+.oc-svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.oc-role, .oc-dot, .oc-name { position:absolute; z-index:2; pointer-events:none; }
+.oc-name { left:0; right:0; text-align:center; white-space:nowrap; }
+.oc-shine { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:3; }
+.oc-shine b { position:absolute; top:-20%; bottom:-20%; left:0; width:42%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.6),transparent); transform:translateX(-160%) skewX(-14deg); opacity:0; }
+.oc.mini { width:50px; height:70px; } .oc.mini .oc-role, .oc.mini .oc-dot, .oc.mini .oc-name, .oc.mini .oc-shine { display:none; }
+.oc.empty { border:3px dashed color-mix(in srgb,var(--ink) 50%,transparent); border-radius:10px; opacity:.5; }
+.ob { display:inline-block; flex:none; position:relative; overflow:hidden; }
+.ob svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.ob.big { width:118px; height:164px; }
+.ob.sm { width:34px; height:48px; margin-right:-10px; rotate:calc((var(--i) - (var(--n) - 1) / 2) * 4deg); }
+
+/* ---------- table ---------- */
+.stack { position:relative; width:118px; height:164px; margin:0 auto; }
+.stack > * { position:absolute; inset:0; }
+.stack .under { rotate:-5deg; translate:-4px 3px; }
+.deck .stack .under { rotate:4deg; translate:5px 4px; }
+.deck b { z-index:3; }
+.opp .ohand { padding-left:4px; }
+.duo { display:inline-flex; margin:0 14px 10px 0; } .duo .oc { margin-right:-16px; } .duo .oc:last-child { rotate:6deg; } .duo.hide { opacity:0; }
+.mat { grid-template-columns:minmax(150px,auto) 1fr; }
+#played { max-width:240px; }
+.handwrap { min-width:0; }
+.hand { position:relative; display:block; height:232px; padding:0; min-height:0; --sp:70px; --sp-open:96px; --rot:3.2deg; --rot-open:4.6deg; --dip:3px; }
+.hand:hover, .hand.open { --sp:var(--sp-open); --rot:var(--rot-open); }
+.slot { position:absolute; left:50%; bottom:6px; width:118px; height:164px; margin-left:-59px; cursor:pointer; transform-origin:50% 140%;
+  transform:translateX(calc(var(--k) * var(--sp))) translateY(calc(var(--ak) * var(--ak) * var(--dip))) rotate(calc(var(--k) * var(--rot)));
+  transition:transform var(--t) var(--e); }
+.lift { position:absolute; inset:0; transition:transform var(--t) var(--e); }
+.slot:hover .lift, .slot.hov .lift { transform:translateY(-26px) scale(1.05); }
+.slot.sel .lift { transform:translateY(-40px); } .slot.sel:hover .lift { transform:translateY(-46px) scale(1.05); }
+.slot.sel .oc-f { outline:3px solid var(--accent2); outline-offset:2px; }
+.slot.pending { opacity:0; }
+:root { --e:cubic-bezier(.34,1.56,.64,1); --t:.38s; }
+[data-s="2"] { --e:steps(4,end); --t:.4s; } [data-s="2"] .hand { --rot:0deg; --rot-open:0deg; --dip:4px; }
+[data-s="3"] { --e:cubic-bezier(.65,0,.35,1); --t:.8s; }
+[data-s="4"] { --e:cubic-bezier(.45,.05,.35,1); --t:.55s; }
+[data-s="5"] { --e:cubic-bezier(.2,.8,.2,1); --t:.45s; }
+
+/* ---------- fx layer ---------- */
+#fx { position:fixed; inset:0; pointer-events:none; z-index:58; overflow:hidden; }
+.ghost { position:fixed; width:118px; height:164px; transform-origin:50% 50%; will-change:transform; }
+.gin { position:absolute; inset:0; }
+.fold, .flip { position:absolute; inset:0; }
+.fh { position:absolute; left:0; width:118px; height:82px; overflow:hidden; }
+.ft { top:0; } .fb { top:82px; z-index:1; transform-origin:50% 0; transform:scaleY(-1); }
+.ff { position:absolute; left:0; top:0; width:118px; height:164px; }
+.fbk { position:absolute; z-index:1; left:0; top:-82px; width:118px; height:164px; transform:scaleY(-1); }
+.flip .fl-face, .flip .fl-back { position:absolute; inset:0; } .flip .fl-face { opacity:0; }
+.sail { position:absolute; inset:23px 0; display:grid; place-items:center; } .sail svg { width:118px; height:118px; overflow:visible; }
+.float { position:fixed; white-space:nowrap; font-family:var(--font-hand); font-size:30px; font-weight:700; color:#fff; background:var(--accent2); border:2px solid var(--ink); border-radius:12px; padding:2px 12px; box-shadow:3px 3px 0 var(--ink); opacity:0; }
+.spark { position:fixed; width:14px; height:14px; margin:-7px 0 0 -7px; background:#ffd166; clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%); opacity:0; }
+.beam { position:fixed; width:300px; height:90px; margin-top:-45px; transform-origin:0 50%; background:linear-gradient(90deg,rgba(255,227,138,.95),rgba(255,227,138,0)); clip-path:polygon(0 46%,100% 0,100% 100%,0 54%); opacity:0; }
+#obanner { position:fixed; inset:0; z-index:60; display:grid; place-items:center; pointer-events:none; }
+#obanner > div { position:relative; overflow:hidden; text-align:center; padding:18px 44px 22px; opacity:0; }
+#obanner b { display:block; font-size:clamp(46px,8vw,88px); line-height:.95; } #obanner span { font-weight:900; }
+#obanner i { position:absolute; top:-20%; bottom:-20%; left:0; width:30%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent); opacity:0; }
+#tally { position:fixed; left:50%; top:50%; z-index:59; width:min(380px,calc(100vw - 32px)); transform:translate(-50%,-50%); margin:0; }
+#tally h2 { font-size:32px; } .tline, .ttotal { display:flex; justify-content:space-between; align-items:baseline; font-weight:800; padding:4px 0; border-bottom:1.5px dotted color-mix(in srgb,var(--ink) 35%,transparent); }
+.tline { opacity:0; } .tline b, .ttotal b { font-family:var(--font-hand); font-size:28px; line-height:.9; display:inline-block; }
+.ttotal { border:0; margin-top:6px; font-size:18px; } .ttotal b { font-size:40px; color:var(--accent2); }
+
+/* ---------- gallery ---------- */
+.gallery { max-width:1240px; margin:0 auto 40px; padding:0 24px; }
+.gallery .note { transform:none; }
+#grid { display:flex; flex-wrap:wrap; gap:22px 34px; padding-top:10px; border-top:1.5px dashed color-mix(in srgb,var(--ink) 30%,transparent); }
+.grow { display:grid; gap:8px; align-content:start; }
+.glabel { display:flex; align-items:baseline; gap:4px 10px; flex-wrap:wrap; } .glabel b { font-family:var(--font-hand); font-size:26px; line-height:1; } .glabel span { font-size:12px; font-weight:800; color:var(--muted); }
+.gcards { display:flex; flex-wrap:wrap; gap:16px 14px; }
+.gcards figure { margin:0; display:grid; justify-items:center; gap:6px; } .gcards figcaption { font-size:12px; font-weight:800; color:var(--muted); }
+.smallbacks { align-content:end; } .smallbacks .ob { margin-right:-10px; } .smallbacks { grid-auto-flow:column; } .smallbacks figcaption { grid-column:1 / span 3; grid-row:2; }
+@media (max-width:900px) { .grow { grid-template-columns:1fr; } .rmt { margin-left:0; } }
+@media (max-width:640px) { .lab { position:static; } .hand { --sp:40px; } }
+
+/* ---------- ambient motion (all transform / opacity) ---------- */
+.hand .oc-b, .gcards .oc-b { animation:breathe var(--br-t,3.6s) var(--br-e,ease-in-out) infinite alternate; animation-delay:calc(var(--i,0) * -.7s); }
+.hand .oc-f { animation:flutter var(--fl-t,8s) linear infinite; animation-delay:calc(var(--i,0) * -1.3s); }
+.hand .oc-shine b { animation:shine var(--sh-t,7s) ease-in-out infinite; animation-delay:calc(var(--i,0) * .9s); }
+.gcards figure:nth-child(2n) .oc-b { animation-delay:-1.8s; }
+@keyframes shine { 0%,72% { transform:translateX(-160%) skewX(-14deg); opacity:0; } 74% { opacity:1; } 92% { transform:translateX(360%) skewX(-14deg); opacity:1; } 100% { transform:translateX(360%) skewX(-14deg); opacity:0; } }
+.tw { animation:twinkle 3.4s ease-in-out infinite; } @keyframes twinkle { 50% { opacity:.62; } }
+.rm .oc-b, .rm .oc-f, .rm .oc-shine b, .rm .tw, .rm #turnCard, .rm .btn { animation:none !important; }
+.rm .slot, .rm .lift { transition-duration:0s !important; }
+body.frozen * { transition:none !important; }
+
+/* 1 · low poly */
+[data-s="1"] .oc-f { border-radius:7px; background:#fff; box-shadow:0 2px 0 rgba(0,0,0,.08),0 8px 16px rgba(30,20,10,.28); }
+[data-s="1"] .oc.mini .oc-f { border-radius:4px; box-shadow:0 3px 6px rgba(30,20,10,.3); }
+[data-s="1"] .oc-name { top:80%; height:12.86%; display:grid; place-items:center; font:700 11.5px/1 "Josefin Sans",sans-serif; letter-spacing:.1em; text-transform:uppercase; color:#1c2430; padding-top:2px; }
+[data-s="1"] .oc-role { top:7px; left:7px; font:700 8.5px/1 "Josefin Sans",sans-serif; letter-spacing:.08em; text-transform:uppercase; background:#1c2430; color:#fff; padding:4px 10px 3px 6px; clip-path:polygon(0 0,100% 0,84% 100%,0 100%); }
+[data-s="1"] .oc-dot { top:6px; right:6px; width:16px; height:16px; background:#1c2430; clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%); }
+[data-s="1"] .oc-dot::after { content:""; position:absolute; inset:2.5px; background:var(--c); clip-path:inherit; }
+[data-s="1"] .ob { border-radius:7px; box-shadow:0 8px 16px rgba(30,20,10,.28); } [data-s="1"] .ob.sm { border-radius:3px; box-shadow:0 2px 5px rgba(30,20,10,.3); }
+[data-s="1"] { --br-t:3.2s; --fl-t:7s; --sh-t:6s; }
+[data-s="1"] .oc-shine b { background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.7) 45%,transparent 46%,transparent 54%,rgba(255,255,255,.5) 55%,transparent 70%); }
+[data-s="1"] .float { clip-path:polygon(3% 0,100% 6%,97% 100%,0 92%); border-radius:0; }
+[data-s="1"] .spark { clip-path:polygon(50% 0,100% 100%,0 70%); background:#fff; }
+[data-s="1"] #obanner > div { background:#e2634a; color:#fff; clip-path:polygon(3% 0,100% 8%,97% 100%,0 90%); font-family:"Josefin Sans",sans-serif; } [data-s="1"] #obanner b { font-weight:700; letter-spacing:.04em; }
+@keyframes breathe { to { transform:translateY(-3px) rotate(.5deg); } }
+@keyframes flutter { 0%,86%,100% { transform:none; } 89% { transform:rotate(-1.8deg) scale(1.015); } 93% { transform:rotate(1.2deg); } 97% { transform:rotate(-.4deg); } }
+
+/* 2 · pixel */
+[data-s="2"] .oc-svg, [data-s="2"] .ob svg, [data-s="2"] .sail svg { shape-rendering:crispEdges; }
+[data-s="2"] .oc-f { box-shadow:4px 4px 0 rgba(29,27,38,.55); }
+[data-s="2"] .oc.mini .oc-f { box-shadow:2px 2px 0 rgba(29,27,38,.55); }
+[data-s="2"] .oc-name { top:calc(45 / 56 * 100%); height:calc(6 / 56 * 100%); display:grid; place-items:center; font:400 9px/1 Silkscreen,monospace; color:#fff; text-transform:uppercase; letter-spacing:.02em; }
+[data-s="2"] .oc-role { top:8px; left:8px; font:400 7px/1 Silkscreen,monospace; text-transform:uppercase; background:#1d1b26; color:#ffd166; padding:3px 4px 2px; }
+[data-s="2"] .oc-dot { top:8px; right:8px; width:9px; height:9px; background:var(--c); box-shadow:0 0 0 2px #1d1b26; }
+[data-s="2"] .ob { box-shadow:4px 4px 0 rgba(29,27,38,.55); } [data-s="2"] .ob.sm { box-shadow:2px 2px 0 rgba(29,27,38,.55); rotate:0deg; translate:0 calc(var(--i) * 1px); }
+[data-s="2"] { --br-t:1.4s; --br-e:steps(1,end); --fl-t:6s; --sh-t:5s; }
+[data-s="2"] .hand .oc-b, [data-s="2"] .gcards .oc-b { animation-name:breathe2; animation-direction:normal; }
+[data-s="2"] .hand .oc-f { animation-name:flutter2; animation-timing-function:steps(1,end); }
+[data-s="2"] .hand .oc-shine b { animation-timing-function:steps(5,end); }
+[data-s="2"] .oc-shine b { width:18%; background:repeating-linear-gradient(90deg,rgba(255,255,255,.8) 0 3px,transparent 3px 6px); }
+[data-s="2"] .tw { animation:none; }
+[data-s="2"] .float { font:400 18px/1.2 Silkscreen,monospace; border-radius:0; color:#ffd166; background:#1d1b26; border:0; box-shadow:0 0 0 3px #fff,0 0 0 6px #1d1b26; }
+[data-s="2"] .spark { clip-path:polygon(40% 0,60% 0,60% 40%,100% 40%,100% 60%,60% 60%,60% 100%,40% 100%,40% 60%,0 60%,0 40%,40% 40%); background:#fff; }
+[data-s="2"] .beam { background:repeating-linear-gradient(90deg,rgba(255,227,138,.95) 0 12px,rgba(255,227,138,.55) 12px 24px); }
+[data-s="2"] #obanner > div { background:#1d1b26; color:#ffd166; box-shadow:0 0 0 4px #fff,0 0 0 8px #1d1b26; font-family:Silkscreen,monospace; } [data-s="2"] #obanner b { font-weight:400; font-size:clamp(36px,6.5vw,72px); } [data-s="2"] #obanner span { font-weight:400; font-size:13px; color:#fff; }
+[data-s="2"] #tally, [data-s="2"] .ttotal b, [data-s="2"] .tline b { font-family:Silkscreen,monospace; } [data-s="2"] #tally .tline b, [data-s="2"] .ttotal b { font-size:20px; }
+@keyframes breathe2 { 0%,49% { transform:none; } 50%,100% { transform:translateY(-3px); } }
+@keyframes flutter2 { 0%,88%,100% { transform:none; } 90% { transform:translateX(2px); } 93% { transform:translateX(-2px); } 96% { transform:translateX(1px); } }
+
+/* 3 · minimal mono */
+[data-s="3"] .oc-f { border-radius:3px; background:#fbfaf6; box-shadow:0 0 0 1px rgba(0,0,0,.06),0 1px 1px rgba(0,0,0,.06),0 8px 22px rgba(40,30,20,.12); }
+[data-s="3"] .oc-name { top:74.5%; font:300 9.5px/1 "Josefin Sans",sans-serif; letter-spacing:.32em; text-transform:uppercase; color:var(--hk); padding-left:.32em; }
+[data-s="3"] .oc-role { top:11px; left:0; right:0; text-align:center; font:300 7.5px/1 "Josefin Sans",sans-serif; letter-spacing:.3em; text-transform:uppercase; color:var(--hk); opacity:.75; }
+[data-s="3"] .oc-dot { bottom:13px; left:50%; width:7px; height:7px; margin-left:-3.5px; border-radius:50%; background:var(--c); box-shadow:0 0 0 1px var(--hk); }
+[data-s="3"] .ob { border-radius:3px; box-shadow:0 0 0 1px rgba(0,0,0,.06),0 8px 22px rgba(40,30,20,.12); }
+[data-s="3"] { --br-t:6s; --br-e:cubic-bezier(.65,0,.35,1); --fl-t:14s; --sh-t:10s; }
+[data-s="3"] .hand .oc-b, [data-s="3"] .gcards .oc-b { animation-name:breathe3; }
+[data-s="3"] .hand .oc-f { animation-name:flutter3; }
+[data-s="3"] .oc-shine b { width:30%; background:linear-gradient(100deg,transparent,rgba(255,255,255,.75),transparent); mix-blend-mode:normal; }
+[data-s="3"] .float { font:300 16px/1.4 "Josefin Sans",sans-serif; letter-spacing:.2em; text-transform:uppercase; background:#fbfaf6; color:#2b2b2b; border:1px solid #2b2b2b; border-radius:0; box-shadow:none; }
+[data-s="3"] .spark { clip-path:none; border-radius:50%; background:none; border:1px solid #2b2b2b; }
+[data-s="3"] .beam { background:linear-gradient(90deg,rgba(43,43,43,.25),rgba(43,43,43,0)); }
+[data-s="3"] #obanner > div { background:rgba(251,250,246,.97); color:#2b2b2b; border-top:1px solid #2b2b2b; border-bottom:1px solid #2b2b2b; font-family:"Josefin Sans",sans-serif; padding:22px 60px; } [data-s="3"] #obanner b { font-weight:300; letter-spacing:.3em; font-size:clamp(34px,6vw,64px); padding-left:.3em; } [data-s="3"] #obanner span { font-weight:300; letter-spacing:.2em; text-transform:uppercase; font-size:11px; }
+@keyframes breathe3 { to { transform:translateY(-2px); } }
+@keyframes flutter3 { 0%,80%,100% { transform:none; } 90% { transform:rotate(-.6deg); } }
+
+/* 4 · paper & cloth */
+[data-s="4"] .oc-f { border-radius:9px; box-shadow:0 1px 2px rgba(50,30,10,.35),0 9px 16px rgba(50,30,10,.28); }
+[data-s="4"] .oc, [data-s="4"] .ob { will-change:transform; }
+[data-s="4"] .oc.mini .oc-f { border-radius:5px; box-shadow:0 2px 5px rgba(50,30,10,.35); }
+[data-s="4"] .oc-name { top:81.5%; height:12.5%; display:grid; place-items:center; font:700 20px/1 Caveat,cursive; color:#3a2c1c; }
+[data-s="4"] .oc-role { top:9px; left:9px; font:900 8px/1 Nunito,sans-serif; letter-spacing:.06em; text-transform:uppercase; background:#3a2c1c var(--linen); color:#fbf5e6; padding:4px 7px; border-radius:3px; outline:1px dashed rgba(251,245,230,.6); outline-offset:-3px; rotate:-4deg; box-shadow:1px 2px 2px rgba(0,0,0,.3); }
+[data-s="4"] .oc-dot { top:9px; right:9px; width:14px; height:14px; border-radius:50%; background:var(--c); border:2px solid #3a2c1c; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.4),1px 2px 2px rgba(0,0,0,.35); }
+[data-s="4"] .ob { border-radius:9px; box-shadow:0 9px 16px rgba(50,30,10,.28); } [data-s="4"] .ob.sm { border-radius:4px; box-shadow:0 2px 4px rgba(50,30,10,.35); }
+[data-s="4"] { --br-t:4.6s; --fl-t:9s; --sh-t:9s; }
+[data-s="4"] .hand .oc-b, [data-s="4"] .gcards .oc-b { animation-name:sway; animation-direction:normal; animation-timing-function:ease-in-out; transform-origin:50% 0; }
+[data-s="4"] .oc-f { transform-origin:50% 0; } [data-s="4"] .hand .oc-f { animation-name:flutter4; animation-timing-function:ease-in-out; }
+[data-s="4"] .oc-shine b { width:60%; background:linear-gradient(100deg,transparent,rgba(255,248,230,.35),transparent); }
+[data-s="4"] .float { font-family:Caveat,cursive; background:#e2634a var(--linen); border:2px dashed rgba(255,255,255,.7); outline:3px solid #e2634a; box-shadow:2px 4px 6px rgba(0,0,0,.3); }
+[data-s="4"] .spark { clip-path:none; border-radius:50%; width:10px; height:10px; background:radial-gradient(circle at 35% 35%,#fff,#e7c46a 60%,#a07a2a); box-shadow:0 1px 2px rgba(0,0,0,.4); }
+[data-s="4"] #obanner > div { background:#e2634a var(--linen); color:#fff; border:2px dashed rgba(255,255,255,.75); outline:8px solid #e2634a; border-radius:6px; box-shadow:0 18px 30px rgba(40,20,5,.35); font-family:Caveat,cursive; transform-origin:50% -240px; }
+@keyframes sway { 0%,100% { transform:rotate(-.7deg) skewX(.5deg); } 50% { transform:rotate(.7deg) skewX(-.6deg) translateY(-2px); } }
+@keyframes flutter4 { 0%,82%,100% { transform:none; } 86% { transform:skewX(2.5deg) rotate(-1deg); } 91% { transform:skewX(-2deg) rotate(.8deg); } 96% { transform:skewX(.8deg); } }
+
+/* 5 · fine origami */
+[data-s="5"] .oc-f { border-radius:8px; box-shadow:0 1px 1px rgba(0,0,0,.18),0 10px 22px rgba(20,15,5,.32); }
+[data-s="5"] .oc.mini .oc-f { border-radius:4px; box-shadow:0 3px 7px rgba(20,15,5,.35); }
+[data-s="5"] .oc-name { top:77%; height:10%; display:grid; place-items:center; font:700 15px/1 "Cormorant Garamond",serif; font-variant:small-caps; letter-spacing:.1em; color:#2a2418; }
+[data-s="5"] .oc-role { top:4.5px; left:0; right:0; text-align:center; font:700 6.5px/1 "Josefin Sans",sans-serif; letter-spacing:.32em; text-transform:uppercase; color:#9a7a3a; padding-left:.32em; }
+[data-s="5"] .oc-dot { top:19px; right:14px; width:11px; height:11px; rotate:45deg; background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),transparent 45%),var(--c); border:1.5px solid #b08d4a; }
+[data-s="5"] .ob { border-radius:8px; box-shadow:0 10px 22px rgba(20,15,5,.32); } [data-s="5"] .ob.sm { border-radius:3px; box-shadow:0 2px 5px rgba(20,15,5,.35); }
+[data-s="5"] { --br-t:4.2s; --fl-t:10s; --sh-t:6.5s; }
+[data-s="5"] .hand .oc-b, [data-s="5"] .gcards .oc-b { animation-name:breathe5; }
+[data-s="5"] .hand .oc-f { animation-name:flutter5; }
+[data-s="5"] .oc-shine b { width:36%; background:linear-gradient(100deg,transparent,rgba(255,236,190,.0) 20%,rgba(255,236,190,.75) 50%,rgba(255,236,190,0) 80%,transparent); }
+[data-s="5"] .float { font:700 22px/1.2 "Cormorant Garamond",serif; background:#17223a; color:#e9d6a6; border:1px solid #b08d4a; outline:1px solid #b08d4a; outline-offset:3px; box-shadow:0 8px 18px rgba(0,0,0,.3); border-radius:2px; }
+[data-s="5"] .spark { background:linear-gradient(135deg,#fff3c8,#c9a24e); }
+[data-s="5"] #obanner > div { background:#17223a; color:#e9d6a6; border:1px solid #b08d4a; outline:1px solid #b08d4a; outline-offset:5px; box-shadow:0 20px 40px rgba(0,0,0,.35); font-family:"Cormorant Garamond",serif; } [data-s="5"] #obanner b { font-weight:700; letter-spacing:.06em; } [data-s="5"] #obanner span { font-family:"Josefin Sans",sans-serif; font-weight:600; letter-spacing:.18em; text-transform:uppercase; font-size:11.5px; }
+[data-s="5"] #obanner i { background:linear-gradient(100deg,transparent,rgba(255,226,160,.5),transparent); }
+@keyframes breathe5 { to { transform:translateY(-2.5px); } }
+@keyframes flutter5 { 0%,84%,100% { transform:none; } 89% { transform:rotate(-1deg) translateY(-1px); } 95% { transform:rotate(.5deg); } }
+</style>
+</head>
+<body>
+<svg id="defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs></defs></svg>
+<header class="lab">
+  <div class="labrow"><b class="labtitle">Origami card art</b><nav class="tabs" id="tabs" role="tablist" aria-label="Card art style"></nav><label class="rmt"><input type="checkbox" id="rmToggle"> Reduce motion</label></div>
+  <p id="blurb"></p>
+  <div class="acts" id="acts"></div>
+</header>
+
+<div id="game">
+  <aside>
+    <div class="note title"><h1>Sea Salt<br>&amp; Paper</h1><p>Card-art prototype · keys 1–5 switch style</p></div>
+    <div class="note"><h2>Scores</h2><div id="score"></div></div>
+    <div class="note" id="turnCard"><div class="turnhead"><h2 id="turnTitle">Your turn</h2><span id="again" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></svg>again</span></div><p id="status" aria-live="polite">Pick a style above, then trigger an animation. Hover the hand to fan it; click cards to select.</p></div>
+    <ul class="log" id="log" aria-label="Game log"></ul>
+  </aside>
+  <main>
+    <section class="opps" id="opps" aria-label="Other players"></section>
+    <section class="sea" id="table" aria-label="Deck and discard piles"></section>
+    <div class="endbar" id="endbar"><button class="btn duo half" id="playDuo" type="button">Play a duo<small>select two matching cards</small></button><button class="btn endturn half" id="endTurn" type="button">End turn<small>or say STOP</small></button></div>
+    <section class="mat"><div class="playedwrap"><h2>Played</h2><div id="played"></div></div><div class="handwrap"><h2 id="handTitle">Your hand</h2><div class="hand" id="hand"></div></div></section>
+  </main>
+</div>
+
+<section class="gallery"><div class="note"><h2 id="gtitle">Card gallery</h2><p>Every card type in every colour it comes in (base game and Extra Salt), plus the back. The art is an original folded-paper interpretation, not the published game's art.</p><div id="grid"></div></div></section>
+
+<div id="obanner" hidden aria-hidden="true"><div><i></i><b></b><span></span></div></div>
+<div id="tally" class="note" hidden></div>
+<div id="fx" aria-hidden="true"></div>
+
+<script src="cards.js"></script>
+<script src="proto.js"></script>
+<script src="legal.js" data-game="Sea Salt &amp; Paper" data-publisher="Bombyx" data-buy="https://www.asmodee.co.uk/products/bomsea01-sea-salt-and-paper" defer></script>
+</body>
+</html>

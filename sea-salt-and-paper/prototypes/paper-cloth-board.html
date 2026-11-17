@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Paper &amp; Cloth Board</title>
+<meta name="description" content="The live Sea Salt & Paper table, run from public/index.html and public/app.js with a mock game state, in the paper-and-cloth theme or the current one.">
+<link rel="icon" type="image/svg+xml" href="../public/favicon.svg">
+<style>
+#pcSwitch { position:fixed; z-index:90; top:10px; right:10px; display:flex; gap:4px; padding:4px; background:#fbf5e6; border:2px solid #3a2c1c; border-radius:99px; box-shadow:3px 3px 0 rgba(0,0,0,.25); font:800 12px Nunito,system-ui,sans-serif; }
+#pcSwitch button { font:inherit; cursor:pointer; border:0; border-radius:99px; padding:5px 12px; background:none; color:#3a2c1c; } #pcSwitch button[aria-pressed="true"] { background:#3a2c1c; color:#fbf5e6; }
+#pcSwitch kbd { font:inherit; opacity:.6; padding:5px 6px 5px 2px; }
+.still *, .still *::before, .still *::after { animation:none !important; transition:none !important; }
+</style>
+</head>
+<body>
+<script>
+// The table is the live client, not a copy: this page reads public/index.html, takes its stylesheets,
+// body markup and script list, and runs them in order. Three things are added around them:
+//   1. Themes.init is stubbed to offer the paper-and-cloth theme (default) and the current Craft Table.
+//   2. cardHTML keeps the live markup and only swaps the art <svg> when the paper-and-cloth theme is on.
+//   3. A mock game state is fed to the client's own onState(), as the socket would.
+// ?theme=craft|papercloth picks the theme; ?still freezes animations for screenshots.
+(async () => {
+  window.__errs = [];
+  addEventListener("error", (e) => __errs.push(String(e.message)));
+  addEventListener("unhandledrejection", (e) => __errs.push(String(e.reason?.stack || e.reason)));
+  const q = new URLSearchParams(location.search), live = "../public/";
+  const fix = (u) => u.replace(/^\//, live);
+  const doc = new DOMParser().parseFromString(await (await fetch(live + "index.html")).text(), "text/html");
+  for (const l of doc.head.querySelectorAll('link[rel="stylesheet"], link[rel="preconnect"]')) document.head.append(Object.assign(l.cloneNode(), { href: fix(l.getAttribute("href")) }));
+  const scripts = [...doc.querySelectorAll("script")];
+  doc.body.querySelectorAll("script").forEach((s) => s.remove());
+  document.body.insertAdjacentHTML("afterbegin", doc.body.innerHTML);
+  if (q.has("still")) document.documentElement.classList.add("still");
+
+  const load = (src, attrs = {}) => new Promise((ok, bad) => { const s = Object.assign(document.createElement("script"), { src, onload: ok, onerror: () => bad(Error("failed " + src)) }); for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v); document.body.append(s); });
+  const hooks = {
+    "/themes.js": () => {
+      const LIST = [
+        { id: "papercloth", name: "Paper & Cloth", description: "Folded paper and cloth cards on a corkboard.", swatches: ["#b88a5a", "#33594d", "#fbf5e6", "#e5533a"], css: "paper-cloth-theme.css", art: {} },
+        { id: "craft", name: "Craft Table", description: "Kraft paper, taped notes and outlined folds.", swatches: ["#c9a777", "#fbf5e6", "#2f8f8a", "#e2634a"] },
+      ];
+      Themes.init = async () => { Themes.list = LIST; Themes.apply(LIST.find((t) => t.id === q.get("theme")) ?? LIST[0], false); };
+    },
+    "/cards.js": async () => {
+      await load("paper-cloth-cards.js");
+      PaperCloth.mountDefs();
+      const liveCard = window.cardHTML;
+      window.cardHTML = (c, extra = "", attrs = "") => {
+        const html = liveCard(c, extra, attrs);
+        return document.documentElement.dataset.theme === "papercloth" ? html.replace(/<svg viewBox="0 0 100 100" class="orig"[\s\S]*?<\/svg>/, PaperCloth.svgTag(c.t, c.c, "pcart")) : html;
+      };
+    },
+  };
+  for (const s of scripts) {
+    const src = s.getAttribute("src");
+    if (!src) { (0, eval)(s.textContent); continue; }
+    await load(fix(src), Object.fromEntries([...s.attributes].filter((a) => a.name.startsWith("data-")).map((a) => [a.name, a.value])));
+    await hooks[src]?.();
+  }
+
+  // Cork and linen textures for the theme stylesheet, from the same seeded noise as the cards.
+  const cork = (() => { const cv = document.createElement("canvas"), n = 160; cv.width = cv.height = n; const g = cv.getContext("2d"); let a = 7; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 1400; i++) { const x = r() * n, y = r() * n, s = 0.6 + r() * 2.4, d = r(); g.fillStyle = d < 0.55 ? `rgba(110,70,30,${0.12 + r() * 0.3})` : d < 0.85 ? `rgba(235,200,150,${0.12 + r() * 0.25})` : `rgba(70,40,15,${0.25 + r() * 0.3})`; g.beginPath(); g.ellipse(x, y, s, s * (0.5 + r() * 0.6), r() * Math.PI, 0, Math.PI * 2); g.fill(); }
+    return cv.toDataURL(); })();
+  const root = document.documentElement.style;
+  root.setProperty("--cork", `url(${cork})`); root.setProperty("--linen", `url(${PaperCloth.LINEN})`);
+
+  // Craft tools on the cork, in the side gutters only (absolutely placed, no pointer events).
+  await load("paper-cloth-tools.js");
+  document.body.insertAdjacentHTML("beforeend", `<div class="pc-deco" aria-hidden="true">${PaperClothTools.deco()}</div>`);
+  // The thumbtack that pins the game log, drawn by the same hand as the tools.
+  root.setProperty("--log-tack", `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-14 -16 30 26">${PaperClothTools.tack(0, 0, PaperClothTools.TACK.red)}</svg>`)}")`);
+
+  // A mid-game state for seat 0 in the shape the server sends; ids are only for selection.
+  let id = 0;
+  const C = (t, c) => ({ id: ++id, t, c });
+  const hand = [C("boat", "navy"), C("boat", "yellow"), C("seahorse", "white"), C("shell", "sky"), C("octopus", "purple"), C("crab", "green"), C("fish", "black")];
+  const state = {
+    phase: "play", code: "KELP", round: 2, target: 30, threshold: 7, you: 0, turn: 0, step: "play", isHost: true, seq: 9,
+    options: { salt: true, pepper: false }, myEffects: [], stung: [], lastChance: null, nudge: null, extraTurns: 0, eventInfo: {}, event: null,
+    deckCount: 31,
+    discards: [{ top: C("lighthouse", "purple"), n: 4 }, { top: C("boat", "sky"), n: 3 }],
+    players: [
+      { name: "Marina", color: "#e2634a", score: 14, online: true, host: true, hand, handCount: hand.length, pts: 5, played: [[C("crab", "navy"), C("crab", "sky")]] },
+      { name: "Jonah", color: "#2f8f8a", score: 9, online: true, handCount: 5, played: [[C("fish", "navy"), C("fish", "sky")]] },
+      { name: "Ines", color: "#d79a2b", score: 17, online: true, handCount: 6, played: [[C("boat", "sky"), C("boat", "black")], [C("shark", "green"), C("swimmer", "yellow")]] },
+      { name: "Theo", color: "#7a5cc4", score: 6, online: true, handCount: 4, played: [] },
+    ],
+    events: [
+      { seq: 1, t: "round", n: 2 }, { seq: 2, t: "drawDeck", by: 3 }, { seq: 3, t: "keep", by: 3, card: { t: "crab" } }, { seq: 4, t: "duo", by: 2, kind: "boat" },
+      { seq: 5, t: "extraTurn", by: 2 }, { seq: 6, t: "takeDiscard", by: 2, card: { t: "shark" } }, { seq: 7, t: "duo", by: 2, kind: "shark" },
+      { seq: 8, t: "steal", by: 2, from: 1, card: null }, { seq: 9, t: "takeDiscard", by: 0, card: { t: "seahorse" } },
+    ],
+  };
+  // app.js finishes boot() (theme, home screen) a tick after it loads; seat the mock game after that.
+  await new Promise((r) => setTimeout(r, 0));
+  sel = [hand[0].id, hand[1].id];
+  onState(state);
+
+  const sw = document.createElement("div");
+  sw.id = "pcSwitch"; sw.hidden = q.has("still");
+  const paint = () => { for (const b of sw.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.id === Themes.current.id); };
+  sw.innerHTML = Themes.list.map((t) => `<button type="button" data-id="${t.id}">${t.name}</button>`).join("") + "<kbd>T</kbd>";
+  sw.onclick = (e) => { const b = e.target.closest("button"); if (b) { Themes.set(b.dataset.id); paint(); } };
+  addEventListener("keydown", (e) => { if (e.key.toLowerCase() === "t" && !e.target.matches("input")) { Themes.set(Themes.list.find((t) => t.id !== Themes.current.id).id); paint(); } });
+  document.body.append(sw); paint();
+
+  const css = document.getElementById("theme-css");
+  if (css && !css.sheet) await new Promise((r) => css.addEventListener("load", r, { once: true }));
+  await document.fonts.ready;
+  // public/legal.js hides its home-screen notice on a 700 ms poll; let it run once.
+  setTimeout(() => { window.__ready = true; }, 800);
+})().catch((e) => { window.__errs.push("board: " + (e.stack || e)); window.__ready = true; });
+</script>
+</body>
+</html>

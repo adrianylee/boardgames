@@ -208,3 +208,6 @@ main { min-width:0; }
 .evtop { font-size:9.5px; gap:4px; } .evtop svg { width:13px; height:13px; } .award { padding:1px 5px; white-space:nowrap; }
 .evtop > span { white-space:nowrap; }
 .endbar .btn.half { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+
+/* Pieces only a theme kit shows (see /themes/paper-cloth/). */
+.pc-only, .pc-scene, .pc-deco, .evart { display:none; }

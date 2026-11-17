@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Origami Card Styles</title>
+<link rel="icon" type="image/svg+xml" href="../public/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&family=Josefin+Sans:wght@600;700&display=swap" rel="stylesheet">
+<!-- The real game stylesheet: the table below is the production layout; only card faces, backs and motion are overridden. -->
+<link rel="stylesheet" href="../public/style.css">
+<style>
+  /* ---------- prototype chrome ---------- */
+  .proto-bar { position:sticky; top:0; z-index:70; display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:10px 18px; background:color-mix(in srgb,var(--paper) 94%,transparent); border-bottom:2px solid var(--ink); box-shadow:0 3px 0 rgba(0,0,0,.12); }
+  .proto-bar h1 { font-size:28px; margin:0 6px 0 0; white-space:nowrap; } .proto-bar h1 small { font-family:var(--font-body); font-size:11px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; color:var(--accent2); margin-left:6px; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; } .seg button, .anims button { cursor:pointer; font-weight:900; font-size:12.5px; border:2px solid var(--ink); background:var(--paper); border-radius:99px; padding:5px 12px; }
+  .seg button[aria-pressed="true"] { background:var(--ink); color:var(--paper); } .seg button kbd { font:inherit; opacity:.6; margin-right:4px; }
+  .anims { display:flex; gap:6px; flex-wrap:wrap; width:100%; } .anims button { font-size:12px; padding:4px 10px; } .anims button:hover, .seg button:hover { background:var(--accent2); color:#fff; }
+  .anims button[aria-pressed="true"] { background:var(--accent); color:#fff; } .anims .lbl { font-weight:900; font-size:12px; align-self:center; color:var(--muted); }
+  .style-note { max-width:1240px; margin:16px auto 0; padding:0 24px; font-weight:700; color:var(--ink); } .style-note b { font-family:var(--font-hand); font-size:26px; margin-right:8px; }
+  .sec-h { max-width:1240px; margin:26px auto 0; padding:0 24px; font-family:var(--font-hand); font-size:40px; }
+  .gallery { max-width:1240px; margin:0 auto; padding:0 24px 80px; }
+  .gal-group h3 { font-size:30px; margin:22px 0 4px; } .gal-group > p { margin:0 0 10px; font-weight:700; color:var(--muted); font-size:13px; }
+  .gal-row { display:grid; grid-template-columns:190px 1fr; gap:14px 22px; align-items:center; padding:16px 0; border-top:1.5px dashed color-mix(in srgb,var(--ink) 35%,transparent); }
+  .gal-info b { font-family:var(--font-hand); font-size:28px; line-height:1; display:block; } .gal-info .tip-role { display:inline-block; margin:4px 0; }
+  .gal-info p { margin:4px 0 0; font-size:12.5px; font-weight:700; color:var(--muted); line-height:1.35; }
+  .gal-cards { display:flex; flex-wrap:wrap; gap:22px 22px; padding:10px 0 0 10px; } .gal-card { position:relative; display:grid; justify-items:center; gap:8px; }
+  .gal-card small { font-weight:900; font-size:12px; } .gal-card .x { position:absolute; top:-12px; right:-12px; z-index:3; background:var(--accent2); color:#fff; border:2px solid var(--ink); border-radius:99px; padding:0 7px; font-weight:900; font-size:12px; }
+  .backs { display:flex; gap:40px; align-items:flex-end; flex-wrap:wrap; padding:10px 0 0 10px; } .backs .ohand { min-height:52px; }
+  .total { font-weight:900; } .hidden-view { display:none !important; }
+
+  /* ---------- shared card plumbing ---------- */
+  .card .scene { position:absolute; inset:8px; width:calc(100% - 16px); height:calc(100% - 16px); pointer-events:none; }
+  .card .orig { z-index:1; } .card.mini .scene { inset:3px; width:calc(100% - 6px); height:calc(100% - 6px); } .card .corner, .card .dot, .card .cname { z-index:2; }
+  .card.can:hover, .card.lift { transform:none; } /* lift uses `translate` so it composes with flutter (`transform`) */
+  .card { transition:translate .26s cubic-bezier(.3,1.5,.5,1), scale .26s cubic-bezier(.3,1.5,.5,1), box-shadow .26s, filter .26s; }
+  .card.can:hover, .card.lift { translate:0 -14px; }
+  .card.sel { transform:none; translate:0 -20px; }
+  .flier { position:fixed; z-index:48; pointer-events:none; transform-origin:0 0; margin:0; }
+  .flier > .card, .flier > .back { position:absolute; inset:0; width:100%; height:100%; margin:0; rotate:0deg; transform:none; animation:none; }
+  .flier.fold { perspective:900px; }
+  .flier .hb, .flier .ht, .flier .hf, .flier .hk { position:absolute; inset:0; }
+  .flier .ht { transform-style:preserve-3d; transform-origin:50% 50%; }
+  .flier .hf, .flier .hk { backface-visibility:hidden; }
+  .flier .hb { clip-path:inset(50% 0 0 0); } .flier .hf { clip-path:inset(0 0 50% 0); } .flier .hk { clip-path:inset(50% 0 0 0); transform:rotateX(180deg); }
+  .flier .hb .card, .flier .hf .card { position:absolute; inset:0; width:100%; height:100%; rotate:0deg; }
+  .flier .hk .back { position:absolute; inset:0; width:100%; height:100%; margin:0; transform:none; animation:none; border-radius:10px; }
+  .flier .crease { position:absolute; inset:50% 0 0 0; background:linear-gradient(rgba(30,20,10,.45),transparent 60%); pointer-events:none; border-radius:0 0 10px 10px; }
+  .flier.flip { perspective:900px; } .flier .flipper { position:absolute; inset:0; transform-style:preserve-3d; }
+  .flier .flipper > * { position:absolute; inset:0; width:100%; height:100%; margin:0; backface-visibility:hidden; rotate:0deg; animation:none; }
+  .flier .flipper > .card { transform:rotateY(180deg); } .flier .flipper > .back { transform:none; border-radius:10px; }
+  .fin { position:fixed; z-index:49; pointer-events:none; width:70px; height:56px; }
+  .sailer { position:absolute; z-index:5; left:0; bottom:8px; width:84px; height:84px; pointer-events:none; }
+  .wake { position:absolute; z-index:4; left:0; bottom:16px; height:3px; border-radius:3px; background:linear-gradient(90deg,transparent,rgba(255,255,255,.85)); pointer-events:none; }
+  .sea { position:relative; overflow:visible; }
+  .spark { position:absolute; z-index:4; width:14px; height:14px; pointer-events:none; background:#fff; clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); animation:spark 1.1s ease-in-out both; }
+  @keyframes spark { 0% { transform:scale(0) rotate(0); opacity:0; } 40% { transform:scale(1.2) rotate(45deg); opacity:1; } 100% { transform:scale(0) rotate(120deg); opacity:0; } }
+  .card.shimmer::after { content:""; position:absolute; inset:0; z-index:3; border-radius:inherit; pointer-events:none; background:var(--sheen); background-size:260% 100%; mix-blend-mode:var(--sheen-blend,screen); animation:sheen 1.5s cubic-bezier(.4,0,.2,1) 2 both; }
+  @keyframes sheen { from { background-position:120% 0; } to { background-position:-30% 0; } }
+  .card.shimmer { box-shadow:var(--shimmer-glow) !important; }
+  #turnTitle.again { animation:again .9s cubic-bezier(.3,1.5,.5,1) 2; color:var(--accent2); } @keyframes again { 40% { transform:scale(1.18) rotate(-3deg); } }
+  .flutter #game .card:not(.mini):not(.lift):not(.sel), .flutter .gallery .card:not(.mini) { animation:flutter var(--fl,5.5s) ease-in-out infinite; animation-delay:calc(var(--fd,0) * -1s); }
+  @keyframes flutter { 0%,100% { transform:perspective(520px) rotateX(0) rotateY(0); } 30% { transform:perspective(520px) rotateX(2.2deg) rotateY(-2.6deg); } 65% { transform:perspective(520px) rotateX(-1.4deg) rotateY(1.8deg); } }
+  .hand.tremble .card { animation:tremble .5s ease-in-out 3; } @keyframes tremble { 25% { transform:rotate(-1.5deg) translateY(-3px); } 75% { transform:rotate(1.5deg) translateY(-3px); } }
+  body.rm .card, body.rm .card::after, body.rm .spark { animation:none !important; transition:none !important; }
+  body.rm .card.shimmer::after { background-position:50% 0; opacity:.55; }
+  @media (prefers-reduced-motion:reduce) { .card.shimmer::after { background-position:50% 0; opacity:.55; } .flutter #game .card, .flutter .gallery .card { animation:none !important; } }
+
+  /* ================= 1 · Origami professional ================= */
+  .s-pro { --sheen:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.95) 47%,rgba(220,235,255,.6) 52%,transparent 62%); --shimmer-glow:0 0 0 2px #fff,0 0 22px 4px rgba(190,230,255,.85),0 8px 16px -8px rgba(40,28,14,.55); }
+  .s-pro .card { border:0; border-radius:12px; background:#fffdf8; box-shadow:0 1px 1px rgba(40,28,14,.22),0 9px 18px -9px rgba(40,28,14,.6); }
+  .s-pro .card::before { inset:8px 8px 32px; border-radius:6px; background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,#fff) 0 50%,color-mix(in srgb,var(--c) 32%,#fff) 50% 100%); }
+  .s-pro .card .orig { margin-top:-18px; filter:drop-shadow(0 1.5px 0 rgba(30,25,15,.18)); }
+  .s-pro .card .cname { bottom:11px; font-size:11.5px; letter-spacing:.17em; color:color-mix(in srgb,var(--ink) 88%,transparent); }
+  .s-pro .card .corner { top:13px; left:13px; background:none; color:color-mix(in srgb,var(--ink) 72%,transparent); padding:0; font-size:8.5px; letter-spacing:.16em; border-radius:0; }
+  .s-pro .card .dot { top:13px; right:13px; width:10px; height:10px; border:2px solid #fff; box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,#000); }
+  .s-pro .card.mini { border-radius:7px; box-shadow:0 1px 1px rgba(40,28,14,.25),0 4px 8px -4px rgba(40,28,14,.6); } .s-pro .card.mini::before { inset:4px; border-radius:4px; } .s-pro .card.mini .orig { margin-top:0; }
+  .s-pro .card.can:hover, .s-pro .card.lift { box-shadow:0 2px 2px rgba(40,28,14,.18),0 22px 26px -12px rgba(40,28,14,.55); }
+  .s-pro .card.sel { box-shadow:0 0 0 3px var(--accent2),0 20px 24px -12px rgba(40,28,14,.55); }
+  .s-pro .back { border:0; border-radius:5px; background:var(--back-pro) center/100% 100%; box-shadow:0 1px 2px rgba(40,28,14,.35); }
+  .s-pro .back.big { border-radius:12px; box-shadow:2px 2px 0 #f6f1e6,3px 3px 0 rgba(40,28,14,.18),5px 5px 0 #f6f1e6,6px 6px 0 rgba(40,28,14,.18),0 14px 22px -10px rgba(40,28,14,.65); }
+
+  /* ================= 2 · Origami detailed ================= */
+  .s-det { --sheen:linear-gradient(110deg,transparent 30%,#ffd6ec 42%,#c8fff4 50%,#fff1b8 58%,transparent 70%); --sheen-blend:soft-light; --shimmer-glow:0 0 0 2px #fff6dc,0 0 26px 6px rgba(255,214,236,.85),1px 2px 0 rgba(58,44,28,.35); }
+  .s-det .card { border:0; border-radius:9px; background:var(--washi),#f7efdc; background-blend-mode:multiply; box-shadow:inset 0 0 0 1px rgba(120,90,50,.3),1px 2px 0 rgba(58,44,28,.4),3px 7px 12px -5px rgba(40,28,14,.55); }
+  .s-det .card::before { inset:8px; border-radius:4px; background:var(--washi),color-mix(in srgb,var(--c) 40%,#f3ead6); background-blend-mode:multiply; box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,#5a4630),inset 0 0 0 3px rgba(255,250,238,.75),inset 0 0 0 4px color-mix(in srgb,var(--c) 45%,#5a4630); }
+  .s-det .card .orig { margin-top:-14px; width:84%; max-height:74%; }
+  .s-det .card .cname { left:14px; right:14px; bottom:11px; padding:4px 6px 3px; overflow:hidden; font-size:12px; letter-spacing:.1em; background:var(--washi),#fbf4e2; background-blend-mode:multiply; box-shadow:0 1px 2px rgba(58,44,28,.4); clip-path:polygon(0 0,100% 0,95% 50%,100% 100%,0 100%,5% 50%); }
+  .s-det .card .corner { top:-8px; left:-6px; background:var(--washi),#fbf4e2; background-blend-mode:multiply; color:#3a2c1c; border-radius:2px; box-shadow:1px 2px 0 rgba(58,44,28,.4); rotate:-5deg; font-size:9.5px; }
+  .s-det .card .dot { top:13px; right:13px; width:13px; height:13px; border:1.5px solid #fbf4e2; background:conic-gradient(from 200deg,var(--c) 0 50%,color-mix(in srgb,var(--c) 70%,#000) 0); box-shadow:0 1px 1px rgba(58,44,28,.45); }
+  .s-det .card.mini { border-radius:6px; } .s-det .card.mini::before { inset:3px; box-shadow:none; } .s-det .card.mini .orig { margin-top:0; }
+  .s-det .card.can:hover, .s-det .card.lift { scale:1.03; box-shadow:inset 0 0 0 1px rgba(120,90,50,.3),1px 2px 0 rgba(58,44,28,.3),8px 18px 20px -8px rgba(40,28,14,.55); }
+  .s-det .card.sel { box-shadow:inset 0 0 0 2px var(--accent2),0 0 0 3px var(--accent2),6px 14px 18px -8px rgba(40,28,14,.55); }
+  .s-det .back { border:0; border-radius:5px; background:var(--back-det) center/100% 100%; box-shadow:inset 0 0 0 1px rgba(255,240,210,.35),1px 2px 0 rgba(30,20,10,.45); }
+  .s-det .back.big { border-radius:9px; box-shadow:inset 0 0 0 1px rgba(255,240,210,.35),2px 2px 0 #efe4cb,3px 3px 0 rgba(58,44,28,.35),5px 5px 0 #e9dcc0,6px 6px 0 rgba(58,44,28,.35),4px 14px 18px -8px rgba(40,28,14,.6); }
+
+  /* ================= 3 · Origami polyhedral ================= */
+  .s-poly { --sheen:linear-gradient(110deg,transparent 0 38%,rgba(255,255,255,.75) 38% 44%,rgba(255,255,255,.25) 44% 50%,rgba(255,255,255,.85) 50% 53%,transparent 53%); --shimmer-glow:0 0 0 2px #fff,0 0 20px 3px rgba(150,240,255,.9),3px 4px 0 rgba(58,44,28,.35); }
+  .s-poly .card { border:0; border-radius:4px; background:conic-gradient(from 45deg,#fbf7ee 0 25%,#e7dfcc 0 50%,#d9cfb8 0 75%,#f2ecdf 0); box-shadow:3px 4px 0 rgba(58,44,28,.35); }
+  .s-poly .card::before { inset:7px; border-radius:1px;
+    background:repeating-linear-gradient(30deg,rgba(255,255,255,.28) 0 1px,transparent 1px 13px),repeating-linear-gradient(150deg,rgba(255,255,255,.28) 0 1px,transparent 1px 13px),
+      conic-gradient(from 45deg at 50% 46%,color-mix(in srgb,var(--c) 46%,#fff) 0 25%,color-mix(in srgb,var(--c) 62%,#fff) 0 50%,color-mix(in srgb,var(--c) 72%,#fff) 0 75%,color-mix(in srgb,var(--c) 36%,#fff) 0); }
+  .s-poly .card .orig { margin-top:-12px; width:86%; max-height:76%; }
+  .s-poly .card .cname { bottom:10px; font-size:12px; letter-spacing:.14em; color:#2a2f3a; }
+  .s-poly .card .corner { top:-9px; left:-9px; border-radius:0; padding:5px 10px; clip-path:polygon(9% 0,91% 0,100% 50%,91% 100%,9% 100%,0 50%); background:linear-gradient(160deg,#4a5368 0 50%,#2a2f3a 50%); color:#fff; }
+  .s-poly .card .dot { top:13px; right:13px; width:12px; height:12px; border:0; border-radius:0; rotate:45deg; background:conic-gradient(var(--c) 0 25%,color-mix(in srgb,var(--c) 55%,#fff) 0 50%,var(--c) 0 75%,color-mix(in srgb,var(--c) 60%,#000) 0); box-shadow:0 0 0 1.5px #fff; }
+  .s-poly .card.mini { border-radius:3px; box-shadow:2px 2px 0 rgba(58,44,28,.35); } .s-poly .card.mini::before { inset:3px; } .s-poly .card.mini .orig { margin-top:0; }
+  .s-poly .card.can:hover, .s-poly .card.lift { filter:brightness(1.07) saturate(1.12); box-shadow:3px 4px 0 rgba(58,44,28,.25),0 16px 0 -6px rgba(58,44,28,.22); }
+  .s-poly .card.sel { box-shadow:0 0 0 3px var(--accent2),3px 4px 0 rgba(58,44,28,.35); }
+  .s-poly .back { border:0; border-radius:3px; background:var(--back-poly) center/100% 100%; box-shadow:2px 2px 0 rgba(30,20,10,.35); }
+  .s-poly .back.big { border-radius:4px; box-shadow:3px 3px 0 #dcd2bc,4px 4px 0 rgba(58,44,28,.35),6px 6px 0 #cfc4ab,7px 7px 0 rgba(58,44,28,.35); }
+</style>
+</head>
+<body class="s-pro flutter">
+<div class="proto-bar">
+  <h1>Origami cards<small>throwaway prototype</small></h1>
+  <div class="seg" role="group" aria-label="Card style">
+    <button data-style="pro"><kbd>1</kbd>Professional</button>
+    <button data-style="det"><kbd>2</kbd>Detailed</button>
+    <button data-style="poly"><kbd>3</kbd>Polyhedral</button>
+  </div>
+  <div class="seg" role="group" aria-label="View">
+    <button data-view="all">Both</button><button data-view="table">Table</button><button data-view="gallery">Gallery</button>
+  </div>
+  <div class="anims" role="group" aria-label="Card animations">
+    <span class="lbl">Animate:</span>
+    <button data-anim="draw">Draw · unfold</button>
+    <button data-anim="discard">Take discard</button>
+    <button data-anim="duo">Play duo</button>
+    <button data-anim="crab">Crab effect</button>
+    <button data-anim="boat">Boat effect</button>
+    <button data-anim="fish">Fish effect</button>
+    <button data-anim="shark">Shark + swimmer</button>
+    <button data-anim="mermaid">Mermaid shimmer</button>
+    <button data-anim="hover">Hover lift</button>
+    <button data-anim="stop">Stop</button>
+    <button data-anim="last">Last chance</button>
+    <button data-toggle="flutter" aria-pressed="true">Idle flutter</button>
+    <button data-toggle="rm" aria-pressed="false">Reduced motion</button>
+    <button data-anim="reset">Reset table</button>
+  </div>
+</div>
+<p class="style-note" id="styleNote"></p>
+
+<h2 class="sec-h" data-sec="table">The table</h2>
+<div id="game">
+  <aside>
+    <div class="note title"><h1>Sea Salt<br>&amp; Paper</h1><p id="roomTag">Room KELP · round 2</p>
+      <div class="tools"><button class="mini" type="button">Rules</button><button class="mini" type="button">Settings</button></div></div>
+    <div class="note"><h2>Scores</h2><div id="score"></div></div>
+    <div class="note" id="turnCard"><h2 id="turnTitle">Your turn</h2><p id="status">Select two cards to play a duo, or end your turn.</p><div id="actions"></div></div>
+    <ul class="log" id="log" aria-label="Game log"></ul>
+  </aside>
+  <main>
+    <section class="opps" id="opps" aria-label="Other players"></section>
+    <section class="sea" id="table" aria-label="Deck and discard piles"></section>
+    <div class="endbar" id="endbar"></div>
+    <section class="mat"><div class="playedwrap"><h2>Played</h2><div id="played"></div></div><div class="handwrap"><h2 id="handTitle">Your hand</h2><div class="hand" id="hand"></div></div></section>
+  </main>
+</div>
+
+<h2 class="sec-h" data-sec="gallery">The full card set</h2>
+<section class="gallery" id="gallery" data-sec="gallery"></section>
+
+<div id="banner" class="banner" hidden aria-hidden="true"><div><b id="bannerBig"></b><span id="bannerSmall"></span></div></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="d-washi" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 .5  0 0 0 0 .42  0 0 0 0 .32  0 0 0 .42 -.08" result="g"/><feComposite in="g" in2="SourceGraphic" operator="in" result="t"/><feBlend in="t" in2="SourceGraphic" mode="multiply"/></filter>
+    <filter id="d-lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx=".9" dy="1.6" stdDeviation="1" flood-color="#3a2c1c" flood-opacity=".42"/></filter>
+    <linearGradient id="d-gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1c0c" stop-opacity=".2"/></linearGradient>
+    <linearGradient id="d-gB" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#2a1c0c" stop-opacity=".26"/></linearGradient>
+  </defs>
+</svg>
+
+<script src="../public/cards.js"></script>
+<script type="module">
+import { DECK, SALT_DECK } from "../src/engine.js";
+const { CARD_INFO, COLORS } = window;
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+// ---------- colour ----------
+const hex2 = (h) => { if (h.length === 4) h = "#" + [...h.slice(1)].map((x) => x + x).join(""); return [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); };
+const mix = (a, b, t) => "#" + hex2(a).map((v, i) => Math.round(v + (hex2(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
+const INK = "#1d2433";
+const MAT = { w: "#fffdf8", k: "#2c3140", y: "#f2a23a", sk: "#f1c9a5", r: "#d9573f", t: "#2f9f92", g: "#e3b04b", lt: "#fff1a8" };
+// Origami paper: s0/s1 show the white reverse, s2/s3 the coloured face. Fixed materials get their own ramp.
+function shade(m, s, c) {
+  if (m === "c") {
+    const face = c === "#f6f3ea" ? "#e6dfcd" : c;
+    return ["#fffdf8", "#ebe5d8", face, mix(face, INK, .3)][s];
+  }
+  const b = MAT[m];
+  return [mix(b, "#fff", .4), mix(b, "#fff", .14), b, mix(b, INK, .26)][s];
+}
+
+// ---------- origami geometry ----------
+// Each card is a list of folded facets on a 100x100 grid: "<|mirror?><material><shade> x,y x,y ...".
+// "o<mat><s> x,y r" is a round piece (head), "eye x,y r" an ink eye, "g:<type> dx dy scale" places another model.
+const ART = {
+  fish: ["c1 36,30 50,13 55,36", "c2 74,48 94,27 86,49", "c3 74,48 86,49 94,72", "c0 8,52 42,26 50,50", "c1 42,26 74,48 50,50", "c2 8,52 50,50 42,76", "c3 50,50 74,48 42,76", "c0 28,58 47,58 37,72", "eye 22,47 2.6"],
+  boat: ["c3 6,56 30,59 24,84", "c3 94,56 70,59 76,84", "c2 30,59 70,59 76,84 24,84", "c1 30,59 50,73 70,59", "c0 50,10 30,59 50,59", "c1 50,10 50,59 70,59"],
+  crab: ["|c3 30,62 10,70 12,76 34,66", "|c3 36,66 18,84 23,87 42,68", "|c1 30,48 18,36 23,32 35,44", "|c0 18,36 5,22 15,15 24,31", "|c2 15,15 24,31 27,18",
+    "|c3 41,40 40,30 44,30 45,40", "c0 24,52 36,38 64,38 76,52", "c2 24,52 76,52 64,68 36,68", "c3 36,68 64,68 50,75", "eye 42,29 2.6", "eye 58,29 2.6"],
+  shark: ["c1 34,45 50,12 58,46", "c1 84,50 98,24 92,50", "c3 84,50 92,50 96,72", "c0 4,58 36,42 84,50 46,55", "c2 4,58 46,55 84,50 56,70", "c3 40,60 56,60 44,78", "eye 20,52 2.4"],
+  swimmer: ["c2 2,78 16,70 30,78 44,70 58,78 72,70 86,78 98,72 98,94 2,94", "w1 28,68 8,74 10,78 30,72", "w0 26,70 62,58 66,66 30,76", "w0 62,58 86,40 91,44 66,64",
+    "osk0 72,52 7", "c3 65,51 67,45 74,43 79,47 79,51", "w0 6,64 10,56 14,66", "w1 14,62 20,58 18,68", "c3 2,82 14,76 28,82 42,76 56,82 70,76 84,82 98,78 98,94 2,94"],
+  shell: ["c3 38,82 62,82 66,94 34,94", "c0 50,84 10,52 16,32", "c2 50,84 16,32 30,16", "c0 50,84 30,16 50,10", "c2 50,84 50,10 70,16", "c0 50,84 70,16 84,32", "c2 50,84 84,32 90,52"],
+  octopus: ["|c3 36,54 10,70 14,88 22,72 42,58", "|c2 44,58 30,94 40,92 40,76 50,60", "c0 50,8 28,30 34,56 50,60", "c1 50,8 72,30 66,56 50,60", "eye 42,40 2.6", "eye 58,40 2.6"],
+  penguin: ["|c3 26,44 13,70 30,66", "c2 50,6 24,46 30,90 50,82", "c3 50,6 76,46 70,90 50,82", "c0 50,22 36,50 40,86 50,82", "c1 50,22 64,50 60,86 50,82",
+    "y2 45,26 55,26 50,34", "|y1 36,88 48,88 42,95", "eye 44,19 2", "eye 56,19 2"],
+  sailor: ["|c3 40,56 26,64 22,90 30,92 36,70", "c2 30,92 40,54 50,58 50,92", "c3 50,58 60,54 70,92 50,92", "w0 40,54 50,70 50,58", "w1 60,54 50,70 50,58", "r2 46,66 54,66 50,76",
+    "osk0 50,40 11", "w0 37,28 63,28 60,15 40,15", "c3 39,24 61,24 61.5,27 38.5,27", "w1 32,32 68,32 64,27 36,27", "eye 46,41 1.6", "eye 54,41 1.6"],
+  lighthouse: ["lt0 56,20 98,6 98,34", "c3 40,18 60,18 50,6", "lt1 44,28 56,28 56,18 44,18", "c3 40,28 60,28 60,31 40,31", "w0 43,31 50,31 50,48 42,48", "w1 50,31 57,31 58,48 50,48",
+    "c2 42,48 50,48 50,65 41,65", "c3 50,48 58,48 59,65 50,65", "w0 41,65 50,65 50,82 40,82", "w1 50,65 59,65 60,82 50,82", "c3 47,74 53,74 53,82 47,82", "c3 24,94 32,82 50,82 50,94", "c2 50,82 68,82 76,94 50,94"],
+  shoal: ["g:fish 46 22 .5", "g:fish 2 4 .5", "g:fish 8 50 .5"],
+  colony: ["g:penguin 22 2 .56", "g:penguin -4 26 .56", "g:penguin 48 26 .56"],
+  captain: ["c3 26,36 50,16 74,36 70,42 30,42", "g0 45,27 55,27 50,35", "c2 30,42 70,42 68,48 32,48", "sk0 36,48 50,48 50,66 38,64", "sk1 50,48 64,48 62,64 50,66",
+    "k3 32,48 68,48 60,54 40,54", "w0 34,58 42,62 50,60 50,92", "w1 66,58 58,62 50,60 50,92", "eye 44,57 1.6", "eye 56,57 1.6"],
+  mermaid: ["r2 38,16 62,16 70,50 56,30 44,30 30,50", "osk0 50,22 8", "r3 42,16 50,12 58,16 50,19", "sk0 43,31 50,31 50,52 45,52", "sk1 50,31 57,31 55,52 50,52",
+    "t0 45,52 55,52 68,72 52,70", "t2 52,70 68,72 60,88 46,80", "t1 60,88 82,95 70,80", "t3 60,88 44,97 52,84", "eye 47,22 1.4", "eye 53,22 1.4"],
+  jellyfish: ["c3 26,52 22,88 32,54", "c2 42,56 40,94 48,57", "c3 58,56 60,94 52,57", "c2 74,52 78,88 68,54", "c0 50,12 18,48 50,44", "c1 50,12 82,48 50,44", "c2 18,48 82,48 50,58"],
+  lobster: ["|c1 42,40 22,20 30,16 46,36", "|c0 22,20 10,8 24,10", "c0 50,30 42,40 50,86 58,40", "c2 50,30 58,40 50,86", "c3 44,86 50,96 56,86", "eye 46,34 1.8", "eye 54,34 1.8"],
+  castcrabs: ["g:crab 2 4 .5", "g:crab 48 4 .5", "g:crab 25 48 .5"],
+  seahorse: ["c0 46,14 62,12 64,24 52,26", "c1 52,26 64,24 66,44 54,50", "c0 54,50 66,44 62,66 48,64", "c2 48,64 62,66 52,84 42,76", "c3 42,76 52,84 40,92 34,84", "c2 46,14 38,18 46,22", "c3 56,32 70,36 64,44", "eye 56,18 1.8"],
+  fin: ["c2 0,80 100,80 100,90 0,90", "c0 14,80 56,6 62,80", "c2 56,6 62,80 82,80", "c1 0,84 100,84 100,86 0,86"],
+  starfish: ["c0 50,8 58,40 42,40", "c1 92,38 60,52 58,40", "c0 76,90 50,66 60,52", "c2 24,90 40,52 50,66", "c1 8,38 42,40 40,52", "c3 42,40 58,40 60,52 50,66 40,52"],
+};
+// Parse once into flat facets so every renderer works on the same data.
+const MODEL = {};
+function parse(type) {
+  if (MODEL[type]) return MODEL[type];
+  const out = [];
+  for (const e of ART[type]) {
+    const [head, ...rest] = e.split(" ");
+    if (head.startsWith("g:")) {
+      const [dx, dy, k] = rest.map(Number);
+      for (const f of parse(head.slice(2))) out.push(f.round || f.eye ? { ...f, x: dx + f.x * k, y: dy + f.y * k, r: f.r * k } : { ...f, pts: f.pts.map(([x, y]) => [dx + x * k, dy + y * k]) });
+      continue;
+    }
+    if (head === "eye") { const [x, y] = rest[0].split(",").map(Number); out.push({ eye: true, x, y, r: +rest[1] }); continue; }
+    const mirror = head[0] === "|", h = mirror ? head.slice(1) : head;
+    const round = h[0] === "o" && /^o[a-z]+\d$/.test(h) && rest.length === 2;
+    const [, m, s] = (round ? h.slice(1) : h).match(/^([a-z]+)(\d)$/);
+    if (round) { const [x, y] = rest[0].split(",").map(Number); out.push({ round: true, m, s: +s, x, y, r: +rest[1] }); continue; }
+    const pts = rest.map((p) => p.split(",").map(Number));
+    out.push({ m, s: +s, pts });
+    if (mirror) out.push({ m, s: +s, pts: pts.map(([x, y]) => [100 - x, y]).reverse() });
+  }
+  return (MODEL[type] = out);
+}
+const ptsStr = (pts) => pts.map((p) => p.map((v) => +v.toFixed(2)).join(",")).join(" ");
+const area = (pts) => Math.abs(pts.reduce((a, [x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; return a + x * y2 - x2 * y; }, 0) / 2);
+const ngon = (x, y, r, n = 8) => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * Math.PI * 2 + Math.PI / n), y + r * Math.sin((i / n) * Math.PI * 2 + Math.PI / n)]);
+const eyeSVG = (f) => `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="${INK}"/><circle cx="${f.x - f.r * .35}" cy="${f.y - f.r * .35}" r="${f.r * .32}" fill="#fff"/>`;
+
+// ---------- three renderers over the same facets ----------
+const RENDER = {
+  // Crisp: flat fills, one-tone hairline creases, nothing else.
+  pro(type, c) {
+    return parse(type).map((f) => {
+      if (f.eye) return eyeSVG(f);
+      const fill = shade(f.m, f.s, c), line = mix(fill, INK, .16);
+      if (f.round) return `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="${fill}" stroke="${line}" stroke-width=".4"/>`;
+      return `<polygon points="${ptsStr(f.pts)}" fill="${fill}" stroke="${line}" stroke-width=".45" stroke-linejoin="round"/>`;
+    }).join("");
+  },
+  // Washi texture, light falling across each facet, ink creases and old pre-crease lines, lifted off the card.
+  det(type, c) {
+    const body = parse(type).map((f, i) => {
+      if (f.eye) return eyeSVG(f);
+      const fill = shade(f.m, f.s, c);
+      if (f.round) return `<circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="${fill}"/><circle cx="${f.x}" cy="${f.y}" r="${f.r}" fill="url(#d-gA)" stroke="rgba(70,45,20,.45)" stroke-width=".45"/>`;
+      const p = ptsStr(f.pts), big = area(f.pts) > 160 && f.s % 2 === 0;
+      const [a, b, d] = f.pts, tgt = f.pts.length === 3 ? [(b[0] + d[0]) / 2, (b[1] + d[1]) / 2] : f.pts[2];
+      return `<polygon points="${p}" fill="${fill}"/><polygon points="${p}" fill="url(#d-g${i % 2 ? "B" : "A"})" stroke="rgba(70,45,20,.5)" stroke-width=".5" stroke-linejoin="round"/>`
+        + `<polyline points="${ptsStr(f.pts.slice(0, 2))}" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".55"/>`
+        + (big ? `<line x1="${a[0]}" y1="${a[1]}" x2="${tgt[0]}" y2="${tgt[1]}" stroke="rgba(70,45,20,.32)" stroke-width=".45" stroke-dasharray="1.6 1.3"/>` : "");
+    }).join("");
+    return `<g filter="url(#d-lift)"><g filter="url(#d-washi)">${body}</g></g>`;
+  },
+  // Every facet split into a lifted pyramid and lit from the top left: a faceted low-poly sculpture on an isometric plinth.
+  poly(type, c, bare = false) {
+    const L = (() => { const v = [-.5, -.8, .9], n = Math.hypot(...v); return v.map((x) => x / n); })();
+    const tri = (A, B, base, h, cx, cy) => {
+      const u = [B[0] - A[0], B[1] - A[1], 0], v = [cx - A[0], cy - A[1], h];
+      let n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      if (n[2] < 0) n = n.map((x) => -x);
+      const len = Math.hypot(...n), dot = (n[0] * L[0] + n[1] * L[1] + n[2] * L[2]) / len;
+      const k = Math.max(.6, Math.min(1.28, 1 + 1.15 * (dot - L[2])));
+      const fill = k >= 1 ? mix(base, "#ffffff", Math.min(.8, (k - 1) * 1.5)) : mix(base, "#141a26", (1 - k) * 1.05);
+      return `<polygon points="${ptsStr([A, B, [cx, cy]])}" fill="${fill}" stroke="${fill}" stroke-width=".35" stroke-linejoin="round"/>`;
+    };
+    const facet = (pts, base) => {
+      const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length, h = .38 * Math.sqrt(area(pts));
+      return pts.map((A, i) => tri(A, pts[(i + 1) % pts.length], base, h, cx, cy)).join("");
+    };
+    const body = parse(type).map((f) => {
+      if (f.eye) return `<polygon points="${ptsStr(ngon(f.x, f.y, f.r * 1.15, 4))}" fill="${INK}"/>`;
+      return facet(f.round ? ngon(f.x, f.y, f.r, 7) : f.pts, shade(f.m, f.s, c));
+    }).join("");
+    const top = mix(c, "#fff", .5), left = mix(c, "#fff", .12), right = mix(c, INK, .25);
+    const plinth = `<polygon points="50,82 80,89 50,96 20,89" fill="${top}"/><polygon points="20,89 50,96 50,100 20,93" fill="${left}"/><polygon points="50,96 80,89 80,93 50,100" fill="${right}"/>`
+      + `<polygon points="50,82 80,89 50,96 20,89" fill="none" stroke="rgba(255,255,255,.6)" stroke-width=".5"/>`;
+    return bare ? body : plinth + `<g transform="translate(9 1) scale(.82)">${body}</g>`;
+  },
+};
+// Backgrounds behind the model, per style (detailed: torn-paper waves and old creases).
+function scene(style, c) {
+  if (style !== "det") return "";
+  const a = mix(c === "#f6f3ea" ? "#9fd3e0" : c, "#fff", .55), b = mix(c === "#f6f3ea" ? "#7cc4e8" : c, "#fff", .28);
+  return `<svg class="scene" viewBox="0 0 100 146" preserveAspectRatio="none" aria-hidden="true">
+    <line x1="0" y1="0" x2="100" y2="146" stroke="rgba(90,60,30,.16)" stroke-width=".6" stroke-dasharray="2 1.6"/><line x1="100" y1="0" x2="0" y2="146" stroke="rgba(90,60,30,.16)" stroke-width=".6" stroke-dasharray="2 1.6"/>
+    <line x1="50" y1="0" x2="50" y2="146" stroke="rgba(255,255,255,.35)" stroke-width=".6"/>
+    <g filter="url(#d-lift)"><path d="M0 112 Q12 104 24 110 T48 108 T74 110 T100 104 V146 H0Z" fill="${a}"/><path d="M0 124 Q14 116 28 122 T56 120 T82 123 T100 118 V146 H0Z" fill="${b}"/></g></svg>`;
+}
+
+// ---------- card backs ----------
+const uri = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+const BOAT_GLYPH = (fills) => `<polygon points="6,56 30,59 24,84" fill="${fills[3]}"/><polygon points="94,56 70,59 76,84" fill="${fills[3]}"/><polygon points="30,59 70,59 76,84 24,84" fill="${fills[2]}"/><polygon points="30,59 50,73 70,59" fill="${fills[1]}"/><polygon points="50,10 30,59 50,59" fill="${fills[0]}"/><polygon points="50,10 50,59 70,59" fill="${fills[1]}"/>`;
+function backs() {
+  const pro = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 164" preserveAspectRatio="none"><rect width="118" height="164" fill="#2b7f7a"/><polygon points="0,0 118,0 0,164" fill="#33918b"/>
+    <rect x="7.5" y="7.5" width="103" height="149" rx="5" fill="none" stroke="#fff" stroke-opacity=".55"/><g transform="translate(37 60) scale(.44)">${BOAT_GLYPH(["#fffdf8", "#e6efe9", "#d9e9e5", "#b9d6d1"])}</g></svg>`;
+  const det = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 164" preserveAspectRatio="none"><defs>
+    <filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 .95  0 0 0 0 .85  0 0 0 .22 -.04"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+    <pattern id="w" width="16" height="9" patternUnits="userSpaceOnUse"><g fill="#23426b" stroke="#e8dcc0" stroke-opacity=".38" stroke-width=".8"><circle cx="8" cy="9" r="7.5"/><circle cx="8" cy="9" r="5"/><circle cx="8" cy="9" r="2.5"/><circle cx="0" cy="4.5" r="7.5"/><circle cx="0" cy="4.5" r="5"/><circle cx="0" cy="4.5" r="2.5"/><circle cx="16" cy="4.5" r="7.5"/><circle cx="16" cy="4.5" r="5"/><circle cx="16" cy="4.5" r="2.5"/></g></pattern>
+    <filter id="s"><feDropShadow dx="1" dy="2" stdDeviation="1.2" flood-opacity=".45"/></filter></defs>
+    <rect width="118" height="164" fill="#23426b"/><rect width="118" height="164" fill="url(#w)"/><rect width="118" height="164" fill="#fff" filter="url(#n)"/>
+    <rect x="6" y="6" width="106" height="152" rx="4" fill="none" stroke="#e3c98f" stroke-opacity=".75"/><rect x="9" y="9" width="100" height="146" rx="3" fill="none" stroke="#e3c98f" stroke-opacity=".4"/>
+    <g filter="url(#s)"><polygon points="59,52 89,82 59,112 29,82" fill="#f4ead2"/><polygon points="59,52 89,82 59,82" fill="#fbf4e4"/><polygon points="29,82 59,112 59,82" fill="#e8dcbf"/></g>
+    <line x1="29" y1="82" x2="89" y2="82" stroke="rgba(90,60,30,.25)" stroke-width=".6" stroke-dasharray="2 1.5"/>
+    <g transform="translate(43 66) scale(.32)">${BOAT_GLYPH(["#fffdf8", "#e9dfc8", "#4f7fb0", "#2f5a88"])}</g></svg>`;
+  // Low-poly sea: a jittered grid of triangles, each lit by its own tilt.
+  let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const cols = 5, rows = 7, P = [];
+  for (let r = 0; r <= rows; r++) for (let q = 0; q <= cols; q++) { const edge = r === 0 || r === rows || q === 0 || q === cols; P.push([q * 118 / cols + (edge ? 0 : (rnd() - .5) * 16), r * 164 / rows + (edge ? 0 : (rnd() - .5) * 16)]); }
+  const ramp = ["#1f5f73", "#2a7787", "#348c95", "#2f8f8a", "#3fa3a0", "#58b8b0", "#24697a"];
+  let tris = "";
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const i = r * (cols + 1) + q, a = P[i], b = P[i + 1], c = P[i + cols + 1], d = P[i + cols + 2];
+    for (const t of (r + q) % 2 ? [[a, b, d], [a, d, c]] : [[a, b, c], [b, d, c]]) { const col = ramp[Math.floor(rnd() * ramp.length)]; tris += `<polygon points="${ptsStr(t)}" fill="${col}" stroke="${col}" stroke-width=".4"/>`; }
+  }
+  const hex = ngon(59, 82, 26, 6).map((p, i, A) => `<polygon points="${ptsStr([p, A[(i + 1) % 6], [59, 82]])}" fill="${["#fffdf8", "#f1ead9", "#d9cfb8", "#c9bea5", "#e3dac6", "#fbf6ea"][i]}"/>`).join("");
+  const poly = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 118 164" preserveAspectRatio="none">${tris}${hex}<g transform="translate(43 66) scale(.32)">${BOAT_GLYPH(["#58b8b0", "#3fa3a0", "#2a7787", "#1f5f73"])}</g></svg>`;
+  const washi = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="3" seed="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .62  0 0 0 0 .55  0 0 0 0 .44  0 0 0 .5 -.12"/></filter><rect width="100%" height="100%" fill="#fff"/><rect width="100%" height="100%" filter="url(#n)"/>`
+    + Array.from({ length: 22 }, () => { const x = rnd() * 180, y = rnd() * 180, a = rnd() * 6.28, l = 8 + rnd() * 22; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} q${(Math.cos(a) * l / 2 + 3).toFixed(1)} ${(Math.sin(a) * l / 2 - 3).toFixed(1)} ${(Math.cos(a) * l).toFixed(1)} ${(Math.sin(a) * l).toFixed(1)}" stroke="rgba(150,120,80,.28)" stroke-width=".6" fill="none"/>`; }).join("") + "</svg>";
+  const root = document.documentElement.style;
+  root.setProperty("--back-pro", uri(pro)); root.setProperty("--back-det", uri(det)); root.setProperty("--back-poly", uri(poly)); root.setProperty("--washi", uri(washi));
+}
+
+// ---------- cards ----------
+let STYLE = "pro", nextId = 1;
+const card = (t, c) => ({ id: nextId++, t, c });
+function cardHTML(c, extra = "", attrs = "", style = "") {
+  const [name, role] = CARD_INFO[c.t], [hex, colorName] = COLORS[c.c];
+  return `<div class="card ${extra}" data-id="${c.id}" data-t="${c.t}" data-c="${c.c}" style="--c:${hex};--fd:${(c.id * 1.37) % 6};--fl:${5 + (c.id % 3) * .6}s;${style}" ${attrs} aria-label="${name}, ${colorName}">
+    <span class="corner">${role}</span><span class="dot" title="${colorName}"></span>${scene(STYLE, hex)}<svg viewBox="0 0 100 100" class="orig" aria-hidden="true">${RENDER[STYLE](c.t, hex)}</svg><span class="cname">${name}</span></div>`;
+}
+const backHTML = (n, cls = "") => Array.from({ length: n }, (_, i) => `<span class="back ${cls}" style="--i:${i};--n:${n}"></span>`).join("");
+const handCard = (c) => cardHTML(c, "can", 'role="button" tabindex="0"', `rotate:${c.id % 2 ? -2 : 2}deg`);
+const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstChild; };
+
+// ---------- gallery: every type and colour from the real DECK / SALT_DECK ----------
+function renderGallery() {
+  const base = Object.values(DECK).flat().length, salt = Object.values(SALT_DECK).flat().length;
+  const groups = [
+    ["Duos", "Play a matching pair for its effect.", ["crab", "boat", "fish", "swimmer", "shark"], DECK],
+    ["Collections", "Score more the more you hold.", ["shell", "octopus", "penguin", "sailor"], DECK],
+    ["Multipliers", "Points for each card of another type.", ["lighthouse", "shoal", "colony", "captain"], DECK],
+    ["Mermaids", "Score your largest colours; four mermaids win outright.", ["mermaid"], DECK],
+    ["Extra Salt", `The expansion's ${salt} cards.`, Object.keys(SALT_DECK), SALT_DECK],
+  ];
+  const typeCount = Object.keys(DECK).length;
+  let html = `<p class="total">Base game: ${base} cards in ${typeCount} types, read from <code>DECK</code> in src/engine.js. Extra Salt: ${salt} more.</p>`;
+  for (const [title, blurb, types, deck] of groups) {
+    html += `<div class="gal-group"><h3>${title}</h3><p>${blurb}</p>`;
+    for (const t of types) {
+      const [name, role, rule] = CARD_INFO[t], colors = deck[t], uniq = [...new Set(colors)];
+      html += `<div class="gal-row"><div class="gal-info"><b>${name}</b><span class="tip-role">${role}</span> <span class="hint">×${colors.length} card${colors.length > 1 ? "s" : ""}</span><p>${rule}</p></div><div class="gal-cards">`
+        + uniq.map((c) => { const k = colors.filter((x) => x === c).length; return `<div class="gal-card">${k > 1 ? `<span class="x">×${k}</span>` : ""}${cardHTML(card(t, c))}<small>${COLORS[c][1]}</small></div>`; }).join("")
+        + `</div></div>`;
+    }
+    html += `</div>`;
+  }
+  html += `<div class="gal-group"><h3>Card back</h3><p>The draw pile, and opponents' hands.</p><div class="backs"><span class="back big"></span><div class="ohand">${backHTML(6)}</div>
+    <div class="gal-card">${cardHTML(card("fish", "navy"), "mini")}<small>Mini (played duos)</small></div></div></div>`;
+  $("#gallery").innerHTML = html;
+}
+
+// ---------- table mock (the production DOM, filled with a mid-game state) ----------
+let M;
+function mock() {
+  nextId = 1000;
+  M = {
+    hand: [card("crab", "sky"), card("crab", "yellow"), card("boat", "navy"), card("boat", "black"), card("fish", "navy"), card("fish", "black"), card("swimmer", "yellow"), card("shark", "green"), card("mermaid", "white"), card("shell", "green")],
+    played: [[card("swimmer", "sky"), card("shark", "sky")]],
+    piles: [[card("shell", "navy"), card("penguin", "lorange"), card("sailor", "pink"), card("fish", "sky"), card("octopus", "sky")], [card("shell", "navy"), card("lighthouse", "purple")]],
+    deck: [card("octopus", "green"), card("penguin", "purple"), card("colony", "green"), card("captain", "lorange")], deckCount: 31,
+    opps: [{ name: "Marina", color: "#2f8f8a", score: 12, n: 6, played: [[card("boat", "sky"), card("boat", "yellow")]], hand: [card("octopus", "yellow"), card("shell", "sky"), card("penguin", "pink"), card("sailor", "orange"), card("crab", "green"), card("fish", "yellow")] },
+      { name: "Theo", color: "#d79a2b", score: 7, n: 4, played: [[card("crab", "navy"), card("crab", "black")]], hand: [card("shark", "black"), card("octopus", "grey"), card("mermaid", "white"), card("shell", "black")] }],
+  };
+}
+function renderTable() {
+  $("#score").innerHTML = [["You", 9, true], ["Marina", 12], ["Theo", 7]].map(([n, s, me]) => `<div class="srow ${me ? "me" : ""}"><span>${n}</span><b>${s}</b><div class="bar"><i style="width:${(s / 35) * 100}%"></i></div></div>`).join("");
+  $("#opps").innerHTML = M.opps.map((p, i) => `<div class="opp" data-p="${i}" style="--pc:${p.color}"><div class="oname"><i>${p.name[0]}</i>${p.name}<b>${p.score}</b></div>
+    <div class="ohand">${backHTML(p.n)}</div><div class="oplayed">${p.played.map((d) => `<div class="duo">${d.map((c) => cardHTML(c, "mini")).join("")}</div>`).join("")}</div>
+    <small>${p.n} cards in hand · ${p.played.length} duo</small></div>`).join("");
+  const pile = (k) => { const d = M.piles[k]; return `<div class="pile" data-k="${k}">${cardHTML(d[d.length - 1])}<small>${k ? "Right" : "Left"} discard · ${d.length}</small></div>`; };
+  $("#table").innerHTML = pile(0) + `<div class="pile deck"><span class="back big"></span><b aria-hidden="true">${M.deckCount}<i>left</i></b><small>Draw pile</small><span class="deckleft">${M.deckCount} cards left</span></div>` + pile(1);
+  $("#endbar").innerHTML = `<button class="btn duo half" disabled>Play a duo<small>select two matching cards</small></button><button class="btn endturn half">End turn<small>pass to Marina</small></button>`;
+  $("#actions").innerHTML = `<button class="btn">Stop<small>everyone scores their cards now</small></button><button class="btn">Last chance<small>bet your hand stays the best</small></button>`;
+  $("#turnTitle").textContent = "Your turn"; $("#turnTitle").className = "";
+  $("#log").innerHTML = ["<b>Theo</b> played a crab duo.", "<b>Marina</b> drew from the deck.", "<b>You</b> played shark + swimmer and stole a card."].map((l) => `<li>${l}</li>`).join("");
+  $("#played").innerHTML = M.played.map((d) => `<div class="duo">${d.map((c) => cardHTML(c, "mini")).join("")}</div>`).join("");
+  renderHand();
+}
+function renderHand() {
+  $("#hand").innerHTML = M.hand.map(handCard).join("");
+  $("#handTitle").innerHTML = `Your hand · <b>9</b> points — enough to end the round`;
+}
+function fit(root = document) {
+  fitNames(root);
+  $$(".card .cname", root).forEach((n) => { let px = parseFloat(getComputedStyle(n).fontSize); while (n.scrollWidth > n.clientWidth + 1 && px > 7) n.style.fontSize = (px -= .5) + "px"; });
+}
+function renderAll() { renderGallery(); renderTable(); fit(); }
+
+// ---------- motion helpers ----------
+const rm = () => document.body.classList.contains("rm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, rm() ? 0 : ms));
+const A = (node, kf, o = {}) => node.animate(kf, { duration: 400, easing: "cubic-bezier(.2,.8,.2,1)", fill: "both", ...o, ...(rm() ? { duration: 1, delay: 0 } : {}) }).finished;
+const R = (n) => n.getBoundingClientRect();
+const Q = new URLSearchParams(location.search);
+function mark(name) {
+  if (Q.get("at") !== name) return;
+  const t0 = performance.now(), ms = +(Q.get("pause") ?? 0);
+  const tick = (t) => { if (t - t0 < ms) return requestAnimationFrame(tick); document.getAnimations().forEach((a) => a.pause()); document.title += " [paused at " + name + "]"; };
+  requestAnimationFrame(tick);
+}
+const fadeIn = (n) => n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220 }).finished;
+function flier(html, r, cls = "") { const f = el(`<div class="flier ${cls}">${html}</div>`); Object.assign(f.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" }); document.body.append(f); return f; }
+// Fly a flier sitting at `from` onto `to`, arcing up on the way.
+function travel(f, from, to, { dur = 600, arc = 60, spin = -6, kf } = {}) {
+  const dx = to.left - from.left, dy = to.top - from.top, s = to.width / from.width;
+  return A(f, kf ? kf(dx, dy, s) : [{ transform: "none" }, { transform: `translate(${dx / 2}px,${dy / 2 - arc}px) rotate(${spin}deg) scale(${(1 + s) / 2 * 1.06})`, offset: .5 }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }], { duration: dur, easing: "cubic-bezier(.45,.05,.3,1)" });
+}
+// Run a DOM change in the hand and slide the cards that were already there to their new places.
+async function flipHand(change) {
+  const before = new Map($$("#hand .card").map((c) => [c.dataset.id, R(c)]));
+  change();
+  if (rm()) return;
+  $$("#hand .card").forEach((c) => { const b = before.get(c.dataset.id); if (!b) return; const a = R(c); const dx = b.left - a.left, dy = b.top - a.top; if (dx || dy) c.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.2,.5,1)" }); });
+}
+async function addToHand(c) {
+  M.hand.push(c);
+  const n = el(handCard(c)); n.style.visibility = "hidden";
+  await flipHand(() => $("#hand").append(n));
+  fit($("#hand"));
+  return n;
+}
+const settle = (n) => { n.style.visibility = ""; return rm() ? fadeIn(n) : A(n, [{ transform: "translateY(-10px) scale(1.06)" }, { transform: "none" }], { duration: 380, easing: "cubic-bezier(.3,1.6,.5,1)", fill: "none" }); };
+function setDeck(n) { M.deckCount = n; const d = $("#table .deck"); d.querySelector("b").innerHTML = `${n}<i>left</i>`; d.querySelector(".deckleft").textContent = `${n} cards left`; }
+const bump = (n) => A(n, [{ transform: "rotate(-3deg)" }, { transform: "rotate(-3deg) translateY(-6px) scale(1.03)", offset: .4 }, { transform: "rotate(-3deg)" }], { duration: 320, fill: "none" });
+
+// Folded-in-half card: the top half is folded down over the bottom, showing the paper back; it opens on arrival.
+function foldFlier(c, r) {
+  const face = cardHTML(c);
+  return flier(`<div class="hb">${face}<i class="crease"></i></div><div class="ht"><div class="hf">${face}</div><div class="hk"><span class="back"></span></div></div>`, r, "fold");
+}
+function flipFlier(c, r) { return flier(`<div class="flipper"><span class="back"></span>${cardHTML(c)}</div>`, r, "flip"); }
+
+// ---------- the animations ----------
+const SC = {
+  async draw() {
+    const deck = $("#table .deck .back"), c = M.deck.shift() ?? card("octopus", "green");
+    const n = await addToHand(c);
+    if (rm()) { setDeck(M.deckCount - 1); return settle(n); }
+    const to = R(n), from = R(deck), f = foldFlier(c, to);
+    const ht = f.querySelector(".ht"), cr = f.querySelector(".crease");
+    ht.style.transform = "rotateX(-180deg)";
+    bump(deck); setDeck(M.deckCount - 1); mark("fly");
+    await A(f, [{ transform: `translate(${from.left - to.left}px,${from.top - to.top - to.height / 2}px) rotate(-8deg) scale(${from.width / to.width})` }, { transform: `translate(${(from.left - to.left) / 2}px,${(from.top - to.top) / 2 - 70}px) rotate(5deg) scale(1.08)`, offset: .55 }, { transform: "none" }], { duration: 640, easing: "cubic-bezier(.4,.1,.3,1)" });
+    mark("unfold");
+    cr.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, fill: "both" });
+    await A(ht, [{ transform: "rotateX(-180deg)" }, { transform: "rotateX(12deg)", offset: .8 }, { transform: "rotateX(0)" }], { duration: 620, easing: "cubic-bezier(.5,0,.3,1)" });
+    f.remove(); await settle(n);
+  },
+  async discard(k = 0) {
+    const pile = $(`#table .pile[data-k="${k}"]`), top = pile.querySelector(".card"), c = M.piles[k].pop();
+    const n = await addToHand(c), from = R(top), to = R(n);
+    const under = M.piles[k][M.piles[k].length - 1];
+    const f = flier(cardHTML(c), from);
+    const nu = el(cardHTML(under)); top.replaceWith(nu); pile.querySelector("small").textContent = `${k ? "Right" : "Left"} discard · ${M.piles[k].length}`;
+    if (rm()) { f.remove(); return settle(n); }
+    nu.animate([{ opacity: 0, transform: "translateY(8px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 160, fill: "both" });
+    await A(f, [{ transform: "none" }, { transform: "translateY(-22px) rotate(-4deg) scale(1.05)" }], { duration: 220, easing: "cubic-bezier(.3,1.4,.5,1)" });
+    const lifted = R(f); mark("take");
+    f.getAnimations().forEach((a) => a.cancel()); Object.assign(f.style, { left: lifted.left + "px", top: lifted.top + "px", width: lifted.width + "px", height: lifted.height + "px" });
+    await travel(f, lifted, to, { dur: 560, arc: 40, spin: 6 });
+    f.remove(); await settle(n);
+  },
+  // Play two hand cards as a duo: they lift, fly to the mat, and snap together like a pressed fold.
+  async duo(kind = "fish") {
+    const pick = kind === "shark" ? [M.hand.find((c) => c.t === "swimmer"), M.hand.find((c) => c.t === "shark")] : M.hand.filter((c) => c.t === kind).slice(0, 2);
+    const nodes = pick.map((c) => $(`#hand .card[data-id="${c.id}"]`));
+    nodes.forEach((n) => n.classList.add("sel"));
+    await wait(340);
+    const from = nodes.map(R), fl = pick.map((c, i) => flier(cardHTML(c), from[i]));
+    const group = el(`<div class="duo">${pick.map((c) => cardHTML(c, "mini")).join("")}</div>`);
+    const minis = [...group.children]; minis.forEach((m) => (m.style.visibility = "hidden"));
+    M.hand = M.hand.filter((c) => !pick.includes(c)); M.played.push(pick);
+    await flipHand(() => { $("#played").append(group); nodes.forEach((n) => n.remove()); });
+    const to = minis.map(R); mark("duo");
+    if (!rm()) await Promise.all(fl.map((f, i) => travel(f, from[i], to[i], { dur: 620 + i * 90, arc: 70 + i * 20, spin: i ? 9 : -7 })));
+    fl.forEach((f) => f.remove()); minis.forEach((m) => (m.style.visibility = ""));
+    if (!rm()) await A(group, [{ transform: "scale(1.14) rotate(-2deg)" }, { transform: "scale(.96)", offset: .55 }, { transform: "none" }], { duration: 420, easing: "ease-out", fill: "none" });
+    return group;
+  },
+  // Crab duo: the left discard pile fans out, one card is plucked into the hand, the rest fold back.
+  async crab() {
+    await SC.duo("crab");
+    const pile = $('#table .pile[data-k="0"]'), top = pile.querySelector(".card"), src = R(top), sea = R($("#table"));
+    const cards = M.piles[0].slice(), pickIdx = 2, n = cards.length;
+    const w = src.width, gap = Math.min(w * .78, (sea.width - w - 40) / (n - 1));
+    const left = sea.left + sea.width / 2 - (gap * (n - 1) + w) / 2;
+    const fl = cards.map((c) => flier(cardHTML(c), src)); mark("fan");
+    const slot = (i) => ({ dx: left + i * gap - src.left, dy: sea.top + 18 - src.top - Math.abs(i - (n - 1) / 2) * -8, r: (i - (n - 1) / 2) * 6 });
+    await Promise.all(fl.map((f, i) => { const s = slot(i); return A(f, [{ transform: "none" }, { transform: `translate(${s.dx}px,${s.dy}px) rotate(${s.r}deg)` }], { duration: 520, delay: i * 50, easing: "cubic-bezier(.3,1.2,.5,1)" }); }));
+    await wait(200);
+    const chosen = fl[pickIdx], s = slot(pickIdx);
+    await A(chosen, [{ transform: `translate(${s.dx}px,${s.dy}px) rotate(${s.r}deg)` }, { transform: `translate(${s.dx}px,${s.dy - 26}px) rotate(0) scale(1.08)` }], { duration: 260, easing: "cubic-bezier(.3,1.5,.5,1)" });
+    chosen.querySelector(".card").style.boxShadow = "0 0 0 4px var(--accent2), 0 12px 22px -8px rgba(0,0,0,.5)";
+    await wait(240);
+    const c = cards[pickIdx]; M.piles[0].splice(pickIdx, 1);
+    const hn = await addToHand(c), lifted = R(chosen), to = R(hn);
+    chosen.getAnimations().forEach((a) => a.cancel()); Object.assign(chosen.style, { left: lifted.left + "px", top: lifted.top + "px", width: lifted.width + "px", height: lifted.height + "px" });
+    const back = fl.filter((f) => f !== chosen).map((f, i) => A(f, [{ transform: getComputedStyle(f).transform }, { transform: "none", opacity: 1 }], { duration: 420, delay: i * 40, easing: "cubic-bezier(.5,0,.3,1)" }));
+    await Promise.all([travel(chosen, lifted, to, { dur: 560, arc: 30 }), ...back]);
+    fl.forEach((f) => f.remove()); pile.querySelector("small").textContent = `Left discard · ${M.piles[0].length}`;
+    await settle(hn);
+  },
+  // Boat duo: a paper boat sails across the sea; you take another turn.
+  async boat() {
+    await SC.duo("boat");
+    const sea = $("#table"), boat = el(`<svg class="sailer" viewBox="0 0 100 100" aria-hidden="true">${RENDER[STYLE]("boat", COLORS.navy[0], true)}</svg>`), wake = el(`<i class="wake"></i>`);
+    sea.append(wake, boat);
+    const W = sea.clientWidth;
+    mark("sail");
+    if (!rm()) {
+      const kf = Array.from({ length: 9 }, (_, i) => ({ transform: `translate(${-90 + (W + 90) * i / 8}px,${Math.sin(i * 1.4) * 5}px) rotate(${Math.sin(i * 1.4 + 1) * 6}deg)`, offset: i / 8 }));
+      wake.animate([{ width: "0px", opacity: .9 }, { width: W * .7 + "px", opacity: .9, offset: .7 }, { width: W + "px", opacity: 0 }], { duration: 2200, easing: "ease-in-out", fill: "both" });
+      await A(boat, kf, { duration: 2200, easing: "ease-in-out" });
+    }
+    boat.remove(); wake.remove();
+    const t = $("#turnTitle"); t.textContent = "Another turn!"; t.classList.add("again");
+  },
+  // Fish duo: the top card of the deck swims straight into your hand, flipping face up as it lands.
+  async fish() {
+    await SC.duo("fish");
+    const deck = $("#table .deck .back"), c = M.deck.shift() ?? card("penguin", "purple");
+    const n = await addToHand(c), from = R(deck), to = R(n);
+    setDeck(M.deckCount - 1);
+    if (rm()) return settle(n);
+    const f = flipFlier(c, to), flip = f.querySelector(".flipper");
+    const dx = from.left - to.left, dy = from.top - to.top, s = from.width / to.width;
+    bump(deck); mark("swim");
+    await A(f, Array.from({ length: 7 }, (_, i) => { const p = 1 - i / 6; return { transform: `translate(${dx * p}px,${dy * p + Math.sin(i * 1.7) * 18 * p}px) rotate(${Math.sin(i * 1.7 + .6) * 10 * p}deg) scale(${1 + (s - 1) * p})`, offset: i / 6 }; }), { duration: 900, easing: "ease-in-out" });
+    await A(flip, [{ transform: "rotateY(0)" }, { transform: "rotateY(180deg)" }], { duration: 420, easing: "cubic-bezier(.4,1.3,.5,1)" });
+    f.remove(); await settle(n);
+  },
+  // Shark + swimmer: a fin cuts across to Marina's hand and drags a random card back to you.
+  async shark() {
+    await SC.duo("shark");
+    const opp = $('.opp[data-p="0"] .ohand'), victim = opp.lastElementChild, p = M.opps[0];
+    const c = p.hand.pop(); p.n--;
+    const n = await addToHand(c), vr = R(victim), to = R(n), start = R($("#played"));
+    const fin = el(`<svg class="fin" viewBox="0 0 100 92" aria-hidden="true">${RENDER[STYLE]("fin", COLORS.black[0], true)}</svg>`);
+    Object.assign(fin.style, { left: start.left + "px", top: start.top + "px" });
+    document.body.append(fin); mark("fin");
+    if (!rm()) await A(fin, [{ transform: "translate(0,0) scaleX(-1)", opacity: 0 }, { opacity: 1, offset: .15 }, { transform: `translate(${vr.left - start.left - 20}px,${vr.top - start.top}px) scaleX(-1)`, opacity: 1 }], { duration: 650, easing: "cubic-bezier(.5,0,.3,1)" });
+    const f = flipFlier(c, vr); victim.style.visibility = "hidden"; mark("steal");
+    if (!rm()) {
+      A(fin, [{ transform: `translate(${vr.left - start.left - 20}px,${vr.top - start.top}px) scaleX(1)` }, { transform: `translate(${to.left - start.left}px,${to.top - start.top}px) scaleX(1)`, opacity: 0 }], { duration: 760, easing: "cubic-bezier(.5,0,.3,1)" });
+      await travel(f, vr, to, { dur: 760, arc: 50, spin: 10 });
+      await A(f.querySelector(".flipper"), [{ transform: "rotateY(0)" }, { transform: "rotateY(180deg)" }], { duration: 420, easing: "cubic-bezier(.4,1.3,.5,1)" });
+    }
+    fin.remove(); f.remove(); victim.remove();
+    $('.opp[data-p="0"] small').textContent = `${p.n} cards in hand · ${p.played.length} duo`;
+    await settle(n);
+  },
+  async mermaid() {
+    const ms = $$('.card[data-t="mermaid"]');
+    ms.forEach((m) => { m.classList.remove("shimmer"); void m.offsetWidth; m.classList.add("shimmer"); }); mark("shimmer");
+    if (!rm()) ms.forEach((m) => { for (let i = 0; i < 4; i++) { const s = el(`<i class="spark" style="left:${12 + ((i * 37) % 70)}%;top:${10 + ((i * 53) % 70)}%;animation-delay:${i * 220}ms"></i>`); m.append(s); setTimeout(() => s.remove(), 2000); } });
+    await wait(3100); ms.forEach((m) => m.classList.remove("shimmer"));
+  },
+  async hover() {
+    for (const n of $$("#hand .card")) { n.classList.add("lift"); await wait(170); setTimeout(() => n.classList.remove("lift"), 420); }
+    await wait(500);
+  },
+  // Round end: the stamp, then every hidden hand turns face up one card at a time.
+  async stop() { await roundEnd("STOP!", "You end the round", false); },
+  async last() { await roundEnd("Last chance!", "You bet — everyone else gets one more turn", true); },
+  async reset() { mock(); renderTable(); fit(); },
+};
+async function roundEnd(big, small, last) {
+  const b = $("#banner"); $("#bannerBig").textContent = big; $("#bannerSmall").textContent = small;
+  b.hidden = false; b.classList.toggle("calm", last); b.classList.remove("go"); void b.offsetWidth; b.classList.add("go"); mark("banner");
+  setTimeout(() => (b.hidden = true), 1900);
+  if (last) {
+    $("#hand").classList.add("tremble");
+    for (const n of $$("#hand .card")) { n.classList.add("lift"); await wait(60); }
+    await wait(900);
+    $$("#hand .card").forEach((n) => n.classList.remove("lift")); $("#hand").classList.remove("tremble");
+    $("#handTitle").innerHTML += ' <span class="flag go">Last chance</span>';
+    for (const o of $$(".opp")) { if (!rm()) A(o, [{ transform: "none" }, { transform: "translateY(-6px)" }, { transform: "none" }], { duration: 500, fill: "none" }); await wait(500); }
+    return;
+  }
+  await wait(700);
+  for (const [i, o] of $$(".opp .ohand").entries()) {
+    const backs = [...o.children];
+    for (const [j, bk] of backs.entries()) A(bk, [{ transform: getComputedStyle(bk).transform }, { transform: `${getComputedStyle(bk).transform === "none" ? "" : getComputedStyle(bk).transform} rotateY(90deg)` }], { duration: 180, delay: j * 70, easing: "ease-in" });
+    await wait(180 + backs.length * 70);
+    if (!i) mark("reveal");
+    o.classList.add("open"); o.innerHTML = M.opps[i].hand.map((c) => cardHTML(c, "mini")).join("");
+    for (const [j, m] of [...o.children].entries()) A(m, [{ transform: "rotateY(-90deg)" }, { transform: "none" }], { duration: 260, delay: j * 70, easing: "cubic-bezier(.3,1.4,.5,1)", fill: "backwards" });
+    await wait(200);
+  }
+  for (const n of $$("#hand .card")) { if (!rm()) A(n, [{ transform: "none" }, { transform: "translateY(-10px) scale(1.05)" }, { transform: "none" }], { duration: 360, fill: "none" }); await wait(70); }
+}
+
+// ---------- wiring ----------
+const NOTES = {
+  pro: ["1 · Origami professional", "White-backed coloured paper, flat folds and hairline creases on a clean card. Reads fastest at a glance."],
+  det: ["2 · Origami detailed", "Washi fibres, light across each fold, ink creases and old pre-creases, models lifted off torn-paper waves."],
+  poly: ["3 · Origami polyhedral", "Every fold split into lit facets, standing on an isometric plinth over a faceted card face."],
+};
+let busy = false;
+async function run(name) {
+  if (busy) return; busy = true; document.body.dataset.busy = name;
+  try { if (name !== "mermaid" && name !== "hover") SC.reset(); await (name === "reset" ? null : SC[name]()); } finally { busy = false; delete document.body.dataset.busy; }
+}
+function setStyle(s) {
+  STYLE = s; document.body.classList.remove("s-pro", "s-det", "s-poly"); document.body.classList.add("s-" + s);
+  $$("[data-style]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.style === s));
+  $("#styleNote").innerHTML = `<b>${NOTES[s][0]}</b>${NOTES[s][1]}`;
+  try { localStorage.setItem("origami-style", s); } catch {}
+  mock(); renderAll();
+}
+function setView(v) {
+  $$("[data-view]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.view === v));
+  $$("[data-sec]").forEach((n) => n.classList.toggle("hidden-view", v !== "all" && n.dataset.sec !== v));
+  $("#game").classList.toggle("hidden-view", v === "gallery");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.style) setStyle(b.dataset.style);
+  if (b.dataset.view) setView(b.dataset.view);
+  if (b.dataset.anim) run(b.dataset.anim);
+  if (b.dataset.toggle) { const on = document.body.classList.toggle(b.dataset.toggle); b.setAttribute("aria-pressed", on); }
+});
+document.addEventListener("keydown", (e) => { const s = { 1: "pro", 2: "det", 3: "poly" }[e.key]; if (s && !e.target.closest("input,textarea")) setStyle(s); });
+
+// URL hooks for scripted screenshots: ?style=2&view=table&anim=draw&at=unfold&pause=250 (see mark()).
+const q = new URLSearchParams(location.search);
+backs();
+let saved = null; try { saved = localStorage.getItem("origami-style"); } catch {}
+setStyle({ 1: "pro", 2: "det", 3: "poly" }[q.get("style")] ?? saved ?? "pro");
+setView(q.get("view") ?? "all");
+if (q.get("flutter") === "0") { document.body.classList.remove("flutter"); $('[data-toggle="flutter"]').setAttribute("aria-pressed", "false"); }
+if (q.get("anim")) {
+  await document.fonts.ready;
+  run(q.get("anim"));
+}
+</script>
+</body>
+</html>

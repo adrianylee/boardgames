@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Paper &amp; Cloth Sample</title>
+<meta name="description" content="Paper-and-cloth card faces for Sea Salt & Paper in the published game's card layout: flat colour field, white border, role badge, point column.">
+<link rel="icon" type="image/svg+xml" href="../public/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Nunito:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root { --ink:#3a2c1c; --paper:#fbf5e6; --muted:rgba(58,44,28,.72); --accent2:#e2634a; }
+* { box-sizing:border-box; }
+body { margin:0; min-height:100vh; font-family:Nunito,system-ui,sans-serif; color:var(--ink); background:#b88a5a var(--cork); padding:28px 16px 90px; overflow-x:hidden; }
+h1, h2 { font-family:Caveat,cursive; line-height:.95; margin:0 0 6px; } h1 { font-size:46px; } h2 { font-size:30px; }
+p { margin:0 0 8px; font-weight:700; font-size:13.5px; color:var(--muted); line-height:1.45; max-width:72ch; }
+.wrap { max-width:1180px; margin:0 auto; display:grid; gap:34px; }
+.note { position:relative; background:var(--paper); padding:16px 18px 14px; box-shadow:3px 5px 0 rgba(0,0,0,.2); transform:rotate(-.4deg); }
+.note::before { content:""; position:absolute; top:-11px; left:50%; width:96px; height:22px; margin-left:-48px; background:rgba(47,143,138,.55); transform:rotate(-3deg); }
+.note.alt { transform:rotate(.3deg); } .note.alt::before { background:rgba(226,99,74,.55); }
+.note.wide { width:max-content; max-width:none; justify-self:center; transform:none; }
+.row { display:flex; flex-wrap:wrap; gap:22px 26px; align-items:flex-end; }
+.row.nowrap { flex-wrap:nowrap; }
+figure { margin:0; display:grid; justify-items:center; gap:8px; }
+figcaption { font-size:12.5px; font-weight:800; color:var(--muted); text-align:center; } figcaption b { color:var(--ink); }
+.pc { --w:118px; position:relative; flex:none; width:var(--w); aspect-ratio:118/164; user-select:none; }
+.pc-f { position:absolute; inset:0; overflow:hidden; border-radius:calc(var(--w) * .076); box-shadow:0 calc(var(--w) * .0085) calc(var(--w) * .017) rgba(50,30,10,.35),0 calc(var(--w) * .06) calc(var(--w) * .11) rgba(50,30,10,.26); }
+.pc-svg { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.pc.full { --w:300px; } .pc.med { --w:176px; }
+.hand { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; padding:14px 6px 6px; }
+.hand .pc:nth-child(odd) { rotate:-2deg; } .hand .pc:nth-child(even) { rotate:2deg; }
+.colours { display:grid; gap:22px; }
+#allRow { width:max-content; margin:0 auto; }
+table { border-collapse:collapse; font-size:12.5px; font-weight:800; } td, th { padding:3px 8px; border-bottom:1.5px dotted rgba(58,44,28,.3); text-align:left; }
+.bad { color:#b3261e; } .ok { color:#2f7d4f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="note"><h1>Paper &amp; cloth · card layout</h1><p>Revision 4. Cards follow the published game's layout: a white linen border, a flat field in the card's colour, a role badge top left with the colour beside it, and the point values down the left edge for collections and multipliers. Each folded model is small, faceless and sits low in the middle on one simple prop. No name on the art.</p></div>
+
+  <section class="note alt wide" id="refStyle"><h2>The seven detailed cards</h2><div class="row nowrap" id="refRow"></div></section>
+  <section class="note" id="refColours"><h2>Every colour they come in</h2><p>The shell and the boat, in each of their deck colours (from the rules engine).</p><div class="colours" id="colourRows"></div></section>
+  <section class="note alt" id="refHand"><h2>Hand size</h2><p>118 px, as in the desktop hand.</p><div class="hand" id="allRow"></div></section>
+  <section class="note" id="refBack"><h2>Card back</h2><div class="row" id="backRow"></div></section>
+
+  <section class="note alt" id="fit"><h2>Centring check</h2><p>Card units (100 × 140). Every model fills a 44-unit box (the shell 32) centred at x 50 and standing on the ground line y 103, clear of the badge corner. <b>Visible</b> is the box of pixels that change when the model is drawn.</p><div id="fitOut">Running…</div></section>
+  <section class="note" id="faces"><h2>Face check</h2><div id="faceOut">Running…</div></section>
+  <section class="note alt" id="check"><h2>Colour check</h2><p>Each card face drawn into a canvas; every field pixel is matched to the nearest of the eleven card colours. Share is the fraction that lands on the card's own colour.</p><div id="checkOut">Running…</div></section>
+</div>
+
+<script src="../public/cards.js"></script>
+<script src="paper-cloth-cards.js"></script>
+<script>
+(() => {
+window.__errs = [];
+addEventListener("error", (e) => __errs.push(String(e.message)));
+addEventListener("unhandledrejection", (e) => __errs.push(String(e.reason?.stack || e.reason)));
+const $ = (s) => document.querySelector(s), PC = window.PaperCloth, card = (t, c, cls) => PC.cardHTML({ t, c }, cls);
+PC.mountDefs();
+
+const cork = (() => { const cv = document.createElement("canvas"), n = 160; cv.width = cv.height = n; const g = cv.getContext("2d"); let a = 7; const r = () => ((a = (a * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < 1400; i++) { const x = r() * n, y = r() * n, s = 0.6 + r() * 2.4, d = r(); g.fillStyle = d < 0.55 ? `rgba(110,70,30,${0.12 + r() * 0.3})` : d < 0.85 ? `rgba(235,200,150,${0.12 + r() * 0.25})` : `rgba(70,40,15,${0.25 + r() * 0.3})`; g.beginPath(); g.ellipse(x, y, s, s * (0.5 + r() * 0.6), r() * Math.PI, 0, Math.PI * 2); g.fill(); }
+  return cv.toDataURL(); })();
+document.documentElement.style.setProperty("--cork", `url(${cork})`);
+
+const fig = (html, cap) => `<figure>${html}<figcaption>${cap}</figcaption></figure>`;
+const SEVEN = [["boat", "navy"], ["seahorse", "white"], ["lighthouse", "purple"], ["shell", "yellow"], ["fish", "black"], ["octopus", "sky"], ["crab", "green"]];
+$("#refRow").innerHTML = SEVEN.map(([t, c]) => fig(card(t, c, "full"), `<b>${CARD_INFO[t][0]}</b> · ${COLORS[c][1]}`)).join("");
+$("#allRow").innerHTML = SEVEN.map(([t, c]) => card(t, c)).join("");
+$("#backRow").innerHTML = fig(PC.backHTML("full"), "Back");
+const REAL = import("../src/engine.js").then(({ DECK, SALT_DECK }) => Object.fromEntries(Object.keys(CARD_INFO).map((t) => [t, [...new Set(DECK[t] ?? SALT_DECK[t])]])));
+REAL.then((real) => {
+  $("#colourRows").innerHTML = ["shell", "boat"].map((t) => `<div class="row">${real[t].map((c) => fig(card(t, c, "med"), `<b>${CARD_INFO[t][0]}</b> · ${COLORS[c][1]}`)).join("")}</div>`).join("");
+});
+
+// ---------- face check ----------
+// Every model (detailed and placeholder) rendered offscreen and searched for face parts: anything
+// named like one, and the shapes the removed ones were made of (small dark discs for pupils, small
+// pure-white marks for highlights).
+const WHITE = new Set(["#fff", "#ffffff", "white"]);
+const dark = (col) => { const m = /^#([0-9a-f]{6})$/i.exec(col || ""); if (!m) return false; const [r, g, b] = [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)); return 0.2126 * r + 0.7152 * g + 0.0722 * b < 60; };
+function scanFaces(markup) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("style", "position:absolute;left:-9999px;width:100px;height:100px");
+  svg.innerHTML = markup; document.body.append(svg);
+  const hits = [];
+  for (const el of svg.querySelectorAll("*")) {
+    const name = [el.getAttribute("class"), el.id, ...Object.values(el.dataset ?? {})].join(" ");
+    if (/eye|face|mouth|pupil/i.test(name)) { hits.push(`${el.tagName} named "${name.trim()}"`); continue; }
+    if (!el.getBBox) continue;
+    const b = el.getBBox(), small = Math.max(b.width, b.height) <= 9, fill = el.getAttribute("fill"), stroke = el.getAttribute("stroke");
+    if (small && ["circle", "ellipse"].includes(el.tagName) && dark(fill)) hits.push(`dark ${el.tagName} r≈${(b.width / 2).toFixed(1)} at ${b.x.toFixed(0)},${b.y.toFixed(0)}`);
+    if (small && (WHITE.has(fill) || WHITE.has(stroke))) hits.push(`white ${el.tagName} mark at ${b.x.toFixed(0)},${b.y.toFixed(0)}`);
+  }
+  svg.remove();
+  return hits;
+}
+function faceCheck() {
+  const k = PC.tones("#808080");
+  const rows = Object.keys(CARD_INFO).map((t) => ({ t, placeholder: !!PC.art(t).placeholder, hits: scanFaces(PC.art(t).model(k)) }));
+  // Control: the old fish model's eye and the live art's dot eye, put back; the scan must find both.
+  const oldEye = `<circle cx="16" cy="46" r="3.8" fill="#fffaf0" stroke="#333" stroke-width=".5"/><circle cx="15.6" cy="46.1" r="2.2" fill="#2a2018"/><circle cx="15" cy="45.3" r=".7" fill="#fff" opacity=".85"/>`;
+  const liveCrab = window.ART.crab.replace(/class="ink"/g, `fill="#2a2018"`);
+  const control = scanFaces(PC.art("fish").model(k) + oldEye).length + " in the detailed fish, " + scanFaces(liveCrab).length + " in the live crab art";
+  return { rows, control, caught: scanFaces(PC.art("fish").model(k) + oldEye).length >= 2 && scanFaces(liveCrab).length >= 2 };
+}
+
+// ---------- colour check ----------
+const lab = (hex) => { const v = (hex.startsWith ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) : hex).map((u) => { u /= 255; return u > 0.04045 ? ((u + 0.055) / 1.055) ** 2.4 : u / 12.92; });
+  const X = (v[0] * 0.4124 + v[1] * 0.3576 + v[2] * 0.1805) / 0.95047, Y = v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722, Z = (v[0] * 0.0193 + v[1] * 0.1192 + v[2] * 0.9505) / 1.08883, f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  return [116 * f(Y) - 16, 500 * (f(X) - f(Y)), 200 * (f(Y) - f(Z))]; };
+async function colourCheck(real) {
+  const S = 2, cv = document.createElement("canvas"); cv.width = 100 * S; cv.height = 140 * S;
+  const g = cv.getContext("2d", { willReadFrequently: true }), refs = Object.entries(COLORS).map(([c, [hex]]) => [c, lab(PC.tones(hex).hex)]), out = [], F = PC.FIELD;
+  for (const t of Object.keys(PC.TYPES)) for (const c of Object.keys(COLORS)) {
+    const url = URL.createObjectURL(new Blob([PC.standalone(t, c, 100 * S, 140 * S)], { type: "image/svg+xml" })), img = new Image();
+    img.src = url; await img.decode(); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0); URL.revokeObjectURL(url);
+    const d = g.getImageData((F.x + 2) * S, (F.y + 2) * S, (F.w - 4) * S, (F.h - 4) * S).data, tally = {};
+    for (let i = 0; i < d.length; i += 4) { const L = lab([d[i], d[i + 1], d[i + 2]]); let best = "", bd = Infinity; for (const [rc, rl] of refs) { const e = (L[0] - rl[0]) ** 2 + (L[1] - rl[1]) ** 2 + (L[2] - rl[2]) ** 2; if (e < bd) { bd = e; best = rc; } } tally[best] = (tally[best] || 0) + 1; }
+    const n = d.length / 4, [rival, rn] = Object.entries(tally).filter(([x]) => x !== c).sort((a, b) => b[1] - a[1])[0] ?? ["-", 0];
+    out.push({ t, c, share: (tally[c] || 0) / n, rival, rivalShare: rn / n, real: real[t].includes(c) });
+  }
+  return out;
+}
+
+// ---------- centring check ----------
+const toCard = (svg, g) => {
+  const b = g.getBBox(), m = g.transform.baseVal.consolidate()?.matrix ?? svg.createSVGMatrix();
+  const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x, b.y + b.height], [b.x + b.width, b.y + b.height]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
+  return { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+};
+async function visibleBox(t, c) {
+  const S = 4, W = 100 * S, H = 140 * S, draw = async (opts) => {
+    const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    const url = URL.createObjectURL(new Blob([PC.standalone(t, c, W, H, opts)], { type: "image/svg+xml" })), img = new Image();
+    img.src = url; await img.decode(); cv.getContext("2d").drawImage(img, 0, 0); URL.revokeObjectURL(url);
+    return cv.getContext("2d").getImageData(0, 0, W, H).data;
+  };
+  const a = await draw({}), b = await draw({ model: false });
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 48) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  }
+  return { x0: x0 / S, y0: y0 / S, x1: (x1 + 1) / S, y1: (y1 + 1) / S };
+}
+const TOL = { centre: 0.5, size: 0.02, visCentre: 3 };
+function judge(t, r, vis) {
+  const B = PC.box(t), C = PC.CORNER, cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2, w = r.x1 - r.x0, h = r.y1 - r.y0, fill = Math.max(w / B.w, h / B.h);
+  const fails = [], tol = vis ? TOL.visCentre : TOL.centre;
+  if (Math.abs(cx - B.cx) > tol) fails.push(`off-centre x by ${(cx - B.cx).toFixed(2)}`);
+  if (Math.abs(cy - B.cy) > tol) fails.push(`off-centre y by ${(cy - B.cy).toFixed(2)}`);
+  if (!vis && Math.abs(fill - 1) > TOL.size) fails.push(`fills ${(fill * 100).toFixed(1)}% of its ${B.w}-unit box`);
+  if (r.x0 < C.x1 && r.y0 < C.y1) fails.push(`reaches into the badge corner (${r.x0.toFixed(1)}, ${r.y0.toFixed(1)})`);
+  return { cx, cy, w, h, fill, box: B.w, top: r.y0, bottom: r.y1, fails };
+}
+window.__measure = () => [...document.querySelectorAll("#refRow .pc")].map((el) => {
+  const svg = el.querySelector("svg"), g = svg.querySelector(".pc-model");
+  return { t: el.dataset.t, c: el.dataset.c, kind: "geometry", ...judge(el.dataset.t, toCard(svg, g), false) };
+});
+async function fitCheck() {
+  const rows = window.__measure();
+  for (const el of document.querySelectorAll("#refRow .pc")) rows.push({ t: el.dataset.t, c: el.dataset.c, kind: "visible", ...judge(el.dataset.t, await visibleBox(el.dataset.t, el.dataset.c), true) });
+  const box = document.createElement("div"); box.style.cssText = "position:absolute;left:-9999px;top:0";
+  box.innerHTML = Object.keys(CARD_INFO).filter((t) => !PC.TYPES[t]).map((t) => card(t, "sky")).join(""); document.body.append(box);
+  for (const el of box.querySelectorAll(".pc")) { const svg = el.querySelector("svg"); rows.push({ t: el.dataset.t, c: "sky", kind: "geometry", placeholder: true, ...judge(el.dataset.t, toCard(svg, svg.querySelector(".pc-model")), false) }); }
+  box.remove();
+  return rows;
+}
+const fitTable = (rows) => `<table><tr><th>Card</th><th>Box</th><th>Centre (x, y)</th><th>Size (w × h)</th><th>Fills box</th><th>Top–bottom</th><th></th></tr>${rows.filter((r) => !r.placeholder).map((r) => `<tr><td>${CARD_INFO[r.t][0]}</td><td>${r.kind}</td><td>${r.cx.toFixed(2)}, ${r.cy.toFixed(2)}</td><td>${r.w.toFixed(1)} × ${r.h.toFixed(1)}</td><td>${(r.fill * 100).toFixed(1)}% of ${r.box}</td><td>${r.top.toFixed(1)}–${r.bottom.toFixed(1)}</td><td class="${r.fails.length ? "bad" : "ok"}">${r.fails.length ? r.fails.join("; ") : "pass"}</td></tr>`).join("")}</table>`
+  + `<p style="margin-top:8px">Placeholder types through the same rule: ${rows.filter((r) => r.placeholder && !r.fails.length).length} of ${rows.filter((r) => r.placeholder).length} pass.</p>`;
+
+window.__cols = Object.keys(CARD_INFO).map((t) => ({ t, kind: PC.kindOf(t), values: PC.points(t), drawn: (/data-values="([^"]*)"/.exec(PC.cardSVG(t, "sky")) ?? [])[1] ?? "" }));
+const MIN = 0.6;
+document.fonts.ready.then(async () => {
+  try {
+    window.__faces = faceCheck();
+    const bad = window.__faces.rows.filter((r) => r.hits.length);
+    $("#faceOut").innerHTML = `<p>${window.__faces.rows.length} models scanned (${window.__faces.rows.filter((r) => !r.placeholder).length} detailed, ${window.__faces.rows.filter((r) => r.placeholder).length} placeholder): <b class="${bad.length ? "bad" : "ok"}">${bad.length ? bad.map((r) => r.t + ": " + r.hits.join(", ")).join("; ") : "no face parts"}</b>. Control with the old parts put back: ${window.__faces.control}.</p>`;
+  } catch (e) { __errs.push("faceCheck: " + (e.stack || e)); }
+  try {
+    window.__fit = await fitCheck();
+    $("#fitOut").innerHTML = fitTable(window.__fit);
+  } catch (e) { __errs.push("fitCheck: " + (e.stack || e)); $("#fitOut").textContent = "Centring check failed: " + e; }
+  try {
+    const res = await colourCheck(await REAL);
+    window.__check = res;
+    $("#checkOut").innerHTML = `<table><tr><th>Card</th><th>Colour</th><th>Own share</th><th>Next nearest</th></tr>${res.map((r) => `<tr><td>${CARD_INFO[r.t][0]}</td><td>${COLORS[r.c][1]}${r.real ? "" : " (test)"}</td><td class="${r.share >= MIN ? "ok" : "bad"}">${(r.share * 100).toFixed(0)}%</td><td>${COLORS[r.rival]?.[1] ?? "-"} ${(r.rivalShare * 100).toFixed(0)}%</td></tr>`).join("")}</table>`;
+  } catch (e) { __errs.push("colourCheck: " + (e.stack || e)); $("#checkOut").textContent = "Colour check failed: " + e; }
+  window.__ready = true;
+});
+})();
+</script>
+<script src="../public/legal.js" data-game="Sea Salt &amp; Paper" data-publisher="Bombyx" data-buy="https://www.asmodee.co.uk/products/bomsea01-sea-salt-and-paper" defer></script>
+</body>
+</html>

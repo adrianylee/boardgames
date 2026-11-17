@@ -6,9 +6,11 @@ static assets — no build step.
 
 - `src/engine.js` — authoritative rules (pure functions, unit-tested)
 - `src/worker.js` — rooms, seats and WebSockets (shared with Ra)
-- `public/` — the "Craft Table" UI, original folded-paper card art, synthesised sound
+- `public/` — the table UI, the "Craft Table" folded-paper card art, synthesised sound
 - `public/themes/` — selectable themes; see its README to add one with custom art
-- `prototypes/` — the three design explorations; design C was chosen
+- `public/themes/paper-cloth/` — the default "Paper & Cloth" theme: paper-and-cloth card art
+  for every card (base, Extra Salt, Extra Pepper events), the corkboard table, home and lobby
+- `prototypes/` — the design explorations; design C, then paper & cloth, was chosen
 
 ```bash
 npm test                 # rules tests
@@ -38,5 +40,6 @@ npx wrangler deploy      # https://sea-salt-and-paper.beaneucalyptus2.workers.de
   provisional (hindering rules ▲, helpful ones ▼) — set `award` in `EVENTS` to match the
   card pictograms.
 - Shark + swimmer: the thief and the victim are told which card moved; others are not.
-- Card names use Josefin Sans capitals.
+- Card names use Josefin Sans capitals in Craft Table and a Caveat hand on a stitched label
+  in Paper & Cloth.
 - Card art is original; no artwork or photographs from the published game are used.
