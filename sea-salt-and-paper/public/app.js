@@ -209,23 +209,27 @@ function renderHand() {
   layoutHand();
   put($("#played"), p.played.length ? p.played.map((d) => `<div class="duo">${miniCards(d)}</div>`).join("") : '<p class="hint">No duos yet.</p>');
 }
-// The hand is one row of cards that overlap as it grows; when the overlap would leave less than
-// HAND_PEEK px of a card showing, it wraps onto another row. The width comes from a ResizeObserver,
-// so laying out the hand never reads layout during a render.
-const HAND_PEEK = 46;
-let handWidth = 0, cardWidth = 177;
+// The hand is always one row of overlapping cards that fits its box. Hovering it fans the row out,
+// spilling past the box but staying on screen, so every card can be read. Sizes come from a
+// ResizeObserver, so laying out the hand never reads layout during a render.
+let handWidth = 0, cardWidth = 177, handMid = 0, viewWidth = 0;
 function layoutHand() {
   const el = $("#hand"), n = S?.you >= 0 ? (me().hand ?? []).length : 0;
-  if (!n || !handWidth) { el.style.gridTemplateColumns = ""; return; }
-  const cw = cardWidth, gap = 10;
-  const perRow = Math.max(1, Math.min(n, Math.floor((handWidth - cw) / HAND_PEEK) + 1)), cols = Math.min(n, perRow);
-  const step = cols > 1 ? Math.min(cw + gap, (handWidth - cw) / (cols - 1)) : cw;
-  el.style.gridTemplateColumns = cols > 1 ? `repeat(${cols - 1}, ${step.toFixed(1)}px) ${cw}px` : `${cw}px`;
+  if (!n || !handWidth) { el.style.removeProperty("--cols"); el.style.removeProperty("--cols-open"); return; }
+  const cw = cardWidth, gap = 10, full = cw + gap, margin = 24;
+  const cols = (w) => (n > 1 ? `repeat(${n - 1}, ${Math.min(full, (w - cw) / (n - 1)).toFixed(1)}px) ${cw}px` : `${cw}px`);
+  // The fanned-out row may be wider than the hand; it is slid sideways so it stays on screen.
+  const open = Math.max(handWidth, Math.min(n * full - gap, viewWidth - 2 * margin)), left = handMid - open / 2;
+  const shift = Math.max(0, margin - left) - Math.max(0, left + open - (viewWidth - margin));
+  el.style.setProperty("--cols", cols(handWidth));
+  el.style.setProperty("--cols-open", cols(open));
+  el.style.setProperty("--open-shift", `${shift.toFixed(1)}px`);
 }
 new ResizeObserver(([e]) => {
   const w = Math.floor(e.contentRect.width), cw = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--card-w")) || 177;
+  const r = e.target.getBoundingClientRect(), mid = Math.round(r.left + r.width / 2), vw = document.documentElement.clientWidth;
   // Next frame: re-laying out the hand changes its height, which would notify this observer again.
-  if (w !== handWidth || cw !== cardWidth) { handWidth = w; cardWidth = cw; requestAnimationFrame(() => { if (S && S.phase !== "lobby") layoutHand(); }); }
+  if (w !== handWidth || cw !== cardWidth || mid !== handMid || vw !== viewWidth) { handWidth = w; cardWidth = cw; handMid = mid; viewWidth = vw; requestAnimationFrame(() => { if (S && S.phase !== "lobby") layoutHand(); }); }
 }).observe($("#hand"));
 function renderActions() {
   const el = $("#actions"), t = $("#turnTitle"), st = $("#status");

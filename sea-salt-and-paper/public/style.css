@@ -77,9 +77,12 @@ main { min-width:0; }
 .card.mini { width:var(--mini-w); height:var(--mini-h); border-width:2px; border-radius:7px; box-shadow:2px 2px 0 var(--shadow); } .card.mini::before { inset:4px; } .card.mini .cname, .card.mini .corner, .card.mini .dot { display:none; } .card.mini .orig { width:84%; }
 .card.new { animation:deal .55s cubic-bezier(.3,1.3,.5,1) both; } @keyframes deal { from { transform:translate(-40px,-160px) rotate(-25deg) scale(.6); opacity:0; } }
 .mat { background:var(--mat); border:2px solid var(--ink); border-radius:20px; padding:16px 18px; display:grid; grid-template-columns:fit-content(260px) minmax(0,1fr); gap:22px; align-items:start; }
-/* The hand: app.js sets the columns so cards overlap (each card is wider than its column and the next
-   one covers the rest) and wraps to a new row only when too little of each card would show. */
-.hand { display:grid; grid-auto-rows:var(--card-h); row-gap:16px; justify-content:center; padding-top:22px; min-height:calc(var(--card-h) + 22px); }
+/* The hand: one row; app.js sets --cols so cards overlap to fit, and --cols-open so hovering fans them out. */
+.hand { position:relative; z-index:1; min-width:0; contain:inline-size; display:grid; grid-template-columns:var(--cols); grid-auto-flow:column; grid-auto-rows:var(--card-h); justify-content:center; padding-top:22px; min-height:calc(var(--card-h) + 22px); transition:grid-template-columns .28s cubic-bezier(.2,.8,.3,1); }
+.hand:hover, .hand:focus-within { z-index:5; grid-template-columns:var(--cols-open, var(--cols)); }
+.hand > .card { transition:translate .28s cubic-bezier(.2,.8,.3,1); }
+.hand:hover > .card, .hand:focus-within > .card { translate:var(--open-shift, 0) 0; }
+@media (prefers-reduced-motion:reduce) { .hand, .hand > .card { transition:none; } }
 .hand > .hint { width:max-content; }
 .hand .card:nth-child(odd) { rotate:-2deg; } .hand .card:nth-child(even) { rotate:2deg; }
 .card.can { cursor:pointer; } .card.can:hover { transform:translateY(-12px); } .card.sel { transform:translateY(-18px); box-shadow:5px 5px 0 var(--accent2); border-color:var(--accent2); }
