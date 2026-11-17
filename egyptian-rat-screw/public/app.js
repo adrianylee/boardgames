@@ -119,7 +119,7 @@ function geom() {
   const angOf = (i) => Math.PI / 2 + (((i - S.you + n) % n) / n) * 2 * Math.PI;
   const dist = (a) => {
     if (!far) return rs;
-    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = W / 2 - dw / 2 - 26, my = H / 2 - dh / 2 - 40;
+    const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), mx = W / 2 - Math.max(dw / 2 + 26, 54), my = H / 2 - dh / 2 - 40;
     return Math.min(c > 1e-6 ? mx / c : 1e9, s > 1e-6 ? my / s : 1e9);
   };
   const seat = (i) => { const a = angOf(i), d = dist(a); return { x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d }; };
@@ -186,7 +186,8 @@ function fly(html, w, from, to, o = {}) {
   const T = (p, s, r) => `translate(${p.x - w / 2}px,${p.y - h / 2}px) rotate(${r}deg) scale(${s})`;
   el.style.transform = T(from, s0, r0);
   $("#fx").append(el);
-  el.animate([{ transform: T(from, s0, r0), opacity: 1 }, { transform: T(to, s1, r1), opacity: fade ? 0 : 1 }], { duration: dur, delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }).onfinish = () => el.remove();
+  el.animate([{ transform: T(from, s0, r0), opacity: 1 }, { transform: T(to, s1, r1), opacity: fade ? 0 : 1 }], { duration: dur, delay, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" });
+  setTimeout(() => el.remove(), dur + delay + 50); // a hidden tab never fires onfinish
 }
 function fxEl(cls, html, pt, style = "", life = 2000) {
   const el = document.createElement("div");
