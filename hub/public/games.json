@@ -12,12 +12,12 @@
   },
   {
     "id": "decrypto",
-    "name": "Decrypto",
+    "name": "Cryptobreak",
     "kind": "Team deduction",
     "blurb": "Send three clues, crack the code, keep your words secret.",
     "players": "3–12",
     "time": "30 min",
-    "url": "https://decrypto.beancryptomogul.workers.dev/",
+    "url": "https://cryptobreak.beancryptomogul.workers.dev/",
     "bg": "#202122",
     "cover": { "type": "image", "src": "decrypto.svg" }
   },
