@@ -139,13 +139,8 @@ test('Bouncy Boulevard: a bounce that Big Baby pushes back ends the chain instea
   assert.equal(saw(s, 'bounce').length, 1);
   assert.deepEqual([s.race.turn.r, s.race.prompt.ui, s.race.over], ['r1', 'main', false]);
 });
-test('Bouncy Boulevard: a chain is over before turn-end powers look, so Scammer judges where the leader finally lands', () => {
-  let s = on('bouncyBoulevard', [B, 'scammer']); s.race.map.tramps = [23, 24]; set(s, 20, 1);
-  go(s, 3);
-  assert.equal(r(s, 0).pos, 25, 'bounced from 23 to 25');
-  assert.deepEqual([s.race.goal, saw(s, 'scam').length], [0, 1], '25 is within 5 of the line');
-  assert.ok(saw(s, 'bounce').at(-1).q < saw(s, 'scam')[0].q, 'every bounce came before the swap');
-  s = on('bouncyBoulevard', [B, B]); s.race.goal = 0; s.race.map.tramps = [20, 19]; set(s, 22, 29);
+test('Bouncy Boulevard: after the Start and Finish swap, a chain runs toward square 0', () => {
+  const s = on('bouncyBoulevard', [B, B]); s.race.goal = 0; s.race.map.tramps = [20, 19]; set(s, 22, 29);
   go(s, 2);
   assert.equal(r(s, 0).pos, 18, 'after the swap a chain runs toward square 0');
 });

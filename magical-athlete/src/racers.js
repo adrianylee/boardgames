@@ -349,8 +349,9 @@ export const RACERS = {
     on: { study(g, me, v) { const o = RC(g, v); adopt(g, me, o.powers.filter((p) => p !== 'understudy' && !RACERS[p].offTrack), o.as ?? o.id); } } },
 
   // ======================= custom =======================
-  scammer: { name: 'Scammer', strike: 'Adrian', set: 'custom', power: "WAIT, THOSE AREN'T THE RULES!", text: 'Once per race, when the racer in the lead ends their turn within 5 spaces of the finish line, I swap the Start and the Finish. Everyone still racing now runs the other way.',
-    turnEnd(g, me, ev) { const x = RC(g, ev.x), d = FIN - prog(g, x); if (!g.race.scammed && live(x) && lead(g).includes(x) && d >= 1 && d <= 5 && flip(g, me, x)) emit(mark(me, 'scammer')); } },
+  scammer: { name: 'Scammer', strike: 'Adrian', set: 'custom', power: "WAIT, THOSE AREN'T THE RULES!", text: 'Once per race, at the beginning of my turn, I can swap the Start and the Finish. Everyone still racing now runs the other way.',
+    turnStart(g, me) { if (!g.race.scammed) emit(yn(me, 'scammer', 'swap', 'Scammer: swap the Start and the Finish? Everyone still racing runs the other way. Once per race.')); },
+    on: { swap(g, me, v) { if (v && flip(g, me, me)) emit(mark(me, 'scammer')); } } },
   procrastinator: { name: 'Procrastinator', set: 'custom', power: "I'LL DO IT LATER", text: 'I skip my first 3 main moves. Every main move after that gets +5.',
     turnStart(g, me) { const n = me.mem.late ?? 0; if (n >= 3) return; me.mem.late = n + 1; g.race.turn.skip = true; say(g, `Procrastinator will do it later (${n + 1} of 3).`); emit(mark(me, 'procrastinator')); },
     moveMod: (g, me, mover) => (mover === me ? 5 : 0) },

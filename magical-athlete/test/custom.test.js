@@ -36,46 +36,33 @@ test('round 2 names: Scammer carries a struck-out Adrian, Paramedic is Jonathan,
 });
 
 // ---------- Scammer ----------
-racerTest('scammer', 'swaps Start and Finish when the leader ends a turn within 5 of the line, and everyone runs the other way', () => {
-  const s = game([B, 'scammer', B]); set(s, 26, 0, 3);
+racerTest('scammer', 'can swap Start and Finish at the beginning of its turn, and everyone runs the other way', () => {
+  const s = game([B, 'scammer', B]); set(s, 26, 10, 0);
   go(s, 1);
-  assert.equal(r(s, 0).pos, 27, 'the leader stays where it stopped');
+  assert.equal(s.race.goal, 30, 'nothing happens on another racer\'s turn');
+  asked(s, 'scammer', 'swap'); say(s, true);
   assert.equal(view(s, 'p0').race.goal, 0, 'every seat sees the new goal');
   assert.equal(view(s, 'p0').race.scammed, true);
-  assert.deepEqual(saw(s, 'scam').map((f) => [f.r, f.x, f.goal]), [['r1', 'r0', 0]]);
+  assert.deepEqual(saw(s, 'scam').map((f) => [f.r, f.goal]), [['r1', 0]]);
   assert.ok(s.log.some((l) => l.includes("Wait, those aren't the rules!")));
-  assert.equal(r(s, 1).pos, 1, 'a racer still on the old Start steps off the new finish line');
+  assert.equal(r(s, 2).pos, 1, 'a racer still on the old Start steps off the new finish line');
+  go(s, 4);
+  assert.equal(r(s, 1).pos, 6, 'Scammer then takes its main move toward square 0');
   go(s, 1);
-  assert.deepEqual([r(s, 1).status, r(s, 1).place, r(s, 1).pos], ['finished', 1, 0], 'Scammer runs to square 0 and wins');
-  go(s, 2);
-  assert.equal(r(s, 2).pos, 1, 'forward now means toward square 0');
+  assert.deepEqual([r(s, 2).status, r(s, 2).place, r(s, 2).pos], ['finished', 1, 0], 'forward now means toward square 0');
   go(s, 4);
   assert.equal(r(s, 0).pos, 23, 'the old leader has the whole track to run back');
 });
-test('Scammer: a leader 6 away that rolls a 6 finishes and nothing happens; the rule waits for the next leader', () => {
-  const s = game([B, 'scammer', B]); set(s, 24, 5, 22);
-  go(s, 6);
-  assert.deepEqual([r(s, 0).status, r(s, 0).place], ['finished', 1]);
-  assert.equal(s.race.goal, 30); assert.equal(saw(s, 'scam').length, 0);
+test('Scammer: declining keeps the offer for a later turn, and the swap happens at most once per race', () => {
+  const s = game([B, 'scammer']); set(s, 5, 5);
   go(s, 1);
-  assert.equal(s.race.goal, 30, 'Scammer itself is nowhere near the line');
-  go(s, 4);
-  assert.equal(r(s, 2).pos, 26);
-  assert.equal(s.race.goal, 0, 'the next leader to end a turn within 5 triggers it');
-  assert.equal(r(s, 0).place, 1, 'a racer that already finished keeps its place');
-});
-test('Scammer: only the leader triggers it, exactly 6 away does not, and it happens once per race', () => {
-  let s = game([B, B, 'scammer']); set(s, 20, 28, 0);
-  go(s, 6);
-  assert.equal(r(s, 0).pos, 26); assert.equal(s.race.goal, 30, 'r0 is within 5 but r1 leads');
-  s = game([B, 'scammer']); set(s, 20, 0);
-  go(s, 4);
-  assert.equal(s.race.goal, 30, '6 away is outside the zone');
-  s = game([B, 'scammer', B]); set(s, 26, 10, 20);
-  go(s, 1); assert.equal(s.race.goal, 0);
-  set(s, null, 4, null); go(s, 1);
-  assert.equal(r(s, 1).pos, 3, 'Scammer leads, 3 from the new finish');
-  assert.equal(s.race.goal, 0, 'no second swap');
+  asked(s, 'scammer', 'swap'); say(s, false);
+  assert.equal(s.race.goal, 30);
+  go(s, 1); go(s, 1);
+  asked(s, 'scammer', 'swap'); say(s, true);
+  assert.equal(s.race.goal, 0);
+  go(s, 1); go(s, 1);
+  assert.equal(s.race.prompt?.ui, 'main', 'no second offer once the lines have swapped');
   assert.equal(saw(s, 'scam').length, 1);
 });
 test('Scammer: with no Scammer in the race the lines never move', () => {
