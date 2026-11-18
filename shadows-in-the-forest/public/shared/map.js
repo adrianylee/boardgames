@@ -9,11 +9,18 @@ export const SH_H = 1.1;         // Shadowling height
 export const LAMP_R = 0.36;      // lantern body radius
 export const LIGHT_Y = 0.65;     // lantern bulb height
 
-// The lantern always walks at half a Shadowling's pace.
-export const lampSpeed = (R) => R.shadowSpeed / 2;
+// The lantern walks at a set fraction of a Shadowling's pace. Rooms made before the setting existed walk at half.
+// Team mode: a fixed share of a Shadowling's pace, set by the host. Solo mode: each new holder
+// starts at soloRatio and speeds up to rampTo over rampTime seconds of carrying the lantern.
+export const lampSpeed = (R, held = null) => R.shadowSpeed * (held == null ? R.lampRatio ?? 0.5 : R.soloRatio + (R.rampTo - R.soloRatio) * Math.min(1, held / R.rampTime));
+export const soloPenalty = (R, n) => (typeof R.soloPenalty === "number" ? R.soloPenalty : R.soloPenalty[n] ?? R.soloPenalty[4]);
 export const RULES = {
   shadowSpeed: 4.4,   // units per second
-  reach: 22,          // how far the lantern's light carries; past it the forest is dark
+  lampRatio: 0.8,     // team mode: the lantern's speed as a share of a Shadowling's (the host's slider)
+  pingTime: 4,        // team mode: seconds a punched obstacle stays ringed for everyone, the lantern too
+  maxContestants: 8,  // players and bots together
+  reach: 28,          // how far the lantern's light carries; past it the forest is dark
+  timeLimit: 120,     // seconds of night; if the Shadowlings last that long, they win
   obstacles: 48,
   minShadows: 4,
   ready: 3,           // seconds of darkness before the lantern lights
@@ -24,6 +31,17 @@ export const RULES = {
   shove: 2.6,         // how far a shove slides its target
   shoveSpeed: 9,
   shoveCd: 1.2,
+  // Every shadow for itself: one lantern that reaches the whole forest, passed on to whoever it catches.
+  soloReach: 1000,
+  soloRatio: 0.8,
+  rampTo: 1,
+  rampTime: 15,
+  // Seconds every player but the first lantern starts behind, by number of contestants, set from
+  // normal-bot games with the speed ramp, so the first lantern wins as often as anyone else
+  // (scripts/penalty.mjs). Hard bots land close to the same values.
+  soloPenalty: { 4: 16, 5: 12, 6: 11, 7: 10, 8: 10 },
+  catchFreeze: 3,     // seconds a caught Shadowling stays frozen before taking the lantern
+  grace: 2,           // seconds the old lantern cannot be caught after turning back into a Shadowling
 };
 
 // ---------- board outline: the old board's shape at twice the area ----------
@@ -45,7 +63,11 @@ function edgeDist(x, z) {
   }
   return Math.sqrt(best);
 }
+// Squeezing x by the board's 1.42 stretch only shortens distances, and the squeezed board holds a
+// circle of radius RIM_MIN, so points that far inside need no exact test.
+const RIM_MIN = 13.4 * SCALE * 0.9;
 export function inBoard(x, z, margin = 0) {
+  if (RIM_MIN - Math.hypot(x / 1.42, z) >= Math.max(0, margin)) return true;
   let inside = false;
   for (let i = 0, j = BOARD.length - 1; i < BOARD.length; j = i++) {
     const [xi, zi] = BOARD[i], [xj, zj] = BOARD[j];
@@ -71,7 +93,8 @@ function segSeg2(ax, az, bx, bz, cx, cz, dx, dz) {
 // ---------- obstacles ----------
 // An obstacle is a capsule: a spine from (x-ux, z-uz) to (x+ux, z+uz) with radius r.
 // Round obstacles have a zero-length spine. `half` is the spine's half length.
-export const KINDS = {
+const GROW = 1.1;
+const BASE_KINDS = {
   L: { name: "large tree", r: 1.45, h: 4.4 },
   M: { name: "medium tree", r: 1.15, h: 3.3 },
   S: { name: "small tree", r: 0.9, h: 2.3 },
@@ -81,6 +104,7 @@ export const KINDS = {
   U: { name: "large mushroom", r: 1.0, h: 2.0 },
   B: { name: "small bush", r: 0.6, h: 1.25 },
 };
+export const KINDS = Object.fromEntries(Object.entries(BASE_KINDS).map(([k, v]) => [k, { ...v, r: v.r * GROW, h: v.h * GROW, ...(v.half ? { half: v.half * GROW } : {}) }]));
 const CYCLE = "LMGUBRSLMGUBRTLM";
 const MIN_GAP = 1.7;             // room for a Shadowling or the lantern to pass between any two obstacles
 

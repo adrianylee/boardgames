@@ -52,7 +52,7 @@ test("a new random forest each game", () => {
   assert.equal(s.seeker, 1, "the lantern passes to the next player");
 });
 
-test("the lantern walks at half a Shadowling's speed", () => {
+test("the lantern walks at its set share of a Shadowling's speed", () => {
   const s = table(5);
   clearing(s, []);
   const me = s.sh.find((x) => x.owner === 1);
@@ -61,7 +61,7 @@ test("the lantern walks at half a Shadowling's speed", () => {
   act(s, id(0), { type: "input", x: 0, z: -1 });
   act(s, id(1), { type: "input", x: 0, z: -1 });
   run(s, 1);
-  assert.ok(Math.abs(-s.lamp.z - s.rules.shadowSpeed / 2) < 0.1, `lantern moved ${(-s.lamp.z).toFixed(2)}`);
+  assert.ok(Math.abs(-s.lamp.z - s.rules.shadowSpeed * s.rules.lampRatio) < 0.1, `lantern moved ${(-s.lamp.z).toFixed(2)}`);
   assert.ok(Math.abs(12 - me.z - s.rules.shadowSpeed) < 0.1, `Shadowling moved ${(12 - me.z).toFixed(2)}`);
 });
 
@@ -96,17 +96,58 @@ test("a friend's touch thaws a frozen Shadowling after 5 seconds", () => {
   assert.equal(f.frozen, false);
 });
 
-test("frozen Shadowlings can be shoved", () => {
+test("team: punching rings the nearest obstacle for everyone, and never moves a Shadowling", () => {
   const s = table(5);
   clearing(s);
-  const [f, u] = s.sh;
-  place(f, { x: 9.5, z: 0 }); place(u, { x: 8.5, z: 0 });
+  const [a, b] = s.sh;
+  place(a, { x: 8.1, z: 0 }); place(b, { x: 8.5, z: 0.9 });
   place(s.sh[2], { x: 12, z: 3 }); place(s.sh[3], { x: 12, z: -3 });
-  f.frozen = true;
-  act(s, id(u.owner), { type: "shove" });
-  run(s, 0.6);
-  assert.ok(f.x > 9.5 + s.rules.shove - 0.2, `slid to ${f.x.toFixed(2)}`);
-  assert.throws(() => act(s, id(f.owner), { type: "shove" }), /Frozen/);
+  act(s, id(a.owner), { type: "shove" });
+  assert.deepEqual([b.x, b.z, !!b.slide], [8.5, 0.9, false], "no shoving teammates");
+  const seen = view(s, id(0));
+  assert.deepEqual(seen.pings.map((p) => p.id), [0], "the lantern sees the punched tree");
+  assert.equal(seen.sh.length, 0, "but not who punched it");
+  assert.throws(() => act(s, id(a.owner), { type: "shove" }), /breath/);
+  place(s.sh[2], { x: 20, z: 3 });
+  assert.throws(() => act(s, id(s.sh[2].owner), { type: "shove" }), /Nothing to punch/);
+  run(s, s.rules.pingTime + 0.1);
+  assert.equal(view(s, id(0)).pings.length, 0, "the ring fades");
+});
+
+test("team: the host sets the lantern's speed in the lobby, 80% by default", () => {
+  const s = createRoom("ABCD", "P0", id(0)); join(s, "P1", id(1));
+  assert.equal(s.rules.lampRatio, 0.8);
+  assert.throws(() => act(s, id(1), { type: "settings", lampRatio: 0.6 }), /host/);
+  act(s, id(0), { type: "settings", lampRatio: 0.63 });
+  assert.equal(s.rules.lampRatio, 0.65, "snaps to 5% steps");
+  act(s, id(0), { type: "settings", lampRatio: 3 });
+  assert.equal(s.rules.lampRatio, 1, "never faster than a Shadowling");
+});
+
+test("players add bots with a difficulty, and can make one the lantern", () => {
+  const s = createRoom("ABCD", "P0", id(0)); join(s, "P1", id(1));
+  act(s, id(1), { type: "addBot", level: "hard" });
+  act(s, id(0), { type: "addBot" });
+  assert.deepEqual(s.bots.map((b) => [b.name, b.level]), [["Bot 1", "hard"], ["Bot 2", "normal"]]);
+  act(s, id(0), { type: "botLevel", id: s.bots[1].id, level: "hard" });
+  assert.equal(s.bots[1].level, "hard");
+  act(s, id(0), { type: "start", seeker: "b:" + s.bots[0].id }, rng);
+  assert.equal(s.seeker, -1);
+  assert.deepEqual(s.seekerBot, { name: "Bot 1", level: "hard" });
+  assert.deepEqual(s.sh.map((x) => x.owner).filter((o) => o >= 0).sort(), [0, 1], "both players are Shadowlings");
+  assert.ok(s.sh.some((x) => x.bot?.name === "Bot 2" && x.bot.level === "hard"), "the other added bot hides with them");
+  assert.throws(() => act(s, id(0), { type: "addBot" }), /between games/);
+  run(s, s.rules.ready + 2, []);
+  assert.ok(Math.hypot(s.lamp.x, s.lamp.z) > 1, "the bot lantern walks");
+});
+
+test("at most 8 players and bots", () => {
+  const s = createRoom("ABCD", "P0", id(0));
+  for (let k = 0; k < 7; k++) act(s, id(0), { type: "addBot" });
+  assert.throws(() => act(s, id(0), { type: "addBot" }), /At most 8/);
+  assert.throws(() => join(s, "P1", id(1)), /full/);
+  act(s, id(0), { type: "removeBot", id: s.bots[0].id });
+  join(s, "P1", id(1));
 });
 
 test("gathered and still for 5 seconds wins, and the lantern sees the countdown", () => {
@@ -147,4 +188,17 @@ test("bots fill the empty seats and mind offline players", () => {
   assert.deepEqual([human.x, human.z], [-12, -8], "a present player's Shadowling waits for its player");
   run(s, 4, [id(1)]);
   assert.ok(Math.hypot(human.x + 12, human.z + 8) > 5, "an absent player's Shadowling is played by a bot");
+});
+
+test("the Shadowlings win when the night runs out", () => {
+  const s = table(5);
+  clearing(s);
+  s.sh.forEach((x, k) => place(x, { x: 9 + (k % 2) * 3, z: -0.3 + Math.floor(k / 2) * 0.3 }));
+  s.lamp.reach = 4;
+  s.t = s.rules.timeLimit - 0.5;
+  run(s, 0.4);
+  assert.equal(s.phase, "play", "still night just before the limit");
+  run(s, 0.2);
+  assert.equal(s.winner, "shadows");
+  assert.equal(s.events.at(-1).why, "time");
 });

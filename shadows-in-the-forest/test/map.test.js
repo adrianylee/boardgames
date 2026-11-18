@@ -75,3 +75,20 @@ test("bodies slide around obstacles and never enter them", () => {
     for (const q of m.obstacles) assert.ok(M.spineDist(q, end.x, end.z) >= q.r + M.SH_R - 1e-3);
   }
 });
+
+test("the board edge test is exact everywhere, margins included", () => {
+  const B = M.BOARD, seg = (px, pz, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(ax + t * dx - px, az + t * dz - pz); };
+  const exact = (x, z, m) => {
+    let inside = false;
+    for (let i = 0, j = B.length - 1; i < B.length; j = i++) { const [xi, zi] = B[i], [xj, zj] = B[j]; if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside; }
+    return inside && (m <= 0 || Math.min(...B.map(([ax, az], i) => seg(x, z, ax, az, ...B[(i + 1) % B.length]))) >= m);
+  };
+  for (let i = 0; i < 20000; i++) {
+    const x = (((i * 7919) % 1009) / 1009 - 0.5) * 2.1 * M.EXTENT.x, z = (((i * 104729) % 1013) / 1013 - 0.5) * 2.1 * M.EXTENT.z, m = (i % 7) * 0.5;
+    assert.equal(M.inBoard(x, z, m), exact(x, z, m), `(${x.toFixed(2)}, ${z.toFixed(2)}) margin ${m}`);
+  }
+});
+
+test("obstacles are 10% bigger than the original sizes", () => {
+  assert.ok(Math.abs(M.KINDS.L.r - 1.45 * 1.1) < 1e-9 && Math.abs(M.KINDS.G.half - 1.5 * 1.1) < 1e-9 && Math.abs(M.KINDS.B.h - 1.25 * 1.1) < 1e-9);
+});
