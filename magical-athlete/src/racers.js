@@ -384,18 +384,21 @@ export const RACERS = {
     on: { aboard(g, me) { const c = g.race.tint[me.pos]; if (!live(me) || c < 0) return; const l = inOrder(g).filter((o) => g.race.tint[o.pos] === c); emit(l.map((o) => move(o, 1, { group: keys(l) })), mark(me, 'conductor')); } } },
   professor: { name: 'Professor', set: 'custom', power: 'WHAT ARE THE ODDS?', text: "Whenever two consecutive main moves have the same final die result, I move forward 1. Moves that are not rolled don't count.",
     mainRolled(g, me, ev) { if (!ev.extra && ev.v != null && ev.v === ev.prev) emit(move(me, 1), mark(me, 'professor')); } },
-  trapper: { name: 'Trapper', set: 'custom', power: 'WATCH YOUR STEP', text: 'At the end of my turn, my trap moves to 4 spaces ahead of the leader. The next other racer to stop there trips.',
-    turnEnd(g, me, ev) {
-      if (ev.x !== me.key || !live(me)) return;
+  trapper: { name: 'Trapper', set: 'custom', power: 'WATCH YOUR STEP', text: 'Before my main move, I can move my trap to 4 spaces ahead of the leader. Any other racer that stops on it trips.',
+    turnStart(g, me) {
       const lead = Math.max(...Object.values(g.race.racers).filter(live).map((o) => prog(g, o)));
       const at = progAt(g, Math.max(1, Math.min(FIN - 1, lead + 4)));
-      g.race.traps = g.race.traps.filter((t) => t.by !== me.key).concat({ i: at, by: me.key });
-      fx(g, { t: 'trap', r: me.key, at }); say(g, `Trapper moves the trap to space ${at}.`); emit(mark(me, 'trapper'));
+      if (g.race.traps.some((t) => t.by === me.key && t.i === at)) return;
+      emit(yn(me, 'trapper', 'move', `Trapper: move your trap to space ${at}, 4 ahead of the leader?`, { at }));
     },
+    on: { move(g, me, v, d) {
+      if (!v) return;
+      g.race.traps = g.race.traps.filter((t) => t.by !== me.key).concat({ i: d.at, by: me.key });
+      fx(g, { t: 'trap', r: me.key, at: d.at }); say(g, `Trapper moves the trap to space ${d.at}.`); emit(mark(me, 'trapper'));
+    } },
     stopped(g, me, ev) {
       const x = RC(g, ev.r), k = g.race.traps.findIndex((t) => t.by === me.key && t.i === ev.at);
       if (x === me || k < 0 || !live(x) || x.pos !== ev.at || immune(g, x)) return;
-      g.race.traps.splice(k, 1);
       fx(g, { t: 'snap', r: x.key, at: ev.at, by: me.key });
       emit(trip(x, { src: 'trap' }), mark(me, 'trapper'));
     } },

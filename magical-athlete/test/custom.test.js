@@ -208,20 +208,25 @@ test('Professor: fixed moves and skipped moves are passed over without breaking 
   assert.equal(s.race.turn.r, 'r2', 'the tripped racer stood up without a main move');
   go(s, 1); assert.equal(r(s, 2).pos, 7, '1 and 1 around the skipped move: 1 more, then the 1');
 });
-racerTest('trapper', 'moves its one trap to 4 spaces ahead of the leader at the end of its turn; the next other racer to stop there trips, never the Trapper', () => {
-  let s = game(['trapper', B, B]); set(s, null, 0, 6); go(s, 3);
-  assert.deepEqual(view(s, 'p1').race.traps, [{ i: 10, by: 'r0' }], 'no prompt: 4 ahead of the leader on 6');
-  go(s, 4); assert.equal(r(s, 1).tripped, false, 'landing short of it is safe');
+racerTest('trapper', 'may move its trap to 4 ahead of the leader before its main move; the trap trips every other racer that stops on it, never the Trapper', () => {
+  let s = game(['trapper', B, B]);
+  assert.equal(asked(s, 'trapper', 'move').data.at, 4, 'everyone is on the Start, so space 4'); say(s, true);
+  assert.deepEqual(view(s, 'p1').race.traps, [{ i: 4, by: 'r0' }]);
+  set(s, null, null, 6); go(s, 3);
+  go(s, 3); assert.equal(r(s, 1).tripped, false, 'landing short of it is safe');
   go(s, 4);
-  assert.equal(r(s, 2).tripped, true); assert.deepEqual(saw(s, 'snap').map((f) => [f.r, f.at, f.by]), [['r2', 10, 'r0']]);
-  assert.deepEqual(s.race.traps, [], 'the trap is used up');
-  s = game(['trapper', B]); set(s, 3, 0); go(s, 3);
-  assert.deepEqual(s.race.traps, [{ i: 10, by: 'r0' }], 'the Trapper leads on 6, so 4 ahead of itself');
-  go(s, 1); go(s, 4);
-  assert.deepEqual([r(s, 0).pos, r(s, 0).tripped], [10, false], 'the Trapper stops on its own trap and does not trip');
-  assert.deepEqual(s.race.traps.length, 1, 'and the trap stays');
-  s = game(['trapper', B]); set(s, 27, 0); go(s, 1);
-  assert.deepEqual(s.race.traps, [{ i: 29, by: 'r0' }], 'never past the last space before the Finish');
+  assert.equal(asked(s, 'trapper', 'move').data.at, 14, 'the leader on 10 moves the offer'); say(s, false);
+  assert.deepEqual(s.race.traps, [{ i: 4, by: 'r0' }], 'declining leaves the trap where it is');
+  go(s, 1);
+  assert.deepEqual([r(s, 0).pos, r(s, 0).tripped], [4, false], 'the Trapper stops on its own trap and does not trip');
+  go(s, 1);
+  assert.deepEqual([r(s, 1).pos, r(s, 1).tripped], [4, true]); assert.deepEqual(saw(s, 'snap').map((f) => [f.r, f.at, f.by]), [['r1', 4, 'r0']]);
+  assert.deepEqual(s.race.traps, [{ i: 4, by: 'r0' }], 'the trap stays after it springs');
+  set(s, null, null, 0); go(s, 4);
+  assert.deepEqual([r(s, 2).pos, r(s, 2).tripped], [4, true], 'the same trap trips the next racer too');
+  s = game(['trapper', B]); asked(s, 'trapper', 'move'); say(s, false);
+  go(s, 1); set(s, null, 27); go(s, 1);
+  assert.equal(asked(s, 'trapper', 'move').data.at, 29, 'never past the last space before the Finish');
 });
 racerTest('snowball', 'starts at -6 and gains 2 after each main move, up to +4', () => {
   const s = game(['snowball', B]);
