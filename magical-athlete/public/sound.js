@@ -43,6 +43,19 @@
     bell() { [0, 0.18].forEach((s) => { tone(1046, { at: s, dur: 0.5, gain: 0.15 }); tone(1568, { at: s + 0.01, dur: 0.45, gain: 0.07 }); }); },
     chat() { tone(880, { dur: 0.08, gain: 0.06 }); },
     click() { noise({ dur: 0.03, gain: 0.1, freq: 3500 }); },
+    bounce() { tone(170, { dur: 0.38, gain: 0.14, slide: 620 }); tone(340, { at: 0.03, dur: 0.3, type: "triangle", gain: 0.06, slide: 900 }); },
+    squelch() { noise({ dur: 0.32, gain: 0.32, freq: 700, type: "lowpass", sweep: -480 }); tone(150, { dur: 0.28, type: "sawtooth", gain: 0.06, slide: -90, filter: 420 }); noise({ at: 0.2, dur: 0.12, gain: 0.18, freq: 400, type: "lowpass" }); },
+    crumble() { noise({ dur: 0.7, gain: 0.34, freq: 900, type: "lowpass", sweep: -760 }); tone(72, { dur: 0.6, gain: 0.16, slide: -30 }); for (let k = 0; k < 6; k++) noise({ at: 0.1 + k * 0.09, dur: 0.03, gain: 0.12, freq: 2200 + k * 300 }); },
+    fall() { tone(1300, { dur: 0.75, gain: 0.07, slide: -1150 }); noise({ at: 0.7, dur: 0.18, gain: 0.3, freq: 300, type: "lowpass" }); },
+    magnet() { tone(210, { dur: 0.55, gain: 0.1, vib: 18, slide: 230 }); tone(630, { dur: 0.5, type: "triangle", gain: 0.035, vib: 22 }); },
+    scam() { tone(520, { dur: 0.17, type: "sawtooth", gain: 0.07, slide: 320, filter: 1800 }); tone(760, { at: 0.18, dur: 0.34, type: "sawtooth", gain: 0.07, slide: -300, filter: 1800 });
+      [392, 494, 587].forEach((f) => tone(f, { at: 0.5, dur: 0.5, type: "square", gain: 0.035, filter: 2200 })); },
+    build() { [0, 0.11, 0.22].forEach((s) => { noise({ at: s, dur: 0.05, gain: 0.26, freq: 1800 }); tone(180, { at: s, dur: 0.06, type: "square", gain: 0.05 }); }); },
+    launch() { noise({ dur: 0.9, gain: 0.3, freq: 500, type: "lowpass", sweep: 1600 }); tone(110, { dur: 0.9, type: "sawtooth", gain: 0.07, slide: 500, filter: 900 }); },
+    gavel() { [0, 0.16].forEach((s) => { noise({ at: s, dur: 0.05, gain: 0.4, freq: 900 }); tone(140, { at: s, dur: 0.12, type: "triangle", gain: 0.14, slide: -40 }); }); },
+    taunt() { tone(660, { dur: 0.18, type: "triangle", gain: 0.08, slide: -120 }); tone(440, { at: 0.2, dur: 0.45, type: "triangle", gain: 0.08, slide: -180, vib: 7 }); },
+    trap() { tone(900, { dur: 0.05, type: "square", gain: 0.05 }); noise({ at: 0.06, dur: 0.05, gain: 0.14, freq: 5000, type: "highpass" }); },
+    snap() { noise({ dur: 0.06, gain: 0.3, freq: 4200, type: "highpass" }); tone(260, { dur: 0.22, type: "square", gain: 0.06, slide: -180, filter: 1200 }); },
   };
   // ---------- race music: one original loop per board ----------
   // A small tracker per theme. Each lead bar is a row of steps: a number is semitones above the key,
@@ -67,6 +80,37 @@
       lead: ["0 ~ 4 7 . 9", "8 ~ 7 4 . 2", "-1 ~ 2 5 . 7", "6 ~ 5 2 . -1", "-3 ~ 0 5 . 9", "8 ~ 9 12 . 10", "7 ~ 6 7 . 11", "12 ~ ~ 7 . 0"],
       voice: { type: "square", gain: 0.045, filter: 3200, wobble: true }, bass: "0 . . . . .", bassVoice: { type: "triangle", gain: 0.15 },
       drums: { kick: "x . . . . .", hat: ". . x . x .", snare: ". . . . . x" } },
+    // Octave leaps and a boing every other bar.
+    bouncyBoulevard: { name: "Boing Boulevard", key: 67, bpm: 150, steps: 16, chords: [0, 5, 7, 0],
+      lead: ["0 . 12 . 7 . 12 . 4 . 7 . 12 ~ . .", "5 . 17 . 12 . 9 . 5 . 9 . 12 ~ . .", "7 . 19 . 14 . 11 . 7 . 11 . 14 . 12 .", "12 . 7 . 4 . 7 . 0 ~ ~ . 12 . . ."],
+      voice: { type: "square", gain: 0.05, filter: 2400, pluck: true }, bass: "0 . 12 . 0 . 12 . 0 . 12 . 0 . 12 .", bassVoice: { type: "triangle", gain: 0.13 },
+      drums: { kick: "x . . . x . . . x . . . x . . .", snare: ". . . . x . . . . . . . x . . x", hat: "x . x . x . x . x . x . x . x ." }, boing: true },
+    // A slow minor blues with every note sagging a semitone, and a squelch on the half bar.
+    muddyMadness: { name: "Mud Stomp", key: 55, bpm: 88, steps: 16, chords: [0, 0, 5, 0, 7, 5, 0, 7],
+      lead: ["0 ~ 3 . 5 6 7 ~ ~ . 5 . 3 ~ 0 .", "10 ~ ~ . 7 . 5 ~ 3 . 0 ~ ~ . . .", "5 ~ 8 . 10 11 12 ~ ~ . 10 . 8 ~ 5 .", "0 ~ 3 . 5 6 7 ~ 10 ~ 7 . 6 5 3 .",
+        "7 ~ 10 . 12 ~ 10 . 7 . 6 ~ 5 . 3 .", "5 ~ ~ . 3 . 0 ~ -2 . 0 ~ ~ . . .", "0 ~ 3 . 5 6 7 ~ ~ . 5 . 3 ~ 0 .", "7 ~ ~ . 6 ~ ~ . 5 ~ ~ . 3 ~ 2 ~"],
+      voice: { type: "sawtooth", gain: 0.05, filter: 800, slide: -1 }, bass: "0 . . 0 . . 7 . 0 . . 0 . 10 . 7", bassVoice: { type: "sawtooth", gain: 0.11, filter: 280 },
+      drums: { kick: "x . . . . . x . x . . . . . . .", snare: ". . . . x . . . . . . . x . . ." }, sludge: true },
+    // Phrygian, sparse and low, over a rockfall rumble at the top of every bar.
+    crumblingCanyon: { name: "Canyon Rumble", key: 50, bpm: 96, steps: 16, chords: [0, 1, 0, -2],
+      lead: ["0 ~ ~ ~ . . 1 ~ 3 ~ ~ . 1 ~ ~ .", "1 ~ ~ ~ . . 3 ~ 5 ~ 3 ~ 1 ~ ~ .", "0 ~ ~ ~ . . 7 ~ 8 ~ ~ ~ 7 ~ 5 .", "3 ~ 1 ~ 0 ~ ~ ~ ~ ~ ~ ~ . . . ."],
+      voice: { type: "triangle", gain: 0.1, vib: 4 }, bass: "0 . . . . . . . 0 . . . . . 0 .", bassVoice: { type: "sawtooth", gain: 0.1, filter: 220 },
+      drums: { kick: "x . . . . . . . . . . . . . . .", tom: "x . . . . . . . x . . x . . . .", hat: ". . . . . . . . . . . . x . x ." }, rumble: true },
+    // Hijaz scale over a doumbek pattern.
+    diceyDunes: { name: "Sand Caravan", key: 62, bpm: 112, steps: 16, chords: [0, 0, -2, 0],
+      lead: ["7 . 8 7 4 . 5 4 1 ~ 0 . . . . .", "0 . 1 4 5 . 7 . 8 7 5 4 5 ~ ~ .", "10 . 8 7 8 . 7 5 4 ~ 5 . 4 . 1 .", "0 ~ ~ . 1 0 -2 0 1 ~ 4 ~ 0 ~ ~ ."],
+      voice: { type: "square", gain: 0.04, filter: 2200, vib: 6 }, bass: "0 . . 0 . . 0 . 0 . . 0 . . . .", bassVoice: { type: "triangle", gain: 0.14 },
+      drums: { kick: "x . . . . . . . x . . . . . . .", tom: ". . . . . . x . . . . . . . x .", hat: ". . x . x . . . . . x . x . . ." } },
+    // Tiptoeing chromatic pizzicato with a "hee hee hee" at the end of the lap.
+    griefingGauntlet: { name: "Mischief March", key: 57, bpm: 132, steps: 16, chords: [0, 5, 0, 7],
+      lead: ["0 . 1 . 2 . 3 . 4 . . . 3 . 0 .", "5 . 6 . 7 . 8 . 7 . 5 . 4 . 3 .", "0 . 1 . 2 . 3 . 4 . 7 . 10 . 12 .", "11 . 10 . 9 . 8 . 7 . . . -5 . 0 ."],
+      voice: { type: "triangle", gain: 0.11, pluck: true }, bass: "0 . . . 7 . . . 0 . . . 7 . . .", bassVoice: { type: "square", gain: 0.07, filter: 500 },
+      drums: { kick: "x . . . . . . . x . . . . . . .", snare: ". . . . x . . . . . . . x . . .", hat: ". . x . . . x . . . x . . . x ." }, cackle: true },
+    // A slow 3/4 in sixteenths: long sine notes, an open-fifth pad and a soft shimmer.
+    magneticMeadows: { name: "Meadow Drift", key: 65, bpm: 92, steps: 12, chords: [0, 5, -3, 7, 0, 5, 2, 7], arp: [0, 7, 12, 16, 19, 16], arpVoice: { type: "sine", gain: 0.025 },
+      lead: ["7 ~ ~ ~ 9 ~ 12 ~ ~ ~ ~ ~", "9 ~ ~ ~ 5 ~ 12 ~ ~ ~ 9 ~", "7 ~ ~ ~ 4 ~ 0 ~ ~ ~ 4 ~", "2 ~ ~ ~ 7 ~ 11 ~ ~ ~ ~ ~"],
+      voice: { type: "sine", gain: 0.08, vib: 4.5 }, bass: "0 . . . 7 . . . 12 . . .", bassVoice: { type: "sine", gain: 0.11 },
+      drums: { hat: ". . . . x . . . x . . ." }, pad: true },
   };
   const row = (r) => r.split(" ").map((t) => (t === "." ? null : t === "~" ? "~" : +t));
   for (const th of Object.values(THEMES)) {
@@ -82,13 +126,20 @@
       let len = 1;
       while (lead[i + len] === "~") len++;
       const drift = th.voice.wobble ? Math.sin(k * 1.7) * 0.012 : 0;
-      tone(mtof(th.key + v) * (1 + drift), { at, dur: th.voice.pluck ? 0.22 : beat * len * 0.92, type: th.voice.type, gain: th.voice.gain, filter: th.voice.filter, vib: th.voice.vib, out });
+      const f = mtof(th.key + v) * (1 + drift), sag = th.voice.slide ? mtof(th.key + v + th.voice.slide) - mtof(th.key + v) : 0;
+      tone(f, { at, dur: th.voice.pluck ? 0.22 : beat * len * 0.92, type: th.voice.type, gain: th.voice.gain, filter: th.voice.filter, vib: th.voice.vib, slide: sag, out });
       if (th.voice.pluck) tone(mtof(th.key + v + 12), { at, dur: 0.08, type: "sine", gain: 0.03, out });
     }
     const b = th.bassRow[i];
     if (b != null && b !== "~") tone(mtof(root - 24 + b), { at, dur: beat * 1.6, type: th.bassVoice.type, gain: th.bassVoice.gain, filter: th.bassVoice.filter, out });
     if (th.waltz && (i === 2 || i === 4)) for (const n of [4, 7]) tone(mtof(root - 12 + n), { at, dur: beat * 0.8, type: "triangle", gain: 0.035, out });
-    if (th.arp) tone(mtof(root + th.arp[i % th.arp.length]), { at, dur: beat * 0.7, type: "square", gain: 0.022, filter: 1800, out });
+    if (th.arp) tone(mtof(root + th.arp[i % th.arp.length]), { at, dur: beat * 0.7, type: th.arpVoice?.type ?? "square", gain: th.arpVoice?.gain ?? 0.022, filter: th.arpVoice ? 0 : 1800, out });
+    if (th.pad && i === 0) for (const n of [0, 7, 12]) tone(mtof(root - 12 + n), { at, dur: beat * th.steps * 0.95, type: "sine", gain: 0.03, out });
+    if (th.boing && i === 0 && bar % 2 === 1) tone(200, { at, dur: 0.32, type: "sine", gain: 0.05, slide: 520, out });
+    if (th.sludge && (i === 0 || i === 8)) noise({ at, dur: 0.2, gain: 0.1, freq: 320, type: "lowpass", sweep: -220, out });
+    if (th.rumble && i === 0) noise({ at, dur: beat * 8, gain: 0.16, freq: 110, type: "lowpass", out });
+    if (th.rumble && i % 4 === 2 && (k * 5) % 7 < 2) noise({ at, dur: 0.03, gain: 0.05, freq: 2600, out });
+    if (th.cackle && bar === 3 && i === 12) [0, 1, 2].forEach((c) => tone(mtof(th.key + 19 - c * 2), { at: at + c * beat * 0.7, dur: beat * 0.5, type: "square", gain: 0.03, filter: 2600, slide: -40, out }));
     if (h.kick?.[i]) tone(110, { at, dur: 0.16, type: "sine", gain: 0.22, slide: -70, out });
     if (h.snare?.[i]) noise({ at, dur: 0.09, gain: 0.12, freq: 1800, out });
     if (h.hat?.[i]) noise({ at, dur: 0.025, gain: 0.05, freq: 7000, type: "highpass", out });

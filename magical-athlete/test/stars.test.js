@@ -1,17 +1,20 @@
-// Bonus stars: 2 or 3 random +1 squares a race on every board but Mild Mile.
+// Bonus stars: random +1 squares, as many a race as each board calls for (BOARDS[id].stars).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { view, createRoom, join, act, perRace } from '../src/engine.js';
 import { layout, mulberry32, FIN, MARKERS, BOARD_IDS } from '../src/boards.js';
+
+// How many stars a race may have on each board.
+const STARS = { mildMile: [0], wildWilds: [2, 3], twistyTwirl: [2, 3], whirlyWorld: [2, 3], bouncyBoulevard: [0], muddyMadness: [2], crumblingCanyon: [2], diceyDunes: [2], griefingGauntlet: [1], magneticMeadows: [2, 3] };
 import { game, reply, rig } from './helpers.js';
 
-test('Mild Mile never has stars; every other board gets 2 or 3 on plain squares, never side by side', () => {
+test('Mild Mile and Bouncy Boulevard never have stars; every other board gets its own count on plain squares, never side by side', () => {
   for (const board of BOARD_IDS) {
     const counts = new Set();
     for (let seed = 1; seed <= 400; seed++) {
       const { specials, stars } = layout(board, mulberry32(seed)), cells = stars.map((s) => s.i);
       counts.add(cells.length);
-      if (board === 'mildMile') continue;
+
       for (const i of cells) {
         assert.ok(i > 0 && i < FIN, `${board} seed ${seed}: star ${i} off the start and finish`);
         assert.ok(!MARKERS.includes(i), `${board} seed ${seed}: star ${i} not on a marker or the twist square`);
@@ -20,7 +23,7 @@ test('Mild Mile never has stars; every other board gets 2 or 3 on plain squares,
       assert.ok(cells.every((c, k) => k === 0 || c - cells[k - 1] >= 2), `${board} seed ${seed}: stars apart ${cells}`);
       assert.ok(stars.every((s) => s.by === null), 'stars start untaken');
     }
-    assert.deepEqual([...counts].sort(), board === 'mildMile' ? [0] : [2, 3], board);
+    assert.deepEqual([...counts].sort(), STARS[board], board);
   }
 });
 

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "check": "node --check src/engine.js && node --check src/race.js && node --check src/racers.js && node --check src/boards.js && node --check src/worker.js && node --check public/app.js && node --check public/board.js && node --check public/art.js && node --check public/die.js && node --check public/announce.js && node --check public/sound.js && node --check public/party.js",
+    "check": "node --check src/engine.js && node --check src/race.js && node --check src/racers.js && node --check src/boards.js && node --check src/worker.js && node --check public/app.js && node --check public/board.js && node --check public/art.js && node --check public/art-4.js && node --check public/die.js && node --check public/announce.js && node --check public/sound.js && node --check public/party.js",
     "test": "node --test test/*.test.js",
     "sweep": "node test/sweep.mjs"
   },

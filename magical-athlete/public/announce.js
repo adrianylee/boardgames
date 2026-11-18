@@ -9,17 +9,19 @@
 // own power is in that run is acting for itself, so a Scoocher's scooch is never credited elsewhere.
 ((root) => {
   // Kinds: trip, bump, move (a push, not a main move), main (someone's main move), warp, swap, nomove,
-  // out, pts, dice (a roll it forces after the burst), rolled (a die it changed before the burst), trade, block.
+  // out, pts, dice (a roll it forces after the burst), rolled (a die it changed before the burst), trade, block, recover.
   // Any power that shows a modifier (Gunk -1, Coach +1) counts as `main`.
   const CAUSES = { babayaga: 'trip', banana: 'trip', bigbaby: 'bump', centaur: 'move', cheerleader: 'move', duelist: 'move', flipflop: 'swap',
     hypnotist: 'warp', inchworm: 'nomove', kingtripper: 'trip', kraken: 'warp trip', lesaboteur: 'main', magicalathlete: 'warp trip move',
     mouth: 'out', partyanimal: 'move', critic: 'dice', diva: 'swap', doppelgangster: 'out', hotel: 'pts trip', bitemark: 'out',
-    switcharoo: 'trade', thehose: 'trip', stickler: 'block', stunner: 'rolled', partypooper: 'rolled' };
+    switcharoo: 'trade', thehose: 'trip', stickler: 'block', stunner: 'rolled', partypooper: 'rolled',
+    paramedic: 'recover', conductor: 'move', mirrorball: 'move', anchor: 'move', chauffeur: 'move', tolltroll: 'move', taxcollector: 'pts move', swapmeet: 'swap',
+    engineer: 'trip', pharmacist: 'move', prosecutor: 'dice trip' };
   const BOUNDARY = new Set(['power', 'turn', 'dice', 'end']);
   // Which racers an event acts on, and which kind it is.
   const TOUCHED = {
     move: (f) => [f.r, ...(f.riders ?? [])], warp: (f) => [f.r], swap: (f) => [f.a, f.b], trip: (f) => [f.r], out: (f) => [f.r], dice: (f) => [f.r],
-    bump: (f) => [f.r], nomove: (f) => [f.r], block: (f) => [f.r], pts: (f) => (f.r ? [f.r] : []), trade: (f) => [f.a, f.b],
+    bump: (f) => [f.r], recover: (f) => [f.r], nomove: (f) => [f.r], block: (f) => [f.r], pts: (f) => (f.r ? [f.r] : []), trade: (f) => [f.a, f.b],
   };
   const kindOf = (f, after) => (f.t === 'move' ? (f.main ? 'main' : 'move') : f.t === 'dice' ? (after ? 'dice' : 'rolled') : f.t);
   const causes = (p) => new Set([...(CAUSES[p.p] ?? '').split(' ').filter(Boolean), ...(p.d ? ['main'] : [])]);
@@ -74,14 +76,15 @@
       if (e.t === 'pts') return f.n < 0 ? `takes ${plural(-f.n, 'point')} from ${who}` : `gives ${who} ${plural(f.n, 'point')}`;
       if (e.t === 'rolled') return f.void ? `makes ${who} reroll a ${f.dice.join(', ')}` : `turns ${who}'s roll into ${f.dice.join(', ')}`;
       return { warp: `warps ${who} to space ${f.to}`, swap: `swaps places with ${who}`, trip: `trips ${who}`, out: `knocks ${who} out of the race`,
-        bump: `bumps ${who} back`, nomove: `stops ${who}'s move`, block: `blocks ${who} at the line`, trade: `trades racers with ${who}`, dice: `makes ${who} reroll` }[e.t];
+        bump: `bumps ${who} back`, recover: `gets ${who} back up`, nomove: `stops ${who}'s move`, block: `blocks ${who} at the line`, trade: `trades racers with ${who}`, dice: `makes ${who} reroll` }[e.t];
     }).join(', then ');
   }
-  const WHY = { duel: 'in the duel', hose: 'for Power Wash', nemesis: 'too', showoff: 'again' };
-  // A roll: "Ada's Blunderdog rolls 4".
+  const WHY = { duel: 'in the duel', hose: 'for Power Wash', nemesis: 'too', showoff: 'again', mystery: 'on the mystery trampoline', jackpot: 'for the jackpot', flip: 'with the die flipped', objection: 'for the objection' };
+  // A roll: "Ada's Blunderdog rolls 4". On Dicey Dunes: "rolls 2, 5 on an oasis and keeps 5".
   function rollLine(f, name) {
     const dice = f.dice.join(', ');
-    return `${name(f.r)} rolls ${dice}${WHY[f.why] ? ' ' + WHY[f.why] : ''}${f.void ? ' (rerolled)' : ''}`;
+    if (f.pool) return `${name(f.r)} rolls ${f.pool.join(', ')} ${f.keep === 'high' ? 'on an oasis' : 'on a dune'} and keeps ${dice}${f.void ? ' (rerolled)' : ''}`;
+    return `${name(f.r)} rolls ${dice}${WHY[f.why] ? ' ' + WHY[f.why] : ''}${f.was != null ? ` (the move was a ${f.was})` : ''}${f.void ? ' (rerolled)' : ''}`;
   }
   root.MAAnnounce = { hits, sentence, rollLine, CAUSES };
 })(typeof window !== 'undefined' ? window : globalThis);

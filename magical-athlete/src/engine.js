@@ -1,8 +1,8 @@
 // Magical Athlete: authoritative game flow. Pure functions over plain JSON.
 // lobby -> draft -> (pick -> race -> results) x4 -> final. One race is ./race.js; racers are ./racers.js.
-import { RACERS, RACER_IDS, publicRacers } from './racers.js';
+import { RACERS, RACER_IDS, ONCE, publicRacers } from './racers.js';
 import { BOARDS, BOARD_IDS, SCHEDULE, TWISTS, FIN, MARKERS, CORNER1, CORNER2, layout } from './boards.js';
-import { createRace, answer, callOff, rnd, GOLD, SILVER, CALL_AFTER } from './race.js';
+import { createRace, answer, callOff, rnd, prog, rawPowers, GOLD, SILVER, CALL_AFTER } from './race.js';
 
 export const RACES = 4, MIN_PLAYERS = 2, MAX_PLAYERS = 8;
 const fail = (m) => { throw Error(m); };
@@ -10,7 +10,7 @@ const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = M
 const seat = (name, id) => ({ id, name, points: 0, hand: [], used: [], rerun: false });
 
 export function createRoom(code, name, id, seed = (Math.random() * 2 ** 32) >>> 0) {
-  return { code, host: id, phase: 'lobby', players: [seat(name, id)], opts: { boards: [...SCHEDULE], double: false }, rs: seed >>> 0,
+  return { code, host: id, phase: 'lobby', players: [seat(name, id)], opts: { boards: [...SCHEDULE], double: false, custom: true }, rs: seed >>> 0,
     deck: [], draft: null, raceNo: 0, picks: {}, start: 0, race: null, results: [], winners: [], log: [] };
 }
 export function join(s, name, id) {
@@ -34,7 +34,8 @@ function dealRound(s) {
 }
 function startDraft(s) {
   const n = s.players.length;
-  s.deck = shuffle(s, [...RACER_IDS]);
+  // The host can leave our own custom racers out of the draft.
+  s.deck = shuffle(s, RACER_IDS.filter((id) => s.opts.custom || RACERS[id].set !== 'custom'));
   s.draft = { round: 0, rounds: n === 3 && s.opts.double ? 4 : 2, start: Math.floor(rnd(s) * n), order: [], line: [], at: 0 };
   s.start = s.draft.start;
   dealRound(s);
@@ -101,7 +102,7 @@ function closeRace(s) {
     const low = Math.min(...s.players.map((_, i) => race.earned[i] ?? 0)), tied = s.players.map((_, i) => i).filter((i) => (race.earned[i] ?? 0) === low);
     s.start = tied[Math.floor(rnd(s) * tied.length)];
   } else if (race.outs.length) s.start = race.racers[race.outs[0]].owner;
-  else { const back = all.filter((r) => r.status === 'racing').sort((a, b) => a.pos - b.pos)[0]; if (back) s.start = back.owner; }
+  else { const back = all.filter((r) => r.status === 'racing').sort((a, b) => prog(s, a) - prog(s, b))[0]; if (back) s.start = back.owner; }
   s.start %= n;
   s.results.push({ no: race.no, board: race.board, why: race.why, twist: race.twist,
     placed: race.placed.map((k) => ({ id: race.racers[k].id, owner: race.racers[k].owner })), outs: race.outs.map((k) => ({ id: race.racers[k].id, owner: race.racers[k].owner })),
@@ -117,6 +118,7 @@ export function act(s, id, a) {
       if (!host || s.phase !== 'lobby') fail('Only the host can change the setup, before the game starts.');
       if (a.boards !== undefined) { if (!Array.isArray(a.boards) || a.boards.length !== RACES || a.boards.some((b) => !BOARD_IDS.includes(b))) fail('Pick a board for each of the four races.'); s.opts.boards = [...a.boards]; }
       if (a.double !== undefined) s.opts.double = !!a.double;
+      if (a.custom !== undefined) s.opts.custom = !!a.custom;
       return;
     }
     case 'start':
@@ -167,12 +169,21 @@ export function waitingOn(s) {
   return null;
 }
 
+// The counters of a racer's power that every seat may see.
+const MEM = ['bingo', 'snow', 'builds', 'shifts', 'late', 'tick'];
+function publicMem(s, r) {
+  const out = Object.fromEntries(MEM.filter((k) => r.mem[k] !== undefined).map((k) => [k, r.mem[k]])), used = ONCE.filter((p) => r.mem[p]);
+  if (used.length) out.used = used;
+  // Professor's card shows the die that would pair up next.
+  if (r.status === 'racing' && rawPowers(s, r).includes('professor')) out.prof = s.race.lastRoll;
+  return out;
+}
 function raceView(s) {
   const race = s.race;
   if (!race) return null;
   const pr = race.prompt;
-  return { no: race.no, board: race.board, specials: race.specials, stars: race.stars ?? [], twist: race.twist, cur: race.turn.r, turnNo: race.turnNo, canCall: race.turnNo >= CALL_AFTER, dice: race.turn.dice, over: race.over, why: race.why,
-    racers: race.order.map((k) => { const r = race.racers[k]; return { key: r.key, id: r.id, owner: r.owner, pos: r.pos, tripped: r.tripped, status: r.status, place: r.place, as: r.as, were: r.were, copy: r.copy, extra: r.extra, mate: r.mem.mate ?? null, predict: r.mem.predict ?? null }; }),
+  return { no: race.no, board: race.board, specials: race.specials, stars: race.stars ?? [], tint: race.tint, map: race.map, goal: race.goal, scammed: race.scammed, traps: race.traps, round: race.roundNo, twist: race.twist, cur: race.turn.r, turnNo: race.turnNo, canCall: race.turnNo >= CALL_AFTER, dice: race.turn.dice, over: race.over, why: race.why,
+    racers: race.order.map((k) => { const r = race.racers[k]; return { key: r.key, id: r.id, owner: r.owner, pos: r.pos, tripped: r.tripped, status: r.status, place: r.place, as: r.as, were: r.were, copy: r.copy, extra: r.extra, mate: r.mem.mate ?? null, predict: r.mem.predict ?? null, mem: publicMem(s, r) }; }),
     hogs: race.hogs.map((h) => ({ rider: h.rider, pos: h.rider ? race.racers[h.rider].pos : h.pos })),
     placed: race.placed, outs: race.outs, fx: race.fx,
     prompt: pr ? { who: pr.who, r: pr.r, p: pr.p, ui: pr.ui, opts: pr.opts, none: pr.none, text: pr.text } : null };

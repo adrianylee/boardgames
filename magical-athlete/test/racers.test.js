@@ -1,4 +1,4 @@
-// One behaviour test per racer: all 72 from the base game and Second Wind.
+// One behaviour test per racer: all 72 from the base game and Second Wind. The custom set is in custom.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { game, reply, rig, invariants } from './helpers.js';
@@ -18,8 +18,9 @@ const tripped = (s, i) => s.race.fx.some((f) => f.t === 'trip' && f.r === 'r' + 
 const tested = new Set();
 function racerTest(id, name, fn) { tested.add(id); test(`${RACERS[id].name}: ${name}`, fn); }
 
-test('the registry holds 36 base racers and 36 Second Wind racers', () => {
-  assert.equal(RACER_IDS.length, 72);
+test('the registry holds 36 base racers, 36 Second Wind racers and 28 custom racers', () => {
+  assert.equal(RACER_IDS.length, 100);
+  assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'custom').length, 28);
   assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'base').length, 36);
   assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'second-wind').length, 36);
   for (const id of RACER_IDS) assert.ok(RACERS[id].name && RACERS[id].power && RACERS[id].text, id);
@@ -309,5 +310,5 @@ racerTest('understudy', "copies another racer's power before the race", () => {
 });
 
 test('every racer has its own behaviour test (Re-Runner is covered in flow.test.js)', () => {
-  assert.deepEqual(RACER_IDS.filter((id) => !tested.has(id)), ['rerunner']);
+  assert.deepEqual(RACER_IDS.filter((id) => RACERS[id].set !== 'custom' && !tested.has(id)), ['rerunner']);
 });

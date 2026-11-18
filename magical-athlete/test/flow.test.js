@@ -40,7 +40,7 @@ test('draft, 4 players: flip 10, snake draft, then again starting one seat to th
   const seen = draftAll(s), a = [0, 1, 2, 3].map((k) => (first + k) % 4), b = a.map((x) => (x + 1) % 4);
   assert.deepEqual(seen, [...a, ...a.slice().reverse(), ...b, ...b.slice().reverse()]);
   assert.deepEqual(s.players.map((p) => p.hand.length), [4, 4, 4, 4]);
-  assert.equal(s.deck.length, 72 - 20); assert.equal(s.phase, 'pick');
+  assert.equal(s.deck.length, 100 - 20); assert.equal(s.phase, 'pick');
 });
 test('draft, 2 players: lines of 10, ABBAABBA then the reverse, 8 racers each and 2 per race', () => {
   const s = table(2), a = s.draft.start, b = 1 - a;
@@ -156,9 +156,9 @@ test('after a race: the winner is remembered for Twin and the farthest-behind pl
   assert.deepEqual(s.results[0].placed, [{ id: 'gunk', owner: 0 }, { id: 'coach', owner: 1 }]); assert.deepEqual(s.results[0].earned, [3, 1, 0, 0]);
   assert.throws(() => act(s, 'p1', { type: 'next' }), /host/);
 });
-test('meta lists all 72 racers, 4 boards and 4 twist cards for the client', () => {
+test('meta lists all 100 racers, 10 boards and 4 twist cards for the client', () => {
   const m = meta();
-  assert.equal(Object.keys(m.racers).length, 72); assert.equal(Object.keys(m.boards).length, 4); assert.equal(Object.keys(m.twists).length, 4);
+  assert.equal(Object.keys(m.racers).length, 100); assert.equal(Object.keys(m.boards).length, 10); assert.equal(Object.keys(m.twists).length, 4);
   assert.deepEqual([m.gold, m.silver], [[3, 4, 5, 6], [1, 2, 3, 4]]);
 });
 test('interaction sweep (quick): every racer pair and every chaining triple races to an end', () => {

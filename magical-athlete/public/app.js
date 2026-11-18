@@ -25,7 +25,10 @@ const art = (id, cls = "") => `<svg class="${cls}" viewBox="-80 -190 160 205" ar
 // pace: an animation's length at the original 1x, stretched by SLOW and shortened by the speed button.
 const pace = (ms) => (reduced ? Math.min(ms, 20) : (ms * SLOW) / speed);
 const wait = (ms) => new Promise((r) => setTimeout(r, pace(ms)));
-const owned = (key, owner = V?.owner[key] ?? racer(key)?.owner) => `${who(owner)}'s ${esc(rname(key))}`;
+// Racer names as HTML: Scammer's card name strikes through "Adrian" (meta `strike`). Plain text uses rname.
+const nameHtml = (id) => (R(id).strike ? `<s>${esc(R(id).strike)}</s> ` : "") + esc(R(id).name);
+const rnameHtml = (key) => { const r = racer(key); return r ? nameHtml(r.id) : "?"; };
+const owned = (key, owner = V?.owner[key] ?? racer(key)?.owner) => `${who(owner)}'s ${rnameHtml(key)}`;
 
 // ---------- seat & connection ----------
 const seatKey = (code) => "ma-seat-" + code;
@@ -141,22 +144,33 @@ function renderLobby() {
     ? `<select data-race="${i}" aria-label="Board for race ${i + 1}">${Object.keys(META.boards).map((k) => `<option value="${k}" ${k === b ? "selected" : ""}>${esc(META.boards[k].name)}</option>`).join("")}</select>`
     : esc(META.boards[b].name)}</div>`).join("");
   $("#doubleRow").hidden = n !== 3; $("#doubleInput").checked = S.opts.double; $("#doubleInput").disabled = !host;
+  customRow(); $("#customInput").checked = S.opts.custom !== false; $("#customInput").disabled = !host;
   $("#startBtn").hidden = !host; $("#startBtn").disabled = n < META.min;
   const mode = n === 2 ? "Two players draft 8 racers each and send 2 per race." : n === 3 && S.opts.double ? "Double racers: 8 each, 2 per race." : "Everyone drafts 4 racers and sends 1 per race.";
   $("#lobbyNote").textContent = host ? (n < META.min ? `You need ${META.min} to ${META.max} players. Share the invite.` : mode + " Start when everyone is here.") : "Waiting for the host to start. " + mode;
 }
 $("#lobbyBoards").addEventListener("change", (e) => { const b = [...S.opts.boards]; b[+e.target.dataset.race] = e.target.value; send({ type: "opts", boards: b }); });
 $("#doubleInput").addEventListener("change", (e) => send({ type: "opts", double: e.target.checked }));
+// The custom racers switch, built here so index.html stays as it is. Only the host can flip it.
+function customRow() {
+  if ($("#customRow")) return;
+  const n = META ? Object.values(META.racers).filter((r) => r.set === "custom").length : 24;
+  $("#doubleRow").insertAdjacentHTML("afterend", `<label class="toggle" id="customRow"><input type="checkbox" id="customInput"><span class="switch" aria-hidden="true"></span>
+    <span><b>Custom racers</b><small>Shuffle our ${n} custom racers (pink cards) into the draft alongside the base game and Second Wind.</small></span></label>`);
+  $("#customInput").addEventListener("change", (e) => send({ type: "opts", custom: e.target.checked }));
+}
 $("#startBtn").addEventListener("click", () => send({ type: "start" }));
 $("#copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#shareLink").value); toast("Invite link copied."); } catch { $("#shareLink").select(); } });
 
 // ---------- racer cards ----------
+// Base cards have a yellow band, Second Wind cyan, custom racers baby pink. The black border is the same on all.
+const SET_CLS = { "second-wind": "sw", custom: "custom" }, SET_NAME = { base: "Base game", "second-wind": "Second Wind", custom: "Custom racer" };
 function card(id, o = {}) {
   const r = R(id), tag = o.button ? "button" : "div";
-  return `<${tag} class="rcard ${r.set === "base" ? "" : "sw"} ${o.cls ?? ""}" ${o.button ? `type="button" data-act="${o.act}" data-id="${id}" ${o.disabled ? "disabled" : ""}` : ""}>
-    <span class="band">${esc(r.name)}</span>${art(id)}${o.ord ? `<span class="ord">${o.ord}</span>` : ""}<i>${esc(r.power)}</i><p>${esc(r.text)}</p></${tag}>`;
+  return `<${tag} class="rcard ${SET_CLS[r.set] ?? ""} ${o.cls ?? ""}" ${o.button ? `type="button" data-act="${o.act}" data-id="${id}" ${o.disabled ? "disabled" : ""}` : ""}>
+    <span class="band">${nameHtml(id)}</span>${art(id)}${o.ord ? `<span class="ord">${o.ord}</span>` : ""}<i>${esc(r.power)}</i><p>${esc(r.text)}</p></${tag}>`;
 }
-const mini = (id, cls = "", extra = "", look = id, key = "") => `<span class="mini ${cls}" data-card="${id}" ${key ? `data-key="${key}"` : ""} title="${esc(R(id).name + ": " + R(id).text)}">${art(look)}${esc(R(id).name)}${extra}</span>`;
+const mini = (id, cls = "", extra = "", look = id, key = "") => `<span class="mini ${cls}" data-card="${id}" ${key ? `data-key="${key}"` : ""} title="${esc(R(id).name + ": " + R(id).text)}">${art(look)}${nameHtml(id)}${extra}</span>`;
 // The racer cards a racer holds besides its own, the way the table tucks them under it.
 const AS = { egg: "Hatched into", twin: "Double dip", understudy: "Studied" };
 function tucked(r) {
@@ -252,19 +266,28 @@ function twistProp() {
     ${words.map((w, k) => stampText(w, 0, -8 + k * 19 + (3 - words.length) * 9, w.length > 6 ? 12 : 15, ink.ink, { under: null })).join("")}</g>`;
 }
 const starProps = (P = PATH, cells = V.stars, board = S.race.board) => cells.map((i) => `<g class="bstar" data-i="${i}">${MABoard.bonusStar(board, P[i][0], P[i][1])}</g>`).join("");
-function flags(P = PATH) {
-  return META.corners.map((i, k) => { const [x, y] = P[i]; return `<g transform="translate(${x + 36} ${y - 30})"><rect x="-3" y="-44" width="6" height="48" rx="2" fill="#fffaf0" stroke="#1d1838" stroke-width="3"/><path d="M3 -42h34l-8 11l8 11h-34z" fill="${k ? "#ff4fa0" : "#3fd6ff"}" stroke="#1d1838" stroke-width="3"/><text x="17" y="-25" text-anchor="middle" font-family="Rubik Mono One" font-size="13" fill="#1d1838">${k + 1}</text></g>`; }).join("");
+// After Scammer's shout the corners are counted from the new start, so flag 1 sits at 30 - corner.
+function flags(P = PATH, goal = V?.goal ?? FIN, board = S.race?.board) {
+  // A corner flag that would stand under the map title is planted below its square instead.
+  return META.corners.map((c, k) => { const [x, y] = P[goal === 0 ? FIN - c : c], dy = MABoard.underTitle(board, x + 53, y - 50, 30) ? 100 : -30; return `<g transform="translate(${x + 36} ${y + dy})"><rect x="-3" y="-44" width="6" height="48" rx="2" fill="#fffaf0" stroke="#1d1838" stroke-width="3"/><path d="M3 -42h34l-8 11l8 11h-34z" fill="${k ? "#ff4fa0" : "#3fd6ff"}" stroke="#1d1838" stroke-width="3"/><text x="17" y="-25" text-anchor="middle" font-family="Rubik Mono One" font-size="13" fill="#1d1838">${k + 1}</text></g>`; }).join("");
 }
 function racerEl(r) {
   const me = r.owner === S.you;
   return `<g class="rc ${me ? "mine" : ""}" data-key="${r.key}"><ellipse rx="36" ry="11" fill="#000" opacity=".28"/><ellipse class="spot" rx="54" ry="18" fill="none" stroke="#ffe600" stroke-width="8"/>
     <ellipse class="base" rx="36" ry="11" fill="none" stroke="${SEAT[r.owner]}" stroke-width="8"/><ellipse class="ring" cy="-4" rx="54" ry="19"/>
-    <g transform="scale(.78)" filter="url(#inkRough)"><g class="hogs"></g><g class="lift"><g class="bd">${MAArt.racer(V.were[r.key] ? "weremouth" : r.id, { delay: (r.key.charCodeAt(1) % 7) / 7 })}</g></g></g>
+    <g transform="scale(.78)" filter="url(#inkRough)"><g class="rkt"></g><g class="hogs"></g><g class="lift"><g class="bd">${MAArt.racer(V.were[r.key] ? "weremouth" : r.id, { delay: (r.key.charCodeAt(1) % 7) / 7 })}</g></g></g>
     <g class="you" transform="translate(0 -118)"><path d="M-10 0h20l-10 13z" fill="${SEAT[r.owner]}" stroke="#1d1838" stroke-width="3" stroke-linejoin="round"/></g></g>`;
 }
+// Jason's build beside his token (art-4.js props): the scaffold after one build, the rocket after two,
+// and during the launch the rocket strapped behind him with its engine lit.
+function jasonProp(stage) {
+  if (stage === "lit") return `<g transform="translate(-58 -8) rotate(-22) scale(1.4)">${MAArt.racer("engineer_rocket2", { bob: false })}<g class="burn" transform="translate(0 37)">${MAArt.racer("engineer_flame", { bob: false })}</g></g>`;
+  return stage ? `<g transform="translate(66 8) scale(1.6)">${MAArt.racer(stage > 1 ? "engineer_rocket2" : "engineer_rocket1", { bob: false })}</g>` : "";
+}
 function freshV() {
-  const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, stars: (race.stars ?? []).filter((s) => !s.by).map((s) => s.i), points: S.players.map((p) => p.points), cur: race.cur };
-  for (const r of race.racers) { v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
+  const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, stars: (race.stars ?? []).filter((s) => !s.by).map((s) => s.i), points: S.players.map((p) => p.points), cur: race.cur,
+    goal: race.goal ?? FIN, tramps: [...(race.map?.tramps ?? [])], crumbled: [...(race.map?.crumbled ?? [])], traps: (race.traps ?? []).map((t) => ({ ...t })), builds: {}, launch: null };
+  for (const r of race.racers) { v.builds[r.key] = r.mem?.builds ?? 0; v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
   return v;
 }
 function mountBoard(animated) {
@@ -274,8 +297,9 @@ function mountBoard(animated) {
   if (animated) { // start from the line-up, then play the trail
     for (const r of race.racers) { V.pos[r.key] = 0; V.down[r.key] = false; V.gone[r.key] = false; V.were[r.key] = false; }
     V.hogs = []; V.twist = null; V.stars = (race.stars ?? []).map((s) => s.i); V.points = S.players.map((p, i) => p.points - (S.results.length > race.no ? S.results[race.no].earned[i] : 0));
+    Object.assign(V, { goal: FIN, tramps: [], crumbled: [], traps: [], builds: {} });
   }
-  $("#stage").innerHTML = `<div class="boardscroll" id="boardScroll"><div class="boardwrap" id="boardWrap"><div class="static">${MABoard.svg(race.board, race.specials)}</div>
+  $("#stage").innerHTML = `<div class="boardscroll" id="boardScroll"><div class="boardwrap" id="boardWrap"><div class="static" id="static"></div>
     <svg class="live" id="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(META.boards[race.board].name)} race track">
       <defs><filter id="inkRough" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="6" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="3" xChannelSelector="R" yChannelSelector="G"/></filter></defs>
       <g id="hits">${PATH.map((p, i) => `<circle class="sp" data-i="${i}" cx="${p[0]}" cy="${p[1]}" r="${i === FIN ? 60 : 44}"/>`).join("")}</g>
@@ -283,12 +307,20 @@ function mountBoard(animated) {
     <div class="banner" id="banner" hidden></div></div></div>
     <div class="announce" id="announce" aria-live="polite"></div>
     <div class="zoombar"><button class="icon-btn" data-act="zoom" type="button">Zoom board</button></div>`;
-  drawProps(); layout(true);
+  paintStatic(); drawProps(); layout(true);
   if (animated && race.turnNo <= 1) banner(`Race ${race.no + 1}: ${META.boards[race.board].name}`, `${race.racers.map((r) => R(r.id).name).join(" · ")}`, 2200);
+}
+// The printed board for the goal on screen. It is redrawn only when Scammer swaps Start and Finish.
+let painted = null;
+function paintStatic() {
+  const race = S.race, node = $("#static");
+  if (!node) return;
+  painted = V.goal;
+  node.innerHTML = MABoard.svg(race.board, { specials: race.specials, stars: race.stars, tint: race.tint, goal: V.goal });
 }
 function drawProps() {
   const race = S.race;
-  $("#props").innerHTML = flags() + race.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s)).join("") + twistProp() + starProps()
+  $("#props").innerHTML = MABoard.mapProps(PATH, V) + flags() + race.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s)).join("") + twistProp() + starProps()
     + V.hogs.filter((h) => !h.rider).map((h) => `<g transform="translate(${PATH[h.pos][0] - 34} ${PATH[h.pos][1] + 22}) scale(.6)" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${MAArt.draw("hog").s}</g>`).join("");
 }
 function slots() {
@@ -311,6 +343,8 @@ function layout(instant) {
     const hogs = V.hogs.filter((h) => h.rider === r.key).length;
     el.querySelector(".hogs").innerHTML = hogs ? MAArt.draw("hog").s : ""; el.querySelector(".hogs").setAttribute("stroke", "#111"); el.querySelector(".hogs").setAttribute("stroke-width", "3");
     el.querySelector(".lift").setAttribute("transform", hogs ? "translate(0 -34)" : "");
+    const rk = el.querySelector(".rkt"), stage = V.launch === r.key ? "lit" : V.builds[r.key] || 0;
+    if (rk.dataset.stage !== String(stage)) { rk.dataset.stage = stage; rk.innerHTML = jasonProp(stage); }
     if (!p) continue;
     if (instant) el.style.transition = "none";
     el.style.transform = `translate(${p.x}px,${p.y}px)`; el.dataset.y = p.y;
@@ -350,6 +384,7 @@ const SCENES = {
   tree: '<path d="M96 -70Q40 -84 6 -40" fill="none" stroke="#1d1838" stroke-width="26" stroke-linecap="round"/><path d="M96 -70Q40 -84 6 -40" fill="none" stroke="#7d4a33" stroke-width="16" stroke-linecap="round"/><circle cx="4" cy="-38" r="17" fill="#7d4a33" stroke="#1d1838" stroke-width="5"/>',
   red: '<circle r="52" fill="none" stroke="#ec3b2f" stroke-width="12"/><path d="M-34 -34L34 34" stroke="#ec3b2f" stroke-width="12" stroke-linecap="round"/>',
   blue: '<path d="M-40 10Q0 -90 40 10" fill="none" stroke="#2f5fe0" stroke-width="10" stroke-linecap="round" stroke-dasharray="4 18"/>',
+  mud: '<path d="M-58 10c-6 -24 22 -30 30 -18c8 -26 44 -18 38 6c20 -10 40 8 24 24c10 16 -14 28 -30 16c-10 14 -40 12 -44 -2c-20 6 -34 -12 -18 -26z" fill="#6b3d1a" stroke="#1d1838" stroke-width="5"/><circle cx="-70" cy="-30" r="9" fill="#6b3d1a" stroke="#1d1838" stroke-width="4"/><circle cx="64" cy="-34" r="7" fill="#6b3d1a" stroke="#1d1838" stroke-width="4"/>',
 };
 function scene(kind, p) {
   const lay = $("#fxl");
@@ -382,7 +417,9 @@ function seedOf(text) { let h = 2166136261; for (let i = 0; i < text.length; i++
 async function throwDie(f) {
   const wrap = $("#boardWrap"), owner = V.owner[f.r] ?? racer(f.r)?.owner ?? 0, seed = seedOf(`${S.code}:${S.race.no}:${f.q}`);
   const flight = reduced ? 0 : pace((3000 + (seed % 2001)) / SLOW);
-  if (wrap) MADie.throwDice(wrap, { dice: f.dice.map((v) => ({ face: v, base: SEAT[owner], pip: PIP[owner], dim: !!f.void })), seed, duration: flight, rest: reduced ? DIE_REST : pace(DIE_REST / SLOW), margin: 12, label: `${rname(f.r)} rolled ${f.dice.join(", ")}` });
+  // Dicey Dunes throws the whole doubled pool; the dice that were not kept land dimmed.
+  const keep = [...f.dice], faces = (f.pool ?? f.dice).map((v) => { const k = keep.indexOf(v); if (k >= 0) keep.splice(k, 1); return { v, dim: !!f.void || (!!f.pool && k < 0) }; });
+  if (wrap) MADie.throwDice(wrap, { dice: faces.map(({ v, dim }) => ({ face: v, base: SEAT[owner], pip: PIP[owner], dim })), seed, duration: flight, rest: reduced ? DIE_REST : pace(DIE_REST / SLOW), margin: 12, label: `${rname(f.r)} rolled ${f.dice.join(", ")}` });
   await new Promise((r) => setTimeout(r, flight));
   announce(`<b>${MAAnnounce.rollLine(f, (k) => owned(k))}</b>`, "roll", owner);
   await wait(f.void ? 240 : 320);
@@ -406,7 +443,12 @@ const LOOK = { alchemist: "coin #ffc72c", babayaga: "leaf #1faa59", banana: "sta
   blunderdog: "star #2f5fe0", cheatah: "die #ffc72c", critic: "note #7a3fe0", diva: "note #ff4fa0", doppelgangster: "skull #232a8c", gloth: "zed #7a3fe0", hogknight: "star #b9bcc7", hopfrog: "drop #1faa59", hotel: "coin #ec3b2f", icarus: "puff #ff7b1c",
   kingtripper: "coin #ffc72c", kraken: "bubble #7a3fe0", lesaboteur: "bolt #1d1838", magicalathlete: "star #3fd6ff", mole: "puff #9a5a2b", mrdiceguy: "die #fffaf0", mush: "bubble #ec3b2f", nemesis: "bolt #7a3fe0", nepobaby: "coin #ffc72c", null: "swirl #ff2e88",
   overtaker: "skull #1d1838", partypooper: "drop #8d8f9c", penguin: "drop #3fd6ff", rerunner: "swirl #ff7b1c", showoff: "spark #ffc72c", soulmate: "heart #ec3b2f", speeddemon: "spark #ec3b2f", spoilsport: "drop #ffc72c", stepdad: "heart #2f5fe0",
-  streaker: "star #ff4fa0", stunner: "spark #ff4fa0", switcharoo: "swirl #ff7b1c", tail: "leaf #13b3a8", thehose: "drop #3fd6ff", understudy: "note #ec3b2f" };
+  streaker: "star #ff4fa0", stunner: "spark #ff4fa0", switcharoo: "swirl #ff7b1c", tail: "leaf #13b3a8", thehose: "drop #3fd6ff", understudy: "note #ec3b2f",
+  scammer: "note #ffc72c", procrastinator: "zed #b4a6ff", ghost: "puff #fffaf0", paramedic: "heart #ec3b2f", shadow: "puff #232a8c", closer: "spark #7a3fe0", auctioneer: "coin #ffc72c",
+  rubberbandit: "bolt #ff4fa0", conductor: "note #1faa59", professor: "bolt #2f5fe0", trapper: "star #8d8f9c", snowball: "puff #3fd6ff", mirrorball: "spark #b4a6ff", anchor: "skull #2f5fe0",
+  bingocaller: "coin #ff4fa0", engineer: "bolt #ff7b1c", gambler: "die #1faa59", clockworkclown: "swirl #ff7b1c", jackpot: "coin #ffc72c", chauffeur: "star #1d1838",
+  crashtestdummy: "star #ffc72c", tolltroll: "coin #1faa59", taxcollector: "coin #13b3a8", swapmeet: "swirl #ff4fa0",
+  pharmacist: "drop #13b3a8", traveler: "leaf #1faa59", taunter: "heart #1d1838", prosecutor: "bolt #7a3fe0" };
 const look = (p) => { const [shape, color] = (LOOK[p] ?? "star #ff4fa0").split(" "); return { shape, color, move: MOVES[Object.keys(META.racers).indexOf(p) % MOVES.length] }; };
 
 // ---------- playing the event trail ----------
@@ -420,7 +462,7 @@ async function pump() {
 }
 function settle() {
   if (!S.race || !$("#live")) return;
-  V = freshV(); drawProps(); layout(); renderSide();
+  V = freshV(); if (V.goal !== painted) paintStatic(); drawProps(); layout(); renderSide();
   if (S.phase === "results") showResults();
 }
 async function hopTo(keys, pos, back) {
@@ -429,14 +471,106 @@ async function hopTo(keys, pos, back) {
   for (const k of keys) flash(el(k), "hop", 260);
   await wait(235);
 }
+// A long arc across the board (trampoline bounces): the token slides while its body jumps.
+async function flyTo(key, to, ms) {
+  const n = el(key);
+  V.pos[key] = Math.min(to, FIN);
+  if (!n) { layout(); return; }
+  n.style.setProperty("--fly", pace(ms) + "ms"); n.style.transition = `transform ${pace(ms)}ms cubic-bezier(.35,.1,.35,1)`; n.classList.add("fly");
+  layout(); sfx("hop"); await wait(ms);
+  n.style.transition = ""; n.classList.remove("fly");
+}
+const sqXY = (i) => ({ x: PATH[i][0], y: PATH[i][1] });
+// A throwaway SVG on the effects layer that removes itself.
+function fxSvg(html, ms = 1200) {
+  const lay = $("#fxl");
+  if (!lay) return null;
+  lay.insertAdjacentHTML("beforeend", html);
+  const node = lay.lastElementChild; setTimeout(() => node.remove(), pace(ms));
+  return node;
+}
+// A dashed arc between two points: the magnet's pull and the gulch shove.
+function arc(a, b, color, cls) {
+  const mx = (a.x + b.x) / 2, my = Math.min(a.y, b.y) - 90 - Math.abs(a.x - b.x) * 0.12;
+  return fxSvg(`<g class="${cls}"><path d="M${a.x} ${a.y - 50}Q${mx} ${my} ${b.x} ${b.y - 50}" fill="none" stroke="#1d1838" stroke-width="13" stroke-linecap="round"/>
+    <path d="M${a.x} ${a.y - 50}Q${mx} ${my} ${b.x} ${b.y - 50}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-dasharray="14 12"/></g>`, 1100);
+}
+// Scammer's shout: a speech bubble, then the START and FINISH plates swap ends and the board is reprinted.
+async function scam(f) {
+  const p = xy(f.r), x = Math.max(260, Math.min(MABoard.W - 260, p.x)), y = Math.max(150, p.y - 200);
+  sfx("scam"); flash(el(f.r), "pw-jump", 600);
+  fxSvg(`<g class="shout" transform="translate(${x} ${y})"><g><path d="M-235 -70h470a26 26 0 0 1 26 26v88a26 26 0 0 1 -26 26h-${Math.max(0, 200 - (p.x - x))}l-30 60l-6 -60h-434a26 26 0 0 1 -26 -26v-88a26 26 0 0 1 26 -26z" fill="#1d1838" transform="translate(8 7)"/>
+    <path d="M-235 -70h470a26 26 0 0 1 26 26v88a26 26 0 0 1 -26 26h-${Math.max(0, 200 - (p.x - x))}l-30 60l-6 -60h-434a26 26 0 0 1 -26 -26v-88a26 26 0 0 1 26 -26z" fill="#fffaf0" stroke="#1d1838" stroke-width="6" stroke-linejoin="round"/>
+    ${stampText("WAIT, THOSE AREN'T", 0, -14, 32, "#ff4fa0", { under: "#1d1838" })}${stampText("THE RULES!", 0, 34, 40, "#ff4fa0", { under: "#1d1838" })}</g></g>`, 2600);
+  await wait(1100);
+  const a = sqXY(0), b = sqXY(FIN), plate = (t, fill, ink) => `<g>${MABoard.prn('<rect x="-74" y="-26" width="148" height="52" rx="10"/>', fill, { under: "#1d1838" })}${stampText(t, 0, 11, 26, ink, { under: null })}</g>`;
+  const tags = fxSvg(`<g class="swap">${[[a, b, plate("START", "#ffc72c", "#1d1838")], [b, a, plate("FINISH", "#ec3b2f", "#fffaf0")]].map(([from, to, body], k) =>
+    `<g class="endtag" style="--x0:${from.x}px;--y0:${from.y - 80}px;--x1:${to.x}px;--y1:${to.y - 80}px;--lift:${k ? 160 : -160}px">${body}</g>`).join("")}</g>`, 1900);
+  void tags?.getBoundingClientRect();
+  tags?.classList.add("go");
+  await wait(900);
+  V.goal = f.goal; paintStatic(); drawProps(); flash($("#static"), "reprint", 500);
+  banner("Wait, those aren't the rules!", "Start and Finish swap. Every racer now runs back toward square 0.", 2600);
+  await wait(700);
+}
+// A puff of rocket flame left on the square Jason just blasted off.
+function flame(p) {
+  fxSvg(`<g transform="translate(${p.x} ${p.y - 24})"><g class="flame"><circle r="30" fill="#ff7b1c" stroke="#1d1838" stroke-width="4"/><circle cx="-14" cy="8" r="18" fill="#ffc72c"/><circle cx="12" cy="-6" r="14" fill="#fff4a8"/></g></g>`, 1000);
+}
+// A speech-bubble shout above a racer (Richard's objection, Sofia's L, Katrina's closed sign).
+function shout(p, body, ms = 2200) {
+  const x = Math.max(160, Math.min(MABoard.W - 160, p.x)), y = Math.max(120, p.y - 190);
+  fxSvg(`<g class="shout" transform="translate(${x} ${y})"><g>${body}</g></g>`, ms);
+}
+const bubble = (w, h, fill = "#fffaf0") => `<rect x="${-w / 2 + 7}" y="${-h / 2 + 6}" width="${w}" height="${h}" rx="22" fill="#1d1838"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="22" fill="${fill}" stroke="#1d1838" stroke-width="6"/><path d="M-18 ${h / 2 - 3}l14 34l18 -34z" fill="${fill}" stroke="#1d1838" stroke-width="6" stroke-linejoin="round"/>`;
+// Katrina is short-staffed: the pharmacy shuts and every other racer is shoved back 3 (the moves follow).
+async function shortStaffed(f) {
+  sfx("gavel"); shout(xy(f.r), bubble(260, 84) + stampText("CLOSED!", 0, 16, 40, "#ec3b2f", { under: "#1d1838" }), 2000);
+  fxSvg(`<g class="ripple" transform="translate(${xy(f.r).x} ${xy(f.r).y - 40})"><circle r="90" fill="none" stroke="#13b3a8" stroke-width="12"/></g>`, 900);
+  for (const r of S.race.racers) if (r.key !== f.r && !V.gone[r.key]) flash(el(r.key), "bumped", 420);
+  await wait(760);
+}
+// Sofia's LOOOOOOSER: an L on the forehead of whoever is alone in last (or a gulp when it is her).
+async function taunt(f) {
+  sfx("taunt");
+  if (f.x === f.r) { burst(f.r, "WAIT, I'M LAST?!", "#1d1838"); flash(el(f.r), "pw-shake", 600); }
+  else { shout(xy(f.x), bubble(170, 120, "#b6f03c") + stampText("L", 0, 34, 92, "#1d1838", { under: "#fffaf0" }), 1800); burst(f.r, "LOOOOOOSER!", "#1d1838", -200); flash(el(f.x), "pw-nod", 600); }
+  await wait(620);
+}
+// Richard's OBJECTION!: the bubble, then the verdict with both dice side by side.
+async function objection(f) {
+  sfx("gavel"); flash(el(f.r), "pw-jump", 600);
+  shout(xy(f.r), bubble(330, 90) + stampText("OBJECTION!", 0, 15, 40, "#7a3fe0", { under: "#1d1838" }), 2400);
+  await wait(500);
+  burst(f.x, `ROLLED ${f.was}, REROLL ${f.now}${f.trip ? ": TRIPS" : ": OVERRULED"}`, f.trip ? "#ec3b2f" : "#8d8f9c", -205);
+  announce(`<b>${owned(f.r)} · OBJECTION!</b><span>${owned(f.x)} rolled ${f.was}, objection reroll ${f.now}: ${f.trip ? "lower, so they trip after moving" : "not lower, so no trip"}.</span>`, "power", V.owner[f.r]);
+  await wait(700);
+}
 async function play(f) {
   const name = f.r ? rname(f.r) : "";
   switch (f.t) {
-    case "turn": V.cur = f.r; layout(); if (V.owner[f.r] === S.you) sfx("turn"); await wait(180); break;
-    case "dice": sfx("roll"); await throwDie(f); break;
+    case "turn": V.cur = f.r; V.launch = null; layout(); if (V.owner[f.r] === S.you) sfx("turn"); await wait(180); break;
+    case "dice": if (f.why === "objection") f.was = queue.find((e) => e.t === "objection")?.was; sfx("roll"); await throwDie(f); break;
     case "power": { powerNews(f); const L = look(f.p), label = R(f.p).power.replace(/[.!]+$/, "") + (f.d ? ` ${f.d > 0 ? "+" : ""}${f.d}` : "") + "!"; sfx("pow"); burst(f.r, label, L.color); bits(f.r, L.shape, L.color); flash(el(f.r), "pw-" + L.move, 600); if (f.p === "flipflop") flash(el(f.r), "flop", 500); await wait(520); break; }
-    case "move": { const keys = [f.r, ...f.riders], back = f.path[0] < f.from; for (const p of f.path) await hopTo(keys, Math.min(p, FIN), back); break; }
-    case "warp": { const n = el(f.r); sfx("warp"); n?.classList.add("warp"); await wait(230); V.pos[f.r] = f.to; layout(true); n?.classList.remove("warp"); await wait(260); break; }
+    case "move": {
+      const keys = [f.r, ...(f.riders ?? [])], back = f.path[0] < f.from;
+      if (f.src === "bounce") { await flyTo(f.r, f.path.at(-1), 520); break; }
+      if (f.src === "tramp") { await flyTo(f.r, f.path.at(-1), 420); break; }
+      if (f.src === "shortstaff") burst(f.r, "-3", "#13b3a8", -170);
+      // Jason's launch leaves a flame trail on every square he blasts through.
+      const lit = V.launch === f.r && f.main;
+      for (const p of f.path) { const from = xy(f.r); await hopTo(keys, Math.min(p, FIN), back); if (lit) flame(from); }
+      if (lit) { V.launch = null; layout(); }
+      break;
+    }
+    case "warp": {
+      if (f.src === "mystery") { await flyTo(f.r, f.to, 1100); break; }
+      // A fall into a canyon hole already sank the racer; it pops back up on the Start.
+      const n = el(f.r), cls = f.src === "canyon" ? "fall" : "warp";
+      if (cls === "warp") { sfx("warp"); n?.classList.add("warp"); await wait(230); }
+      if (f.src === "shadow") bits(f.r, "puff", "#232a8c", 6);
+      V.pos[f.r] = f.to; layout(true); n?.classList.remove(cls); await wait(260); break;
+    }
     case "swap": { const a = el(f.a), b = el(f.b); sfx("warp"); a?.classList.add("warp"); b?.classList.add("warp"); await wait(240); V.pos[f.a] = f.pa; V.pos[f.b] = f.pb; layout(true); a?.classList.remove("warp"); b?.classList.remove("warp"); if (f.src === "twist") burst(f.a, "ALL TANGLED UP!", "#ff4fa0"); await wait(300); break; }
     case "bump": flash(el(f.by), "huge", 500); flash(el(f.r), "bumped", 420); V.pos[f.r] = f.to; layout(); sfx("back"); await wait(430); break;
     case "special": {
@@ -447,12 +581,42 @@ async function play(f) {
     case "star": { const n = $(`.bstar[data-i="${f.at}"]`); n?.classList.add("grab"); burst(f.r, "STAR!", "#ffc72c"); for (const c of ["#ffc72c", "#fffaf0"]) bits(f.r, "star", c, 6); await wait(420); V.stars = V.stars.filter((i) => i !== f.at); drawProps(); break; }
     case "twist": V.twist = f.id; drawProps(); sfx("card"); flash($(".twistprop"), "flip", 900); banner("Twist! " + META.twists[f.id].name, META.twists[f.id].text, 3200); await wait(2400); break;
     case "spin": burst({ x: PATH[0][0], y: PATH[0][1] }, `SPINNER SAYS ${f.c.toUpperCase()}`, MABoard.INK[f.c], -70); if (f.hit) { await wait(300); burst(f.r, "+2!", MABoard.INK[f.c]); } await wait(420); break;
-    case "trip": V.down[f.r] = true; layout(); sfx("trip"); if (f.src !== "root" && f.src !== "red") burst(f.r, "TRIP!", "#ff7b1c"); bits(f.r, "star", "#ffc72c", 5); await wait(380); break;
+    case "trip": V.down[f.r] = true; layout(); sfx("trip"); if (!["root", "red", "trap"].includes(f.src)) burst(f.r, { launch: "SCORCHED! TRIP", objection: "SUSTAINED! TRIP" }[f.src] ?? "TRIP!", "#ff7b1c"); bits(f.r, "star", "#ffc72c", 5); await wait(380); break;
     case "recover": V.down[f.r] = false; layout(); await wait(220); break;
     case "out": sfx("out"); burst(f.r, f.src === "dive" ? "TAKES A DIVE!" : "OUT!", "#1d1838"); bits(f.r, "puff", "#b9bcc7", 9); await wait(380); V.gone[f.r] = true; layout(); await wait(240); break;
     case "finish": sfx("finish"); burst(f.r, f.place === 1 ? "1ST! GOLD" : "2ND! SILVER", f.place === 1 ? "#ffc72c" : "#b9bcc7"); for (const c of ["#ff4fa0", "#3fd6ff", "#ffc72c"]) bits(f.r, "star", c, 6); await wait(700); V.gone[f.r] = true; layout(); await wait(200); break;
     case "pts": { V.points[f.owner] += f.n; sfx("chip"); if (f.r && !V.gone[f.r]) burst(f.r, `${f.n > 0 ? "+" : ""}${f.n} ${Math.abs(f.n) === 1 ? "POINT" : "POINTS"}`, f.n > 0 ? "#1faa59" : "#ec3b2f", -205); renderPlayers(); const n = $(`#players li[data-i="${f.owner}"] .pts`); n?.classList.add("pop"); await wait(380); break; }
-    case "nomove": burst(f.r, f.why === "skip" ? "NAP TIME" : f.why === "caught" ? "CAUGHT!" : "NO MOVE", "#8d8f9c"); await wait(360); break;
+    case "nomove": if (f.why === "gulch" || f.why === "shortstaff") break; burst(f.r, { skip: "NAP TIME", caught: "CAUGHT!", build: "UNDER CONSTRUCTION", late: "I'LL DO IT LATER" }[f.why] ?? "NO MOVE", "#8d8f9c"); await wait(360); break;
+    case "scam": await scam(f); break;
+    case "immune": burst(f.r, "UNTOUCHABLE!", "#b4a6ff"); flash(el(f.r), "pw-flash", 600); await wait(420); break;
+    case "tramp": V.tramps.push(f.at); drawProps(); sfx("click"); flash($(`.tramp[data-i="${f.at}"]`), "appear", 500); await wait(300); break;
+    case "bounce":
+      sfx("bounce");
+      if (f.kind === "mystery") {
+        fxSvg(`<g class="ripple" transform="translate(${PATH[f.at][0]} ${PATH[f.at][1]})"><circle r="80" fill="none" stroke="#ffc72c" stroke-width="10"/></g>`, 900);
+        burst(f.r, f.d <= 3 ? `${f.d}: BACK TO START!` : `${f.d}: BOING TO ${f.to}!`, "#7a3fe0"); bits(f.r, "star", "#ffc72c", 8);
+      } else { flash($(`.tramp[data-i="${f.at}"]`), "boing", 500); burst(f.r, f.chain > 1 ? `BOING x${f.chain}!` : "BOING!", "#3fd6ff"); }
+      flash(el(f.r), "pw-squash", 400); await wait(380); break;
+    case "mud": sfx("squelch"); scene("mud", PATH[f.at]); burst(f.r, "SPLAT! STUCK", "#7a4a22"); bits(f.r, "drop", "#7a4a22", 9); flash(el(f.r), "pw-squash", 600); await wait(520); break;
+    case "crumble": V.crumbled.push(f.at); drawProps(); sfx("crumble"); flash($(`.hole[data-i="${f.at}"]`), "collapse", 700); bits(sqXY(f.at), "puff", "#c08a62", 8); await wait(520); break;
+    case "fall": sfx("fall"); burst(f.r, "AAAAAH!", "#2a120a"); el(f.r)?.classList.add("fall"); await wait(700); break;
+    case "terrain": {
+      const [text, color, shape] = { oasis: ["OASIS! DOUBLE DICE, KEEP BEST", "#13b3a8", "drop"], dune: ["DUNE! DOUBLE DICE, KEEP WORST", "#c98a2e", "puff"], gulch: ["GULCH! ROLL TO GRIEF", "#7a3fe0", "skull"] }[f.kind] ?? ["", "#1d1838", "star"];
+      burst(f.r, text, color); bits(f.r, shape, color, 6); await wait(480); break;
+    }
+    case "gulch": sfx("pow"); arc(xy(f.r), xy(f.x), "#b6f03c", "shove"); burst(f.x, `SHOVED BACK ${f.n}!`, "#ff4fa0"); flash(el(f.x), "bumped", 420); await wait(560); break;
+    case "magnet": sfx("magnet"); arc(xy(f.r), xy(f.x), "#ec3b2f", "pull"); fxSvg(`<g transform="translate(${xy(f.r).x} ${Math.max(70, xy(f.r).y - 140)})"><g class="magpop">${MABoard.magnetIcon(0, 0, 1, f.dir > 0 ? 90 : -90)}</g></g>`, 900); flash(el(f.r), "pw-tilt", 500); await wait(460); break;
+    case "round": if (S.race.board === "magneticMeadows") { burst({ x: MABoard.W / 2, y: 560 }, `ROUND ${f.n}: MAGNETS ON!`, "#ec3b2f", 0); sfx("magnet"); await wait(500); } break;
+    case "trap": V.traps = V.traps.filter((t) => t.by !== f.r).concat({ i: f.at, by: f.r }); drawProps(); sfx("trap"); flash($(`.trap[data-i="${f.at}"]`), "appear", 500); burst(f.r, "TRAP SET!", "#8d8f9c"); await wait(420); break;
+    case "snap": { const n = $(`.trap[data-i="${f.at}"]`); sfx("snap"); n?.classList.add("snap"); burst(f.r, "SNAP!", "#ec3b2f"); bits(f.r, "star", "#ffc72c", 5); await wait(480); V.traps = V.traps.filter((t) => t.i !== f.at); drawProps(); break; }
+    case "build": V.builds[f.r] = f.n; layout(); sfx("build"); flash(el(f.r)?.querySelector(".rkt"), "appear", 500); burst(f.r, `STAGE ${f.n} BUILT: +${f.d}`, "#ff7b1c"); bits(f.r, "bolt", "#ffc72c", 6); await wait(620); break;
+    case "launch": V.builds[f.r] = 0; V.launch = f.r; layout(); sfx("launch"); burst(f.r, `LIFTOFF! +${f.d}`, "#ff7b1c"); bits(f.r, "puff", "#b9bcc7", 9); flame(xy(f.r)); flash(el(f.r), "pw-jump", 600); await wait(640); break;
+    case "shortstaff": await shortStaffed(f); break;
+    case "taunt": await taunt(f); break;
+    case "objection": await objection(f); break;
+    case "scenic": burst(f.r, "WHAT A VIEW!", "#1faa59"); bits(f.r, "leaf", "#1faa59", 6); flash(el(f.r), "pw-nod", 600); await wait(440); break;
+    case "bingo": burst(f.r, `CALLS NUMBER ${f.n}`, "#ffc72c"); bits(f.r, "coin", "#ffc72c", 6); await wait(480); break;
+    case "jackpot": burst(f.r, f.hit ? "JACKPOT!" : "BUST!", f.hit ? "#ffc72c" : "#8d8f9c"); bits(f.r, f.hit ? "coin" : "puff", f.hit ? "#ffc72c" : "#b9bcc7", 9); await wait(520); break;
     case "block": burst(f.r, "NOT EXACT!", "#ec3b2f"); flash(el(f.r), "bumped", 400); await wait(380); break;
     case "hog": { const h = V.hogs.find((x) => x.rider !== f.r) ?? (V.hogs.push({ rider: null, pos: 0 }), V.hogs.at(-1)); h.rider = f.r; drawProps(); layout(); burst(f.r, "PIGGYBACK!", "#ff4fa0"); await wait(360); break; }
     case "transform": V.were[f.r] = true; { const n = el(f.r); if (n) n.querySelector(".bd").innerHTML = MAArt.racer("weremouth"); } flash(el(f.r), "huge", 500); await wait(420); break;
@@ -489,7 +653,7 @@ function waitingOn() {
   if (S.phase === "results" || S.phase === "final") return S.host;
   return -1;
 }
-const chip = (key, act = "target") => `<button class="btn chipbtn" data-act="${act}" data-key="${key}" type="button">${art(racer(key).were ? "weremouth" : racer(key).id)}${esc(rname(key))}</button>`;
+const chip = (key, act = "target") => `<button class="btn chipbtn" data-act="${act}" data-key="${key}" type="button">${art(racer(key).were ? "weremouth" : racer(key).id)}${rnameHtml(key)}</button>`;
 function renderNow() {
   const title = $("#nowTitle"), status = $("#status"), actions = $("#actions");
   let text = "", html = "";
@@ -513,6 +677,8 @@ function renderNow() {
           if (o.roll) html += `<button class="btn diebtn live" data-act="roll" type="button" aria-label="Roll the die" style="--seat:${SEAT[S.you]};--pip:${PIP[S.you]}">${dieSvg(5)}<span>Roll</span></button>`;
           if (o.longlegs) html += `<button class="btn yes" data-act="alt" data-o="longlegs" type="button">JOG 5</button>`;
           if (o.mole) html += `<button class="btn yes" data-act="alt" data-o="mole" type="button">TUNNEL 6</button>`;
+          if (o.engineer) html += `<button class="btn yes" data-act="alt" data-o="engineer" type="button">BUILD STAGE ${(racer(pr.r)?.mem?.builds ?? 0) + 1}: +${racer(pr.r)?.mem?.builds ? 7 : 3}</button>`;
+          if (o.jackpot) html += `<button class="btn yes" data-act="alt" data-o="jackpot" type="button">JACKPOT: ROLL 3</button>`;
           if (o.flipflop) html += `<button class="btn yes" data-act="aim" type="button">FLOP FLIP</button>`;
           if (o.cheatah) { text = (o.roll ? text + " Or set" : "Set") + " your die in secret. The player to your right will try to guess it."; html += o.cheatah.nums.map((n) => `<button class="btn num" data-act="cheat" data-n="${n}" type="button">${n}</button>`).join(""); }
           markTargets([pr.r]);
@@ -521,7 +687,7 @@ function renderNow() {
       else if (pr.ui === "racer") { html = pr.opts.map((k) => chip(k)).join("") + skip; markTargets(pr.opts); }
       else if (pr.ui === "space") { html = pr.opts.map((i) => `<button class="btn num" data-act="ans" data-v="${i}" type="button">Space ${i}</button>`).join("") + skip; for (const i of pr.opts) $(`.sp[data-i="${i}"]`)?.classList.add("pick"); }
       else if (pr.ui === "num") html = pr.opts.map((n) => `<button class="btn num" data-act="ans" data-v="${n}" type="button">${n}</button>`).join("") + skip;
-      else if (pr.ui === "reroll") html = pr.opts.map((v) => v === "keep" ? `<button class="btn yes" data-act="ans" data-v="&quot;keep&quot;" type="button">Keep it</button>` : `<button class="btn" data-act="ans" data-v="&quot;${v}&quot;" type="button">Reroll (${esc(R(v.split(":")[0]).name)})</button>`).join("");
+      else if (pr.ui === "reroll") html = pr.opts.map((v) => v === "keep" ? `<button class="btn yes" data-act="ans" data-v="&quot;keep&quot;" type="button">Keep it</button>` : `<button class="btn" data-act="ans" data-v="&quot;${v}&quot;" type="button">Reroll (${nameHtml(v.split(":")[0])})</button>`).join("");
       else if (pr.ui === "card") html = `<div class="cards" style="width:100%">${pr.opts.map((c) => card(c, { button: true, act: "anscard" })).join("")}</div>` + skip;
     }
   }
@@ -540,7 +706,7 @@ function renderPlayers() {
   const race = S.phase === "race" || S.phase === "results" ? S.race : null, w = waitingOn();
   $("#players").classList.toggle("many", S.players.length > 6);
   $("#players").innerHTML = S.players.map((p, i) => {
-    const mine = race ? race.racers.filter((r) => (V?.owner[r.key] ?? r.owner) === i).map((r) => mini(r.id, r.status === "out" ? "gone" : r.place === 1 ? "won" : r.place === 2 ? "second" : "", tucked(r).map((t) => ` + ${esc(R(t.id).name)}`).join(""), r.were ? "weremouth" : r.id, r.key)).join("")
+    const mine = race ? race.racers.filter((r) => (V?.owner[r.key] ?? r.owner) === i).map((r) => mini(r.id, r.status === "out" ? "gone" : r.place === 1 ? "won" : r.place === 2 ? "second" : "", tucked(r).map((t) => ` + ${nameHtml(t.id)}`).join(""), r.were ? "weremouth" : r.id, r.key)).join("")
       : S.phase === "draft" ? `${p.hand.length} drafted` : `${p.hand.length - p.used.length} racer${p.hand.length - p.used.length === 1 ? "" : "s"} left${S.phase === "pick" ? (p.picked ? " · ready" : " · choosing") : ""}`;
     return `<li data-i="${i}" class="${i === w ? "turn" : ""} ${p.online ? "" : "off"}"><i class="dot" style="background:${SEAT[i]}"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b><span class="pts">${race && V && busy ? V.points[i] : p.points}</span><span class="mine">${mine}</span></li>`;
   }).join("");
@@ -552,18 +718,52 @@ function renderChat() {
   chatSeen = S.chat.length;
   l.innerHTML = S.chat.map((m) => `<li><b style="color:${SEAT[m.p] ?? "#1d1838"}">${who(m.p)}:</b> ${esc(m.text)}</li>`).join("") || "<li>No messages yet.</li>"; l.scrollTop = l.scrollHeight;
 }
+// The public counters a custom racer carries (race.racers[].mem), as a few words on its card.
+function memLine(m = {}) {
+  const sg = (n) => (n > 0 ? "+" : "") + n, bits = [];
+  if (m.bingo != null) bits.push(`calls ${m.bingo}`);
+  if (m.snow != null) bits.push(`momentum ${sg(m.snow)}`);
+  if (m.shifts != null) bits.push(m.shifts % 2 ? "skips her next move" : "moves next");
+  if (m.late != null && m.late < 3) bits.push(`skipped ${m.late} of 3`);
+  if (m.tick != null) bits.push(`next move ${m.tick % 2 ? "-2" : "+4"}`);
+  if (m.used) bits.push("power used");
+  return bits.length ? " · " + bits.join(" · ") : "";
+}
+// Powers that track something mid-race print it on the card as its own line.
+function liveLines(m = {}) {
+  const out = [];
+  if ("prof" in m) out.push(m.prof == null ? "Next: any roll starts the pair (fixed moves don't count)" : `Next: roll a ${m.prof} (fixed moves don't count)`);
+  if (m.builds) out.push(`Rocket: stage ${m.builds} of 2 built · next move +${m.builds > 1 ? 7 : 3}`);
+  return out.map((t) => `<b class="live">${esc(t)}</b>`).join("");
+}
 function showCard(id, key) {
   const c = $("#racerCard"), r = key && S.race ? racer(key) : null;
   c.hidden = false;
-  c.innerHTML = `${art(r?.were ? "weremouth" : id)}<h3>${esc(R(id).name)}</h3><i>${esc(R(id).power)}</i><p>${esc(R(id).text)}</p>
-    <span class="who">${r ? `${who(r.owner)}'s racer · ${r.status === "racing" ? "space " + r.pos + (r.tripped ? " · tripped" : "") : r.status === "finished" ? (r.place === 1 ? "finished 1st" : "finished 2nd") : "eliminated"}` : R(id).set === "base" ? "Base game" : "Second Wind"}</span>
-    ${r ? tucked(r).map((t) => `<div class="tuck">${art(t.id)}<small>${esc(t.why)}</small><h4>${esc(R(t.id).name)}</h4><i>${esc(R(t.id).power)}</i><p>${esc(R(t.id).text)}</p></div>`).join("") : ""}`;
+  c.innerHTML = `${art(r?.were ? "weremouth" : id)}<h3>${nameHtml(id)}</h3><i>${esc(R(id).power)}</i><p>${esc(R(id).text)}</p>${r ? liveLines(r.mem) : ""}
+    <span class="who">${r ? `${who(r.owner)}'s racer · ${r.status === "racing" ? "space " + r.pos + (r.tripped ? " · tripped" : "") : r.status === "finished" ? (r.place === 1 ? "finished 1st" : "finished 2nd") : "eliminated"}${memLine(r.mem)}` : SET_NAME[R(id).set] ?? ""}</span>
+    ${r ? tucked(r).map((t) => `<div class="tuck">${art(t.id)}<small>${esc(t.why)}</small><h4>${nameHtml(t.id)}</h4><i>${esc(R(t.id).power)}</i><p>${esc(R(t.id).text)}</p></div>`).join("") : ""}`;
 }
 
 // ---------- tooltips ----------
+// The new maps' special squares: a short name and what they do (tooltip and map legend).
+const TERRAIN = {
+  mystery: ["mystery trampoline", "Stop here and roll: 1 to 3 sends you back to the Start, 4 to 6 bounces you to space 25."],
+  mud: ["mud hole", "Moving into it stops you dead, forward or back. Roll as normal to leave."],
+  crumble: ["cracked ledge", "It crumbles once a racer has crossed it or left it. Stop in the hole and you fall back to the Start."],
+  oasis: ["oasis", "Start your turn here: roll double the dice and keep the best."],
+  dune: ["dune", "Start your turn here: roll double the dice and keep the worst."],
+  gulch: ["gulch", "Start your turn here, roll, then shove any racer back by the roll (or pick yourself to move normally)."],
+};
 function spaceInfo(i) {
   const race = S.race, sp = race.specials.find((s) => s.i === i), dot = race.board === "twistyTwirl" && i > 0 && i < FIN && i !== 15 ? ["red", "blue", "yellow", "green"][i % 4] : null;
-  let t = i === 0 ? "Start" : i === FIN ? "Finish" : `Space ${i}`, d = i === 0 ? "Everyone begins here. Start counts as a space." : i === FIN ? `1st takes ${META.gold[race.no]} points, 2nd takes ${META.silver[race.no]}, and the race ends.` : "";
+  const goal = V?.goal ?? FIN, start = FIN - goal;
+  let t = i === start ? "Start" : i === goal ? "Finish" : `Space ${i}`, d = i === start ? "Everyone begins here. Start counts as a space." : i === goal ? `1st takes ${META.gold[race.no]} points, 2nd takes ${META.silver[race.no]}, and the race ends.` : "";
+  if (sp && TERRAIN[sp.kind]) { t += `: ${TERRAIN[sp.kind][0]}`; d = TERRAIN[sp.kind][1]; }
+  if (V?.crumbled.includes(i)) { t += ": hole"; d = "This ledge has crumbled. Stop here and you trip and fall back to the Start."; }
+  if (V?.tramps.includes(i)) { t += ": trampoline"; d = "End your turn here to bounce 1 forward and leave a trampoline on the next space."; }
+  if (V?.traps.some((x) => x.i === i)) d += ` ${rname(V.traps.find((x) => x.i === i).by)}'s trap: the next other racer to stop here trips.`;
+  const tint = race.tint?.[i] ?? -1;
+  if (tint >= 0) d += ` <i class="swatch" style="background:${MABoard.BOARDS[race.board].palette[tint]}"></i>`;
   if (sp?.kind === "trip") { t += ": root"; d = "Stop here and a root trips you. You skip your next main move."; }
   if (sp?.kind === "move") { t += sp.n > 0 ? `: sunbeam +${sp.n}` : `: living tree ${sp.n}`; d = sp.n > 0 ? `The trees part. Stop here and jump forward ${sp.n}.` : `A living tree shoves you back ${-sp.n}.`; }
   if (sp?.kind === "portal") { t += ": portal"; d = `Stop here and pop out at space ${sp.to}. Your turn ends there.`; }
@@ -575,7 +775,7 @@ function spaceInfo(i) {
 }
 function tipFor(target) {
   const rc = target.closest?.(".rc"), sp = target.closest?.(".sp");
-  if (rc) { const r = racer(rc.dataset.key); const t = tucked(r); return `<b>${esc(R(r.id).name)} · ${who(r.owner)}</b>${esc(R(r.id).text)}${t.length ? ` Has ${t.map((x) => esc(R(x.id).name)).join(", ")}.` : ""}${r.tripped ? " (Tripped.)" : ""}`; }
+  if (rc) { const r = racer(rc.dataset.key); const t = tucked(r); return `<b>${nameHtml(r.id)} · ${who(r.owner)}</b>${esc(R(r.id).text)}${t.length ? ` Has ${t.map((x) => nameHtml(x.id)).join(", ")}.` : ""}${r.tripped ? " (Tripped.)" : ""}`; }
   if (sp) return spaceInfo(+sp.dataset.i);
   return "";
 }
@@ -650,10 +850,12 @@ function mapView() {
   const P = MABoard.path(u.board), b = META.boards[u.board], twist = u.specials.find((s) => s.kind === "twist");
   const what = (s) => s.kind === "trip" ? "root: stop here and you trip" : s.kind === "move" ? (s.n > 0 ? `sunbeam: jump forward ${s.n}` : `living tree: shoved back ${-s.n}`)
     : s.kind === "portal" ? `portal to space ${s.to}` : "the twist card";
-  const list = u.specials.filter((s) => s.kind !== "portal" || s.i < s.to).map((s) => `<li><b>Space ${s.i}${s.kind === "portal" ? ` and ${s.to}` : ""}</b> ${s.kind === "portal" ? "portal pair: land on one, pop out of the other" : what(s)}</li>`).join("");
+  const old = u.specials.filter((s) => !TERRAIN[s.kind] && (s.kind !== "portal" || s.i < s.to)).map((s) => `<li><b>Space ${s.i}${s.kind === "portal" ? ` and ${s.to}` : ""}</b> ${s.kind === "portal" ? "portal pair: land on one, pop out of the other" : what(s)}</li>`).join("");
+  const fresh = Object.entries(TERRAIN).map(([k, [nm, text]]) => { const at = u.specials.filter((s) => s.kind === k).map((s) => s.i); return at.length ? `<li><b>${at.length > 1 ? "Spaces" : "Space"} ${at.join(", ")}</b> ${nm}: ${esc(text)}</li>` : ""; }).join("");
+  const list = old + fresh;
   openModal(`<h2>Race ${u.no + 1} map: ${esc(b.name)}</h2><p>${esc(b.blurb)} ${u.specials.length && u.board !== "twistyTwirl" ? "This is the layout the race will use." : ""}</p>
-    <div class="boardwrap mapwrap" data-board="${u.board}"><div class="static">${MABoard.svg(u.board, u.specials)}</div>
-    <svg class="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(b.name)} map">${flags(P)}${u.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s, P)).join("")}${twist ? `<g>${MABoard.twistCard(P[15][0] + 4, P[15][1] - 4)}</g>` : ""}${starProps(P, u.stars.map((s) => s.i), u.board)}</svg></div>
+    <div class="boardwrap mapwrap" data-board="${u.board}"><div class="static">${MABoard.svg(u.board, u)}</div>
+    <svg class="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(b.name)} map">${MABoard.mapProps(P, u.map)}${flags(P, FIN, u.board)}${u.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s, P)).join("")}${twist ? `<g>${MABoard.twistCard(P[15][0] + 4, P[15][1] - 4)}</g>` : ""}${starProps(P, u.stars.map((s) => s.i), u.board)}</svg></div>
     <ul class="maplegend">${list || "<li>No special squares. Just run.</li>"}${u.stars.length ? `<li><b>Stars on ${u.stars.map((s) => s.i).join(", ")}</b> stop on one first for a free point</li>` : ""}<li><b>Flags 1 and 2</b> the corners at spaces ${META.corners.join(" and ")}</li></ul>`);
   $("#modalCard").classList.add("mapcard");
 }
@@ -667,7 +869,7 @@ $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") clos
 const galleryState = { set: "all", q: "" };
 function gallery() {
   const ids = Object.keys(META.racers).filter((id) => (galleryState.set === "all" || R(id).set === galleryState.set) && (R(id).name + R(id).text + R(id).power).toLowerCase().includes(galleryState.q)).sort((a, b) => R(a).name.localeCompare(R(b).name));
-  openModal(`<h2>The racers (${ids.length})</h2><div class="filters">${[["all", "All 72"], ["base", "Base game"], ["second-wind", "Second Wind"]].map(([k, t]) => `<button class="icon-btn ${galleryState.set === k ? "on" : ""}" data-act="set" data-set="${k}" type="button">${t}</button>`).join("")}
+  openModal(`<h2>The racers (${ids.length})</h2><div class="filters">${[["all", `All ${Object.keys(META.racers).length}`], ["base", "Base game"], ["second-wind", "Second Wind"], ["custom", "Custom"]].map(([k, t]) => `<button class="icon-btn ${galleryState.set === k ? "on" : ""}" data-act="set" data-set="${k}" type="button">${t}</button>`).join("")}
     <input id="galleryQ" placeholder="Search a name or power" value="${esc(galleryState.q)}" aria-label="Search racers"></div><div class="cards">${ids.map((id) => card(id)).join("")}</div>`);
   const q = $("#galleryQ"); q.addEventListener("input", () => { galleryState.q = q.value.toLowerCase(); gallery(); const n = $("#galleryQ"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); });
 }
@@ -680,7 +882,7 @@ function rules() {
     <h3>WINNING A RACE</h3><p>The race ends the moment a second racer finishes. 1st takes ${META.gold.join(", ")} points over the four races and 2nd takes ${META.silver.join(", ")}. If only one racer is left, it takes the next place. If nobody can ever move again, the race ends with no more points.</p>
     <h3>THE BOARDS</h3><ul>${Object.values(META.boards).map((b) => `<li><b>${esc(b.name)}.</b> ${esc(b.blurb)}</li>`).join("")}<li>Flags 1 and 2 mark the corners (spaces ${META.corners.join(" and ")}) for Blimp, Gloth and Nepo Baby. A special square works once per racer per turn.</li></ul>
     <h3>TWIST CARDS (TWISTY TWIRL)</h3><ul>${Object.values(META.twists).map((t) => `<li><b>${esc(t.name)}.</b> ${esc(t.text)}</li>`).join("")}</ul>
-    <h3>THE DRAFT</h3><p>Each round of the draft shows two more racers than it has picks. The two nobody takes leave the game.</p>
+    <h3>THE DRAFT</h3><p>Each round of the draft shows two more racers than it has picks. The two nobody takes leave the game. Pink cards are custom racers; the host can leave them out in the lobby.</p>
     <h3>TEAMS</h3><p>With 4 to 8 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
 }
 $("#galleryBtn").addEventListener("click", gallery); $("#homeGallery").addEventListener("click", gallery); $("#rulesBtn").addEventListener("click", rules);

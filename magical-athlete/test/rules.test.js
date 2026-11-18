@@ -208,3 +208,12 @@ test('a repeated extra turn is still taken a few times before it counts as a loo
   go(s, 1); assert.equal(cur(s), 'r0', 'the same again is bad luck, not a loop');
   go(s, 3); assert.equal(r(s, 0).pos, 6);
 });
+test('Duelist challenges the same racer on the same space once a turn, so a pair that keeps landing back together cannot duel forever', () => {
+  // Big Baby sits in a mud hole on 5. Every duel winner steps into the mud, is pushed back to 4 and meets the loser again.
+  const s = game([B, 'duelist', B, 'bigbaby'], { board: 'muddyMadness' }); s.race.specials = [{ i: 5, kind: 'mud' }]; s.race.stars = []; set(s, 20, 1, 4, 5);
+  go(s, 1); go(s, 3);
+  let duels = 0;
+  while (s.race.prompt?.p === 'duelist') { rig(s, 6, 1); say(s, true); duels++; }
+  assert.equal(duels, 1);
+  assert.deepEqual(pos(s), [21, 4, 4, 5]); assert.equal(cur(s), 'r2');
+});

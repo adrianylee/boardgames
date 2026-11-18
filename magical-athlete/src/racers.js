@@ -1,35 +1,46 @@
-// The racer registry: every racer from the base game (36) and Second Wind (36) is one entry.
+// The racer registry: every racer from the base game (36), Second Wind (36) and our own custom set (28) is one entry.
 //
-//   RACERS[id] = { name, set: 'base' | 'second-wind', power, text, ...hooks }
+//   RACERS[id] = { name, set: 'base' | 'second-wind' | 'custom', power, text, ...hooks }
 //
 // Phase hooks the race engine calls (all optional). `me` is the racer holding the power.
 //   setup(g, me)                  "before my race"
 //   turnStart(g, me)              at the start of my turn
+//   anyTurnStart(g, me, ev)       another racer (ev.x) starts its turn
 //   preMain(g, me)                just before I choose how to take my main move
 //   mainOptions(g, me, opts, ctl) ways to take the main move other than rolling; alt(g, me, v) performs one
 //   dice                          how many dice I roll for a main move
 //   forceDie / rerollDie / afterReroll   change any die anyone rolls
 //   rerollSource / useReroll      an optional reroll offered to the roller
 //   forceReroll                   an optional reroll another racer may force
-//   mainRolled(g, me, ev)         a main-move number is final (ev.x rolled it)
+//   faceDie(g, me)                my main-move die is chosen and I may still turn it over (Mirrorball); runs before anything reacts
+//   mainRolled(g, me, ev)         a main-move die is final (ev.x rolled ev.v; ev.prev is the final die of the rolled main move before it)
 //   mainPlan(g, me, mover, plan)  reshape a main move (direction, multiplier)
 //   moveMod(g, me, mover, plan)   +/- to someone's main move
 //   ride / skipsOccupied / blocksFinish / solid   how moving and stopping work around me
 //   passed(g, me, ev)             ev.r passed the racers in ev.list
 //   stopped(g, me, ev)            ev.r stopped on a space; ev.with were already there
+//   moved(g, me, ev)              ev.r went from ev.from to ev.to (ev.d progress, ev.kind move/warp/bump, ev.by whose power)
+//   wouldTrip(g, me, ev)          I am about to trip; return true after emitting a prompt to take the trip over
+//   tripped(g, me, ev)            ev.r just tripped
 //   onPower(g, me, ev)            another racer's power happened
 //   turnEnd(g, me, ev)            ev.x ended its turn
 //   firstFinish / finished        someone crossed the line
 //   raceEnd(g, me)                the race is over
 //   on[key]                       continuations for this power's prompts and dice
-// Flags: copies (Copy Cat), voids (<NULL>), rollsTripped (Penguin), offTrack (works outside a race).
-import { emit, fx, say, nm, mark, move, warp, trip, knock, call, roll, ask, yn, pts, RC, live, inOrder, others, at, lead, last, leftOf, powersOf, holders, planMain, copyChoices, retire } from './race.js';
-import { CORNER1, CORNER2 } from './boards.js';
+// Flags: copies (Copy Cat), voids (<NULL>), rollsTripped (Penguin), offTrack (works outside a race), immune (Ghost),
+//   scenic (Derrick: harmful board effects pass me by). `strike` is a crossed-out word the client shows before the name.
+// Positions are compared through prog() and stepped with fwd(), so every power still works after Scammer swaps the lines.
+import { emit, fx, say, nm, mark, move, warp, trip, knock, call, roll, ask, yn, pts, RC, live, inOrder, others, at, lead, last, leftOf, powersOf, holders, planMain, copyChoices, retire, prog, progAt, fwd, startSq, immune, flip } from './race.js';
+import { CORNER1, CORNER2, FIN } from './boards.js';
 
 const keys = (l) => l.map((r) => r.key);
 const SIX = [1, 2, 3, 4, 5, 6];
+// Jason's main-move bonus for 0, 1 and 2 rocket stages.
+const THRUST = [0, 3, 7];
 const plan = (g) => g.race.turn.plan;
 const mine = (me, ev) => ev.x === me.key && !ev.extra;
+// Queue a power's follow-up for the end of the holder's own main move (it does not run if the move is cancelled).
+const afterMain = (id, k) => (g, me, mover, P) => { if (mover === me && P.base != null) P.post.push(call(me, id, k, {})); };
 const diceOf = (g, ev) => ev.dice ?? g.race.turn.dice ?? [];
 // Take on another racer's card (Egg, Twin, Understudy), including its "before my race" power.
 function adopt(g, me, ids, as) {
@@ -54,7 +65,7 @@ export const RACERS = {
   bigbaby: { name: 'Big Baby', printed: 'Huge Baby', set: 'base', power: 'REALLY HUGE', text: 'No one can ever be on my space, besides the Start. Whenever that would happen, put the racer on the space behind me instead.',
     solid: true },
   blimp: { name: 'Blimp', set: 'base', power: 'BLOW IT', text: 'When I start my turn before the second corner of the track, I get +3 to my main move. On or after that corner, I get -1.',
-    moveMod: (g, me, mover) => (mover !== me ? 0 : g.race.turn.start < CORNER2 ? 3 : -1) },
+    moveMod: (g, me, mover) => (mover !== me ? 0 : progAt(g, g.race.turn.start) < CORNER2 ? 3 : -1) },
   centaur: { name: 'Centaur', set: 'base', power: 'HOOFWHACK', text: 'When I pass a racer, they move backwards 2.',
     passed(g, me, ev) { if (ev.r === me.key) emit(ev.list.map((k) => move(RC(g, k), -2)), mark(me, 'centaur')); } },
   cheerleader: { name: 'Cheerleader', set: 'base', power: 'RAH RAH', text: 'At the start of my turn, I can make the racers in last place move 2. If I do, I move 1.',
@@ -70,8 +81,8 @@ export const RACERS = {
     rerollSource: (g, me, roller, T) => !T.monger,
     useReroll(g, me, roller, T) { T.monger = true; emit(roller !== me ? move(me, 1) : null, mark(me, 'dicemonger')); } },
   duelist: { name: 'Duelist', set: 'base', power: 'DUEL!', text: 'Whenever a racer shares my space, I can shout DUEL! We roll our dice and whoever rolls highest moves 2. I win ties.',
-    stopped(g, me, ev) { const l = ev.r === me.key ? ev.with : ev.with.includes(me.key) ? [ev.r] : []; emit(l.map((k) => RC(g, k)).filter(live).map((o) => duelAsk(me, o))); },
-    turnStart(g, me) { emit(at(g, me.pos, me).map((o) => duelAsk(me, o))); },
+    stopped(g, me, ev) { const l = ev.r === me.key ? ev.with : ev.with.includes(me.key) ? [ev.r] : []; emit(l.map((k) => RC(g, k)).filter(live).map((o) => duelAsk(g, me, o))); },
+    turnStart(g, me) { emit(at(g, me.pos, me).map((o) => duelAsk(g, me, o))); },
     on: {
       duel(g, me, v, d) { const o = RC(g, d.opp); if (v && live(o) && live(me) && o.pos === me.pos) emit(roll(me, 'duel', call(me, 'duelist', 'mine', { opp: o.key }))); },
       mine(g, me, ev) { emit(roll(RC(g, ev.opp), 'duel', call(me, 'duelist', 'theirs', { opp: ev.opp, a: ev.dice[0] }))); },
@@ -98,7 +109,7 @@ export const RACERS = {
     turnStart(g, me) { emit(ask(me, 'hypnotist', 'come', { ui: 'racer', opts: keys(others(g, me).filter((o) => o.pos !== me.pos)), none: true, text: 'Hypnotist: warp a racer to your space?' })); },
     on: { come(g, me, v) { if (v) emit(warp(RC(g, v), me.pos), mark(me, 'hypnotist')); } } },
   inchworm: { name: 'Inchworm', set: 'base', power: 'WRIGGLE', text: 'When another racer rolls a 1 for their main move, they skip that move and I move 1.',
-    mainRolled(g, me, ev) { const P = plan(g); if (ev.x !== me.key && P && diceOf(g, ev).includes(1)) { P.cancel = true; emit(move(me, 1), mark(me, 'inchworm')); } } },
+    mainRolled(g, me, ev) { const P = plan(g); if (ev.x !== me.key && P && diceOf(g, ev).includes(1) && !immune(g, RC(g, ev.x))) { P.cancel = true; emit(move(me, 1), mark(me, 'inchworm')); } } },
   lackey: { name: 'Lackey', set: 'base', power: 'VERY GOOD SIRE', text: 'When another racer rolls a 6 for their main move, I move 2.',
     mainRolled(g, me, ev) { if (ev.x !== me.key && diceOf(g, ev).includes(6)) emit(move(me, 2), mark(me, 'lackey')); } },
   leaptoad: { name: 'Leaptoad', set: 'base', power: 'JUMPFROG', text: 'I skip spaces with other racers on them.',
@@ -117,7 +128,7 @@ export const RACERS = {
       if (fin.place !== 1 || me.mem.predict !== fin.key) return;
       emit(mark(me, 'mastermind'));
       if (me === fin) g.race.sweep = me.key;
-      else if (live(me)) { retire(g, me, 'finished'); me.place = g.race.placed.push(me.key); fx(g, { t: 'finish', r: me.key, place: 2 }); }
+      else if (live(me) && g.race.placed.length < 2) { retire(g, me, 'finished'); me.place = g.race.placed.push(me.key); fx(g, { t: 'finish', r: me.key, place: 2 }); }
       say(g, `Mastermind predicted ${nm(fin)}. The race ends and Mastermind takes 2nd.`);
       emit({ t: 'end', why: 'mastermind' });
     },
@@ -125,7 +136,7 @@ export const RACERS = {
   mouth: { name: 'M.O.U.T.H.', set: 'base', power: 'CHOMP', text: "When I stop on a space with exactly one other racer, they're eliminated from the race.",
     stopped(g, me, ev) { if (ev.r === me.key && ev.n === 1 && ev.with.length === 1 && live(RC(g, ev.with[0]))) emit(knock(RC(g, ev.with[0]), { src: 'mouth' }), mark(me, 'mouth')); } },
   partyanimal: { name: 'Party Animal', set: 'base', power: 'ANIMAL MAGNETISM', text: 'At the start of my turn, all racers move 1 space towards me. Each other racer on my space gives me +1 to my main move.',
-    turnStart(g, me) { const l = others(g, me).filter((o) => o.pos !== me.pos); if (l.length) emit(l.map((o) => move(o, Math.sign(me.pos - o.pos), { group: keys(l) })), mark(me, 'partyanimal')); },
+    turnStart(g, me) { const l = others(g, me).filter((o) => o.pos !== me.pos); if (l.length) emit(l.map((o) => move(o, Math.sign(prog(g, me) - prog(g, o)), { group: keys(l) })), mark(me, 'partyanimal')); },
     moveMod: (g, me, mover) => (mover === me ? at(g, me.pos, me).length : 0) },
   rocketscientist: { name: 'Rocket Scientist', set: 'base', power: 'KABLOOEY', text: 'I can double my main move roll. When I do, I trip.',
     mainRolled(g, me, ev) { const P = plan(g); if (mine(me, ev) && P && !P.cancel && P.rolled) emit(yn(me, 'rocketscientist', 'boom', `Rocket Scientist rolled a ${P.v}. Double it and trip?`)); },
@@ -136,7 +147,7 @@ export const RACERS = {
     onPower(g, me) { emit(move(me, 1), mark(me, 'scoocher')); } },
   sisyphus: { name: 'Sisyphus', set: 'base', power: "KEEP ROLLIN'", text: 'Before my race, I take 4 point chips. When I roll a 6 for my main move, instead of moving, I warp to the Start and lose 1 point chip.',
     setup(g, me) { pts(g, me.owner, 4, me, 'sisyphus'); say(g, 'Sisyphus takes 4 point chips.'); },
-    mainRolled(g, me, ev) { const P = plan(g); if (mine(me, ev) && P && !P.cancel && P.v === 6) { P.cancel = true; pts(g, me.owner, -1, me, 'sisyphus'); emit(warp(me, 0, { src: 'sisyphus' }), mark(me, 'sisyphus')); } } },
+    mainRolled(g, me, ev) { const P = plan(g); if (mine(me, ev) && P && !P.cancel && P.v === 6) { P.cancel = true; pts(g, me.owner, -1, me, 'sisyphus'); emit(warp(me, startSq(g), { src: 'sisyphus' }), mark(me, 'sisyphus')); } } },
   skipper: { name: 'Skipper', set: 'base', power: 'SALTY DOG', text: 'When anyone rolls a 1 for their main move, I go next in turn order.',
     mainRolled(g, me, ev) { if (diceOf(g, ev).includes(1)) { g.race.nextUp = me.key; say(g, 'A 1! Skipper goes next.'); emit(mark(me, 'skipper')); } } },
   stickler: { name: 'Stickler', set: 'base', power: 'ACTUALLY...', text: "Other racers can only cross the finish line by moving the exact amount they need. If they overshoot, they don't move.",
@@ -179,7 +190,7 @@ export const RACERS = {
       else { say(g, `Cheatah set a ${n}${v ? ` (the guess was ${v})` : ''}.`); planMain(g, me, n); }
     } } },
   critic: { name: 'Critic', set: 'second-wind', power: 'BON MOTS', text: 'I can make racers ahead of me reroll their main move once per turn.',
-    forceReroll: (g, me, roller, T) => roller !== me && roller.pos > me.pos && T.crit[me.key] !== 1 && T.crit[me.key] !== 'n' + T.gen,
+    forceReroll: (g, me, roller, T) => roller !== me && prog(g, roller) > prog(g, me) && T.crit[me.key] !== 1 && T.crit[me.key] !== 'n' + T.gen,
     on: { force(g, me, v, d) {
       const T = g.race.turn, x = RC(g, d.x);
       if (!v) { T.crit[me.key] = 'n' + T.gen; return; }
@@ -207,15 +218,16 @@ export const RACERS = {
     } },
   gloth: { name: 'Gloth', set: 'second-wind', power: 'GLORPOR', text: "I get -1 to my main move. When the race ends, I get 3 points if I'm not past the second corner.",
     moveMod: (g, me, mover) => (mover === me ? -1 : 0),
-    raceEnd(g, me) { if (me.pos <= CORNER2) { pts(g, me.owner, 3, me, 'gloth'); say(g, 'Gloth never made it past the second corner: 3 points.'); } } },
+    raceEnd(g, me) { if (prog(g, me) <= CORNER2) { pts(g, me.owner, 3, me, 'gloth'); say(g, 'Gloth never made it past the second corner: 3 points.'); } } },
   hogknight: { name: 'Hog Knight', set: 'second-wind', power: 'PIGGYBACK', text: "I start my race on a hog that gives +2 to its rider's main move. When a racer stops on the hog's space, they take it.",
     setup(g, me) { g.race.hogs.push({ rider: me.key, pos: me.pos }); fx(g, { t: 'hog', r: me.key }); } },
   hopfrog: { name: 'Hopfrog', set: 'second-wind', power: 'BOIOIOING', text: 'When I end my turn 1 space behind a racer, I take an extra turn.',
-    turnEnd(g, me, ev) { if (ev.x === me.key && at(g, me.pos + 1).length) { g.race.nextUp = me.key; say(g, 'Hopfrog is right behind someone and takes an extra turn.'); emit(mark(me, 'hopfrog')); } } },
+    turnEnd(g, me, ev) { if (ev.x === me.key && at(g, me.pos + fwd(g)).length) { g.race.nextUp = me.key; say(g, 'Hopfrog is right behind someone and takes an extra turn.'); emit(mark(me, 'hopfrog')); } } },
   hotel: { name: 'Hotel', set: 'second-wind', power: 'MONOPOLIZE', text: "When a racer stops on my space, they pay me 1 point. If they can't, they trip.",
     stopped(g, me, ev) {
       if (ev.r === me.key || !ev.with.includes(me.key)) return;
       const x = RC(g, ev.r);
+      if (immune(g, x)) return;
       if (x.owner !== me.owner) { if (g.players[x.owner].points > 0) { pts(g, x.owner, -1, x, 'rent'); pts(g, me.owner, 1, me, 'rent'); } else emit(trip(x, { src: 'hotel' })); }
       emit(mark(me, 'hotel'));
     } },
@@ -229,7 +241,7 @@ export const RACERS = {
     turnStart(g, me) { if (!me.mem.kraken && others(g, me).length) emit(yn(me, 'kraken', 'grab', 'Kraken: warp every other racer to your space and trip them? Once per race.')); },
     on: { grab(g, me, v) { if (!v) return; me.mem.kraken = true; const l = others(g, me); emit(l.map((o) => warp(o, me.pos, { group: keys(l), quiet: true, src: 'kraken' })), l.map((o) => trip(o, { src: 'kraken' })), mark(me, 'kraken')); } } },
   lesaboteur: { name: 'Le Saboteur', set: 'second-wind', power: 'TROIS REVOIR', text: 'When other racers roll a 3 for their main move, they move backwards instead.',
-    mainRolled(g, me, ev) { const P = plan(g); if (ev.x !== me.key && P && !P.cancel && !P.sab && diceOf(g, ev).includes(3)) { P.dir *= -1; P.sab = true; emit(mark(me, 'lesaboteur')); } } },
+    mainRolled(g, me, ev) { const P = plan(g); if (ev.x !== me.key && P && !P.cancel && !P.sab && diceOf(g, ev).includes(3) && !immune(g, RC(g, ev.x))) { P.dir *= -1; P.sab = true; emit(mark(me, 'lesaboteur')); } } },
   magicalathlete: { name: 'Magical Athlete', set: 'second-wind', power: 'FLEXOMANCY', text: 'When I roll this for my main move... 1: I move 7. 2: The last place racer warps to me. 3: I warp to another racer and trip them. 4: I move 4 and take an extra turn. 5: The lead racer moves backwards 5. 6: I move 6 and trip any racers I pass.',
     mainRolled(g, me, ev) {
       const P = plan(g), T = g.race.turn;
@@ -267,9 +279,9 @@ export const RACERS = {
     setup(g, me) { fx(g, { t: 'warp', r: me.key, from: me.pos, to: CORNER1, src: 'nepo' }); me.pos = CORNER1; say(g, 'Nepo Baby starts on the first corner.'); } },
   null: { name: '<NULL>', set: 'second-wind', power: 'VOID', text: 'Racers ahead of me get -1 to their main move and have no powers.',
     voids: true,
-    moveMod: (g, me, mover) => (mover !== me && mover.pos > me.pos ? -1 : 0) },
+    moveMod: (g, me, mover) => (mover !== me && prog(g, mover) > prog(g, me) ? -1 : 0) },
   overtaker: { name: 'Overtaker', set: 'second-wind', power: 'SKULLDIGGERY', text: 'I get +1 to my main move for each racer ahead of me.',
-    moveMod: (g, me, mover) => (mover === me ? others(g, me).filter((o) => o.pos > me.pos).length : 0) },
+    moveMod: (g, me, mover) => (mover === me ? others(g, me).filter((o) => prog(g, o) > prog(g, me)).length : 0) },
   partypooper: { name: 'Party Pooper', set: 'second-wind', power: 'NOISE COMPLAINT', text: 'All sixes must be rerolled. When they are, I move 1.',
     rerollDie: (g, me, roller, v) => v === 6,
     afterReroll: (g, me) => [move(me, 1), mark(me, 'partypooper')] },
@@ -288,7 +300,7 @@ export const RACERS = {
         if (!P) return;
         emit(holders(g, 'mainRolled').filter((h) => h.r !== me).map((h) => ({ t: 'hook', h: 'mainRolled', r: h.r.key, p: h.p, x: me.key, extra: true, dice: [v] })), mark(me, 'showoff'));
         if (v <= T.high) { P.cancel = true; say(g, `Show-Off rolls a ${v}, not higher than ${T.high}. No move!`); return; }
-        P.base += v; T.high = v;
+        P.base += v; T.high = v; T.final = v;
         if (v < 6) emit(showAsk(me, P));
       },
     } },
@@ -298,11 +310,11 @@ export const RACERS = {
     on: { mate(g, me, v) { me.mem.mate = v; fx(g, { t: 'predict', r: me.key, x: v, how: 'mate' }); say(g, `Soulmate picks ${nm(RC(g, v))}.`); } } },
   speeddemon: { name: 'Speed Demon', set: 'second-wind', power: 'TERMINAL VELOCITY', text: "I get +1 to my main move for each point my player has. I am eliminated if I'm 4+ spaces in the lead at the start of my turn.",
     moveMod: (g, me, mover) => (mover === me ? g.players[me.owner].points : 0),
-    turnStart(g, me) { const o = others(g, me); if (o.length && me.pos - Math.max(...o.map((x) => x.pos)) >= 4) emit(knock(me, { src: 'speed' }), mark(me, 'speeddemon')); } },
+    turnStart(g, me) { const o = others(g, me); if (o.length && prog(g, me) - Math.max(...o.map((x) => prog(g, x))) >= 4) emit(knock(me, { src: 'speed' }), mark(me, 'speeddemon')); } },
   spoilsport: { name: 'Spoilsport', set: 'second-wind', power: 'CRY FOUL', text: 'If all other racers are 5+ spaces ahead of me at the start of my turn, the race is cancelled and I get 3 points.',
     turnStart(g, me) {
       const o = others(g, me);
-      if (!o.length || !o.every((x) => x.pos >= me.pos + 5)) return;
+      if (!o.length || !o.every((x) => prog(g, x) >= prog(g, me) + 5)) return;
       g.race.cancelled = true;
       pts(g, me.owner, 3, me, 'spoilsport');
       say(g, 'Spoilsport cries foul. The race is cancelled!');
@@ -316,7 +328,7 @@ export const RACERS = {
   stunner: { name: 'Stunner', set: 'second-wind', power: 'STOP TRAFFIC', text: 'Other racers within 1 space of me roll a 1 for all rolls.',
     forceDie: (g, me, roller, v) => (roller !== me && v !== 1 && Math.abs(roller.pos - me.pos) <= 1 ? 1 : null) },
   switcharoo: { name: 'Switcharoo', set: 'second-wind', power: 'MARSWAPIAL', text: 'When I end my turn within 1 space of another racer, I can swap who controls which racer: their player takes my card and I take theirs.',
-    turnEnd(g, me, ev) { if (ev.x === me.key) emit(ask(me, 'switcharoo', 'swap', { ui: 'racer', opts: keys(others(g, me).filter((o) => o.owner !== me.owner && Math.abs(o.pos - me.pos) <= 1)), none: true, text: 'Switcharoo: trade racers with a neighbour?' })); },
+    turnEnd(g, me, ev) { if (ev.x === me.key) emit(ask(me, 'switcharoo', 'swap', { ui: 'racer', opts: keys(others(g, me).filter((o) => o.owner !== me.owner && Math.abs(o.pos - me.pos) <= 1 && !immune(g, o))), none: true, text: 'Switcharoo: trade racers with a neighbour?' })); },
     on: { swap(g, me, v) {
       if (!v) return;
       const o = RC(g, v), { order } = g.race, i = order.indexOf(me.key), j = order.indexOf(o.key);
@@ -327,18 +339,216 @@ export const RACERS = {
       emit(mark(me, 'switcharoo'));
     } } },
   tail: { name: 'Tail', set: 'second-wind', power: 'REAR END', text: 'At the start of my turn, I can warp to the space behind the next racer ahead of me.',
-    turnStart(g, me) { const a = others(g, me).filter((o) => o.pos > me.pos); if (!a.length) return; const to = Math.min(...a.map((o) => o.pos)) - 1; if (to > me.pos) emit(yn(me, 'tail', 'rear', `Tail: warp to space ${to}, right behind the next racer?`, { to })); },
+    turnStart(g, me) { const a = others(g, me).filter((o) => prog(g, o) > prog(g, me)); if (!a.length) return; const to = progAt(g, Math.min(...a.map((o) => prog(g, o))) - 1); if (progAt(g, to) > prog(g, me)) emit(yn(me, 'tail', 'rear', `Tail: warp to space ${to}, right behind the next racer?`, { to })); },
     on: { rear(g, me, v, d) { if (v) emit(warp(me, d.to, { src: 'tail' }), mark(me, 'tail')); } } },
   thehose: { name: 'The Hose', set: 'second-wind', power: 'POWER WASH', text: 'At the end of my turn, roll a die and trip every racer within that many spaces ahead of me.',
     turnEnd(g, me, ev) { if (ev.x === me.key) emit(roll(me, 'hose', call(me, 'thehose', 'spray', {}))); },
-    on: { spray(g, me, ev) { const d = ev.dice[0], l = others(g, me).filter((o) => o.pos > me.pos && o.pos <= me.pos + d); fx(g, { t: 'spray', r: me.key, n: d }); emit(l.map((o) => trip(o, { src: 'hose' })), mark(me, 'thehose')); } } },
+    on: { spray(g, me, ev) { const d = ev.dice[0], l = others(g, me).filter((o) => prog(g, o) > prog(g, me) && prog(g, o) <= prog(g, me) + d); fx(g, { t: 'spray', r: me.key, n: d }); emit(l.map((o) => trip(o, { src: 'hose' })), mark(me, 'thehose')); } } },
   understudy: { name: 'Understudy', set: 'second-wind', power: 'THE METHOD', text: "Before my race, I copy an opposing racer's power.",
     setup(g, me) { emit(ask(me, 'understudy', 'study', { ui: 'racer', opts: keys(others(g, me)), text: 'Understudy: whose power do you copy?' })); },
     on: { study(g, me, v) { const o = RC(g, v); adopt(g, me, o.powers.filter((p) => p !== 'understudy' && !RACERS[p].offTrack), o.as ?? o.id); } } },
-};
 
-function duelAsk(me, o) { return yn(me, 'duelist', 'duel', `Duelist: shout DUEL! at ${nm(o)}?`, { opp: o.key }); }
+  // ======================= custom =======================
+  scammer: { name: 'Scammer', strike: 'Adrian', set: 'custom', power: "WAIT, THOSE AREN'T THE RULES!", text: 'Once per race, when the racer in the lead ends their turn within 5 spaces of the finish line, I swap the Start and the Finish. Everyone still racing now runs the other way.',
+    turnEnd(g, me, ev) { const x = RC(g, ev.x), d = FIN - prog(g, x); if (!g.race.scammed && live(x) && lead(g).includes(x) && d >= 1 && d <= 5 && flip(g, me, x)) emit(mark(me, 'scammer')); } },
+  procrastinator: { name: 'Procrastinator', set: 'custom', power: "I'LL DO IT LATER", text: 'I skip my first 3 main moves. Every main move after that gets +5.',
+    turnStart(g, me) { const n = me.mem.late ?? 0; if (n >= 3) return; me.mem.late = n + 1; g.race.turn.skip = true; say(g, `Procrastinator will do it later (${n + 1} of 3).`); emit(mark(me, 'procrastinator')); },
+    moveMod: (g, me, mover) => (mover === me ? 5 : 0) },
+  ghost: { name: 'Ghost', set: 'custom', power: 'UNTOUCHABLE', text: "No other racer's power and no map effect ever affects me. I get -1 to my main move.",
+    immune: true,
+    moveMod: (g, me, mover) => (mover === me ? -1 : 0) },
+  paramedic: { name: 'Jonathan, M.D.', set: 'custom', power: 'WALK IT OFF', text: 'Whenever another racer trips, I can immediately remove their trip. If I do, I move forward 3.',
+    tripped(g, me, ev) { const x = RC(g, ev.r); if (x !== me && live(x) && x.tripped) emit(yn(me, 'paramedic', 'patch', `${nm(me)}: stand ${nm(x)} back up and move forward 3?`, { x: x.key })); },
+    on: { patch(g, me, v, d) { const x = RC(g, d.x); if (v && live(x) && x.tripped) emit({ t: 'recover', r: x.key }, move(me, 3), mark(me, 'paramedic')); } } },
+  shadow: { name: 'Shadow', set: 'custom', power: 'RIGHT BEHIND YOU', text: 'Whenever another racer warps, I can warp to the space they just left.',
+    moved(g, me, ev) { if (ev.kind === 'warp' && ev.r !== me.key && ev.src !== 'shadow' && ev.from !== me.pos && ev.from !== g.race.goal) emit(yn(me, 'shadow', 'tail', `Shadow: warp to space ${ev.from}, where ${nm(RC(g, ev.r))} just was?`, { to: ev.from })); },
+    on: { tail(g, me, v, d) { if (v) emit(warp(me, d.to, { src: 'shadow' }), mark(me, 'shadow')); } } },
+  closer: { name: 'The Closer', set: 'custom', power: 'FAMOUS LAST WORDS', text: 'When the first racer crosses the finish line, I immediately move forward 5.',
+    finished(g, me, fin) { if (fin.place === 1 && fin !== me && live(me)) emit(move(me, 5), mark(me, 'closer')); } },
+  auctioneer: { name: 'Auctioneer', set: 'custom', power: 'GOING ONCE!', text: 'At the start of my turn, each other player can move their racer forward 1. I move forward 1 for each player who does.',
+    turnStart(g, me) {
+      // One offer per player: their first racer in turn order that my power can reach.
+      const asked = new Set([me.owner]), l = others(g, me).filter((o) => !immune(g, o) && !asked.has(o.owner) && asked.add(o.owner));
+      g.race.turn.bids = 0;
+      if (l.length) emit(l.map((o) => ask(me, 'auctioneer', 'bid', { who: o.owner, ui: 'yn', opts: [true, false], text: `Going once! Move ${nm(o)} forward 1? Auctioneer moves 1 for every player who does.`, data: { x: o.key } })), call(me, 'auctioneer', 'sold', {}));
+    },
+    on: {
+      bid(g, me, v, d) { const x = RC(g, d.x); if (v && live(x)) { g.race.turn.bids++; emit(move(x, 1)); } },
+      sold(g, me) { const n = g.race.turn.bids ?? 0; if (n && live(me)) emit(move(me, n), mark(me, 'auctioneer')); },
+    } },
+  rubberbandit: { name: 'Rubber Bandit', set: 'custom', power: 'SNAP BACK!', text: 'Whenever another racer moves backward (including teleporting backward), I move forward 2.',
+    moved(g, me, ev) { if (ev.r !== me.key && ev.d < 0) emit(move(me, 2), mark(me, 'rubberbandit')); } },
+  conductor: { name: 'Conductor', set: 'custom', power: 'ALL ABOARD!', text: "At the end of my main move, every racer stopped on a track space matching my space's colour, including me, moves forward 1.",
+    mainPlan: afterMain('conductor', 'aboard'),
+    on: { aboard(g, me) { const c = g.race.tint[me.pos]; if (!live(me) || c < 0) return; const l = inOrder(g).filter((o) => g.race.tint[o.pos] === c); emit(l.map((o) => move(o, 1, { group: keys(l) })), mark(me, 'conductor')); } } },
+  professor: { name: 'Professor', set: 'custom', power: 'WHAT ARE THE ODDS?', text: "Whenever two consecutive main moves have the same final die result, I move forward 3. Moves that are not rolled don't count.",
+    mainRolled(g, me, ev) { if (!ev.extra && ev.v != null && ev.v === ev.prev) emit(move(me, 3), mark(me, 'professor')); } },
+  trapper: { name: 'Trapper', set: 'custom', power: 'WATCH YOUR STEP', text: 'At the end of my turn, I can place a trap on my space. The next other racer to stop there trips. I have one trap at a time: a new one removes the old.',
+    turnEnd(g, me, ev) { if (ev.x === me.key && me.pos !== startSq(g) && !g.race.traps.some((t) => t.by === me.key && t.i === me.pos)) emit(yn(me, 'trapper', 'set', `Trapper: set your trap on space ${me.pos}?`)); },
+    stopped(g, me, ev) {
+      const x = RC(g, ev.r), k = g.race.traps.findIndex((t) => t.by === me.key && t.i === ev.at);
+      if (k < 0 || x === me || !live(x) || x.pos !== ev.at || immune(g, x)) return;
+      g.race.traps.splice(k, 1);
+      fx(g, { t: 'snap', r: x.key, at: ev.at, by: me.key });
+      emit(trip(x, { src: 'trap' }), mark(me, 'trapper'));
+    },
+    on: { set(g, me, v) { if (!v || !live(me)) return; g.race.traps = g.race.traps.filter((t) => t.by !== me.key).concat({ i: me.pos, by: me.key }); fx(g, { t: 'trap', r: me.key, at: me.pos }); say(g, `Trapper sets a trap on space ${me.pos}.`); emit(mark(me, 'trapper')); } } },
+  snowball: { name: 'Snowball', set: 'custom', power: 'GAINING MOMENTUM', text: 'I start the game with -6 to my main move (minimum 0). After each of my main moves, I permanently gain +2 to later main moves, up to +6.',
+    setup(g, me) { me.mem.snow = -6; },
+    moveMod: (g, me, mover) => (mover === me ? me.mem.snow ?? -6 : 0),
+    mainPlan: afterMain('snowball', 'grow'),
+    on: { grow(g, me) { me.mem.snow = Math.min(6, (me.mem.snow ?? -6) + 2); } } },
+  mirrorball: { name: 'Mirrorball', set: 'custom', power: 'FLIP IT!', text: 'I can use the opposite face of my die for my main move (1-6, 2-5, 3-4). Whenever I do, every other racer moves forward 1.',
+    faceDie(g, me) { const P = plan(g); if (P && !P.cancel && P.rolled && P.v != null) emit(yn(me, 'mirrorball', 'flip', `Mirrorball rolled a ${P.v}. Flip it to a ${7 - P.v}? Every other racer moves forward 1.`)); },
+    on: { flip(g, me, v) {
+      const P = plan(g);
+      if (!v || !P) return;
+      // The die on the table is turned over too, so powers that read the table see the new face.
+      const T = g.race.turn, i = T.dice.indexOf(P.v);
+      if (P.base === P.v) P.base = 7 - P.v;
+      P.v = 7 - P.v;
+      if (i >= 0) T.dice = T.dice.map((d, k) => (k === i ? P.v : d));
+      fx(g, { t: 'dice', r: me.key, dice: [P.v], why: 'flip' });
+      say(g, `Mirrorball flips the die to a ${P.v}.`);
+      const l = others(g, me);
+      emit(l.map((o) => move(o, 1, { group: keys(l) })), mark(me, 'mirrorball'));
+    } } },
+  anchor: { name: 'Anchor', set: 'custom', power: "YOU'RE COMING WITH ME!", text: "Whenever another racer's power moves me, I can make that racer move the same distance in the same direction.",
+    moved(g, me, ev) { const by = g.race.racers[ev.by]; if (ev.r === me.key && by && by !== me && live(by) && ev.d) emit(yn(me, 'anchor', 'drag', `Anchor: drag ${nm(by)} ${Math.abs(ev.d)} ${ev.d > 0 ? 'forward' : 'backward'} too?`, { x: by.key, n: ev.d })); },
+    on: { drag(g, me, v, d) { const x = RC(g, d.x); if (v && live(x)) emit(move(x, d.n), mark(me, 'anchor')); } } },
+  bingocaller: { name: 'Bingo Caller', set: 'custom', power: 'BINGO!', text: 'Before the race, I choose a number from 1 to 6. Whenever anyone rolls that number for their main move, I move forward 1.',
+    setup(g, me) { emit(ask(me, 'bingocaller', 'call', { ui: 'num', opts: SIX, text: 'Bingo Caller: pick your number' })); },
+    mainRolled(g, me, ev) { if (!ev.extra && ev.v != null && ev.v === me.mem.bingo) emit(move(me, 1), mark(me, 'bingocaller')); },
+    on: { call(g, me, v) { me.mem.bingo = v; fx(g, { t: 'bingo', r: me.key, n: v }); say(g, `Bingo Caller calls number ${v}.`); } } },
+  engineer: { name: 'Jason, Structural Engineer', set: 'custom', power: 'BUILD BUILD BUILD!', text: 'Instead of my main move, I can build a rocket (2 max). The first build gives +3 to my next move. The second build gives an additional +4. When I launch, I trip every racer I pass.',
+    mainOptions(g, me, opts) { if ((me.mem.builds ?? 0) < 2) opts.push({ o: 'engineer' }); },
+    alt(g, me) {
+      const n = (me.mem.builds = (me.mem.builds ?? 0) + 1);
+      fx(g, { t: 'build', r: me.key, n, d: THRUST[n] }); fx(g, { t: 'nomove', r: me.key, why: 'build' });
+      say(g, `Jason builds ${n === 1 ? 'a rocket' : 'a second stage'}: +${THRUST[n]} to his next main move.`);
+      emit(mark(me, 'engineer', { d: THRUST[n] }));
+    },
+    moveMod: (g, me, mover) => (mover === me ? THRUST[me.mem.builds ?? 0] : 0),
+    // The launch is the first main move that really happens after a build; a cancelled move leaves the rocket standing.
+    mainPlan(g, me, mover, P) {
+      const n = me.mem.builds;
+      if (mover !== me || P.base == null || !n) return;
+      g.race.turn.launch = me.key;
+      fx(g, { t: 'launch', r: me.key, n, d: THRUST[n] });
+      say(g, `Jason launches: +${THRUST[n]}, and every racer he passes trips.`);
+      P.post.push(call(me, 'engineer', 'spent', {}));
+      emit(mark(me, 'engineer'));
+    },
+    passed(g, me, ev) { if (ev.r === me.key && ev.main && g.race.turn.launch === me.key) emit(ev.list.map((k) => trip(RC(g, k), { src: 'launch' }))); },
+    on: { spent(g, me) { delete me.mem.builds; } } },
+  gambler: { name: 'Gambler', set: 'custom', power: 'DOUBLE OR NOTHING!', text: 'After my main move, I can roll again. Evens: I move forward that amount. Odds: I move backward that amount.',
+    mainPlan: afterMain('gambler', 'offer'),
+    on: {
+      offer(g, me) { emit(yn(me, 'gambler', 'bet', 'Gambler: roll again? Evens move you forward that many, odds move you backward.')); },
+      bet(g, me, v) { if (v) emit(roll(me, 'gambler', call(me, 'gambler', 'pay', {}))); },
+      pay(g, me, ev) { const d = ev.dice[0]; say(g, `Gambler rolls a ${d} and moves ${d % 2 ? 'backward' : 'forward'} ${d}.`); emit(move(me, d % 2 ? -d : d), mark(me, 'gambler')); },
+    } },
+  clockworkclown: { name: 'Clockwork Clown', set: 'custom', power: 'TICK TOCK!', text: 'My main moves alternate +4 and -2 (minimum 0), starting with +4.',
+    moveMod: (g, me, mover) => (mover !== me ? 0 : (me.mem.tick ?? 0) % 2 ? -2 : 4),
+    mainPlan: afterMain('clockworkclown', 'tock'),
+    on: { tock(g, me) { me.mem.tick = (me.mem.tick ?? 0) + 1; } } },
+  jackpot: { name: 'Jackpot', set: 'custom', power: 'ALL OR NOTHING!', text: 'Once per game, instead of my main move, I can roll 3 dice. All different: I move their sum. Otherwise I move backward 3.',
+    mainOptions(g, me, opts) { if (!me.mem.jackpot) opts.push({ o: 'jackpot' }); },
+    alt(g, me) { me.mem.jackpot = true; emit(roll(me, 'jackpot', call(me, 'jackpot', 'spin', {}), 3)); },
+    on: { spin(g, me, ev) {
+      const hit = new Set(ev.dice).size === 3, sum = ev.dice.reduce((a, b) => a + b, 0);
+      fx(g, { t: 'jackpot', r: me.key, dice: ev.dice, hit });
+      say(g, `Jackpot rolls ${ev.dice.join(' ')}: ${hit ? `all different, forward ${sum}` : 'no luck, backward 3'}.`);
+      emit(move(me, hit ? sum : -3), mark(me, 'jackpot'));
+    } } },
+  chauffeur: { name: 'Chauffeur', set: 'custom', power: 'HOP IN!', text: 'Once per game, after my main move, I can choose a racer within 3 spaces behind me. We both move forward 5.',
+    mainPlan: afterMain('chauffeur', 'offer'),
+    on: {
+      offer(g, me) {
+        if (!live(me) || me.mem.chauffeur) return;
+        const l = others(g, me).filter((o) => { const d = prog(g, me) - prog(g, o); return d >= 1 && d <= 3 && !immune(g, o); });
+        emit(ask(me, 'chauffeur', 'hop', { ui: 'racer', opts: keys(l), none: true, text: 'Chauffeur: give a racer up to 3 spaces behind you a lift? You both move forward 5. Once per game.' }));
+      },
+      hop(g, me, v) { if (!v) return; me.mem.chauffeur = true; const l = [RC(g, v), me]; emit(l.map((o) => move(o, 5, { group: keys(l) })), mark(me, 'chauffeur')); },
+    } },
+  crashtestdummy: { name: 'Crash-Test Dummy', set: 'custom', power: "DIDN'T FEEL A THING!", text: 'Once per game, when I would trip, I can ignore it and immediately move forward 4.',
+    wouldTrip(g, me, ev) { if (me.mem.crashtestdummy) return false; emit(yn(me, 'crashtestdummy', 'shrug', 'Crash-Test Dummy: ignore this trip and move forward 4? Once per game.', { ev })); return true; },
+    on: { shrug(g, me, v, d) { if (!v) return emit({ ...d.ev, sure: true }); me.mem.crashtestdummy = true; emit(move(me, 4), mark(me, 'crashtestdummy')); } } },
+  tolltroll: { name: 'Toll Troll', set: 'custom', power: 'PAY THE TOLL!', text: 'Whenever another racer passes me, at the end of their movement they choose: move backward 2, or let me move forward 2.',
+    passed(g, me, ev) {
+      const x = RC(g, ev.r);
+      if (!ev.list.includes(me.key) || x === me || !live(x) || immune(g, x)) return;
+      emit(ask(me, 'tolltroll', 'toll', { who: x.owner, ui: 'yn', opts: [true, false], text: `${nm(x)} passed Toll Troll. Pay the toll and let Toll Troll move forward 2? If not, ${nm(x)} moves backward 2.`, data: { x: x.key } }));
+    },
+    on: { toll(g, me, v, d) { const x = RC(g, d.x); emit(v ? move(me, 2) : live(x) ? move(x, -2) : null, mark(me, 'tolltroll')); } } },
+  taxcollector: { name: 'Tax Collector', set: 'custom', power: 'LUXURY TAX!', text: "At the start of another racer's turn, if they're alone in the lead, they must either let me score 1 point or move backward 2.",
+    anyTurnStart(g, me, ev) {
+      const x = RC(g, ev.x), l = lead(g);
+      if (!live(x) || l.length !== 1 || l[0] !== x || x.owner === me.owner || immune(g, x)) return;
+      emit(ask(me, 'taxcollector', 'tax', { who: x.owner, ui: 'yn', opts: [true, false], text: `Luxury tax! ${nm(x)} is alone in the lead. Let Tax Collector's player score 1 point? If not, ${nm(x)} moves backward 2.`, data: { x: x.key } }));
+    },
+    on: { tax(g, me, v, d) {
+      const x = RC(g, d.x);
+      if (v) { pts(g, me.owner, 1, me, 'taxcollector'); say(g, `${nm(x)} pays the luxury tax: 1 point to Tax Collector's player.`); } else if (live(x)) emit(move(x, -2));
+      emit(mark(me, 'taxcollector'));
+    } } },
+  swapmeet: { name: 'Swap Meet', set: 'custom', power: 'TRADE SECRETS!', text: 'Once per game, at the start of my turn, I can swap the positions of any two other racers.',
+    turnStart(g, me) {
+      const l = others(g, me).filter((o) => !immune(g, o));
+      if (me.mem.swapmeet || new Set(l.map((o) => o.pos)).size < 2) return;
+      emit(ask(me, 'swapmeet', 'first', { ui: 'racer', opts: keys(l), none: true, text: 'Swap Meet: swap the positions of two other racers? Pick the first. Once per game.' }));
+    },
+    on: {
+      first(g, me, v) { if (!v) return; const a = RC(g, v), l = others(g, me).filter((o) => o.pos !== a.pos && !immune(g, o)); emit(ask(me, 'swapmeet', 'second', { ui: 'racer', opts: keys(l), text: `Swap Meet: swap ${nm(a)} with which racer?`, data: { a: v } })); },
+      second(g, me, v, d) { me.mem.swapmeet = true; emit({ t: 'swap', a: d.a, b: v, src: 'swapmeet' }, mark(me, 'swapmeet')); },
+    } },
+  pharmacist: { name: 'Katrina, Pharmacist', set: 'custom', power: "WE'RE SHORT-STAFFED!", text: 'I skip every other main move. Whenever I skip a main move this way, all other racers move backward 3.',
+    // Counts the main moves she actually gets to: a turn lost to a trip or a nap is not one of them.
+    preMain(g, me) {
+      const n = (me.mem.shifts = (me.mem.shifts ?? 0) + 1);
+      if (n % 2) return;
+      g.race.turn.skip = true;
+      fx(g, { t: 'shortstaff', r: me.key, n }); fx(g, { t: 'nomove', r: me.key, why: 'shortstaff' });
+      say(g, 'Katrina is short-staffed and skips her main move. Everyone else moves backward 3.');
+      // Rearmost first, so the pack shifts back together and nobody passes anybody on the way.
+      const l = others(g, me).sort((a, b) => prog(g, a) - prog(g, b));
+      emit(mark(me, 'pharmacist'), l.map((o) => move(o, -3, { src: 'shortstaff', group: keys(l) })));
+    } },
+  traveler: { name: 'Derrick, the Traveler', set: 'custom', power: 'SCENIC ROUTE!', text: 'Every obstacle is part of the adventure. I ignore all negative board effects.',
+    scenic: true },
+  taunter: { name: 'Sofia, the Taunter', set: 'custom', power: 'LOOOOOOSER', text: 'Whenever another racer ends their turn alone in last place, I move forward 1. If that racer is me, I move backward 1 instead.',
+    turnEnd(g, me, ev) {
+      const l = last(g);
+      if (!live(me) || l.length !== 1 || l[0].key !== ev.x || !others(g, me).length) return;
+      const d = l[0] === me ? -1 : 1;
+      if (d < 0 && me.pos === startSq(g)) return;
+      fx(g, { t: 'taunt', r: me.key, x: l[0].key, d });
+      emit(move(me, d, { src: 'taunt' }), mark(me, 'taunter'));
+    } },
+  prosecutor: { name: 'Richard, the Prosecutor', set: 'custom', power: 'OBJECTION!', text: 'When another racer passes me, I can force them to reroll their main move. If they roll lower, they trip after moving.',
+    // Only a rolled main move can be objected to, and a 1 cannot be beaten downward.
+    passed(g, me, ev) {
+      const x = RC(g, ev.r), was = g.race.turn.final;
+      if (!ev.main || !ev.list.includes(me.key) || x === me || !live(x) || immune(g, x) || !(was > 1)) return;
+      emit(yn(me, 'prosecutor', 'object', `Objection! ${nm(x)} rolled a ${was} and passed Richard. Make them roll again? Lower than ${was} and they trip.`, { x: x.key, was }));
+    },
+    on: {
+      object(g, me, v, d) { const x = RC(g, d.x); if (v && live(x)) emit(mark(me, 'prosecutor'), roll(x, 'objection', call(me, 'prosecutor', 'verdict', { x: x.key, was: d.was }))); },
+      verdict(g, me, ev) {
+        const x = RC(g, ev.x), now = ev.dice[0], hit = now < ev.was;
+        fx(g, { t: 'objection', r: me.key, x: x.key, was: ev.was, now, trip: hit });
+        say(g, `Objection! ${nm(x)} rolled ${ev.was}, objection reroll ${now}: ${hit ? 'trips' : 'overruled'}.`);
+        if (hit && live(x)) emit(trip(x, { src: 'objection' }));
+      },
+    } },
+};
+// Once-per-game powers, spent when mem[id] is set. The view lists the spent ones.
+export const ONCE = ['jackpot', 'chauffeur', 'crashtestdummy', 'swapmeet'];
+
+// One challenge per opponent per space per turn: a duel rolls fresh dice, so nothing else would ever stop two racers
+// that keep being put back on the same space (Big Baby in a mud hole, a hole next to the Start) from duelling forever.
+function duelAsk(g, me, o) { const T = g.race.turn, k = `${me.key}:${o.key}:${me.pos}`; T.duels ??= {}; if (T.duels[k]) return null; T.duels[k] = 1; return yn(me, 'duelist', 'duel', `Duelist: shout DUEL! at ${nm(o)}?`, { opp: o.key }); }
 function showAsk(me, P) { return yn(me, 'showoff', 'more', `Show-Off has ${P.base}. Roll again? The same or lower loses the whole move.`); }
 
 export const RACER_IDS = Object.keys(RACERS);
-export const publicRacers = () => Object.fromEntries(RACER_IDS.map((id) => [id, { name: RACERS[id].name, set: RACERS[id].set, power: RACERS[id].power, text: RACERS[id].text }]));
+export const publicRacers = () => Object.fromEntries(RACER_IDS.map((id) => [id, { name: RACERS[id].name, set: RACERS[id].set, power: RACERS[id].power, text: RACERS[id].text, ...(RACERS[id].strike ? { strike: RACERS[id].strike } : {}) }]));

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { game, reply, rig, playOut } from './helpers.js';
 import { RACERS } from '../src/racers.js';
+import { mulberry32 } from '../src/boards.js';
 import '../public/announce.js';
 
 const { hits, sentence, rollLine } = globalThis.MAAnnounce;
@@ -77,8 +78,12 @@ test('across many random races, an announcement never names the power\'s own pla
 });
 test('every power that can act on other racers gets announced somewhere in a run of random races', () => {
   const ids = Object.keys(RACERS).filter((id) => id !== 'rerunner'), seen = new Set();
-  for (let seed = 1; seed <= 300; seed++) {
-    const pick = [0, 1, 2, 3, 4].map((k) => ids[(seed * 11 + k * 17) % ids.length]);
+  // Each race takes the next five racers of a deck that is reshuffled whenever it runs out, so every racer comes up equally often.
+  const rng = mulberry32(7);
+  let deck = [];
+  for (let seed = 1; seed <= 600; seed++) {
+    if (deck.length < 5) { deck = [...ids]; for (let k = deck.length - 1; k > 0; k--) { const j = Math.floor(rng() * (k + 1)); [deck[k], deck[j]] = [deck[j], deck[k]]; } }
+    const pick = deck.splice(0, 5);
     const s = game(pick, { seed }), own = startOwners(s, [0, 1, 2, 3, 4]);
     playOut(s, seed);
     for (const h of hits(s.race.fx, own)) seen.add(h.p);

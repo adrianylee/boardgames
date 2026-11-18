@@ -46,7 +46,7 @@ export function invariants(s) {
   if (race.queue.length > 400) throw Error('queue grew to ' + race.queue.length);
   for (const r of Object.values(race.racers)) {
     if (!Number.isInteger(r.pos) || r.pos < 0 || r.pos > FIN) throw Error(`${r.id} out of bounds at ${r.pos}`);
-    if (!race.over && r.status === 'racing' && r.pos >= FIN) throw Error(`${r.id} is on the finish but still racing`);
+    if (!race.over && r.status === 'racing' && r.pos === race.goal) throw Error(`${r.id} is on the finish but still racing`);
     if (r.status === 'finished') places.push(r.place);
   }
   if (places.length > 2 || new Set(places).size !== places.length || places.some((p) => p !== 1 && p !== 2)) throw Error('bad places ' + places);
