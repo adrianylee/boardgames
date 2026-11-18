@@ -276,19 +276,19 @@ test('Magnetic Meadows: a tripped racer that skips its turn still counts toward 
 
 // ---------- Ghost and the maps ----------
 test('Ghost ignores mud, holes, trampolines, dunes, gulches and the magnet', () => {
-  let s = on('muddyMadness', ['ghost', B], [{ i: 3, kind: 'mud' }]); go(s, 6);
+  let s = on('muddyMadness', ['ghost', B], [{ i: 3, kind: 'mud' }]); go(s, 5);
   assert.equal(r(s, 0).pos, 5);
-  s = on('crumblingCanyon', ['ghost', B], [{ i: 3, kind: 'crumble' }, { i: 5, kind: 'crumble' }]); s.race.map.crumbled = [5]; go(s, 6);
+  s = on('crumblingCanyon', ['ghost', B], [{ i: 3, kind: 'crumble' }, { i: 5, kind: 'crumble' }]); s.race.map.crumbled = [5]; go(s, 5);
   assert.deepEqual([r(s, 0).pos, r(s, 0).tripped, s.race.map.crumbled], [5, false, [5]], 'it stands in the hole and crumbles nothing');
-  s = on('bouncyBoulevard', ['ghost', B], []); s.race.map.tramps = [5]; go(s, 6);
+  s = on('bouncyBoulevard', ['ghost', B], []); s.race.map.tramps = [5]; go(s, 5);
   assert.deepEqual([r(s, 0).pos, s.race.map.tramps], [5, [5]]);
-  s = on('diceyDunes', [B, 'ghost'], [{ i: 4, kind: 'dune' }]); set(s, null, 4); go(s, 1); go(s, 6, 1);
-  assert.equal(r(s, 1).pos, 9, 'one die, 6 - 1');
-  s = on('griefingGauntlet', [B, 'ghost'], [{ i: 4, kind: 'gulch' }]); set(s, null, 4); go(s, 1); go(s, 3);
+  s = on('diceyDunes', [B, 'ghost'], [{ i: 4, kind: 'dune' }]); set(s, null, 4); go(s, 1); go(s, 5, 1);
+  assert.equal(r(s, 1).pos, 9, 'one die, the 5');
+  s = on('griefingGauntlet', [B, 'ghost'], [{ i: 4, kind: 'gulch' }]); set(s, null, 4); go(s, 1); go(s, 2);
   assert.equal(r(s, 1).pos, 6, 'no gulch choice');
   s = on('griefingGauntlet', ['ghost', B], [{ i: 4, kind: 'gulch' }]); set(s, 9, 4); go(s, 1); go(s, 3);
   assert.deepEqual(s.race.prompt.opts, ['r1'], 'and nobody can shove it');
-  s = on('magneticMeadows', ['ghost', B]); set(s, 0, 10); go(s, 3); go(s, 1);
+  s = on('magneticMeadows', ['ghost', B]); set(s, 0, 10); go(s, 2); go(s, 1);
   assert.deepEqual(pos(s), [2, 10], 'r1 slid toward Ghost; Ghost did not slide');
 });
 
@@ -336,7 +336,7 @@ test('Derrick is an ordinary power: <NULL> behind him switches it off, where Gho
   let s = on('muddyMadness', ['traveler', 'null'], [{ i: 6, kind: 'mud' }]); set(s, 4, 1); go(s, 6);
   assert.equal(r(s, 0).pos, 6, 'ahead of <NULL>, Derrick sticks in the mud like anyone');
   s = on('muddyMadness', ['ghost', 'null'], [{ i: 6, kind: 'mud' }]); set(s, 4, 1); go(s, 6);
-  assert.equal(r(s, 0).pos, 9, 'Ghost keeps going (6 - 1, and <NULL> cannot touch it)');
+  assert.equal(r(s, 0).pos, 10, 'Ghost keeps going (<NULL> cannot touch it)');
 });
 
 test('after the Scammer swap the mystery trampoline still sends you 25 squares in, and bounces go toward the new finish', () => {

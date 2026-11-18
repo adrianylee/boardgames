@@ -1,12 +1,13 @@
 // Custom racers, original rubber-hose drawings on the kit in art.js. Origin (0,0) is the ground between the feet.
 // ids: scammer procrastinator ghost paramedic shadow closer auctioneer rubberbandit conductor professor trapper snowball
-//      mirrorball anchor bingocaller engineer gambler clockworkclown jackpot chauffeur crashtestdummy tolltroll taxcollector swapmeet
+//      mirrorball anchor bingocaller engineer gambler grandfatherclock jackpot chauffeur crashtestdummy tolltroll taxcollector swapmeet
 //      pharmacist traveler taunter prosecutor
 // Jason (engineer) build-stage props, drawn with MAArt.racer(id, { bob: false }) or MAArt.draw(id).s, same (0,0) ground origin; sizes below are before their built-in .9 scale:
 //   engineer_rocket1  scaffold with half-built rocket, x -24..24, y -60..0 (place beside his token after build 1)
 //   engineer_rocket2  finished rocket on a pad, x -24..24, y -72..0; nozzle bottom at (0,-7) (beside his token after build 2)
 //   engineer_flame    launch flame pointing down, x -21..21, y -48..0; attach point (0,-48) is the top, tip at (0,0)
 // taunter carries its own <style>: legs (.ma-tnt-leg) swing only inside the board's idle .bob group, never on cards.
+// grandfatherclock does the same for its pendulum (.ma-gfc-pend): it hangs tilted on cards and swings only inside .bob.
 (function (root) { const P = (root.MA_ART_PARTS = root.MA_ART_PARTS || {});
 const legs = (K, c, s, w = 5, x = 7, y = -32) => K.hose(`M${-x} ${y}Q${-x - 2} -16 -12 -8`, c, w) + K.hose(`M${x} ${y}Q${x + 2} -16 12 -8`, c, w) + K.shoe(-14, -5, s) + K.shoe(14, -5, s);
 const torso = (c, top = -84) => `<path d="M-18 ${top}Q-22 -58 -18 -32H18Q22 -58 18 ${top}Z" fill="${c}"/>`;
@@ -258,21 +259,25 @@ ${hose('M16 -80Q32 -96 36 -112', '#fff', 6)}<path d="M28 -96l6 -3" fill="none" s
 <path d="M-20 -112Q0 -120 20 -112L32 -104Q0 -110 -32 -104Z" fill="${V}"/>
 ${E(-6, -102)}<path d="M2 -102q4 -4 8 0" fill="none" stroke-width="3"/><path d="M-6 -93q4 -3 7 0q3 -3 7 0" fill="none" stroke-width="2.5"/><path d="M-5 -89q6 4 12 -2" fill="none" stroke-width="2"/>`; };
 
-P.clockworkclown = (K) => { const { PC, E, hose, glove, shoe, starPts } = K, T = PC.cy; let gear = '';
-  for (let i = 0; i < 8; i++) gear += `<rect x="-2.5" y="-12" width="5" height="6" fill="${PC.ye}" stroke-width="2" transform="rotate(${i * 45})"/>`;
-  return `${hose('M-20 -64H-40', PC.gy, 5)}<path d="M-40 -64q-8 -18 -18 -10q-6 8 18 10q-8 18 -18 10q-6 -8 18 -10z" fill="${PC.ye}"/>
-${hose('M-8 -34Q-10 -18 -16 -10', PC.rd, 6)}${hose('M8 -34Q10 -18 16 -10', PC.rd, 6)}${shoe(-20, -6, PC.bl, 16, 7)}${shoe(20, -6, PC.bl, 16, 7)}
-<rect x="-20" y="-84" width="40" height="52" rx="8" fill="${T}"/><path d="M-20 -46H20" fill="none" stroke-width="2.5"/>
-<g fill="${PC.gy}" stroke-width="1.5"><circle cx="-15" cy="-50" r="1.8"/><circle cx="-5" cy="-50" r="1.8"/><circle cx="5" cy="-50" r="1.8"/><circle cx="15" cy="-50" r="1.8"/></g>
-<g stroke="none"><circle cx="-12" cy="-38" r="3" fill="${PC.pk}"/><circle cx="12" cy="-40" r="3" fill="${PC.ye}"/><circle cx="0" cy="-37" r="3" fill="${PC.lg}"/></g>
-<g transform="translate(0 -66)">${gear}<circle r="9" fill="${PC.ye}"/><circle r="3" fill="${T}" stroke-width="2"/></g>
-${hose('M-18 -78Q-34 -92 -36 -112', PC.rd, 6)}${glove(-36, -117, -10)}${hose('M18 -78Q34 -66 34 -50', PC.rd, 6)}${glove(34, -46, 180)}
-<polygon points="${starPts(22, 15, 12)}" transform="translate(0 -88) scale(1 .5)" fill="#fff"/>
-<g fill="${PC.or}"><circle cx="-18" cy="-114" r="7"/><circle cx="-22" cy="-104" r="6"/><circle cx="18" cy="-114" r="7"/><circle cx="22" cy="-104" r="6"/></g>
-<circle cx="0" cy="-106" r="17" fill="#fff"/><path d="M-11 -96Q0 -84 11 -96Q0 -90 -11 -96Z" fill="${PC.rd}"/>
-${E(-6, -110)}${E(6, -110)}<path d="M-6 -101l-2 4l2 4l2 -4zM6 -101l-2 4l2 4l2 -4z" fill="${PC.bl}" stroke="none"/><circle cx="0" cy="-101" r="5" fill="${PC.rd}"/>
-<path d="M-8 -122L0 -142L8 -122Z" fill="${PC.pk}"/><circle cx="0" cy="-143" r="4" fill="${PC.ye}"/>
-<path d="M-58 -96l-6 -4M-60 -84h-8M-58 -72l-6 4" fill="none" stroke-width="2.2"/>`; };
+P.grandfatherclock = (K) => { const { PC, E, hose, glove } = K, W = PC.br, D = '#6b3a18', G = '#c9f1ff';
+  let ticks = ''; for (const a of [90, 180, 270]) ticks += `<path d="M0 -15.5v3.5" fill="none" stroke-width="2.2" transform="rotate(${a})"/>`;
+  return `<style>@keyframes ma-gfc-swing{from{transform:rotate(11deg)}to{transform:rotate(-11deg)}}
+@media (prefers-reduced-motion:no-preference){.bob .ma-gfc-pend{transform-box:fill-box;transform-origin:50% 0;animation:ma-gfc-swing .9s ease-in-out infinite alternate}}</style>
+${legs(K, D, PC.dk, 6, 9, -34)}
+<rect x="-23" y="-42" width="46" height="10" rx="3" fill="${D}"/>
+<rect x="-17" y="-94" width="34" height="54" rx="3" fill="${W}"/><rect x="-12" y="-89" width="24" height="43" rx="10" fill="${G}"/>
+<path d="M6 -84q2 5 0 10" fill="none" stroke="#fff" stroke-width="2.5"/>
+<g class="ma-gfc-pend" transform="rotate(11 0 -88)"><path d="M0 -88V-63" fill="none" stroke-width="3"/><circle cx="0" cy="-58" r="6.5" fill="${PC.ye}"/><circle cx="-2" cy="-60" r="2" fill="#fff" stroke="none"/></g>
+${hose('M-16 -84Q-34 -92 -38 -114', W, 6)}${glove(-38, -119, -10)}${hose('M16 -84Q32 -76 34 -58', W, 6)}${glove(34, -54, 180)}
+<rect x="-24" y="-136" width="48" height="44" rx="5" fill="${W}"/>
+<path d="M-28 -134Q-20 -150 -6 -146L0 -154L6 -146Q20 -150 28 -134Z" fill="${D}"/><circle cx="0" cy="-157" r="4.5" fill="${PC.ye}"/>
+<circle cx="0" cy="-114" r="20" fill="${PC.ye}"/><circle cx="0" cy="-114" r="15" fill="${PC.cr}" stroke-width="2"/>
+<g transform="translate(0 -114)">${ticks}</g>
+${E(-6, -120)}${E(6, -120)}
+<path d="M0 -106Q-5 -103 -9 -105Q-12 -107 -11 -111L-7 -108Q-3 -107.5 0 -106Z" fill="${PC.dk}" stroke-width="1.5"/>
+<path d="M0 -106Q6 -102.5 11 -104.5Q14.5 -106.5 13.5 -111L9 -107.5Q4 -107 0 -106Z" fill="${PC.dk}" stroke-width="1.5"/>
+<circle cx="0" cy="-106" r="2.4" fill="${PC.ye}" stroke-width="1.5"/>
+<path d="M44 -132q6 -4 10 0M46 -122q6 -3 10 1" fill="none" stroke-width="2.2"/><path d="M-50 -66l-6 -2M-48 -56h-7" fill="none" stroke-width="2.2"/>`; };
 
 P.jackpot = (K) => { const { PC, E, hose, glove } = K, C = PC.rd; return `
 ${legs(K, PC.dk, PC.ye, 6, 12, -32)}

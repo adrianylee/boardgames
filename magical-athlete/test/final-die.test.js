@@ -13,11 +13,11 @@ const say = (s, v) => { reply(s, v); invariants(s); };
 const asked = (s, p) => { assert.equal(s.race.prompt?.p, p, `expected a ${p} prompt, got ${JSON.stringify(s.race.prompt)}`); return s.race.prompt; };
 
 test('a die the roller rerolls triggers nothing; only the die that is kept does', () => {
-  let s = game(['magician', 'bingocaller', 'lackey', 'professor']); say(s, 6);
+  let s = game(['magician', 'professor', 'bingocaller', 'lackey']); say(s, 6);
   go(s, 6); rig(s, 2); say(s, 'magician:r0'); say(s, 'keep');
   assert.deepEqual(pos(s), [2, 0, 0, 0], 'the rerolled 6 was no bingo and no Lackey 6');
   go(s, 2);
-  assert.equal(r(s, 3).pos, 3, 'Professor pairs the kept 2 with the next 2');
+  assert.equal(r(s, 1).pos, 3, 'Professor pairs its own 2 with the kept 2: 1, then the 2');
   s = game(['magician', 'bingocaller', 'lackey']); say(s, 6);
   go(s, 3); rig(s, 6); say(s, 'magician:r0'); say(s, 'keep');
   assert.deepEqual(pos(s), [6, 1, 2], 'rerolling into a 6 does trigger them, once');
@@ -43,8 +43,8 @@ test("Mirrorball's flipped face is the die: reactions wait for the flip and see 
   assert.deepEqual(pos(s), [6, 2, 3, 1], 'a 6: 1 each for the flip, then bingo and Lackey; no Inchworm');
   s = game(['mirrorball', 'inchworm']); go(s, 1); say(s, false);
   assert.deepEqual(pos(s), [0, 1], 'kept as a 1, it is a 1');
-  s = game(['mirrorball', B, 'professor']); go(s, 3); say(s, true); go(s, 4);
-  assert.equal(r(s, 2).pos, 4, 'Professor pairs the flipped 4 with the next 4: 1 from the flip, then 3');
+  s = game(['mirrorball', 'professor']); go(s, 3); say(s, true); go(s, 4);
+  assert.equal(r(s, 1).pos, 6, 'Professor pairs its own 4 with the flipped 4: 1 from the flip, 1, then the 4');
 });
 test("the flip also comes before the roller's own other powers", () => {
   const s = game(['mush', B], { deck: ['mirrorball', 'stickler', 'gunk'] });
