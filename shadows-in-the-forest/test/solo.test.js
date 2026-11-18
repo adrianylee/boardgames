@@ -48,8 +48,8 @@ test("solo: everyone plays for themselves; one random lantern in the middle; the
   const lamp = lampBody(s);
   assert.deepEqual([s.lamp.x, s.lamp.z, lamp.x, lamp.z], [0, 0, 0, 0]);
   assert.equal(lamp.score, 0);
-  for (const x of s.sh) if (x !== lamp) assert.equal(x.score, -16, "4 contestants start 16s behind");
-  assert.equal(soloTable(5).sh.find((x) => x.score < 0).score, -12, "5 contestants start 12s behind");
+  for (const x of s.sh) if (x !== lamp) assert.equal(x.score, -17, "4 contestants start 17s behind");
+  assert.equal(soloTable(5).sh.find((x) => x.score < 0).score, -13, "5 contestants start 13s behind");
   assert.ok(s.lamp.reach >= 1000, "the light reaches the whole forest");
 });
 
@@ -94,7 +94,8 @@ test("solo: frozen players and the lantern can't be shoved; free ones can", () =
   tick(s, 0.05);
   assert.equal(c.frozen, true);
   place(a, { x: -20.8, z: 0 });
-  assert.throws(() => act(s, ownerId(s, a), { type: "shove" }), /Nobody/);
+  try { act(s, ownerId(s, a), { type: "shove" }); } catch {}
+  assert.equal(c.slide, null, "a frozen player is never shoved");
   place(a, { x: b.x - 0.8 * Math.cos(Math.atan2(b.z, b.x)), z: b.z - 0.8 * Math.sin(Math.atan2(b.z, b.x)) });
   act(s, ownerId(s, a), { type: "shove" });
   assert.ok(b.slide, "a free rival slides away");
@@ -130,15 +131,19 @@ test("solo: an offline lantern is walked by a bot", () => {
   assert.ok(Math.hypot(s.lamp.x, s.lamp.z) > 1, "the bot moved the lantern");
 });
 
-test("solo: each new lantern starts at 80% speed and reaches full speed after 15 seconds", () => {
+test("solo: each new lantern speeds up from 80% to 100% over 15 seconds, then to 200% by 30", () => {
   const s = soloTable(5), lamp = lampBody(s);
   hideAll(s);
   tick(s, 0.05);
   assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 0.8) < 0.02, `starts at ${s.lamp.speed}`);
   run(s, 7.5);
   assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 0.9) < 0.02, `halfway at ${s.lamp.speed}`);
+  run(s, 7.5);
+  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed) < 0.06, `full speed at 15 s: ${s.lamp.speed}`);
+  run(s, 7.5);
+  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 1.5) < 0.06, `150% at 22.5 s: ${s.lamp.speed}`);
   run(s, 10);
-  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed) < 1e-9, "full speed after 15 s");
+  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 2) < 1e-9, "200% from 30 s on");
 });
 
 test("solo: Shadowlings still shove each other", () => {
@@ -147,5 +152,15 @@ test("solo: Shadowlings still shove each other", () => {
   place(a, { x: b.x - 0.8 * Math.cos(Math.atan2(b.z, b.x)), z: b.z - 0.8 * Math.sin(Math.atan2(b.z, b.x)) });
   act(s, ownerId(s, a), { type: "shove" });
   assert.ok(b.slide);
-  assert.equal(view(s, ownerId(s, a)).pings.length, 0, "no obstacle rings in solo");
+  assert.equal(view(s, ownerId(s, a)).pings.length, 0, "a rival in reach is shoved, not a tree punched");
+});
+
+test("solo: with no rival in reach, a punch rings the nearest obstacle for everyone", () => {
+  const s = soloTable(5), lamp = lampBody(s), [a] = s.sh.filter((x) => x !== lamp);
+  hideAll(s);
+  const t = s.map.obstacles.find((o) => Math.hypot(o.x - a.x, o.z - a.z) < 3);
+  const d = Math.hypot(a.x - t.x, a.z - t.z);
+  place(a, { x: t.x + ((a.x - t.x) / d) * (t.r + 0.6), z: t.z + ((a.z - t.z) / d) * (t.r + 0.6) });
+  act(s, ownerId(s, a), { type: "shove" });
+  assert.deepEqual(view(s, ownerId(s, lamp)).pings.map((p) => p.id), [t.id], "the lantern sees the ring");
 });

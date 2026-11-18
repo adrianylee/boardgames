@@ -11,8 +11,14 @@ export const LIGHT_Y = 0.65;     // lantern bulb height
 
 // The lantern walks at a set fraction of a Shadowling's pace. Rooms made before the setting existed walk at half.
 // Team mode: a fixed share of a Shadowling's pace, set by the host. Solo mode: each new holder
-// starts at soloRatio and speeds up to rampTo over rampTime seconds of carrying the lantern.
-export const lampSpeed = (R, held = null) => R.shadowSpeed * (held == null ? R.lampRatio ?? 0.5 : R.soloRatio + (R.rampTo - R.soloRatio) * Math.min(1, held / R.rampTime));
+// starts at soloRatio, reaches rampTo after rampTime seconds of carrying the lantern, then keeps
+// speeding up to rampMax by rampMaxTime.
+const ramp = (from, to, t) => from + (to - from) * Math.max(0, Math.min(1, t));
+export function lampSpeed(R, held = null) {
+  if (held == null) return R.shadowSpeed * (R.lampRatio ?? 0.5);
+  const late = R.rampMaxTime ? ramp(R.rampTo, R.rampMax, (held - R.rampTime) / (R.rampMaxTime - R.rampTime)) : R.rampTo;
+  return R.shadowSpeed * (held <= R.rampTime ? ramp(R.soloRatio, R.rampTo, held / R.rampTime) : late);
+}
 export const soloPenalty = (R, n) => (typeof R.soloPenalty === "number" ? R.soloPenalty : R.soloPenalty[n] ?? R.soloPenalty[4]);
 export const RULES = {
   shadowSpeed: 4.4,   // units per second
@@ -25,7 +31,7 @@ export const RULES = {
   minShadows: 4,
   ready: 3,           // seconds of darkness before the lantern lights
   hold: 5,            // seconds the gathered Shadowlings must stay still to win
-  thaw: 5,            // seconds a friend must keep touching a frozen Shadowling
+  thaw: 2,            // seconds a friend must keep touching a frozen Shadowling
   touch: 1.25,        // centres this close are touching
   gather: 2.6,        // widest gap allowed between any two gathered Shadowlings
   shove: 2.6,         // how far a shove slides its target
@@ -36,10 +42,13 @@ export const RULES = {
   soloRatio: 0.8,
   rampTo: 1,
   rampTime: 15,
+  rampMax: 2,
+  rampMaxTime: 30,
   // Seconds every player but the first lantern starts behind, by number of contestants, set from
   // normal-bot games with the speed ramp, so the first lantern wins as often as anyone else
-  // (scripts/penalty.mjs). Hard bots land close to the same values.
-  soloPenalty: { 4: 16, 5: 12, 6: 11, 7: 10, 8: 10 },
+  // (scripts/penalty.mjs). 4 and 5 were measured with the ramp to 200%; 6 to 8 still date from the
+  // ramp to 100%. Hard bots land close to the same values.
+  soloPenalty: { 4: 17, 5: 13, 6: 11, 7: 10, 8: 10 },
   catchFreeze: 3,     // seconds a caught Shadowling stays frozen before taking the lantern
   grace: 2,           // seconds the old lantern cannot be caught after turning back into a Shadowling
 };

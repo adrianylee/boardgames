@@ -79,15 +79,15 @@ test("light freezes instantly; obstacles block it; frozen Shadowlings do not", (
   assert.equal(c.frozen, true, "frozen b does not shade c");
 });
 
-test("a friend's touch thaws a frozen Shadowling after 5 seconds", () => {
+test("a friend's touch thaws a frozen Shadowling after 2 seconds", () => {
   const s = table(5);
   clearing(s);
   const [f, u, x, y] = s.sh;
   place(f, { x: 9.5, z: 0 }); place(u, { x: 10.4, z: 0.2 }); place(x, { x: 10.5, z: -0.4 }); place(y, { x: 11, z: 0 });
   f.frozen = true;
-  run(s, 4.5);
+  run(s, 1.8);
   assert.equal(f.frozen, true);
-  assert.ok(f.thaw > 4);
+  assert.ok(f.thaw > 1.7);
   place(u, { x: 13, z: 0 }); place(x, { x: 13, z: 1 }); place(y, { x: 13, z: -1 });
   tick(s, 0.05);
   assert.equal(f.thaw, 0, "stepping away restarts the thaw");

@@ -423,7 +423,7 @@ function statusLine() {
     if (!x) return "";
     if (x.frozen) return "Caught! You take the lantern in a moment.";
     if (x.safe > 0) return `Safe for ${x.safe.toFixed(1)}s. Get into the dark!`;
-    return "Every second as a free Shadowling scores. Stay in the dark, and <b>shove</b> rivals into the light.";
+    return "Every second as a free Shadowling scores. Stay in the dark. <b>Space</b> shoves a rival in reach into the light, or punches a tree to ring it for the lantern.";
   }
   if (S.isSeeker) return `Walk the lantern with <b>WASD</b>, the arrow keys, or hold the mouse. You only see Shadowlings once the light freezes them.`;
   const x = S.sh?.find((s) => s.owner === S.you);
@@ -460,7 +460,7 @@ function renderHud() {
     const botRows = added.map((b) => `<div class="pl"><i style="background:#d6dde0"></i>${esc(b.name)}<span class="seg mini">${["normal", "hard"].map((l) => `<button data-bot="${b.id}" data-level="${l}" class="${b.level === l ? "on" : ""}">${l === "normal" ? "Normal" : "Hard"}</button>`).join("")}</span>${!isSolo && lanternPick === "b:" + b.id ? '<span class="role seeker">Lantern</span>' : ""}<button class="xbtn" data-unbot="${b.id}" title="Remove ${esc(b.name)}">✕</button></div>`).join("");
     const lanternRow = isSolo ? "" : `<div class="row"><b>Lantern</b><select id="seekerPick" ${S.isHost ? "" : "disabled"} style="width:auto;margin:0"><option value="">Random player</option>${S.players.map((p, i) => `<option value="${i}" ${lanternPick === String(i) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}${added.map((b) => `<option value="b:${b.id}" ${lanternPick === "b:" + b.id ? "selected" : ""}>${esc(b.name)} (${b.level} bot)</option>`).join("")}</select></div>`;
     const rules = isSolo
-      ? `<p class="note">Everyone plays for themselves. A random player starts with the lantern, and it reaches the whole forest. Whoever it catches freezes for ${S.rules.catchFreeze} seconds, then carries the lantern. Shove rivals into the light. Most seconds as a free Shadowling after ${Math.round(S.rules.timeLimit / 60)} minutes wins; everyone but the first lantern starts ${penaltyFor(n + added.length + auto)}s behind.</p>`
+      ? `<p class="note">Everyone plays for themselves. A random player starts with the lantern, and it reaches the whole forest. Whoever it catches freezes for ${S.rules.catchFreeze} seconds, then carries the lantern. Shove rivals into the light, or punch a tree to ring it for the lantern. Most seconds as a free Shadowling after ${Math.round(S.rules.timeLimit / 60)} minutes wins; everyone but the first lantern starts ${penaltyFor(n + added.length + auto)}s behind.</p>`
       : `<p class="note">Shadowlings win by gathering together and holding still for ${S.rules.hold} seconds, or by lasting ${Math.round(S.rules.timeLimit / 60)} minutes. The lantern freezes anyone its light touches. Touch a frozen friend for ${S.rules.thaw} seconds to thaw them. Punch a tree, rock or log to make a ring the lantern can see.</p>`;
     lob.innerHTML = `<h2>The forest gathers</h2>${modes}<p class="note">2 to 5 players, plus bots. ${isSolo ? "One lantern, passed to whoever it catches." : "One carries the lantern; everyone else is a Shadowling."}</p>
       ${S.players.map((p, i) => `<div class="pl ${p.online ? "" : "off"}" style="--c:${p.color}"><i></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.host ? "<small>host</small>" : ""}</div>`).join("")}
@@ -477,7 +477,7 @@ function renderHud() {
   const players = S.players.map((p, i) => ({ ...p, role: p.role && (i === holderNow ? "seeker" : "shadow") })).map((p, i) => `<div class="pl ${p.online ? "" : "off"}" style="--c:${p.color}"><i></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.role ? `<span class="role ${p.role}">${p.role === "seeker" ? "Lantern" : "Shadow"}</span>` : ""}${!p.online && p.role === "shadow" ? "<small>bot minding</small>" : ""}</div>`).join("");
   $("#panel").innerHTML = `<h3>Players</h3>${players}${botLamp}<div id="panelBody"></div>`; panelKey = "";
   let bar = "";
-  if (ph === "ready" || ph === "play") bar = `<span class="msg" id="myStatus"></span>${S.isSeeker ? "" : `<button class="btn warm" id="shoveBtn" data-act="shove">${solo() ? "Shove" : "Punch"} <small>(Space)</small></button>`}`;
+  if (ph === "ready" || ph === "play") bar = `<span class="msg" id="myStatus"></span>${S.isSeeker ? "" : `<button class="btn warm" id="shoveBtn" data-act="shove">${solo() ? "Shove / punch" : "Punch"} <small>(Space)</small></button>`}`;
   else if (ph === "over") bar = `<span class="msg">${S.winner === "solo" ? soloWinner() : S.winner === "seeker" ? "The lantern wins!" : "The Shadowlings win!"}</span>${S.isHost ? '<button class="btn primary" data-act="start">Play again (next lantern)</button>' : ""}`;
   $("#actionbar").innerHTML = bar;
 }

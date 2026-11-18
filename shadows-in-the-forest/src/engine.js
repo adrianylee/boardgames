@@ -81,8 +81,9 @@ function finishSolo(s) {
   ev(s, { t: "win", side: "solo", ranking: s.ranking, scores: s.sh.map((x) => Math.round(x.score * 10) / 10) });
 }
 
-// Team mode: a punch thumps the nearest obstacle within reach, and everyone, the lantern too,
-// sees a ring around it for a few seconds. Shadowlings never shove each other in team mode.
+// A punch thumps the nearest obstacle within reach, and everyone, the lantern too, sees a ring
+// around it for a few seconds. In team mode that is the only blow; in solo mode a rival in reach
+// gets shoved instead.
 export function punch(s, by) {
   const R = s.rules;
   if (s.phase !== "play") fail("Not now.");
@@ -96,15 +97,21 @@ export function punch(s, by) {
   ev(s, { t: "ping", by: by.id, obstacle: hit.id });
 }
 
+const rivalInReach = (s, by) => {
+  let target = null, best = s.rules.touch;
+  for (const o of s.sh) if (o !== by && !isLamp(s, o) && !(solo(s) && o.frozen)) { const d = gap(o, by); if (d <= best) { best = d; target = o; } }
+  return target;
+};
+
 export function shove(s, by) {
   const R = s.rules;
   if (s.phase !== "play") fail("Not now.");
   if (isLamp(s, by)) fail("The lantern can't shove.");
   if (by.frozen) fail("Frozen Shadowlings can't shove.");
   if (s.t < by.cd) fail("Catch your breath first!");
-  let target = null, best = R.touch;
-  for (const o of s.sh) if (o !== by && !isLamp(s, o) && !(solo(s) && o.frozen)) { const d = gap(o, by); if (d <= best) { best = d; target = o; } }
+  const target = rivalInReach(s, by);
   if (!target) fail("Nobody in reach to shove.");
+  const best = gap(target, by);
   const dx = best > 1e-6 ? (target.x - by.x) / best : 1, dz = best > 1e-6 ? (target.z - by.z) / best : 0;
   target.slide = { dx, dz, left: R.shove };
   by.cd = s.t + R.shoveCd;
@@ -167,7 +174,7 @@ export function act(s, id, a, rng = Math.random) {
     case "shove": {
       const me = mine();
       if (!me || holdsLamp()) fail("Only Shadowlings shove.");
-      return solo(s) ? shove(s, me) : punch(s, me);
+      return solo(s) && rivalInReach(s, me) ? shove(s, me) : punch(s, me);
     }
   }
   fail("Unknown action.");

@@ -156,11 +156,12 @@ function think(s, B, b, bots) {
   if (skill.every) { if (s.t < m.next && s.t >= m.next - 1) return; m.next = s.t + skill.every; }
   const stop = () => { b.ix = 0; b.iz = 0; };
   const head = (p) => { const d = gap(p, b); if (d < 0.05) return stop(); b.ix = (p.x - b.x) / d; b.iz = (p.z - b.z) / d; };
-  // Once the whole group is close and nobody is frozen, they close in on the meeting spot and hold still.
-  // Any other time they would wait, they pace between safe dark spots around where they are waiting.
+  // In team mode a bot holds still whenever it waits: at a frozen friend (a thaw needs unbroken
+  // touch), at the meeting spot, or in shade while the way ahead is lit. Solo bots pace instead,
+  // between safe dark spots around where they wait.
   const rnd = () => ((m.seed = (Math.imul(m.seed, 1664525) + 1013904223) >>> 0) / 4294967296);
   const pace = (anchor = b) => {
-    if (arrived) return stop();
+    if (arrived || s.mode !== "solo") return stop();
     if (!m.pace || gap(m.pace, b) < 0.15 || s.t > m.paceUntil || !safeSpot(B, m.pace.x, m.pace.z, EDGE_PAD)) {
       m.pace = null;
       for (let k = 0; k < 10 && !m.pace; k++) {
