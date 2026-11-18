@@ -67,7 +67,7 @@ async function waitForState(client, matches, description) {
 test("four local seats can start, resume, draw, time clues, and submit guesses", async (t) => {
   const home = await request("/");
   assert.equal(home.status, 200);
-  assert.match(await home.text(), /<title>[^<]*Decrypto/i);
+  assert.match(await home.text(), /<title>[^<]*Cryptobreak/i);
   const app = await request("/app.js");
   assert.equal(app.status, 200);
   await app.text();
