@@ -608,7 +608,7 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
 $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#chatInput").value.trim(); if (v) send({ type: "chat", text: v }); $("#chatInput").value = ""; });
 
 // ---------- see map: the next race's board, special squares placed, before anyone picks ----------
-const mapBtn = () => (S.upcoming ? `<button class="btn mapbtn" data-act="map" type="button">See map</button>` : "");
+const mapBtn = () => (S.upcoming ? `<button class="btn mapbtn" data-act="map" type="button">See first map</button>` : "");
 function mapView() {
   const u = S.upcoming;
   if (!u) return;
