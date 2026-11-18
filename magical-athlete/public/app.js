@@ -523,7 +523,7 @@ function shout(p, body, ms = 2200) {
   fxSvg(`<g class="shout" transform="translate(${x} ${y})"><g>${body}</g></g>`, ms);
 }
 const bubble = (w, h, fill = "#fffaf0") => `<rect x="${-w / 2 + 7}" y="${-h / 2 + 6}" width="${w}" height="${h}" rx="22" fill="#1d1838"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="22" fill="${fill}" stroke="#1d1838" stroke-width="6"/><path d="M-18 ${h / 2 - 3}l14 34l18 -34z" fill="${fill}" stroke="#1d1838" stroke-width="6" stroke-linejoin="round"/>`;
-// Katrina is short-staffed: the pharmacy shuts and every other racer is shoved back 5 (the moves follow).
+// Katrina is short-staffed: the pharmacy shuts and every other racer is shoved back 3 (the moves follow).
 async function shortStaffed(f) {
   sfx("gavel"); shout(xy(f.r), bubble(260, 84) + stampText("CLOSED!", 0, 16, 40, "#ec3b2f", { under: "#1d1838" }), 2000);
   fxSvg(`<g class="ripple" transform="translate(${xy(f.r).x} ${xy(f.r).y - 40})"><circle r="90" fill="none" stroke="#13b3a8" stroke-width="12"/></g>`, 900);
@@ -556,7 +556,7 @@ async function play(f) {
       const keys = [f.r, ...(f.riders ?? [])], back = f.path[0] < f.from;
       if (f.src === "bounce") { await flyTo(f.r, f.path.at(-1), 520); break; }
       if (f.src === "tramp") { await flyTo(f.r, f.path.at(-1), 420); break; }
-      if (f.src === "shortstaff") burst(f.r, "-5", "#13b3a8", -170);
+      if (f.src === "shortstaff") burst(f.r, "-3", "#13b3a8", -170);
       // Jason's launch leaves a flame trail on every square he blasts through.
       const lit = V.launch === f.r && f.main;
       for (const p of f.path) { const from = xy(f.r); await hopTo(keys, Math.min(p, FIN), back); if (lit) flame(from); }

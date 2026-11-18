@@ -208,21 +208,20 @@ test('Professor: fixed moves and skipped moves are passed over without breaking 
   assert.equal(s.race.turn.r, 'r2', 'the tripped racer stood up without a main move');
   go(s, 1); assert.equal(r(s, 2).pos, 7, '1 and 1 around the skipped move: 1 more, then the 1');
 });
-racerTest('trapper', 'sets its one trap on any space but the lines; the next racer to stop there trips, the Trapper included', () => {
-  let s = game(['trapper', B, B]); set(s, null, null, 4); go(s, 3);
-  const pr = asked(s, 'trapper', 'set');
-  assert.deepEqual([pr.ui, pr.opts[0], pr.opts.at(-1), pr.opts.length, pr.none], ['num', 1, 29, 29, true], 'any space but the Start and the Finish, or none');
-  say(s, 7); assert.deepEqual(view(s, 'p1').race.traps, [{ i: 7, by: 'r0' }]);
-  go(s, 4); assert.equal(r(s, 1).tripped, false, 'passing over it is safe');
-  go(s, 3);
-  assert.equal(r(s, 2).tripped, true); assert.deepEqual(saw(s, 'snap').map((f) => [f.r, f.at, f.by]), [['r2', 7, 'r0']]);
+racerTest('trapper', 'moves its one trap to 4 spaces ahead of the leader at the end of its turn; the next other racer to stop there trips, never the Trapper', () => {
+  let s = game(['trapper', B, B]); set(s, null, 0, 6); go(s, 3);
+  assert.deepEqual(view(s, 'p1').race.traps, [{ i: 10, by: 'r0' }], 'no prompt: 4 ahead of the leader on 6');
+  go(s, 4); assert.equal(r(s, 1).tripped, false, 'landing short of it is safe');
+  go(s, 4);
+  assert.equal(r(s, 2).tripped, true); assert.deepEqual(saw(s, 'snap').map((f) => [f.r, f.at, f.by]), [['r2', 10, 'r0']]);
   assert.deepEqual(s.race.traps, [], 'the trap is used up');
-  go(s, 4); say(s, 9);
-  go(s, 1); go(s, 2);
-  assert.deepEqual([r(s, 0).pos, r(s, 0).tripped], [9, true], 'the Trapper trips on its own trap');
-  s = game(['trapper', B]); go(s, 1); say(s, 5); go(s, 1); go(s, 1);
-  assert.equal(asked(s, 'trapper').opts.includes(5), false, 'the space that already holds the trap is not offered');
-  say(s, 10); assert.deepEqual(s.race.traps, [{ i: 10, by: 'r0' }], 'a new trap removes the old one');
+  s = game(['trapper', B]); set(s, 3, 0); go(s, 3);
+  assert.deepEqual(s.race.traps, [{ i: 10, by: 'r0' }], 'the Trapper leads on 6, so 4 ahead of itself');
+  go(s, 1); go(s, 4);
+  assert.deepEqual([r(s, 0).pos, r(s, 0).tripped], [10, false], 'the Trapper stops on its own trap and does not trip');
+  assert.deepEqual(s.race.traps.length, 1, 'and the trap stays');
+  s = game(['trapper', B]); set(s, 27, 0); go(s, 1);
+  assert.deepEqual(s.race.traps, [{ i: 29, by: 'r0' }], 'never past the last space before the Finish');
 });
 racerTest('snowball', 'starts at -6 and gains 2 after each main move, up to +4', () => {
   const s = game(['snowball', B]);
@@ -366,43 +365,43 @@ racerTest('swapmeet', 'at the start of each of its turns, can swap two other rac
 });
 
 // ---------- Katrina ----------
-racerTest('pharmacist', 'skips every third main move, and each skip sends every other racer back 5', () => {
+racerTest('pharmacist', 'skips every third main move, and each skip sends every other racer back 3, and her moves get +1', () => {
   const s = game(['pharmacist', B, B]); set(s, 0, 10, 0);
-  go(s, 4); assert.equal(r(s, 0).pos, 4); assert.equal(seen(s, 0).mem.shifts, 1);
+  go(s, 4); assert.equal(r(s, 0).pos, 5, 'the 4 and her +1'); assert.equal(seen(s, 0).mem.shifts, 1);
   go(s, 1); go(s, 1); go(s, 2);
-  assert.equal(r(s, 0).pos, 6, 'her second main move is a normal one');
+  assert.equal(r(s, 0).pos, 8, 'her second main move is a normal one: 2 and +1');
   go(s, 1); go(s, 1);
   assert.equal(s.race.turn.r, 'r1', 'her third main move was skipped without a prompt');
-  assert.deepEqual(pos(s), [6, 7, 0], 'everyone else went back 5, stopping at the Start');
+  assert.deepEqual(pos(s), [8, 9, 0], 'everyone else went back 3, stopping at the Start');
   assert.deepEqual(saw(s, 'shortstaff').map((f) => [f.r, f.n]), [['r0', 3]]);
   assert.ok(saw(s, 'nomove').some((f) => f.r === 'r0' && f.why === 'shortstaff'));
   go(s, 1); go(s, 1); go(s, 2);
-  assert.deepEqual(pos(s), [8, 8, 1], 'her fourth main move is a normal one');
+  assert.deepEqual(pos(s), [11, 10, 1], 'her fourth main move is a normal one');
 });
 test('Katrina: a turn lost to a trip is not one of her main moves', () => {
   const s = game(['pharmacist', B]); go(s, 1);
   r(s, 0).tripped = true; go(s, 1);
-  assert.deepEqual([s.race.turn.r, pos(s), seen(s, 0).mem.shifts], ['r1', [1, 1], 1], 'she stood up, nobody was sent back');
+  assert.deepEqual([s.race.turn.r, pos(s), seen(s, 0).mem.shifts], ['r1', [2, 1], 1], 'she stood up, nobody was sent back');
   go(s, 1); go(s, 1); go(s, 1);
-  assert.deepEqual(pos(s), [2, 0], 'her third real main move is the skipped one');
+  assert.deepEqual(pos(s), [4, 0], 'her third real main move is the skipped one');
 });
 test('Katrina: the pack shifts back together, so nobody owes Toll Troll, and Rubber Bandit snaps once per other racer', () => {
   let s = game(['pharmacist', B, 'tolltroll']); set(s, 0, 12, 10);
   for (let n = 0; n < 6; n++) go(s, 1);
-  assert.deepEqual(pos(s), [2, 9, 7]);
+  assert.deepEqual(pos(s), [4, 11, 9]);
   assert.equal(s.race.prompt.ui, 'main', 'the racer ahead of the troll never passed it on the way back');
   s = game(['pharmacist', 'rubberbandit', B]); set(s, 0, 10, 20);
   for (let n = 0; n < 6; n++) go(s, 1);
-  assert.deepEqual(pos(s), [2, 9, 17], 'Rubber Bandit went back 5 too, then forward 2 for the one other racer that moved back');
+  assert.deepEqual(pos(s), [4, 11, 19], 'Rubber Bandit went back 3 too, then forward 2 for the one other racer that moved back');
 });
 test('Katrina: Ghost stays put, Derrick does not, and Anchor can drag her back with it', () => {
   let s = game(['pharmacist', 'ghost', 'traveler']); set(s, 0, 10, 10);
   for (let n = 0; n < 6; n++) go(s, 1);
-  assert.deepEqual(pos(s), [2, 12, 7], 'a racer power is not a board effect');
+  assert.deepEqual(pos(s), [4, 12, 9], 'a racer power is not a board effect');
   s = game(['pharmacist', 'anchor']); set(s, 5, 10);
   for (let n = 0; n < 4; n++) go(s, 1);
   asked(s, 'anchor'); say(s, true);
-  assert.deepEqual(pos(s), [2, 9]);
+  assert.deepEqual(pos(s), [6, 11]);
 });
 
 // ---------- Derrick ----------

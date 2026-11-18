@@ -384,21 +384,21 @@ export const RACERS = {
     on: { aboard(g, me) { const c = g.race.tint[me.pos]; if (!live(me) || c < 0) return; const l = inOrder(g).filter((o) => g.race.tint[o.pos] === c); emit(l.map((o) => move(o, 1, { group: keys(l) })), mark(me, 'conductor')); } } },
   professor: { name: 'Professor', set: 'custom', power: 'WHAT ARE THE ODDS?', text: "Whenever two consecutive main moves have the same final die result, I move forward 1. Moves that are not rolled don't count.",
     mainRolled(g, me, ev) { if (!ev.extra && ev.v != null && ev.v === ev.prev) emit(move(me, 1), mark(me, 'professor')); } },
-  trapper: { name: 'Trapper', set: 'custom', power: 'WATCH YOUR STEP', text: 'At the end of my turn, I can place my trap on any space except the Start and the Finish. The next racer to stop there trips, including me. I have one trap at a time: a new one removes the old.',
+  trapper: { name: 'Trapper', set: 'custom', power: 'WATCH YOUR STEP', text: 'At the end of my turn, my trap moves to 4 spaces ahead of the leader. The next other racer to stop there trips.',
     turnEnd(g, me, ev) {
       if (ev.x !== me.key || !live(me)) return;
-      const old = g.race.traps.find((t) => t.by === me.key)?.i, l = [];
-      for (let i = 1; i < FIN; i++) if (i !== old) l.push(i);
-      emit(ask(me, 'trapper', 'set', { ui: 'num', opts: l, none: true, text: 'Trapper: set your trap on a space?' }));
+      const lead = Math.max(...Object.values(g.race.racers).filter(live).map((o) => prog(g, o)));
+      const at = progAt(g, Math.max(1, Math.min(FIN - 1, lead + 4)));
+      g.race.traps = g.race.traps.filter((t) => t.by !== me.key).concat({ i: at, by: me.key });
+      fx(g, { t: 'trap', r: me.key, at }); say(g, `Trapper moves the trap to space ${at}.`); emit(mark(me, 'trapper'));
     },
     stopped(g, me, ev) {
       const x = RC(g, ev.r), k = g.race.traps.findIndex((t) => t.by === me.key && t.i === ev.at);
-      if (k < 0 || !live(x) || x.pos !== ev.at || immune(g, x)) return;
+      if (x === me || k < 0 || !live(x) || x.pos !== ev.at || immune(g, x)) return;
       g.race.traps.splice(k, 1);
       fx(g, { t: 'snap', r: x.key, at: ev.at, by: me.key });
       emit(trip(x, { src: 'trap' }), mark(me, 'trapper'));
-    },
-    on: { set(g, me, v) { if (v == null || !live(me)) return; g.race.traps = g.race.traps.filter((t) => t.by !== me.key).concat({ i: v, by: me.key }); fx(g, { t: 'trap', r: me.key, at: v }); say(g, `Trapper sets a trap on space ${v}.`); emit(mark(me, 'trapper')); } } },
+    } },
   snowball: { name: 'Snowball', set: 'custom', power: 'GAINING MOMENTUM', text: 'I start the game with -6 to my main move (minimum 0). After each of my main moves, I permanently gain +2 to later main moves, up to +4.',
     setup(g, me) { me.mem.snow = -6; },
     moveMod: (g, me, mover) => (mover === me ? me.mem.snow ?? -6 : 0),
@@ -508,17 +508,18 @@ export const RACERS = {
       first(g, me, v) { if (!v) return; const a = RC(g, v), l = others(g, me).filter((o) => o.pos !== a.pos && !immune(g, o)); emit(ask(me, 'swapmeet', 'second', { ui: 'racer', opts: keys(l), text: `Swap Meet: swap ${nm(a)} with which racer?`, data: { a: v } })); },
       second(g, me, v, d) { emit({ t: 'swap', a: d.a, b: v, src: 'swapmeet' }, mark(me, 'swapmeet')); },
     } },
-  pharmacist: { name: 'Katrina, Pharmacist', set: 'custom', power: "WE'RE SHORT-STAFFED!", text: 'I skip every third main move. Whenever I skip a main move this way, all other racers move backward 5.',
+  pharmacist: { name: 'Katrina, Pharmacist', set: 'custom', power: "WE'RE SHORT-STAFFED!", text: 'I skip every third main move. Whenever I skip a main move this way, all other racers move backward 3. I get +1 to my main move.',
+    moveMod: (g, me, mover) => (mover === me ? 1 : 0),
     // Counts the main moves she actually gets to: a turn lost to a trip or a nap is not one of them.
     preMain(g, me) {
       const n = (me.mem.shifts = (me.mem.shifts ?? 0) + 1);
       if (n % 3) return;
       g.race.turn.skip = true;
       fx(g, { t: 'shortstaff', r: me.key, n }); fx(g, { t: 'nomove', r: me.key, why: 'shortstaff' });
-      say(g, 'Katrina is short-staffed and skips her main move. Everyone else moves backward 5.');
+      say(g, 'Katrina is short-staffed and skips her main move. Everyone else moves backward 3.');
       // Rearmost first, so the pack shifts back together and nobody passes anybody on the way.
       const l = others(g, me).sort((a, b) => prog(g, a) - prog(g, b));
-      emit(mark(me, 'pharmacist'), l.map((o) => move(o, -5, { src: 'shortstaff', group: keys(l) })));
+      emit(mark(me, 'pharmacist'), l.map((o) => move(o, -3, { src: 'shortstaff', group: keys(l) })));
     } },
   traveler: { name: 'Derrick, the Traveler', set: 'custom', power: 'SCENIC ROUTE!', text: 'Every obstacle is part of the adventure. I ignore all negative board effects.',
     scenic: true },
