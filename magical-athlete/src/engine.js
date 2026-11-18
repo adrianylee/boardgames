@@ -1,7 +1,7 @@
 // Magical Athlete: authoritative game flow. Pure functions over plain JSON.
 // lobby -> draft -> (pick -> race -> results) x4 -> final. One race is ./race.js; racers are ./racers.js.
 import { RACERS, RACER_IDS, publicRacers } from './racers.js';
-import { BOARDS, BOARD_IDS, SCHEDULE, TWISTS, FIN, MARKERS, CORNER1, CORNER2, specialsFor } from './boards.js';
+import { BOARDS, BOARD_IDS, SCHEDULE, TWISTS, FIN, MARKERS, CORNER1, CORNER2, layout } from './boards.js';
 import { createRace, answer, callOff, rnd, GOLD, SILVER, CALL_AFTER } from './race.js';
 
 export const RACES = 4, MIN_PLAYERS = 2, MAX_PLAYERS = 8;
@@ -63,7 +63,7 @@ function upcoming(s) {
   if (s.phase !== 'draft' && s.phase !== 'pick') return null;
   const g = { rs: s.rs }, board = s.opts.boards[s.raceNo];
   if (s.phase === 'draft') rnd(g);
-  return { no: s.raceNo, board, specials: specialsFor(board, () => rnd(g)) };
+  return { no: s.raceNo, board, ...layout(board, () => rnd(g)) };
 }
 
 // ---------- races ----------
@@ -171,7 +171,7 @@ function raceView(s) {
   const race = s.race;
   if (!race) return null;
   const pr = race.prompt;
-  return { no: race.no, board: race.board, specials: race.specials, twist: race.twist, cur: race.turn.r, turnNo: race.turnNo, canCall: race.turnNo >= CALL_AFTER, dice: race.turn.dice, over: race.over, why: race.why,
+  return { no: race.no, board: race.board, specials: race.specials, stars: race.stars ?? [], twist: race.twist, cur: race.turn.r, turnNo: race.turnNo, canCall: race.turnNo >= CALL_AFTER, dice: race.turn.dice, over: race.over, why: race.why,
     racers: race.order.map((k) => { const r = race.racers[k]; return { key: r.key, id: r.id, owner: r.owner, pos: r.pos, tripped: r.tripped, status: r.status, place: r.place, as: r.as, were: r.were, copy: r.copy, extra: r.extra, mate: r.mem.mate ?? null, predict: r.mem.predict ?? null }; }),
     hogs: race.hogs.map((h) => ({ rider: h.rider, pos: h.rider ? race.racers[h.rider].pos : h.pos })),
     placed: race.placed, outs: race.outs, fx: race.fx,

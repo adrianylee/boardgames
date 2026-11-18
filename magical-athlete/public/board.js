@@ -288,6 +288,12 @@ function whirlyLayers(b, u, o = {}) {
 
 // ---------- Twisty Twirl ----------
 const DOT = [INK.red, INK.blue, INK.yellow, INK.green];
+// A +1 bonus star, inked in its board's own title colours (Twisty Twirl's goes white so it reads on every dot colour).
+const STAR_INK = { wildWilds: ['#e9ff6a', INK.purple], whirlyWorld: [INK.cyan, INK.pink], twistyTwirl: [INK.white, INK.blue] };
+function bonusStar(id, x, y) {
+  const [fill, under] = STAR_INK[id] ?? [INK.yellow, INK.ink];
+  return `<g transform="translate(${f1(x)} ${f1(y)})"><g class="twinkle">${prn(`<polygon points="${star(40, 18, 5)}"/>`, fill, { under, kw: 5 })}</g>${stext('+1', 0, 9, 20, INK.ink, { under: null })}</g>`;
+}
 function twistCard(x, y, rot = -8, s = 1) {
   return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${rot}) scale(${s})">${prn('<rect x="-38" y="-52" width="76" height="104" rx="10"/>', INK.purple, { under: INK.ink, kw: 5 })}
     <path d="M0 -4m-26 0a26 26 0 1 1 52 0a20 20 0 1 1 -40 0a14 14 0 1 1 28 0a8 8 0 1 1 -16 0" fill="none" stroke="${INK.yellow}" stroke-width="5" stroke-linecap="round"/>
@@ -323,5 +329,5 @@ function svg(id, specials) {
   const b = { ...BOARDS[id], specials: specials || [] }, u = id;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs>${defs(u)}</defs>${LAYERS[id](b, u, { noCard: true })}${chrome(b, u)}</svg>`;
 }
-root.MABoard = { W, H, FIN, MARKS, INK, BOARDS, PAIR, DOT, svg, portal, twistCard, burst, star, prn, stext, path: (id) => BOARDS[id].path };
+root.MABoard = { W, H, FIN, MARKS, INK, BOARDS, PAIR, DOT, svg, portal, twistCard, bonusStar, burst, star, prn, stext, path: (id) => BOARDS[id].path };
 })(typeof window !== 'undefined' ? window : globalThis);

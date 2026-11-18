@@ -156,10 +156,31 @@ function card(id, o = {}) {
   return `<${tag} class="rcard ${r.set === "base" ? "" : "sw"} ${o.cls ?? ""}" ${o.button ? `type="button" data-act="${o.act}" data-id="${id}" ${o.disabled ? "disabled" : ""}` : ""}>
     <span class="band">${esc(r.name)}</span>${art(id)}${o.ord ? `<span class="ord">${o.ord}</span>` : ""}<i>${esc(r.power)}</i><p>${esc(r.text)}</p></${tag}>`;
 }
-const mini = (id, cls = "", extra = "", look = id) => `<span class="mini ${cls}" data-card="${id}" title="${esc(R(id).name + ": " + R(id).text)}">${art(look)}${esc(R(id).name)}${extra}</span>`;
+const mini = (id, cls = "", extra = "", look = id, key = "") => `<span class="mini ${cls}" data-card="${id}" ${key ? `data-key="${key}"` : ""} title="${esc(R(id).name + ": " + R(id).text)}">${art(look)}${esc(R(id).name)}${extra}</span>`;
+// The racer cards a racer holds besides its own, the way the table tucks them under it.
+const AS = { egg: "Hatched into", twin: "Double dip", understudy: "Studied" };
+function tucked(r) {
+  const src = r.copy && racer(r.copy), copied = src && (src.as ?? src.id);
+  const holdsMush = r.id === "mush" || r.as === "mush";
+  return [
+    ...(r.as ? [{ id: r.as, why: AS[r.id] ?? "Racing as" }] : []),
+    ...(copied && copied !== "copycat" ? [{ id: copied, why: `Copying ${R(src.id).name}` }] : []),
+    ...r.extra.map((id) => ({ id, why: holdsMush ? "Absorbed" : "Took" })),
+  ];
+}
 function hands(turn = -1) {
   return `<div class="hands">${S.players.map((p, i) => `<div class="hand ${i === turn ? "turn" : ""}"><i class="dot" style="background:${SEAT[i]}"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>
     ${p.hand.map((c) => mini(c, p.used.includes(c) ? "used" : "")).join("") || "<span>no racers yet</span>"}${p.rerun ? mini("rerunner", "", " ↻") : ""}</div>`).join("")}</div>`;
+}
+
+// ---------- final standings ----------
+const REVEAL_START = 0.6, REVEAL_GAP = 1.6, ORD = { 1: "1ST", 2: "2ND", 3: "3RD" };
+let finalHtml = "", partyT = 0;
+// Places by total points. Tied players share a place and the next place is skipped (1, 1, 3); a tie for 1st shares the win.
+function standings() {
+  const pts = S.players.map((p) => p.points), order = S.players.map((_, i) => i).sort((a, b) => pts[b] - pts[a]), tiers = [];
+  for (const i of order) { const place = 1 + pts.filter((n) => n > pts[i]).length, t = tiers.at(-1); if (t?.place === place) t.who.push(i); else tiers.push({ place, pts: pts[i], who: [i] }); }
+  return { tiers, order, top: pts[order[0]] };
 }
 
 // ---------- stage: one view per phase ----------
@@ -187,14 +208,24 @@ function renderStage(fresh) {
     return;
   }
   if (S.phase === "final") {
-    document.body.dataset.board = "home"; stageKey = "final";
-    const top = Math.max(...S.players.map((p) => p.points)), order = S.players.map((p, i) => i).sort((a, b) => S.players[b].points - S.players[a].points);
-    const champs = order.filter((i) => S.players[i].points === top);
-    st.innerHTML = `<div class="table"><h2>Final standings</h2><p>${champs.map(who).join(" and ")} ${champs.length > 1 ? "tie for the win. Celebrate together!" : "wins Magical Athlete!"}</p>
-      <div class="podium">${champs.map((i) => `<div class="place first">${art(S.players[i].hand[0] ?? "bigbaby")}<div class="plinth">${who(i)}<br>${top} pts</div></div>`).join("")}</div>
+    document.body.dataset.board = "home";
+    const { tiers, order, top } = standings(), podium = tiers.filter((t) => t.place <= 3), rest = tiers.filter((t) => t.place > 3), champs = tiers[0].who;
+    // Kahoot-style reveal: the lowest podium place first, one step every REVEAL_GAP seconds, 1st last under the spotlight.
+    const at = (k) => (REVEAL_START + REVEAL_GAP * (podium.length - 1 - k)).toFixed(2), firstAt = +at(0), after = (firstAt + 1.1).toFixed(2);
+    const html = `<div class="table finale" style="--after:${after}s"><h2>Final standings</h2>
+      <div class="stagepod" style="--first:${firstAt}s">
+      ${podium.map((t, k) => `<div class="step p${t.place}" style="--at:${at(k)}s;--n:${t.who.length}">${t.place === 1 ? '<div class="spot" aria-hidden="true"></div>' : ""}<div class="champs">${t.who.map((i) => `<div class="champ">${art(S.players[i].hand[0] ?? "bigbaby")}<b><i class="dot" style="background:${SEAT[i]}"></i>${who(i)}</b></div>`).join("")}</div>
+        <div class="block"><span class="rank">${ORD[t.place]}</span><span class="tot">${t.pts} pts</span></div></div>`).join("")}</div>
+      <p class="verdict">${champs.map(who).join(" and ")} ${champs.length > 1 ? "tie for the win. Celebrate together!" : "wins Magical Athlete!"}</p>
+      ${rest.length ? `<ol class="rest">${rest.map((t) => `<li><span class="rank">${t.place}TH</span> ${t.who.map((i) => `<i class="dot" style="background:${SEAT[i]}"></i>${who(i)}`).join(" and ")}<b>${t.pts} pts</b></li>`).join("")}</ol>` : ""}
       <table class="score"><tr><th>Player</th>${S.results.map((r) => `<th>${r.no + 1}. ${esc(META.boards[r.board].name)}</th>`).join("")}<th>Total</th></tr>
       ${order.map((i) => `<tr class="${S.players[i].points === top ? "win" : ""}"><td><i class="dot" style="background:${SEAT[i]};display:inline-block;vertical-align:-2px"></i> ${who(i)}</td>${S.results.map((r) => `<td>${r.earned[i] > 0 ? "+" : ""}${r.earned[i]}${r.placed[0]?.owner === i ? ' <span class="medal gold">1st</span>' : ""}${r.placed[1]?.owner === i || (r.sweep && r.placed[0]?.owner === i) ? ' <span class="medal">2nd</span>' : ""}</td>`).join("")}<td><b>${S.players[i].points}</b></td></tr>`).join("")}</table>
-      <p style="margin-top:14px">${S.host === S.you ? '<button class="btn primary big" data-act="rematch">Rematch</button>' : "The host can start a rematch."}</p></div>`;
+      <p class="again" style="margin-top:14px">${S.host === S.you ? '<button class="btn primary big" data-act="rematch">Rematch</button>' : "The host can start a rematch."}</p></div>`;
+    // Chat, nudges and presence re-render the stage. Only arriving at the standings starts the reveal.
+    if (stageKey === "final" && html === finalHtml) return;
+    const replay = stageKey !== "final";
+    stageKey = "final"; finalHtml = html; st.innerHTML = html;
+    if (replay) { clearTimeout(partyT); partyT = setTimeout(() => { if (stageKey === "final") { sfx("finish"); MAParty.confetti(0, true); } }, firstAt * 1000); }
     return;
   }
   const race = S.race, key = `${race.no}:${race.board}:${JSON.stringify(race.specials)}`;
@@ -220,6 +251,7 @@ function twistProp() {
   return `<g class="twistprop" transform="translate(${x + 4} ${y - 4}) rotate(-6)">${MABoard.prn('<rect x="-44" y="-58" width="88" height="116" rx="10"/>', ink.white, { under: ink.ink, kw: 5 })}<rect x="-44" y="-58" width="88" height="30" rx="8" fill="${col}"/>
     ${words.map((w, k) => stampText(w, 0, -8 + k * 19 + (3 - words.length) * 9, w.length > 6 ? 12 : 15, ink.ink, { under: null })).join("")}</g>`;
 }
+const starProps = (P = PATH, cells = V.stars, board = S.race.board) => cells.map((i) => `<g class="bstar" data-i="${i}">${MABoard.bonusStar(board, P[i][0], P[i][1])}</g>`).join("");
 function flags(P = PATH) {
   return META.corners.map((i, k) => { const [x, y] = P[i]; return `<g transform="translate(${x + 36} ${y - 30})"><rect x="-3" y="-44" width="6" height="48" rx="2" fill="#fffaf0" stroke="#1d1838" stroke-width="3"/><path d="M3 -42h34l-8 11l8 11h-34z" fill="${k ? "#ff4fa0" : "#3fd6ff"}" stroke="#1d1838" stroke-width="3"/><text x="17" y="-25" text-anchor="middle" font-family="Rubik Mono One" font-size="13" fill="#1d1838">${k + 1}</text></g>`; }).join("");
 }
@@ -231,7 +263,7 @@ function racerEl(r) {
     <g class="you" transform="translate(0 -118)"><path d="M-10 0h20l-10 13z" fill="${SEAT[r.owner]}" stroke="#1d1838" stroke-width="3" stroke-linejoin="round"/></g></g>`;
 }
 function freshV() {
-  const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, points: S.players.map((p) => p.points), cur: race.cur };
+  const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, stars: (race.stars ?? []).filter((s) => !s.by).map((s) => s.i), points: S.players.map((p) => p.points), cur: race.cur };
   for (const r of race.racers) { v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
   return v;
 }
@@ -241,7 +273,7 @@ function mountBoard(animated) {
   V = freshV();
   if (animated) { // start from the line-up, then play the trail
     for (const r of race.racers) { V.pos[r.key] = 0; V.down[r.key] = false; V.gone[r.key] = false; V.were[r.key] = false; }
-    V.hogs = []; V.twist = null; V.points = S.players.map((p, i) => p.points - (S.results.length > race.no ? S.results[race.no].earned[i] : 0));
+    V.hogs = []; V.twist = null; V.stars = (race.stars ?? []).map((s) => s.i); V.points = S.players.map((p, i) => p.points - (S.results.length > race.no ? S.results[race.no].earned[i] : 0));
   }
   $("#stage").innerHTML = `<div class="boardscroll" id="boardScroll"><div class="boardwrap" id="boardWrap"><div class="static">${MABoard.svg(race.board, race.specials)}</div>
     <svg class="live" id="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(META.boards[race.board].name)} race track">
@@ -256,7 +288,7 @@ function mountBoard(animated) {
 }
 function drawProps() {
   const race = S.race;
-  $("#props").innerHTML = flags() + race.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s)).join("") + twistProp()
+  $("#props").innerHTML = flags() + race.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s)).join("") + twistProp() + starProps()
     + V.hogs.filter((h) => !h.rider).map((h) => `<g transform="translate(${PATH[h.pos][0] - 34} ${PATH[h.pos][1] + 22}) scale(.6)" stroke="#111" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">${MAArt.draw("hog").s}</g>`).join("");
 }
 function slots() {
@@ -412,6 +444,7 @@ async function play(f) {
       scene(f.kind, PATH[f.at]); burst(f.r, C[0], C[1]); bits(f.r, C[2], C[1]); flash(el(f.r), f.kind === "sun" || f.kind === "blue" ? "pw-jump" : "pw-shake", 500); await wait(430); break;
     }
     case "portal": { const n = el(f.r), a = $(`.portal[data-i="${f.from}"]`), b = $(`.portal[data-i="${f.to}"]`); sfx("warp"); a?.classList.add("zap"); b?.classList.add("zap"); burst(f.r, "ZWOOP!", MABoard.PAIR[f.pair].c); n?.classList.add("warp"); await wait(420); V.pos[f.r] = f.to; layout(true); n?.classList.remove("warp"); await wait(420); a?.classList.remove("zap"); b?.classList.remove("zap"); break; }
+    case "star": { const n = $(`.bstar[data-i="${f.at}"]`); n?.classList.add("grab"); burst(f.r, "STAR!", "#ffc72c"); for (const c of ["#ffc72c", "#fffaf0"]) bits(f.r, "star", c, 6); await wait(420); V.stars = V.stars.filter((i) => i !== f.at); drawProps(); break; }
     case "twist": V.twist = f.id; drawProps(); sfx("card"); flash($(".twistprop"), "flip", 900); banner("Twist! " + META.twists[f.id].name, META.twists[f.id].text, 3200); await wait(2400); break;
     case "spin": burst({ x: PATH[0][0], y: PATH[0][1] }, `SPINNER SAYS ${f.c.toUpperCase()}`, MABoard.INK[f.c], -70); if (f.hit) { await wait(300); burst(f.r, "+2!", MABoard.INK[f.c]); } await wait(420); break;
     case "trip": V.down[f.r] = true; layout(); sfx("trip"); if (f.src !== "root" && f.src !== "red") burst(f.r, "TRIP!", "#ff7b1c"); bits(f.r, "star", "#ffc72c", 5); await wait(380); break;
@@ -507,7 +540,7 @@ function renderPlayers() {
   const race = S.phase === "race" || S.phase === "results" ? S.race : null, w = waitingOn();
   $("#players").classList.toggle("many", S.players.length > 6);
   $("#players").innerHTML = S.players.map((p, i) => {
-    const mine = race ? race.racers.filter((r) => (V?.owner[r.key] ?? r.owner) === i).map((r) => mini(r.id, r.status === "out" ? "gone" : r.place === 1 ? "won" : r.place === 2 ? "second" : "", r.as ? ` as ${esc(R(r.as).name)}` : "", r.were ? "weremouth" : r.id)).join("")
+    const mine = race ? race.racers.filter((r) => (V?.owner[r.key] ?? r.owner) === i).map((r) => mini(r.id, r.status === "out" ? "gone" : r.place === 1 ? "won" : r.place === 2 ? "second" : "", tucked(r).map((t) => ` + ${esc(R(t.id).name)}`).join(""), r.were ? "weremouth" : r.id, r.key)).join("")
       : S.phase === "draft" ? `${p.hand.length} drafted` : `${p.hand.length - p.used.length} racer${p.hand.length - p.used.length === 1 ? "" : "s"} left${S.phase === "pick" ? (p.picked ? " · ready" : " · choosing") : ""}`;
     return `<li data-i="${i}" class="${i === w ? "turn" : ""} ${p.online ? "" : "off"}"><i class="dot" style="background:${SEAT[i]}"></i><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b><span class="pts">${race && V && busy ? V.points[i] : p.points}</span><span class="mine">${mine}</span></li>`;
   }).join("");
@@ -523,7 +556,8 @@ function showCard(id, key) {
   const c = $("#racerCard"), r = key && S.race ? racer(key) : null;
   c.hidden = false;
   c.innerHTML = `${art(r?.were ? "weremouth" : id)}<h3>${esc(R(id).name)}</h3><i>${esc(R(id).power)}</i><p>${esc(R(id).text)}</p>
-    <span class="who">${r ? `${who(r.owner)}'s racer · ${r.status === "racing" ? "space " + r.pos + (r.tripped ? " · tripped" : "") : r.status === "finished" ? (r.place === 1 ? "finished 1st" : "finished 2nd") : "eliminated"}${r.as ? ` · racing as ${esc(R(r.as).name)}: ${esc(R(r.as).text)}` : ""}${r.extra.length ? ` · also has ${r.extra.map((p) => esc(R(p).name)).join(", ")}` : ""}${r.copy ? ` · copying ${esc(rname(r.copy))}` : ""}` : R(id).set === "base" ? "Base game" : "Second Wind"}</span>`;
+    <span class="who">${r ? `${who(r.owner)}'s racer · ${r.status === "racing" ? "space " + r.pos + (r.tripped ? " · tripped" : "") : r.status === "finished" ? (r.place === 1 ? "finished 1st" : "finished 2nd") : "eliminated"}` : R(id).set === "base" ? "Base game" : "Second Wind"}</span>
+    ${r ? tucked(r).map((t) => `<div class="tuck">${art(t.id)}<small>${esc(t.why)}</small><h4>${esc(R(t.id).name)}</h4><i>${esc(R(t.id).power)}</i><p>${esc(R(t.id).text)}</p></div>`).join("") : ""}`;
 }
 
 // ---------- tooltips ----------
@@ -533,6 +567,7 @@ function spaceInfo(i) {
   if (sp?.kind === "trip") { t += ": root"; d = "Stop here and a root trips you. You skip your next main move."; }
   if (sp?.kind === "move") { t += sp.n > 0 ? `: sunbeam +${sp.n}` : `: living tree ${sp.n}`; d = sp.n > 0 ? `The trees part. Stop here and jump forward ${sp.n}.` : `A living tree shoves you back ${-sp.n}.`; }
   if (sp?.kind === "portal") { t += ": portal"; d = `Stop here and pop out at space ${sp.to}. Your turn ends there.`; }
+  if (race.stars?.some((s) => s.i === i && !s.by)) { t += ": star"; d = "The first racer to stop here grabs the star for 1 point. Then it is gone for this race."; }
   if (sp?.kind === "twist") { t += ": twist card"; d = race.twist ? `${META.twists[race.twist].name}. ${META.twists[race.twist].text}` : "The first racer to pass or stop here flips the twist card."; }
   if (dot) d += ` ${dot[0].toUpperCase() + dot.slice(1)} dot.${race.twist === "redStop" && dot === "red" ? " Stop here and you trip." : race.twist === "blueBounce" && dot === "blue" ? " Stop here and hop to the next blue dot." : ""}`;
   if (META.corners.includes(i)) d += ` ${i === META.corners[0] ? "First" : "Second"} corner.`;
@@ -540,7 +575,7 @@ function spaceInfo(i) {
 }
 function tipFor(target) {
   const rc = target.closest?.(".rc"), sp = target.closest?.(".sp");
-  if (rc) { const r = racer(rc.dataset.key); return `<b>${esc(R(r.id).name)} · ${who(r.owner)}</b>${esc(R(r.as ?? r.id).text)}${r.tripped ? " (Tripped.)" : ""}`; }
+  if (rc) { const r = racer(rc.dataset.key); const t = tucked(r); return `<b>${esc(R(r.id).name)} · ${who(r.owner)}</b>${esc(R(r.id).text)}${t.length ? ` Has ${t.map((x) => esc(R(x.id).name)).join(", ")}.` : ""}${r.tripped ? " (Tripped.)" : ""}`; }
   if (sp) return spaceInfo(+sp.dataset.i);
   return "";
 }
@@ -568,7 +603,7 @@ document.addEventListener("click", (e) => {
     return;
   }
   if (sp && mine && pr.ui === "space" && pr.opts.includes(+sp.dataset.i)) return answer(+sp.dataset.i);
-  if (cardEl && !b) return showCard(cardEl.dataset.card);
+  if (cardEl && !b) return showCard(cardEl.dataset.card, cardEl.dataset.key);
   if (!b) return;
   const a = b.dataset.act;
   if (a === "draft") send({ type: "draft", card: b.dataset.id });
@@ -618,8 +653,8 @@ function mapView() {
   const list = u.specials.filter((s) => s.kind !== "portal" || s.i < s.to).map((s) => `<li><b>Space ${s.i}${s.kind === "portal" ? ` and ${s.to}` : ""}</b> ${s.kind === "portal" ? "portal pair: land on one, pop out of the other" : what(s)}</li>`).join("");
   openModal(`<h2>Race ${u.no + 1} map: ${esc(b.name)}</h2><p>${esc(b.blurb)} ${u.specials.length && u.board !== "twistyTwirl" ? "This is the layout the race will use." : ""}</p>
     <div class="boardwrap mapwrap" data-board="${u.board}"><div class="static">${MABoard.svg(u.board, u.specials)}</div>
-    <svg class="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(b.name)} map">${flags(P)}${u.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s, P)).join("")}${twist ? `<g>${MABoard.twistCard(P[15][0] + 4, P[15][1] - 4)}</g>` : ""}</svg></div>
-    <ul class="maplegend">${list || "<li>No special squares. Just run.</li>"}<li><b>Flags 1 and 2</b> the corners at spaces ${META.corners.join(" and ")}</li></ul>`);
+    <svg class="live" viewBox="0 0 ${MABoard.W} ${MABoard.H}" role="img" aria-label="${esc(b.name)} map">${flags(P)}${u.specials.filter((s) => s.kind === "portal").map((s) => portalSvg(s, P)).join("")}${twist ? `<g>${MABoard.twistCard(P[15][0] + 4, P[15][1] - 4)}</g>` : ""}${starProps(P, u.stars.map((s) => s.i), u.board)}</svg></div>
+    <ul class="maplegend">${list || "<li>No special squares. Just run.</li>"}${u.stars.length ? `<li><b>Stars on ${u.stars.map((s) => s.i).join(", ")}</b> stop on one first for a free point</li>` : ""}<li><b>Flags 1 and 2</b> the corners at spaces ${META.corners.join(" and ")}</li></ul>`);
   $("#modalCard").classList.add("mapcard");
 }
 

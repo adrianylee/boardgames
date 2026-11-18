@@ -117,6 +117,13 @@ body[data-screen="game"] .parade { display:none; }
 .racercard i { font-style:normal; font-family:var(--head); font-size:10px; color:var(--pink); }
 .racercard p { margin:0; font-size:13px; font-weight:700; }
 .racercard .who { grid-column:1 / -1; font-size:12px; opacity:.8; }
+/* A card the racer holds besides its own (Mush's absorbs, Egg's hatch, Copy Cat's copy), tucked underneath. */
+.racercard .tuck { grid-column:1 / -1; display:grid; grid-template-columns:44px 1fr; gap:0 8px; align-items:center; margin:2px 0 0 10px; padding:5px 8px 6px 5px; background:var(--paper); border:2.5px solid var(--ink); border-radius:10px; box-shadow:3px 3px 0 var(--ink); transform:rotate(-1deg); }
+.racercard .tuck + .tuck { transform:rotate(.8deg); margin-left:16px; }
+.racercard .tuck svg { width:44px; height:56px; grid-row:span 4; }
+.racercard .tuck small { font-size:10px; font-weight:900; text-transform:uppercase; letter-spacing:.04em; color:var(--teal); }
+.racercard .tuck h4 { margin:0; font-family:var(--head); font-size:12px; }
+.racercard .tuck p { font-size:12px; }
 
 .logcard { padding:0; overflow:hidden; }
 .tabs { display:flex; border-bottom:3px solid var(--ink); }
@@ -158,6 +165,8 @@ body[data-screen="game"] .parade { display:none; }
 .trail { animation:trail calc(.45s / var(--speed)) ease-out forwards; }
 .portal .arms { transform-box:fill-box; transform-origin:center; animation:spin 2.4s linear infinite; }
 .portal.zap .arms { animation-duration:calc(.35s / var(--speed)); } .portal.zap { animation:pulse calc(.35s / var(--speed)) 3; transform-box:fill-box; transform-origin:center; }
+.bstar .twinkle { transform-box:fill-box; transform-origin:center; animation:twinkle 2.6s ease-in-out infinite; }
+.bstar.grab { transform-box:fill-box; transform-origin:center; animation:stargrab calc(.42s / var(--speed)) ease-in forwards; }
 .twistprop { transform-box:fill-box; transform-origin:center; transition:transform calc(.4s / var(--speed)); }
 .twistprop.flip { animation:cardflip calc(.9s / var(--speed)) ease-in-out; }
 @media (prefers-reduced-motion:no-preference) { .bob { transform-box:fill-box; transform-origin:50% 100%; animation:bob 1s ease-in-out infinite; } }
@@ -240,6 +249,33 @@ button.rcard:disabled { cursor:default; }
 .podium .place { text-align:center; } .podium svg { width:110px; height:140px; display:block; margin:auto; }
 .podium .plinth { font-family:var(--head); border:3px solid var(--ink); border-radius:10px 10px 0 0; padding:8px 14px; background:var(--yellow); min-width:120px; }
 .podium .second .plinth { background:#d9dde6; padding-top:4px; } .podium .first .plinth { padding-top:18px; }
+/* Final standings: a dark stage, plinths rising 3rd, 2nd, then 1st under a spotlight. app.js sets the timings as --at, --first and --after. */
+.finale .stagepod { position:relative; display:flex; justify-content:center; align-items:flex-end; gap:10px; min-height:330px; margin:10px 0 12px; padding:18px 10px 0; overflow:hidden; border:4px solid var(--ink); border-radius:14px; background:#2a2160 radial-gradient(#ffffff14 1.5px, transparent 1.7px) 0 0/16px 16px; box-shadow:5px 5px 0 var(--ink); }
+.finale .step { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; flex:0 1 calc(170px + 100px * (var(--n) - 1)); min-width:0; }
+.finale .step.p1 { order:2; } .finale .step.p2 { order:1; } .finale .step.p3 { order:3; }
+.finale .block { width:100%; display:flex; flex-direction:column; align-items:center; gap:2px; padding-top:10px; border:4px solid var(--ink); border-bottom:0; border-radius:12px 12px 0 0; background:#e8a26a; animation:rise .7s cubic-bezier(.2,1.4,.5,1) var(--at) both; }
+.finale .p1 .block { height:150px; background:var(--yellow); } .finale .p2 .block { height:108px; background:#d9dde6; } .finale .p3 .block { height:76px; }
+.finale .rank { font-family:var(--head); font-size:clamp(18px, 4vw, 30px); color:var(--white); text-shadow:3px 3px 0 var(--ink); -webkit-text-stroke:1.5px var(--ink); paint-order:stroke fill; }
+.finale .tot { font-family:var(--head); font-size:12px; }
+.finale .champs { display:flex; justify-content:center; flex-wrap:nowrap; gap:2px 6px; margin-bottom:6px; max-width:100%; }
+.finale .champ { display:flex; flex-direction:column; align-items:center; min-width:0; animation:popin .5s cubic-bezier(.2,1.6,.5,1) calc(var(--at) + .45s) both; }
+.finale .champ svg { width:clamp(58px, 12vw, 96px); height:auto; aspect-ratio:96 / 122; }
+.finale .p1 .champ svg { width:clamp(72px, 15vw, 118px); }
+.finale .champ b { display:flex; align-items:center; gap:4px; margin-top:2px; padding:1px 8px; background:var(--white); border:2.5px solid var(--ink); border-radius:999px; font-size:12px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.finale .spot { position:absolute; z-index:-1; left:50%; bottom:0; width:max(240%, 300px); height:420px; transform-origin:50% 0; translate:-50% 0; background:linear-gradient(#fff6c0e6, #fff6c055 70%, #fff6c000); clip-path:polygon(44% 0, 56% 0, 100% 100%, 0 100%); animation:sweep 1s ease-out calc(var(--first) - .35s) both; pointer-events:none; }
+.finale .verdict, .finale .rest, .finale table.score, .finale .again { animation:fadein .5s ease-out var(--after) both; }
+.finale .verdict { font-weight:900; font-size:16px; text-align:center; }
+.finale .rest { list-style:none; padding:0; margin:0 0 12px; display:grid; gap:6px; }
+.finale .rest li { display:flex; align-items:center; gap:6px; padding:5px 10px; background:var(--paper); border:2.5px solid var(--ink); border-radius:10px; font-weight:800; }
+.finale .rest li .rank { font-size:14px; min-width:42px; color:var(--ink); text-shadow:none; -webkit-text-stroke:0; } .finale .rest li b { margin-left:auto; font-family:var(--head); font-size:12px; }
+@keyframes rise { from { transform:translateY(110%); } }
+@keyframes popin { from { transform:scale(0) translateY(30px); opacity:0; } }
+@keyframes sweep { from { opacity:0; transform:rotate(-38deg); } 60% { opacity:1; } to { opacity:1; transform:rotate(0); } }
+@keyframes fadein { from { opacity:0; transform:translateY(8px); } }
+/* Copied from Wits and Wagers (src/client/refinements.css) with its confetti code in party.js. */
+.confetti-full { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:30; }
+.confetti-full i { position:absolute; top:-14px; left:0; width:6px; height:9px; }
+.confetti-full canvas { position:absolute; inset:0; width:100%; height:100%; }
 table.score { width:100%; border-collapse:collapse; font-size:14px; } table.score th, table.score td { border:2.5px solid var(--ink); padding:5px 8px; text-align:center; background:#fff; }
 table.score th { background:var(--paper); font-family:var(--head); font-size:10px; } table.score td:first-child, table.score th:first-child { text-align:left; }
 table.score tr.win td { background:var(--yellow); }
@@ -262,6 +298,8 @@ table.score tr.win td { background:var(--yellow); }
 @keyframes pop { 40% { transform:scale(1.5); color:var(--red); } }
 @keyframes pulse { 0%,100% { opacity:.55; transform:scale(.94); } 50% { opacity:1; transform:scale(1.06); } }
 @keyframes spin { to { transform:rotate(360deg); } }
+@keyframes twinkle { 0%,100% { transform:rotate(-6deg) scale(1); } 50% { transform:rotate(6deg) scale(1.08); } }
+@keyframes stargrab { 40% { transform:scale(1.5); opacity:1; } 100% { transform:scale(.2) translateY(-60px); opacity:0; } }
 @keyframes bob { 0%,100% { transform:scale(1.04,.96); } 50% { transform:translateY(-3px) scale(.97,1.04); } }
 @keyframes hopSquash { 0% { transform:scale(1.2,.75); } 40% { transform:translateY(-30px) scale(.8,1.25); } 80% { transform:scale(1.15,.85); } 100% { transform:none; } }
 @keyframes wiggle { 0%,100% { transform:rotate(0); } 25% { transform:rotate(-6deg); } 75% { transform:rotate(6deg); } }
@@ -304,7 +342,8 @@ table.score tr.win td { background:var(--yellow); }
 }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
-  .bob, .portal .arms { animation:none !important; }
+  .bob, .portal .arms, .bstar .twinkle { animation:none !important; }
+  .finale * { animation-delay:0s !important; }
   .die-flat, .dice-flight[data-settled] :is(.die-cube, .die-canvas) { transition:none; }
   .ann { animation:none !important; }
 }

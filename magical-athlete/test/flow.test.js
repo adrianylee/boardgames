@@ -176,3 +176,17 @@ test('the host can call a race off once it has dragged past turn 150', () => {
   assert.equal(s.phase, 'results'); assert.equal(s.results[0].why, 'stuck'); assert.deepEqual(s.results[0].placed, []);
   assert.deepEqual(s.players.map((p) => p.points), s.results[0].totals);
 });
+// The client colours each player by their seat index (SEAT[i] in public/app.js), so a colour holds only while the seat order does.
+test('every player keeps the same seat, and so the same colour, through all four races', () => {
+  const s = table(4), rng = mulberry32(7), seats = () => s.players.map((p) => [p.name, view(s, p.id).you]);
+  const before = seats();
+  draftAll(s);
+  for (let race = 0; race < RACES; race++) {
+    pickAll(s);
+    for (const r of Object.values(s.race.racers)) assert.equal(s.players[r.owner].used.includes(r.id) || r.id === 'rerunner', true, `race ${race + 1}: ${r.id} is owned by the seat that sent it`);
+    raceAll(s, rng);
+    assert.deepEqual(seats(), before, `seats unchanged after race ${race + 1}`);
+    act(s, 'p0', { type: 'next' });
+  }
+  assert.equal(s.phase, 'final'); assert.deepEqual(seats(), before);
+});

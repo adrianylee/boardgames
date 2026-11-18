@@ -10,7 +10,7 @@
 //   holders() walks racers in exactly that order, and handlers emit track effects first.
 // A player decision is an `ask` event: the loop stops with g.race.prompt set, and answer() resumes it.
 import { RACERS } from './racers.js';
-import { FIN, TWIST_SQUARE, TWIST_IDS, DOTS, dot, specialsFor } from './boards.js';
+import { FIN, TWIST_SQUARE, TWIST_IDS, DOTS, dot, layout } from './boards.js';
 
 export const GOLD = [3, 4, 5, 6], SILVER = [1, 2, 3, 4];
 // MAX_TURNS is an online safeguard, not a printed rule: a race that long is being forced in circles.
@@ -133,7 +133,7 @@ export function createRace(g, entries, board, no) {
     racers[key] = { key, id: e.id, owner: e.owner, pos: 0, tripped: false, status: 'racing', place: 0, powers: [e.id], extra: [], mem: {}, turns: 0, copy: null, were: false, as: null };
     order.push(key);
   });
-  g.race = { no, board, specials: specialsFor(board, () => rnd(g)), twist: null, racers, order, cur: -1, turnNo: 0, turn: blankTurn(null), queue: [], prompt: null,
+  g.race = { no, board, ...layout(board, () => rnd(g)), twist: null, racers, order, cur: -1, turnNo: 0, turn: blankTurn(null), queue: [], prompt: null,
     placed: [], outs: [], hogs: [], over: false, why: null, cancelled: false, sweep: null, dived: false, nextUp: null, streak: [], frozen: [], choices: 0, stack: [], hold: null, stuck: false, earned: {}, fx: [], seq: g.race?.seq ?? 0 };
   for (const key of order) for (const p of racers[key].powers) if (RACERS[p].setup) g.race.queue.push({ t: 'hook', h: 'setup', r: key, p });
   refreshCopies(g);
@@ -489,6 +489,8 @@ const HANDLERS = {
         emit(move(r, 4, { src: 'bounce' }));
       }
     }
+    const star = !ev.noSpace && race.stars?.find((s) => s.i === here && !s.by);
+    if (star) { star.by = r.key; fx(g, { t: 'star', r: r.key, at: here }); say(g, `${nm(r)} grabs the star on space ${here}.`); pts(g, r.owner, 1, r, 'star'); }
     emit(stopped);
   },
   stopped(g, ev) {

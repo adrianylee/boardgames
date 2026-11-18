@@ -9,9 +9,9 @@ export const TWIST_SQUARE = 15;
 
 export const BOARDS = {
   mildMile: { name: 'Mild Mile', blurb: 'A plain lap of the running track. No obstacles.' },
-  wildWilds: { name: 'Wild Wilds', blurb: 'Roots trip, sunbeams boost +1 and +2, living trees shove you back 2 and 3. Reshuffled every race.' },
-  twistyTwirl: { name: 'Twisty Twirl', blurb: 'Twister dots. The first racer through square 15 flips the twist card.' },
-  whirlyWorld: { name: 'Whirly World', blurb: 'Three portal pairs. Land on one, pop out the other, and your turn ends. Reshuffled every race.' },
+  wildWilds: { name: 'Wild Wilds', blurb: 'Roots trip, sunbeams boost +1 and +2, living trees shove you back 2 and 3. Reshuffled every race, with 2 or 3 bonus stars.' },
+  twistyTwirl: { name: 'Twisty Twirl', blurb: 'Twister dots. The first racer through square 15 flips the twist card. 2 or 3 bonus stars a race.' },
+  whirlyWorld: { name: 'Whirly World', blurb: 'Three portal pairs. Land on one, pop out the other, and your turn ends. Reshuffled every race, with 2 or 3 bonus stars.' },
 };
 export const BOARD_IDS = Object.keys(BOARDS);
 export const SCHEDULE = ['mildMile', 'wildWilds', 'twistyTwirl', 'whirlyWorld'];
@@ -88,3 +88,16 @@ export function specialsFor(board, rng) {
   if (board === 'twistyTwirl') return [{ i: TWIST_SQUARE, kind: 'twist' }];
   return [];
 }
+// Bonus stars: 2 or 3 a race on every board but Mild Mile, on plain squares (no special, no marker), never side by side.
+// The first racer to stop on one scores 1 point and the star is gone for the race.
+export function placeStars(board, specials, rng) {
+  if (board === 'mildMile') return [];
+  const busy = new Set(specials.map((s) => s.i)), free = OPEN.filter((i) => !busy.has(i)), n = 2 + Math.floor(rng() * 2);
+  for (let tries = 1; tries <= MAX_TRIES; tries++) {
+    const cells = shuffle(free, rng).slice(0, n);
+    if (spread(cells)) return cells.sort((a, b) => a - b).map((i) => ({ i, by: null }));
+  }
+  throw new Error('placeStars: no valid layout');
+}
+// A race's whole board layout. Specials draw from rng first, so a layout made from the same seed matches.
+export function layout(board, rng) { const specials = specialsFor(board, rng); return { specials, stars: placeStars(board, specials, rng) }; }
