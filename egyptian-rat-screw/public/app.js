@@ -381,8 +381,8 @@ function revealTitle(h) {
 function revealHTML(h) {
   const g = G, cards = h.cards, k = cards.length, avail = Math.min(g.W * 0.86, 720);
   const cw = Math.max(34, Math.min(g.pw * 1.05, avail / (1 + 0.45 * (k - 1)))), step = cw * 0.45;
-  const elapsed = S.timing.reveal - Math.max(0, h.until - now());
-  return `<div class="reveal" style="left:${g.cx}px;top:${g.cy}px;animation-duration:${S.timing.reveal}ms;animation-delay:-${elapsed}ms">
+  const ms = h.ms ?? S.timing.reveal, elapsed = ms - Math.max(0, h.until - now());
+  return `<div class="reveal" style="left:${g.cx}px;top:${g.cy}px;animation-duration:${ms}ms;animation-delay:-${elapsed}ms">
     <div class="rbanner" style="--c:${S.players[h.winner]?.color}">${revealTitle(h)}</div>
     <div class="rstack" style="width:${cw + step * (k - 1)}px;height:${cw * 1.4}px">${cards.map((c, j) => cardHTML(c, "", `--w:${cw}px;left:${j * step}px;top:0`)).join("")}</div>
   </div>`;

@@ -23,7 +23,7 @@ export const RULES = {
 const DEFAULT_RULES = Object.fromEntries(Object.keys(RULES).map((k) => [k, k === "doubles" || k === "sandwich"]));
 export const COLORS = ["#e5484d", "#2f80ed", "#30a46c", "#f2994a", "#8e4ec6", "#12a5b8", "#d6409f", "#c9a400", "#6e56cf", "#8d5b3a", "#3e63dd", "#5b6b7a"];
 const FACE = { 11: 1, 12: 2, 13: 3, 1: 4 };
-export const MAX_PLAYERS = 12, FLIP_GAP = 600, SLAP_WINDOW = 3000, REVEAL = 7000, COLLECT_GRACE = 1200, AWAY_GRACE = 11000, VOTE = 10000;
+export const MAX_PLAYERS = 12, FLIP_GAP = 600, SLAP_WINDOW = 3000, REVEAL = 7000, COLLECT_GRACE = 1200, FACE_WIN_TOTAL = 5000, AWAY_GRACE = 11000, VOTE = 10000;
 
 const emit = (s, e) => { s.events.push({ ...e, seq: ++s.seq }); if (s.events.length > 60) s.events.splice(0, s.events.length - 60); };
 const bump = (s, now) => { s.pv++; s.pvAt = now; };
@@ -146,8 +146,10 @@ function fixTurn(s, now, flipper) {
 }
 
 // Every collection pauses play so everyone can read the stack and how it was won (a slap rule or a face card).
+// A face-card win already waited COLLECT_GRACE for steal slaps, so its reveal is cut to keep the whole pause at FACE_WIN_TOTAL.
 function reveal(s, now, winner, how) {
-  s.hold = { kind: "reveal", winner, rule: how.rule ?? null, face: how.face ?? null, entries: how.entries ?? null, cards: s.pile.slice(-20), count: s.pile.length, until: now + REVEAL };
+  const ms = how.face ? FACE_WIN_TOTAL - COLLECT_GRACE : REVEAL;
+  s.hold = { kind: "reveal", winner, rule: how.rule ?? null, face: how.face ?? null, entries: how.entries ?? null, cards: s.pile.slice(-20), count: s.pile.length, ms, until: now + ms };
   emit(s, { t: "reveal", p: winner, rule: how.rule ?? null, face: how.face ?? null });
 }
 
