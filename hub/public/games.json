@@ -23,12 +23,12 @@
   },
   {
     "id": "machi-koro-2",
-    "name": "Machi Koro 2",
+    "name": "Dice Mogul 2",
     "kind": "City building",
     "blurb": "Earn coins on every roll and race to three landmarks.",
     "players": "2–5",
     "time": "45 min",
-    "url": "https://machikoro2.beancryptomogul.workers.dev/",
+    "url": "https://dice-mogul-2.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#bfe8ff,#7cc4f2)",
     "cover": { "type": "fan", "card": "#fff7ea", "images": ["machi-wheat-field.webp", "machi-radio-tower.webp", "machi-cafe.webp"] }
   },
