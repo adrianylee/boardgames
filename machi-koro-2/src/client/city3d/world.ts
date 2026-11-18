@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { PURCHASE_FLIGHT_MS } from '../../game/match.ts';
 import type { GameView } from '../../game/view.ts';
-import { Assets, celebrate, construct, demolish, detonate, drift, ease, payout, smolder, wave } from './effects.ts';
+import { Assets, celebrate, construct, demolish, detonate, drift, ease, payout, smolder, strike, wave } from './effects.ts';
+import { FINALE, finaleTimeline } from './finale.ts';
 import type { Fx } from './effects.ts';
 import { GROUND, Island, ruin } from './island.ts';
 import { FOOTPRINT, layoutCity, paradeSpot } from './layout.ts';
@@ -18,7 +19,7 @@ export interface CityInput {
 
 /**
  * `city` shows one island at a time and flies between them.
- * `finale` lines every island up, and with `replay` blows them all up once before leaving them scorched.
+ * `finale` lines every island up, and with `replay` the winner's city fires a missile at each loser before the camera pulls back over the ruins.
  */
 export type Staging = { kind: 'city' } | { kind: 'finale'; replay: boolean };
 
@@ -252,6 +253,8 @@ export class CityWorld {
       this.scene.remove(rehearsal);
     }
     if (this.staging.kind === 'finale') {
+      // Every update re-places the islands in the ocean, so the line-up is restored each time, not only once.
+      this.lineUp();
       if (!before) this.parade(this.staging.replay && !this.calm, game.winner, game.cities.find(city => city.id === game.winner)?.landmarks.map(stack => stack.id) ?? []);
       return;
     }
@@ -265,29 +268,65 @@ export class CityWorld {
     if (before?.cityId !== cityId) this.hover(null);
   }
 
-  /** Lines every island up for the finale and, when it is being watched live, sets the losers off one after another. The winner's city stands. */
+  /** Where each island stands in the finale: in rows, spaced for the widest. */
+  private lineUp() {
+    const islands = [...this.islands.values()];
+    const widest = Math.max(...islands.map(island => island.r));
+    islands.forEach((island, index) => {
+      const spot = paradeSpot(index, islands.length, widest * 2 + 5.4);
+      island.root.position.set(spot.x, 0, spot.z);
+    });
+  }
+
+  /**
+   * When the finale is watched live, the winner's city launches one missile at each loser in turn while the camera
+   * frames the launch and its target, then pulls back over the ruins. The winner's city stands.
+   */
   private parade(live: boolean, winner: string | null | undefined, winnerLandmarks: string[]) {
     const islands = [...this.islands.values()];
-    let fuse = 0;
-    const widest = Math.max(...islands.map(island => island.r));
-    const spots = islands.map((island, index) => paradeSpot(index, islands.length, widest * 2 + 5.4));
-    islands.forEach((island, index) => {
-      island.root.position.set(spots[index].x, 0, spots[index].z);
-      if (island.cityId === winner) {
-        if (live) winnerLandmarks.forEach(cardId => celebrate(this.fx, island, cardId));
-      } else if (live) {
-        detonate(this.fx, island, 1500 + fuse++ * 650, this.flash);
-      } else {
+    const champion = islands.find(island => island.cityId === winner);
+    const losers = islands.filter(island => island !== champion);
+    const everything = this.frameIslands(islands, 2.8);
+    if (!live) {
+      for (const island of losers) {
         island.char(1);
         island.buildings.forEach(building => ruin(building, 1));
         smolder(island, this.assets);
       }
+      this.view = everything;
+      return;
+    }
+    if (!champion) {
+      // A drawn game has no launch site: every city goes up where it stands.
+      losers.forEach((island, index) => detonate(this.fx, island, 1500 + index * 650, this.flash));
+      this.view = everything;
+      return;
+    }
+    winnerLandmarks.forEach(cardId => celebrate(this.fx, champion, cardId));
+    this.view = this.frameIslands([champion], 1.4);
+    const { strikes, zoomAt } = finaleTimeline(losers.length);
+    losers.forEach((target, index) => {
+      const timing = strikes[index];
+      strike(this.fx, this.scene, champion, target, timing, this.flash);
+      this.fx.tween(0, () => {}, timing.launchAt, () => this.fly(this.frameIslands([champion, target], 3.5), FINALE.flight));
     });
-    this.view = {
-      x: 0, z: 0,
-      reach: Math.max(...spots.map(spot => Math.abs(spot.x))) + widest + 2.8,
+    this.fx.tween(0, () => {}, zoomAt, () => this.fly(everything, FINALE.zoom));
+  }
+
+  private fly(to: View, ms: number) {
+    this.flight = { from: { ...this.view }, to, start: performance.now(), ms };
+  }
+
+  /** Frames whole islands with `margin` of sea around them. */
+  private frameIslands(islands: Island[], margin: number): View {
+    const west = Math.min(...islands.map(island => island.root.position.x - island.r));
+    const east = Math.max(...islands.map(island => island.root.position.x + island.r));
+    const north = Math.min(...islands.map(island => island.root.position.z - island.r));
+    const south = Math.max(...islands.map(island => island.root.position.z + island.r));
+    return {
+      x: (west + east) / 2, z: (north + south) / 2, reach: (east - west) / 2 + margin,
       // The near row looms larger than the far one, so the frame needs slack beyond the plain footprint.
-      depth: (Math.max(...spots.map(spot => Math.abs(spot.z))) + widest) * 1.22 + 3,
+      depth: (south - north) / 2 * 1.22 + margin,
     };
   }
 

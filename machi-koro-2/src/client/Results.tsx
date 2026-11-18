@@ -8,6 +8,7 @@ import type { GameView, TableCity } from '../game/view.ts';
 import type { TableControls } from '../worker/controls.ts';
 import { Balance, Symbol } from './Cards.tsx';
 import type { SymbolName } from './Cards.tsx';
+import { launchRibbons } from './ribbons.ts';
 
 type Stats = NonNullable<GameView['stats']>[string];
 interface Honor {
@@ -69,8 +70,12 @@ function confettiPiece(seed: number, full: boolean, burst?: number): CSSProperti
   } as CSSProperties;
 }
 
-function Confetti({ full = false, burst }: { full?: boolean; burst?: number }) {
-  const confetti = <div className={full ? 'confetti confetti-full' : 'confetti'} aria-hidden="true" data-burst={burst}>
+function Confetti({ full = false, burst, ribbons = false }: { full?: boolean; burst?: number; ribbons?: boolean }) {
+  const layer = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (ribbons && layer.current && !matchMedia('(prefers-reduced-motion: reduce)').matches) launchRibbons(layer.current, innerWidth, innerHeight, burst ?? 0);
+  }, []);
+  const confetti = <div ref={layer} className={full ? 'confetti confetti-full' : 'confetti'} aria-hidden="true" data-burst={burst}>
     {Array.from({ length: full ? 64 : 14 }, (_, i) => <i key={i} style={confettiPiece(i + 1 + (burst ?? 0) * 131, full, burst)}><b /></i>)}
   </div>;
   return full ? createPortal(confetti, document.body) : confetti;
@@ -82,14 +87,15 @@ function Congratulations({ controls, serverNow, disabled, send }: { controls?: T
   const age = latest ? Math.max(0, (serverNow ?? Date.now()) - latest.at) : 0;
   const last = useRef(latest?.id ?? 0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const [bursts, setBursts] = useState<number[]>([]);
+  const [bursts, setBursts] = useState<{ id: number; ribbons: boolean }[]>([]);
   useEffect(() => {
     if (!events?.length || !latest || latest.id <= last.current) return;
-    const fresh = events.filter(event => event.id > last.current).map(event => event.id);
+    // As in Wits and Wagers, streamers come with the confetti-pop-sound-effect clip (sound 0).
+    const fresh = events.filter(event => event.id > last.current).map(event => ({ id: event.id, ribbons: event.sound === 0 }));
     last.current = latest.id;
     setBursts(current => [...current, ...fresh]);
     const timer = setTimeout(() => {
-      setBursts(current => current.filter(id => !fresh.includes(id)));
+      setBursts(current => current.filter(burst => !fresh.includes(burst)));
       timers.current = timers.current.filter(item => item !== timer);
     }, 4000);
     timers.current.push(timer);
@@ -100,7 +106,7 @@ function Congratulations({ controls, serverNow, disabled, send }: { controls?: T
       Congratulate
       {latest && age < 2000 && <span className="nudge-counter" key={latest.id} style={{ animationDelay: `-${age}ms` }} aria-hidden="true">×{latest.count}</span>}
     </button>
-    {bursts.map(id => <Confetti key={id} full burst={id} />)}
+    {bursts.map(({ id, ribbons }) => <Confetti key={id} full burst={id} ribbons={ribbons} />)}
   </>;
 }
 

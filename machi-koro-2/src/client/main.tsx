@@ -54,7 +54,7 @@ function Home() {
     if (mode === 'join') {
       const id = roomFrom(String(form.get('invite')));
       if (id) location.assign(`/room/${id}`);
-      else setError('Enter a Machi Koro 2 invite link or room code.');
+      else setError('Enter a Dice Mogul 2 invite link or room code.');
       return;
     }
     setBusy(true);
@@ -71,7 +71,7 @@ function Home() {
     <section className="welcome">
       <div className="welcome-copy">
         <p className="eyebrow">A private table for 2–5 players</p>
-        <h1>Machi Koro <span>2</span></h1>
+        <h1>Dice Mogul <span>2</span></h1>
         <p className="lede">Roll the dice, earn coins, and build a city with your friends.</p>
       </div>
       <div className="city-art" aria-hidden="true">
@@ -302,7 +302,7 @@ function App() {
     <header className="masthead">
       <div className="content-width header-inner">
         <div className="header-brand">
-          <a className="brand" href="/"><span><Icon name="city" /></span>Machi Koro 2</a>
+          <a className="brand" href="/"><span><Icon name="city" /></span>Dice Mogul 2</a>
           {room && <><span aria-hidden="true">·</span><span className="room-code" title={room.toUpperCase()}>{room.toUpperCase()}</span></>}
         </div>
         <nav aria-label="Game settings">

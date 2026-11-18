@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "machikoro2",
+  "name": "dice-mogul-2",
   "main": "src/worker/index.js",
   "compatibility_date": "2026-04-07",
   "workers_dev": true,

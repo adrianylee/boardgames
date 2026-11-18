@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('create a private room, join from a second browser, chat and recover the guest seat', async ({ page, browser, baseURL }, info) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Machi Koro 2' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Dice Mogul 2' })).toBeVisible();
   await expect(page.locator('.city-art img')).toHaveCount(3);
   await page.screenshot({ path: info.outputPath('home.png') });
   await page.getByRole('textbox', { name: 'Display name' }).fill('Aki');

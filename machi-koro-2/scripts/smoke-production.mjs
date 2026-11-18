@@ -3,8 +3,8 @@ import { readFile } from 'node:fs/promises';
 import { appendFile } from 'node:fs/promises';
 
 const entries = (await readFile(process.argv[2], 'utf8')).trim().split('\n').map(line => JSON.parse(line));
-const deployment = entries.findLast(entry => entry.type === 'deploy' && entry.worker_name === 'machikoro2');
-assert.ok(deployment, 'Wrangler did not report a machikoro2 deployment.');
+const deployment = entries.findLast(entry => entry.type === 'deploy' && entry.worker_name === 'dice-mogul-2');
+assert.ok(deployment, 'Wrangler did not report a dice-mogul-2 deployment.');
 const target = deployment.targets.find(value => typeof value === 'string' && value.startsWith('https://'));
 assert.ok(target, 'Wrangler did not report an HTTPS deployment URL.');
 const base = new URL(target);
@@ -17,7 +17,7 @@ for (let attempt = 0; attempt < 6; attempt++) {
     assert.deepEqual(await health.json(), { ok: true });
     const home = await fetch(base, timeout());
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /<title>Machi Koro 2<\/title>/);
+    assert.match(await home.text(), /<title>Dice Mogul 2<\/title>/);
     const art = await fetch(new URL('/art/radio-tower.webp', base), timeout());
     assert.equal(art.status, 200);
     assert.equal(art.headers.get('content-type'), 'image/webp');

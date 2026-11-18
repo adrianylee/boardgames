@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { GROUND, ruin } from './island.ts';
 import type { Building, Island } from './island.ts';
+import { FINALE } from './finale.ts';
+import type { Strike } from './finale.ts';
 
 export interface Fx {
   /** Runs `step` with 0..1 over `ms`, starting after `delay`. */
@@ -26,6 +28,11 @@ export class Assets {
   blob = new THREE.IcosahedronGeometry(1, 1);
   puff = new THREE.IcosahedronGeometry(1, 0);
   wave = new THREE.RingGeometry(.86, 1, 56).rotateX(-Math.PI / 2);
+  shaft = new THREE.CylinderGeometry(.2, .22, 1.4, 14).translate(0, .7, 0);
+  band = new THREE.CylinderGeometry(.215, .215, .14, 14).translate(0, 1.12, 0);
+  nose = new THREE.ConeGeometry(.2, .55, 14).translate(0, 1.675, 0);
+  fin = new THREE.BoxGeometry(.05, .46, .3).translate(0, .23, .3);
+  flame = new THREE.ConeGeometry(.17, .9, 12).rotateX(Math.PI).translate(0, -.45, 0);
   gold = new THREE.MeshLambertMaterial({ color: 0xffc933, emissive: 0x9a5b00, emissiveIntensity: .55 });
   dust = new THREE.MeshLambertMaterial({ color: 0xefe2c0 });
   soot = new THREE.MeshLambertMaterial({ color: 0x4b4744, flatShading: true });
@@ -33,6 +40,8 @@ export class Assets {
   cloud = new THREE.MeshLambertMaterial({ color: 0xfff0b0, emissive: 0xff8a1e, flatShading: true });
   glare = new THREE.MeshBasicMaterial({ color: 0xfff4d6, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   ripple = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false });
+  hull = new THREE.MeshLambertMaterial({ color: 0xf1f0ea });
+  paint = new THREE.MeshLambertMaterial({ color: 0xd8402f });
   blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
   tag = new THREE.SpriteMaterial({ map: this.blank, transparent: true, depthTest: false, opacity: 0 });
 
@@ -42,7 +51,7 @@ export class Assets {
    */
   rehearsal() {
     const group = new THREE.Group();
-    for (const material of [this.gold, this.dust, this.soot, this.ember, this.cloud, this.glare, this.ripple]) {
+    for (const material of [this.gold, this.dust, this.soot, this.ember, this.cloud, this.glare, this.ripple, this.hull, this.paint]) {
       group.add(new THREE.Mesh(this.puff, material));
     }
     group.add(new THREE.Sprite(this.tag));
@@ -313,4 +322,112 @@ export function detonate(fx: Fx, island: Island, delay: number, flash: () => voi
     }, delay + 90 + distance / R * 420);
   }
   fx.tween(0, () => {}, delay + 900, () => smolder(island, fx.assets));
+}
+
+const clamp = (t: number) => Math.min(1, Math.max(0, t));
+const UP = new THREE.Vector3(0, 1, 0);
+
+/**
+ * One missile from the winner's town square to a losing city: it rises out of the square, assembling as it climbs,
+ * hangs with its engine lit, then fires in an arc over the water and sets off `detonate` where it lands.
+ */
+export function strike(fx: Fx, stage: THREE.Object3D, from: Island, target: Island, { spawnAt, launchAt, impactAt }: Strike, flash: () => void) {
+  const { assets } = fx;
+  const rocket = new THREE.Group();
+  // The body hangs below the group's origin so the missile turns about its middle in flight.
+  const body = new THREE.Group();
+  body.position.y = -.9;
+  const shaft = new THREE.Mesh(assets.shaft, assets.hull);
+  const band = new THREE.Mesh(assets.band, assets.paint);
+  const nose = new THREE.Mesh(assets.nose, assets.paint);
+  const fins = Array.from({ length: 4 }, (_, index) => {
+    const fin = new THREE.Mesh(assets.fin, assets.paint);
+    fin.rotation.y = index * Math.PI / 2;
+    return fin;
+  });
+  const heat = assets.glare.clone();
+  heat.color.set(0xffb347);
+  const flame = new THREE.Mesh(assets.flame, heat);
+  for (const mesh of [shaft, band, nose, ...fins]) mesh.castShadow = true;
+  body.add(shaft, band, nose, ...fins, flame);
+  rocket.add(body);
+  rocket.scale.setScalar(1.5);
+  rocket.visible = false;
+  stage.add(rocket);
+
+  const pad = from.root.position.clone().setY(GROUND + .03);
+  const hover = pad.clone().setY(GROUND + 4.6);
+  const glow = assets.ripple.clone();
+  glow.color.set(0xffb45e);
+  const ring = new THREE.Mesh(assets.wave, glow);
+  ring.position.copy(pad);
+  ring.visible = false;
+  stage.add(ring);
+
+  const rising = launchAt - spawnAt;
+  fx.tween(rising, t => {
+    ring.visible = true;
+    ring.scale.setScalar(1.2 + .5 * ease.out(t) + Math.sin(t * Math.PI * 6) * .06);
+    glow.opacity = .9 * Math.min(1, t * 5);
+  }, spawnAt, () => {
+    stage.remove(ring);
+    glow.dispose();
+  });
+  fx.tween(FINALE.spawn, t => {
+    const rise = ease.out(t);
+    rocket.visible = true;
+    rocket.position.lerpVectors(pad.clone().setY(GROUND - 1.2), hover, rise);
+    rocket.rotation.set(0, (1 - rise) * Math.PI * 3, 0);
+    body.scale.setScalar(.35 + .65 * ease.out(clamp(t * 1.4)));
+    band.scale.setScalar(Math.max(.001, ease.back(clamp((t - .3) / .3))));
+    nose.scale.setScalar(Math.max(.001, ease.back(clamp((t - .45) / .3))));
+    for (const fin of fins) fin.scale.set(1, Math.max(.001, ease.back(clamp((t - .65) / .35))), Math.max(.001, ease.back(clamp((t - .65) / .35))));
+    flame.scale.setScalar(.001);
+  }, spawnAt);
+  fx.tween(rising - FINALE.spawn, t => {
+    rocket.position.y = hover.y + Math.sin(t * Math.PI * 2) * .06;
+    flame.scale.set(.5, .35 + Math.random() * .15, .5);
+  }, spawnAt + FINALE.spawn);
+
+  const end = target.root.position.clone().setY(GROUND + .5);
+  const reach = hover.distanceTo(end);
+  const climb = 2.2 + reach * .28;
+  const path = new THREE.CubicBezierCurve3(hover, hover.clone().setY(hover.y + climb * 1.25),
+    end.clone().setY(end.y + climb * 1.25), end);
+  const tangent = new THREE.Vector3();
+  let trail = hover.clone();
+  fx.tween(0, () => {}, launchAt, () => {
+    fx.shake(.14);
+    for (let i = 0; i < 8; i++) {
+      const puff = new THREE.Mesh(assets.puff, assets.dust);
+      const angle = i / 8 * Math.PI * 2 + Math.random();
+      puff.scale.setScalar(.001);
+      stage.add(puff);
+      fx.tween(800, t => {
+        const out = .5 + ease.out(t) * 1.3;
+        puff.position.set(pad.x + Math.sin(angle) * out, GROUND + .15 + t * .5, pad.z + Math.cos(angle) * out);
+        puff.scale.setScalar(Math.sin(Math.PI * Math.min(1, t * 1.1)) * .38);
+      }, 0, () => stage.remove(puff));
+    }
+  });
+  fx.tween(impactAt - launchAt, t => {
+    // The missile picks up speed off the pad and comes down fastest.
+    const s = t ** 1.6;
+    path.getPoint(s, rocket.position);
+    path.getTangent(s, tangent);
+    rocket.quaternion.setFromUnitVectors(UP, tangent);
+    flame.scale.set(.8, 1 + Math.random() * .5, .8);
+    if (rocket.position.distanceTo(trail) < .3) return;
+    trail = rocket.position.clone();
+    const puff = new THREE.Mesh(assets.puff, assets.dust);
+    puff.position.copy(trail).addScaledVector(tangent, -1.4);
+    const size = (k: number) => (.24 + k * .5) * (1 - k) ** .6;
+    puff.scale.setScalar(size(0));
+    stage.add(puff);
+    fx.tween(1200, k => puff.scale.setScalar(size(k)), 0, () => stage.remove(puff));
+  }, launchAt, () => {
+    stage.remove(rocket);
+    heat.dispose();
+  });
+  detonate(fx, target, impactAt, flash);
 }

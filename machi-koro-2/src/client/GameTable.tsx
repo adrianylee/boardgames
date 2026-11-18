@@ -83,6 +83,12 @@ export function GameTable({ game, self, cityId, online, send, rematch, congratul
     }
   }
   const finished = game.phase === 'finished';
+  // The game's end puts every table in 3D for the finale without overwriting the saved choice; 2D stays a click away.
+  const [ended, setEnded] = useState(false);
+  if (finished !== ended) {
+    setEnded(finished);
+    if (finished) setCityView('3d');
+  }
   // Only a table that watched the game end plays the finale; one opened afterwards shows its aftermath.
   const watchedPlay = useRef(false);
   if (!finished) watchedPlay.current = true;
