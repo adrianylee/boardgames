@@ -40,7 +40,7 @@ test('draft, 4 players: flip 10, snake draft, then again starting one seat to th
   const seen = draftAll(s), a = [0, 1, 2, 3].map((k) => (first + k) % 4), b = a.map((x) => (x + 1) % 4);
   assert.deepEqual(seen, [...a, ...a.slice().reverse(), ...b, ...b.slice().reverse()]);
   assert.deepEqual(s.players.map((p) => p.hand.length), [4, 4, 4, 4]);
-  assert.equal(s.deck.length, 100 - 20); assert.equal(s.phase, 'pick');
+  assert.equal(s.deck.length, 103 - 20); assert.equal(s.phase, 'pick');
 });
 test('draft, 2 players: lines of 10, ABBAABBA then the reverse, 8 racers each and 2 per race', () => {
   const s = table(2), a = s.draft.start, b = 1 - a;
@@ -156,9 +156,9 @@ test('after a race: the winner is remembered for Twin and the farthest-behind pl
   assert.deepEqual(s.results[0].placed, [{ id: 'gunk', owner: 0 }, { id: 'coach', owner: 1 }]); assert.deepEqual(s.results[0].earned, [3, 1, 0, 0]);
   assert.throws(() => act(s, 'p1', { type: 'next' }), /host/);
 });
-test('meta lists all 100 racers, 10 boards and 4 twist cards for the client', () => {
+test('meta lists all 103 racers, 10 boards and 4 twist cards for the client', () => {
   const m = meta();
-  assert.equal(Object.keys(m.racers).length, 100); assert.equal(Object.keys(m.boards).length, 10); assert.equal(Object.keys(m.twists).length, 4);
+  assert.equal(Object.keys(m.racers).length, 103); assert.equal(Object.keys(m.boards).length, 10); assert.equal(Object.keys(m.twists).length, 4);
   assert.deepEqual([m.gold, m.silver], [[3, 4, 5, 6], [1, 2, 3, 4]]);
 });
 test('interaction sweep (quick): every racer pair and every chaining triple races to an end', () => {
@@ -189,4 +189,46 @@ test('every player keeps the same seat, and so the same colour, through all four
     act(s, 'p0', { type: 'next' });
   }
   assert.equal(s.phase, 'final'); assert.deepEqual(seats(), before);
+});
+
+// ---------- draft refresh ----------
+const vote = (s, i) => act(s, s.players[i].id, { type: 'refresh' });
+test('draft refresh: only a unanimous, silent vote deals a new line-up, and it shares no racer with the old one', () => {
+  const s = table(3), old = [...s.draft.line], deck = s.deck.length, logged = s.log.length;
+  vote(s, 0); vote(s, 1);
+  assert.deepEqual(s.draft.line, old, 'two of three votes change nothing');
+  assert.equal(s.log.length, logged, 'a vote is never announced to the table');
+  assert.deepEqual(view(s, 'p2').draft.refresh, [0, 1]);
+  vote(s, 1);
+  assert.deepEqual(s.draft.refresh, [0], 'pressing again takes the vote back');
+  vote(s, 1); vote(s, 2);
+  assert.equal(s.draft.line.length, old.length);
+  assert.ok(s.draft.line.every((c) => !old.includes(c)), 'the new line repeats a racer from the old one');
+  assert.equal(s.deck.length, deck, 'the old line went back into the deck');
+  assert.ok(old.every((c) => s.deck.includes(c)));
+  assert.deepEqual(s.draft.refresh, [], 'votes reset after a refresh');
+  assert.equal(s.draft.refreshes, 1);
+  assert.equal(s.draft.at, 0, 'the same player still picks first');
+});
+test('draft refresh: works as many times as the table wants, and racers can come back in a later refresh', () => {
+  const s = table(2), seen = new Set(s.draft.line);
+  let repeat = false;
+  for (let k = 0; k < 20; k++) { vote(s, 0); vote(s, 1); if (s.draft.line.some((c) => seen.has(c))) repeat = true; s.draft.line.forEach((c) => seen.add(c)); }
+  assert.equal(s.draft.refreshes, 20);
+  assert.ok(repeat, 'a racer shuffled back in should turn up again eventually');
+  assert.equal(new Set([...s.deck, ...s.draft.line]).size, s.deck.length + s.draft.line.length, 'no racer is duplicated');
+});
+test('draft refresh: closed once anyone has drafted, and outside the draft', () => {
+  const s = table(2), d = s.draft;
+  act(s, s.players[d.order[0]].id, { type: 'draft', card: d.line[0] });
+  assert.equal(view(s, 'p0').draft.canRefresh, false);
+  assert.throws(() => vote(s, 0), /before anyone drafts/);
+  draftAll(s);
+  assert.throws(() => vote(s, 0), /draft is not running/);
+});
+test('draft refresh: the whole game still plays out after a refresh', () => {
+  const s = table(4); for (let i = 0; i < 4; i++) vote(s, i);
+  draftAll(s);
+  assert.deepEqual(s.players.map((p) => p.hand.length), [4, 4, 4, 4]);
+  assert.equal(new Set(s.players.flatMap((p) => p.hand)).size, 16);
 });

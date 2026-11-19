@@ -134,14 +134,21 @@ ${hose('M-10 -28V-10', B, 7)}${hose('M10 -28V-10', B, 7)}${shoe(-13, -6, PC.dk)}
 <path d="M-12 -74h7M5 -74h7" stroke-width="3"/><path d="M-9 -58q9 -7 18 0" fill="none" stroke-width="3.5"/>
 ${hose('M26 -56Q10 -40 -18 -44', B, 8)}${glove(-20, -45, -100)}${hose('M-26 -56Q-8 -50 18 -50', B, 8)}${glove(20, -51, 100)}`; };
 
-P.penguin = (K) => { const { PC, E } = K; return `
-<ellipse cx="-12" cy="-6" rx="12" ry="5" fill="${PC.or}"/><ellipse cx="12" cy="-6" rx="12" ry="5" fill="${PC.or}"/>
-<path d="M-30 -70Q-48 -56 -46 -36Q-36 -46 -30 -54Z" fill="#111"/><path d="M30 -70Q48 -82 52 -100Q38 -92 30 -84Z" fill="#111"/>
-<path d="M0 -122Q-32 -120 -33 -64Q-34 -20 -20 -12Q0 -6 20 -12Q34 -20 33 -64Q32 -120 0 -122Z" fill="#111"/>
-<path d="M0 -98Q-6 -110 -14 -108Q-24 -102 -22 -64Q-22 -22 0 -18Q22 -22 22 -64Q24 -102 14 -108Q6 -110 0 -98Z" fill="#fff" stroke="none"/>
-${E(-8, -96)}${E(8, -96)}<path d="M-8 -86H8L0 -76Z" fill="${PC.or}" stroke-width="2.5"/>
-<path d="M-27 -76Q0 -64 27 -76L28 -66Q0 -54 -28 -66Z" fill="${PC.rd}"/><path d="M10 -66L18 -36L28 -40L22 -68Z" fill="${PC.rd}"/>
-<path d="M-14 -70v8M0 -68v8M14 -70v8M14 -50l9 -3" stroke="#fff" stroke-width="2.5"/><path d="M18 -36l-1 5M23 -38v5M28 -40l1 5" stroke-width="2"/>`; };
+// Penguin is a regal emperor penguin: tall and upright, calm half-shut eyes, gold ear patches, a red sash with a gold medal.
+P.penguin = (K) => { const { PC } = K, Bk = '#1c2230', W = '#fffaf2', G = '#ffb21f';
+  const eye = (x) => `<ellipse cx="${x}" cy="-133" rx="4.6" ry="4.2" fill="#fff" stroke-width="1.8"/><circle cx="${x}" cy="-131.6" r="2.2" fill="#111" stroke="none"/><path d="M${x - 5.4} -133.4a5.4 4.6 0 0 1 10.8 0z" fill="${Bk}" stroke-width="1.8"/>`;
+  return `
+<ellipse cx="-12" cy="-5" rx="11" ry="5.5" fill="#2b2b33"/><ellipse cx="12" cy="-5" rx="11" ry="5.5" fill="#2b2b33"/><path d="M-18 -5v3M-12 -4v3M12 -4v3M18 -5v3" fill="none" stroke="#fff" stroke-width="1.4"/>
+<path d="M-27 -102Q-42 -82 -39 -48Q-32 -56 -26 -74Z" fill="${Bk}"/><path d="M27 -102Q42 -82 39 -48Q32 -56 26 -74Z" fill="${Bk}"/>
+<ellipse cx="0" cy="-66" rx="30" ry="60" fill="${Bk}"/>
+<ellipse cx="0" cy="-58" rx="21" ry="47" fill="${W}"/><ellipse cx="0" cy="-96" rx="15" ry="10" fill="#ffd76a" stroke="none"/>
+<path d="M-11 -34q11 4 22 0M-8 -22q8 3 16 0" fill="none" stroke="#eadfcd" stroke-width="2"/>
+<polygon points="-22,-103 -12,-109 25,-50 17,-42" fill="${PC.rd}"/><path d="M-19 -103L21 -46" fill="none" stroke="${G}" stroke-width="1.8"/>
+<circle cx="-4" cy="-82" r="5.5" fill="${G}" stroke-width="2"/><path d="M-4 -85.5l1 2.4l2.6 .2l-2 1.7l.7 2.5l-2.3 -1.4l-2.3 1.4l.7 -2.5l-2 -1.7l2.6 -.2z" fill="#fff4c2" stroke="none"/>
+<circle cx="0" cy="-130" r="24" fill="${Bk}"/>
+<path d="M-20 -139Q-27 -124 -15 -110Q-11 -120 -14 -131Z" fill="${G}"/><path d="M20 -139Q27 -124 15 -110Q11 -120 14 -131Z" fill="${G}"/>
+${eye(-9)}${eye(9)}
+<path d="M-4.5 -126Q0 -128.5 4.5 -126L1.4 -107Q0 -105 -1.4 -107Z" fill="${Bk}"/><path d="M-2.4 -123.5Q-1.2 -117 -0.3 -110" fill="none" stroke="#ff8a3d" stroke-width="2.2"/>`; };
 
 P.rerunner = (K) => { const { PC, E, hose, glove, shoe } = K; return `
 ${hose('M-6 -44Q-20 -28 -28 -14', PC.sk, 7)}${hose('M6 -44Q26 -40 22 -16', PC.sk, 7)}${shoe(-31, -10, PC.rd)}${shoe(26, -7, PC.rd)}

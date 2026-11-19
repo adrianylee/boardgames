@@ -32,11 +32,27 @@ function dealRound(s) {
   d.line = s.deck.splice(0, d.order.length + 2);
   d.at = 0;
 }
+// Before the first pick, everyone can vote for a fresh line-up. Votes are silent; the vote passes only when every seat
+// has pressed the button. The old line goes back into the deck after the new one is dealt, so the new line shares no racer with it.
+const canRefresh = (d) => d.round === 0 && d.at === 0;
+function refresh(s, i) {
+  const d = s.draft;
+  if (!canRefresh(d)) fail('The line-up can only be refreshed before anyone drafts a racer.');
+  d.refresh = d.refresh.includes(i) ? d.refresh.filter((k) => k !== i) : [...d.refresh, i];
+  if (d.refresh.length < s.players.length) return;
+  const old = d.line;
+  d.line = s.deck.splice(0, old.length);
+  s.deck.push(...old);
+  shuffle(s, s.deck);
+  d.refresh = [];
+  d.refreshes++;
+  s.log.push('Everyone voted for a new line-up, so the draft was dealt again.');
+}
 function startDraft(s) {
   const n = s.players.length;
   // The host can leave our own custom racers out of the draft.
   s.deck = shuffle(s, RACER_IDS.filter((id) => s.opts.custom || RACERS[id].set !== 'custom'));
-  s.draft = { round: 0, rounds: n === 3 && s.opts.double ? 4 : 2, start: Math.floor(rnd(s) * n), order: [], line: [], at: 0 };
+  s.draft = { round: 0, rounds: n === 3 && s.opts.double ? 4 : 2, start: Math.floor(rnd(s) * n), order: [], line: [], at: 0, refresh: [], refreshes: 0 };
   s.start = s.draft.start;
   dealRound(s);
   s.phase = 'draft';
@@ -128,6 +144,9 @@ export function act(s, id, a) {
     case 'draft':
       if (s.phase !== 'draft') fail('The draft is not running.');
       return draft(s, i, a.card);
+    case 'refresh':
+      if (s.phase !== 'draft') fail('The draft is not running.');
+      return refresh(s, i);
     case 'pick':
       if (s.phase !== 'pick') fail('It is not time to choose a racer.');
       return pick(s, i, a.ids);
@@ -170,7 +189,7 @@ export function waitingOn(s) {
 }
 
 // The counters of a racer's power that every seat may see.
-const MEM = ['bingo', 'snow', 'builds', 'shifts', 'late', 'tick'];
+const MEM = ['bingo', 'snow', 'builds', 'shifts', 'late', 'tick', 'sixes', 'objs'];
 function publicMem(s, r) {
   const out = Object.fromEntries(MEM.filter((k) => r.mem[k] !== undefined).map((k) => [k, r.mem[k]])), used = ONCE.filter((p) => r.mem[p]);
   if (used.length) out.used = used;
@@ -192,7 +211,7 @@ export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id), d = s.draft;
   return { code: s.code, phase: s.phase, you, host: s.players.findIndex((p) => p.id === s.host), opts: s.opts, per: perRace(s), raceNo: s.raceNo, races: RACES,
     players: s.players.map((p, i) => ({ name: p.name, points: p.points, online: online.includes(p.id), hand: p.hand, used: p.used, rerun: p.rerun, picked: !!s.picks[i] })),
-    draft: d ? { line: d.line, turn: d.order[d.at], round: d.round, rounds: d.rounds, left: d.order.slice(d.at) } : null,
+    draft: d ? { line: d.line, turn: d.order[d.at], round: d.round, rounds: d.rounds, left: d.order.slice(d.at), canRefresh: canRefresh(d), refresh: d.refresh, refreshes: d.refreshes } : null,
     myPick: s.picks[you] ?? null, start: s.start, upcoming: upcoming(s), race: raceView(s), results: s.results, winners: s.winners, log: s.log.slice(-40) };
 }
 // Static reference data for the client: every racer card, the boards and the twist cards.

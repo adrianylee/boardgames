@@ -1,4 +1,4 @@
-// The racer registry: every racer from the base game (36), Second Wind (36) and our own custom set (28) is one entry.
+// The racer registry: every racer from the base game (36), Second Wind (36) and our own custom set (31) is one entry.
 //
 //   RACERS[id] = { name, set: 'base' | 'second-wind' | 'custom', power, text, ...hooks }
 //
@@ -30,12 +30,12 @@
 // Flags: copies (Copy Cat), voids (<NULL>), rollsTripped (Penguin), offTrack (works outside a race), immune (Ghost),
 //   scenic (Derrick: harmful board effects pass me by). `strike` is a crossed-out word the client shows before the name.
 // Positions are compared through prog() and stepped with fwd(), so every power still works after Scammer swaps the lines.
-import { emit, fx, say, nm, mark, move, warp, trip, knock, call, roll, ask, yn, pts, RC, live, inOrder, others, at, lead, last, leftOf, powersOf, holders, planMain, copyChoices, retire, prog, progAt, fwd, startSq, immune, flip } from './race.js';
+import { emit, fx, say, nm, mark, move, warp, trip, knock, call, roll, ask, yn, pts, RC, live, inOrder, others, at, lead, last, leftOf, powersOf, holders, planMain, copyChoices, retire, prog, progAt, fwd, startSq, immune, flip, rnd } from './race.js';
 import { CORNER1, CORNER2, FIN } from './boards.js';
 
 const keys = (l) => l.map((r) => r.key);
 const SIX = [1, 2, 3, 4, 5, 6];
-// Jason's main-move bonus for 0, 1 and 2 rocket stages.
+// Melara's main-move bonus for 0, 1 and 2 rocket stages.
 const THRUST = [0, 3, 7];
 const plan = (g) => g.race.turn.plan;
 const mine = (me, ev) => ev.x === me.key && !ev.extra;
@@ -49,6 +49,11 @@ function adopt(g, me, ids, as) {
   say(g, `${nm(me)} races with the power of ${RACERS[as].name}.`);
   emit(ids.filter((p) => RACERS[p].setup).map((p) => ({ t: 'hook', h: 'setup', r: me.key, p })));
 }
+
+// Trini's objects, one picked at random for each stash. The client draws them in her flippers and on her head.
+const TRINKETS = ['bear', 'mini', 'bouquet'], TRINKET_NAMES = { bear: 'a teddy bear', mini: 'a mini Scammer', bouquet: 'a bouquet' };
+const TRINI_SET = 3, TRINI_PAY = 5;
+const objs = (me) => me.mem.objs ?? [];
 
 export const RACERS = {
   // ======================= base game =======================
@@ -430,12 +435,12 @@ export const RACERS = {
     setup(g, me) { emit(ask(me, 'bingocaller', 'call', { ui: 'num', opts: SIX, text: 'Bingo Caller: pick your number' })); },
     mainRolled(g, me, ev) { if (!ev.extra && ev.v != null && ev.v === me.mem.bingo) emit(move(me, 1), mark(me, 'bingocaller')); },
     on: { call(g, me, v) { me.mem.bingo = v; fx(g, { t: 'bingo', r: me.key, n: v }); say(g, `Bingo Caller calls number ${v}.`); } } },
-  engineer: { name: 'Jason, Structural Engineer', set: 'custom', power: 'BUILD BUILD BUILD!', text: 'Instead of my main move, I can build a rocket (2 max). The first build gives +3 to my next move. The second build gives an additional +4. When I launch, I trip every racer I pass.',
+  engineer: { name: 'Melara', set: 'custom', power: 'BUILD BUILD BUILD!', text: 'Instead of my main move, I can build a rocket (2 max). The first build gives +3 to my next move. The second build gives an additional +4. When I launch, I trip every racer I pass.',
     mainOptions(g, me, opts) { if ((me.mem.builds ?? 0) < 2) opts.push({ o: 'engineer' }); },
     alt(g, me) {
       const n = (me.mem.builds = (me.mem.builds ?? 0) + 1);
       fx(g, { t: 'build', r: me.key, n, d: THRUST[n] }); fx(g, { t: 'nomove', r: me.key, why: 'build' });
-      say(g, `Jason builds ${n === 1 ? 'a rocket' : 'a second stage'}: +${THRUST[n]} to his next main move.`);
+      say(g, `Melara builds ${n === 1 ? 'a rocket' : 'a second stage'}: +${THRUST[n]} to the next main move.`);
       emit(mark(me, 'engineer', { d: THRUST[n] }));
     },
     moveMod: (g, me, mover) => (mover === me ? THRUST[me.mem.builds ?? 0] : 0),
@@ -445,7 +450,7 @@ export const RACERS = {
       if (mover !== me || P.base == null || !n) return;
       g.race.turn.launch = me.key;
       fx(g, { t: 'launch', r: me.key, n, d: THRUST[n] });
-      say(g, `Jason launches: +${THRUST[n]}, and every racer he passes trips.`);
+      say(g, `Melara launches: +${THRUST[n]}, and every racer passed trips.`);
       P.post.push(call(me, 'engineer', 'spent', {}));
       emit(mark(me, 'engineer'));
     },
@@ -511,7 +516,7 @@ export const RACERS = {
       first(g, me, v) { if (!v) return; const a = RC(g, v), l = others(g, me).filter((o) => o.pos !== a.pos && !immune(g, o)); emit(ask(me, 'swapmeet', 'second', { ui: 'racer', opts: keys(l), text: `Swap Meet: swap ${nm(a)} with which racer?`, data: { a: v } })); },
       second(g, me, v, d) { emit({ t: 'swap', a: d.a, b: v, src: 'swapmeet' }, mark(me, 'swapmeet')); },
     } },
-  pharmacist: { name: 'Katrina, Pharmacist', set: 'custom', power: "WE'RE SHORT-STAFFED!", text: 'I skip every third main move. Whenever I skip a main move this way, all other racers move backward 3. I get +1 to my main move.',
+  pharmacist: { name: 'Retail Pharmacist', set: 'custom', power: "WE'RE SHORT-STAFFED!", text: 'I skip every third main move. Whenever I skip a main move this way, all other racers move backward 3. I get +1 to my main move.',
     moveMod: (g, me, mover) => (mover === me ? 1 : 0),
     // Counts the main moves she actually gets to: a turn lost to a trip or a nap is not one of them.
     preMain(g, me) {
@@ -519,14 +524,14 @@ export const RACERS = {
       if (n % 3) return;
       g.race.turn.skip = true;
       fx(g, { t: 'shortstaff', r: me.key, n }); fx(g, { t: 'nomove', r: me.key, why: 'shortstaff' });
-      say(g, 'Katrina is short-staffed and skips her main move. Everyone else moves backward 3.');
+      say(g, 'The Retail Pharmacist is short-staffed and skips a main move. Everyone else moves backward 3.');
       // Rearmost first, so the pack shifts back together and nobody passes anybody on the way.
       const l = others(g, me).sort((a, b) => prog(g, a) - prog(g, b));
       emit(mark(me, 'pharmacist'), l.map((o) => move(o, -3, { src: 'shortstaff', group: keys(l) })));
     } },
-  traveler: { name: 'Derrick, the Traveler', set: 'custom', power: 'SCENIC ROUTE!', text: 'Every obstacle is part of the adventure. I ignore all negative board effects.',
+  traveler: { name: 'Derrick', set: 'custom', power: 'SCENIC ROUTE!', text: 'Every obstacle is part of the adventure. I ignore all negative board effects.',
     scenic: true },
-  taunter: { name: 'Sofia, the Taunter', set: 'custom', power: 'LOOOOOOSER', text: 'Whenever another racer ends their turn alone in last place, I move forward 1. If that racer is me, I move backward 1 instead.',
+  taunter: { name: 'Sofia', set: 'custom', power: 'LOOOOOOSER', text: 'Whenever another racer ends their turn alone in last place, I move forward 1. If that racer is me, I move backward 1 instead.',
     turnEnd(g, me, ev) {
       const l = last(g);
       if (!live(me) || l.length !== 1 || l[0].key !== ev.x || !others(g, me).length) return;
@@ -535,7 +540,7 @@ export const RACERS = {
       fx(g, { t: 'taunt', r: me.key, x: l[0].key, d });
       emit(move(me, d, { src: 'taunt' }), mark(me, 'taunter'));
     } },
-  prosecutor: { name: 'Richard, the Prosecutor', set: 'custom', power: 'OBJECTION!', text: 'When another racer passes me, I can force them to reroll their main move. If they roll lower, they trip after moving.',
+  prosecutor: { name: 'Richard, J.D.', set: 'custom', power: 'OBJECTION!', text: 'When another racer passes me, I can force them to reroll their main move. If they roll lower, they trip after moving.',
     // Only a rolled main move can be objected to, and a 1 cannot be beaten downward.
     passed(g, me, ev) {
       const x = RC(g, ev.r), was = g.race.turn.final;
@@ -549,6 +554,53 @@ export const RACERS = {
         fx(g, { t: 'objection', r: me.key, x: x.key, was: ev.was, now, trip: hit });
         say(g, `Objection! ${nm(x)} rolled ${ev.was}, objection reroll ${now}: ${hit ? 'trips' : 'overruled'}.`);
         if (hit && live(x)) emit(trip(x, { src: 'objection' }));
+      },
+    } },
+  jason: { name: 'Big J', set: 'custom', power: '666', text: 'If I roll three 6s for my main moves in one race, I immediately jump to the finish line.',
+    mainRolled(g, me, ev) {
+      if (ev.x !== me.key || ev.extra || ev.v !== 6 || !live(me)) return;
+      const n = (me.mem.sixes = (me.mem.sixes ?? 0) + 1);
+      if (n < 3) { fx(g, { t: 'sixes', r: me.key, n }); say(g, `Big J rolls 6 number ${n} of 3.`); return emit(mark(me, 'jason')); }
+      const from = me.pos;
+      me.pos = g.race.goal;
+      fx(g, { t: 'warp', r: me.key, from, to: me.pos, src: 'sixes', by: me.key });
+      say(g, 'Big J rolls a third 6 and jumps straight to the finish line.');
+      emit(mark(me, 'jason'), { t: 'finish', r: me.key });
+    } },
+  michael: { name: 'Mike', set: 'custom', power: 'PROFESSIONAL HATER', text: 'Whenever another racer moves into the lead, I move forward 3. If that would make me the leader, I move backward 3 instead.',
+    moved(g, me, ev) {
+      const x = RC(g, ev.r);
+      if (x === me || !live(me) || !live(x)) return;
+      const rest = (r) => Math.max(...inOrder(g).filter((o) => o !== r).map((o) => prog(g, o)));
+      const top = rest(x);
+      if (prog(g, x) <= top || progAt(g, ev.from) > top) return;
+      const d = prog(g, me) + 3 > rest(me) ? -3 : 3;
+      if (d < 0 && me.pos === startSq(g)) return;
+      fx(g, { t: 'hate', r: me.key, x: x.key, d });
+      emit(move(me, d, { src: 'hate', by: me.key }), mark(me, 'michael'));
+    } },
+  trini: { name: 'Trini', set: 'custom', power: "HEY! THAT'S MINE", text: `After rolling my main move, I can stash 1 of it as an object. At the start of my turn, if I hold ${TRINI_SET} objects, I can give them all up to move forward ${TRINI_PAY}.`,
+    faceDie(g, me) { const P = plan(g); if (P && !P.cancel && P.v > 0 && objs(me).length < TRINI_SET) emit(yn(me, 'trini', 'stash', `Trini rolled a ${P.v}. Stash 1 of it as an object and move ${P.v - 1}?`)); },
+    moveMod: (g, me, mover, P) => (mover === me && P.stash ? -1 : 0),
+    turnStart(g, me) { if (objs(me).length === TRINI_SET && live(me)) emit(yn(me, 'trini', 'cash', `Trini: give up all ${TRINI_SET} objects to move forward ${TRINI_PAY}?`)); },
+    on: {
+      stash(g, me, v) {
+        const P = plan(g);
+        if (!v || !P) return;
+        P.stash = true;
+        const kind = TRINKETS[Math.floor(rnd(g) * TRINKETS.length)];
+        me.mem.objs = [...objs(me), kind];
+        fx(g, { t: 'stash', r: me.key, kind, objs: me.mem.objs });
+        say(g, `Trini stashes ${TRINKET_NAMES[kind]}.`);
+        emit(mark(me, 'trini'));
+      },
+      cash(g, me, v) {
+        const n = objs(me).length;
+        if (!v || n !== TRINI_SET || !live(me)) return;
+        delete me.mem.objs;
+        fx(g, { t: 'unstash', r: me.key, n, d: TRINI_PAY });
+        say(g, `Trini gives up all ${n} objects and moves forward ${TRINI_PAY}.`);
+        emit(move(me, TRINI_PAY, { src: 'stash', by: me.key }), mark(me, 'trini'));
       },
     } },
 };

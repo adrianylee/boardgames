@@ -2,7 +2,7 @@
 // ids: scammer procrastinator ghost paramedic shadow closer auctioneer rubberbandit conductor professor trapper snowball
 //      mirrorball anchor bingocaller engineer gambler grandfatherclock jackpot chauffeur crashtestdummy tolltroll taxcollector swapmeet
 //      pharmacist traveler taunter prosecutor
-// Jason (engineer) build-stage props, drawn with MAArt.racer(id, { bob: false }) or MAArt.draw(id).s, same (0,0) ground origin; sizes below are before their built-in .9 scale:
+// Melara (engineer) build-stage props, drawn with MAArt.racer(id, { bob: false }) or MAArt.draw(id).s, same (0,0) ground origin; sizes below are before their built-in .9 scale:
 //   engineer_rocket1  scaffold with half-built rocket, x -24..24, y -60..0 (place beside his token after build 1)
 //   engineer_rocket2  finished rocket on a pad, x -24..24, y -72..0; nozzle bottom at (0,-7) (beside his token after build 2)
 //   engineer_flame    launch flame pointing down, x -21..21, y -48..0; attach point (0,-48) is the top, tip at (0,0)
@@ -232,7 +232,7 @@ ${hose('M16 -80Q32 -90 36 -108', B, 6)}
 <path d="M-9 -89Q-4 -93 0 -90Q4 -93 9 -89Q4 -86 0 -88Q-4 -86 -9 -89Z" fill="#7a4a1e" stroke-width="2"/><path d="M-5 -85Q0 -80 5 -85" fill="none" stroke-width="2.2"/>
 <path d="M-19 -108Q-19 -132 0 -132Q19 -132 19 -108Z" fill="${H}"/><path d="M0 -132V-110M-9 -129l2 19M9 -129l-2 19" fill="none" stroke="#d9a800" stroke-width="2.5"/>
 <rect x="-25" y="-112" width="50" height="6" rx="3" fill="${H}"/>`; };
-// Build-stage props for Jason; same ground origin as a racer, drawn smaller.
+// Build-stage props for Melara; same ground origin as a racer, drawn smaller.
 const rocketBody = (PC, full) => (full ? `<path d="M-9 -12V-50Q-9 -62 0 -72Q9 -62 9 -50V-12Z" fill="#fff"/><path d="M-8.6 -55Q-7 -64 0 -72Q7 -64 8.6 -55Z" fill="${PC.rd}"/><circle cx="0" cy="-40" r="4.5" fill="${PC.cy}" stroke-width="2.5"/>`
   : `<path d="M-9 -12V-40H9V-12Z" fill="#fff"/><ellipse cx="0" cy="-40" rx="9" ry="2.6" fill="#9aa3b2" stroke-width="2"/>`)
   + `<path d="M-9 -24H9" fill="none" stroke="${PC.rd}" stroke-width="3"/><path d="M-9 -32L-18 -16V-9L-9 -14ZM9 -32L18 -16V-9L9 -14Z" fill="${PC.rd}"/><rect x="-6" y="-12" width="12" height="5" fill="#8b94a5" stroke-width="2"/>`;

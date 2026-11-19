@@ -249,6 +249,19 @@ body[data-screen="game"] .parade { display:none; }
 @keyframes annlife { 0% { opacity:0; transform:scale(.7) rotate(-2deg); } 6% { opacity:1; transform:scale(1.04) rotate(-1deg); } 10% { transform:none; } 80% { opacity:1; } 100% { opacity:0; } }
 /* See map */
 .tablehead { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.headright { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+/* Draft Refresh: the vote counter on the draft table. */
+.refresh { display:inline-flex; align-items:center; gap:7px; }
+.refresh svg { width:16px; height:16px; flex:none; }
+.refresh[aria-pressed="true"] { background:var(--lime); }
+.refresh .meter { display:inline-flex; gap:3px; }
+.refresh .meter i { width:9px; height:9px; border-radius:50%; border:2px solid var(--ink); background:#fff; }
+.refresh .meter i.on { background:var(--pink); }
+.refresh .count { font-family:var(--head); font-size:11px; background:var(--ink); color:var(--white); border-radius:999px; padding:1px 7px; }
+.cards.shuffle .rcard { animation:deal .5s cubic-bezier(.2,1.4,.5,1) both; }
+.cards.shuffle .rcard:nth-child(2n) { animation-delay:.05s; } .cards.shuffle .rcard:nth-child(3n) { animation-delay:.1s; }
+@keyframes deal { from { transform:translateY(-14px) rotate(-6deg) scale(.9); opacity:.2; } to { transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce) { .cards.shuffle .rcard { animation:none; } }
 .mapbtn { background:var(--cyan); }
 .mapcard { width:min(1100px, 100%); }
 .mapwrap { margin:8px 0; }
@@ -388,7 +401,7 @@ table.score tr.win td { background:var(--yellow); }
 }
 .medal { display:inline-block; font-family:var(--head); font-size:9px; padding:1px 6px; border:2px solid var(--ink); border-radius:999px; background:#d9dde6; vertical-align:1px; }
 .medal.gold { background:var(--yellow); }
-/* Round 2: Jason's rocket, the launch flame, and the live lines on a racer card. */
+/* Round 2: Melara's rocket, the launch flame, and the live lines on a racer card. */
 .rkt.appear { transform-box:fill-box; transform-origin:50% 100%; animation:appear calc(.5s / var(--speed)) cubic-bezier(.2,1.6,.5,1); }
 .flame { transform-box:fill-box; transform-origin:center; animation:flame calc(1s / var(--speed)) ease-out forwards; }
 .burn { transform-box:fill-box; transform-origin:50% 0; animation:flick .12s ease-in-out infinite alternate; }

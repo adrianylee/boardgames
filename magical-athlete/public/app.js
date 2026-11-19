@@ -75,6 +75,8 @@ function roll() {
 
 async function boot() {
   META = await (await fetch("/api/meta")).json();
+  const count = { racers: Object.keys(META.racers).length, boards: Object.keys(META.boards).length };
+  document.querySelectorAll("[data-count]").forEach((el) => { el.textContent = count[el.dataset.count]; });
   syncSound(); syncSpeed(); parade();
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
@@ -198,15 +200,24 @@ function standings() {
 }
 
 // ---------- stage: one view per phase ----------
+// Draft Refresh: a silent vote. The button counts the table's votes; a new line-up is dealt once every player has pressed it.
+let lastDeal = null;
+const REFRESH_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9M20 20v-4h-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function refreshBtn(d) {
+  if (!d.canRefresh) return "";
+  const n = S.players.length, v = d.refresh.length, mine = d.refresh.includes(S.you);
+  return `<button class="btn refresh" type="button" data-act="refresh" aria-pressed="${mine}" title="${mine ? "Press again to take your vote back." : "Deal a different set of racers. Every player has to press it before anyone picks."}">${REFRESH_ICON}New line-up <span class="meter">${S.players.map((_, k) => `<i class="${k < v ? "on" : ""}"></i>`).join("")}</span><span class="count">${v}/${n}</span></button>`;
+}
 function renderStage(fresh) {
   const st = $("#stage");
   if (S.phase === "draft") {
     document.body.dataset.board = "home"; stageKey = "draft";
     const d = S.draft, mine = d.turn === S.you;
-    st.innerHTML = `<div class="table"><div class="tablehead"><h2>The draft: round ${d.round + 1} of ${d.rounds}</h2>${mapBtn()}</div>
+    const dealt = lastDeal != null && d.refreshes > lastDeal; lastDeal = d.refreshes;
+    st.innerHTML = `<div class="table"><div class="tablehead"><h2>The draft: round ${d.round + 1} of ${d.rounds}</h2><div class="headright">${refreshBtn(d)}${mapBtn()}</div></div>
       <p>${mine ? "Your pick. Choose a racer for your team." : `${who(d.turn)} is choosing.`} It is a snake draft, so the order doubles back. ${d.line.length} racers are on offer this round. The ones nobody takes leave the game.</p>
       <div class="order">${d.left.slice(0, 12).map((i) => `<span>${who(i)}</span>`).join("")}</div>
-      <h3>THE LINE-UP</h3><div class="cards">${d.line.map((c) => card(c, { button: true, act: "draft", disabled: !mine })).join("")}</div>
+      <h3>THE LINE-UP</h3><div class="cards${dealt ? " shuffle" : ""}">${d.line.map((c) => card(c, { button: true, act: "draft", disabled: !mine })).join("")}</div>
       <h3>TEAMS SO FAR</h3>${hands(d.turn)}</div>`;
     return;
   }
@@ -278,7 +289,7 @@ function racerEl(r) {
     <g transform="scale(.78)" filter="url(#inkRough)"><g class="rkt"></g><g class="hogs"></g><g class="lift"><g class="bd">${MAArt.racer(V.were[r.key] ? "weremouth" : r.id, { delay: (r.key.charCodeAt(1) % 7) / 7 })}</g></g></g>
     <g class="you" transform="translate(0 -118)"><path d="M-10 0h20l-10 13z" fill="${SEAT[r.owner]}" stroke="#1d1838" stroke-width="3" stroke-linejoin="round"/></g></g>`;
 }
-// Jason's build beside his token (art-4.js props): the scaffold after one build, the rocket after two,
+// Melara's build beside the token (art-4.js props): the scaffold after one build, the rocket after two,
 // and during the launch the rocket strapped behind him with its engine lit.
 function jasonProp(stage) {
   if (stage === "lit") return `<g transform="translate(-58 -8) rotate(-22) scale(1.4)">${MAArt.racer("engineer_rocket2", { bob: false })}<g class="burn" transform="translate(0 37)">${MAArt.racer("engineer_flame", { bob: false })}</g></g>`;
@@ -286,8 +297,8 @@ function jasonProp(stage) {
 }
 function freshV() {
   const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, stars: (race.stars ?? []).filter((s) => !s.by).map((s) => s.i), points: S.players.map((p) => p.points), cur: race.cur,
-    goal: race.goal ?? FIN, tramps: [...(race.map?.tramps ?? [])], crumbled: [...(race.map?.crumbled ?? [])], traps: (race.traps ?? []).map((t) => ({ ...t })), builds: {}, launch: null };
-  for (const r of race.racers) { v.builds[r.key] = r.mem?.builds ?? 0; v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
+    goal: race.goal ?? FIN, tramps: [...(race.map?.tramps ?? [])], crumbled: [...(race.map?.crumbled ?? [])], traps: (race.traps ?? []).map((t) => ({ ...t })), builds: {}, launch: null, objs: {} };
+  for (const r of race.racers) { v.builds[r.key] = r.mem?.builds ?? 0; v.objs[r.key] = r.mem?.objs ?? []; v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
   return v;
 }
 function mountBoard(animated) {
@@ -344,6 +355,7 @@ function layout(instant) {
     el.querySelector(".hogs").innerHTML = hogs ? MAArt.draw("hog").s : ""; el.querySelector(".hogs").setAttribute("stroke", "#111"); el.querySelector(".hogs").setAttribute("stroke-width", "3");
     el.querySelector(".lift").setAttribute("transform", hogs ? "translate(0 -34)" : "");
     const rk = el.querySelector(".rkt"), stage = V.launch === r.key ? "lit" : V.builds[r.key] || 0;
+    if (r.id === "trini" && !V.were[r.key]) { const bd = el.querySelector(".bd"), id = MA_ART_PARTS.trini_ids(V.objs[r.key]); if (bd.dataset.art !== id) { bd.dataset.art = id; bd.innerHTML = MAArt.racer(id, { delay: (r.key.charCodeAt(1) % 7) / 7 }); } }
     if (rk.dataset.stage !== String(stage)) { rk.dataset.stage = stage; rk.innerHTML = jasonProp(stage); }
     if (!p) continue;
     if (instant) el.style.transition = "none";
@@ -513,17 +525,17 @@ async function scam(f) {
   banner("Wait, those aren't the rules!", "Start and Finish swap. Every racer now runs back toward square 0.", 2600);
   await wait(700);
 }
-// A puff of rocket flame left on the square Jason just blasted off.
+// A puff of rocket flame left on the square Melara just blasted off.
 function flame(p) {
   fxSvg(`<g transform="translate(${p.x} ${p.y - 24})"><g class="flame"><circle r="30" fill="#ff7b1c" stroke="#1d1838" stroke-width="4"/><circle cx="-14" cy="8" r="18" fill="#ffc72c"/><circle cx="12" cy="-6" r="14" fill="#fff4a8"/></g></g>`, 1000);
 }
-// A speech-bubble shout above a racer (Richard's objection, Sofia's L, Katrina's closed sign).
+// A speech-bubble shout above a racer (Richard's objection, Sofia's L, the Pharmacist's closed sign).
 function shout(p, body, ms = 2200) {
   const x = Math.max(160, Math.min(MABoard.W - 160, p.x)), y = Math.max(120, p.y - 190);
   fxSvg(`<g class="shout" transform="translate(${x} ${y})"><g>${body}</g></g>`, ms);
 }
 const bubble = (w, h, fill = "#fffaf0") => `<rect x="${-w / 2 + 7}" y="${-h / 2 + 6}" width="${w}" height="${h}" rx="22" fill="#1d1838"/><rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" rx="22" fill="${fill}" stroke="#1d1838" stroke-width="6"/><path d="M-18 ${h / 2 - 3}l14 34l18 -34z" fill="${fill}" stroke="#1d1838" stroke-width="6" stroke-linejoin="round"/>`;
-// Katrina is short-staffed: the pharmacy shuts and every other racer is shoved back 3 (the moves follow).
+// The Pharmacist is short-staffed: the pharmacy shuts and every other racer is shoved back 3 (the moves follow).
 async function shortStaffed(f) {
   sfx("gavel"); shout(xy(f.r), bubble(260, 84) + stampText("CLOSED!", 0, 16, 40, "#ec3b2f", { under: "#1d1838" }), 2000);
   fxSvg(`<g class="ripple" transform="translate(${xy(f.r).x} ${xy(f.r).y - 40})"><circle r="90" fill="none" stroke="#13b3a8" stroke-width="12"/></g>`, 900);
@@ -557,7 +569,7 @@ async function play(f) {
       if (f.src === "bounce") { await flyTo(f.r, f.path.at(-1), 520); break; }
       if (f.src === "tramp") { await flyTo(f.r, f.path.at(-1), 420); break; }
       if (f.src === "shortstaff") burst(f.r, "-3", "#13b3a8", -170);
-      // Jason's launch leaves a flame trail on every square he blasts through.
+      // Melara's launch leaves a flame trail on every square the rocket blasts through.
       const lit = V.launch === f.r && f.main;
       for (const p of f.path) { const from = xy(f.r); await hopTo(keys, Math.min(p, FIN), back); if (lit) flame(from); }
       if (lit) { V.launch = null; layout(); }
@@ -612,6 +624,10 @@ async function play(f) {
     case "build": V.builds[f.r] = f.n; layout(); sfx("build"); flash(el(f.r)?.querySelector(".rkt"), "appear", 500); burst(f.r, `STAGE ${f.n} BUILT: +${f.d}`, "#ff7b1c"); bits(f.r, "bolt", "#ffc72c", 6); await wait(620); break;
     case "launch": V.builds[f.r] = 0; V.launch = f.r; layout(); sfx("launch"); burst(f.r, `LIFTOFF! +${f.d}`, "#ff7b1c"); bits(f.r, "puff", "#b9bcc7", 9); flame(xy(f.r)); flash(el(f.r), "pw-jump", 600); await wait(640); break;
     case "shortstaff": await shortStaffed(f); break;
+    case "stash": V.objs[f.r] = f.objs; layout(); sfx("chip"); flash(el(f.r), "pw-squash", 400); burst(f.r, "HEY! THAT'S MINE!", "#ff4fa0"); await wait(560); break;
+    case "unstash": V.objs[f.r] = []; layout(); sfx("pow"); burst(f.r, `FINE, TAKE THEM! +${f.d}`, "#ff4fa0"); bits(f.r, "heart", "#ff7fb6", 6); await wait(520); break;
+    case "sixes": sfx("chip"); burst(f.r, `SIX ${f.n} OF 3`, "#ec3b2f"); await wait(460); break;
+    case "hate": sfx("taunt"); burst(f.r, f.d > 0 ? "HATER! +3" : "UGH, NOT ME! -3", "#7a3fe0"); await wait(480); break;
     case "taunt": await taunt(f); break;
     case "objection": await objection(f); break;
     case "scenic": burst(f.r, "WHAT A VIEW!", "#1faa59"); bits(f.r, "leaf", "#1faa59", 6); flash(el(f.r), "pw-nod", 600); await wait(440); break;
@@ -723,9 +739,11 @@ function memLine(m = {}) {
   const sg = (n) => (n > 0 ? "+" : "") + n, bits = [];
   if (m.bingo != null) bits.push(`calls ${m.bingo}`);
   if (m.snow != null) bits.push(`momentum ${sg(m.snow)}`);
-  if (m.shifts != null) bits.push(m.shifts % 3 === 2 ? "skips her next move" : "moves next");
+  if (m.shifts != null) bits.push(m.shifts % 3 === 2 ? "skips the next move" : "moves next");
   if (m.late != null && m.late < 3) bits.push(`skipped ${m.late} of 3`);
   if (m.tick != null) bits.push(`next move ${m.tick % 2 ? "-2" : "+3"}`);
+  if (m.sixes != null) bits.push(`${m.sixes} of 3 sixes`);
+  if (m.objs?.length) bits.push(`holding ${m.objs.length} of 3`);
   if (m.used) bits.push("power used");
   return bits.length ? " · " + bits.join(" · ") : "";
 }
@@ -807,6 +825,7 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const a = b.dataset.act;
   if (a === "draft") send({ type: "draft", card: b.dataset.id });
+  else if (a === "refresh") send({ type: "refresh" });
   else if (a === "sel") { const id = b.dataset.id; sel = sel.includes(id) ? sel.filter((c) => c !== id) : [...sel, id].slice(-S.per); showCard(id); renderStage([]); }
   else if (a === "lock") send({ type: "pick", ids: sel });
   else if (a === "roll") roll();
@@ -882,7 +901,7 @@ function rules() {
     <h3>WINNING A RACE</h3><p>The race ends the moment a second racer finishes. 1st takes ${META.gold.join(", ")} points over the four races and 2nd takes ${META.silver.join(", ")}. If only one racer is left, it takes the next place. If nobody can ever move again, the race ends with no more points.</p>
     <h3>THE BOARDS</h3><ul>${Object.values(META.boards).map((b) => `<li><b>${esc(b.name)}.</b> ${esc(b.blurb)}</li>`).join("")}<li>Flags 1 and 2 mark the corners (spaces ${META.corners.join(" and ")}) for Blimp, Gloth and Nepo Baby. A special square works once per racer per turn.</li></ul>
     <h3>TWIST CARDS (TWISTY TWIRL)</h3><ul>${Object.values(META.twists).map((t) => `<li><b>${esc(t.name)}.</b> ${esc(t.text)}</li>`).join("")}</ul>
-    <h3>THE DRAFT</h3><p>Each round of the draft shows two more racers than it has picks. The two nobody takes leave the game. Pink cards are custom racers; the host can leave them out in the lobby.</p>
+    <h3>THE DRAFT</h3><p>Each round of the draft shows two more racers than it has picks. The two nobody takes leave the game. Before the first pick, the table can ask for a different line-up: once every player has pressed New line-up, the racers on offer go back into the deck and a new set is dealt. Pink cards are custom racers; the host can leave them out in the lobby.</p>
     <h3>TEAMS</h3><p>With 4 to 8 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
 }
 $("#galleryBtn").addEventListener("click", gallery); $("#homeGallery").addEventListener("click", gallery); $("#rulesBtn").addEventListener("click", rules);

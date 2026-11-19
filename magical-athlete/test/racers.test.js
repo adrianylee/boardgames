@@ -18,9 +18,9 @@ const tripped = (s, i) => s.race.fx.some((f) => f.t === 'trip' && f.r === 'r' + 
 const tested = new Set();
 function racerTest(id, name, fn) { tested.add(id); test(`${RACERS[id].name}: ${name}`, fn); }
 
-test('the registry holds 36 base racers, 36 Second Wind racers and 28 custom racers', () => {
-  assert.equal(RACER_IDS.length, 100);
-  assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'custom').length, 28);
+test('the registry holds 36 base racers, 36 Second Wind racers and 31 custom racers', () => {
+  assert.equal(RACER_IDS.length, 103);
+  assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'custom').length, 31);
   assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'base').length, 36);
   assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'second-wind').length, 36);
   for (const id of RACER_IDS) assert.ok(RACERS[id].name && RACERS[id].power && RACERS[id].text, id);
@@ -111,6 +111,10 @@ racerTest('lackey', 'moves 2 when another racer rolls a 6', () => {
 });
 racerTest('leaptoad', 'does not count spaces that hold other racers', () => {
   const s = game(['leaptoad', B, B]); set(s, null, 2, 3); go(s, 2); assert.equal(r(s, 0).pos, 4);
+  // Regression (sweep seed 2899): the leap onto the line sets off Scoocher, whose move offers Suckerfish a ride.
+  // Leaptoad must have finished before that prompt, not wait on the line still racing.
+  const t = game(['leaptoad', 'scoocher', 'suckerfish']); set(t, 27, 28, 28); go(t, 2);
+  assert.deepEqual([r(t, 0).status, r(t, 0).place], ['finished', 1]);
 });
 racerTest('longlegs', 'can move 5 instead of rolling, and it is still a main move', () => {
   const s = game(['longlegs', 'gunk']); say(s, { o: 'longlegs' }); assert.equal(r(s, 0).pos, 4);

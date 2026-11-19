@@ -17,7 +17,7 @@ import { BOARD_IDS, mulberry32 } from '../src/boards.js';
 export const CHAIN = ['scoocher', 'copycat', 'understudy', 'mush', 'doppelgangster', 'egg', 'twin', 'null', 'suckerfish', 'bigbaby', 'romantic', 'partyanimal',
   'duelist', 'stickler', 'heckler', 'hopfrog', 'skipper', 'genius', 'dicemonger', 'partypooper', 'stunner', 'nemesis', 'lesaboteur', 'showoff', 'mrdiceguy',
   'magician', 'critic', 'inchworm', 'leaptoad', 'centaur', 'banana', 'penguin', 'kraken', 'diva', 'flipflop', 'hotel', 'switcharoo', 'babayaga', 'mouth', 'magicalathlete',
-  'scammer', 'ghost', 'paramedic', 'shadow', 'rubberbandit', 'anchor', 'tolltroll', 'taxcollector', 'trapper', 'conductor', 'auctioneer', 'swapmeet', 'crashtestdummy', 'mirrorball', 'engineer', 'pharmacist', 'taunter', 'prosecutor'];
+  'scammer', 'ghost', 'paramedic', 'shadow', 'rubberbandit', 'anchor', 'tolltroll', 'taxcollector', 'trapper', 'conductor', 'auctioneer', 'swapmeet', 'crashtestdummy', 'mirrorball', 'engineer', 'pharmacist', 'taunter', 'prosecutor', 'michael', 'trini'];
 const CHUNK = 220;
 
 export function jobs(quick) {

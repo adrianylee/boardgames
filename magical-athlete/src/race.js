@@ -35,8 +35,8 @@
 //   trap {r,at}            Trapper r sets its trap        snap {r,at,by}   r springs the trap of `by`
 //   bingo {r,n}            Bingo Caller r names its number   jackpot {r,dice,hit}  Jackpot's three dice
 // Round 2:
-//   build {r,n,d}  launch {r,n,d}   Jason banks a rocket stage (n stages, bonus d) / spends them on a main move
-//   shortstaff {r,n}                Katrina skips her n-th main move; every other racer moves back 3
+//   build {r,n,d}  launch {r,n,d}   Melara banks a rocket stage (n stages, bonus d) / spends them on a main move
+//   shortstaff {r,n}                the Pharmacist skips the n-th main move; every other racer moves back 3
 //   taunt {r,x,d}                   Sofia moves d (+1, or -1 when she is x) because x is alone in last place
 //   objection {r,x,was,now,trip}    Richard makes x roll again after x's main move passed him
 //   scenic {r,at,kind}              Derrick ignores a harmful board effect
@@ -381,7 +381,7 @@ const HANDLERS = {
   mainAsk(g, ev) {
     const r = RC(g, ev.r);
     if (!live(r) || g.race.turn.portal) return;
-    // A preMain power may have called the main move off (Katrina); it has already said so.
+    // A preMain power may have called the main move off (the Pharmacist); it has already said so.
     if (g.race.turn.skip) return;
     const opts = [{ o: 'roll' }], ctl = { noRoll: false };
     for (const p of powersOf(g, r)) use(r, () => RACERS[p].mainOptions?.(g, r, opts, ctl));
@@ -523,9 +523,10 @@ const HANDLERS = {
     if (held?.fx) fx(g, held.fx);
     rules.left?.(g, r, [from, ...path.slice(0, -1)]);
     const keys = group.map((x) => x.key), sim = [...new Set([...(ev.group ?? []), ...keys])], mute = ev.mute;
-    emit(marks,
+    // A racer on the line finishes before anything its move set off, so no prompt can leave it standing there still racing.
+    emit(crossed ? keys.map((k) => ({ t: 'finish', r: k })) : null,
+      marks,
       twist ? { t: 'twist', by: r.key } : null,
-      crossed ? keys.map((k) => ({ t: 'finish', r: k })) : null,
       passed.length ? keys.map((k) => ({ t: 'passed', r: k, list: passed, main: !!ev.main && k === r.key, mute })) : null,
       crossed ? null : keys.map((k) => ({ t: 'stop', r: k, group: sim, quiet: !!ev.quiet, mute })),
       crossed ? null : keys.map((k) => moved(g, k, from, end, 'move', ev)));
