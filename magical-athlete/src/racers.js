@@ -1,4 +1,4 @@
-// The racer registry: every racer from the base game (36), Second Wind (36) and our own custom set (31) is one entry.
+// The racer registry: every racer from the base game (36), Second Wind (36) and our own custom set (34) is one entry.
 //
 //   RACERS[id] = { name, set: 'base' | 'second-wind' | 'custom', power, text, ...hooks }
 //
@@ -28,10 +28,10 @@
 //   raceEnd(g, me)                the race is over
 //   on[key]                       continuations for this power's prompts and dice
 // Flags: copies (Copy Cat), voids (<NULL>), rollsTripped (Penguin), offTrack (works outside a race), immune (Ghost),
-//   scenic (Derrick: harmful board effects pass me by). `strike` is a crossed-out word the client shows before the name.
+//   scenic (Derrick: harmful board effects pass me by), tumble (Tumbla: backward moves and warps go forward). `strike` is a crossed-out word the client shows before the name.
 // Positions are compared through prog() and stepped with fwd(), so every power still works after Scammer swaps the lines.
 import { emit, fx, say, nm, mark, move, warp, trip, knock, call, roll, ask, yn, pts, RC, live, inOrder, others, at, lead, last, leftOf, powersOf, holders, planMain, copyChoices, retire, prog, progAt, fwd, startSq, immune, flip, rnd } from './race.js';
-import { CORNER1, CORNER2, FIN } from './boards.js';
+import { CORNER1, CORNER2, FIN, MYSTERY_SQUARE, MAX_CHAIN, chase } from './boards.js';
 
 const keys = (l) => l.map((r) => r.key);
 const SIX = [1, 2, 3, 4, 5, 6];
@@ -54,6 +54,24 @@ function adopt(g, me, ids, as) {
 const TRINKETS = ['bear', 'mini', 'bouquet'], TRINKET_NAMES = { bear: 'a teddy bear', mini: 'a mini Scammer', bouquet: 'a bouquet' };
 const TRINI_SET = 3, TRINI_PAY = 5;
 const objs = (me) => me.mem.objs ?? [];
+
+// U-Haul's cargo: a map space it can lift. Portals, the twist card and the mystery trampoline stay put.
+const CARGO = { trip: 'root', move: 'tree', mud: 'mud hole', oasis: 'oasis', dune: 'dune', gulch: 'gulch', crumble: 'crumbling ledge', tramp: 'trampoline' };
+const cargoName = (c) => (c.kind === 'move' && c.n > 0 ? 'sunbeam' : CARGO[c.kind]);
+function cargoAt(g, i) {
+  const s = g.race.specials.find((x) => x.i === i), map = g.race.map ?? {};
+  if (s) return CARGO[s.kind] && s.kind !== 'tramp' && !(s.kind === 'crumble' && map.crumbled?.includes(i)) ? { ...s } : null;
+  return map.tramps?.includes(i) ? { i, kind: 'tramp' } : null;
+}
+function canDrop(g, c, i) {
+  const race = g.race, map = race.map ?? {};
+  if (i === startSq(g) || i === race.goal || i <= 0 || i >= FIN || race.specials.some((s) => s.i === i) || map.tramps?.includes(i) || map.crumbled?.includes(i)) return false;
+  if (c.kind === 'tramp') return !(race.board === 'bouncyBoulevard' && i === MYSTERY_SQUARE);
+  if (c.kind !== 'move') return true;
+  if (i + c.n < 1 || i + c.n > FIN - 1) return false;
+  const r = chase([...race.specials, { ...c, i }], i);
+  return !r.loop && r.jumps <= MAX_CHAIN;
+}
 
 export const RACERS = {
   // ======================= base game =======================
@@ -364,7 +382,7 @@ export const RACERS = {
     immune: true },
   paramedic: { name: 'Jonathan, M.D.', set: 'custom', power: 'WALK IT OFF', text: 'When another racer trips, I can stand them back up. If I do, I move 3.',
     tripped(g, me, ev) { const x = RC(g, ev.r); if (x !== me && live(x) && x.tripped) emit(yn(me, 'paramedic', 'patch', `${nm(me)}: stand ${nm(x)} back up and move forward 3?`, { x: x.key })); },
-    on: { patch(g, me, v, d) { const x = RC(g, d.x); if (v && live(x) && x.tripped) emit({ t: 'recover', r: x.key }, move(me, 3), mark(me, 'paramedic')); } } },
+    on: { patch(g, me, v, d) { const x = RC(g, d.x); if (v && live(x) && x.tripped) { fx(g, { t: 'ambulance', r: me.key, x: x.key }); emit({ t: 'recover', r: x.key }, move(me, 3), mark(me, 'paramedic')); } } } },
   shadow: { name: 'Shadow', set: 'custom', power: 'RIGHT BEHIND YOU', text: 'When another racer warps, I can warp to the same space.',
     moved(g, me, ev) { if (ev.kind === 'warp' && ev.r !== me.key && ev.src !== 'shadow' && ev.to !== me.pos && ev.to !== g.race.goal) emit(yn(me, 'shadow', 'tail', `Shadow: warp to space ${ev.to}, where ${nm(RC(g, ev.r))} just landed?`, { to: ev.to })); },
     on: { tail(g, me, v, d) { if (v) emit(warp(me, d.to, { src: 'shadow' }), mark(me, 'shadow')); } } },
@@ -480,14 +498,14 @@ export const RACERS = {
     moveMod: (g, me, mover) => (mover !== me ? 0 : (me.mem.tick ?? 0) % 2 ? -2 : 3),
     mainPlan: afterMain('grandfatherclock', 'tock'),
     on: { tock(g, me) { me.mem.tick = (me.mem.tick ?? 0) + 1; } } },
-  jackpot: { name: 'Jackpot', set: 'custom', power: 'ALL OR NOTHING!', text: 'Once per game, instead of my main move, I can roll 3 dice. If they are all different, I move their total. If not, I move back 3.',
-    mainOptions(g, me, opts) { if (!me.mem.jackpot) opts.push({ o: 'jackpot' }); },
-    alt(g, me) { me.mem.jackpot = true; emit(roll(me, 'jackpot', call(me, 'jackpot', 'spin', {}), 3)); },
+  jackpot: { name: 'Jackpot', set: 'custom', power: 'ALL OR NOTHING!', text: 'Instead of my main move, I can roll 4 dice. If they are all different, I move their total. If not, I move back 2.',
+    mainOptions(g, me, opts) { opts.push({ o: 'jackpot' }); },
+    alt(g, me) { emit(roll(me, 'jackpot', call(me, 'jackpot', 'spin', {}), 4)); },
     on: { spin(g, me, ev) {
-      const hit = new Set(ev.dice).size === 3, sum = ev.dice.reduce((a, b) => a + b, 0);
+      const hit = new Set(ev.dice).size === ev.dice.length, sum = ev.dice.reduce((a, b) => a + b, 0);
       fx(g, { t: 'jackpot', r: me.key, dice: ev.dice, hit });
-      say(g, `Jackpot rolls ${ev.dice.join(' ')}: ${hit ? `all different, forward ${sum}` : 'no luck, backward 3'}.`);
-      emit(move(me, hit ? sum : -3), mark(me, 'jackpot'));
+      say(g, `Jackpot rolls ${ev.dice.join(' ')}: ${hit ? `all different, forward ${sum}` : 'no luck, backward 2'}.`);
+      emit(move(me, hit ? sum : -2), mark(me, 'jackpot'));
     } } },
   chauffeur: { name: 'Chauffeur', set: 'custom', power: 'HOP IN!', text: 'Once per game, after my main move, I can pick a racer up to 3 spaces behind me. We both move 5.',
     mainPlan: afterMain('chauffeur', 'offer'),
@@ -613,9 +631,46 @@ export const RACERS = {
         emit(move(me, TRINI_PAY, { src: 'stash', by: me.key }), mark(me, 'trini'));
       },
     } },
+  jellyfish: { name: 'Bui', set: 'custom', power: 'GO WITH THE FLOW!', text: 'At the start of my turn, I can warp to the middle space between the leader and last place.',
+    turnStart(g, me) {
+      const ps = inOrder(g).map((o) => prog(g, o)), mid = Math.floor((Math.max(...ps) + Math.min(...ps)) / 2);
+      if (ps.length < 2 || mid === prog(g, me)) return;
+      const to = progAt(g, mid);
+      emit(yn(me, 'jellyfish', 'drift', `Bui: drift to space ${to}, halfway between the leader and last place?`, { to }));
+    },
+    on: { drift(g, me, v, d) { if (v) emit(mark(me, 'jellyfish'), warp(me, d.to, { src: 'jellyfish', by: me.key })); } } },
+  uhaul: { name: 'U-Haul', set: 'custom', power: 'MOVE IT!', text: 'When I start my turn on a special map space, I can pick it up and drop it wherever I end my turn.',
+    turnStart(g, me) {
+      const c = !me.mem.cargo && cargoAt(g, me.pos);
+      if (c) emit(yn(me, 'uhaul', 'load', `U-Haul: load up the ${cargoName(c)} on space ${me.pos} and drop it where you end your turn?`));
+    },
+    // A square it cannot use (a line, another special space) keeps the cargo on the truck for a later turn.
+    turnEnd(g, me, ev) {
+      const c = me.mem.cargo;
+      if (ev.x !== me.key || !c || !live(me) || !canDrop(g, c, me.pos)) return;
+      const at = me.pos;
+      delete me.mem.cargo;
+      if (c.kind === 'tramp') g.race.map.tramps.push(at);
+      else g.race.specials = [...g.race.specials, { ...c, i: at }].sort((a, b) => a.i - b.i);
+      fx(g, { t: 'cargo', r: me.key, up: false, from: c.i, at, spec: { ...c, i: at } });
+      say(g, `U-Haul drops the ${cargoName(c)} off on space ${at}.`);
+      emit(mark(me, 'uhaul'));
+    },
+    on: { load(g, me, v) {
+      const c = cargoAt(g, me.pos);
+      if (!v || !c) return;
+      if (c.kind === 'tramp') g.race.map.tramps = g.race.map.tramps.filter((i) => i !== c.i);
+      else g.race.specials = g.race.specials.filter((s) => s.i !== c.i);
+      me.mem.cargo = c;
+      fx(g, { t: 'cargo', r: me.key, up: true, at: c.i, spec: c });
+      say(g, `U-Haul loads up the ${cargoName(c)} from space ${c.i}.`);
+      emit(mark(me, 'uhaul'));
+    } } },
+  tumbleweed: { name: 'Tumbla', set: 'custom', power: 'BLOWN BACKWARDS!', text: 'Whenever anything would move me backward, I move forward that far instead.',
+    tumble: true },
 };
 // Once-per-game powers, spent when mem[id] is set. The view lists the spent ones.
-export const ONCE = ['jackpot', 'chauffeur'];
+export const ONCE = ['chauffeur'];
 
 // One challenge per opponent per space per turn: a duel rolls fresh dice, so nothing else would ever stop two racers
 // that keep being put back on the same space (Big Baby in a mud hole, a hole next to the Start) from duelling forever.

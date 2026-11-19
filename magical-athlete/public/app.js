@@ -295,15 +295,52 @@ function racerEl(r) {
     <g transform="scale(.78)" filter="url(#inkRough)"><g class="rkt"></g><g class="hogs"></g><g class="lift"><g class="bd">${MAArt.racer(V.were[r.key] ? "weremouth" : r.id, { delay: (r.key.charCodeAt(1) % 7) / 7 })}</g></g></g>
     <g class="you" transform="translate(0 -118)"><path d="M-10 0h20l-10 13z" fill="${SEAT[r.owner]}" stroke="#1d1838" stroke-width="3" stroke-linejoin="round"/></g></g>`;
 }
-// Melara's build beside the token (art-4.js props): the scaffold after one build, the rocket after two,
-// and during the launch the rocket strapped behind him with its engine lit.
-function jasonProp(stage) {
-  if (stage === "lit") return `<g transform="translate(-58 -8) rotate(-22) scale(1.4)">${MAArt.racer("engineer_rocket2", { bob: false })}<g class="burn" transform="translate(0 37)">${MAArt.racer("engineer_flame", { bob: false })}</g></g>`;
-  return stage ? `<g transform="translate(66 8) scale(1.6)">${MAArt.racer(stage > 1 ? "engineer_rocket2" : "engineer_rocket1", { bob: false })}</g>` : "";
+// Melara's rocket beside the token (art-4.js props): small after one build, big after two. On the launch
+// it lies under him, nose first along the track, and he rides it with the engine lit.
+const ROCKET = [0, 1.1, 2], RIDE = [0, 1.2, 1.9];
+function jasonProp(stage, n = 1, flip = false) {
+  if (stage === "lit") { const k = RIDE[n]; return `<g transform="scale(${flip ? -1 : 1} 1) translate(0 -8) scale(${k})" stroke="#1d1838" stroke-width="3" stroke-linejoin="round"><g class="burn"><path d="M-30 -7L-62 -12L-52 0L-62 12L-30 7Z" fill="#ff7b1c"/><path d="M-30 -4L-48 0L-30 4Z" fill="#ffc72c" stroke="none"/></g>
+    <path d="M-30 -10L-42 -22L-20 -10ZM-30 10L-42 22L-20 10Z" fill="#ec3b2f"/><path d="M-32 -10H22Q38 -8 46 0Q38 8 22 10H-32Z" fill="#fffaf0"/><path d="M28 -8.6Q39 -6 46 0Q39 6 28 8.6Z" fill="#ec3b2f"/><path d="M-12 -10V10" stroke="#ec3b2f" stroke-width="4"/><circle cx="10" cy="0" r="5" fill="#3fd6ff"/></g>`; }
+  return stage ? `<g transform="translate(${48 + 14 * stage} 8) scale(${ROCKET[stage] * 1.4})">${MAArt.racer("engineer_rocket2", { bob: false })}</g>` : "";
+}
+// Melara builds: a scaffold goes up with clangs and sparks, then the rocket pops out of it.
+async function buildRocket(f) {
+  const p = xy(f.r), big = f.n > 1;
+  sfx("build");
+  fxSvg(`<g transform="translate(${p.x + 50 + 10 * f.n} ${p.y + 6}) scale(${big ? 2 : 1.3})"><g class="rise">${MAArt.racer("engineer_rocket1", { bob: false })}</g></g>`, 900);
+  burst({ x: p.x + 40, y: p.y }, "CLANG!", "#ff7b1c", -110); bits(f.r, "bolt", "#ffc72c", 5);
+  await wait(320); sfx("build"); burst({ x: p.x + 80, y: p.y }, "BANG!", "#ffc72c", -150); bits(f.r, "star", "#ff7b1c", 5);
+  await wait(420);
+  V.builds[f.r] = f.n; layout(); flash(el(f.r)?.querySelector(".rkt"), "appear", 500); flash(el(f.r), "pw-jump", 500);
+  burst(f.r, big ? `BIG ROCKET! +${f.d}` : `SMALL ROCKET! +${f.d}`, "#ff7b1c"); await wait(560);
+}
+// Jonathan, M.D.: an ambulance races from him to the tripped racer, siren flashing.
+async function ambulance(f) {
+  const a = xy(f.r), b = xy(f.x), t = pace(800) / 1000, dir = b.x < a.x ? -1 : 1;
+  sfx("launch"); burst(f.r, "WEE-OO WEE-OO!", "#ec3b2f");
+  fxSvg(`<g><animateMotion dur="${t}s" fill="freeze" path="M${a.x} ${a.y - 20}L${b.x} ${b.y - 20}"/><g transform="scale(${2 * dir} 2)" stroke="#1d1838" stroke-width="3" stroke-linejoin="round">
+    <path d="M-34 -6V-34H8L22 -20H30V-6Z" fill="#fffaf0"/><path d="M10 -31L20 -21H10Z" fill="#9fdcff"/><rect x="-30" y="-22" width="34" height="5" fill="#ec3b2f" stroke="none"/>
+    <path d="M-17 -32v12M-23 -26h12" stroke="#ec3b2f" stroke-width="4"/><rect x="-14" y="-41" width="12" height="7" rx="2" fill="#ec3b2f"><animate attributeName="fill" values="#ec3b2f;#3fd6ff;#ec3b2f" dur=".3s" repeatCount="indefinite"/></rect>
+    <circle cx="-20" cy="-5" r="6" fill="#1d1838"/><circle cx="16" cy="-5" r="6" fill="#1d1838"/><circle cx="-20" cy="-5" r="2" fill="#b9bcc7" stroke="none"/><circle cx="16" cy="-5" r="2" fill="#b9bcc7" stroke="none"/></g></g>`, 1500);
+  await wait(820); bits(f.x, "heart", "#ec3b2f", 6); burst(f.x, "PATCHED UP!", "#ec3b2f", -120); await wait(420);
+}
+// Jackpot: a four-reel slot machine above the racer, reels stopping one at a time on the real dice.
+async function slots4(f) {
+  const p = xy(f.r), x = Math.max(260, Math.min(MABoard.W - 260, p.x)), y = Math.max(170, p.y - 230), n = f.dice.length, w = 50;
+  const node = fxSvg(`<g transform="translate(${x} ${y}) scale(1.9)"><g><rect x="${-n * w / 2 - 22}" y="-52" width="${n * w + 44}" height="98" rx="18" fill="#ffc72c" stroke="#1d1838" stroke-width="6"/>
+    ${stampText("JACKPOT", 0, -30, 18, "#ec3b2f", { under: "#1d1838" })}
+    ${f.dice.map((_, i) => `<rect x="${(i - n / 2) * w + 4}" y="-20" width="${w - 8}" height="52" rx="8" fill="#fffaf0" stroke="#1d1838" stroke-width="4"/><text class="reel" x="${(i - n / 2 + 0.5) * w}" y="17" text-anchor="middle" font-family="Rubik Mono One" font-size="30" fill="#1d1838">?</text>`).join("")}</g></g>`, 2600);
+  const reels = node ? [...node.querySelectorAll(".reel")] : [];
+  sfx("chip");
+  const spin = setInterval(() => reels.forEach((r) => { if (!r.dataset.stop) r.textContent = 1 + Math.floor(Math.random() * 6); }), 60);
+  for (let i = 0; i < n; i++) { await wait(300); if (reels[i]) { reels[i].dataset.stop = 1; reels[i].textContent = f.dice[i]; } sfx("chip"); }
+  clearInterval(spin);
+  burst(f.r, f.hit ? "JACKPOT!" : "BUST!", f.hit ? "#ffc72c" : "#8d8f9c", -40);
+  bits(f.r, f.hit ? "coin" : "puff", f.hit ? "#ffc72c" : "#b9bcc7", f.hit ? 14 : 9); sfx(f.hit ? "finish" : "trip"); await wait(700);
 }
 function freshV() {
   const race = S.race, v = { pos: {}, down: {}, gone: {}, were: {}, owner: {}, hogs: race.hogs.map((h) => ({ ...h })), twist: race.twist, stars: (race.stars ?? []).filter((s) => !s.by).map((s) => s.i), points: S.players.map((p) => p.points), cur: race.cur,
-    goal: race.goal ?? FIN, tramps: [...(race.map?.tramps ?? [])], crumbled: [...(race.map?.crumbled ?? [])], traps: (race.traps ?? []).map((t) => ({ ...t })), builds: {}, launch: null, objs: {} };
+    goal: race.goal ?? FIN, tramps: [...(race.map?.tramps ?? [])], crumbled: [...(race.map?.crumbled ?? [])], traps: (race.traps ?? []).map((t) => ({ ...t })), specials: race.specials.map((s) => ({ ...s })), builds: {}, launch: null, objs: {} };
   for (const r of race.racers) { v.builds[r.key] = r.mem?.builds ?? 0; v.objs[r.key] = r.mem?.objs ?? []; v.pos[r.key] = r.pos; v.down[r.key] = r.tripped; v.gone[r.key] = r.status !== "racing"; v.were[r.key] = r.were; v.owner[r.key] = r.owner; }
   return v;
 }
@@ -327,13 +364,14 @@ function mountBoard(animated) {
   paintStatic(); drawProps(); layout(true);
   if (animated && race.turnNo <= 1) banner(`Race ${race.no + 1}: ${META.boards[race.board].name}`, `${race.racers.map((r) => R(r.id).name).join(" · ")}`, 2200);
 }
-// The printed board for the goal on screen. It is redrawn only when Scammer swaps Start and Finish.
+// The printed board for the goal and special spaces on screen: redrawn when Scammer swaps the lines or U-Haul moves a space.
 let painted = null;
+const printKey = () => V.goal + ':' + V.specials.map((s) => s.i + s.kind).join();
 function paintStatic() {
   const race = S.race, node = $("#static");
   if (!node) return;
-  painted = V.goal;
-  node.innerHTML = MABoard.svg(race.board, { specials: race.specials, stars: race.stars, tint: race.tint, goal: V.goal });
+  painted = printKey();
+  node.innerHTML = MABoard.svg(race.board, { specials: V.specials, stars: race.stars, tint: race.tint, goal: V.goal });
 }
 function drawProps() {
   const race = S.race;
@@ -360,9 +398,11 @@ function layout(instant) {
     const hogs = V.hogs.filter((h) => h.rider === r.key).length;
     el.querySelector(".hogs").innerHTML = hogs ? MAArt.draw("hog").s : ""; el.querySelector(".hogs").setAttribute("stroke", "#111"); el.querySelector(".hogs").setAttribute("stroke-width", "3");
     el.querySelector(".lift").setAttribute("transform", hogs ? "translate(0 -34)" : "");
-    const rk = el.querySelector(".rkt"), stage = V.launch === r.key ? "lit" : V.builds[r.key] || 0;
+    const rk = el.querySelector(".rkt"), lit = V.launch === r.key, stage = lit ? "lit" : V.builds[r.key] || 0, here = Math.min(V.pos[r.key] ?? 0, FIN), ahead = PATH[Math.max(0, Math.min(FIN, here + (V.goal ? 1 : -1)))];
+    const flip = lit && ahead && ahead[0] < PATH[here][0], key = lit ? `lit${V.launchN}${flip}` : String(stage);
+    el.querySelector(".lift").setAttribute("transform", hogs ? "translate(0 -34)" : lit ? `translate(0 ${10 - 10 * RIDE[V.launchN]})` : "");
     if (r.id === "trini" && !V.were[r.key]) { const bd = el.querySelector(".bd"), id = MA_ART_PARTS.trini_ids(V.objs[r.key]); if (bd.dataset.art !== id) { bd.dataset.art = id; bd.innerHTML = MAArt.racer(id, { delay: (r.key.charCodeAt(1) % 7) / 7 }); } }
-    if (rk.dataset.stage !== String(stage)) { rk.dataset.stage = stage; rk.innerHTML = jasonProp(stage); }
+    if (rk.dataset.stage !== key) { rk.dataset.stage = key; rk.innerHTML = jasonProp(stage, V.launchN, flip); }
     if (!p) continue;
     if (instant) el.style.transition = "none";
     el.style.transform = `translate(${p.x}px,${p.y}px)`; el.dataset.y = p.y;
@@ -463,7 +503,7 @@ const LOOK = { alchemist: "coin #ffc72c", babayaga: "leaf #1faa59", banana: "sta
   overtaker: "skull #1d1838", partypooper: "drop #8d8f9c", penguin: "drop #3fd6ff", rerunner: "swirl #ff7b1c", showoff: "spark #ffc72c", soulmate: "heart #ec3b2f", speeddemon: "spark #ec3b2f", spoilsport: "drop #ffc72c", stepdad: "heart #2f5fe0",
   streaker: "star #ff4fa0", stunner: "spark #ff4fa0", switcharoo: "swirl #ff7b1c", tail: "leaf #13b3a8", thehose: "drop #3fd6ff", understudy: "note #ec3b2f",
   scammer: "note #ffc72c", procrastinator: "zed #b4a6ff", ghost: "puff #fffaf0", paramedic: "heart #ec3b2f", shadow: "puff #232a8c", closer: "spark #7a3fe0", auctioneer: "coin #ffc72c",
-  rubberbandit: "bolt #ff4fa0", conductor: "note #1faa59", professor: "bolt #2f5fe0", trapper: "star #8d8f9c", snowball: "puff #3fd6ff", mirrorball: "spark #b4a6ff", anchor: "skull #2f5fe0",
+  rubberbandit: "bolt #ff4fa0", conductor: "note #1faa59", professor: "bolt #2f5fe0", trapper: "star #8d8f9c", snowball: "puff #3fd6ff", mirrorball: "spark #b4a6ff", anchor: "skull #2f5fe0", jellyfish: "bubble #ff8fc8", uhaul: "star #ff7b1c", tumbleweed: "puff #c08a3e",
   bingocaller: "coin #ff4fa0", engineer: "bolt #ff7b1c", gambler: "die #1faa59", grandfatherclock: "swirl #ff7b1c", jackpot: "coin #ffc72c", chauffeur: "star #1d1838",
   crashtestdummy: "star #ffc72c", tolltroll: "coin #1faa59", taxcollector: "coin #13b3a8", swapmeet: "swirl #ff4fa0",
   pharmacist: "drop #13b3a8", traveler: "leaf #1faa59", taunter: "heart #1d1838", prosecutor: "bolt #7a3fe0" };
@@ -480,7 +520,7 @@ async function pump() {
 }
 function settle() {
   if (!S.race || !$("#live")) return;
-  V = freshV(); if (V.goal !== painted) paintStatic(); drawProps(); layout(); renderSide();
+  V = freshV(); if (printKey() !== painted) paintStatic(); drawProps(); layout(); renderSide();
   if (S.phase === "results") showResults();
 }
 async function hopTo(keys, pos, back) {
@@ -490,13 +530,13 @@ async function hopTo(keys, pos, back) {
   await wait(235);
 }
 // A long arc across the board (trampoline bounces): the token slides while its body jumps.
-async function flyTo(key, to, ms) {
+async function flyTo(key, to, ms, cls = "fly") {
   const n = el(key);
   V.pos[key] = Math.min(to, FIN);
   if (!n) { layout(); return; }
-  n.style.setProperty("--fly", pace(ms) + "ms"); n.style.transition = `transform ${pace(ms)}ms cubic-bezier(.35,.1,.35,1)`; n.classList.add("fly");
+  n.style.setProperty("--fly", pace(ms) + "ms"); n.style.transition = `transform ${pace(ms)}ms cubic-bezier(.35,.1,.35,1)`; n.classList.add(cls);
   layout(); sfx("hop"); await wait(ms);
-  n.style.transition = ""; n.classList.remove("fly");
+  n.style.transition = ""; n.classList.remove(cls);
 }
 const sqXY = (i) => ({ x: PATH[i][0], y: PATH[i][1] });
 // A throwaway SVG on the effects layer that removes itself.
@@ -571,6 +611,32 @@ async function anchorTow(f) {
   fxSvg(`<g><path d="${chain(a, b, 20)}" fill="none" stroke="#1d1838" stroke-width="7" stroke-dasharray="10 8" class="taut"/><path d="${chain(a, b, 20)}" fill="none" stroke="#b9bcc7" stroke-width="3" stroke-dasharray="10 8" class="taut"/><g transform="translate(${b.x} ${b.y - 30}) scale(.8)">${ANCHOR}</g></g>`, 1100);
   flash(el(f.r), "pw-jump", 500); await wait(560);
 }
+// Bui rides a pink current to the midpoint, floating up and bobbing down, trailing bubbles.
+async function drift(f) {
+  sfx("warp"); burst(f.r, "GO WITH THE FLOW!", "#ff5fae"); bits(f.r, "bubble", "#bfe9ff", 6);
+  arc(xy(f.r), sqXY(Math.min(f.to, FIN)), "#ff8fc8", "current");
+  await wait(300); await flyTo(f.r, f.to, 1300, "drift"); bits(f.r, "bubble", "#bfe9ff", 5); await wait(200);
+}
+// U-Haul's cargo: the space's tile peels off the board and rises into the truck, or falls out of it and thunks
+// onto the square. repaint redraws the board, before the lift so the square is empty, after the drop lands.
+const CRATE = '<g stroke="#1d1838" stroke-width="3" stroke-linejoin="round"><rect x="-26" y="-6" width="52" height="16" rx="4" fill="#14328f"/><rect x="-26" y="-12" width="52" height="16" rx="4" fill="#2f5fe0"/><polygon points="0,-10 2,-6 6,-6 3,-3 4,1 0,-1 -4,1 -3,-3 -6,-6 -2,-6" fill="#ffc72c" stroke-width="1.5"/></g>';
+async function haul(f, repaint) {
+  const s = sqXY(f.at);
+  if (f.up) repaint();
+  sfx(f.up ? "chip" : "build"); flash(el(f.r), "pw-squash", 400);
+  fxSvg(`<g transform="translate(${s.x} ${s.y})"><g class="${f.up ? "cargoup" : "cargodown"}">${CRATE}</g></g>`, 900);
+  burst(f.r, f.up ? "LOADED UP!" : "MOVE IT!", "#ff7b1c");
+  await wait(f.up ? 620 : 520);
+  if (!f.up) { repaint(); sfx("trip"); flash(el(f.r), "pw-jump", 400); bits({ x: s.x, y: s.y + 40 }, "puff", "#d8c39a", 6); burst(f.r, "DROPPED OFF!", "#ff7b1c", -150); await wait(420); }
+}
+// Tumbla: a gust blows in from behind, and Tumbla spins around to roll forward instead.
+async function tumble(f) {
+  const p = xy(f.r), here = Math.min(V.pos[f.r] ?? 0, FIN), next = PATH[Math.max(0, Math.min(FIN, here + (V.goal ? 1 : -1)))], dir = next && next[0] < PATH[here][0] ? -1 : 1;
+  sfx("pow");
+  fxSvg(`<g transform="translate(${p.x} ${p.y - 50}) scale(${dir} 1)"><g class="gust" fill="none" stroke-linecap="round"><path d="M-170 -30h70q16 0 16 -14q0 -12 -12 -12M-190 0h96M-160 30h60q14 0 14 12q0 10 -10 10" stroke="#1d1838" stroke-width="9"/><path d="M-170 -30h70q16 0 16 -14q0 -12 -12 -12M-190 0h96M-160 30h60q14 0 14 12q0 10 -10 10" stroke="#e8f4ff" stroke-width="4"/></g></g>`, 900);
+  await wait(260); flash(el(f.r), "pw-spin", 600); bits(f.r, "puff", "#d8c39a", 7);
+  burst(f.r, `BLOWN FORWARD +${f.n}!`, "#c08a3e"); await wait(520);
+}
 // Richard's OBJECTION!: the bubble, then the verdict with both dice side by side.
 async function objection(f) {
   sfx("gavel"); flash(el(f.r), "pw-jump", 600);
@@ -599,6 +665,7 @@ async function play(f) {
     }
     case "warp": {
       if (f.src === "mystery") { await flyTo(f.r, f.to, 1100); break; }
+      if (f.src === "jellyfish") { await drift(f); break; }
       // A fall into a canyon hole already sank the racer; it pops back up on the Start.
       const n = el(f.r), cls = f.src === "canyon" ? "fall" : "warp";
       if (cls === "warp") { sfx("warp"); n?.classList.add("warp"); await wait(230); }
@@ -615,7 +682,8 @@ async function play(f) {
     case "star": { const n = $(`.bstar[data-i="${f.at}"]`); n?.classList.add("grab"); burst(f.r, "STAR!", "#ffc72c"); for (const c of ["#ffc72c", "#fffaf0"]) bits(f.r, "star", c, 6); await wait(420); V.stars = V.stars.filter((i) => i !== f.at); drawProps(); break; }
     case "twist": V.twist = f.id; drawProps(); sfx("card"); flash($(".twistprop"), "flip", 900); banner("Twist! " + META.twists[f.id].name, META.twists[f.id].text, 3200); await wait(2400); break;
     case "spin": burst({ x: PATH[0][0], y: PATH[0][1] }, `SPINNER SAYS ${f.c.toUpperCase()}`, MABoard.INK[f.c], -70); if (f.hit) { await wait(300); burst(f.r, "+2!", MABoard.INK[f.c]); } await wait(420); break;
-    case "trip": V.down[f.r] = true; layout(); sfx("trip"); if (!["root", "red", "trap"].includes(f.src)) burst(f.r, { launch: "SCORCHED! TRIP", objection: "SUSTAINED! TRIP" }[f.src] ?? "TRIP!", "#ff7b1c"); bits(f.r, "star", "#ffc72c", 5); await wait(380); break;
+    case "trip": V.down[f.r] = true; layout(); sfx("trip"); if (f.src === "launch") { flash(el(f.r), "flat", 700); bits(f.r, "puff", "#b9bcc7", 6); }
+      if (!["root", "red", "trap"].includes(f.src)) burst(f.r, { launch: "RUN OVER!", objection: "SUSTAINED! TRIP" }[f.src] ?? "TRIP!", "#ff7b1c"); bits(f.r, "star", "#ffc72c", 5); await wait(380); break;
     case "recover": V.down[f.r] = false; layout(); await wait(220); break;
     case "out": sfx("out"); burst(f.r, f.src === "dive" ? "TAKES A DIVE!" : "OUT!", "#1d1838"); bits(f.r, "puff", "#b9bcc7", 9); await wait(380); V.gone[f.r] = true; layout(); await wait(240); break;
     case "finish": sfx("finish"); burst(f.r, f.place === 1 ? "1ST! GOLD" : "2ND! SILVER", f.place === 1 ? "#ffc72c" : "#b9bcc7"); for (const c of ["#ff4fa0", "#3fd6ff", "#ffc72c"]) bits(f.r, "star", c, 6); await wait(700); V.gone[f.r] = true; layout(); await wait(200); break;
@@ -643,8 +711,8 @@ async function play(f) {
     case "round": if (S.race.board === "magneticMeadows") { burst({ x: MABoard.W / 2, y: 560 }, `ROUND ${f.n}: MAGNETS ON!`, "#ec3b2f", 0); sfx("magnet"); await wait(500); } break;
     case "trap": V.traps = V.traps.filter((t) => t.by !== f.r).concat({ i: f.at, by: f.r }); drawProps(); sfx("trap"); flash($(`.trap[data-i="${f.at}"]`), "appear", 500); burst(f.r, "TRAP SET!", "#8d8f9c"); await wait(420); break;
     case "snap": { const n = $(`.trap[data-i="${f.at}"]`); sfx("snap"); n?.classList.add("snap"); burst(f.r, "SNAP!", "#ec3b2f"); bits(f.r, "star", "#ffc72c", 5); await wait(480); V.traps = V.traps.filter((t) => t.i !== f.at); drawProps(); break; }
-    case "build": V.builds[f.r] = f.n; layout(); sfx("build"); flash(el(f.r)?.querySelector(".rkt"), "appear", 500); burst(f.r, `STAGE ${f.n} BUILT: +${f.d}`, "#ff7b1c"); bits(f.r, "bolt", "#ffc72c", 6); await wait(620); break;
-    case "launch": V.builds[f.r] = 0; V.launch = f.r; layout(); sfx("launch"); burst(f.r, `LIFTOFF! +${f.d}`, "#ff7b1c"); bits(f.r, "puff", "#b9bcc7", 9); flame(xy(f.r)); flash(el(f.r), "pw-jump", 600); await wait(640); break;
+    case "build": await buildRocket(f); break;
+    case "launch": V.builds[f.r] = 0; V.launch = f.r; V.launchN = f.n; layout(); sfx("launch"); burst(f.r, `LIFTOFF! +${f.d}`, "#ff7b1c"); bits(f.r, "puff", "#b9bcc7", 9); flame(xy(f.r)); await wait(640); break;
     case "shortstaff": await shortStaffed(f); break;
     case "stash": V.objs[f.r] = f.objs; layout(); sfx("chip"); flash(el(f.r), "pw-squash", 400); burst(f.r, "HEY! THAT'S MINE!", "#ff4fa0"); await wait(560); break;
     case "unstash": V.objs[f.r] = []; layout(); sfx("pow"); burst(f.r, `FINE, TAKE THEM! +${f.d}`, "#ff4fa0"); bits(f.r, "heart", "#ff7fb6", 6); await wait(520); break;
@@ -654,9 +722,16 @@ async function play(f) {
     case "tow": await anchorTow(f); break;
     case "taunt": await taunt(f); break;
     case "objection": await objection(f); break;
-    case "scenic": burst(f.r, "WHAT A VIEW!", "#1faa59"); bits(f.r, "leaf", "#1faa59", 6); flash(el(f.r), "pw-nod", 600); await wait(440); break;
+    case "scenic": sfx("taunt"); shout(xy(f.r), bubble(380, 124, "#e9ffd9") + stampText("JUST A PART OF", 0, -8, 24, "#1faa59", { under: "#1d1838" }) + stampText("THE JOURNEY!", 0, 28, 30, "#1faa59", { under: "#1d1838" }), 1900); bits(f.r, "leaf", "#1faa59", 6); flash(el(f.r), "pw-nod", 600); await wait(700); break;
     case "bingo": burst(f.r, `CALLS NUMBER ${f.n}`, "#ffc72c"); bits(f.r, "coin", "#ffc72c", 6); await wait(480); break;
-    case "jackpot": burst(f.r, f.hit ? "JACKPOT!" : "BUST!", f.hit ? "#ffc72c" : "#8d8f9c"); bits(f.r, f.hit ? "coin" : "puff", f.hit ? "#ffc72c" : "#b9bcc7", 9); await wait(520); break;
+    case "jackpot": await slots4(f); break;
+    case "ambulance": await ambulance(f); break;
+    case "cargo": {
+      if (f.spec.kind === "tramp") V.tramps = f.up ? V.tramps.filter((i) => i !== f.at) : [...V.tramps, f.at];
+      else V.specials = f.up ? V.specials.filter((s) => s.i !== f.at) : [...V.specials, f.spec];
+      await haul(f, () => { paintStatic(); drawProps(); }); break;
+    }
+    case "tumble": await tumble(f); break;
     case "block": burst(f.r, "NOT EXACT!", "#ec3b2f"); flash(el(f.r), "bumped", 400); await wait(380); break;
     case "hog": { const h = V.hogs.find((x) => x.rider !== f.r) ?? (V.hogs.push({ rider: null, pos: 0 }), V.hogs.at(-1)); h.rider = f.r; drawProps(); layout(); burst(f.r, "PIGGYBACK!", "#ff4fa0"); await wait(360); break; }
     case "transform": V.were[f.r] = true; { const n = el(f.r); if (n) n.querySelector(".bd").innerHTML = MAArt.racer("weremouth"); } flash(el(f.r), "huge", 500); await wait(420); break;
@@ -718,7 +793,7 @@ function renderNow() {
           if (o.longlegs) html += `<button class="btn yes" data-act="alt" data-o="longlegs" type="button">JOG 5</button>`;
           if (o.mole) html += `<button class="btn yes" data-act="alt" data-o="mole" type="button">TUNNEL 6</button>`;
           if (o.engineer) html += `<button class="btn yes" data-act="alt" data-o="engineer" type="button">BUILD STAGE ${(racer(pr.r)?.mem?.builds ?? 0) + 1}: +${racer(pr.r)?.mem?.builds ? 7 : 3}</button>`;
-          if (o.jackpot) html += `<button class="btn yes" data-act="alt" data-o="jackpot" type="button">JACKPOT: ROLL 3</button>`;
+          if (o.jackpot) html += `<button class="btn yes" data-act="alt" data-o="jackpot" type="button">JACKPOT: ROLL 4</button>`;
           if (o.flipflop) html += `<button class="btn yes" data-act="aim" type="button">FLOP FLIP</button>`;
           if (o.cheatah) { text = (o.roll ? text + " Or set" : "Set") + " your die in secret. The player to your right will try to guess it."; html += o.cheatah.nums.map((n) => `<button class="btn num" data-act="cheat" data-n="${n}" type="button">${n}</button>`).join(""); }
           markTargets([pr.r]);
@@ -768,6 +843,7 @@ function memLine(m = {}) {
   if (m.tick != null) bits.push(`next move ${m.tick % 2 ? "-2" : "+3"}`);
   if (m.sixes != null) bits.push(`${m.sixes} of 3 sixes`);
   if (m.objs?.length) bits.push(`holding ${m.objs.length} of 3`);
+  if (m.cargo) bits.push(`carrying a ${m.cargo.kind === "move" ? (m.cargo.n > 0 ? "sunbeam" : "tree") : m.cargo.kind === "trip" ? "root" : m.cargo.kind}`);
   if (m.hook) { const h = S.race?.racers.find((r) => r.key === m.hook); if (h) bits.push(`hooked to ${esc(R(h.id).name)}`); }
   if (m.used) bits.push("power used");
   return bits.length ? " · " + bits.join(" · ") : "";

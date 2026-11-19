@@ -164,6 +164,7 @@ const mapFor = (g, r) => (immune(g, r) ? NO_RULES : MAP_RULES[g.race.board] ?? N
 export const has = (g, r, p) => powersOf(g, r).includes(p);
 // Derrick: harmful board effects pass this racer by. Unlike Ghost it is an ordinary power, so <NULL> can blank it.
 export const hardy = (g, r) => powersOf(g, r).some((p) => RACERS[p].scenic);
+export const tumbles = (g, r) => powersOf(g, r).some((p) => RACERS[p].tumble);
 export function scenic(g, r, at, kind) {
   if (!hardy(g, r)) return false;
   fx(g, { t: 'scenic', r: r.key, at, kind });
@@ -486,6 +487,7 @@ const HANDLERS = {
     if (!live(r) || !ev.n || race.placed.length >= 2) return;
     if (T.portal && T.r === r.key) return;
     if (shielded(g, r, ev)) return;
+    if (ev.n < 0 && tumbles(g, r)) { fx(g, { t: 'tumble', r: r.key, n: -ev.n }); ev.n = -ev.n; emit(mark(r, 'tumbleweed')); }
     if (ev.st !== 1) {
       const riders = holders(g, 'ride').filter(({ r: h, p }) => h.key !== ev.mute && RACERS[p].ride(g, h, r, ev));
       if (riders.length) {
@@ -538,6 +540,13 @@ const HANDLERS = {
     if (!live(r) || r.pos === ev.to) return;
     if (g.race.turn.portal && g.race.turn.r === r.key) return;
     if (shielded(g, r, ev)) return;
+    // Tumbla: a warp backward becomes a warp forward by the same distance, stopping short of the finish.
+    if (tumbles(g, r) && progAt(g, ev.to) < prog(g, r)) {
+      const to = progAt(g, Math.min(FIN - 1, 2 * prog(g, r) - progAt(g, ev.to)));
+      fx(g, { t: 'tumble', r: r.key, n: progAt(g, to) - prog(g, r) }); emit(mark(r, 'tumbleweed'));
+      if (to === r.pos) return;
+      ev = { ...ev, to };
+    }
     const from = r.pos;
     fx(g, { t: 'warp', r: r.key, from, to: ev.to, src: ev.src ?? null, by: ev.by ?? null });
     r.pos = ev.to;

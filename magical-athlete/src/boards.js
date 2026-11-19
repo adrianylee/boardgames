@@ -38,7 +38,8 @@ export const dot = (i) => (i > 0 && i < FIN && i !== TWIST_SQUARE ? DOTS[i % 4] 
 
 // ---------- random special-square placement (ported from prototypes/boards/placement.js) ----------
 const OPEN = Array.from({ length: FIN - 1 }, (_, k) => k + 1).filter((i) => !MARKERS.includes(i));
-const MAX_CHAIN = 2, MAX_TRIES = 100000, PAIRS = 3, MIN_SPAN = 6;
+export const MAX_CHAIN = 2;
+const MAX_TRIES = 100000, PAIRS = 3, MIN_SPAN = 6;
 
 export function mulberry32(seed) {
   let a = seed >>> 0;

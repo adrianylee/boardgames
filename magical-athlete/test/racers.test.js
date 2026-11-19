@@ -18,9 +18,9 @@ const tripped = (s, i) => s.race.fx.some((f) => f.t === 'trip' && f.r === 'r' + 
 const tested = new Set();
 function racerTest(id, name, fn) { tested.add(id); test(`${RACERS[id].name}: ${name}`, fn); }
 
-test('the registry holds 36 base racers, 36 Second Wind racers and 31 custom racers', () => {
-  assert.equal(RACER_IDS.length, 103);
-  assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'custom').length, 31);
+test('the registry holds 36 base racers, 36 Second Wind racers and 34 custom racers', () => {
+  assert.equal(RACER_IDS.length, 106);
+  assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'custom').length, 34);
   assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'base').length, 36);
   assert.equal(RACER_IDS.filter((id) => RACERS[id].set === 'second-wind').length, 36);
   for (const id of RACER_IDS) assert.ok(RACERS[id].name && RACERS[id].power && RACERS[id].text, id);

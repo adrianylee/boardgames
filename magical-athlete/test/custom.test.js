@@ -1,4 +1,4 @@
-// The 31 custom racers: one behaviour test each, the Scammer line swap in depth, and the lobby switch that leaves them out.
+// The 34 custom racers: one behaviour test each, the Scammer line swap in depth, and the lobby switch that leaves them out.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRoom, join, act, view, meta } from '../src/engine.js';
@@ -19,11 +19,11 @@ const points = (s) => s.players.map((p) => p.points);
 const tested = new Set();
 function racerTest(id, name, fn) { tested.add(id); test(`${RACERS[id].name}: ${name}`, fn); }
 
-test('the custom set holds 31 racers, each with a name, a power and card text', () => {
-  assert.equal(CUSTOM.length, 31);
+test('the custom set holds 34 racers, each with a name, a power and card text', () => {
+  assert.equal(CUSTOM.length, 34);
   assert.equal(CUSTOM[0], 'scammer', 'Scammer leads the set');
   for (const id of CUSTOM) assert.ok(RACERS[id].name && RACERS[id].power && RACERS[id].text, id);
-  assert.equal(Object.values(meta().racers).filter((c) => c.set === 'custom').length, 31, 'the client is told which racers are custom');
+  assert.equal(Object.values(meta().racers).filter((c) => c.set === 'custom').length, 34, 'the client is told which racers are custom');
 });
 test('round 2 names: Scammer carries a struck-out Adrian, Paramedic is Jonathan, M.D., and Sandbagger made way for Melara', () => {
   const m = meta().racers;
@@ -140,8 +140,9 @@ racerTest('paramedic', 'can stand a tripped racer back up and then moves 3', () 
   let s = game([B, 'banana', 'paramedic']); set(s, null, 2, 10); go(s, 4);
   asked(s, 'paramedic'); say(s, true);
   assert.equal(r(s, 0).tripped, false); assert.equal(r(s, 2).pos, 13);
+  assert.deepEqual(saw(s, 'ambulance').map((f) => [f.r, f.x]), [['r2', 'r0']], 'the client is told to send the ambulance');
   s = game([B, 'banana', 'paramedic']); set(s, null, 2, 10); go(s, 4); say(s, false);
-  assert.equal(r(s, 0).tripped, true); assert.equal(r(s, 2).pos, 10);
+  assert.equal(r(s, 0).tripped, true); assert.equal(r(s, 2).pos, 10); assert.equal(saw(s, 'ambulance').length, 0);
 });
 racerTest('shadow', 'can warp to the space a warping racer just landed on', () => {
   let s = game([B, 'hypnotist', 'shadow']); set(s, 20, 9, 1); go(s, 1);
@@ -323,14 +324,13 @@ racerTest('grandfatherclock', 'alternates +3 and -2 on its main moves, starting 
   go(s, 1); go(s, 1); assert.equal(r(s, 0).pos, 8, '1 + 3 again');
   go(s, 1); go(s, 5); assert.equal(r(s, 0).pos, 11, '5 - 2');
 });
-racerTest('jackpot', 'once per game can roll 3 dice instead: all different moves the sum, otherwise back 3', () => {
-  let s = game(['jackpot', B]); rig(s, 1, 2, 4); say(s, { o: 'jackpot' });
-  assert.equal(r(s, 0).pos, 7); assert.deepEqual(saw(s, 'jackpot').map((f) => [f.dice, f.hit]), [[[1, 2, 4], true]]);
-  assert.deepEqual(seen(s, 0).mem.used, ['jackpot']);
+racerTest('jackpot', 'can roll 4 dice instead of its main move: all different moves the total, otherwise back 2', () => {
+  let s = game(['jackpot', B]); rig(s, 1, 2, 4, 6); say(s, { o: 'jackpot' });
+  assert.equal(r(s, 0).pos, 13); assert.deepEqual(saw(s, 'jackpot').map((f) => [f.dice, f.hit]), [[[1, 2, 4, 6], true]]);
   go(s, 1);
-  assert.ok(!s.race.prompt.opts.some((o) => o.o === 'jackpot'), 'once per game');
-  s = game(['jackpot', B]); set(s, 10); rig(s, 2, 2, 5); say(s, { o: 'jackpot' });
-  assert.equal(r(s, 0).pos, 7);
+  assert.ok(s.race.prompt.opts.some((o) => o.o === 'jackpot'), 'it can try again every turn');
+  s = game(['jackpot', B]); set(s, 10); rig(s, 2, 2, 5, 6); say(s, { o: 'jackpot' });
+  assert.equal(r(s, 0).pos, 8);
 });
 racerTest('chauffeur', 'once per game, after its main move, takes a racer up to 3 behind along for 5', () => {
   const s = game(['chauffeur', B, B]); set(s, 5, 7, 0); go(s, 4);
@@ -526,6 +526,37 @@ racerTest('michael', 'trips any other racer that takes the lead', () => {
   assert.equal(r(s, 1).tripped, false, 'Ghost cannot be hated on');
 });
 
+// ---------- Bui, U-Haul, Tumbla ----------
+racerTest('jellyfish', 'at the start of its turn can warp to the middle space between the leader and last place', () => {
+  const s = game(['jellyfish', B, B]); set(s, 2, 20, 0);
+  go(s, 1); go(s, 1); go(s, 1);
+  assert.deepEqual(asked(s, 'jellyfish', 'drift').text.match(/space (\d+)/)[1], '11', 'leader on 21, last on 1');
+  say(s, true);
+  assert.equal(r(s, 0).pos, 11);
+  go(s, 1); go(s, 1); go(s, 1);
+  assert.equal(s.race.prompt.ui, 'main', 'already in the middle, so no offer');
+});
+racerTest('uhaul', 'can pick up the special space it starts on and drops it where its turn ends', () => {
+  const s = game(['uhaul', B], { board: 'muddyMadness' }); s.race.specials = [{ i: 3, kind: 'mud' }]; s.race.stars = [];
+  go(s, 3); go(s, 1);
+  assert.equal(r(s, 0).pos, 3, 'stuck in the mud');
+  asked(s, 'uhaul', 'load'); say(s, true);
+  assert.deepEqual(s.race.specials, []); assert.equal(seen(s, 0).mem.cargo.kind, 'mud');
+  go(s, 4);
+  assert.deepEqual(s.race.specials, [{ i: 7, kind: 'mud' }], 'dropped where its turn ended');
+  assert.deepEqual(saw(s, 'cargo').map((f) => [f.up, f.at]), [[true, 3], [false, 7]]);
+  go(s, 6);
+  assert.equal(r(s, 1).pos, 7, 'the mud now stops the next racer on its new square');
+});
+racerTest('tumbleweed', 'is blown forward by anything that would move or warp it backward', () => {
+  let s = game(['centaur', 'tumbleweed']); set(s, 0, 3); go(s, 5);
+  assert.equal(r(s, 1).pos, 5, 'Centaur kicks it back 2, so it goes forward 2');
+  assert.deepEqual(saw(s, 'tumble').map((f) => [f.r, f.n]), [['r1', 2]]);
+  s = game(['tumbleweed', 'hypnotist']); set(s, 10, 4); go(s, 1);
+  say(s, 'r0');
+  assert.equal(r(s, 0).pos, 18, 'a warp 7 back becomes a warp 7 forward');
+});
+
 // ---------- Trini ----------
 racerTest('trini', 'stashes 1 of a roll as a random object, and only a full set of 3 can be spent, at the start of her own turn, for 5', () => {
   const KINDS = ['bear', 'mini', 'bouquet'], held = (s) => seen(s, 0).mem.objs ?? [];
@@ -578,13 +609,13 @@ test('with custom racers off none is ever offered in the draft; with them on the
     const off = createRoom('CUST', 'P0', 'p0', seed); for (let i = 1; i < 2 + (seed % 7); i++) join(off, 'P' + i, 'p' + i);
     act(off, 'p0', { type: 'opts', custom: false }); act(off, 'p0', { type: 'start' });
     const offered = [...off.draft.line, ...off.deck];
-    assert.equal(offered.length, RACER_IDS.length - 31);
+    assert.equal(offered.length, RACER_IDS.length - 34);
     assert.ok(offered.every((id) => RACERS[id].set !== 'custom'), `seed ${seed}`);
     draftAll(off);
     assert.ok(off.players.flatMap((p) => p.hand).every((id) => RACERS[id].set !== 'custom'));
   }
   const on = createRoom('CUST', 'P0', 'p0', 3); join(on, 'P1', 'p1'); act(on, 'p0', { type: 'start' });
-  assert.equal([...on.draft.line, ...on.deck].filter((id) => RACERS[id].set === 'custom').length, 31);
+  assert.equal([...on.draft.line, ...on.deck].filter((id) => RACERS[id].set === 'custom').length, 34);
 });
 
 test('The Closer cannot take a third place when Mastermind ends the race on the first finish', () => {

@@ -217,8 +217,8 @@ test('Dicey Dunes: a bigger pool doubles too, a reroll rolls the doubled pool ag
   go(s, 1); go(s, 6, 5); rig(s, 3, 4); say(s, 'magician:r1'); say(s, 'keep');
   assert.equal(r(s, 1).pos, 7, 'rerolled 3 and 4 on a dune: the 3');
   s = on('diceyDunes', [B, 'jackpot'], [{ i: 4, kind: 'oasis' }]); set(s, null, 4);
-  go(s, 1); rig(s, 1, 2, 3); say(s, { o: 'jackpot' });
-  assert.equal(r(s, 1).pos, 10); assert.equal(saw(s, 'dice').at(-1).dice.length, 3);
+  go(s, 1); rig(s, 1, 2, 3, 4); say(s, { o: 'jackpot' });
+  assert.equal(r(s, 1).pos, 14); assert.equal(saw(s, 'dice').at(-1).dice.length, 4);
   s = on('diceyDunes', [B, 'longlegs'], [{ i: 4, kind: 'oasis' }]); set(s, null, 4);
   go(s, 1); say(s, { o: 'longlegs' });
   assert.equal(r(s, 1).pos, 9);
