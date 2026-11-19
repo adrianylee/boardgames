@@ -8,7 +8,7 @@
     "time": "45 min",
     "url": "https://bean-table.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f6efdc,#e3d6b4)",
-    "cover": { "type": "fan", "card": "#fbf5e6", "images": ["beananza-sailor.jpg", "beananza-flower.jpg", "beananza-chili.jpg"] }
+    "cover": { "type": "image", "src": "covers/beananza.webp" }
   },
   {
     "id": "decrypto",
@@ -19,7 +19,7 @@
     "time": "30 min",
     "url": "https://cryptobreak.beancryptomogul.workers.dev/",
     "bg": "#202122",
-    "cover": { "type": "image", "src": "decrypto.svg" }
+    "cover": { "type": "image", "src": "covers/decrypto.webp" }
   },
   {
     "id": "machi-koro-2",
@@ -30,7 +30,7 @@
     "time": "45 min",
     "url": "https://dice-mogul-2.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#bfe8ff,#7cc4f2)",
-    "cover": { "type": "fan", "card": "#fff7ea", "images": ["machi-wheat-field.webp", "machi-radio-tower.webp", "machi-cafe.webp"] }
+    "cover": { "type": "image", "src": "covers/machi-koro-2.webp" }
   },
   {
     "id": "quacks",
@@ -63,7 +63,7 @@
     "time": "45 min",
     "url": "https://ra.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(180deg,#fde9c2,#f1cc90)",
-    "cover": { "type": "image", "src": "ra.svg" }
+    "cover": { "type": "image", "src": "covers/ra.webp" }
   },
   {
     "id": "sea-salt-and-paper",
@@ -73,9 +73,8 @@
     "players": "2–4",
     "time": "30 min",
     "url": "https://sea-salt-and-paper.beancryptomogul.workers.dev/",
-    "shot": "shots/sea-salt-and-paper",
     "bg": "#c9a777",
-    "cover": { "type": "image", "src": "sea-salt-and-paper.svg" }
+    "cover": { "type": "image", "src": "covers/sea-salt-and-paper.webp" }
   },
   {
     "id": "azul",
@@ -85,9 +84,8 @@
     "players": "2–4",
     "time": "40 min",
     "url": "https://azul.beancryptomogul.workers.dev/",
-    "shot": "shots/azul",
     "bg": "#efece6",
-    "cover": { "type": "image", "src": "azul.svg" }
+    "cover": { "type": "image", "src": "covers/azul.webp" }
   },
   {
     "id": "cryptid",
@@ -97,9 +95,8 @@
     "players": "3–5",
     "time": "45 min",
     "url": "https://cryptid.beancryptomogul.workers.dev/",
-    "shot": "shots/cryptid",
     "bg": "#2a1810",
-    "cover": { "type": "image", "src": "cryptid.svg" }
+    "cover": { "type": "image", "src": "covers/cryptid.webp" }
   },
   {
     "id": "bomb-busters",
@@ -120,9 +117,8 @@
     "players": "2–8",
     "time": "15 min",
     "url": "https://spot-it.beancryptomogul.workers.dev/",
-    "shot": "shots/spot-it",
     "bg": "#f4efe6",
-    "cover": { "type": "image", "src": "spot-it.svg" }
+    "cover": { "type": "image", "src": "covers/spot-it.webp" }
   },
   {
     "id": "love-letter",
