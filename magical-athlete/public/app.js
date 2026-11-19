@@ -503,7 +503,7 @@ const LOOK = { alchemist: "coin #ffc72c", babayaga: "leaf #1faa59", banana: "sta
   overtaker: "skull #1d1838", partypooper: "drop #8d8f9c", penguin: "drop #3fd6ff", rerunner: "swirl #ff7b1c", showoff: "spark #ffc72c", soulmate: "heart #ec3b2f", speeddemon: "spark #ec3b2f", spoilsport: "drop #ffc72c", stepdad: "heart #2f5fe0",
   streaker: "star #ff4fa0", stunner: "spark #ff4fa0", switcharoo: "swirl #ff7b1c", tail: "leaf #13b3a8", thehose: "drop #3fd6ff", understudy: "note #ec3b2f",
   scammer: "note #ffc72c", procrastinator: "zed #b4a6ff", ghost: "puff #fffaf0", paramedic: "heart #ec3b2f", shadow: "puff #232a8c", closer: "spark #7a3fe0", auctioneer: "coin #ffc72c",
-  rubberbandit: "bolt #ff4fa0", conductor: "note #1faa59", professor: "bolt #2f5fe0", trapper: "star #8d8f9c", snowball: "puff #3fd6ff", mirrorball: "spark #b4a6ff", anchor: "skull #2f5fe0", jellyfish: "bubble #ff8fc8", uhaul: "star #ff7b1c", tumbleweed: "puff #c08a3e",
+  rubberbandit: "bolt #ff4fa0", conductor: "note #1faa59", professor: "bolt #2f5fe0", trapper: "star #8d8f9c", snowball: "puff #3fd6ff", mirrorball: "spark #b4a6ff", anchor: "skull #2f5fe0", jellyfish: "bubble #3fb4f0", uhaul: "star #ff7b1c", tumbleweed: "puff #c08a3e",
   bingocaller: "coin #ff4fa0", engineer: "bolt #ff7b1c", gambler: "die #1faa59", grandfatherclock: "swirl #ff7b1c", jackpot: "coin #ffc72c", chauffeur: "star #1d1838",
   crashtestdummy: "star #ffc72c", tolltroll: "coin #1faa59", taxcollector: "coin #13b3a8", swapmeet: "swirl #ff4fa0",
   pharmacist: "drop #13b3a8", traveler: "leaf #1faa59", taunter: "heart #1d1838", prosecutor: "bolt #7a3fe0" };
@@ -611,10 +611,11 @@ async function anchorTow(f) {
   fxSvg(`<g><path d="${chain(a, b, 20)}" fill="none" stroke="#1d1838" stroke-width="7" stroke-dasharray="10 8" class="taut"/><path d="${chain(a, b, 20)}" fill="none" stroke="#b9bcc7" stroke-width="3" stroke-dasharray="10 8" class="taut"/><g transform="translate(${b.x} ${b.y - 30}) scale(.8)">${ANCHOR}</g></g>`, 1100);
   flash(el(f.r), "pw-jump", 500); await wait(560);
 }
-// Bui rides a pink current to the midpoint, floating up and bobbing down, trailing bubbles.
+// Bui rings its bell and rides a sea current to the midpoint, floating up and bobbing down, trailing bubbles.
 async function drift(f) {
-  sfx("warp"); burst(f.r, "GO WITH THE FLOW!", "#ff5fae"); bits(f.r, "bubble", "#bfe9ff", 6);
-  arc(xy(f.r), sqXY(Math.min(f.to, FIN)), "#ff8fc8", "current");
+  sfx("chip"); burst(f.r, "DING DING!", "#ffc72c"); flash(el(f.r), "pw-shake", 500); await wait(520);
+  sfx("warp"); burst(f.r, "GO WITH THE FLOW!", "#2f8fd8"); bits(f.r, "bubble", "#bfe9ff", 6);
+  arc(xy(f.r), sqXY(Math.min(f.to, FIN)), "#3fb4f0", "current");
   await wait(300); await flyTo(f.r, f.to, 1300, "drift"); bits(f.r, "bubble", "#bfe9ff", 5); await wait(200);
 }
 // U-Haul's cargo: the space's tile peels off the board and rises into the truck, or falls out of it and thunks
