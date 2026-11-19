@@ -53,12 +53,13 @@ racerTest('scammer', 'at or past halfway, can swap Start and Finish at the begin
   go(s, 4);
   assert.equal(r(s, 0).pos, 23, 'the old leader has the whole track to run back');
 });
-test('Scammer: no offer before it reaches the halfway mark, so it cannot swap on its first turn', () => {
-  const s = game([B, 'scammer']); set(s, 20, 14);
+test('Scammer: no offer until some racer reaches the halfway mark, so it cannot swap on its first turn', () => {
+  const s = game([B, 'scammer']); set(s, 10, 0);
   go(s, 1);
-  assert.deepEqual([s.race.prompt.r, s.race.prompt.ui], ['r1', 'main'], 'at square 14 there is no offer, even behind a leader past halfway');
-  go(s, 1); go(s, 1);
+  assert.deepEqual([s.race.prompt.r, s.race.prompt.ui], ['r1', 'main'], 'nobody is past square 14, so no offer');
+  go(s, 1); set(s, 14); go(s, 1);
   asked(s, 'scammer', 'swap');
+  assert.equal(r(s, 1).pos, 1, 'the offer comes while Scammer itself is far behind');
   const t = game(['scammer', B, B, B]);
   assert.deepEqual([t.race.prompt.r, t.race.prompt.ui], ['r0', 'main'], 'no offer on turn 1');
 });
@@ -245,13 +246,22 @@ racerTest('mirrorball', 'can flip its die to the opposite face, and then every o
   s = game(['mirrorball', B, B]); go(s, 3); say(s, false);
   assert.deepEqual(pos(s), [3, 0, 0]);
 });
-racerTest('anchor', "can drag along a racer whose power moved it, the same distance and direction", () => {
-  let s = game(['centaur', 'anchor']); set(s, 0, 3); go(s, 5);
-  asked(s, 'anchor'); say(s, true);
-  assert.deepEqual(pos(s), [3, 1], 'Centaur kicked it back 2 and goes back 2 itself');
-  s = game(['centaur', 'anchor']); set(s, 0, 3); go(s, 5); say(s, false);
-  assert.deepEqual(pos(s), [5, 1]);
-  s = game(['anchor', B]); go(s, 3); assert.equal(s.race.turn.r, 'r1', 'its own moves are nobody else\'s power');
+racerTest('anchor', "hooks a racer before its main move and moves as far as their main moves, bonuses included, until its next turn", () => {
+  const s = game(['anchor', 'blimp', B]);
+  assert.equal(asked(s, 'anchor', 'hook').ui, 'racer'); say(s, 'r1');
+  assert.equal(seen(s, 0).mem.hook, 'r1');
+  assert.deepEqual(saw(s, 'anchor').map((f) => [f.r, f.x]), [['r0', 'r1']]);
+  go(s, 4);
+  assert.equal(r(s, 0).pos, 2, 'its own main move gets -2');
+  go(s, 2);
+  assert.deepEqual(pos(s), [7, 5, 0], 'Blimp rolls 2 with +3 and moves 5, and Anchor is towed the same 5');
+  assert.deepEqual(saw(s, 'tow').map((f) => [f.r, f.x, f.n]), [['r0', 'r1', 5]]);
+  go(s, 6);
+  assert.equal(r(s, 0).pos, 7, 'another racer moving does not tow it');
+  asked(s, 'anchor', 'hook'); say(s, null);
+  assert.equal(seen(s, 0).mem.hook, undefined, 'the hook lasts only until its next turn');
+  go(s, 5); go(s, 6);
+  assert.deepEqual(pos(s), [10, 14, 6]);
 });
 racerTest('bingocaller', 'names a number before the race and moves 1 whenever anyone rolls it', () => {
   const s = game(['bingocaller', B]);
@@ -399,14 +409,10 @@ test('Katrina: the pack shifts back together, so nobody owes Toll Troll, and Rub
   for (let n = 0; n < 6; n++) go(s, 1);
   assert.deepEqual(pos(s), [4, 11, 19], 'Rubber Bandit went back 3 too, then forward 2 for the one other racer that moved back');
 });
-test('Katrina: Ghost stays put, Derrick does not, and Anchor can drag her back with it', () => {
+test('Retail Pharmacist: Ghost stays put and Derrick does not', () => {
   let s = game(['pharmacist', 'ghost', 'traveler']); set(s, 0, 10, 10);
   for (let n = 0; n < 6; n++) go(s, 1);
   assert.deepEqual(pos(s), [4, 12, 9], 'a racer power is not a board effect');
-  s = game(['pharmacist', 'anchor']); set(s, 5, 10);
-  for (let n = 0; n < 4; n++) go(s, 1);
-  asked(s, 'anchor'); say(s, true);
-  assert.deepEqual(pos(s), [6, 11]);
 });
 
 // ---------- Derrick ----------
@@ -424,15 +430,15 @@ racerTest('traveler', 'ignores roots and backward squares, keeps boosts and star
 });
 
 // ---------- Sofia ----------
-racerTest('taunter', 'moves forward 1 when another racer ends its turn alone in last place, and back 1 when she ends her own turn there', () => {
+racerTest('taunter', 'moves forward 2 when another racer ends its turn alone in last place, and back 1 when she ends her own turn there', () => {
   let s = game(['taunter', B, B]); set(s, 5, 3, 8);
   go(s, 1);
   assert.equal(r(s, 0).pos, 6, 'r1 is alone in last, but it is not r1 whose turn just ended');
   go(s, 1);
-  assert.equal(r(s, 0).pos, 7, 'r1 ends its own turn alone in last');
-  assert.deepEqual(saw(s, 'taunt').map((f) => [f.r, f.x, f.d]), [['r0', 'r1', 1]]);
+  assert.equal(r(s, 0).pos, 8, 'r1 ends its own turn alone in last');
+  assert.deepEqual(saw(s, 'taunt').map((f) => [f.r, f.x, f.d]), [['r0', 'r1', 2]]);
   go(s, 1);
-  assert.equal(r(s, 0).pos, 7, 'r2 is not last');
+  assert.equal(r(s, 0).pos, 8, 'r2 is not last');
   set(s, 1, 5, 9); go(s, 1);
   assert.equal(r(s, 0).pos, 1, 'she rolls 1 to square 2, is still alone in last, and steps back');
   assert.deepEqual(saw(s, 'taunt').at(-1).x, 'r0');
@@ -444,7 +450,7 @@ racerTest('taunter', 'moves forward 1 when another racer ends its turn alone in 
 test('Sofia: after the Scammer swap last place and backward follow the new direction', () => {
   const s = game(['taunter', B, B]); s.race.goal = 0; set(s, 20, 25, 10);
   go(s, 1); go(s, 1);
-  assert.equal(r(s, 0).pos, 18, 'r1 on 24 is last now, so she moves 1 more toward square 0');
+  assert.equal(r(s, 0).pos, 17, 'r1 on 24 is last now, so she moves 2 more toward square 0');
   set(s, 29); r(s, 0).tripped = true; go(s, 1);
   assert.equal(r(s, 0).pos, 30, 'alone in last after her own turn, she steps back onto the new Start');
 });
@@ -504,17 +510,20 @@ racerTest('jason', 'his third main-move 6 of the race jumps him straight over th
 });
 
 // ---------- Michael ----------
-racerTest('michael', 'moves forward 3 when another racer moves into the lead, and back 3 when that would put him in front', () => {
+racerTest('michael', 'trips any other racer that takes the lead', () => {
   let s = game([B, 'michael', B]); set(s, 5, 3, 7);
   go(s, 3);
-  assert.equal(r(s, 1).pos, 6, 'r0 took the lead at 8, so Michael moves 3 to 6');
-  go(s, 1);
-  assert.equal(r(s, 1).pos, 7, 'his own move into second is just a move');
-  go(s, 2);
-  assert.equal(r(s, 1).pos, 4, 'r2 took the lead at 9, and 3 more would put Michael on 10 in front, so he goes back 3');
-  assert.deepEqual(saw(s, 'hate').map((f) => f.d), [3, -3]);
+  assert.deepEqual([r(s, 0).pos, r(s, 0).tripped], [8, true], 'r0 took the lead at 8 and trips');
+  go(s, 6);
+  assert.deepEqual([r(s, 1).pos, r(s, 1).tripped], [9, false], 'Mike taking the lead himself is fine');
+  go(s, 3);
+  assert.equal(r(s, 2).tripped, true, 'r2 took the lead at 10');
+  assert.deepEqual(saw(s, 'hate').map((f) => [f.r, f.x]), [['r1', 'r0'], ['r1', 'r2']]);
+  assert.equal(saw(s, 'trip').at(-1).src, 'hate');
   s = game(['michael', B]); set(s, 0, 10); go(s, 1); go(s, 1);
-  assert.equal(r(s, 0).pos, 1, 'a racer already in the lead moving further is not moving into it');
+  assert.equal(r(s, 1).tripped, false, 'a racer already in the lead moving further is not taking it');
+  s = game(['michael', 'ghost']); set(s, 3, 0); go(s, 1); go(s, 5);
+  assert.equal(r(s, 1).tripped, false, 'Ghost cannot be hated on');
 });
 
 // ---------- Trini ----------

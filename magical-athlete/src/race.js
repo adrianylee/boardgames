@@ -476,6 +476,7 @@ const HANDLERS = {
     for (const { r: h, p } of holders(g, 'moveMod')) { if (ghost && h !== r) continue; const d = RACERS[p].moveMod(g, h, r, P); if (d) { amount += d; marks.push(mark(h, p, { d })); } }
     amount = Math.max(0, amount);
     if (!amount) fx(g, { t: 'nomove', r: r.key, why: 'zero' });
+    T.mainN = P.dir * amount;
     emit(marks, amount ? move(r, P.dir * amount, { main: true }) : null, up, P.post);
   },
 

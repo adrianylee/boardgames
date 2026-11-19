@@ -59,7 +59,7 @@ test('every other race colours squares 1 to 29 from five colours, neighbours nev
   assert.equal(race.goal, 30);
 });
 test('each new map lays out the squares its rules call for, with its own number of stars', () => {
-  const want = { bouncyBoulevard: { mystery: 1 }, muddyMadness: { mud: 5 }, crumblingCanyon: { crumble: 5 }, diceyDunes: { oasis: 4, dune: 4 }, griefingGauntlet: { gulch: 10 }, magneticMeadows: {} };
+  const want = { bouncyBoulevard: { mystery: 1 }, muddyMadness: { mud: 4 }, crumblingCanyon: { crumble: 5 }, diceyDunes: { oasis: 4, dune: 4 }, griefingGauntlet: { gulch: 10 }, magneticMeadows: {} };
   const stars = { bouncyBoulevard: [0], muddyMadness: [2], crumblingCanyon: [2], diceyDunes: [2], griefingGauntlet: [1], magneticMeadows: [2, 3] };
   for (const board of NEW) {
     const counts = new Set(), layouts = new Set();

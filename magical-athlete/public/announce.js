@@ -15,8 +15,8 @@
     hypnotist: 'warp', inchworm: 'nomove', kingtripper: 'trip', kraken: 'warp trip', lesaboteur: 'main', magicalathlete: 'warp trip move',
     mouth: 'out', partyanimal: 'move', critic: 'dice', diva: 'swap', doppelgangster: 'out', hotel: 'pts trip', bitemark: 'out',
     switcharoo: 'trade', thehose: 'trip', stickler: 'block', stunner: 'rolled', partypooper: 'rolled',
-    paramedic: 'recover', conductor: 'move', mirrorball: 'move', anchor: 'move', chauffeur: 'move', tolltroll: 'move', taxcollector: 'pts move', swapmeet: 'swap',
-    engineer: 'trip', pharmacist: 'move', prosecutor: 'dice trip' };
+    paramedic: 'recover', conductor: 'move', mirrorball: 'move', chauffeur: 'move', tolltroll: 'move', taxcollector: 'pts move', swapmeet: 'swap',
+    engineer: 'trip', pharmacist: 'move', prosecutor: 'dice trip', michael: 'trip' };
   const BOUNDARY = new Set(['power', 'turn', 'dice', 'end']);
   // Which racers an event acts on, and which kind it is.
   const TOUCHED = {

@@ -60,6 +60,9 @@ input:not([type=checkbox]) { display:block; width:100%; margin-top:4px; padding:
 .dot { width:14px; height:14px; border-radius:50%; border:2.5px solid var(--ink); flex:none; }
 .off { opacity:.45; }
 .tag { margin-left:auto; font-size:11px; background:var(--yellow); border:2px solid var(--ink); border-radius:999px; padding:0 7px; }
+.labelrow { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:18px 0 6px; }
+.labelrow .label { margin:0; }
+.labelrow .icon-btn { font-size:12px; padding:3px 10px; }
 .lobby-boards { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; }
 .lobby-boards .slot { border:2.5px solid var(--ink); border-radius:10px; padding:6px 4px; background:#fff; font-size:12px; }
 .lobby-boards .slot b { display:block; font-family:var(--head); font-size:10px; margin-bottom:3px; }
@@ -201,6 +204,9 @@ body[data-screen="game"] .parade { display:none; }
 @keyframes snap { 0% { transform:scale(1); } 35% { transform:scale(1.4,.5); } 100% { transform:scale(.6); opacity:0; } }
 @keyframes ripple { 0% { transform:scale(.6); opacity:1; } 100% { transform:scale(1.8); opacity:0; } }
 @keyframes dash { to { stroke-dashoffset:-52; } }
+.chainline { animation:chainout calc(.7s / var(--speed)) ease-out both; }
+.taut { animation:dash calc(.5s / var(--speed)) linear 2; }
+@keyframes chainout { from { stroke-dashoffset:100; opacity:.2; } to { stroke-dashoffset:0; opacity:1; } }
 @keyframes shout { 0% { transform:scale(.2) rotate(-12deg); opacity:0; } 10% { transform:scale(1.1) rotate(2deg); opacity:1; } 14%,22%,30% { transform:rotate(-2deg); } 18%,26% { transform:rotate(2deg); } 85% { opacity:1; transform:none; } 100% { opacity:0; transform:translateY(-30px); } }
 @keyframes endswap { 0% { transform:translate(var(--x0), var(--y0)); }
   50% { transform:translate(calc((var(--x0) + var(--x1)) / 2), calc((var(--y0) + var(--y1)) / 2 + var(--lift))) scale(1.35) rotate(8deg); }

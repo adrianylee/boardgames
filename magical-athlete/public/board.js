@@ -101,7 +101,7 @@ const BOARDS = {
     palette: [INK.red, INK.blue, INK.yellow, INK.green], path: cells(trochPoly(TROCH), false), specials: [{ i: 15, kind: 'twist' }] },
   bouncyBoulevard: { name: 'Bouncy Boulevard', theme: { bg: '#4ab8f0', bg2: '#5cc4f6', ink: INK.ink, title: '#ffe14a', titleUnder: INK.pink, track: '#3b3355', sub: 'END A TURN, LEAVE A TRAMPOLINE · LAND ON ONE TO BOUNCE · MYSTERY TRAMPOLINE AT 15' },
     palette: [INK.pink, INK.yellow, INK.cyan, INK.lime, INK.orange], path: cells(serpPoly(STREET), false), specials: [] },
-  muddyMadness: { name: 'Muddy Madness', theme: { bg: '#6cc04a', bg2: '#79cc55', ink: INK.ink, title: INK.cream, titleUnder: '#7a4a22', track: '#c98a4b', sub: '5 MUD HOLES STOP YOU DEAD · ROLL TO SQUELCH OUT · 2 STARS' },
+  muddyMadness: { name: 'Muddy Madness', theme: { bg: '#6cc04a', bg2: '#79cc55', ink: INK.ink, title: INK.cream, titleUnder: '#7a4a22', track: '#c98a4b', sub: '4 MUD HOLES STOP YOU DEAD · ROLL TO SQUELCH OUT · 2 STARS' },
     palette: [INK.yellow, INK.orange, INK.pink, INK.cyan, INK.white], path: cells(blobPoly(MUD), true, 0), specials: [] },
   crumblingCanyon: { name: 'Crumbling Canyon', theme: { bg: '#e8743b', bg2: '#d4612e', ink: '#2a120a', title: INK.cream, titleUnder: '#8b2f1c', track: '#9a6a48', sub: '5 CRACKED LEDGES CRUMBLE ONCE CROSSED · END ON A HOLE, BACK TO START · 2 STARS' },
     palette: [INK.yellow, INK.cyan, INK.lime, INK.pink, INK.white], path: cells(catmull(CANYON_ROUTE), false), specials: [] },

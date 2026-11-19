@@ -73,12 +73,12 @@ P.trini_bear = (K) => { const Br = '#5a3a22', M = '#c9a47a'; return `
 P.trini_mini = (K) => `<g transform="scale(.27)" stroke-width="7">${P.scammer(K)}</g>`;
 
 P.trini_bouquet = (K) => { const { PC } = K, G = '#2f8f4e', Wr = '#ffc2dd';
-  const rose = (x, y) => `<circle cx="${x}" cy="${y}" r="5.2" fill="#e0263a" stroke-width="1.8"/><path d="M${x - 2} ${y}a2 2 0 1 1 2.4 1.8" fill="none" stroke="#8c0f1f" stroke-width="1.3"/>`;
+  const peony = (x, y) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-3" r="3.4" fill="#f7a8c4" stroke-width="1.4" transform="rotate(${a})"/>`).join('')}<circle r="3.4" fill="#ee7aa3" stroke-width="1.3"/><path d="M-1.6 .4q1.6 -2.4 3.2 0M-1 1.6q1 -1 2 0" fill="none" stroke="#c94a7a" stroke-width=".9"/></g>`;
   const lily = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})">${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse cx="0" cy="-4.2" rx="2.3" ry="4.6" fill="#fff" stroke-width="1.4" transform="rotate(${a})"/>`).join('')}<circle r="1.6" fill="${PC.ye}" stroke="none"/><path d="M0 -1v-2.6M-1 0l-2 -1.5M1 0l2 -1.5" fill="none" stroke="#e66a00" stroke-width=".9"/></g>`;
   return `
 <path d="M-3 -14L-6 -26M0 -14V-30M3 -14L7 -26M-1 -14L-11 -24M1 -14L11 -23" fill="none" stroke="${G}" stroke-width="2"/>
 <path d="M-11 -24q-4 -2 -6 1q4 1 6 -1zM11 -23q4 -2 6 1q-4 1 -6 -1z" fill="${G}" stroke-width="1.2"/>
-${lily(-11, -27, -20)}${lily(11, -27, 20)}${rose(-5, -30)}${rose(5, -31)}${lily(0, -37, 0)}${rose(0, -26)}
+${lily(-11, -27, -20)}${lily(11, -27, 20)}${peony(-5, -30)}${peony(5, -31)}${lily(0, -37, 0)}${peony(0, -26)}
 <path d="M-14 -20L0 0L14 -20Q0 -14 -14 -20Z" fill="${Wr}" stroke-width="2.2"/><path d="M-4 -9q4 3 8 0" fill="none" stroke="${PC.pk}" stroke-width="2.4"/><path d="M0 -8l-4 5M0 -8l4 5" fill="none" stroke="${PC.pk}" stroke-width="2"/>`; };
 
 const prop = (K, id, x, y, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${P[id](K)}</g>`;

@@ -189,7 +189,7 @@ export function waitingOn(s) {
 }
 
 // The counters of a racer's power that every seat may see.
-const MEM = ['bingo', 'snow', 'builds', 'shifts', 'late', 'tick', 'sixes', 'objs'];
+const MEM = ['bingo', 'snow', 'builds', 'shifts', 'late', 'tick', 'sixes', 'objs', 'hook'];
 function publicMem(s, r) {
   const out = Object.fromEntries(MEM.filter((k) => r.mem[k] !== undefined).map((k) => [k, r.mem[k]])), used = ONCE.filter((p) => r.mem[p]);
   if (used.length) out.used = used;

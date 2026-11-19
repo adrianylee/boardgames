@@ -145,6 +145,7 @@ function renderLobby() {
   $("#lobbyBoards").innerHTML = S.opts.boards.map((b, i) => `<div class="slot"><b>RACE ${i + 1}</b>${host
     ? `<select data-race="${i}" aria-label="Board for race ${i + 1}">${Object.keys(META.boards).map((k) => `<option value="${k}" ${k === b ? "selected" : ""}>${esc(META.boards[k].name)}</option>`).join("")}</select>`
     : esc(META.boards[b].name)}</div>`).join("");
+  $("#randomMaps").hidden = !host;
   $("#doubleRow").hidden = n !== 3; $("#doubleInput").checked = S.opts.double; $("#doubleInput").disabled = !host;
   customRow(); $("#customInput").checked = S.opts.custom !== false; $("#customInput").disabled = !host;
   $("#startBtn").hidden = !host; $("#startBtn").disabled = n < META.min;
@@ -152,6 +153,11 @@ function renderLobby() {
   $("#lobbyNote").textContent = host ? (n < META.min ? `You need ${META.min} to ${META.max} players. Share the invite.` : mode + " Start when everyone is here.") : "Waiting for the host to start. " + mode;
 }
 $("#lobbyBoards").addEventListener("change", (e) => { const b = [...S.opts.boards]; b[+e.target.dataset.race] = e.target.value; send({ type: "opts", boards: b }); });
+$("#randomMaps").addEventListener("click", () => {
+  const all = Object.keys(META.boards);
+  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+  send({ type: "opts", boards: all.slice(0, S.opts.boards.length) });
+});
 $("#doubleInput").addEventListener("change", (e) => send({ type: "opts", double: e.target.checked }));
 // The custom racers switch, built here so index.html stays as it is. Only the host can flip it.
 function customRow() {
@@ -546,8 +552,24 @@ async function shortStaffed(f) {
 async function taunt(f) {
   sfx("taunt");
   if (f.x === f.r) { burst(f.r, "WAIT, I'M LAST?!", "#1d1838"); flash(el(f.r), "pw-shake", 600); }
-  else { shout(xy(f.x), bubble(170, 120, "#b6f03c") + stampText("L", 0, 34, 92, "#1d1838", { under: "#fffaf0" }), 1800); burst(f.r, "LOOOOOOSER!", "#1d1838", -200); flash(el(f.x), "pw-nod", 600); }
+  else { shout(xy(f.x), bubble(170, 120, "#b6f03c") + stampText("L", 0, 34, 92, "#1d1838", { under: "#fffaf0" }), 1800); burst(f.r, "LOOOOOOOSERRR", "#1d1838", -200); flash(el(f.x), "pw-nod", 600); }
   await wait(620);
+}
+// Anchor hooks a racer: the anchor flies along its chain and bites; a tow pulls the chain taut and drags Anchor along.
+const ANCHOR = `<g stroke="#1d1838" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"><circle cy="-24" r="6" fill="#fffaf0"/><path d="M0 -18V16M-11 -10H11"/><path d="M-19 0q3 17 19 17q16 0 19 -17" /><path d="M-19 0l-5 8M-19 0l8 2M19 0l5 8M19 0l-8 2"/></g><g stroke="#8d8f9c" stroke-width="2" fill="none" stroke-linecap="round"><path d="M0 -18V16M-11 -10H11M-19 0q3 17 19 17q16 0 19 -17"/></g>`;
+const chain = (a, b, sag) => `M${a.x} ${a.y - 30}Q${(a.x + b.x) / 2} ${Math.min(a.y, b.y) - 30 - sag} ${b.x} ${b.y - 30}`;
+async function anchorThrow(f) {
+  const a = xy(f.r), b = xy(f.x), d = chain(a, b, 120), t = pace(700) / 1000;
+  sfx("chip"); flash(el(f.r), "pw-squash", 400); burst(f.r, "YOU'RE COMING WITH ME!", "#2f5fe0");
+  fxSvg(`<g><path d="${d}" fill="none" stroke="#1d1838" stroke-width="7" stroke-dasharray="10 8" pathLength="100" class="chainline"/><path d="${d}" fill="none" stroke="#b9bcc7" stroke-width="3" stroke-dasharray="10 8" pathLength="100" class="chainline"/>
+    <g><animateMotion dur="${t}s" fill="freeze" path="${d}"/><g><animateTransform attributeName="transform" type="rotate" from="-200" to="0" dur="${t}s" fill="freeze"/>${ANCHOR}</g></g></g>`, 1500);
+  await wait(700); sfx("trip"); flash(el(f.x), "pw-shake", 500); bits(f.x, "star", "#3fd6ff", 5); burst(f.x, "HOOKED!", "#2f5fe0", -110); await wait(520);
+}
+async function anchorTow(f) {
+  const a = xy(f.r), b = xy(f.x);
+  sfx("pow"); burst(f.r, `TOWED ${f.n > 0 ? "+" : ""}${f.n}`, "#2f5fe0");
+  fxSvg(`<g><path d="${chain(a, b, 20)}" fill="none" stroke="#1d1838" stroke-width="7" stroke-dasharray="10 8" class="taut"/><path d="${chain(a, b, 20)}" fill="none" stroke="#b9bcc7" stroke-width="3" stroke-dasharray="10 8" class="taut"/><g transform="translate(${b.x} ${b.y - 30}) scale(.8)">${ANCHOR}</g></g>`, 1100);
+  flash(el(f.r), "pw-jump", 500); await wait(560);
 }
 // Richard's OBJECTION!: the bubble, then the verdict with both dice side by side.
 async function objection(f) {
@@ -627,7 +649,9 @@ async function play(f) {
     case "stash": V.objs[f.r] = f.objs; layout(); sfx("chip"); flash(el(f.r), "pw-squash", 400); burst(f.r, "HEY! THAT'S MINE!", "#ff4fa0"); await wait(560); break;
     case "unstash": V.objs[f.r] = []; layout(); sfx("pow"); burst(f.r, `FINE, TAKE THEM! +${f.d}`, "#ff4fa0"); bits(f.r, "heart", "#ff7fb6", 6); await wait(520); break;
     case "sixes": sfx("chip"); burst(f.r, `SIX ${f.n} OF 3`, "#ec3b2f"); await wait(460); break;
-    case "hate": sfx("taunt"); burst(f.r, f.d > 0 ? "HATER! +3" : "UGH, NOT ME! -3", "#7a3fe0"); await wait(480); break;
+    case "hate": sfx("taunt"); burst(f.r, "BOOOO!", "#7a3fe0"); shout(xy(f.x), bubble(200, 96) + stampText("BOO!", 0, 18, 46, "#7a3fe0", { under: "#1d1838" }), 1500); await wait(520); break;
+    case "anchor": await anchorThrow(f); break;
+    case "tow": await anchorTow(f); break;
     case "taunt": await taunt(f); break;
     case "objection": await objection(f); break;
     case "scenic": burst(f.r, "WHAT A VIEW!", "#1faa59"); bits(f.r, "leaf", "#1faa59", 6); flash(el(f.r), "pw-nod", 600); await wait(440); break;
@@ -744,6 +768,7 @@ function memLine(m = {}) {
   if (m.tick != null) bits.push(`next move ${m.tick % 2 ? "-2" : "+3"}`);
   if (m.sixes != null) bits.push(`${m.sixes} of 3 sixes`);
   if (m.objs?.length) bits.push(`holding ${m.objs.length} of 3`);
+  if (m.hook) { const h = S.race?.racers.find((r) => r.key === m.hook); if (h) bits.push(`hooked to ${esc(R(h.id).name)}`); }
   if (m.used) bits.push("power used");
   return bits.length ? " · " + bits.join(" · ") : "";
 }
@@ -862,7 +887,7 @@ document.querySelector(".tabs").addEventListener("click", (e) => {
 $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#chatInput").value.trim(); if (v) send({ type: "chat", text: v }); $("#chatInput").value = ""; });
 
 // ---------- see map: the next race's board, special squares placed, before anyone picks ----------
-const mapBtn = () => (S.upcoming ? `<button class="btn mapbtn" data-act="map" type="button">See first map</button>` : "");
+const mapBtn = () => (S.upcoming ? `<button class="btn mapbtn" data-act="map" type="button">${S.upcoming.no ? `Race ${S.upcoming.no + 1} map` : "See first map"}</button>` : "");
 function mapView() {
   const u = S.upcoming;
   if (!u) return;
