@@ -14,7 +14,8 @@ const ANSWER_MS = 2_100;
 const HOLD_MS = 2_500;
 const MUSTER_MS = 1_300;
 const MARCH_MS = 1_500;
-const GO_MS = 800;
+const FIGHT_MS = 2_600;
+const PING_MS = 2_200;
 const COUNTDOWN = 3;
 const NO_CLICK = '.arena-dock, .arena-keys, .arena-go, .pvp-reveal, button, a';
 const FONT = '"DM Sans Variable", system-ui, sans-serif';
@@ -36,26 +37,22 @@ function tint(hex, amount) {
 }
 
 /**
- * One chip per worker, shared by the key strip and the countdown overlay so the two never disagree. While a
- * worker holds the freeze gun its chip is `armed` and swaps the punch key for the shot; `.power` shows what it holds.
+ * The worker's controls, shared by the key strip and the planning overlay so the two never disagree. While the
+ * worker holds the freeze gun the chip is `armed` and swaps the punch for the shot; `.power` shows what it holds.
  */
-const CONTROLS = `<span class="ctl" data-worker="1"><b class="who">Worker 1</b>
+const CONTROLS = `<span class="ctl" data-worker="1"><b class="who">You</b>
     <span class="how"><span class="keycaps"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span> move</span>
-    <span class="how unarmed"><kbd>Space</kbd> punch</span>
-    <span class="how armed"><kbd>Space</kbd> freeze shot ahead</span><span class="power"></span></span>
-  <span class="ctl" data-worker="2"><b class="who">Worker 2</b>
-    <span class="how pointer-mouse"><kbd>Right click</kbd> move</span>
     <span class="how pointer-mouse unarmed"><kbd>Left click</kbd> punch</span>
     <span class="how pointer-mouse armed"><kbd>Left click</kbd> freeze shot at cursor</span>
+    <span class="how pointer-mouse"><kbd>Right click</kbd> ping a target</span>
     <span class="how pointer-touch"><kbd>Tap</kbd> move</span><span class="power"></span></span>`;
 
 const LEGEND = `<ul class="go-legend">
     <li><i class="power-dot" data-kind="boost"></i><span><b>Yellow bolt</b> A 3 s sprint: +200% speed on top of the floor's.</span></li>
     <li><i class="power-dot" data-kind="stun"></i><span><b>Red fist</b> The next 3 punches that land each stun and drop a chip. On a mat they knock twice as far.</span></li>
-    <li><i class="power-dot" data-kind="freeze"></i><span><b>Blue gun</b> The next attack is a freeze shot. Space fires worker 1 the way it faces. Left click fires worker 2 at the cursor.
-      Frozen for 3 s, every hit drops a chip.</span></li>
-  </ul><p>The floor is fastest by the start: 150%, then 100%, then 90% by the mats. Sliders show only while a worker is in the start row.
-  Mats block stuns and freezes: there a hit only knocks back.</p>`;
+    <li><i class="power-dot" data-kind="freeze"></i><span><b>Blue gun</b> The next left click is a freeze shot at the cursor. Frozen for 3 s, every hit drops a chip.</span></li>
+  </ul><p>Pings show to every player: point at the leader and gang up. The floor is fastest by the start: 150%, then 100%, then 90% by the mats.
+  The slider shows only while your worker is in the start row. Mats block stuns and freezes: there a hit only knocks back.</p>`;
 
 /** The three speed bands on the floor, fastest by the start. They never change, so the markup draws them once. */
 const ZONE_STRIPS = ZONES.map(({ factor, top, bottom }) => `<div class="arena-zone" data-pace="${factor > 1 ? 'fast' : factor < 1 ? 'slow' : 'even'}"
@@ -82,8 +79,8 @@ export function arenaMarkup(s) {
       <span>${esc(player?.name ?? '')}</span></div>`;
   }).join('');
   const dock = myBay === undefined ? '' : `<div class="arena-dock" id="arena-dock" style="--at:${pct(R + (myBay + .5) * bayWidth, W)}">
-    ${[1, 2].map((slot) => `<label class="load" data-slot="${slot}"><b>${slot}</b><input type="range" min="0" max="0" step="1" value="0"
-      aria-label="Chips loaded on worker ${slot}"><output>$0</output></label>`).join('')}</div>`;
+    <label class="load" data-slot="1"><b>$</b><input type="range" min="0" max="0" step="1" value="0"
+      aria-label="Chips loaded on your worker"><output>$0</output></label></div>`;
   return `<section class="pvp game phase-${s.phase}" style="--player:${paint(me.color)}" aria-label="PVP betting arena">
     <header class="pvp-hud panel">
       <div class="bank" id="bank"><img src="/table-bank.webp" width="100" height="72" alt=""><span>Bank</span></div>
@@ -94,13 +91,13 @@ export function arenaMarkup(s) {
       <div class="round-clock pvp-clock"><div id="timer" role="timer" aria-label="Time remaining"></div></div>
     </header>
     <div class="pvp-stage"><div class="arena" id="arena">
-      <div class="arena-keys" role="group" aria-label="Controls">${myBay === undefined ? 'Guess next round to send your workers in' : CONTROLS}</div>
+      <div class="arena-keys" role="group" aria-label="Controls">${myBay === undefined ? 'Guess next round to send your worker in' : CONTROLS}</div>
       <div class="arena-zones" aria-hidden="true">${ZONE_STRIPS}</div>
       <div class="arena-mats">${mats}</div>
       <div class="arena-start"><span class="arena-start-label">Start · load chips here</span>${bays}</div>
       <canvas class="arena-canvas" aria-hidden="true"></canvas>
       <div class="arena-go" id="arena-go" data-step="" aria-hidden="true">${myBay === undefined ? '' :
-        `<p class="go-banner" id="go-banner"><strong>Load your chips</strong><span>Drag the sliders now. The brawl starts in <b id="go-left">5</b></span></p>`}
+        `<p class="go-banner" id="go-banner"><strong>Load your chips</strong><span>Stay in your bay and drag the slider. The fight starts in <b id="go-left">5</b></span></p>`}
         <strong class="go-number" id="go-number"></strong>${myBay === undefined ? '' :
         `<div class="go-controls"><h2>Controls</h2><div class="go-chips">${CONTROLS}</div>
         ${LEGEND}</div>`}</div>${dock}
@@ -141,9 +138,10 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   let aimPoint = null;
   const keys = new Set();
   const effects = [];
+  const pings = new Map();
   const log = [];
-  const pending = [null, null];
-  const promised = [null, null];
+  const pending = [null];
+  const promised = [null];
   const piles = new Map(scene.ground.map((pile) => [pile.id, mountedAt - 1_000]));
   const actors = new Map(scene.workers.map((worker) => [worker.id, {
     x: worker.x, y: worker.y, samples: [{ t: scene.t, x: worker.x, y: worker.y }], face: -Math.PI / 2, stride: 0, moving: 0,
@@ -566,7 +564,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = '#14201b';
-    ctx.fillText(String(worker.slot), 0, 2.5);
+    ctx.fillText([...(getPlayer(state, worker.owner)?.name ?? '')][0]?.toUpperCase() ?? '', 0, 2.5);
     ctx.textBaseline = 'alphabetic';
 
     for (const side of [-1, 1]) {
@@ -693,7 +691,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
         ctx.stroke();
       }
     }
-    if (own && live && (!playing() || perf - mountedAt < 6_000)) label(x, actor.y + R + 15, worker.slot === 1 ? 'YOU · WASD' : 'YOU · RIGHT CLICK', '#14201b', '#ffd95af2');
+    if (own && live && (!playing() || perf - mountedAt < 6_000)) label(x, actor.y + R + 15, 'YOU · WASD', '#14201b', '#ffd95af2');
   }
 
   function drawTarget(perf) {
@@ -721,13 +719,13 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     ctx.fill();
   }
 
-  // While one of your workers holds the gun, a dotted line shows where its shot would fly.
+  // While your worker holds the gun, a dotted line shows where its shot would fly.
   function drawAim(perf) {
     if (!playing()) return;
     for (const own of mine) {
       if (!(scene.workers[own.index].freezeShots > 0)) continue;
       const actor = actors.get(own.id);
-      const toward = own.slot === 2 && aimPoint ? { x: aimPoint.x - actor.x, y: aimPoint.y - actor.y } : own.face;
+      const toward = aimPoint ? { x: aimPoint.x - actor.x, y: aimPoint.y - actor.y } : own.face;
       const length = Math.hypot(toward.x, toward.y);
       if (!length) continue;
       const reach = Math.min(RULES.shotRange, 260);
@@ -741,6 +739,74 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       ctx.moveTo(actor.x, actor.y);
       ctx.lineTo(actor.x + toward.x / length * reach, actor.y + toward.y / length * reach);
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /**
+   * A ping is a reticle in the pinger's colour with their name over it. One that landed on a worker rides along
+   * with it, so a callout keeps pointing at its target as it runs. Each player shows only their latest ping.
+   */
+  function drawPings(perf) {
+    for (const [owner, item] of pings) {
+      const k = (perf - item.at) / PING_MS;
+      if (k >= 1 || !live) {
+        pings.delete(owner);
+        continue;
+      }
+      const on = item.on && actors.get(item.on);
+      const x = on ? on.x : item.x;
+      const y = on ? on.y : item.y;
+      const color = colorOf(owner);
+      const name = (getPlayer(state, owner)?.name ?? '').toUpperCase();
+      // Fully shown for the first half, then a steady fade to nothing.
+      const fade = Math.min(1, (1 - k) / .5);
+      const pop = still() ? 1 : easeOut(clamp01(k / .12));
+      const stroke = (width, paint) => {
+        ctx.lineWidth = width + 2;
+        ctx.strokeStyle = '#0b1512';
+        ctx.stroke();
+        ctx.lineWidth = width;
+        ctx.strokeStyle = paint;
+        ctx.stroke();
+      };
+      ctx.save();
+      ctx.globalAlpha = fade;
+      if (on) {
+        // A target sight sits right on the rival: two rings, a crosshair through them and a centre dot.
+        const size = (R + 12) * (1.6 - .6 * pop);
+        const turn = still() ? 0 : perf / 1_400;
+        ellipse(x, y, size, size);
+        stroke(2.6, color);
+        ellipse(x, y, size * .48, size * .48);
+        stroke(2, color);
+        for (let i = 0; i < 4; i += 1) {
+          const angle = turn + i * TAU / 4;
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(angle) * size * .28, y + Math.sin(angle) * size * .28);
+          ctx.lineTo(x + Math.cos(angle) * (size + 9), y + Math.sin(angle) * (size + 9));
+          stroke(2.6, color);
+        }
+        ctx.fillStyle = color;
+        ellipse(x, y, 3, 3);
+        ctx.fill();
+        label(x, y - size - 14, name + ' · TARGET', '#14201b', color, 12);
+      } else {
+        // A plain ping: a pin dot and a ripple on the floor where it landed.
+        if (!still()) {
+          const ripple = (k * 2) % 1;
+          ctx.globalAlpha = fade * (1 - ripple);
+          ellipse(x, y, 8 + 22 * ripple, (8 + 22 * ripple) * .62);
+          stroke(2, color);
+          ctx.globalAlpha = fade;
+        }
+        ellipse(x, y, 9 * pop, 9 * pop * .62);
+        stroke(2.4, color);
+        ctx.fillStyle = color;
+        ellipse(x, y, 3.2, 2.2);
+        ctx.fill();
+        label(x, y - 20, name, '#14201b', color, 11);
+      }
       ctx.restore();
     }
   }
@@ -799,7 +865,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     const left = scene.liveAt - now;
     if (leftEl && left > 0) leftEl.textContent = String(Math.ceil(left / 1_000));
     const ticking = Math.ceil(left / 1_000);
-    const step = !live ? null : left > COUNTDOWN * 1_000 ? 'load' : left > 0 ? ticking : left > -GO_MS ? 0 : null;
+    const step = !live ? null : left > COUNTDOWN * 1_000 ? 'load' : left > 0 ? ticking : left > -FIGHT_MS ? 0 : null;
     if (step === counted) return;
     counted = step;
     goEl.dataset.step = step ?? '';
@@ -810,15 +876,15 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
         { duration: 320, easing: 'ease-out' });
       return;
     }
-    numberEl.textContent = step === 0 ? 'GO!' : String(step);
+    numberEl.textContent = step === 0 ? 'FIGHT!' : String(step);
     play(step === 0 ? 'go' : 'count');
     if (still()) return;
     numberEl.animate([
       { transform: 'scale(1.9)', opacity: 0 },
-      { transform: 'scale(1)', opacity: 1, offset: .22 },
-      { transform: 'scale(.92)', opacity: 1, offset: .75 },
-      { transform: step === 0 ? 'scale(1.5)' : 'scale(.7)', opacity: 0 },
-    ], { duration: step === 0 ? GO_MS : 1_000, easing: 'ease-out', fill: 'both' });
+      { transform: 'scale(1)', opacity: 1, offset: step === 0 ? .1 : .22 },
+      { transform: 'scale(.92)', opacity: 1, offset: step === 0 ? .55 : .75 },
+      { transform: step === 0 ? 'scale(1.35)' : 'scale(.7)', opacity: 0 },
+    ], { duration: step === 0 ? FIGHT_MS : 1_000, easing: 'ease-out', fill: 'both' });
   }
 
   function frameLoop(perf) {
@@ -889,6 +955,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     for (const worker of [...scene.workers].sort((a, b) => actors.get(a.id).y - actors.get(b.id).y)) {
       drawWorker(worker, actors.get(worker.id), now, perf);
     }
+    drawPings(perf);
     if (live) for (const shot of scene.shots) drawShot(shot, now, perf);
     for (let i = effects.length - 1; i >= 0; i -= 1) {
       const item = effects[i];
@@ -913,16 +980,16 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
 
   // What the victim's owner reads for each outcome of a landed blow.
   const BLOW_NOTICES = {
-    stun: (slot) => `Worker ${slot} is stunned!`,
-    hit: (slot) => `Worker ${slot} was hit!`,
-    shove: (slot, offMat) => offMat ? `Worker ${slot} was knocked off the mat!` : `Worker ${slot} was shoved`,
-    freeze: (slot) => `Worker ${slot} is frozen for 3 seconds!`,
-    smash: (slot) => `Frozen worker ${slot} was smashed`,
+    stun: () => 'You are stunned!',
+    hit: () => 'You were hit!',
+    shove: (offMat) => offMat ? 'You were knocked off the mat!' : 'You were shoved',
+    freeze: () => 'You are frozen for 3 seconds!',
+    smash: () => 'You were smashed while frozen',
   };
   const PICKUPS = {
     boost: { text: 'SPRINT!', notice: null },
-    stun: { text: 'STUN FISTS ×3', notice: (slot) => `Worker ${slot} has stun fists: its next 3 punches that land stun and drop a chip` },
-    freeze: { text: 'FREEZE GUN', notice: (slot) => `Worker ${slot} has the freeze gun: ${slot === 1 ? 'Space fires the way it faces' : 'left click fires at the cursor'}` },
+    stun: { text: 'STUN FISTS ×3', notice: 'Stun fists: your next 3 punches that land stun and drop a chip' },
+    freeze: { text: 'FREEZE GUN', notice: 'Freeze gun: left click fires at the cursor' },
   };
 
   function showBlow(event, actor, own, next) {
@@ -943,14 +1010,19 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     if (event.outcome === 'stun') victim.dizzyUntil = target.stunUntil;
     if (target.owner !== me) return;
     shake(root);
-    notify(BLOW_NOTICES[event.outcome](target.slot, event.outcome === 'shove' && scene.workers[event.on].mat && !target.mat));
+    notify(BLOW_NOTICES[event.outcome](event.outcome === 'shove' && scene.workers[event.on].mat && !target.mat));
   }
 
   function showEvent(event, next) {
     const worker = next.workers[event.by];
     const actor = actors.get(worker.id);
     const own = worker.owner === me;
-    if (event.type === 'punch') {
+    if (event.type === 'ping') {
+      const target = event.on >= 0 ? next.workers[event.on] : null;
+      pings.set(worker.owner, { at: performance.now(), x: event.x, y: event.y, on: target?.id ?? null, target: target?.owner ?? null });
+      play(target?.owner === me ? 'nudge' : 'ping');
+      if (target?.owner === me && !own) notify(`${getPlayer(state, worker.owner)?.name ?? 'A rival'} pinged you as a target`);
+    } else if (event.type === 'punch') {
       const victim = event.on >= 0 && actors.get(next.workers[event.on].id);
       const angle = victim ? Math.atan2(victim.y - actor.y, victim.x - actor.x) : actor.face;
       if (!actor.punch || performance.now() - actor.punch.at > 320) actor.punch = { at: performance.now(), angle };
@@ -968,7 +1040,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       toss({ x: actor.x, y: actor.y - R - 8 }, event, event.chips);
       floater(actor.x, actor.y - R - 22, '−' + cash(event.chips), '#ff9d9d');
       if (own) {
-        notify(`Worker ${worker.slot} dropped ${cash(event.chips)}`);
+        notify(`You dropped ${cash(event.chips)}`);
         play('drop');
       }
     } else if (event.type === 'pickup') {
@@ -983,7 +1055,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       floater(actor.x, actor.y - R - 22, text, tint(color, .25));
       if (!own) return;
       play('boost');
-      if (notice) notify(notice(worker.slot));
+      if (notice) notify(notice);
     }
   }
 
@@ -1033,7 +1105,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
       const card = state.board.find((slot) => slot.id === worker.mat);
       const place = !card ? (inStartRow(worker) ? 'in the start row' : 'on the floor') :
         'on ' + (card.value === null ? 'all too high' : answerValue(card.value, state.question?.unit));
-      return `Worker ${own.slot} ${place} with ${cash(worker.chips)}.`;
+      return `Your worker is ${place} with ${cash(worker.chips)}.`;
     }).join(' ');
     if (statusEl.textContent !== summary) statusEl.textContent = summary;
   }
@@ -1092,26 +1164,30 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     }
   }
 
+  // A key press drops any tap-to-walk target, so the keys always win.
   function steer() {
-    const first = mine.find((own) => own.slot === 1);
+    const own = mine[0];
     const x = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
     const y = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0);
-    if (!first || !playing() || (x === held[0] && y === held[1])) return;
+    if (!own || !playing() || (x === held[0] && y === held[1])) return;
     held = [x, y];
     steeredAt = performance.now();
     const length = Math.hypot(x, y);
-    first.dir = length ? { x: x / length, y: y / length } : null;
-    send({ d: held });
+    own.dir = length ? { x: x / length, y: y / length } : null;
+    if (own.target && length) {
+      own.target = null;
+      send({ d: held, t: null });
+    } else send({ d: held });
   }
 
-  // An attack: a punch, or a freeze shot while the worker holds the gun. Worker 2 aims a shot at `aim`.
-  function punch(slot, aim) {
-    const own = mine.find((candidate) => candidate.slot === slot);
+  // An attack: a punch, or a freeze shot at `aim` while the worker holds the gun.
+  function punch(aim) {
+    const own = mine[0];
     if (!own || !playing()) return;
     const now = serverNow();
     const worker = scene.workers[own.index];
     if (now < worker.stunUntil || now < worker.punchReadyAt - INTERP_MS) return;
-    send(aim ? { p: 1 << (slot - 1), a: [Math.round(aim.x), Math.round(aim.y)] } : { p: 1 << (slot - 1) });
+    send({ p: 1, a: [Math.round(aim.x), Math.round(aim.y)] });
     if (worker.freezeShots > 0) return;
     const actor = actors.get(own.id);
     let angle = actor.face;
@@ -1127,10 +1203,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   function onKey(event) {
     if (!live || !mine.length || event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.target.closest?.('input:not([type="range"]), textarea, select, dialog')) return;
-    if (event.code === 'Space') {
-      event.preventDefault();
-      if (event.type === 'keydown' && !event.repeat) punch(1);
-    } else if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
+    if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(event.code)) {
       event.preventDefault();
       if (event.type === 'keydown') keys.add(event.code);
       else keys.delete(event.code);
@@ -1151,19 +1224,19 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     };
   }
 
+  // A ping works from the first second of loading, so players can plan before the fight. The rest waits for FIGHT.
   function onPointer(event) {
-    if (!live || !mine.length || event.target.closest(NO_CLICK)) return;
+    const own = mine[0];
+    if (!live || !own || event.target.closest(NO_CLICK)) return;
     const action = pointerAction(event);
-    if (!action || !playing()) return;
-    if (action === 'punch') {
-      punch(2, arenaPoint(event));
-      return;
-    }
-    const second = mine.find((own) => own.slot === 2);
-    const target = arenaPoint(event);
-    second.target = target;
-    send({ t: [Math.round(target.x), Math.round(target.y)] });
-    ring(target.x, target.y, colorOf(me), 22, 380);
+    const at = arenaPoint(event);
+    if (action === 'ping') send({ g: [Math.round(at.x), Math.round(at.y)] });
+    if (!playing()) return;
+    if (action === 'punch') punch(at);
+    if (action !== 'move') return;
+    own.target = at;
+    send({ t: [Math.round(at.x), Math.round(at.y)] });
+    ring(at.x, at.y, colorOf(me), 22, 380);
   }
 
   function onLoad(event) {
@@ -1177,9 +1250,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
     pending[index] = wanted > chips ? wanted : chips;
     if (event.type === 'change') {
       if (pending[index] > chips) {
-        const loads = [null, null];
-        loads[index] = moneyValue(pending[index]);
-        send({ l: loads });
+        send({ l: moneyValue(pending[index]) });
         promised[index] = { chips: pending[index], at: performance.now() };
         play('chip');
       }
@@ -1199,6 +1270,7 @@ export function mountArena({ root, state: initial, send, notify, isMuted }) {
   dock?.addEventListener('change', onLoad);
   // The e2e suite reads the arena through this, since the canvas has no DOM to inspect.
   arenaEl.inspect = () => ({ live, loading: live && serverNow() < scene.liveAt, liveAt: scene.liveAt, now: serverNow(), t: scene.t, convoy: convoyProgress(performance.now()), loaded: scene.loaded, powerups: scene.powerups, shots: scene.shots, ground: scene.ground,
+    pings: [...pings].map(([by, item]) => ({ by, on: item.on, x: item.x, y: item.y })),
     bays: Object.fromEntries(view.players.map(({ id, bay }) => [id, bay])), events: log,
     workers: scene.workers.map((worker) => ({ ...worker, drawn: { x: actors.get(worker.id).x, y: actors.get(worker.id).y } })) });
 

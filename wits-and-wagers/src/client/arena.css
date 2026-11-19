@@ -123,12 +123,15 @@ body > .winner-spotlight.pvp-mat .pvp-odds,body > .winner-spotlight.pvp-mat .pvp
 .load:not(.away) { transition:opacity .22s ease; }
 
 .arena-go { position:absolute; inset:0; z-index:3; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.6cqh; padding:9cqh 0 15cqh;
-  background:radial-gradient(ellipse 58% 52% at 50% 50%,#050b09e0,#050b0999 60%,transparent 100%);
   opacity:0; visibility:hidden; transition:opacity .25s ease,visibility 0s linear .25s; }
 .arena-go:not([data-step=""]) { opacity:1; visibility:visible; transition:opacity .12s ease; }
+/* The backdrop dims the floor while players plan, then lifts the moment FIGHT lands so nobody fights blind. */
+.arena-go::before { content:''; position:absolute; inset:0; z-index:-1; background:radial-gradient(ellipse 58% 52% at 50% 50%,#050b09e0,#050b0999 60%,transparent 100%); transition:opacity .35s ease; }
+.arena-go[data-step="0"]::before { opacity:0; }
 .go-number { min-height:.9em; font-size:clamp(3rem,17cqh,9rem); line-height:.9; font-weight:900; font-variant-numeric:tabular-nums; color:#fff4d6;
   text-shadow:0 .05em 0 #8f7b3c,0 0 .4em color-mix(in srgb,var(--player) 80%,transparent); }
-.arena-go[data-step="0"] .go-number { color:#ffe36a; }
+.arena-go[data-step="0"] .go-number { color:#ffe36a; letter-spacing:.04em; -webkit-text-stroke:.025em #5a1a0c;
+  text-shadow:0 .06em 0 #b2341e,0 .12em 0 #5a1a0c,0 0 .5em #ff6a3d99; }
 .arena-go[data-step="load"] .go-number { display:none; }
 /* The loading banner: the one moment to put chips on the workers, so it shouts and points down at the sliders. */
 .go-banner { display:grid; justify-items:center; gap:.2em; margin:0; padding:.5em 1.4em .55em; border-radius:1.2cqw; font-size:clamp(.8rem,1.6cqw,1.5rem); color:#20301f;
@@ -141,7 +144,7 @@ body > .winner-spotlight.pvp-mat .pvp-odds,body > .winner-spotlight.pvp-mat .pvp
 @keyframes go-banner-pulse { to { scale:1.06; } }
 .go-controls { display:grid; gap:1cqh; justify-items:center; max-width:92%; padding:1.6cqh 2cqw 1.8cqh; border-radius:1.2cqw; background:#0a1512f2; border:.14cqw solid var(--rail);
   box-shadow:0 1cqh 3cqh #000a; font-size:clamp(.7rem,1.45cqw,1.3rem); color:#f5f0dc; transition:opacity .2s ease; }
-.arena-go[data-step="0"] .go-controls { opacity:0; }
+.arena-go[data-step="0"] .go-controls { opacity:0; transition:opacity .45s ease; }
 .go-controls h2 { margin:0; font-size:.9em; letter-spacing:.2em; text-transform:uppercase; color:#e9c65a; }
 .go-chips { display:flex; flex-wrap:wrap; justify-content:center; gap:.7em 1em; }
 .go-controls p { margin:0; max-width:36em; text-align:center; font-size:.85em; color:#d9efe2; }
@@ -152,7 +155,7 @@ body > .winner-spotlight.pvp-mat .pvp-odds,body > .winner-spotlight.pvp-mat .pvp
 .power-dot[data-kind="boost"] { background:#ffdf3a; color:#ffdf3a; }
 .power-dot[data-kind="stun"] { background:#e8413c; color:#e8413c; }
 .power-dot[data-kind="freeze"] { background:#4fb8ff; color:#4fb8ff; }
-@media (prefers-reduced-motion:reduce) { .load,.arena-dock,.arena-go,.go-controls { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .load,.arena-dock,.arena-go,.arena-go::before,.go-controls { transition:none; } }
 
 .pvp-reveal { position:absolute; z-index:5; top:31%; left:50%; translate:-50% 0; width:max-content; max-width:min(92%,46rem); cursor:default;
   display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem 1rem; padding:.55rem .9rem; border-radius:.8rem;

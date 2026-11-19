@@ -15,6 +15,7 @@ export const RULES = Object.freeze({
   punchCooldownMs: 1_000, punchRadius: 64, knockback: 64,
   hitStunMs: 350, comboWindowMs: 1_000, fullStunMs: 1_200, immunityMs: 500,
   pickupRadius: 30, scatter: [44, 68], mergeRadius: 26,
+  pingCooldownMs: 400, pingSnap: 48,
 });
 
 /**
@@ -64,10 +65,9 @@ export function arenaLayout(board, bays) {
   };
 }
 
-export function homeSpot(layout, bay, slot) {
+export function homeSpot(layout, bay) {
   const width = (FIELD.right - FIELD.left) / layout.bays;
-  const offset = Math.min(width / 4, 2.2 * ARENA.workerRadius);
-  return { x: FIELD.left + (bay + .5) * width + (slot === 1 ? -offset : offset), y: ARENA.spawnY };
+  return { x: FIELD.left + (bay + .5) * width, y: ARENA.spawnY };
 }
 
 export function matAt(layout, { x, y }) {
@@ -83,6 +83,9 @@ export const inStartRow = (worker) => worker.y >= ARENA.startTop;
  */
 export const arenaStage = (arena, now) => now < arena.liveAt ? 'loading' : 'live';
 
+/** Each player sends one worker into the arena. Its slot is always 1, so a settled wager fills the first bet. */
+export const workerOf = (playerId) => playerId + ':1';
+
 export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout, random) {
   const arena = {
     round, liveAt, layout, players: {}, workers: {}, powerups: [], shots: [], events: [],
@@ -91,14 +94,12 @@ export function createArena({ round, bettors, ground = [], liveAt = 0 }, layout,
   };
   for (const { id, bank, bay } of bettors) {
     arena.players[id] = { bay, bank, loaded: 0 };
-    for (const slot of [1, 2]) {
-      const home = homeSpot(layout, bay, slot);
-      arena.workers[id + ':' + slot] = {
-        id: id + ':' + slot, owner: id, slot, home, x: home.x, y: home.y, dir: null, target: null, face: { x: 0, y: -1 },
-        chips: 0, mat: null, stunUntil: 0, immuneUntil: 0, boostUntil: 0, punchReadyAt: 0, frozenUntil: 0,
-        stunCharges: 0, freezeShots: 0, hits: [],
-      };
-    }
+    const home = homeSpot(layout, bay);
+    arena.workers[workerOf(id)] = {
+      id: workerOf(id), owner: id, slot: 1, home, x: home.x, y: home.y, dir: null, target: null, face: { x: 0, y: -1 },
+      chips: 0, mat: null, stunUntil: 0, immuneUntil: 0, boostUntil: 0, punchReadyAt: 0, frozenUntil: 0, pingReadyAt: 0,
+      stunCharges: 0, freezeShots: 0, hits: [],
+    };
   }
   spawnPowerups(arena, RULES.powerupsPerPlayer * bettors.length, random);
   return arena;
@@ -223,7 +224,7 @@ function land(arena, attacker, target, now, random, shot = null) {
   return 'stun';
 }
 
-/** Worker 2 aims at the clicked point. Worker 1, or a click on the worker itself, fires the way the worker faces. */
+/** A shot flies at the clicked point. With no aim, or a click on the worker itself, it fires the way the worker faces. */
 function fire(arena, attacker, aim) {
   attacker.freezeShots -= 1;
   const dir = (aim && heading({ x: aim.x - attacker.x, y: aim.y - attacker.y })) ?? attacker.face;
@@ -283,6 +284,25 @@ function flyShots(arena, dtMs, now, random) {
   }
 }
 
+/**
+ * A ping marks a spot for every player to see, so players can gang up on a leader. A ping on a rival's worker names
+ * it in `on`, which makes it a target that rides on that worker. Anything else, the pinger's own worker included, is
+ * a plain ping on the floor. Pings work while loading too, so plans form before the fight.
+ */
+function ping(arena, worker, at, now) {
+  if (now < worker.pingReadyAt) return;
+  worker.pingReadyAt = now + RULES.pingCooldownMs;
+  const spot = inField(at);
+  let on = null;
+  let nearest = RULES.pingSnap;
+  for (const other of Object.values(arena.workers)) {
+    if (other.owner === worker.owner) continue;
+    const distance = Math.hypot(other.x - spot.x, other.y - spot.y);
+    if (distance <= nearest) [on, nearest] = [other.id, distance];
+  }
+  arena.events.push({ type: 'ping', by: worker.id, on, x: spot.x, y: spot.y });
+}
+
 function collect(arena, worker, now) {
   const reaches = (item, radius) => Math.hypot(item.x - worker.x, item.y - worker.y) <= radius;
   for (const item of arena.powerups.filter((candidate) => reaches(candidate, ARENA.workerRadius + RULES.powerupRadius))) {
@@ -298,10 +318,10 @@ function collect(arena, worker, now) {
 }
 
 /**
- * Advance the arena. `inputs` maps a worker id to `{ dir, target, punch, aim, load }`, each optional:
- * dir and target replace the worker's standing orders, punch (aimed at `aim` when the worker holds the gun) and
- * load happen once. While the arena is loading only loads count: movement and attacks are dropped and nothing
- * moves or picks anything up.
+ * Advance the arena. `inputs` maps a worker id to `{ dir, target, punch, aim, load, ping }`, each optional:
+ * dir and target replace the worker's standing orders, punch (aimed at `aim` when the worker holds the gun),
+ * load and ping happen once. While the arena is loading only loads and pings count: movement and attacks are
+ * dropped and nothing moves or picks anything up.
  */
 export function tick(arena, inputs, dtMs, now, random = Math.random) {
   arena.events = [];
@@ -313,6 +333,7 @@ export function tick(arena, inputs, dtMs, now, random = Math.random) {
     if (!loading && input.dir !== undefined) worker.dir = heading(input.dir);
     if (!loading && input.target !== undefined) worker.target = input.target && inField(input.target);
     if (input.load !== undefined) load(arena, worker, input.load);
+    if (input.ping) ping(arena, worker, input.ping, now);
   }
   if (loading) return;
   for (const worker of workers) if (inputs[worker.id]?.punch) attack(arena, worker, inputs[worker.id].aim, now, random);
@@ -398,8 +419,8 @@ export function readFrame(view, frame) {
 const pair = (value) => Array.isArray(value) && value.length === 2;
 
 /**
- * Validate a client message: `{ d: [dx, dy], t: [x, y] | null, p: bits, a: [x, y], l: [chips | null, chips | null] }`,
- * every field optional. `a` is where worker 2 aims a freeze shot. Returns null when any field is malformed.
+ * Validate a client message: `{ d: [dx, dy], t: [x, y] | null, p: 1, a: [x, y], l: chips, g: [x, y] }`, every field
+ * optional. `a` is where a freeze shot aims and `g` is where a ping lands. Returns null when any field is malformed.
  */
 export function parseInput(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -414,39 +435,36 @@ export function parseInput(raw) {
     input.target = raw.t && { x: raw.t[0], y: raw.t[1] };
   }
   if (raw.p !== undefined) {
-    if (![1, 2, 3].includes(raw.p)) return null;
-    input.punch = raw.p;
+    if (raw.p !== 1) return null;
+    input.punch = true;
   }
   if (raw.a !== undefined) {
     if (!point(raw.a)) return null;
     input.aim = { x: raw.a[0], y: raw.a[1] };
   }
   if (raw.l !== undefined) {
-    if (!pair(raw.l) || !raw.l.every((chips) => chips === null || (validCash(chips) && BigInt(chips) % BigInt(BASE_VALUE) === 0n))) return null;
+    if (!validCash(raw.l) || BigInt(raw.l) % BigInt(BASE_VALUE) !== 0n) return null;
     input.load = raw.l;
+  }
+  if (raw.g !== undefined) {
+    if (!point(raw.g)) return null;
+    input.ping = { x: raw.g[0], y: raw.g[1] };
   }
   return input;
 }
 
 /**
- * What a pointer press asks of worker 2: a right click moves it, a left click attacks (a punch, or a freeze shot
- * at the clicked point while it holds the gun), and a touch has no buttons so a tap moves it. Anything else
- * (middle click, back button) does nothing.
+ * What a pointer press asks of the worker: a left click attacks (a punch, or a freeze shot at the clicked point
+ * while it holds the gun) and a right click pings. A touch has no buttons and no keys, so a tap walks the worker
+ * there. Anything else (middle click, back button) does nothing.
  */
 export function pointerAction({ button, pointerType }) {
   if (pointerType === 'touch') return 'move';
-  return button === 2 ? 'move' : button === 0 ? 'punch' : null;
+  return button === 2 ? 'ping' : button === 0 ? 'punch' : null;
 }
 
-/** The control binding: movement keys steer worker 1, the pointer steers worker 2 (see pointerAction). */
+/** Every input a player sends drives that player's one worker. Later fields in one tick overwrite earlier ones. */
 export function queueInput(pending, playerId, input) {
-  const orders = [1, 2].map((slot) => pending[playerId + ':' + slot] ??= {});
-  if (input.dir) orders[0].dir = input.dir;
-  if (input.target !== undefined) orders[1].target = input.target;
-  if (input.aim) orders[1].aim = input.aim;
-  orders.forEach((order, i) => {
-    if (input.punch & (1 << i)) order.punch = true;
-    if (input.load?.[i] != null) order.load = input.load[i];
-  });
+  Object.assign(pending[workerOf(playerId)] ??= {}, input);
   return pending;
 }

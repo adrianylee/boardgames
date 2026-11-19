@@ -4,7 +4,7 @@ const port = Number(process.env.WITS_TEST_PORT || 8790);
 const baseURL = 'http://127.0.0.1:' + port;
 
 /** The seeded server lays out power-ups per worker (see seedPowerups in the worker), so the power-up test is deterministic. */
-export const SEEDED_POWERUPS = 'stun/2/70,freeze/2/150,freeze/1/70,boost/1/230';
+export const SEEDED_POWERUPS = 'stun/1/70,freeze/1/150,boost/1/230';
 export const SEEDED_URL = 'http://127.0.0.1:' + (port + 1);
 
 // Each server keeps its own Durable Object state and inspector port, so the two never share a database.
