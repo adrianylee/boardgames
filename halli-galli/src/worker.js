@@ -10,6 +10,20 @@ const hash = async (s) =>
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 const EMPTY_TTL = 30 * 60 * 1000;
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+// A pointer arrives as up to 3 table landmarks (b = bell, dN / pN = seat N's deck / pile), each [key, weight, dx, dy]
+// with the offset in card widths (see public/app.js). Anything else is dropped.
+const MARK = /^(b|[dp][0-5])$/;
+const num = (v, lim) => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= lim;
+function parseCursor(a) {
+  if (a.off) return { off: 1 };
+  if (!Array.isArray(a.a) || !a.a.length || a.a.length > 3) return null;
+  const marks = [];
+  for (const m of a.a) {
+    if (!Array.isArray(m) || m.length !== 4 || !MARK.test(m[0]) || !num(m[1], 1) || m[1] < 0 || !num(m[2], 40) || !num(m[3], 40)) return null;
+    marks.push([m[0], m[1], m[2], m[3]]);
+  }
+  return { a: marks };
+}
 
 export default {
   async fetch(req, env) {
@@ -38,6 +52,7 @@ export class Room {
   constructor(ctx) {
     this.ctx = ctx;
     this.rate = new Map();
+    this.curRate = new Map();
     ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
@@ -132,6 +147,7 @@ export class Room {
       if (typeof message !== "string" || message.length > 2000) throw Error("Message too large.");
       if (!this.s) throw Error("Table closed.");
       const now = Date.now(), a = JSON.parse(message), att = ws.deserializeAttachment(), id = att.id;
+      if (a?.type === "cur") return this.relayCursor(ws, id, a, now);
       const rate = this.rate.get(id) ?? { time: now, n: 0 };
       if (now - rate.time > 10000) { rate.time = now; rate.n = 0; }
       this.rate.set(id, rate);
@@ -175,6 +191,17 @@ export class Room {
     } catch (e) {
       try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
     }
+  }
+  // Pointers are table chatter: passed straight to the other seats, never stored, and kept off the game's move budget.
+  relayCursor(ws, id, a, now) {
+    const p = this.s.players.findIndex((x) => x.id === id), cur = parseCursor(a);
+    if (p < 0 || !cur || this.s.phase === "lobby") return;
+    const r = this.curRate.get(id) ?? { time: now, n: 0 };
+    if (now - r.time > 1000) { r.time = now; r.n = 0; }
+    this.curRate.set(id, r);
+    if (++r.n > 40) return;
+    const out = JSON.stringify({ type: "cur", p, ...cur });
+    for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(out); } catch {}
   }
   async webSocketClose(ws) {
     try { ws.close(); } catch {}

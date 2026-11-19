@@ -16,6 +16,10 @@ npm run e2e      # 4 WebSocket bots play a whole game against the dev server, tw
   for this game: it measures each seat's round trip, stamps messages on arrival, and closes the bell window on a timer.
 - `public/` is the client. `app.js` keeps two states: `S`, the server's latest word, and `D`, what is drawn. An
   animation queue plays the events between them in order.
+- Live cursors: each seat's pointer is sent at up to 25 Hz as its three nearest table landmarks (bell, decks, piles)
+  with offsets in card widths, because every viewer's table is turned to put their own seat at the bottom. The worker
+  relays them to the other seats without storing them or counting them as moves, and caps each seat at 40 a second.
+  Receivers rebuild the point in their own layout, ease toward it, and hide it on leave, after 4 s idle, or offline.
 
 ## How the bell stays fair
 

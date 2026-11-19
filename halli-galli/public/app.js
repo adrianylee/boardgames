@@ -29,6 +29,7 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.type === "rt") return sock.send(JSON.stringify({ type: "rtack", k: m.k }));
     if (m.type === "state") onState(m.state);
+    else if (m.type === "cur") onCursor(m);
     else if (m.type === "ring") onRingRefused(m.result);
     else if (m.type === "flip") onFlipRefused();
     else if (m.type === "error") toast(esc(m.message));
@@ -188,6 +189,7 @@ function buildSeats() {
   }).join("");
   $("#fx").innerHTML = "";
   tbl.dataset.n = n;
+  resetCursors();
 }
 const seatEl = (i) => $(`.seat[data-i="${i}"]`);
 const deckEl = (i) => seatEl(i).querySelector(".deck"), pileEl = (i) => seatEl(i).querySelector(".pile");
@@ -356,6 +358,90 @@ async function dealFx(e) {
   S.players.forEach((_, i) => { for (let k = 0; k < 4; k++) { const f = flyer(c), delay = (k * S.players.length + i) * 45; flights.push(play(f, [{ transform: at(c, "scale(.6)"), opacity: 0 }, { transform: at(c, "scale(.9)"), opacity: 1, offset: 0.15 }, { transform: at(spot(deckEl(i))) }], { duration: 380, delay }).then(() => { f.remove(); sfx.flip(); popCount(i, "deck"); })); } });
   await Promise.all(flights);
 }
+
+// ---------- live cursors ----------
+// Every viewer's table is turned so their own seat sits at the bottom, so a pointer cannot travel as table x/y.
+// It travels as its 3 nearest landmarks (the bell, each seat's deck and pile), each with a weight and an offset in
+// card widths. The receiver rebuilds the point from the same landmarks in its own layout: over a card it lands on that
+// card, and between landmarks it blends smoothly from one to the next, whatever the screen size.
+const CUR_MS = 40, CUR_IDLE = 4000, CUR_EASE = 70;
+const GLOVE = (c) => `<svg viewBox="0 0 30 34" aria-hidden="true"><path d="M11 3.5c1.9 0 3.2 1.4 3.2 3.3v8.4l7.3 1.3c3.1.6 4.8 3.2 4.3 6.2l-1 6c-.5 2.9-3 5-6 5H13c-2 0-3.8-1-4.9-2.7L3 23.4c-1-1.6-.5-3.6 1.1-4.5 1.4-.8 3.1-.5 4.1.7l-.5-1.2V6.8C7.7 4.9 9.1 3.5 11 3.5z" fill="${c}" stroke="#5a3416" stroke-width="2.2" stroke-linejoin="round"/><path d="M14.4 17.5v5M18.6 18.2v4.6M22.4 19v4" stroke="#5a3416" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const cursors = new Map(); // seat -> { el, a, at, x, y }
+let marks = null, curOut = null, curSent = "", curT = 0, curRaf = 0, curLast = 0;
+function landmarks() {
+  if (!marks) {
+    const m = { b: spot($("#bell")) };
+    S.players.forEach((_, i) => { m["d" + i] = spot(deckEl(i)); m["p" + i] = spot(pileEl(i)); });
+    marks = { m, cw: m.d0.w };
+  }
+  return marks;
+}
+const r3 = (v) => Math.round(v * 1000) / 1000;
+function encodeCursor(x, y) {
+  const { m, cw } = landmarks();
+  const near = Object.entries(m).map(([k, p]) => [k, p, Math.max(1, Math.hypot(x - p.x, y - p.y))]).sort((a, b) => a[2] - b[2]).slice(0, 3);
+  const w = near.map(([, , d]) => d ** -3), sum = w.reduce((s, v) => s + v, 0);
+  return near.map(([k, p], i) => [k, r3(w[i] / sum), r3((x - p.x) / cw), r3((y - p.y) / cw)]);
+}
+function decodeCursor(a) {
+  const { m, cw } = landmarks();
+  let x = 0, y = 0, t = 0;
+  for (const [k, w, dx, dy] of a) { const p = m[k]; if (p) { x += w * (p.x + dx * cw); y += w * (p.y + dy * cw); t += w; } }
+  return t ? { x: x / t, y: y / t } : null;
+}
+// Leading-edge throttle: the first move goes out at once, then at most one message per CUR_MS carrying the latest point.
+function queueCursor(c) { curOut = c; if (!curT) flushCursor(); }
+function flushCursor() {
+  curT = 0;
+  if (curOut == null) return;
+  const msg = curOut === "off" ? { type: "cur", off: 1 } : { type: "cur", a: curOut }, s = JSON.stringify(msg);
+  curOut = null;
+  if (s === curSent) return;
+  curSent = s; send(msg);
+  curT = setTimeout(flushCursor, CUR_MS);
+}
+tbl.addEventListener("pointermove", (e) => {
+  if (!S || S.phase === "lobby" || S.you < 0) return;
+  const b = tbl.getBoundingClientRect();
+  queueCursor(encodeCursor(e.clientX - b.left, e.clientY - b.top));
+});
+tbl.addEventListener("pointerleave", () => queueCursor("off"));
+document.addEventListener("visibilitychange", () => { if (document.hidden) queueCursor("off"); });
+
+function onCursor(m) {
+  if (!S || m.p === S.you || !S.players[m.p] || S.phase === "lobby") return;
+  let c = cursors.get(m.p);
+  if (m.off) { if (c) c.at = 0; return; }
+  if (!c) {
+    const el = document.createElement("div"), p = S.players[m.p];
+    el.className = "cur";
+    el.innerHTML = `${GLOVE(p.color)}<b><i style="--c:${p.color}"></i>${esc(p.name)}</b>`;
+    $("#cursors").append(el);
+    cursors.set(m.p, (c = { el, at: 0 }));
+  }
+  // A cursor that was hidden reappears where it is now rather than gliding in from where it vanished.
+  if (!c.el.classList.contains("on")) { const pt = decodeCursor(m.a); if (!pt) return; c.x = pt.x; c.y = pt.y; }
+  c.a = m.a; c.at = performance.now();
+  if (!curRaf) curRaf = requestAnimationFrame(drawCursors);
+}
+function drawCursors(now) {
+  const k = reduce ? 1 : 1 - Math.exp(-(now - (curLast || now - 16)) / CUR_EASE);
+  curLast = now; curRaf = 0;
+  let live = false;
+  for (const [p, c] of cursors) {
+    const on = !!c.at && now - c.at < CUR_IDLE && S.phase !== "lobby" && !!S.players[p]?.online;
+    c.el.classList.toggle("on", on);
+    if (!on) continue;
+    live = true;
+    const t = decodeCursor(c.a);
+    if (t) { c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k; }
+    c.el.style.transform = `translate(${c.x}px, ${c.y}px)`;
+  }
+  if (live) curRaf = requestAnimationFrame(drawCursors);
+  else curLast = 0;
+}
+function resetCursors() { marks = null; cursors.clear(); $("#cursors").innerHTML = ""; }
+new ResizeObserver(() => { marks = null; }).observe(tbl);
 
 // ---------- result ----------
 const REASON = { last: "Last player holding cards.", short: "Short & Sweet: two players were left, most cards wins.", smoothie: "Fruit Smoothie: a wrong ring in the final duel.", salad: "Fruit Salad: everyone agreed to stop, most cards wins." };

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Halli Galli · cursor looks</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; }
+  body { font-family:Fredoka,system-ui,sans-serif; color:#5a3416; padding:16px;
+    background:#c58c55 repeating-linear-gradient(90deg,#c58c55 0 46px,#b97f49 46px 48px,#cf9963 48px 98px,#b57a45 98px 100px); }
+  h1 { color:#fffaf0; text-shadow:0 2px 0 #7a4d24; margin:0 0 12px; font-size:26px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+  .opt h2 { color:#fffaf0; font-size:18px; margin:0 0 6px; text-shadow:0 1px 0 #7a4d24; }
+  .opt p { color:#fff8ea; margin:6px 0 0; font-size:14px; }
+  .tbl { position:relative; height:300px; border-radius:28px; background:#00000012; box-shadow:inset 0 0 0 3px #ffffff2e, inset 0 10px 30px -12px #3d2a1a66; overflow:hidden; }
+  .card { position:absolute; width:58px; aspect-ratio:5/7; border-radius:11%; background:#e45b3c; border:3px solid #fffaf0; transform:translate(-50%,-50%); }
+  .card::before { content:""; position:absolute; inset:17%; border-radius:50%; border:2px dotted #ffe2b0; }
+  .bell { position:absolute; left:50%; top:50%; width:96px; aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background:#5a3416; }
+  .bell::after { content:""; position:absolute; inset:9%; border-radius:50%; background:conic-gradient(from 200deg,#c9ccd1,#fff,#9ea3ab,#e6e8eb,#c9ccd1); }
+  .cur { position:absolute; left:0; top:0; pointer-events:none; will-change:transform; z-index:7; }
+
+  /* A: classic arrow in seat colour with a name pill */
+  .a svg { display:block; width:22px; filter:drop-shadow(0 2px 2px #3d2a1a88); }
+  .a b { position:absolute; left:16px; top:18px; background:var(--c); color:#fff; font-size:12px; font-weight:600; padding:1px 8px; border-radius:99px; white-space:nowrap; box-shadow:0 0 0 2px #fffaf0; }
+
+  /* B: cartoon glove pointing, name on a cream tag */
+  .b svg { display:block; width:30px; transform:translate(-9px,-2px) rotate(-18deg); filter:drop-shadow(0 3px 2px #3d2a1a77); }
+  .b b { position:absolute; left:20px; top:26px; background:#fffaf0; color:#5a3416; font-size:12px; font-weight:600; padding:1px 8px 1px 6px; border-radius:99px; white-space:nowrap; display:flex; gap:5px; align-items:center; box-shadow:0 4px 8px -5px #3d2a1a; }
+  .b b i { width:9px; height:9px; border-radius:50%; background:var(--c); }
+
+  /* C: fingertip dot with a soft halo and a trailing name */
+  .c span { position:absolute; left:-9px; top:-9px; width:18px; height:18px; border-radius:50%; background:var(--c); box-shadow:0 0 0 3px #fffaf0, 0 0 0 9px color-mix(in srgb, var(--c) 30%, transparent), 0 4px 8px #3d2a1a88; }
+  .c b { position:absolute; left:14px; top:8px; color:#fffaf0; font-size:13px; font-weight:700; white-space:nowrap; text-shadow:0 1px 0 #3d2a1a, 0 0 6px #3d2a1a; }
+</style></head><body>
+<h1>Live cursor looks</h1>
+<div class="grid">
+  <section class="opt"><h2>A · Arrow and pill</h2><div class="tbl" data-k="a"></div><p>Familiar pointer in seat colour. Reads as a cursor at a glance.</p></section>
+  <section class="opt"><h2>B · Cartoon glove</h2><div class="tbl" data-k="b"></div><p>Chunky flat hand in seat colour, cream name tag like the seat tags.</p></section>
+  <section class="opt"><h2>C · Fingertip dot</h2><div class="tbl" data-k="c"></div><p>Round tap marker with a halo. Quiet, also suits phone taps.</p></section>
+</div>
+<script>
+const ARROW = (c) => `<svg viewBox="0 0 20 24"><path d="M2 2v18l5-5 3.5 7 3-1.5L10 13.5h7z" fill="${c}" stroke="#fffaf0" stroke-width="2" stroke-linejoin="round"/></svg>`;
+const GLOVE = (c) => `<svg viewBox="0 0 30 34"><path d="M11 3.5c1.9 0 3.2 1.4 3.2 3.3v8.4l7.3 1.3c3.1.6 4.8 3.2 4.3 6.2l-1 6c-.5 2.9-3 5-6 5H13c-2 0-3.8-1-4.9-2.7L3 23.4c-1-1.6-.5-3.6 1.1-4.5 1.4-.8 3.1-.5 4.1.7l-.5-1.2V6.8C7.7 4.9 9.1 3.5 11 3.5z" fill="${c}" stroke="#5a3416" stroke-width="2.2" stroke-linejoin="round"/><path d="M14.4 17.5v5M18.6 18.2v4.6M22.4 19v4" stroke="#5a3416" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const LOOK = {
+  a: (n, c) => `${ARROW(c)}<b>${n}</b>`,
+  b: (n, c) => `${GLOVE(c)}<b><i></i>${n}</b>`,
+  c: (n) => `<span></span><b>${n}</b>`,
+};
+const players = [["Maya", "#2f7fd6"], ["Theo", "#e0485a"]];
+for (const t of document.querySelectorAll(".tbl")) {
+  t.innerHTML = `<div class="bell"></div><div class="card" style="left:50%;top:16%"></div><div class="card" style="left:50%;top:84%"></div>`;
+  const curs = players.map(([n, c], k) => {
+    const el = document.createElement("div");
+    el.className = "cur " + t.dataset.k; el.style.setProperty("--c", c); el.innerHTML = LOOK[t.dataset.k](n, c);
+    t.append(el);
+    return { el, k, x: 0, y: 0 };
+  });
+  // Targets arrive at 25 Hz like the network would deliver them; drawing eases toward the latest one every frame.
+  let tx = [0, 0], ty = [0, 0];
+  setInterval(() => {
+    const s = performance.now() / 1000, w = t.clientWidth, h = t.clientHeight;
+    tx = [w / 2 + Math.cos(s * 1.1) * w * 0.3, w / 2 + Math.sin(s * 0.8) * w * 0.12];
+    ty = [h / 2 + Math.sin(s * 1.7) * h * 0.3, h * 0.8 - Math.abs(Math.sin(s * 1.3)) * h * 0.55];
+  }, 40);
+  let last = performance.now();
+  (function tick(now) {
+    const a = 1 - Math.exp(-(now - last) / 70); last = now;
+    for (const c of curs) { c.x += (tx[c.k] - c.x) * a; c.y += (ty[c.k] - c.y) * a; c.el.style.transform = `translate(${c.x}px,${c.y}px)`; }
+    requestAnimationFrame(tick);
+  })(last);
+}
+</script>
+</body></html>
