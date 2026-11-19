@@ -1,13 +1,13 @@
 # Custom Racer Stats
 
-Win rates for the 28 custom racers in Magical Athlete, from the balance testing done before the custom set shipped.
+Win rates for the 31 custom racers in Magical Athlete. The first 28 were measured before the custom set shipped; Big J, Mike and Trini were added later.
 The target band is 15% to 35% of races won.
 
 ## How each racer was tested
 
 Every number in the main tables comes from the same simulation unless a row says otherwise.
 
-- **Field.** 4 racers per race: the racer being measured plus 3 opponents drawn at random from every racer in the game (99 racers across the base game, Second Wind and the custom set).
+- **Field.** 4 racers per race: the racer being measured plus 3 opponents drawn at random from every racer in the game (99 racers across the base game, Second Wind and the custom set; 103 for Big J, Mike and Trini).
 - **Maps.** The board cycles through all ten maps, so each map gets an equal share of races.
 - **Races.** 4,000 races per racer (final numbers). A win means finishing first in that race.
 - **Seats.** The measured racer's seat rotates, so it races first, second, third and fourth equally often.
@@ -38,7 +38,7 @@ The rule each racer has now, and its win rate.
 | Mirrorball | May use the opposite die face; every other racer then moves 1 | 29.3% |
 | Anchor | May drag a racer whose power moved it the same distance; +1 to its main move | 30.6% |
 | Bingo Caller | Picks a number; moves 1 whenever anyone's main move rolls it | 24.9% |
-| Jason, Structural Engineer | May build a rocket instead of moving (+3, then +7); the launch trips racers it passes | 20.0% |
+| Melara | May build a rocket instead of moving (+3, then +7); the launch trips racers it passes | 20.0% |
 | Gambler | After its main move, may roll again: evens forward, odds backward | 33.6% |
 | Grandfather Clock | Main moves alternate +3 and -2, starting with +3 | 25.4% |
 | Jackpot | Once per race, may roll 3 dice: all different moves their sum, otherwise back 3 | 20.7% |
@@ -47,12 +47,15 @@ The rule each racer has now, and its win rate.
 | Toll Troll | A racer that passes it moves back 2 or lets it move 2 | 30.5% |
 | Tax Collector | A lone leader starting its turn gives it a free point or moves back 2 | 17.4% |
 | Swap Meet | At the start of every turn, may swap any two other racers | 18.1% |
-| Katrina, Pharmacist | Skips every third main move, pushing all others back 3; +1 to its main move | 23.3% |
-| Derrick, the Traveler | Ignores harmful board effects | 20.9% |
-| Sofia, the Taunter | +1 when the racer ending its turn is alone in last; -1 when that is Sofia | 23.6% |
-| Richard, the Prosecutor | When passed during a main move, may force a reroll; a lower reroll trips the passer | 20.2% |
+| Retail Pharmacist | Skips every third main move, pushing all others back 3; +1 to its main move | 23.3% |
+| Derrick | Ignores harmful board effects | 20.9% |
+| Sofia | +1 when the racer ending its turn is alone in last; -1 when that is Sofia | 23.6% |
+| Richard, J.D. | When passed during a main move, may force a reroll; a lower reroll trips the passer | 20.2% |
+| Big J | Three 6s on its main moves in one race: jumps to the finish | 21.4% |
+| Mike | +3 when another racer moves into the lead; -3 instead if the +3 would make Mike the leader | 26.7% |
+| Trini | May give up 1 of a main-move roll to collect an object (up to 3); with all 3 at the start of its own turn, may spend them to move 5 | 23.9% |
 
-Most of these final numbers were measured in one batch. Scammer, Professor, Swap Meet, Katrina and Trapper were measured again after their last change. The field of opponents shifts slightly whenever another racer changes, so a racer's number can drift by about a point.
+Most of these final numbers were measured in one batch. Scammer, Professor, Swap Meet, Retail Pharmacist and Trapper were measured again after their last change. Big J, Mike and Trini were measured separately when they were added. Every table uses the racers' current names. The field of opponents shifts slightly whenever another racer changes, so a racer's number can drift by about a point.
 
 ## Before the balance pass
 
@@ -75,21 +78,21 @@ The first realistic measurement, before any balance change. The 2,000-race colum
 | Mirrorball | 9.3% | 8.9% | 28.7% |
 | Anchor (drag only) | 12.8% | 13.2% | 12.8% |
 | Bingo Caller | 24.3% | 25.2% | |
-| Jason, Structural Engineer | 17.8% | 17.2% | 20.3% |
+| Melara | 17.8% | 17.2% | 20.3% |
 | Gambler | 23.7% | 23.6% | 32.5% |
-| Clockwork Clown (+4 / -2) | 34.8% | 35.0% | |
+| Grandfather Clock (first version, +4 / -2) | 34.8% | 35.0% | |
 | Jackpot | 20.6% | 20.9% | 20.4% |
 | Chauffeur | 19.6% | 18.9% | 19.1% |
 | Crash-Test Dummy (once per race, choice) | 15.4% | 15.8% | 18.1% |
 | Toll Troll | 30.0% | 30.4% | |
 | Tax Collector | 16.7% | 16.7% | |
 | Swap Meet (once per race, two other racers) | 14.2% | 14.2% | 14.0% |
-| Katrina (every other move, others back 3) | 9.8% | 10.0% | |
-| Derrick, the Traveler | 20.3% | 20.7% | |
-| Sofia, the Taunter | 22.6% | 22.9% | |
-| Richard, the Prosecutor | 15.9% | 16.1% | 20.1% |
+| Retail Pharmacist (every other move, others back 3) | 9.8% | 10.0% | |
+| Derrick | 20.3% | 20.7% | |
+| Sofia | 22.6% | 22.9% | |
+| Richard, J.D. | 15.9% | 16.1% | 20.1% |
 
-Katrina's first version also stalled: 29 of 2,000 races hit the turn cap.
+Retail Pharmacist's first version also stalled: 29 of 2,000 races hit the turn cap.
 
 ## Every variant tested
 
@@ -145,7 +148,7 @@ All 4,000 races with sensible choices, in the field described above. In band mea
 
 The original power could never help The Closer win, because it only fired after first place was taken.
 
-### Katrina, Pharmacist
+### Retail Pharmacist
 
 | Variant | Win rate | Mean race length | Stuck races per 4,000 | In band |
 |---|---|---|---|---|
@@ -196,13 +199,13 @@ A normal race lasts about 35 turns.
 | Warp to the space the warper left | 18.0% | Yes |
 | Warp to where the warper landed (**current**) | 18.4% | Yes |
 
-### Clockwork Clown / Grandfather Clock
+### Grandfather Clock
 
 | Variant | Win rate | In band |
 |---|---|---|
-| +4 / -2 (Clockwork Clown) | 35.0% | Borderline |
+| +4 / -2 (first version) | 35.0% | Borderline |
 | +4 / -3 | 30.1% | Yes |
-| +3 / -2 (Grandfather Clock, **current**) | 25.4% | Yes |
+| +3 / -2 (**current**) | 25.4% | Yes |
 
 ### Crash-Test Dummy
 
@@ -238,7 +241,22 @@ A normal race lasts about 35 turns.
 | Auto 4 ahead of the leading other racer, trips any other racer that passes or lands on it | 25.2% | Yes |
 | Chooses before its main move to move the trap 4 ahead of the leader; the trap stays and trips every other racer that stops on it (**current**) | 20.0% (18.6% random choices) | Yes |
 
-### Sofia, the Taunter
+### Trini
+
+Every row uses sensible choices: Trini collects unless the whole roll would finish, and spends when it can.
+
+| Variant | Realistic field (4 racers, 4,000 races) | In band |
+|---|---|---|
+| Holds up to 2; may spend them at the start of any turn for 2 each | 38.0% | No |
+| Same, objects worth 1 each | 17.2% | Yes |
+| Same (2 each), only collects from a roll of 4 or more | 27.6% | Yes |
+| Same (2 each), a racer that passes it takes one object | 27.7% | Yes |
+| Same (2 each), spends only at the start of its own turn | 31.6% | Yes |
+| Passer takes one, and spends only on its own turn | 18.6% | Yes |
+| Holds up to 3, passer takes one | 27.0% | Yes |
+| Holds up to 3; only a full set of 3 can be spent, at the start of its own turn, to move 5 (**current**) | 23.9% (15.7% random choices) | Yes |
+
+### Sofia
 
 | Variant | Realistic field (4 racers, 4,000 races) | In band |
 |---|---|---|
@@ -259,17 +277,17 @@ Each racer against 3 racers with no powers, on Mild Mile only, 2,000 races, rand
 | Racer | Win rate | | Racer | Win rate |
 |---|---|---|---|---|
 | Scammer (swap on any turn) | 79.0% | | Gambler | 46.0% |
-| Procrastinator (+5) | 76.5% | | Clockwork Clown | 79.5% |
+| Procrastinator (+5) | 76.5% | | Grandfather Clock (first version) | 79.5% |
 | Ghost (-1) | 2.5% | | Jackpot | 41.0% |
 | Jonathan, M.D. | 24.4% | | Chauffeur | 38.3% |
 | Shadow | 24.4% | | Crash-Test Dummy | 24.4% |
 | The Closer | 24.4% | | Toll Troll | 68.3% |
 | Rubber Bandit | 24.4% | | Tax Collector | 29.3% |
 | Conductor | 57.8% | | Swap Meet | 24.6% |
-| Professor (+3) | 87.3% | | Derrick, the Traveler | 24.4% |
+| Professor (+3) | 87.3% | | Derrick | 24.4% |
 | Trapper (own space) | 27.4% | | Auctioneer | 61.9% |
-| Snowball | 53.4% | | Jason | 31.1% |
-| Mirrorball | 9.4% | | Katrina (first version) | 8.9% |
+| Snowball | 53.4% | | Melara | 31.1% |
+| Mirrorball | 9.4% | | Retail Pharmacist (first version) | 8.9% |
 | Anchor | 24.4% | | Sofia (first version) | 39.9% |
 | Bingo Caller | 53.4% | | Richard | 35.7% |
 
