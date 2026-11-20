@@ -484,3 +484,27 @@ test('trade popup buttons modify requested counts, select exact cards, and send 
  await find('harvest','1').onclick();
  assert.deepEqual(context.captured.slice(1).map(({type,field})=>[type,field]),[['harvest',0],['harvest',1]]);
 });
+test('opponent plot tooltip spells out the next payout and what a harvest now would discard',()=>{
+  const {context}=renderFixture();
+  const tip=vm.runInContext("opponentField({type:'blue',count:5,value:1},{id:'p1'},0)",context).replace(/<[^>]*>/g,'');
+  assert(tip.includes('1 bean more for 2 gold'));assert(tip.includes('Harvest now: 1 gold, 4 beans to discard'));
+  const top=vm.runInContext("opponentField({type:'garden',count:3,value:3},{id:'p1'},1)",context).replace(/<[^>]*>/g,'');
+  assert(top.includes('Top payout reached'));assert(top.includes('0 beans to discard'));
+});
+test('market lists beans the active player already traded away this turn, and forgets them next turn',()=>{
+  const {context}=renderFixture();
+  vm.runInContext("state.game.active=0;trackReveals(state.game)",context);
+  const given=vm.runInContext("const c=state.game.reveal.shift();state.game.players[1].pending.push(c);c",context);
+  const html=vm.runInContext("marketBeans(state.game,true,state.game.players[0])",context);
+  assert(html.includes('traded-away'));assert(html.replace(/<[^>]*>/g,'').includes('Traded to Bob'));
+  assert(!html.includes(`data-card="${given.id}"`),'traded bean is shown but cannot be selected');
+  vm.runInContext("state.game.turn+=1;trackReveals(state.game)",context);
+  assert(!vm.runInContext("marketBeans(state.game,true,state.game.players[0])",context).includes('traded-away'));
+});
+test('the classic skin is the default and unknown saved skins fall back to it',()=>{
+  const {context}=renderFixture();
+  assert.equal(vm.runInContext("currentSkin()",context),'classic');
+  const store={};context.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}};
+  vm.runInContext("savePreference('bean-skin','pixel16')",context);assert.equal(vm.runInContext("currentSkin()",context),'pixel16');
+  vm.runInContext("savePreference('bean-skin','vaporwave')",context);assert.equal(vm.runInContext("currentSkin()",context),'classic');
+});

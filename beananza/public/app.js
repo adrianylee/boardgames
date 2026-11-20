@@ -3,7 +3,9 @@ import { BEANS, beanTypes } from './beans.js';
 const $=id=>document.getElementById(id),app=$('app');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state=null,token=null,code=null,socket=null,reconnect=null,ping=null,retry=0,online=false,busy=false;
-let lastReminder=null,resultKey=null,viewingFinal=false;
+let lastReminder=null,resultKey=null,viewingFinal=false,turnReveals={key:null,ids:[]};
+// Optional theme hooks; a skin module fills these in when it is active.
+const skin={};
 let tableTab='talk',tradeOpen=false,acceptOffer=null,clockState=null,serverOffset=0;
 let phaseHelperOpen=true,turnOrderOpen=true,nudgeTarget=null,skipTarget=null,drag=null,suppressCardClick=false;
 const unreadTabs=new Set();
@@ -32,7 +34,7 @@ async function pruneSavedSeats(){
   finally{checkingSeats=false;}
 }
 function toast(message,duration=6000){$('toast').textContent=message;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',duration);}
-function art(type,cls=''){const i=BEANS[type].art;return `<span class="art ${cls}" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%" role="img" aria-label="Cartoon ${esc(BEANS[type].name)}"></span>`;}
+function art(type,cls=''){const i=BEANS[type].art;return `<span class="art ${cls}" data-bean="${esc(type)}" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*50}%" role="img" aria-label="Cartoon ${esc(BEANS[type].name)}"></span>`;}
 function card(c,{zone='',order=null,required=false,plantable=false,request=false,marketAvailable=false}={}) {
   const b=BEANS[c.type],sel=selected.has(c.id)||chosenPending===c.id,tag=zone||request?'button':'div';
   const orderClass=order===0?' hand-front':order===1?' hand-next':'';
@@ -53,9 +55,15 @@ function beanometer(f){
 function fieldTooltip(field,id,index){
   return `<div class="field-tooltip" id="${id}" role="tooltip">
     <strong>${esc(BEANS[field.type].name)}</strong>
-    <span>Field ${index+1} · Worth ${field.value} gold</span>
+    <span>Field ${index+1} · ${beanCount(field.count)} · Worth ${field.value} gold now</span>
     ${beanometer(field)}
+    ${fieldOutlook(field)}
   </div>`;
+}
+function fieldOutlook(field){
+  const next=BEANS[field.type].thresholds.find(([n])=>n>field.count);
+  const toDiscard=field.count-field.value;
+  return `<span class="field-outlook">${next?`${beanCount(next[0]-field.count)} more for ${next[1]} gold`:'Top payout reached'} · Harvest now: ${field.value} gold, ${beanCount(toDiscard)} to discard</span>`;
 }
 function scatterBeans(count,width,height,seed){
   if(!count||width<=0||height<=0)return [];
@@ -256,8 +264,11 @@ function receiveState(next,connectionChanged=false){
     for(const [id,updated] of Object.entries(updates))if(updated&&id!==tableTab)unreadTabs.add(id);
   }
   soundForUpdate(previous,next);
+  trackReveals(next.game);
+  skin.beforeRender?.(previous,next);
   state=next;
   render();
+  skin.afterUpdate?.(previous,next);
 }
 function connect() {
   clearTimeout(reconnect);clearInterval(ping);if(socket){socket.onclose=null;socket.close();}
@@ -367,7 +378,22 @@ function marketBeans(g,isActive,active){
   return g.reveal.map(c=>{
     const kept=(state.marketKept??[]).includes(c.id), selectable=isActive&&g.phase==='trade';
     return `<div class="market-bean ${kept?'kept':''}">${card(c,{zone:selectable?'reveal':''})}${isActive?`<button type="button" class="quiet small keep-bean" data-keep="${esc(c.id)}" aria-pressed="${kept}">${kept?'★ Saved · unsave':'☆ Save for me'}</button>`:kept?`<span class="keep-label">★ ${playerName(active)} plans to keep</span>`:''}</div>`;
-  }).join('');
+  }).join('')+tradedAway(g).map(({card:c,to})=>`<div class="market-bean traded-away">${card(c)}<span class="keep-label traded-label">⇄ Traded to ${playerName(to)}</span></div>`).join('');
+}
+// Market beans revealed this turn that the active player already traded or gave away.
+function tradedAway(g){
+  if(!['reveal','trade'].includes(g.phase)||turnReveals.key!==`${g.id}:${g.turn}`)return [];
+  const active=g.players[g.active];
+  return turnReveals.ids.filter(id=>!g.reveal.some(c=>c.id===id)).map(id=>{
+    const to=g.players.find(p=>p.id!==active.id&&p.pending.some(c=>c.id===id));
+    return to?{card:{id,type:id.replace(/-\d+$/,'')},to}:null;
+  }).filter(Boolean);
+}
+function trackReveals(g){
+  if(!g)return;
+  const key=`${g.id}:${g.turn}`;
+  if(turnReveals.key!==key)turnReveals={key,ids:[]};
+  for(const c of g.reveal)if(!turnReveals.ids.includes(c.id))turnReveals.ids.push(c.id);
 }
 function finalDrawWarning(g,rules){
   if(g.phase==='finished'||g.awaitingShuffle||g.exhaustions<rules.deckPasses-1)return false;
@@ -379,7 +405,7 @@ function finalDrawWarning(g,rules){
 function marketPanel(g,isActive,active){
   const rules=rulesFor(g.mode,g.players.length),passes=rules.deckPasses;
   const warning=finalDrawWarning(g,rules);
-  return `<section class="market"><div class="market-piles"><div class="market-heading"><h3 class="market-title">The Market</h3><h3 class="market-turn">Turn ${g.turn}</h3></div><div class="pile-label draw-label">Draw pile: ${Math.min(g.exhaustions+1,passes)} / ${passes}</div><div class="pile-label discard-label">Discard pile: ${g.discardCount}</div><div class="deck-card${warning?' final-draw-warning':''}" aria-label="${beanCount(g.deckCount)} left in draw pile${warning?' · Final pile, two turns per player or fewer remain':''}">${coin()}<strong>${g.deckCount}</strong><small>BEANS LEFT</small></div>${discardPile(g)}</div>${g.reveal.length?`<div class="market-reveals">${marketBeans(g,isActive,active)}</div>`:''}</section>`;
+  return `<section class="market"><div class="market-piles"><div class="market-heading"><h3 class="market-title">The Market</h3><h3 class="market-turn">Turn ${g.turn}</h3></div><div class="pile-label draw-label">Draw pile: ${Math.min(g.exhaustions+1,passes)} / ${passes}</div><div class="pile-label discard-label">Discard pile: ${g.discardCount}</div><div class="deck-card${warning?' final-draw-warning':''}" aria-label="${beanCount(g.deckCount)} left in draw pile${warning?' · Final pile, two turns per player or fewer remain':''}">${coin()}<strong>${g.deckCount}</strong><small>BEANS LEFT</small></div>${discardPile(g)}</div>${g.reveal.length||tradedAway(g).length?`<div class="market-reveals">${marketBeans(g,isActive,active)}</div>`:''}</section>`;
 }
 function handStrip(g,me,isActive,layout){
   const cards=me.hand.map((c,i)=>{
@@ -666,6 +692,7 @@ function render(){
   });
   if(state.game?.phase==='finished'){document.querySelectorAll('#app button,#app input').forEach(b=>{if(b.id!=='show-results'&&b.dataset.action!=='returnLobby'&&b.dataset.rules===undefined&&b.dataset.tableTab===undefined)b.disabled=true;});}
   document.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=()=>action({type:'cancel',offer:Number(b.dataset.cancel)}));
+  skin.afterRender?.(state);
 }
 const NUDGE_MESSAGES=[
   "Any day now, deadweight.",
@@ -740,6 +767,20 @@ async function copy(text,message){try{await navigator.clipboard.writeText(text);
 let audioContext=null,soundsEnabled=true;
 function readPreference(key,fallback){try{return localStorage.getItem(key)??fallback;}catch{return fallback;}}
 function savePreference(key,value){try{localStorage.setItem(key,value);}catch{}}
+const SKINS=['classic','pixel16'];
+function currentSkin(){const s=readPreference('bean-skin','classic');return SKINS.includes(s)?s:'classic';}
+// The classic table stays the default; other skins restyle the same markup and load their effects on demand.
+async function applySkin(){
+  const name=currentSkin();
+  document.documentElement.dataset.skin=name;
+  skin.deactivate?.();
+  for(const key of Object.keys(skin))delete skin[key];
+  if(name!=='classic'){
+    try{const m=await import(`./skins/${name}.js?v=1`);if(currentSkin()===name)m.activate(skin,{BEANS,esc});}
+    catch{toast('That theme could not load. Showing the classic table.');document.documentElement.dataset.skin='classic';}
+  }
+  render();
+}
 function applyPreferences(){
   document.documentElement.dataset.theme=readPreference('bean-theme','light');soundsEnabled=readPreference('bean-sounds','on')==='on';
   const dark=document.documentElement.dataset.theme==='dark';$('theme-toggle').textContent=dark?'☀':'☾';$('theme-toggle').setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');$('theme-toggle').setAttribute('aria-pressed',String(dark));
@@ -841,7 +882,10 @@ function soundForUpdate(before,after){
 }
 function ask(message){return new Promise(resolve=>{const d=$('confirm-action');$('confirm-message').textContent=message;d.showModal();const finish=value=>{d.close();resolve(value);};$('confirm-yes').onclick=()=>finish(true);$('confirm-no').onclick=()=>finish(false);d.oncancel=e=>{e.preventDefault();finish(false);};});}
 $('rules-open').onclick=()=>$('rules').showModal();$('rules-close').onclick=()=>$('rules').close();
-applyPreferences();
+$('settings-open').onclick=()=>{document.querySelectorAll('input[name="skin"]').forEach(r=>r.checked=r.value===currentSkin());$('settings').showModal();};
+$('settings-close').onclick=()=>$('settings').close();
+document.querySelectorAll('input[name="skin"]').forEach(r=>r.onchange=()=>{savePreference('bean-skin',r.value);applySkin();});
+applyPreferences();applySkin();
 $('theme-toggle').onclick=async()=>{
   const theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
   const generation=++themeSoundGeneration;

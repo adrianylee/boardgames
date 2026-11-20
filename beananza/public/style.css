@@ -640,3 +640,11 @@ button:not(:disabled):active { scale: .96; }
 .planted-bean[data-bean-type="cocoa"] { --mask-x: 48%; --mask-y: 32%; --mask-width: 36%; --mask-height: 13%; --mask-angle: -18deg; }
 .planted-bean[data-bean-type="wax"] { --mask-x: 43%; --mask-y: 36%; --mask-width: 31%; --mask-height: 14%; --mask-angle: -22deg; }
 .planted-bean[data-bean-type="coffee"] { --mask-x: 48%; --mask-y: 35%; --mask-width: 38%; --mask-height: 13%; --mask-angle: -18deg; }
+#settings{width:min(420px,calc(100vw - 32px))}
+.skin-choice{border:0;margin:0;padding:0;display:grid;gap:10px}
+.skin-choice legend{font-weight:700;margin-bottom:8px}
+.skin-choice label{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line,#d7d2c4);border-radius:12px;cursor:pointer}
+.skin-choice label:has(input:checked){border-color:currentColor;box-shadow:0 0 0 1px currentColor}
+.skin-choice span{display:grid;gap:2px}.skin-choice small{opacity:.75}
+.field-outlook{display:block;margin-top:6px;font-size:.8em;opacity:.85}
+.traded-away .bean-card{opacity:.55;filter:grayscale(.6)}
