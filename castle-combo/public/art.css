@@ -1,0 +1,34 @@
+/* Funny Pages cards. Every size is in cqw of the card, so a card scales to any width. */
+.cc-card, .cc-back { --ink: #14121c; position: relative; aspect-ratio: 5 / 7; border-radius: 6px; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); overflow: hidden; container-type: inline-size; user-select: none }
+.cc-card { display: grid; grid-template-rows: 1fr auto auto auto; background: #fffdf4; color: var(--ink); font-family: "Nunito", system-ui, sans-serif }
+.cc-card::before { content: ""; position: absolute; inset: 0 0 40% 0; background: radial-gradient(circle, rgba(255,255,255,.55) 1.2px, transparent 1.6px) 0 0 / 7px 7px, var(--band) }
+.cc-card.castle { --band: #8cc4ff } .cc-card.village { --band: #ffcf5a }
+.cc-top { position: absolute; inset: 3cqw 3cqw auto; display: flex; justify-content: space-between; align-items: flex-start; z-index: 2 }
+.cc-cost { width: 24cqw; height: 24cqw; display: grid; place-items: center; position: relative }
+.cc-cost .ic { position: absolute; inset: 0; width: 100%; height: 100% }
+.cc-cost b { position: relative; font-family: "Bangers", Impact, sans-serif; font-size: 15cqw; line-height: 1; color: var(--ink) }
+.cc-cost s { position: absolute; right: -7cqw; top: -1cqw; font: 800 8cqw/1 "Nunito", sans-serif; color: #b3261e; background: #fff; border: 1.5px solid var(--ink); border-radius: 99px; padding: 0 1.4cqw }
+.cc-cost.cheaper .ic circle:first-child { fill: #8be08b }
+.cc-shields { display: flex; flex-direction: column; gap: 1.5cqw }
+.cc-shields .ic { width: 20cqw; height: 20cqw; display: block }
+.cc-art { position: relative; z-index: 1; min-height: 0; display: grid; place-items: end center; padding-top: 3cqw }
+.cc-art .portrait { width: 96%; height: 100%; display: block }
+.cc-flag { position: absolute; left: 5cqw; top: 29cqw; width: 13cqw; z-index: 2 }
+.cc-flag .ic { width: 100%; height: auto; display: block }
+.cc-mv { position: absolute; right: 4cqw; top: 46cqw; width: 15cqw; z-index: 2 }
+.cc-mv .ic { width: 100%; height: auto; display: block }
+.cc-name { position: relative; z-index: 2; font-family: "Bangers", Impact, sans-serif; font-size: 10.5cqw; letter-spacing: .03em; line-height: 1.05; text-align: center; background: #fff; border: 2.5px solid var(--ink); margin: -6cqw 4cqw 1.6cqw; padding: 0.8cqw 2cqw; transform: rotate(-2deg); text-wrap: balance }
+.cc-abil, .cc-scroll { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 1.6cqw; text-align: center; line-height: 1.1 }
+.cc-abil { font-weight: 800; font-size: 9cqw; border-top: 2.5px solid var(--ink); padding: 2cqw 2cqw; min-height: 16cqw; background: #fffdf4 }
+.cc-scroll { font-weight: 800; font-size: 9cqw; background: #e2402f; color: #fff; border-top: 2.5px solid var(--ink); padding: 2.2cqw 2cqw 2.8cqw; min-height: 19cqw }
+.cc-abil .ic, .cc-scroll .ic { width: 12cqw; height: 12cqw; flex: none }
+.cc-abil b { font-family: "Bangers", Impact, sans-serif; font-weight: 400; font-size: 11cqw; letter-spacing: .02em }
+.cc-card .per { font-size: 7.5cqw; opacity: .9 }
+.cc-card .lbl { font-family: "Bangers", Impact, sans-serif; font-size: 10cqw; letter-spacing: .03em }
+.cc-card .lbl.sm { font-family: "Nunito", sans-serif; font-weight: 800; font-size: 6.6cqw; flex-basis: 100% }
+.cc-card .dim { opacity: .55; font-size: 7cqw }
+.cc-card .pts { display: inline-grid; place-items: center; min-width: 14cqw; height: 14cqw; padding: 0 2cqw; border-radius: 99px; background: #fff; color: var(--ink); border: 2px solid var(--ink); font-family: "Bangers", Impact, sans-serif; font-size: 11cqw }
+.cc-back svg { width: 100%; height: 100%; display: block }
+.cc-back[data-facedown] { filter: saturate(.55) }
+.cc-comp { position: absolute; inset: 6cqw 0 auto; display: flex; justify-content: center; align-items: center; gap: 1cqw; color: #fff; font: 400 13cqw/1 "Bangers", Impact, sans-serif; -webkit-text-stroke: 1px #14121c }
+.cc-comp .ic { width: 15cqw; height: 15cqw }

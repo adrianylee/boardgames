@@ -240,5 +240,16 @@
     "url": "https://halli-galli.beancryptomogul.workers.dev/",
     "bg": "#c58c55",
     "cover": { "type": "image", "src": "halli-galli.svg" }
+  },
+  {
+    "id": "castle-combo",
+    "name": "Castle Combo",
+    "kind": "Tableau building",
+    "blurb": "Recruit nine characters into a 3x3 grid and chain their combos.",
+    "players": "2–5",
+    "time": "25 min",
+    "url": "https://castle-combo.beancryptomogul.workers.dev/",
+    "bg": "#6fb2df",
+    "cover": { "type": "image", "src": "covers/castle-combo.png" }
   }
 ]

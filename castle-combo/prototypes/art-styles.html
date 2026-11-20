@@ -1,0 +1,596 @@
+<title>Castle Combo Art Styles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lilita+One&family=Fredoka:wght@500;700&family=Nunito:wght@600;800&family=Berkshire+Swash&family=Bangers&display=swap">
+<style>
+/* Layout: three stacked "table scenes", each a full game mock in its own art style. */
+:root {
+  --page: #f3f0fa; --ink: #22223a; --muted: #5d5b78; --chip: #ffffff; --line: #dcd6ee;
+  --noble: #2f80e0; --faith: #9150d8; --scholar: #33a845; --military: #e2402f; --craft: #f0861e; --peasant: #e8b818;
+  --display: "Baloo 2", "Trebuchet MS", sans-serif; --body: "Nunito", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --page: #17162a; --ink: #f1eefc; --muted: #aaa6c8; --chip: #25233d; --line: #36334f; color-scheme: dark } }
+:root[data-theme="dark"] { --page: #17162a; --ink: #f1eefc; --muted: #aaa6c8; --chip: #25233d; --line: #36334f; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--page); color: var(--ink); font-family: var(--body); margin: 0;
+  padding-block: 28px 60px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 34px }
+header h1 { font-family: var(--display); font-weight: 800; font-size: clamp(28px, 4.4vw, 44px); margin: 0; line-height: 1.05; text-wrap: balance }
+header p { margin: 8px 0 0; color: var(--muted); max-width: 68ch; line-height: 1.5 }
+.style-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-bottom: 12px }
+.style-head h2 { font-family: var(--display); font-size: 28px; margin: 0 }
+.style-head .tag { font-weight: 800; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; background: var(--ink); color: var(--page); padding: 3px 9px; border-radius: 99px }
+.style-head p { margin: 0; color: var(--muted); flex-basis: 100%; line-height: 1.45; max-width: 80ch }
+
+/* ---------- scene skeleton (shared) ---------- */
+.scene { position: relative; border-radius: 22px; overflow: hidden; container-type: inline-size; isolation: isolate }
+.scene .bd { position: absolute; inset: 0; z-index: -1 }
+.scene .bd svg { width: 100%; height: 100%; display: block }
+.board { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 2.2cqw; padding: 2.4cqw }
+@container (max-width: 700px) { .board { grid-template-columns: 1fr } }
+.market { display: grid; gap: 1.6cqw; align-content: start }
+.row { display: grid; grid-template-columns: 0.8fr repeat(3, 1fr); gap: 1.2cqw; align-items: center; position: relative }
+.pawn { position: absolute; right: -1.2cqw; top: 50%; translate: 50% -50%; width: 7cqw; max-width: 64px; filter: drop-shadow(0 4px 4px rgba(0,0,0,.25)) }
+@container (max-width: 700px) { .pawn { width: 11cqw; right: 0; translate: 30% -50% } }
+.mine { display: grid; gap: 1.2cqw; align-content: start }
+.hud { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.hud .who { font-weight: 800; margin-right: auto }
+.res { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; padding: 4px 10px 4px 5px; border-radius: 99px; font-variant-numeric: tabular-nums }
+.res svg { width: 22px; height: 22px }
+.grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1cqw }
+.slot { aspect-ratio: 5 / 7; border-radius: 10px }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 2.4cqw 2.4cqw; font-size: 13px; font-weight: 800 }
+.legend span { display: inline-flex; gap: 5px; align-items: center }
+.legend svg { width: 22px; height: 22px }
+
+/* ---------- card skeleton (shared) ---------- */
+.card { position: relative; aspect-ratio: 5 / 7; display: grid; grid-template-rows: auto 1fr auto auto; container-type: inline-size; overflow: hidden }
+.card .top { display: flex; justify-content: space-between; align-items: flex-start; padding: 4cqw 4cqw 0; position: relative; z-index: 2 }
+.card .cost { width: 23cqw; height: 23cqw; display: grid; place-items: center; position: relative }
+.card .cost svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.card .cost b { position: relative; font-size: 13cqw; line-height: 1 }
+.card .shields { display: flex; flex-direction: column; gap: 1.5cqw }
+.card .shields svg { width: 19cqw; height: 19cqw; display: block }
+.card .art { position: absolute; inset: 9% 6% 34%; z-index: 1 }
+.card .art svg { width: 100%; height: 100% }
+.card .flag { position: absolute; left: 5cqw; top: 30cqw; width: 13cqw; z-index: 2 }
+.card .name { grid-row: 3; text-align: center; font-size: 8.4cqw; line-height: 1.05; padding: 0 4cqw 1.6cqw; position: relative; z-index: 2; text-wrap: balance }
+.card .abil { grid-row: 4; display: flex; align-items: center; justify-content: center; gap: 1.5cqw; font-size: 8.5cqw; padding: 2.4cqw 3cqw; position: relative; z-index: 2; flex-wrap: wrap; text-align: center; min-height: 15cqw }
+.card .scroll { grid-row: 5; display: flex; align-items: center; justify-content: center; gap: 1.6cqw; font-size: 9cqw; padding: 2.6cqw 3cqw 3.6cqw; position: relative; z-index: 2; flex-wrap: wrap; min-height: 18cqw }
+.card .abil svg, .card .scroll svg { width: 11cqw; height: 11cqw; flex: none }
+.card .pts { display: inline-grid; place-items: center; min-width: 13cqw; height: 13cqw; padding: 0 2cqw; border-radius: 99px; font-size: 9.5cqw }
+.card .scope { font-size: 6.4cqw; opacity: .85 }
+.card .mv { position: absolute; right: 4cqw; top: 46%; width: 14cqw; z-index: 2 }
+.back { aspect-ratio: 5 / 7; position: relative; display: grid; place-items: center; overflow: hidden }
+.back svg { width: 100%; height: 100% }
+.back .count { position: absolute; top: 5%; right: 6%; font-weight: 800; font-size: 13px; background: rgba(0,0,0,.28); border-radius: 99px; padding: 0 7px; font-variant-numeric: tabular-nums }
+.back .count:empty { display: none }
+.back .comp { position: absolute; top: 8%; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; font-weight: 800; color: #fff; font-size: 12px; align-items: center }
+.back .comp svg { width: 18px; height: 18px }
+
+/* ===== Style A: Storybook Hills ===== */
+.A { --o: #1f2a4d; --cardbg: #fffaf0; font-family: "Nunito", sans-serif; color: #1f2a4d }
+.A .card { background: var(--cardbg); border: 3px solid var(--o); border-radius: 12px; box-shadow: 0 5px 0 var(--o) }
+.A .card.castle { --band: #6f8fd6 } .A .card.village { --band: #d98a52 }
+.A .card::before { content: ""; position: absolute; inset: 0 0 46% 0; background: linear-gradient(var(--band), color-mix(in srgb, var(--band) 35%, #fff)); z-index: 0 }
+.A .card .name { font-family: "Baloo 2", sans-serif; font-weight: 800; color: var(--o) }
+.A .card .cost b { font-family: "Baloo 2", sans-serif; font-weight: 800; color: #5a3600 }
+.A .card .abil { background: #fff; border-block: 2.5px solid var(--o); font-weight: 800 }
+.A .card .scroll { background: #fbe6b8; font-weight: 800 }
+.A .card .pts { background: var(--military); color: #fff; border: 2px solid var(--o); font-family: "Baloo 2", sans-serif; font-weight: 800 }
+.A .back { border: 3px solid var(--o); border-radius: 12px; box-shadow: 0 5px 0 var(--o) }
+.A .back .count { color: #fff; text-shadow: 0 2px 0 var(--o) }
+.A .slot { border: 3px dashed rgba(31,42,77,.35); background: rgba(255,255,255,.35) }
+.A .res { background: #fff; border: 2.5px solid var(--o); box-shadow: 0 3px 0 var(--o) }
+.A .hud .who { font-family: "Baloo 2", sans-serif; font-size: 20px; color: #fff; text-shadow: 0 2px 0 var(--o) }
+.A .legend { color: #fff; text-shadow: 0 1px 0 var(--o) }
+
+/* ===== Style B: Sticker Fair ===== */
+.B { font-family: "Nunito", sans-serif; color: #3a1d4a }
+.B .card { border-radius: 16px; border: 6px solid #fff; box-shadow: 0 6px 14px rgba(80,20,70,.32); background: var(--cardbg) }
+.B .card.castle { --cardbg: #ffe2f0; --band: #ff7eb6 } .B .card.village { --cardbg: #fff0c9; --band: #ffa83d }
+.B .row > .card:nth-child(2) { rotate: -2deg } .B .row > .card:nth-child(4) { rotate: 2deg }
+.B .card::before { content: ""; position: absolute; left: -20%; right: -20%; top: -30%; height: 92%; border-radius: 50%; background: var(--band); opacity: .55 }
+.B .card .name { font-family: "Lilita One", sans-serif; color: #3a1d4a; letter-spacing: .01em }
+.B .card .cost b { font-family: "Lilita One", sans-serif; color: #6b3b00 }
+.B .card .abil { margin: 0 4cqw; background: #fff; border-radius: 99px; font-weight: 800 }
+.B .card .scroll { margin: 2cqw 4cqw 4cqw; background: #3a1d4a; color: #fff; border-radius: 10cqw; font-weight: 800 }
+.B .card .pts { background: #ffd23d; color: #3a1d4a; font-family: "Lilita One", sans-serif }
+.B .back { border-radius: 16px; border: 6px solid #fff; box-shadow: 0 6px 14px rgba(80,20,70,.32) }
+.B .back .count { color: #fff; font-family: "Lilita One", sans-serif; font-size: 15px }
+.B .slot { border-radius: 16px; border: 4px dashed rgba(255,255,255,.75) }
+.B .res { background: #fff; box-shadow: 0 4px 10px rgba(80,20,70,.25) }
+.B .hud .who { font-family: "Lilita One", sans-serif; font-size: 22px; color: #fff; text-shadow: 0 3px 0 #b8326e }
+.B .legend { color: #fff }
+
+/* ===== Style C: Toybox Kingdom ===== */
+.C { font-family: "Nunito", sans-serif; color: #3b2412 }
+.C .card { border-radius: 14px; background: linear-gradient(160deg, #f8dcaa, #e9bd7a); box-shadow: inset 0 0 0 3px rgba(255,255,255,.45), inset 0 -6px 0 rgba(120,70,20,.25), 0 6px 0 #9a6229, 0 9px 12px rgba(40,20,0,.3) }
+.C .card.castle { --band: #4fb7c9 } .C .card.village { --band: #8ec24a }
+.C .card::before { content: ""; position: absolute; inset: 6cqw 6cqw 44% 6cqw; border-radius: 10cqw 10cqw 4cqw 4cqw; background: radial-gradient(circle at 50% 20%, color-mix(in srgb, var(--band) 40%, #fff), var(--band)); box-shadow: inset 0 -4px 0 rgba(0,0,0,.12) }
+.C .card .name { font-family: "Fredoka", sans-serif; font-weight: 700; color: #3b2412 }
+.C .card .cost b { font-family: "Fredoka", sans-serif; font-weight: 700; color: #5a3600 }
+.C .card .abil { margin: 0 5cqw; background: rgba(255,255,255,.7); border-radius: 4cqw; font-weight: 800 }
+.C .card .scroll { margin: 2cqw 5cqw 5cqw; background: #c0392b; color: #fff; border-radius: 4cqw; font-weight: 800; box-shadow: inset 0 -3px 0 rgba(0,0,0,.2) }
+.C .card .pts { background: #fff; color: #c0392b; font-family: "Fredoka", sans-serif; font-weight: 700 }
+.C .back { border-radius: 14px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.2), 0 6px 0 rgba(0,0,0,.25) }
+.C .back .count { color: #fff; font-family: "Fredoka", sans-serif }
+.C .slot { border-radius: 14px; background: rgba(255,255,255,.18); box-shadow: inset 0 3px 6px rgba(0,0,0,.18) }
+.C .res { background: #fff4e0; box-shadow: inset 0 -3px 0 rgba(120,70,20,.25), 0 3px 0 #9a6229 }
+.C .hud .who { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 22px; color: #fff; text-shadow: 0 3px 0 #1d5c64 }
+.C .legend { color: #fff; text-shadow: 0 1px 0 #1d5c64 }
+
+/* ===== Style D: Gouache Caricature ===== */
+.D { color: #3a2412 }
+.D .card { border-radius: 10px; background: linear-gradient(180deg, var(--sky) 0 58%, #f6ead2 58%); box-shadow: 0 0 0 2px #e9d6b0, 0 0 0 4px #8a5a2b, 0 8px 16px rgba(60,30,10,.35) }
+.D .card.castle { --sky: linear-gradient(180deg, #a9c8ee, #e4eefa) } .D .card.village { --sky: linear-gradient(180deg, #f3c48c, #fbe8cc) }
+.D .card.castle { background: linear-gradient(180deg, #a8c6ee, #e8f0fb 58%, #f6ead2 58%) } .D .card.village { background: linear-gradient(180deg, #efb978, #fbe9cf 58%, #f6ead2 58%) }
+.D .card .art { inset: 0 -3% 30% }
+.D .card .name { font-family: "Berkshire Swash", Georgia, serif; font-size: 8.8cqw; color: #fff; margin: 0 2cqw; padding: 1.4cqw 3cqw 2cqw; background: #8a2f2a; clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); text-shadow: 0 1px 0 rgba(0,0,0,.3) }
+.D .card.castle .name { background: #3f5f9e } .D .card.village .name { background: #9a5424 }
+.D .card .cost b { font-family: "Berkshire Swash", serif; color: #5a3600 }
+.D .card .abil { font-weight: 800 }
+.D .card .scroll { margin: 0 4cqw 4cqw; background: #fff6e2; border: 1.5px solid #c9a46a; border-radius: 3cqw; font-weight: 800 }
+.D .card .pts { background: #8a2f2a; color: #fff; font-family: "Berkshire Swash", serif }
+.D .back { border-radius: 10px; box-shadow: 0 0 0 2px #e9d6b0, 0 0 0 4px #8a5a2b, 0 8px 16px rgba(60,30,10,.35) }
+.D .back .count, .D .back .comp { color: #fff }
+.D .slot { border-radius: 10px; border: 2px dashed rgba(255,248,230,.8); background: rgba(255,248,230,.2) }
+.D .res { background: #fff6e2; box-shadow: 0 0 0 2px #8a5a2b, 0 4px 8px rgba(60,30,10,.3) }
+.D .hud .who { font-family: "Berkshire Swash", serif; font-size: 24px; color: #fff; text-shadow: 0 2px 6px rgba(40,20,0,.6) }
+.D .legend { color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6) }
+
+/* ===== Style E: Funny Pages ===== */
+.E { color: #14121c }
+.E .card { border-radius: 6px; border: 3px solid #14121c; box-shadow: 5px 5px 0 #14121c; background: #fffdf4 }
+.E .card::before { content: ""; position: absolute; inset: 0 0 42% 0; background: radial-gradient(circle, rgba(255,255,255,.55) 1.2px, transparent 1.6px) 0 0 / 7px 7px, var(--band) }
+.E .card.castle { --band: #8cc4ff } .E .card.village { --band: #ffcf5a }
+.E .card .art { inset: 0 -3% 31% }
+.E .card .name { font-family: "Bangers", Impact, sans-serif; font-size: 10cqw; letter-spacing: .04em; color: #14121c; background: #fff; border: 2.5px solid #14121c; margin: 0 4cqw 1.6cqw; padding: 0.6cqw 2cqw; transform: rotate(-2deg) }
+.E .card .cost b { font-family: "Bangers", sans-serif; font-size: 14cqw; color: #14121c }
+.E .card .abil { font-weight: 800; border-top: 2.5px solid #14121c }
+.E .card .scroll { background: #e2402f; color: #fff; border-top: 2.5px solid #14121c; font-weight: 800 }
+.E .card .pts { background: #fff; color: #14121c; border: 2px solid #14121c; font-family: "Bangers", sans-serif; font-size: 11cqw }
+.E .back { border-radius: 6px; border: 3px solid #14121c; box-shadow: 5px 5px 0 #14121c }
+.E .back .count, .E .back .comp { color: #fff; font-family: "Bangers", sans-serif; font-size: 15px; letter-spacing: .04em }
+.E .slot { border-radius: 6px; border: 3px dashed #14121c; background: rgba(255,255,255,.4) }
+.E .res { background: #fff; border: 2.5px solid #14121c; box-shadow: 3px 3px 0 #14121c }
+.E .hud .who { font-family: "Bangers", sans-serif; font-size: 28px; letter-spacing: .04em; color: #ffde3a; -webkit-text-stroke: 1.5px #14121c; text-shadow: 3px 3px 0 #14121c }
+.E .legend { color: #14121c; background: #fff; border-top: 3px solid #14121c; padding-top: 10px }
+.earlier { font-family: var(--display); font-size: 22px; margin: 6px 0 -18px; color: var(--muted) }
+
+.pick { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px }
+.pick div { background: var(--chip); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; flex: 1 1 260px; line-height: 1.45 }
+.pick b { font-family: var(--display) }
+@media (prefers-reduced-motion: no-preference) { .pawn { animation: bob 2.4s ease-in-out infinite } @keyframes bob { 50% { translate: 50% -58% } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Castle Combo: art styles</h1>
+    <p>Each scene uses the game's real layout. The Castle row sits on top and the Village row below, with the messenger beside the active row. Your 3×3 tableau and purse are on the right. The cards are characters from the original 78-card set. All names, portraits and icons are new.</p>
+  </header>
+  <section id="sD"></section>
+  <section id="sE"></section>
+  <div class="pick">
+    <div><b>Gouache Caricature.</b> Painted, outline-free characters with long faces, hooked noses, heavy eyelids and tiny bodies. Soft light comes from one side. Behind them is an autumn hilltop castle in brushy layers.</div>
+    <div><b>Funny Pages.</b> Sunday-comic caricatures with thick ink lines and halftone shadows. Comic panel cards, shouty lettering and a burst-ray sky behind a cartoon castle.</div>
+  </div>
+  <h2 class="earlier">Earlier options</h2>
+  <section id="sA"></section>
+  <section id="sB"></section>
+  <section id="sC"></section>
+  <div class="pick">
+    <div><b>Storybook Hills.</b> Ink-outlined picture-book caricatures with big noses and bold shadows. Daytime hills and a blue-roofed castle sit behind the table.</div>
+    <div><b>Sticker Fair.</b> Die-cut stickers of round bean folk, tilted like they were slapped on. A sunset festival with bunting and tents.</div>
+    <div><b>Toybox Kingdom.</b> Painted wooden peg-doll tiles on a felt play rug. A block-built toy castle stands at the back.</div>
+  </div>
+</div>
+
+<script>
+const SH = { noble: "#2f80e0", faith: "#9150d8", scholar: "#33a845", military: "#e2402f", craft: "#f0861e", peasant: "#e8b818" };
+const C = (name, loc, cost, shields, move, ability, score) => ({ name, loc, cost, shields, move, ability, score });
+const sh = (s) => ({ t: "shield", s }), ban = (loc) => ({ t: "banner", loc });
+const castleRow = [
+  C("Queen Marigold", "castle", 7, ["noble", "noble"], null, { k: "gain", keys: 2 }, { k: "per", n: 2, per: sh("noble") }),
+  C("Grand Astronomer", "castle", 7, ["scholar", "scholar"], null, { k: "gain", keys: 3 }, { k: "per", n: 2, per: sh("scholar") }),
+  C("Royal Guard Brick", "castle", 4, ["military", "noble"], null, { k: "all", keys: 1 }, { k: "per", n: 3, per: sh("noble"), scope: "row" }),
+];
+const villageRow = [
+  C("Farmer Turnip", "village", 1, ["peasant"], null, { k: "gain", gold: 2 }, { k: "per", n: 1, per: sh("peasant") }),
+  C("Blacksmith Anvil", "village", 3, ["craft", "military"], null, { k: "discount", loc: "village" }, { k: "per", n: 2, per: sh("craft") }),
+  C("Goose Girl Gertie", "village", 1, ["peasant"], "castle", { k: "per", res: "keys", n: 1, per: ban("village") }, { k: "spot", n: 4, where: "center" }),
+];
+const tableau = [
+  null, C("Bishop Bramble", "castle", 5, ["faith"], null, { k: "per", res: "gold", n: 1, per: sh("faith") }, { k: "per", n: 2, per: sh("faith") }), null,
+  C("Miller Dusty", "village", 2, ["peasant"], null, { k: "per", res: "gold", n: 1, per: sh("peasant") }, { k: "purse", n: 1, cap: 5 }),
+  C("Court Alchemist", "castle", 5, ["scholar"], "castle", { k: "per", res: "gold", n: 2, per: sh("scholar") }, { k: "purse", n: 2, cap: 4 }),
+  "down",
+  null, C("Archer Willa", "castle", 3, ["military"], "castle", { k: "gain", gold: 1, keys: 1 }, { k: "per", n: 3, per: sh("military"), scope: "col" }), null,
+];
+
+// ---------- icons (style-tinted) ----------
+const GLYPH = {
+  noble: '<path d="M8 15l2-7 3 4 3-6 3 6 3-4 2 7z" fill="#fff"/>',
+  faith: '<path d="M16 6v14M10.5 11h11" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+  scholar: '<path d="M8 9c3-1 6-1 8 1 2-2 5-2 8-1v10c-3-1-6-1-8 1-2-2-5-2-8-1z" fill="#fff"/><path d="M16 10v10" stroke="currentColor" stroke-width="1.3"/>',
+  military: '<path d="M16 5l2 2v9h-4V7zM11 16h10v2.4H11zM15 18.4h2V22h-2z" fill="#fff"/>',
+  craft: '<path d="M9 9h9v5H9zM15.5 14h2.4v9h-2.4z" fill="#fff"/>',
+  peasant: '<path d="M16 22V9M16 12c-2-1-3-3-3-5 2 1 3 3 3 5zm0 0c2-1 3-3 3-5-2 1-3 3-3 5zm0 4c-2-1-3-3-3-5 2 1 3 3 3 5zm0 0c2-1 3-3 3-5-2 1-3 3-3 5z" fill="#fff" stroke="#fff" stroke-width="1"/>',
+};
+const INK = { A: "#1f2a4d", B: "#fff", C: "rgba(0,0,0,.25)", D: "rgba(80,40,12,.5)", E: "#14121c" };
+const SW = { A: 2, B: 3, C: 2, D: 1.4, E: 2.6 };
+function shield(s, st) {
+  const c = SH[s], o = INK[st], sw = SW[st];
+  return `<svg viewBox="0 0 32 32" style="color:${c}"><path d="M4 4h24v11c0 7-6 12-12 14C10 27 4 22 4 15z" fill="${c}" stroke="${o}" stroke-width="${sw}" stroke-linejoin="round"/>${st === "C" ? '<path d="M6 6h20v4H6z" fill="rgba(255,255,255,.25)"/>' : ""}<g transform="translate(0 1)">${GLYPH[s]}</g></svg>`;
+}
+const coin = (st) => `<svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="#ffc83a" stroke="${st === "C" ? "#b8761b" : INK[st]}" stroke-width="${SW[st] + 0.4}"/><circle cx="16" cy="16" r="8.5" fill="none" stroke="#e59a12" stroke-width="2"/><path d="M13 12h6M13 20h6M16 10v12" stroke="#c97d06" stroke-width="2" stroke-linecap="round"/></svg>`;
+const key = (st) => `<svg viewBox="0 0 32 32"><g stroke="${st === "C" ? "#7a1f1f" : INK[st]}" stroke-width="${SW[st]}" stroke-linejoin="round"><circle cx="11" cy="11" r="7" fill="#e8433a"/><path d="M15 15l11 11-3 3-2-2-2 2-2-2 2-2-6-6z" fill="#e8433a"/></g><circle cx="11" cy="11" r="2.6" fill="#fff"/></svg>`;
+const BANNER = { castle: { A: "#6f8fd6", B: "#ff7eb6", C: "#4fb7c9", D: "#5b7fc4", E: "#3d8ff0" }, village: { A: "#d98a52", B: "#ffa83d", C: "#8ec24a", D: "#c9763a", E: "#f0a020" } };
+const bannerIcon = (loc, st) => `<svg viewBox="0 0 24 32"><path d="M4 2h16v27l-8-6-8 6z" fill="${BANNER[loc][st]}" stroke="${INK[st]}" stroke-width="${SW[st]}" stroke-linejoin="round"/>${loc === "castle" ? '<path d="M8 15v-6h2v2h1.6V9h1.6v2H15V9h2v6z" fill="#fff"/>' : '<path d="M7 15l5-5 5 5v0H7z" fill="#fff"/><path d="M9 15h6v3H9z" fill="#fff"/>'}</svg>`;
+const moveIcon = (to, st) => `<svg viewBox="0 0 32 32"><path d="M16 3l13 24H3z" fill="${to === "castle" ? "#9aa6bd" : "#a8703f"}" stroke="${st === "A" || st === "E" ? INK[st] : "#fff"}" stroke-width="2.4" stroke-linejoin="round"/><path d="M16 ${to === "castle" ? "11l-5 8h10z" : "21l-5-8h10z"}" fill="#fff"/></svg>`;
+function countIcon(c, st) {
+  if (c.t === "shield") return shield(c.s, st);
+  if (c.t === "banner") return bannerIcon(c.loc, st);
+  return "";
+}
+function abilityHTML(a, st) {
+  const amt = (g, k) => [g ? `+${g} ${coin(st)}` : "", k ? `+${k} ${key(st)}` : ""].join(" ");
+  if (a.k === "gain") return amt(a.gold, a.keys);
+  if (a.k === "all") return `All ${amt(a.gold, a.keys)}`;
+  if (a.k === "per") return `+${a.n} ${a.res === "gold" ? coin(st) : key(st)} per ${countIcon(a.per, st)}`;
+  if (a.k === "discount") return `${bannerIcon(a.loc, st)} cost −1`;
+  return "";
+}
+const SCOPE = { row: "in row", col: "in column", adj: "next to it" };
+const SPOT = { center: "in the centre", corner: "in a corner" };
+function scoreHTML(s, st) {
+  const P = (n) => `<span class="pts">${n}</span>`;
+  if (s.k === "per") return `${P(s.n)} per ${countIcon(s.per, st)}${s.scope ? `<span class="scope">${SCOPE[s.scope]}</span>` : ""}`;
+  if (s.k === "purse") return `${P(s.n)} per ${coin(st)} stored <span class="scope">max ${s.cap}</span>`;
+  if (s.k === "spot") return `${P(s.n)} <span class="scope">${SPOT[s.where]}</span>`;
+  return P(s.n);
+}
+
+// ---------- seeded portraits ----------
+const hashStr = (s) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+const rnd = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+const SKIN = ["#ffd9b8", "#f6c49a", "#e8a777", "#c98557", "#9a6340", "#ffe3cc"];
+const HAIR = ["#5b3a1e", "#2b2b3a", "#e8c25a", "#b8462c", "#d9d9e3", "#7a4b2a"];
+
+function hat(role, c, st, name) {
+  const o = st === "A" ? 'stroke="#1f2a4d" stroke-width="3" stroke-linejoin="round"' : st === "B" ? 'stroke="#fff" stroke-width="3" stroke-linejoin="round"' : 'stroke="rgba(0,0,0,.2)" stroke-width="1.5"';
+  if (/Queen|Princess|Duchess|Lady/.test(name)) return `<path d="M34 30l4-14 7 9 5-12 5 12 7-9 4 14z" fill="#ffc83a" ${o}/><circle cx="50" cy="13" r="3" fill="#e2402f"/>`;
+  switch (role) {
+    case "noble": return `<path d="M30 32l3-17 9 8 8-13 8 13 9-8 3 17z" fill="#ffc83a" ${o}/><circle cx="50" cy="22" r="3.4" fill="#e2402f"/><circle cx="38" cy="26" r="2.4" fill="#2f80e0"/><circle cx="62" cy="26" r="2.4" fill="#33a845"/>`;
+    case "faith": return `<path d="M36 34c0-14 6-24 14-28 8 4 14 14 14 28z" fill="${c}" ${o}/><path d="M50 11v18M44 18h12" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/>`;
+    case "scholar": return /Astronomer|Alchemist|Inventor/.test(name)
+      ? `<path d="M32 32l18-30 18 30z" fill="${c}" ${o}/><circle cx="46" cy="20" r="2.2" fill="#ffe36b"/><circle cx="55" cy="12" r="1.8" fill="#ffe36b"/><circle cx="54" cy="25" r="1.6" fill="#ffe36b"/>`
+      : `<path d="M26 22l24-10 24 10-24 9z" fill="#2b2b3a" ${o}/><path d="M36 26v8h28v-8" fill="#2b2b3a"/><path d="M70 22v12" stroke="${c}" stroke-width="3"/><circle cx="70" cy="35" r="3" fill="${c}"/>`;
+    case "military": return `<path d="M30 36c0-14 9-22 20-22s20 8 20 22z" fill="#c9d2e3" ${o}/><path d="M28 36h44v6H28z" fill="#9aa6bd" ${o}/><path d="M50 14c4-8 12-10 16-8-6 1-10 4-12 10z" fill="${c}"/>`;
+    case "craft": return `<path d="M30 34c0-10 9-17 20-17s20 7 20 17z" fill="${c}" ${o}/><path d="M28 33h30v6H28z" fill="${c}" ${o}/><circle cx="50" cy="18" r="3" fill="#fff"/>`;
+    default: return `<ellipse cx="50" cy="32" rx="30" ry="7" fill="#f2d27a" ${o}/><path d="M36 32c0-12 6-16 14-16s14 4 14 16z" fill="#f2d27a" ${o}/><path d="M36 28h28v4H36z" fill="${c}"/>`;
+  }
+}
+
+// Style A: picture-book caricature (thick outline, big nose, bust with shoulders)
+function portraitA(card) {
+  const r = rnd(hashStr(card.name)), skin = SKIN[Math.floor(r() * 5)], hair = HAIR[Math.floor(r() * 6)], role = card.shields[0], c = SH[role];
+  const o = 'stroke="#1f2a4d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+  const tall = r() > 0.5, nose = 4 + r() * 6, stache = r() > 0.55, woman = /Queen|Princess|Duchess|Lady|Girl|Maid|Nun|Sister|Gertie|Abbess|Priestess|Willa|Bessie|Gran|Pomme|Ivy|Nell|Fleece|Maud|Dot/.test(card.name);
+  return `<svg viewBox="0 0 100 100">
+    <path d="M14 100c2-20 16-30 36-30s34 10 36 30z" fill="${c}" ${o}/>
+    <path d="M38 72l12 12 12-12" fill="#fff" ${o}/>
+    ${woman ? `<path d="M26 60c-6-20 4-38 24-38s30 18 24 38z" fill="${hair}" ${o}/>` : ""}
+    <ellipse cx="50" cy="${tall ? 50 : 52}" rx="${tall ? 19 : 22}" ry="${tall ? 24 : 21}" fill="${skin}" ${o}/>
+    ${!woman ? `<path d="M30 46c-2-6 0-12 4-14M70 46c2-6 0-12-4-14" stroke="${hair}" stroke-width="6" stroke-linecap="round" fill="none"/>` : ""}
+    <ellipse cx="43" cy="47" rx="3.6" ry="4.4" fill="#fff" ${o}/><circle cx="44" cy="48" r="1.7" fill="#1f2a4d"/>
+    <ellipse cx="58" cy="47" rx="3.6" ry="4.4" fill="#fff" ${o}/><circle cx="59" cy="48" r="1.7" fill="#1f2a4d"/>
+    <path d="M38 40q5-3 9 0M54 40q5-3 9 0" ${o} fill="none"/>
+    <path d="M50 49c${nose} 4 ${nose + 4} 10 ${nose - 2} 13-3 1-7 0-8-2" fill="#f2836b" ${o}/>
+    ${stache && !woman ? `<path d="M40 64c4-4 7-3 10-1 3-2 6-3 10 1-4 1-7 2-10 0-3 2-6 1-10 0z" fill="${hair}" ${o}/>` : `<path d="M44 66q6 4 12 0" ${o} fill="none"/>`}
+    <circle cx="38" cy="58" r="3.4" fill="#ff8b8b" opacity=".5"/><circle cx="64" cy="58" r="3.4" fill="#ff8b8b" opacity=".5"/>
+    <g transform="translate(0 ${tall ? -2 : 0})">${hat(role, c, "A", card.name)}</g>
+  </svg>`;
+}
+// Style B: bean folk stickers (no outline inside, chunky white border, dot eyes)
+function portraitB(card) {
+  const r = rnd(hashStr(card.name) ^ 77), skin = SKIN[Math.floor(r() * 6)], role = card.shields[0], c = SH[role], hair = HAIR[Math.floor(r() * 6)];
+  const squash = 0.85 + r() * 0.3, blush = r() > 0.3, happy = r() > 0.4;
+  return `<svg viewBox="0 0 100 100">
+    <g stroke="#fff" stroke-width="7" stroke-linejoin="round">
+      <path d="M22 100c0-26 12-58 28-58s28 32 28 58z" fill="${c}"/>
+      <ellipse cx="50" cy="${46 - 4 * squash}" rx="${24 / squash}" ry="${22 * squash}" fill="${skin}"/>
+    </g>
+    <path d="M22 100c0-26 12-58 28-58s28 32 28 58z" fill="${c}"/>
+    <path d="M38 76h24v24H38z" fill="rgba(255,255,255,.35)"/>
+    <ellipse cx="50" cy="${46 - 4 * squash}" rx="${24 / squash}" ry="${22 * squash}" fill="${skin}"/>
+    <path d="M${50 - 24 / squash} ${40 - 4 * squash}c4-10 12-15 ${24 / squash}-15s${20 / squash} 5 ${24 / squash} 15c-8-5-16-6-24-6s-16 1-24 6z" fill="${hair}"/>
+    <circle cx="42" cy="${46 - 2 * squash}" r="3.4" fill="#3a1d4a"/><circle cx="58" cy="${46 - 2 * squash}" r="3.4" fill="#3a1d4a"/>
+    <circle cx="43.2" cy="${44.8 - 2 * squash}" r="1.1" fill="#fff"/><circle cx="59.2" cy="${44.8 - 2 * squash}" r="1.1" fill="#fff"/>
+    ${happy ? `<path d="M44 ${54 - squash}q6 7 12 0z" fill="#b8326e"/>` : `<path d="M45 ${55 - squash}q5 3 10 0" stroke="#3a1d4a" stroke-width="2.4" fill="none" stroke-linecap="round"/>`}
+    ${blush ? `<ellipse cx="35" cy="${52 - squash}" rx="4.4" ry="3" fill="#ff6fa3" opacity=".7"/><ellipse cx="65" cy="${52 - squash}" rx="4.4" ry="3" fill="#ff6fa3" opacity=".7"/>` : ""}
+    <g transform="translate(0 ${4 - 8 * (squash - 1)})">${hat(role, c, "B", card.name)}</g>
+  </svg>`;
+}
+// Style C: painted wooden peg dolls
+function portraitC(card) {
+  const r = rnd(hashStr(card.name) ^ 991), skin = SKIN[Math.floor(r() * 6)], role = card.shields[0], c = SH[role], hair = HAIR[Math.floor(r() * 6)];
+  const band = SH[card.shields[1] ?? role];
+  return `<svg viewBox="0 0 100 100">
+    <defs><linearGradient id="g${hashStr(card.name)}" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".35" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient></defs>
+    <ellipse cx="50" cy="97" rx="26" ry="4" fill="rgba(60,30,0,.25)"/>
+    <path d="M28 98V70c0-10 10-16 22-16s22 6 22 16v28z" fill="${c}"/>
+    <path d="M28 80h44v7H28z" fill="${band}"/><path d="M28 80h44v7H28z" fill="rgba(255,255,255,.25)"/>
+    <circle cx="50" cy="66" r="2.4" fill="#ffc83a"/><circle cx="50" cy="74" r="2.4" fill="#ffc83a"/>
+    <path d="M28 98V70c0-10 10-16 22-16s22 6 22 16v28z" fill="url(#g${hashStr(card.name)})"/>
+    <circle cx="50" cy="40" r="20" fill="${skin}"/>
+    <path d="M30 38c0-12 9-18 20-18s20 6 20 18c-5-5-12-7-20-7s-15 2-20 7z" fill="${hair}"/>
+    <circle cx="43" cy="42" r="2.6" fill="#2b1a0a"/><circle cx="57" cy="42" r="2.6" fill="#2b1a0a"/>
+    <path d="M45 49q5 4 10 0" stroke="#a0452c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="38" cy="48" r="3.6" fill="#ff7a6b" opacity=".55"/><circle cx="62" cy="48" r="3.6" fill="#ff7a6b" opacity=".55"/>
+    <circle cx="50" cy="40" r="20" fill="url(#g${hashStr(card.name)})"/>
+    <g transform="translate(0 4)">${hat(role, c, "C", card.name)}</g>
+  </svg>`;
+}
+// ---------- caricature geometry (shared by D and E) ----------
+// Returns parts in draw order: { d, fill } for shapes, { d, line, w } for strokes, both naming a
+// colour role. Each style resolves roles to its own treatment.
+const WOMAN = /\b(Queen|Princess|Duchess|Lady|Girl|Maid|Nun|Sister|Gertie|Abbess|Priestess|Willa|Bessie|Gran|Pomme|Ivy|Nell|Fleece|Maud|Dot|Marigold|Schoolmarm)\b/;
+function caricature(card) {
+  const r = rnd(hashStr(card.name) ^ 4242), pick = (a) => a[Math.floor(r() * a.length)];
+  const woman = WOMAN.test(card.name), role = card.shields[0];
+  const h = 52 + r() * 16, T = 20 + (68 - h) * 0.5, chin = T + h;
+  const tw = 10 + r() * 8, jw = woman ? 9 + r() * 6 : 8 + r() * 17, cw = woman ? 2 + r() * 3 : 3 + r() * 10;
+  const dir = r() > 0.5 ? 1 : -1, cx = 50 + dir * 2.5, s = h / 50;
+  const P = [];
+  const add = (fill, d) => P.push({ fill, d }), line = (col, d, w = 2) => P.push({ line: col, d, w });
+  const f = (n) => n.toFixed(1);
+  // body: small, tapered, role colour, with a collar per role
+  const sh = 14 + r() * 8;
+  add("cloth", `M${50 - sh - 6} 100C${50 - sh - 4} ${chin + 10} ${50 - sh} ${chin + 4} 50 ${chin + 4}S${50 + sh + 4} ${chin + 10} ${50 + sh + 6} 100z`);
+  add("skinDark", `M${f(44)} ${f(chin - 6)}h12v12h-12z`);
+  if (role === "noble" || role === "scholar") add("white", `M${50 - sh} ${chin + 4}q${sh / 2} 7 ${sh} 2q${sh / 2} 5 ${sh} -2q-${sh} -8 -${sh * 2} 0z`);
+  if (role === "military") add("metal", `M${50 - sh - 2} ${chin + 8}q${sh + 2} -10 ${sh * 2 + 4} 0v10h-${sh * 2 + 4}z`);
+  if (role === "peasant" || role === "craft") add("cloth2", `M44 ${chin + 4}l6 9 6-9z`);
+  // long hair / veil behind
+  if (woman && role !== "faith") {
+    add("hair", `M${f(cx - tw - 7)} ${f(T + h * 0.45)}a${f(tw + 7)} ${f(h * 0.5)} 0 1 1 ${f(tw * 2 + 14)} 0a${f(tw + 7)} ${f(h * 0.5)} 0 1 1 -${f(tw * 2 + 14)} 0z`);
+    add("hair", `M${f(cx - tw - 7)} ${f(T + h * 0.45)}h9v${f(h * 0.62)}q-5 4 -9 0zM${f(cx + tw - 2)} ${f(T + h * 0.45)}h9v${f(h * 0.62)}q-4 4 -9 0z`);
+  }
+  if (woman && role === "faith") add("veil", `M${f(cx - tw - 5)} ${f(chin + 8)}C${f(cx - tw - 8)} ${f(T - 2)} ${f(cx + tw + 8)} ${f(T - 2)} ${f(cx + tw + 5)} ${f(chin + 8)}z`);
+  // ears
+  add("skin", `M${f(cx - tw - 4)} ${f(T + h * 0.42)}a5 7 0 1 0 1 0z`);
+  add("skin", `M${f(cx + tw + 4)} ${f(T + h * 0.42)}a5 7 0 1 1 -1 0z`);
+  // head: temples tw, jaw jw, chin cw
+  const head = `M${f(cx)} ${f(T)}C${f(cx + tw * 0.7)} ${f(T)} ${f(cx + tw)} ${f(T + h * 0.12)} ${f(cx + tw)} ${f(T + h * 0.32)}C${f(cx + tw)} ${f(T + h * 0.5)} ${f(cx + jw)} ${f(T + h * 0.6)} ${f(cx + jw)} ${f(T + h * 0.76)}C${f(cx + jw)} ${f(T + h * 0.94)} ${f(cx + cw)} ${f(chin)} ${f(cx)} ${f(chin)}C${f(cx - cw)} ${f(chin)} ${f(cx - jw)} ${f(T + h * 0.94)} ${f(cx - jw)} ${f(T + h * 0.76)}C${f(cx - jw)} ${f(T + h * 0.6)} ${f(cx - tw)} ${f(T + h * 0.5)} ${f(cx - tw)} ${f(T + h * 0.32)}C${f(cx - tw)} ${f(T + h * 0.12)} ${f(cx - tw * 0.7)} ${f(T)} ${f(cx)} ${f(T)}z`;
+  add("skin", head);
+  P.push({ shade: head, dir });
+  if (woman && role === "faith") add("white", `M${f(cx - tw - 1)} ${f(T + 8)}C${f(cx - tw)} ${f(T - 4)} ${f(cx + tw)} ${f(T - 4)} ${f(cx + tw + 1)} ${f(T + 8)}v4C${f(cx + tw)} ${f(T + 2)} ${f(cx - tw)} ${f(T + 2)} ${f(cx - tw - 1)} ${f(T + 12)}z`);
+  // hair: side tufts for men, fringe for women
+  if (!woman) {
+    if (r() > 0.3) add("hair", `M${f(cx - tw - 1)} ${f(T + h * 0.45)}c-4 -6 -3 -14 2 -18c0 6 2 10 4 12zM${f(cx + tw + 1)} ${f(T + h * 0.45)}c4 -6 3 -14 -2 -18c0 6 -2 10 -4 12z`);
+  } else if (role !== "faith") add("hair", `M${f(cx - tw)} ${f(T + h * 0.3)}C${f(cx - tw)} ${f(T - 4)} ${f(cx + tw)} ${f(T - 4)} ${f(cx + tw)} ${f(T + h * 0.3)}C${f(cx + 4)} ${f(T + 6)} ${f(cx - 4)} ${f(T + 10)} ${f(cx - tw)} ${f(T + h * 0.3)}z`);
+  // eyes
+  const ey = T + h * 0.36, esp = 4.6 + r() * 2.6, eyeType = pick([0, 0, 0, 1, 2]);
+  for (const k of [-1, 1]) {
+    const x = cx + dir * 2 + k * esp;
+    if (eyeType === 1) { add("ink", `M${f(x - 1.9)} ${f(ey)}a1.9 2.3 0 1 0 3.8 0a1.9 2.3 0 1 0 -3.8 0z`); continue; }
+    const rx = eyeType === 2 ? 4.6 : 3.6, ry = eyeType === 2 ? 5 : 4;
+    add("white", `M${f(x - rx)} ${f(ey)}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 -${rx * 2} 0z`);
+    add("ink", `M${f(x + dir * 1.4 - 1.8)} ${f(ey + 0.6)}a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0z`);
+    if (eyeType === 0) add("skinDark", `M${f(x - rx - 0.6)} ${f(ey + 0.4)}a${rx + 0.6} ${ry + 0.4} 0 0 1 ${f(rx * 2 + 1.2)} 0z`); // heavy lid
+    if (!woman) line("skinDark", `M${f(x - 3)} ${f(ey + ry + 1.4)}q3 2.2 6 0`, 1.2);
+  }
+  // brows: thick, angled
+  const bw = woman ? 1.6 : 2.6 + r() * 1.6, tilt = (r() - 0.5) * 6;
+  for (const k of [-1, 1]) {
+    const x = cx + dir * 2 + k * esp;
+    line(woman ? "hairDark" : "hair", `M${f(x - 4)} ${f(ey - 6.5 - k * tilt / 2)}q4 ${f(-3 + k * tilt / 3)} 8 ${f(k * tilt / 2)}`, bw);
+  }
+  // nose: long and sideways, three kinds
+  const L = (woman ? 13 : 20) + r() * (woman ? 8 : 16), nx = cx + dir * 2, ny = ey + 1, nt = pick(woman ? [0, 1] : [0, 1, 2, 2]);
+  const dx = (v) => f(nx + dir * v), dy = (v) => f(ny + v * s);
+  if (nt === 0) add("nose", `M${dx(-1)} ${dy(0)}C${dx(3)} ${dy(5)} ${dx(L * 0.8)} ${dy(10)} ${dx(L)} ${dy(15)}C${dx(L * 0.6)} ${dy(17)} ${dx(4)} ${dy(18)} ${dx(-2)} ${dy(15)}z`);
+  else if (nt === 1) { add("nose", `M${dx(-1)} ${dy(0)}C${dx(2)} ${dy(4)} ${dx(3)} ${dy(8)} ${dx(3)} ${dy(10)}z`); add("nose", `M${dx(5 - 4 - L * 0.18)} ${dy(13)}a${f(4 + L * 0.18)} ${f(3.6 + L * 0.13)} 0 1 0 ${f(8 + L * 0.36)} 0a${f(4 + L * 0.18)} ${f(3.6 + L * 0.13)} 0 1 0 -${f(8 + L * 0.36)} 0z`); }
+  else add("nose", `M${dx(-1)} ${dy(-1)}C${dx(7)} ${dy(0)} ${dx(L)} ${dy(7)} ${dx(L * 0.85)} ${dy(17)}C${dx(L * 0.55)} ${dy(19)} ${dx(5)} ${dy(16)} ${dx(-1)} ${dy(14)}z`);
+  P.push({ glint: `M${dx(L * 0.45)} ${dy(7)}a1.8 1.2 0 1 0 0.1 0z` });
+  // mouth
+  const my = Math.min(chin - 5, ny + 20 * s + 3), mt = pick([0, 1, 2]);
+  if (mt === 0) line("ink", `M${f(cx - 5)} ${f(my)}q${f(5 + dir * 2)} ${f(3 + dir)} 11 ${f(-2 * dir)}`, 1.8);
+  else if (mt === 1) { add("mouth", `M${f(cx - 6)} ${f(my - 1)}q6 8 12 0z`); add("white", `M${f(cx - 2)} ${f(my - 1)}h4v2.6h-4z`); }
+  else line("ink", `M${f(cx - 5)} ${f(my + 1.5)}q5 -4 10 0`, 1.8);
+  // facial hair
+  const fh = woman ? 0 : pick([0, 1, 1, 2, 3]), mx = nx + dir * 1.5, mty = Math.min(ny + 18 * s, my - 2);
+  if (fh === 1) add("hair", `M${f(mx)} ${f(mty)}c-4 -2 -9 -1 -11 3c-2 3 -6 3 -7 0c2 5 9 5 12 1c3 -2 5 -3 6 -4zM${f(mx)} ${f(mty)}c4 -2 9 -1 11 3c2 3 6 3 7 0c-2 5 -9 5 -12 1c-3 -2 -5 -3 -6 -4z`);
+  if (fh === 2) add("hair", `M${f(mx - 9)} ${f(mty + 1)}c3 -5 15 -5 18 0c1 5 -2 9 -4 9c-2 -3 -5 -3 -5 -3s-3 0 -5 3c-2 0 -5 -4 -4 -9z`);
+  if (fh === 3) add("hair", `M${f(cx - jw * 0.7)} ${f(T + h * 0.8)}C${f(cx - 4)} ${f(chin + 2)} ${f(cx + dir * 3)} ${f(chin + 12)} ${f(cx + dir * 4)} ${f(chin + 14)}C${f(cx + 6)} ${f(chin + 2)} ${f(cx + jw * 0.7)} ${f(T + h * 0.8)} ${f(cx + jw * 0.7)} ${f(T + h * 0.8)}z`);
+  add("blush", `M${f(cx - esp - 7)} ${f(ey + 9)}a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0zM${f(cx + esp - 1)} ${f(ey + 9)}a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0z`);
+  // headgear
+  const W = tw + 2;
+  const hatFor = {
+    noble: () => /Queen|Princess|Duchess|Lady|Marigold|Pomme/.test(card.name)
+      ? (add("hair", `M${f(cx - 8)} ${f(T + 2)}c-2 -14 18 -14 16 0z`), add("gold", `M${f(cx - tw + 3)} ${f(T + 4)}l2 -9 4 5 4 -9 4 9 4 -5 2 9z`))
+      : (add("gold", `M${f(cx - W)} ${f(T + 6)}l-2 -22 ${f(W * 0.45)} 11 ${f(W * 0.55)} -18 ${f(W * 0.55)} 18 ${f(W * 0.45)} -11 -2 22z`), add("cloth2", `M${f(cx - W + 1)} ${f(T + 2)}h${f(W * 2 - 2)}v5h-${f(W * 2 - 2)}z`), add("gem", `M${f(cx - 2.6)} ${f(T - 6)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z`)),
+    faith: () => woman ? null : (add("cloth", `M${f(cx - W + 2)} ${f(T + 6)}C${f(cx - W)} ${f(T - 16)} ${f(cx - 4)} ${f(T - 28)} ${f(cx)} ${f(T - 32)}C${f(cx + 4)} ${f(T - 28)} ${f(cx + W)} ${f(T - 16)} ${f(cx + W - 2)} ${f(T + 6)}z`), line("gold", `M${f(cx)} ${f(T - 22)}v20M${f(cx - 6)} ${f(T - 14)}h12`, 3)),
+    scholar: () => /Astronomer|Alchemist|Inventor|Herbalist/.test(card.name)
+      ? (add("cloth", `M${f(cx - W - 8)} ${f(T + 6)}q${f(W + 8)} -6 ${f(W * 2 + 16)} 0l-${f(W + 2)} -6C${f(cx + 8)} ${f(T - 16)} ${f(cx + 2 + dir * 14)} ${f(T - 30)} ${f(cx + dir * 22)} ${f(T - 26)}C${f(cx + dir * 4)} ${f(T - 18)} ${f(cx - 4)} ${f(T - 8)} ${f(cx - W + 2)} ${f(T)}z`), add("gold", `M${f(cx - 4)} ${f(T - 8)}l1.5 3 3.2.4-2.4 2.2.7 3.2-3-1.6-3 1.6.7-3.2-2.4-2.2 3.2-.4z`))
+      : (add("ink", `M${f(cx - W - 6)} ${f(T - 2)}l${f(W + 6)} -9 ${f(W + 6)} 9 -${f(W + 6)} 8z`), add("ink", `M${f(cx - W + 3)} ${f(T + 1)}v6h${f(W * 2 - 6)}v-6z`), line("cloth", `M${f(cx + W + 4)} ${f(T - 2)}v12`, 2)),
+    military: () => (add("metal", `M${f(cx - W - 1)} ${f(T + 10)}C${f(cx - W - 1)} ${f(T - 14)} ${f(cx + W + 1)} ${f(T - 14)} ${f(cx + W + 1)} ${f(T + 10)}z`), add("metalDark", `M${f(cx - W - 7)} ${f(T + 8)}h${f(W * 2 + 14)}l-3 5h-${f(W * 2 + 8)}z`), add("cloth", `M${f(cx)} ${f(T - 8)}c${dir * 6} -14 ${dir * 18} -16 ${dir * 22} -10c${-dir * 8} 0 ${-dir * 14} 4 ${-dir * 18} 12z`)),
+    craft: () => (add("cloth", `M${f(cx - W - 3)} ${f(T + 8)}C${f(cx - W - 6)} ${f(T - 12)} ${f(cx + W + 14)} ${f(T - 16)} ${f(cx + dir * (W + 10))} ${f(T + 2)}C${f(cx + W)} ${f(T + 4)} ${f(cx - W)} ${f(T + 4)} ${f(cx - W - 3)} ${f(T + 8)}z`), add("cloth2", `M${f(cx - W - 3)} ${f(T + 5)}h${f(W * 2 + 6)}v4h-${f(W * 2 + 6)}z`)),
+    peasant: () => woman
+      ? add("cloth", `M${f(cx - tw - 2)} ${f(T + 10)}C${f(cx - tw)} ${f(T - 8)} ${f(cx + tw)} ${f(T - 8)} ${f(cx + tw + 2)} ${f(T + 10)}l${dir * 6} 6c-6 -4 -10 -6 -${f(tw)} -10c-6 2 -12 6 -${f(tw + 4)} 4z`)
+      : (add("straw", `M${f(cx)} ${f(T - 14)}C${f(cx + 10)} ${f(T - 14)} ${f(cx + W)} ${f(T - 4)} ${f(cx + W)} ${f(T + 4)}h-${f(W * 2)}C${f(cx - W)} ${f(T - 4)} ${f(cx - 10)} ${f(T - 14)} ${f(cx)} ${f(T - 14)}z`), add("straw", `M${f(cx - W - 12)} ${f(T + 6)}q${f(W + 12)} -8 ${f(W * 2 + 24)} 0q-${f(W + 12)} 5 -${f(W * 2 + 24)} 0z`), add("cloth", `M${f(cx - W)} ${f(T)}h${f(W * 2)}v4h-${f(W * 2)}z`)),
+  };
+  hatFor[role]?.();
+  return { parts: P, skin: SKIN[Math.floor(r() * 6)], hair: HAIR[Math.floor(r() * 6)], role, dir };
+}
+const shadeHex = (hex, k) => "#" + [1, 3, 5].map((i) => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)))).map((v) => v.toString(16).padStart(2, "0")).join("");
+let uidN = 0;
+const mixHex = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+function caricatureSVG(card, st) {
+  const g = caricature(card), id = st + uidN++;
+  const cloth = SH[g.role], cloth2 = SH[card.shields[1] ?? (g.role === "noble" ? "military" : "noble")];
+  const COL = { skin: g.skin, skinDark: shadeHex(g.skin, 0.82), nose: mixHex(g.skin, "#ec6b55", 0.35), hair: g.hair, hairDark: shadeHex(g.hair, 0.8), cloth, cloth2, white: "#fffaf2", ink: "#1b1420",
+    gold: "#ffc531", gem: "#e2402f", metal: "#c3cbd9", metalDark: "#8d97ab", mouth: "#7a1f2b", blush: "#ff7d7d", veil: "#3a3350", straw: "#f0cc6a" };
+  const ink = st === "E";
+  let defs = "", body = "";
+  if (st === "D") defs = `<radialGradient id="sk${id}" cx="${g.dir > 0 ? 0.62 : 0.38}" cy="0.35" r="0.75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#5a2a10" stop-opacity=".35"/></radialGradient>`;
+  else defs = `<pattern id="ht${id}" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="1.6" cy="1.6" r=".85" fill="#1b1420" opacity=".55"/></pattern>`;
+  for (const p of g.parts) {
+    if (p.shade) {
+      body += `<clipPath id="c${id}"><path d="${p.shade}"/></clipPath>`;
+      body += st === "D"
+        ? `<path d="${p.shade}" fill="url(#sk${id})"/>`
+        : `<g clip-path="url(#c${id})"><ellipse cx="${50 - p.dir * 26}" cy="60" rx="22" ry="44" fill="url(#ht${id})"/></g><path d="${p.shade}" fill="none" stroke="#1b1420" stroke-width="2.6"/>`;
+      continue;
+    }
+    if (p.glint) { body += `<path d="${p.glint}" fill="#fff" opacity="${st === "D" ? 0.75 : 0.9}"/>`; continue; }
+    if (p.line) { body += `<path d="${p.d}" fill="none" stroke="${ink ? "#1b1420" : COL[p.line]}" stroke-width="${p.w + (ink ? 0.4 : 0)}" stroke-linecap="round"/>`; continue; }
+    if (p.fill === "blush") { body += `<path d="${p.d}" fill="${COL.blush}" opacity="${ink ? 0.45 : 0.4}"/>`; continue; }
+    const stroke = ink && p.fill !== "ink" ? ` stroke="#1b1420" stroke-width="2.2" stroke-linejoin="round"` : "";
+    body += `<path d="${p.d}" fill="${COL[p.fill]}"${stroke}/>`;
+    if (st === "D" && (p.fill === "cloth" || p.fill === "metal" || p.fill === "gold" || p.fill === "straw" || p.fill === "nose")) body += `<path d="${p.d}" fill="url(#sk${id})"/>`;
+  }
+  return `<svg viewBox="0 -12 100 112"><defs>${defs}</defs>${body}</svg>`;
+}
+const PORTRAIT = { A: portraitA, B: portraitB, C: portraitC, D: (c) => caricatureSVG(c, "D"), E: (c) => caricatureSVG(c, "E") };
+
+function cardHTML(card, st) {
+  return `<div class="card ${card.loc}">
+    <div class="top"><div class="cost">${coin(st)}<b>${card.cost}</b></div><div class="shields">${card.shields.map((s) => shield(s, st)).join("")}</div></div>
+    <div class="art">${PORTRAIT[st](card)}</div>
+    <div class="flag">${bannerIcon(card.loc, st)}</div>
+    ${card.move ? `<div class="mv">${moveIcon(card.move, st)}</div>` : ""}
+    <div class="name">${card.name}</div>
+    <div class="abil">${abilityHTML(card.ability, st)}</div>
+    <div class="scroll">${scoreHTML(card.score, st)}</div>
+  </div>`;
+}
+
+// ---------- card backs ----------
+function backHTML(loc, st, n) {
+  const pal = {
+    A: loc === "castle" ? ["#7f9fe6", "#4a66b8"] : ["#e0a070", "#b4643a"],
+    B: loc === "castle" ? ["#ff9cc7", "#e2508f"] : ["#ffc069", "#f0861e"],
+    C: loc === "castle" ? ["#7fd0dd", "#2f8fa0"] : ["#b4dc76", "#5e9a26"],
+    D: loc === "castle" ? ["#5b7fc4", "#2e4a86"] : ["#c9763a", "#7e4316"],
+    E: loc === "castle" ? ["#3d8ff0", "#14121c"] : ["#f0a020", "#14121c"],
+  }[st];
+  const art = loc === "castle"
+    ? `<path d="M30 112V70h10v8h8v-8h10v8h8v-8h10v42z" fill="#fff" opacity=".92"/><path d="M42 70V44l12-16 12 16v26z" fill="#fff"/><path d="M48 112v-14a6 6 0 0112 0v14z" fill="${pal[1]}"/><path d="M54 28V10l12 5-12 5" fill="#ffc83a"/>`
+    : `<path d="M22 112V84l14-12 14 12v28zM50 112V78l16-14 16 14v34z" fill="#fff" opacity=".92"/><path d="M30 112v-10h10v10zM60 112V98h12v14z" fill="${pal[1]}"/><circle cx="84" cy="40" r="10" fill="#ffc83a"/>`;
+  return `<div class="back"><svg viewBox="0 0 108 150" preserveAspectRatio="none"><rect width="108" height="150" fill="${pal[0]}"/><circle cx="54" cy="75" r="46" fill="${pal[1]}" opacity=".35"/>${art}<text x="54" y="135" text-anchor="middle" font-size="11" font-weight="800" fill="#fff" font-family="Nunito">${loc === "castle" ? "CASTLE" : "VILLAGE"}</text></svg><span class="count">${n}</span></div>`;
+}
+const faceDown = (st) => backHTML("castle", st, "").replace('class="back"', 'class="back" title="Face-down card: +6 gold, +2 keys"').replace("</svg>", `</svg><span class="comp">+6 ${coin(st)} +2 ${key(st)}</span>`);
+
+// ---------- messenger pawn ----------
+function pawn(st) {
+  const o = `stroke="${INK[st]}" stroke-width="${SW[st] + 1}"`;
+  return `<svg viewBox="0 0 60 80" class="pawn"><g ${o} stroke-linejoin="round"><ellipse cx="30" cy="72" rx="22" ry="6" fill="#6c4bd8"/><path d="M14 72c0-18 6-34 16-34s16 16 16 34z" fill="#6c4bd8"/><circle cx="30" cy="26" r="12" fill="#ffd9b8"/><path d="M14 22c4-12 28-12 32 0z" fill="#6c4bd8"/></g><path d="M40 16c8-10 16-8 16-2-6-2-10 0-14 6z" fill="#ff6fa3"/><circle cx="26" cy="27" r="1.8" fill="#222"/><circle cx="34" cy="27" r="1.8" fill="#222"/><path d="M30 29c4 2 4 6 0 6" stroke="#222" stroke-width="1.6" fill="none"/></svg>`;
+}
+
+// ---------- backdrops ----------
+const BD = {
+  A: `<svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc8ff"/><stop offset="1" stop-color="#c9ecff"/></linearGradient></defs>
+    <rect width="1200" height="760" fill="url(#skyA)"/>
+    <g fill="#fff" opacity=".9"><ellipse cx="180" cy="110" rx="70" ry="26"/><ellipse cx="230" cy="96" rx="50" ry="30"/><ellipse cx="900" cy="80" rx="80" ry="24"/><ellipse cx="960" cy="66" rx="46" ry="26"/></g>
+    <path d="M0 330c160-90 320-90 480-20s340 60 720-60v510H0z" fill="#a6dd7d" stroke="#1f2a4d" stroke-width="4"/>
+    <g transform="translate(760 120)" stroke="#1f2a4d" stroke-width="4" stroke-linejoin="round">
+      <path d="M40 220V90h40v130zM220 220V90h40v130z" fill="#eef2fb"/><path d="M30 90l30-60 30 60zM210 90l30-60 30 60z" fill="#3c7bd9"/>
+      <path d="M80 220V120h140v100z" fill="#e4e9f7"/><path d="M120 120V40h60v80z" fill="#eef2fb"/><path d="M108 40l42-70 42 70z" fill="#3c7bd9"/>
+      <path d="M135 220v-46a15 15 0 0130 0v46z" fill="#7a4b2a"/><path d="M150 -30v-30l26 10-26 10" fill="#e2402f"/>
+    </g>
+    <path d="M0 470c220-70 420-50 640 0s400 40 560-10v300H0z" fill="#7cc75a" stroke="#1f2a4d" stroke-width="4"/>
+    <g stroke="#1f2a4d" stroke-width="3.5" stroke-linejoin="round"><path d="M70 470v-50l28-24 28 24v50z" fill="#ffe1b0"/><path d="M62 422l36-34 36 34z" fill="#d4542c"/><path d="M180 480v-40l22-18 22 18v40z" fill="#ffe1b0"/><path d="M172 442l30-28 30 28z" fill="#e8a33a"/></g>
+    <g fill="#4aa64a" stroke="#1f2a4d" stroke-width="3.5"><circle cx="310" cy="452" r="26"/><circle cx="350" cy="462" r="20"/><circle cx="1110" cy="440" r="28"/></g>
+    <rect y="560" width="1200" height="200" fill="#5aae46"/>
+  </svg>`,
+  B: `<svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+    <defs><linearGradient id="skyB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7eb6"/><stop offset=".55" stop-color="#ffb26b"/><stop offset="1" stop-color="#ffd86b"/></linearGradient></defs>
+    <rect width="1200" height="760" fill="url(#skyB)"/>
+    <circle cx="980" cy="200" r="90" fill="#fff3b0"/>
+    <path d="M0 40q300 80 600 0t600 0" fill="none" stroke="#fff" stroke-width="3"/>
+    <g>${Array.from({ length: 16 }, (_, i) => { const x = 20 + i * 75, y = 40 + Math.sin((i / 15) * Math.PI) * 38 * (i % 8 < 8 ? 1 : 1); return `<path d="M${x} ${y}l20 0-10 28z" fill="${["#33a845", "#2f80e0", "#e2402f", "#9150d8", "#ffffff"][i % 5]}"/>`; }).join("")}</g>
+    <g transform="translate(120 300)"><path d="M0 160L80 20l80 140z" fill="#fff"/><path d="M80 20L40 160h80z" fill="#e2508f"/><path d="M80 20v-30l24 10-24 10" fill="#2f80e0"/></g>
+    <g transform="translate(860 330)"><path d="M0 140L70 10l70 130z" fill="#fff"/><path d="M70 10L35 140h70z" fill="#9150d8"/></g>
+    <g transform="translate(460 200)" fill="#7a3d8f" opacity=".55"><path d="M0 220V90h50v130zM230 220V90h50v130zM50 220V130h180v90zM110 130V40h60v90z"/><path d="M-6 90l31-50 31 50zM224 90l31-50 31 50zM102 40l38-70 38 70z"/></g>
+    <path d="M0 520c200-40 400-40 600 0s400 40 600 0v240H0z" fill="#ff9f4a"/>
+    <path d="M0 600c200-30 400-30 600 0s400 30 600 0v160H0z" fill="#f27a2f"/>
+  </svg>`,
+  C: `<svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+    <defs><pattern id="felt" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#2a9aa6"/><circle cx="10" cy="10" r="2" fill="#35aab6"/><circle cx="30" cy="28" r="2" fill="#2390a0"/></pattern></defs>
+    <rect width="1200" height="760" fill="url(#felt)"/>
+    <path d="M0 0h1200v240H0z" fill="#ffe7c4"/>
+    <path d="M0 236h1200v12H0z" fill="#d79a52"/>
+    <g transform="translate(470 18)">
+      <rect x="0" y="120" width="70" height="100" rx="6" fill="#ef5b4c"/><rect x="190" y="120" width="70" height="100" rx="6" fill="#ef5b4c"/>
+      <path d="M-6 120l41-60 41 60z" fill="#3c7bd9"/><path d="M184 120l41-60 41 60z" fill="#3c7bd9"/>
+      <rect x="70" y="140" width="120" height="80" rx="6" fill="#ffc83a"/><rect x="95" y="60" width="70" height="80" rx="6" fill="#33a845"/>
+      <path d="M90 60l40-56 40 56z" fill="#9150d8"/>
+      <path d="M112 220v-34a18 18 0 0136 0v34z" fill="#8a5428"/>
+      <g fill="rgba(255,255,255,.3)"><rect x="6" y="126" width="12" height="88" rx="4"/><rect x="196" y="126" width="12" height="88" rx="4"/><rect x="76" y="146" width="10" height="68" rx="4"/></g>
+    </g>
+    <g transform="translate(80 120)"><rect width="60" height="60" rx="8" fill="#2f80e0"/><text x="30" y="44" text-anchor="middle" font-size="38" font-weight="700" fill="#fff" font-family="Fredoka">C</text></g>
+    <g transform="translate(150 150) rotate(8)"><rect width="56" height="56" rx="8" fill="#f0861e"/><text x="28" y="41" text-anchor="middle" font-size="34" font-weight="700" fill="#fff" font-family="Fredoka">C</text></g>
+    <g transform="translate(1000 140)"><circle cx="40" cy="40" r="40" fill="#e2402f"/><circle cx="40" cy="40" r="26" fill="#ffc83a"/><circle cx="40" cy="40" r="12" fill="#33a845"/></g>
+    <path d="M0 752c300-14 900-14 1200 0v8H0z" fill="#1d7b86"/>
+  </svg>`,
+};
+
+const tree = (x, y, r, c) => `<g><rect x="${x - 3}" y="${y}" width="6" height="${r * 1.2}" fill="#6a3b1c"/><circle cx="${x}" cy="${y - r * 0.2}" r="${r}" fill="${c}"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.5}" r="${r * 0.45}" fill="#fff" opacity=".18"/></g>`;
+BD.D = `<svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="skyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb2df"/><stop offset=".6" stop-color="#cfe6ee"/><stop offset="1" stop-color="#f6e2b8"/></linearGradient>
+  <filter id="softD"><feGaussianBlur stdDeviation="3"/></filter><filter id="softD2"><feGaussianBlur stdDeviation="1.2"/></filter></defs>
+  <rect width="1200" height="760" fill="url(#skyD)"/>
+  <g filter="url(#softD)" fill="#fff" opacity=".75"><ellipse cx="220" cy="120" rx="120" ry="30"/><ellipse cx="300" cy="100" rx="70" ry="34"/><ellipse cx="980" cy="90" rx="110" ry="28"/></g>
+  <path d="M0 360c140-110 260-140 400-90s260 20 380-70 300-40 420 40v520H0z" fill="#8fb3c9" filter="url(#softD)"/>
+  <path d="M0 430c200-80 420-110 640-60s400 20 560-40v430H0z" fill="#7aa36a" filter="url(#softD2)"/>
+  <g transform="translate(700 150)" filter="url(#softD2)">
+    <path d="M30 230V110h44v120zM250 230V110h44v120z" fill="#f2efe8"/><path d="M22 112l30-70 30 70zM242 112l30-70 30 70z" fill="#3f6fb8"/>
+    <path d="M74 230V140h176v90z" fill="#e8e3d8"/><path d="M130 140V50h64v90z" fill="#f2efe8"/><path d="M118 52l44-86 44 86z" fill="#3f6fb8"/>
+    <path d="M144 230v-44a18 18 0 0136 0v44z" fill="#6a4a3a"/><path d="M162 -34v-36l30 12-30 12" fill="#e8c24a"/>
+    <path d="M30 230h264" stroke="#c9c1b0" stroke-width="6"/>
+  </g>
+  ${tree(120, 470, 34, "#e8862e")}${tree(190, 488, 26, "#d4442c")}${tree(560, 450, 30, "#f0b23a")}${tree(1110, 470, 34, "#d9622e")}${tree(1040, 490, 22, "#f0b23a")}
+  <path d="M0 560c240-40 520-50 760-10s320 20 440-10v220H0z" fill="#d9a35a"/>
+  <g filter="url(#softD2)"><path d="M60 600v-56l30-26 30 26v56z" fill="#f6e2c0"/><path d="M52 548l38-36 38 36z" fill="#b8492c"/><path d="M150 610v-44l26-22 26 22v44z" fill="#f6e2c0"/><path d="M142 568l34-30 34 30z" fill="#d9762e"/>
+  <path d="M1000 610v-50l28-24 28 24v50z" fill="#f6e2c0"/><path d="M992 562l36-34 36 34z" fill="#b8492c"/></g>
+  <rect y="640" width="1200" height="120" fill="#c48a44"/>
+</svg>`;
+BD.E = `<svg viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice">
+  <defs><pattern id="dotE" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="7" cy="7" r="3.2" fill="#ffb400"/></pattern></defs>
+  <rect width="1200" height="760" fill="#ffde3a"/><rect width="1200" height="760" fill="url(#dotE)" opacity=".6"/>
+  <g fill="#fff" opacity=".55">${Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2, b = a + 0.12; return `<path d="M600 300L${600 + Math.cos(a) * 1200} ${300 + Math.sin(a) * 1200}L${600 + Math.cos(b) * 1200} ${300 + Math.sin(b) * 1200}z"/>`; }).join("")}</g>
+  <g stroke="#14121c" stroke-width="6" stroke-linejoin="round">
+    <g transform="translate(460 90)"><path d="M20 260V120h50v140zM230 260V120h50v140z" fill="#fff"/><path d="M10 122l35-70 35 70zM220 122l35-70 35 70z" fill="#3d8ff0"/><path d="M70 260V160h160v100z" fill="#fff"/><path d="M115 160V60h70v100z" fill="#fff"/><path d="M100 62l50-90 50 90z" fill="#e2402f"/><path d="M128 260v-46a22 22 0 0144 0v46z" fill="#14121c"/></g>
+    <path d="M0 520l60-50 60 50v60H0zM110 540l70-60 70 60v60H110zM930 530l70-60 70 60v70H930zM1060 520l70-56 70 56v70h-140z" fill="#fff"/>
+    <path d="M0 520l60-50 60 50zM110 540l70-60 70 60zM930 530l70-60 70 60zM1060 520l70-56 70 56z" fill="#e2402f"/>
+    <path d="M0 590h1200v170H0z" fill="#33a845"/>
+  </g>
+  <g transform="translate(250 24) scale(.7)"><path d="M0 0h230v80H70l-30 34 6-34H0z" fill="#fff" stroke="#14121c" stroke-width="6" stroke-linejoin="round"/><text x="115" y="54" text-anchor="middle" font-family="Bangers, Impact" font-size="40" letter-spacing="2" fill="#14121c">HEAR YE!</text></g>
+</svg>`;
+function scene(st, title, tag, blurb) {
+  const L = (id) => ({ A: "#1f2a4d", B: "#3a1d4a", C: "#3b2412" }[st]);
+  return `<div class="style-head"><h2>${title}</h2><span class="tag">${tag}</span><p>${blurb}</p></div>
+  <div class="scene ${st}">
+    <div class="bd">${BD[st]}</div>
+    <div class="board">
+      <div class="market" style="${st === "C" ? "padding-top:12cqw" : st === "E" ? "padding-top:9cqw" : st === "A" || st === "D" ? "padding-top:3cqw" : "padding-top:4cqw"}">
+        <div class="row">${backHTML("castle", st, 33)}${castleRow.map((c) => cardHTML(c, st)).join("")}</div>
+        <div class="row">${backHTML("village", st, 31)}${villageRow.map((c) => cardHTML(c, st)).join("")}${pawn(st)}</div>
+      </div>
+      <div class="mine" style="${st === "C" ? "padding-top:12cqw" : ""}">
+        <div class="hud"><span class="who">Your tableau</span><span class="res">${coin(st)} 12</span><span class="res">${key(st)} 3</span></div>
+        <div class="grid3">${tableau.map((c) => (c === null ? '<div class="slot"></div>' : c === "down" ? faceDown(st) : cardHTML(c, st))).join("")}</div>
+      </div>
+    </div>
+    <div class="legend">${["noble", "faith", "scholar", "military", "craft", "peasant"].map((s) => `<span>${shield(s, st)}${s[0].toUpperCase() + s.slice(1)}</span>`).join("")}<span>${coin(st)}Gold</span><span>${key(st)}Key</span><span>${moveIcon("castle", st)}Messenger to Castle</span><span>${moveIcon("village", st)}to Village</span></div>
+  </div>`;
+}
+document.getElementById("sD").innerHTML = scene("D", "Gouache Caricature", "Option D", "Exaggerated proportions throughout: long or pear-shaped heads, huge sideways noses, droopy lids and big chins on small bodies. Everything is painted with soft light and no outlines.");
+document.getElementById("sE").innerHTML = scene("E", "Funny Pages", "Option E", "The same caricature faces drawn as a Sunday comic. Bold ink outlines, halftone dot shading and punchy flat colour. Each card is a comic panel with a caption box.");
+document.getElementById("sA").innerHTML = scene("A", "Storybook Hills", "Option A", "Thick navy ink lines and hard drop shadows. Characters are caricature busts with big noses and expressive brows, so each one reads like a picture-book cameo.");
+document.getElementById("sB").innerHTML = scene("B", "Sticker Fair", "Option B", "White die-cut borders, flat bright fills and no inner outlines. The characters are round bean folk with dot eyes and rosy cheeks. Display cards tilt a little, like stickers.");
+document.getElementById("sC").innerHTML = scene("C", "Toybox Kingdom", "Option C", "Cards are glossy wooden tiles with a bevelled edge. Characters are peg dolls, round heads on painted bodies with a soft wood sheen. The table is a felt play rug in front of a block-built castle.");
+</script>
