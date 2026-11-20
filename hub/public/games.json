@@ -251,5 +251,16 @@
     "url": "https://castle-combo.beancryptomogul.workers.dev/",
     "bg": "#6fb2df",
     "cover": { "type": "image", "src": "covers/castle-combo.png" }
+  },
+  {
+    "id": "gobblet",
+    "name": "Gobblet",
+    "kind": "Abstract strategy",
+    "blurb": "Nesting dolls close over each other. Line up four and remember who hides inside.",
+    "players": "2",
+    "time": "15 min",
+    "url": "https://gobblet.beancryptomogul.workers.dev/",
+    "bg": "#1b1512",
+    "cover": { "type": "image", "src": "gobblet.svg" }
   }
 ]

@@ -16,6 +16,7 @@ that links to every game.
 | `azul/` | Azul | `azul` |
 | `cryptid/` | Cryptid | `cryptid` |
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
+| `gobblet/` | Gobblet | `gobblet` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

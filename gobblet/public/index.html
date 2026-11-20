@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b1512">
+<title>Gobblet</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito+Sans:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="card">
+    <div class="hero" id="hero" aria-hidden="true"></div>
+    <h1>Gobblet</h1>
+    <p class="lede">Nesting dolls for two. Big dolls close over small ones. Line up four of yours to win, and remember who is hiding inside.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="top">
+    <h1>Gobblet</h1><span class="chip" id="roomTag"></span><span class="chip" id="scoreTag"></span>
+    <div class="topr"><button class="ib on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button></div>
+  </header>
+  <div class="table" id="table">
+    <section class="side s0" id="side0"></section>
+    <div class="boardwrap"><div class="board" id="board" role="grid" aria-label="Board"></div><div class="banner" id="banner"></div></div>
+    <section class="side s1" id="side1"></section>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+  <p class="memo">Only the top doll of a stack shows. Remember who is hiding inside before you lift a doll off.</p>
+</main>
+<div class="flylayer" id="fly"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/app.js"></script>
+<script src="/legal.js" data-game="Gobblet" data-publisher="Blue Orange Games" data-buy="https://www.blueorangegames.com/" defer></script>
+</body>
+</html>

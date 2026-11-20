@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gobblet Art Styles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Yeseva+One&family=Nunito+Sans:wght@400;700;800&family=DM+Serif+Display&family=Outfit:wght@400;600;700&family=Press+Start+2P&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: reserves left and right of a 4x4 board; on phones the opponent's reserve sits above and yours below. Each style is a single committed look. Only the top piece of a stack is ever drawn. */
+:root { color-scheme: light; --cell: clamp(54px, calc((100vw - 96px) / 4), 104px); --gap: 8px; --pad: 12px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); }
+.app { min-height: 100vh; padding-block: 20px 96px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; justify-items: center; gap: 14px; }
+header { text-align: center; }
+h1 { margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(30px, 6vw, 46px); line-height: 1.05; text-wrap: balance; }
+.sub { margin-top: 6px; font-size: 14px; opacity: .8; }
+.table { display: grid; grid-template-columns: auto auto auto; grid-template-areas: "s0 board s1"; gap: 22px; align-items: center; }
+.side { display: grid; gap: 10px; justify-items: center; }
+.side.s0 { grid-area: s0; } .side.s1 { grid-area: s1; } .boardwrap { grid-area: board; position: relative; }
+.team { display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 17px; padding: 6px 12px 6px 6px; border-radius: 99px; background: var(--chip); transition: box-shadow .2s, transform .2s; }
+.team .em { width: 28px; height: 28px; }
+.team.now { box-shadow: 0 0 0 3px var(--accent); transform: scale(1.05); }
+.team small { font-family: var(--body); font-size: 12px; opacity: .75; }
+.res { display: grid; gap: 6px; }
+.slot { width: var(--cell); height: var(--cell); position: relative; display: grid; place-items: center; border-radius: 16px; background: var(--slot); }
+.slot .dots { position: absolute; bottom: 3px; left: 0; right: 0; display: flex; justify-content: center; gap: 3px; }
+.slot .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--ink); opacity: .15; } .slot .dots i.on { opacity: .65; }
+.board { display: grid; grid-template-columns: repeat(4, var(--cell)); gap: var(--gap); padding: var(--pad); }
+.cell { width: var(--cell); height: var(--cell); position: relative; display: grid; place-items: center; }
+.pc { position: absolute; left: 50%; top: 50%; width: calc(var(--cell) * var(--k)); height: calc(var(--cell) * var(--k)); transform: translate(-50%, -50%); }
+.pc svg, .fly svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.k1 { --k: .44; } .k2 { --k: .62; } .k3 { --k: .8; } .k4 { --k: 1; }
+.pick { cursor: pointer; } .pick:hover .pc { filter: brightness(1.08); }
+.sel { box-shadow: 0 0 0 3px var(--accent) inset; }
+.tgt { cursor: pointer; } .tgt::after { content: ""; position: absolute; inset: 22%; border-radius: 50%; border: 3px dashed var(--accent); opacity: .85; pointer-events: none; }
+.cell.win { outline: 4px solid var(--win); outline-offset: 2px; animation: winpulse .7s ease-in-out infinite alternate; }
+@keyframes winpulse { to { outline-offset: 7px; } }
+.cheer svg { animation: cheer .45s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes cheer { from { transform: translateY(0); } to { transform: translateY(-7%); } }
+.flylayer { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.fly { position: absolute; }
+.fly .fi { width: 100%; height: 100%; }
+.ring { position: absolute; border-radius: 50%; border: 3px solid var(--accent); transform: translate(-50%, -50%); }
+.pop { position: absolute; font-family: var(--display); font-size: 20px; color: var(--popink); white-space: nowrap; transform: translate(-50%, -50%); text-shadow: 0 2px 0 var(--popstroke), 2px 0 0 var(--popstroke), -2px 0 0 var(--popstroke), 0 -2px 0 var(--popstroke), 2px 2px 0 var(--popstroke), -2px 2px 0 var(--popstroke), 2px -2px 0 var(--popstroke), -2px -2px 0 var(--popstroke); }
+.status { min-height: 26px; font-size: 16px; font-weight: 700; text-align: center; display: flex; align-items: center; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.status .em { width: 24px; height: 24px; }
+.controls { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.controls button { font: 700 14px var(--body); padding: 9px 16px; border-radius: 99px; border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer; }
+.controls button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.controls button:focus-visible, .switch button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.banner { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; pointer-events: none; }
+.banner div { font-family: var(--display); font-size: clamp(24px, 5vw, 38px); padding: 10px 22px; border-radius: 18px; background: var(--bannerbg); color: var(--bannerink); box-shadow: 0 12px 30px -10px #0008; display: flex; align-items: center; gap: 10px; animation: bannerin .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.banner .em { width: 36px; height: 36px; }
+@keyframes bannerin { from { transform: scale(.3); opacity: 0; } }
+.legend { display: flex; gap: 8px 18px; flex-wrap: wrap; justify-content: center; font-size: 13px; max-width: 660px; opacity: .9; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .em { width: 20px; height: 20px; }
+.memo { font-size: 13px; max-width: 520px; text-align: center; padding: 8px 14px; border-radius: 12px; background: var(--chip); }
+footer { max-width: 620px; text-align: center; font-size: 12px; opacity: .7; line-height: 1.5; }
+footer a { color: inherit; }
+.switch { position: fixed; z-index: 50; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 99px; background: #000c; backdrop-filter: blur(6px); font: 600 13px system-ui, sans-serif; max-width: calc(100vw - 24px); }
+.switch button { border: 0; border-radius: 99px; padding: 8px 12px; background: none; color: #ddd; cursor: pointer; font: inherit; white-space: nowrap; }
+.switch button[aria-pressed="true"] { background: #fff; color: #111; }
+@media (max-width: 760px) {
+  .table { grid-template-columns: auto; grid-template-areas: "s1" "board" "s0"; gap: 10px; }
+  .side { grid-template-columns: auto auto; align-items: center; }
+  .res { grid-auto-flow: column; }
+  .slot { width: calc(var(--cell) * .9); height: calc(var(--cell) * .9); }
+  .team { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .cheer svg, .cell.win { animation: none; } }
+
+/* D · Nesting Dolls: black-and-gold lacquer board on a painted folk table */
+.sd { --win: #f2b705; --bg: #f3e6cc; --ink: #2a1a12; --accent: #c8102e; --chip: #fffaf0; --slot: #e8d4ad; --display: "Yeseva One", Georgia, serif; --body: "Nunito Sans", system-ui, sans-serif; --popink: #f2b705; --popstroke: #2a1a12; --bannerbg: #1b1512; --bannerink: #f2b705; }
+.sd .app { background: radial-gradient(circle at 12px 12px, #c8102e22 3px, transparent 3.5px) 0 0/48px 48px, radial-gradient(circle at 36px 36px, #1f5fbf1c 3px, transparent 3.5px) 0 0/48px 48px; }
+.sd .board { background: #1b1512; border-radius: 26px; box-shadow: 0 0 0 5px #b8860b, 0 0 0 9px #1b1512, 0 26px 40px -18px #2a1a12aa; }
+.sd .cell { border-radius: 50%; background: radial-gradient(circle, #2b221c 55%, #b8860b 56%, #b8860b 59%, #2b221c 60%); }
+.sd .slot { border-radius: 50% 50% 18px 18px; }
+
+/* E · Kiln: glazed bowls seen from above, on a linen tablecloth */
+.se { --win: #e36414; --bg: #e7e2d8; --ink: #23262b; --accent: #e36414; --chip: #f6f3ec; --slot: #d9d2c4; --display: "DM Serif Display", Georgia, serif; --body: "Outfit", system-ui, sans-serif; --popink: #fff; --popstroke: #23262b; --bannerbg: #23262b; --bannerink: #f6f3ec; }
+.se .app { background: repeating-linear-gradient(0deg, #23262b08 0 2px, transparent 2px 6px), repeating-linear-gradient(90deg, #23262b06 0 2px, transparent 2px 7px); }
+.se .board { background: #7a5c43; border-radius: 14px; box-shadow: inset 0 0 0 3px #8f6d50, 0 20px 30px -16px #23262b99; }
+.se .cell { border-radius: 50%; background: radial-gradient(circle at 50% 45%, #6a4e38, #5a4130); box-shadow: inset 0 4px 8px #0006; }
+.se .slot { border-radius: 50%; }
+.se .ring { border-color: #fff8; }
+
+/* F · Pixel: 8-bit tokens on a CRT */
+.sf { --win: #b6ff3b; --bg: #11101a; --ink: #e9e7ff; --accent: #b6ff3b; --chip: #1f1d2e; --slot: #1a1828; --display: "Press Start 2P", monospace; --body: "IBM Plex Mono", monospace; --popink: #b6ff3b; --popstroke: #11101a; --bannerbg: #b6ff3b; --bannerink: #11101a; }
+.sf .app { background: repeating-linear-gradient(0deg, #ffffff07 0 1px, transparent 1px 3px); }
+.sf h1 { font-size: clamp(20px, 4.2vw, 32px); color: #b6ff3b; text-shadow: 3px 3px 0 #ff3d7f; }
+.sf .team { font-size: 12px; border-radius: 0; box-shadow: 4px 4px 0 #000; } .sf .team.now { box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 #000; transform: none; }
+.sf .board { background: #0a0912; border: 4px solid #3a3756; box-shadow: 6px 6px 0 #000; }
+.sf .cell { background: #16142a; box-shadow: inset 0 0 0 2px #24213f; }
+.sf .slot { border-radius: 0; }
+.sf .pc svg, .sf .fly svg { image-rendering: pixelated; }
+.sf .banner div { border-radius: 0; box-shadow: 6px 6px 0 #ff3d7f; font-size: clamp(16px, 3.4vw, 24px); }
+.sf .controls button { border-radius: 0; font-family: var(--body); }
+.sf .pop { font-size: 14px; }
+.sf .ring { border-radius: 0; border-color: #b6ff3b; }
+.sf .memo { border-radius: 0; }
+</style>
+</head><body>
+<div id="root"></div>
+<div class="flylayer" id="fly"></div>
+<nav class="switch" aria-label="Art style"></nav>
+
+<script id="engine">
+const LINES = (() => { const L = []; for (let i = 0; i < 4; i++) { L.push([0, 1, 2, 3].map((j) => i * 4 + j)); L.push([0, 1, 2, 3].map((j) => j * 4 + i)); } L.push([0, 5, 10, 15], [3, 6, 9, 12]); return L; })();
+let UID = 0;
+const newGame = () => ({ cells: Array.from({ length: 16 }, () => []), res: [0, 1].map((p) => [0, 1, 2].map(() => [1, 2, 3, 4].map((s) => ({ p, s, id: UID++ })))), turn: 0, winner: null, line: null });
+const tos = (st) => st[st.length - 1];
+const clone = (g) => ({ cells: g.cells.map((c) => c.slice()), res: g.res.map((r) => r.map((s) => s.slice())), turn: g.turn, winner: g.winner, line: g.line });
+const pieceOf = (g, m) => (m[0] === "r" ? tos(g.res[g.turn][m[1]]) : tos(g.cells[m[1]]));
+const opp3 = (g, to) => { const o = 1 - g.turn; return tos(g.cells[to])?.p === o && LINES.some((l) => l.includes(to) && l.filter((i) => tos(g.cells[i])?.p === o).length === 3); };
+function legal(g) {
+  if (g.winner != null) return [];
+  const out = [], p = g.turn, srcs = [];
+  g.res[p].forEach((st, i) => { if (st.length) srcs.push(["r", i]); });
+  g.cells.forEach((st, i) => { if (tos(st)?.p === p) srcs.push(["c", i]); });
+  for (const src of srcs) {
+    const pc = pieceOf(g, src);
+    for (let to = 0; to < 16; to++) {
+      if (src[0] === "c" && src[1] === to) continue;
+      const t = tos(g.cells[to]);
+      if (t && t.s >= pc.s) continue;
+      if (t && src[0] === "r" && !opp3(g, to)) continue;
+      out.push([src[0], src[1], to]);
+    }
+  }
+  return out;
+}
+const lineOwner = (g, l) => { const a = l.map((i) => tos(g.cells[i])?.p); return a[0] != null && a.every((x) => x === a[0]) ? a[0] : null; };
+function apply(g, m) {
+  const n = clone(g), p = n.turn;
+  const pc = m[0] === "r" ? n.res[p][m[1]].pop() : n.cells[m[1]].pop();
+  n.cells[m[2]].push(pc);
+  let mine = null, theirs = null;
+  for (const l of LINES) { const o = lineOwner(n, l); if (o === p && !mine) mine = l; if (o === 1 - p && !theirs) theirs = l; }
+  if (mine) { n.winner = p; n.line = mine; } else if (theirs) { n.winner = 1 - p; n.line = theirs; }
+  n.turn = 1 - p;
+  return n;
+}
+const threes = (g, p) => LINES.filter((l) => l.filter((i) => tos(g.cells[i])?.p === p).length === 3).length;
+function botMove(g, rnd = Math.random) {
+  let best, bs = -1e9;
+  for (const m of legal(g)) {
+    const n = apply(g, m);
+    let s = rnd() * 4;
+    if (n.winner === g.turn) s += 1000;
+    else if (n.winner != null) s -= 900;
+    else {
+      if (legal(n).some((r) => apply(n, r).winner === n.turn)) s -= 500;
+      const t = tos(g.cells[m[2]]); if (t) s += 3 + t.s;
+      s += threes(n, g.turn) * 6 - threes(n, 1 - g.turn) * 12;
+    }
+    if (s > bs) { bs = s; best = m; }
+  }
+  return best;
+}
+</script>
+
+<script>
+const DEMO = [["r",1,12],["r",0,5],["r",0,0],["c",5,4],["r",2,8],["r",2,6],["r",2,1],["r",1,7],["r",1,5],["c",6,5],["r",0,6],["c",7,6],["r",1,7],["c",6,7],["r",0,3],["r",0,3],["c",8,3],["c",4,6],["c",12,2]];
+
+const EMB = {
+  rose: '<g><circle cx="10" cy="10" r="3.2"/><circle cx="10" cy="4.6" r="3.4"/><circle cx="15.1" cy="8.3" r="3.4"/><circle cx="13.2" cy="14.4" r="3.4"/><circle cx="6.8" cy="14.4" r="3.4"/><circle cx="4.9" cy="8.3" r="3.4"/></g>',
+  snow: '<g stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M10 1.5v17M2.6 5.75l14.8 8.5M2.6 14.25l14.8-8.5"/><path d="M7.4 2.9L10 5.2l2.6-2.3M7.4 17.1L10 14.8l2.6 2.3"/></g>',
+  wave: '<path d="M1.5 12c2.2-3.4 4.4-3.4 6.6 0s4.4 3.4 6.6 0 2.8-2.6 3.8-1.6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="10" cy="6" r="2.6"/>',
+  seal: '<rect x="2.5" y="2.5" width="15" height="15" rx="1.5"/><path d="M10 5v10M5 10h10" stroke="#fff" stroke-width="2.2"/>',
+  plus: '<path d="M7 2h6v5h5v6h-5v5H7v-5H2V7h5z"/>',
+  gem: '<path d="M10 1.5 18.5 10 10 18.5 1.5 10z"/>',
+};
+const emblemSVG = (name, fill, stroke = "none", sw = 0) => `<g fill="${fill}" stroke="${stroke}" stroke-width="${sw}" color="${fill}">${EMB[name]}</g>`;
+
+function pixels(rows, pal, ox = 0, oy = 0, u = 8) {
+  let s = "";
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) s += `<rect x="${ox + x * u}" y="${oy + y * u}" width="${u + .3}" height="${u + .3}" fill="${pal[ch]}"/>`; }));
+  return s;
+}
+const SHIELD = ["oooooooooooo", "o##########o", "o####++####o", "o####++####o", "o##++++++##o", "o##++++++##o", "o####++####o", "o####++####o", ".o########o.", "..o######o..", "...o####o...", "....oooo...."];
+const COIN = ["....oooo....", "..oo####oo..", ".o########o.", ".o###++###o.", "o###++++###o", "o##++++++##o", "o##++++++##o", "o###++++###o", ".o###++###o.", ".o########o.", "..oo####oo..", "....oooo...."];
+
+const STYLES = {
+  d: {
+    tab: "D · Nesting Dolls", title: "Gobblet Matryoshka", sub: "Folk-painted nesting dolls. A bigger doll closes over a smaller one.",
+    teams: [
+      { name: "Rose", color: "#c8102e", dark: "#5e0716", light: "#fff3e3", emb: "rose", desc: "round headscarf, rose apron" },
+      { name: "Frost", color: "#1f5fbf", dark: "#0b2554", light: "#eef4ff", emb: "snow", desc: "pointed crown, snowflake apron" },
+    ],
+    art(t, p, s) {
+      const crown = p === 1 ? `<path d="M50 -9 L69 12 Q74 18 72 27 L28 27 Q26 18 31 12Z" fill="#f2b705" stroke="${t.dark}" stroke-width="3.5" stroke-linejoin="round"/><circle cx="50" cy="6" r="4" fill="${t.color}"/>` : `<path d="M22 40 Q12 44 14 54 Q24 50 28 44Z M78 40 Q88 44 86 54 Q76 50 72 44Z" fill="${t.color}" stroke="${t.dark}" stroke-width="3"/>`;
+      return `${crown}<path d="M50 6C67 6 75 18 75 32C75 38 73 42 71 46C85 54 91 70 91 82C91 95 74 99 50 99C26 99 9 95 9 82C9 70 15 54 29 46C27 42 25 38 25 32C25 18 33 6 50 6Z" fill="${t.color}" stroke="${t.dark}" stroke-width="4"/>
+        <ellipse cx="50" cy="31" rx="15.5" ry="14.5" fill="#ffe3cc" stroke="${t.dark}" stroke-width="2.5"/><path d="M35 27 Q50 14 65 27 Q58 21 50 21 Q42 21 35 27Z" fill="#7a3b10"/>
+        <circle cx="44" cy="31" r="2" fill="#2a1a12"/><circle cx="56" cy="31" r="2" fill="#2a1a12"/><circle cx="41" cy="37" r="3" fill="#ff8fa3" opacity=".8"/><circle cx="59" cy="37" r="3" fill="#ff8fa3" opacity=".8"/><path d="M47 39 Q50 41.5 53 39" stroke="#c8102e" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="76" rx="${p ? 24 : 27}" ry="19" fill="${t.light}" stroke="${t.dark}" stroke-width="2.5"/>
+        <g transform="translate(36 62) scale(1.4)">${emblemSVG(t.emb, t.color, t.dark, p ? 0 : 1)}</g>
+        <path d="M18 70 Q14 82 20 92 M82 70 Q86 82 80 92" stroke="#f2b705" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    },
+    chip: (t) => `<svg class="em" viewBox="-2 -2 24 24"><circle cx="10" cy="10" r="11" fill="${t.light}" stroke="${t.dark}" stroke-width="2"/><g transform="translate(2.5 2.5) scale(.75)">${emblemSVG(t.emb, t.color, t.dark, 1)}</g></svg>`,
+    flyEase: "cubic-bezier(.3,.1,.3,1)", coverWord: "clack!", revealWord: "pop!",
+    land: [{ transform: "translateY(-14%) scale(1.08)" }, { transform: "rotate(-7deg)" }, { transform: "rotate(5deg)" }, { transform: "rotate(-2deg)" }, { transform: "none" }],
+  },
+  e: {
+    tab: "E · Kiln", title: "Gobblet Kiln", sub: "Glazed bowls turned upside down. A bigger bowl covers a smaller one.",
+    teams: [
+      { name: "Celadon", color: "#9ec9b4", dark: "#2f5d4c", light: "#d9efe4", emb: "wave", desc: "smooth round rim, wave stamp" },
+      { name: "Tenmoku", color: "#3b2a24", dark: "#160e0b", light: "#c2622d", emb: "seal", desc: "scalloped flower rim, square seal" },
+    ],
+    art(t, p, s) {
+      let rim;
+      if (p === 0) rim = `<circle cx="50" cy="50" r="46" fill="url(#gc)" stroke="${t.dark}" stroke-width="3"/><circle cx="50" cy="50" r="38" fill="none" stroke="#ffffff70" stroke-width="2"/><circle cx="50" cy="50" r="31" fill="none" stroke="${t.dark}" stroke-width="1" opacity=".35"/>`;
+      else { let d = ""; for (let i = 0; i <= 64; i++) { const a = (i / 64) * Math.PI * 2, r = 44 + 3.4 * Math.cos(a * 8); d += `${i ? "L" : "M"}${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; }
+        rim = `<path d="${d}Z" fill="url(#gt)" stroke="${t.dark}" stroke-width="3"/>${[...Array(16)].map((_, i) => { const a = i / 16 * Math.PI * 2; return `<path d="M${(50 + Math.cos(a) * 20).toFixed(1)} ${(50 + Math.sin(a) * 20).toFixed(1)}L${(50 + Math.cos(a) * 40).toFixed(1)} ${(50 + Math.sin(a) * 40).toFixed(1)}" stroke="#c2622d" stroke-width="2" opacity=".55" stroke-linecap="round"/>`; }).join("")}`; }
+      return `<defs><radialGradient id="gc" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#e6f5ec"/><stop offset=".55" stop-color="#9ec9b4"/><stop offset="1" stop-color="#5f9c84"/></radialGradient><radialGradient id="gt" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#8a5a3c"/><stop offset=".5" stop-color="#3b2a24"/><stop offset="1" stop-color="#160e0b"/></radialGradient></defs>
+        <ellipse cx="54" cy="56" rx="46" ry="44" fill="#0003"/>${rim}
+        <circle cx="50" cy="50" r="18" fill="${p ? "#d9b48f" : "#efe6d4"}" stroke="${t.dark}" stroke-width="2.5"/><circle cx="50" cy="50" r="13" fill="none" stroke="${t.dark}" stroke-width="1.2" opacity=".5"/>
+        <g transform="translate(40 40)">${emblemSVG(t.emb, p ? "#a5321b" : t.dark)}</g>
+        <ellipse cx="34" cy="28" rx="10" ry="5" fill="#fff" opacity="${p ? .25 : .45}" transform="rotate(-35 34 28)"/>`;
+    },
+    chip: (t, p) => `<svg class="em" viewBox="-2 -2 24 24"><circle cx="10" cy="10" r="11" fill="${p ? "#d9b48f" : "#efe6d4"}" stroke="${t.dark}" stroke-width="2"/><g transform="translate(2 2) scale(.8)">${emblemSVG(t.emb, p ? "#a5321b" : t.dark)}</g></svg>`,
+    flyEase: "ease-in-out", coverWord: "tok", revealWord: "lift",
+    land: [{ transform: "translateY(-10%) scale(1.06) rotate(-25deg)" }, { transform: "scale(.97) rotate(4deg)" }, { transform: "none" }],
+  },
+  f: {
+    tab: "F · Pixel", title: "GOBBLET.EXE", sub: "8-bit tokens. A bigger token stomps over a smaller one.",
+    teams: [
+      { name: "Shield", color: "#19c3e6", dark: "#063a4a", light: "#e8fbff", emb: "plus", desc: "square shield, plus sign" },
+      { name: "Coin", color: "#ffae00", dark: "#4a2a00", light: "#fff4d6", emb: "gem", desc: "round coin, diamond" },
+    ],
+    art(t, p, s) {
+      const pal = { o: t.dark, "#": t.color, "+": t.light };
+      return `<g shape-rendering="crispEdges">${pixels(p ? COIN : SHIELD, { o: "#00000066", "#": "#00000066", "+": "#00000066" }, 6, 8)}${pixels(p ? COIN : SHIELD, pal, 2, 2)}<rect x="10" y="10" width="8" height="8" fill="#ffffff88"/></g>`;
+    },
+    chip: (t, p) => `<svg class="em" viewBox="0 0 24 24" shape-rendering="crispEdges">${pixels(p ? COIN : SHIELD, { o: t.dark, "#": t.color, "+": t.light }, 0, 0, 2)}</svg>`,
+    flyEase: "steps(7, end)", coverWord: "STOMP", revealWord: "BLIP",
+    land: [{ transform: "translateY(-14%)" }, { transform: "translateY(4%) scaleY(.85)" }, { transform: "none" }], landEase: "steps(3, end)",
+  },
+};
+
+let key = new URLSearchParams(location.search).get("d") || "d";
+if (!STYLES[key]) key = "d";
+let S = STYLES[key];
+const T = (p) => S.teams[p];
+const pieceSVG = (p, s) => `<svg viewBox="-12 -12 124 124" aria-label="${T(p).name} size ${s}">${S.art(T(p), p, s)}</svg>`;
+const chip = (p) => S.chip(T(p), p);
+const pcHTML = (x) => `<div class="pc k${x.s}" data-id="${x.id}">${pieceSVG(x.p, x.s)}</div>`;
+
+let G = newGame(), mode = "demo", sel = null, busy = false, demoStep = 0, timer = null, runId = 0;
+const seat = (p) => (mode === "bot" ? (p ? "Bot" : "You") : mode === "2p" ? `Player ${p + 1}` : "Demo");
+const poss = (p) => T(p).name + (T(p).name.endsWith("s") ? "'" : "'s");
+const who = (p, rest) => `${chip(p)}<span>${T(p).name}${rest}</span>`;
+const SIZE = ["", "small", "medium", "large", "giant"];
+
+function shell() {
+  document.body.className = "s" + key;
+  document.getElementById("root").innerHTML = `<div class="app">
+    <header><h1>${S.title}</h1><div class="sub">${S.sub}</div></header>
+    <div class="table">
+      ${[0, 1].map((p) => `<section class="side s${p}"><div class="team" id="team${p}">${chip(p)}<span>${T(p).name}<br><small>${seat(p)}</small></span></div><div class="res" id="res${p}"></div></section>`).join("")}
+      <div class="boardwrap"><div class="board" id="board" role="grid" aria-label="Board"></div><div class="banner" id="banner"></div></div>
+    </div>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="controls"><button data-m="demo">Watch demo</button><button data-m="bot">Play vs bot</button><button data-m="2p">Two players</button></div>
+    <div class="legend"><span>${chip(0)} ${T(0).name}: ${T(0).desc}</span><span>${chip(1)} ${T(1).name}: ${T(1).desc}</span></div>
+    <div class="memo">Only the top piece of a stack shows. Remember what is hiding underneath before you lift it off.</div>
+    <footer>Not affiliated with Blue Orange Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.blueorangegames.com/" target="_blank" rel="noopener">blueorangegames.com</a></footer>
+  </div>`;
+  document.querySelectorAll(".controls button").forEach((b) => { b.setAttribute("aria-pressed", String(b.dataset.m === mode)); b.onclick = () => start(b.dataset.m); });
+  document.getElementById("board").onclick = onBoard;
+  document.getElementById("res0").onclick = onRes; document.getElementById("res1").onclick = onRes;
+}
+
+function render(g) {
+  const bd = document.getElementById("board");
+  bd.innerHTML = g.cells.map((st, i) => `<div class="cell${g.line?.includes(i) ? " win" : ""}" data-i="${i}" role="gridcell">${tos(st) ? pcHTML(tos(st)) : ""}</div>`).join("");
+  [0, 1].forEach((p) => {
+    document.getElementById("res" + p).innerHTML = g.res[p].map((st, i) => `<div class="slot" data-p="${p}" data-i="${i}">${st.length ? pcHTML(tos(st)) : ""}<div class="dots">${[0, 1, 2, 3].map((k) => `<i class="${k < st.length ? "on" : ""}"></i>`).join("")}</div></div>`).join("");
+    document.getElementById("team" + p).classList.toggle("now", g.winner == null && g.turn === p);
+  });
+  if (g.winner != null) g.line.forEach((i) => bd.children[i].querySelector(".pc")?.classList.add("cheer"));
+  markPickable();
+}
+const cellEl = (i) => document.getElementById("board").children[i];
+const slotEl = (p, i) => document.getElementById("res" + p).children[i];
+const humanTurn = () => mode === "2p" || (mode === "bot" && G.turn === 0);
+
+function markPickable() {
+  document.querySelectorAll(".pick,.sel,.tgt").forEach((e) => e.classList.remove("pick", "sel", "tgt"));
+  if (busy || G.winner != null || !humanTurn()) return;
+  const ms = legal(G);
+  if (!sel) { ms.forEach((m) => (m[0] === "r" ? slotEl(G.turn, m[1]) : cellEl(m[1])).classList.add("pick")); return; }
+  (sel[0] === "r" ? slotEl(G.turn, sel[1]) : cellEl(sel[1])).classList.add("sel", "pick");
+  ms.filter((m) => m[0] === sel[0] && m[1] === sel[1]).forEach((m) => cellEl(m[2]).classList.add("tgt"));
+}
+const say = (html) => { document.getElementById("status").innerHTML = html; };
+
+function onRes(e) {
+  const sl = e.target.closest(".slot"); if (!sl || !humanTurn() || busy) return;
+  if (+sl.dataset.p !== G.turn || !sl.classList.contains("pick")) return;
+  sel = sel && sel[0] === "r" && sel[1] === +sl.dataset.i ? null : ["r", +sl.dataset.i]; markPickable();
+}
+function onBoard(e) {
+  const c = e.target.closest(".cell"); if (!c || !humanTurn() || busy) return;
+  const i = +c.dataset.i;
+  if (sel && c.classList.contains("tgt")) { const m = [sel[0], sel[1], i]; sel = null; play(m); return; }
+  if (tos(G.cells[i])?.p === G.turn && c.classList.contains("pick")) { sel = sel && sel[0] === "c" && sel[1] === i ? null : ["c", i]; markPickable(); }
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const A = (el, kf, o) => el.animate(kf, { fill: "forwards", easing: "ease-in-out", ...o }).finished;
+function pop(text, x, y) {
+  const el = document.createElement("div"); el.className = "pop"; el.textContent = text; el.style.left = x + "px"; el.style.top = y + "px";
+  document.getElementById("fly").appendChild(el);
+  A(el, [{ transform: "translate(-50%,-50%) scale(.4)", opacity: 0 }, { transform: "translate(-50%,-90%) scale(1.1)", opacity: 1, offset: .3 }, { transform: "translate(-50%,-150%) scale(1)", opacity: 0 }], { duration: 850, easing: "ease-out" }).then(() => el.remove());
+}
+function ripple(x, y, size) {
+  const el = document.createElement("div"); el.className = "ring"; Object.assign(el.style, { left: x + "px", top: y + "px", width: size + "px", height: size + "px" });
+  document.getElementById("fly").appendChild(el);
+  A(el, [{ transform: "translate(-50%,-50%) scale(.7)", opacity: .9 }, { transform: "translate(-50%,-50%) scale(1.35)", opacity: 0 }], { duration: 450, easing: "ease-out" }).then(() => el.remove());
+}
+const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+async function play(m) {
+  if (busy) return; busy = true; markPickable();
+  const id = runId, p = G.turn, pc = pieceOf(G, m);
+  const srcPc = (m[0] === "r" ? slotEl(p, m[1]) : cellEl(m[1])).querySelector(".pc");
+  const victim = tos(G.cells[m[2]]);
+  const revealed = m[0] === "c" && G.cells[m[1]].length > 1 ? G.cells[m[1]][G.cells[m[1]].length - 2] : null;
+  const src = center(srcPc), cellW = cellEl(m[2]).getBoundingClientRect().width;
+  const size = cellW * [0, .44, .62, .8, 1][pc.s];
+  const fl = document.createElement("div"); fl.className = "fly";
+  Object.assign(fl.style, { left: src.x - size / 2 + "px", top: src.y - size / 2 + "px", width: size + "px", height: size + "px" });
+  fl.innerHTML = `<div class="fi">${pieceSVG(p, pc.s)}</div>`;
+  document.getElementById("fly").appendChild(fl);
+  const fi = fl.firstChild;
+
+  const mid = clone(G); (m[0] === "r" ? mid.res[p][m[1]] : mid.cells[m[1]]).pop();
+  if (revealed) mid.cells[m[1]] = mid.cells[m[1]].slice(0, -1);
+  render(mid);
+  if (mode === "demo") narrate(m, p, pc, victim, revealed);
+
+  await A(fi, [{ transform: "none" }, { transform: "translateY(-14%) scale(1.08)" }], { duration: 200 });
+  if (revealed) {
+    const dummy = clone(mid); dummy.cells[m[1]] = G.cells[m[1]].slice(0, -1); render(dummy);
+    const rel = cellEl(m[1]).querySelector(".pc");
+    pop(S.revealWord, src.x, src.y - size * .5);
+    rel && await A(rel, [{ transform: "translate(-50%,-50%) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.06)", opacity: 1, offset: .7 }, { transform: "translate(-50%,-50%)" }], { duration: 380, easing: "ease-out" });
+    await wait(120);
+  }
+  const dc = cellEl(m[2]), dst = center(dc), dx = dst.x - src.x, dy = dst.y - src.y, dist = Math.hypot(dx, dy);
+  await A(fl, [{ transform: "translate(0,0)" }, { transform: `translate(${dx / 2}px, ${dy / 2 - Math.min(80, 26 + dist * .16)}px)`, offset: .5 }, { transform: `translate(${dx}px, ${dy}px)` }], { duration: 380 + Math.min(300, dist * .45), easing: S.flyEase });
+  if (victim) {
+    const vEl = dc.querySelector(".pc");
+    vEl && A(vEl, [{ transform: "translate(-50%,-50%)" }, { transform: "translate(-50%,-50%) scale(.55)", opacity: 0 }], { duration: 200, easing: "ease-in" });
+    pop(S.coverWord, dst.x, dst.y - size * .55);
+    ripple(dst.x, dst.y, size);
+  }
+  await A(fi, S.land, { duration: victim ? 420 : 260, easing: S.landEase || "ease-out" });
+  if (id !== runId) { fl.remove(); return; }
+  G = apply(G, m); render(G); fl.remove(); busy = false;
+  if (G.winner != null) return finish();
+  if (mode !== "demo") say(who(G.turn, (T(G.turn).name.endsWith("s") ? "'" : "'s") + " turn" + (humanTurn() ? ". Pick a piece, then a square." : "")));
+  markPickable();
+  next();
+}
+
+function narrate(m, p, pc, victim, revealed) {
+  const sz = SIZE[pc.s];
+  let line;
+  if (victim && revealed) line = `${poss(p)} ${sz} lifts off a stack, uncovering ${poss(revealed.p)} ${SIZE[revealed.s]}, and covers ${poss(victim.p)} ${SIZE[victim.s]}.`;
+  else if (victim) line = `${poss(p)} ${sz} covers ${poss(victim.p)} ${SIZE[victim.s]}. Now it is out of sight.`;
+  else if (revealed) line = `${poss(p)} ${sz} lifts off, uncovering ${poss(revealed.p)} ${SIZE[revealed.s]}.`;
+  else line = m[0] === "r" ? `${T(p).name} places a ${sz} piece.` : `${poss(p)} ${sz} moves to an empty square.`;
+  say(`${chip(p)}<span>${line}</span>`);
+}
+
+function finish() {
+  const w = G.winner;
+  document.getElementById("banner").innerHTML = `<div>${chip(w)}${T(w).name} wins!</div>`;
+  say(who(w, " made four in a row."));
+  if (mode === "demo") { const id = runId; timer = setTimeout(() => { if (id === runId) start("demo"); }, 4200); }
+}
+
+function next() {
+  clearTimeout(timer);
+  const id = runId;
+  if (mode === "demo") timer = setTimeout(() => { if (id === runId) play(DEMO[demoStep++] || botMove(G)); }, 420);
+  else if (mode === "bot" && G.turn === 1) timer = setTimeout(() => { if (id === runId) play(botMove(G)); }, 550);
+}
+
+function start(m) {
+  runId++; clearTimeout(timer); busy = false; sel = null; mode = m; demoStep = 0;
+  document.getElementById("fly").innerHTML = "";
+  G = newGame(); shell(); render(G);
+  say(mode === "demo" ? "Watch a short game: place, cover, uncover, win." : who(0, " goes first. Pick a piece, then a square."));
+  next();
+}
+
+const nav = document.querySelector(".switch");
+nav.innerHTML = Object.entries(STYLES).map(([k, s]) => `<button data-k="${k}">${s.tab}</button>`).join("");
+const syncNav = () => nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === key)));
+nav.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; key = b.dataset.k; S = STYLES[key]; history.replaceState(null, "", "?d=" + key); syncNav(); start(mode); };
+syncNav(); start("demo");
+</script>
+</body></html>

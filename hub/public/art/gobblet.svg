@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#2e241d"/><stop offset="1" stop-color="#14100d"/></radialGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="14" stdDeviation="12" flood-color="#000" flood-opacity=".55"/></filter>
+    <g id="face"><ellipse cx="50" cy="31" rx="15.5" ry="14.5" fill="#ffe3cc" stroke-width="2.5"/><path d="M35 27 Q50 14 65 27 Q58 21 50 21 Q42 21 35 27Z" fill="#7a3b10"/><circle cx="44" cy="31" r="2" fill="#2a1a12"/><circle cx="56" cy="31" r="2" fill="#2a1a12"/><circle cx="41" cy="37" r="3" fill="#ff8fa3" opacity=".8"/><circle cx="59" cy="37" r="3" fill="#ff8fa3" opacity=".8"/><path d="M47 39 Q50 41.5 53 39" stroke="#c8102e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18 70 Q14 82 20 92 M82 70 Q86 82 80 92" stroke="#f2b705" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+    <path id="body" d="M50 6C67 6 75 18 75 32C75 38 73 42 71 46C85 54 91 70 91 82C91 95 74 99 50 99C26 99 9 95 9 82C9 70 15 54 29 46C27 42 25 38 25 32C25 18 33 6 50 6Z"/>
+    <g id="rose" stroke="#5e0716">
+      <path d="M22 40 Q12 44 14 54 Q24 50 28 44Z M78 40 Q88 44 86 54 Q76 50 72 44Z" fill="#c8102e" stroke-width="3"/>
+      <use href="#body" fill="#c8102e" stroke-width="4"/><use href="#face"/>
+      <ellipse cx="50" cy="76" rx="27" ry="19" fill="#fff3e3" stroke-width="2.5"/>
+      <g transform="translate(36 62) scale(1.4)" fill="#c8102e" stroke-width="1"><circle cx="10" cy="10" r="3.2"/><circle cx="10" cy="4.6" r="3.4"/><circle cx="15.1" cy="8.3" r="3.4"/><circle cx="13.2" cy="14.4" r="3.4"/><circle cx="6.8" cy="14.4" r="3.4"/><circle cx="4.9" cy="8.3" r="3.4"/></g>
+    </g>
+    <g id="frost" stroke="#0b2554">
+      <path d="M50 -9 L69 12 Q74 18 72 27 L28 27 Q26 18 31 12Z" fill="#f2b705" stroke-width="3.5" stroke-linejoin="round"/><circle cx="50" cy="6" r="4" fill="#1f5fbf"/>
+      <use href="#body" fill="#1f5fbf" stroke-width="4"/><use href="#face"/>
+      <ellipse cx="50" cy="76" rx="24" ry="19" fill="#eef4ff" stroke-width="2.5"/>
+      <g transform="translate(36 62) scale(1.4)" stroke="#1f5fbf" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M10 1.5v17M2.6 5.75l14.8 8.5M2.6 14.25l14.8-8.5"/><path d="M7.4 2.9L10 5.2l2.6-2.3M7.4 17.1L10 14.8l2.6 2.3"/></g>
+    </g>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <g fill="none" stroke="#b8860b" stroke-width="5" opacity=".9">
+    <ellipse cx="160" cy="512" rx="105" ry="30"/><ellipse cx="400" cy="512" rx="150" ry="40"/><ellipse cx="640" cy="512" rx="80" ry="24"/>
+  </g>
+  <g fill="#f2b705" opacity=".35"><circle cx="70" cy="80" r="5"/><circle cx="130" cy="140" r="3"/><circle cx="730" cy="90" r="5"/><circle cx="680" cy="170" r="3"/><circle cx="400" cy="60" r="4"/></g>
+  <g filter="url(#sh)">
+    <use href="#frost" transform="translate(580 398) scale(1.2)"/>
+    <use href="#rose" transform="translate(55 305) scale(2.1)"/>
+    <use href="#frost" transform="translate(220 158) scale(3.6)"/>
+  </g>
+</svg>
