@@ -17,6 +17,7 @@ that links to every game.
 | `cryptid/` | Cryptid | `cryptid` |
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
+| `no-thanks/` | No Thanks! | `no-thanks` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

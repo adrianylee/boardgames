@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f2efe6">
+<title>No Thanks!</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Darker+Grotesque:wght@600;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="zine">
+    <h1 class="logo">no thanks!</h1>
+    <p class="lede">Take the card or pay a chip to pass it on. Lowest score wins. 3–7 players.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn pink" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="top">
+    <h1 class="logo sm">no thanks!</h1>
+    <button class="tag" id="roomTag" type="button" title="Copy the invite link"></button>
+    <span class="tag" id="infoTag"></span>
+    <span class="grow"></span>
+    <button class="ib" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+    <button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
+  </header>
+  <section class="opps" id="opps"></section>
+  <section class="mid" id="mid"></section>
+  <section class="me" id="me"></section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/app.js"></script>
+<script src="/legal.js" data-game="No Thanks!" data-publisher="AMIGO" data-buy="https://amigo.games/game/nothanks/" defer></script>
+</body>
+</html>

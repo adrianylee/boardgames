@@ -1,0 +1,331 @@
+<title>No Thanks Table Themes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Courier+Prime:wght@400;700&family=Work+Sans:wght@400;600;700&family=Darker+Grotesque:wght@600;900&family=DM+Mono:wght@400;500&family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&family=Syne:wght@700;800&family=Jost:wght@400;500;700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one full-screen table per theme. Opponents along the top, the face-up card and stack in the middle,
+   your runs and chips along the bottom. A pill switcher picks the theme. Each theme is a single committed look. */
+:root { --switch-bg:#000000cc; --switch-fg:#e8e8e8; --switch-on:#ffffff; --switch-on-fg:#111111; color-scheme:dark; }
+* { box-sizing:border-box; }
+html, body { height:100%; }
+body { margin:0; background:#151515; color:#eee; overflow:hidden; }
+.switch { position:fixed; z-index:60; left:50%; bottom:calc(10px + env(safe-area-inset-bottom,0px)); transform:translateX(-50%); display:flex; gap:3px; padding:4px; border-radius:99px; background:var(--switch-bg); backdrop-filter:blur(6px); font:600 12px/1 system-ui,sans-serif; max-width:calc(100vw - 24px); overflow-x:auto; }
+.switch button { border:0; border-radius:99px; padding:8px 12px; background:none; color:var(--switch-fg); cursor:pointer; font:inherit; white-space:nowrap; }
+.switch button[aria-pressed="true"] { background:var(--switch-on); color:var(--switch-on-fg); }
+.switch button:focus-visible, .act:focus-visible { outline:3px solid #4da3ff; outline-offset:2px; }
+
+/* ---------- shared table skeleton ---------- */
+.table { position:relative; height:100%; display:grid; grid-template-rows:auto auto 1fr auto; gap:clamp(6px,1.4vh,14px); padding-block:12px 58px; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); overflow:hidden; }
+.top { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.top h1 { margin:0; line-height:1; }
+.top .tag { font-size:13px; }
+.top .grow { flex:1; }
+.opps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.opp { position:relative; min-width:0; padding:10px 12px; display:grid; grid-template-columns:1fr auto; grid-template-rows:auto 1fr; gap:6px 8px; min-height:118px; }
+.opp .who { display:flex; align-items:center; gap:6px; min-width:0; }
+.opp .who b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.opp .pts { font-size:12px; text-align:right; }
+.opp .runs { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px; align-content:flex-start; }
+.dot { width:8px; height:8px; border-radius:50%; flex:none; }
+.mid { display:grid; grid-template-columns:1fr auto auto 1fr; align-items:center; justify-items:center; gap:clamp(16px,3vw,44px); min-height:0; }
+.stack { justify-self:end; position:relative; display:grid; justify-items:center; gap:8px; }
+.stack .deck { position:relative; }
+.stack small, .facewrap small { font-size:12px; text-align:center; }
+.facewrap { position:relative; display:grid; justify-items:center; gap:10px; }
+.acts { justify-self:start; display:grid; gap:10px; min-width:200px; }
+.act { cursor:pointer; border:0; font:inherit; text-align:left; }
+.act small { display:block; font-size:12px; margin-top:2px; }
+.me { display:grid; grid-template-columns:auto 1fr auto; align-items:end; gap:18px; padding:12px 16px; }
+.me .runs { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; min-width:0; }
+.me .score { text-align:right; font-variant-numeric:tabular-nums; }
+.bank { display:grid; justify-items:center; gap:4px; min-width:84px; }
+.bank .pile { position:relative; width:72px; height:64px; }
+.bank .pile .chip { position:absolute; }
+
+/* cards */
+.card { position:relative; display:grid; place-items:center; flex:none; font-variant-numeric:tabular-nums; }
+.card .num { line-height:1; }
+.card .cn { position:absolute; line-height:1; }
+.card .cn.tl { top:6%; left:9%; } .card .cn.br { bottom:6%; right:9%; transform:rotate(180deg); }
+.card.lg { width:clamp(120px,24vh,210px); aspect-ratio:5/7; }
+.card.lg .num { font-size:clamp(54px,11vh,104px); }
+.card.lg .cn { font-size:15px; }
+.card.md { width:58px; aspect-ratio:5/7; } .card.md .num { font-size:26px; } .card.md .cn { font-size:10px; }
+.card.sm { width:40px; aspect-ratio:5/7; } .card.sm .num { font-size:17px; } .card.sm .cn { display:none; }
+.run { display:flex; position:relative; }
+.run .card + .card { margin-left:calc(var(--w) * -0.62); }
+.run.md { --w:58px; } .run.sm { --w:40px; }
+.run .card:not(:first-child) .num { opacity:0; }
+.run .card:not(:first-child) .cn.br { display:block; transform:none; bottom:auto; top:50%; right:6%; margin-top:-.5em; font-size:12px; font-weight:700; }
+.run .card.sm:not(:first-child) .cn.br { font-size:10px; right:4%; }
+.run .counts { position:absolute; left:0; right:0; bottom:-15px; font-size:10px; text-align:center; white-space:nowrap; }
+.chip { display:block; width:22px; height:22px; border-radius:50%; }
+.pot { position:absolute; inset:0; pointer-events:none; }
+.pot .chip { position:absolute; }
+.potn { font-size:13px; }
+.bubble { position:absolute; z-index:20; left:50%; top:-16px; transform:translate(-50%,-100%) scale(.6); opacity:0; pointer-events:none; white-space:nowrap; transition:opacity .18s, transform .25s cubic-bezier(.3,1.6,.5,1); }
+.bubble.on { opacity:1; transform:translate(-50%,-100%) scale(1); }
+.table .bubble.down { top:auto; bottom:-8px; transform:translate(-50%,100%) scale(.6); }
+.table .bubble.down.on { transform:translate(-50%,100%) rotate(-3deg) scale(1); }
+.fist { display:grid; place-items:center; width:34px; height:30px; font-size:13px; }
+.turn-ring { }
+.flyer { position:fixed; z-index:50; pointer-events:none; margin:0; }
+@keyframes flipin { from { transform:rotateY(90deg) scale(.9); } to { transform:none; } }
+.card.flip { animation:flipin .35s cubic-bezier(.2,.8,.3,1.2); }
+@keyframes pulse { 50% { transform:scale(1.04); } }
+@media (prefers-reduced-motion: reduce) { .card.flip, .bubble { animation:none; transition:none; } }
+@media (max-width:760px) {
+  .opps { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .opp { min-height:0; }
+  .mid { grid-template-columns:auto auto; grid-template-areas:"stack face" "acts acts"; }
+  .stack { grid-area:stack; } .facewrap { grid-area:face; } .acts { grid-area:acts; justify-self:stretch; min-width:0; grid-template-columns:1fr 1fr; }
+  .me { grid-template-columns:auto 1fr; } .me .score { grid-column:1 / -1; text-align:left; }
+  .card.lg { width:104px; } .card.lg .num { font-size:50px; }
+  .table { overflow:auto; }
+}
+
+/* ---------- A · Raffle Booth: carnival ticket booth, cards are raffle stubs, chips are brass tokens ---------- */
+.A { --bg:#7e1d1d; --stripe:#8f2a24; --paper:#f7ecd2; --ink:#2b1a10; --brass:#d8a63c; --brass-d:#8a6219; --mint:#9fd7c1;
+  background:repeating-linear-gradient(90deg,var(--bg) 0 46px,var(--stripe) 46px 92px); color:var(--paper); font-family:"Work Sans",sans-serif; }
+.A .top h1 { font:400 34px "Alfa Slab One",serif; color:var(--brass); text-shadow:0 3px 0 #3d0d0d; letter-spacing:.02em; }
+.A .tag { font:700 13px "Courier Prime",monospace; background:var(--paper); color:var(--ink); padding:5px 10px; border-radius:3px; }
+.A .opp { background:#3d0d0dcc; border:2px solid var(--brass); border-radius:10px; }
+.A .opp.turn { box-shadow:0 0 0 3px var(--paper); }
+.A .opp .pts, .A .potn, .A small { font-family:"Courier Prime",monospace; }
+.A .card { background:var(--paper); color:var(--ink); border-radius:4px; font-family:"Alfa Slab One",serif;
+  -webkit-mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 5px at 0 50%,#0000 98%,#000) left/51% 100% no-repeat, radial-gradient(circle 5px at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+  background-image:linear-gradient(var(--paper),var(--paper)), repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 7px); background-size:100% 100%; }
+.A .card::before { content:"ADMIT ONE"; position:absolute; top:22%; font:700 8px "Courier Prime",monospace; letter-spacing:.2em; opacity:.6; }
+.A .card.sm::before, .A .card.md::before { display:none; }
+.A .card::after { content:""; position:absolute; left:8%; right:8%; bottom:20%; border-top:2px dashed #2b1a1055; }
+.A .card .cn { font-family:"Courier Prime",monospace; font-weight:700; }
+.A .card[data-band="1"] { --paper:#f7ecd2; } .A .card[data-band="2"] { --paper:#cfe9dc; } .A .card[data-band="3"] { --paper:#f6d27a; } .A .card[data-band="4"] { --paper:#f3b9a4; }
+.A .card.back { --paper:#2f6d5c; color:var(--paper); background:repeating-linear-gradient(45deg,#2f6d5c 0 8px,#285d4f 8px 16px); }
+.A .card.back::before { content:"RAFFLE"; color:#f7ecd2; opacity:.9; top:44%; font-size:11px; }
+.A .chip { background:radial-gradient(circle at 35% 30%,#ffe7a3,var(--brass) 45%,var(--brass-d)); box-shadow:inset 0 0 0 3px #a87b22, 0 2px 0 #4a3108; }
+.A .act { padding:12px 16px; border-radius:8px; font-weight:700; font-size:16px; }
+.A .act.pass { background:var(--paper); color:var(--ink); box-shadow:0 4px 0 #3d0d0d; }
+.A .act.take { background:var(--brass); color:var(--ink); box-shadow:0 4px 0 var(--brass-d); }
+.A .me { background:#3d0d0dcc; border:2px solid var(--brass); border-radius:12px; }
+.A .bubble { background:var(--paper); color:#a21d1d; font:400 16px "Alfa Slab One",serif; padding:6px 12px; border-radius:6px; box-shadow:0 3px 0 #3d0d0d; }
+.A .fist { background:#2b1a10; border:2px solid var(--brass); border-radius:6px; color:var(--brass); font:700 12px "Courier Prime",monospace; }
+.A .score b { font:400 30px "Alfa Slab One",serif; color:var(--brass); }
+.A .run .counts { color:var(--mint); font-family:"Courier Prime",monospace; }
+
+/* ---------- B · Riso Zine: two-ink risograph print, fluoro pink + teal overprint on newsprint ---------- */
+.B { --paper:#f2efe6; --pink:#ff4f9a; --teal:#1f8a96; --ink:#1d2a44; --mix:#5a3e7a;
+  background:var(--paper); color:var(--ink); font-family:"DM Mono",monospace;
+  background-image:radial-gradient(#1d2a4412 1px,transparent 1.2px); background-size:6px 6px; }
+.B .top h1 { font:900 46px/0.8 "Darker Grotesque",sans-serif; letter-spacing:-.01em; color:var(--pink); text-shadow:3px 2px 0 var(--teal); mix-blend-mode:multiply; }
+.B .tag { border:1.5px solid var(--ink); padding:4px 8px; }
+.B .opp { border:1.5px solid var(--ink); background:#ffffff80; }
+.B .opp.turn { background:#ff4f9a22; }
+.B .card { background:var(--paper); border:1.5px solid var(--ink); color:var(--teal); font-family:"Darker Grotesque",sans-serif; font-weight:900; overflow:hidden; }
+.B .card .num { mix-blend-mode:multiply; text-shadow:4px 3px 0 var(--pink); }
+.B .card.lg .num { font-size:clamp(70px,14vh,130px); }
+.B .card::before { content:""; position:absolute; inset:0; background:radial-gradient(var(--pink) 28%,transparent 31%) 0 0/7px 7px; opacity:.28; mix-blend-mode:multiply; clip-path:polygon(0 70%,100% 45%,100% 100%,0 100%); }
+.B .card[data-band="2"]::before { clip-path:circle(38% at 80% 85%); } .B .card[data-band="3"]::before { clip-path:polygon(0 0,60% 0,0 60%); } .B .card[data-band="4"]::before { clip-path:none; opacity:.18; }
+.B .card .cn { color:var(--ink); font-family:"DM Mono",monospace; font-weight:500; }
+.B .card.back { background:var(--teal); } .B .card.back::before { background:repeating-linear-gradient(-45deg,var(--pink) 0 3px,transparent 3px 9px); opacity:.6; clip-path:none; }
+.B .chip { background:var(--pink); mix-blend-mode:multiply; box-shadow:2px 1px 0 var(--teal); }
+.B .act { padding:12px 16px; border:1.5px solid var(--ink); font:500 15px "DM Mono",monospace; }
+.B .act.pass { background:var(--pink); color:var(--paper); }
+.B .act.take { background:var(--paper); color:var(--ink); box-shadow:4px 4px 0 var(--teal); }
+.B .me { border-top:1.5px solid var(--ink); }
+.B .bubble { background:var(--ink); color:var(--paper); font:900 20px "Darker Grotesque",sans-serif; padding:2px 10px; transform:translate(-50%,-100%) rotate(-4deg) scale(.6); }
+.B .bubble.on { transform:translate(-50%,-100%) rotate(-4deg) scale(1); }
+.B .fist { border:1.5px dashed var(--ink); border-radius:50%; width:32px; }
+.B .score b { font:900 40px/1 "Darker Grotesque",sans-serif; color:var(--pink); text-shadow:2px 2px 0 var(--teal); }
+.B .run .counts { color:var(--pink); }
+
+/* ---------- C · Gumdrop Shop: pastel sweet shop, cards are candy-bar wrappers, chips are gumdrops ---------- */
+.C { --bg:#fde6ee; --shelf:#fff7fa; --ink:#4a2a3c; --berry:#e2477d; --mint:#7fd6be; --lemon:#ffd86b; --grape:#a98ae6;
+  background:radial-gradient(circle at 20% 0,#fff2f6,transparent 50%), linear-gradient(#fde6ee,#fbd6e3); color:var(--ink); font-family:Nunito,sans-serif; }
+.C .top h1 { font:700 36px Fredoka,sans-serif; color:var(--berry); }
+.C .tag { background:var(--shelf); padding:6px 12px; border-radius:99px; font-weight:800; box-shadow:0 2px 0 #e9b6c8; }
+.C .opp { background:var(--shelf); border-radius:22px; box-shadow:0 5px 0 #efbfd0; }
+.C .opp.turn { box-shadow:0 5px 0 var(--berry), 0 0 0 3px var(--berry); }
+.C .card { border-radius:14px; color:#fff; font-family:Fredoka,sans-serif; font-weight:700; background:var(--c,var(--berry)); box-shadow:inset 0 -6px 0 #0000001f, 0 4px 10px -4px #4a2a3c66; }
+.C .card::before, .C .card::after { content:""; position:absolute; left:-3px; right:-3px; height:9%; background:linear-gradient(90deg,transparent 0 3px, var(--c,var(--berry)) 3px) 0 0/8px 100%; filter:brightness(.9); }
+.C .card::before { top:-2px; clip-path:polygon(0 100%,4% 0,8% 100%,12% 0,16% 100%,20% 0,24% 100%,28% 0,32% 100%,36% 0,40% 100%,44% 0,48% 100%,52% 0,56% 100%,60% 0,64% 100%,68% 0,72% 100%,76% 0,80% 100%,84% 0,88% 100%,92% 0,96% 100%,100% 0); }
+.C .card::after { bottom:-2px; clip-path:polygon(0 0,4% 100%,8% 0,12% 100%,16% 0,20% 100%,24% 0,28% 100%,32% 0,36% 100%,40% 0,44% 100%,48% 0,52% 100%,56% 0,60% 100%,64% 0,68% 100%,72% 0,76% 100%,80% 0,84% 100%,88% 0,92% 100%,96% 0,100% 100%); }
+.C .card .num { text-shadow:0 3px 0 #0000002a; }
+.C .card[data-band="1"] { --c:var(--mint); } .C .card[data-band="2"] { --c:var(--grape); } .C .card[data-band="3"] { --c:#ff9a5c; } .C .card[data-band="4"] { --c:var(--berry); }
+.C .card.back { --c:#f7b9cf; background:repeating-linear-gradient(-45deg,#f7b9cf 0 10px,#fff 10px 20px); }
+.C .chip { width:24px; height:20px; border-radius:50% 50% 42% 42% / 70% 70% 30% 30%; background:radial-gradient(circle at 35% 30%,#ffffffaa 0 12%,transparent 14%), var(--g,var(--lemon)); box-shadow:inset 0 -3px 0 #00000022; }
+.C .chip:nth-child(3n+1) { --g:var(--mint); } .C .chip:nth-child(3n+2) { --g:var(--grape); }
+.C .act { padding:12px 18px; border-radius:99px; font:700 17px Fredoka,sans-serif; }
+.C .act.pass { background:var(--shelf); color:var(--berry); box-shadow:0 5px 0 #efbfd0; }
+.C .act.take { background:var(--berry); color:#fff; box-shadow:0 5px 0 #a8255a; }
+.C .me { background:var(--shelf); border-radius:26px; box-shadow:0 6px 0 #efbfd0; }
+.C .bubble { background:#fff; color:var(--berry); font:700 17px Fredoka,sans-serif; padding:6px 14px; border-radius:99px; box-shadow:0 4px 0 #efbfd0; }
+.C .fist { width:36px; height:32px; border-radius:12px 12px 16px 16px; background:#f5c7d6; color:var(--ink); font-weight:800; }
+.C .score b { font:700 32px Fredoka,sans-serif; color:var(--berry); }
+.C .run .counts { color:var(--berry); font-weight:800; }
+
+/* ---------- D · Bauhaus Board: primary geometry, cards built from blocks, chips are discs ---------- */
+.D { --bg:#ece6d6; --ink:#141414; --red:#d7362a; --blue:#1f4fa8; --yellow:#f2bd1d; --white:#faf7ef;
+  background:var(--bg); color:var(--ink); font-family:Jost,sans-serif; }
+.D .top h1 { font:800 38px Syne,sans-serif; text-transform:uppercase; letter-spacing:-.02em; }
+.D .top h1 span { color:var(--red); }
+.D .tag { border:2px solid var(--ink); padding:4px 10px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; font-size:12px; }
+.D .opp { background:var(--white); border:2px solid var(--ink); }
+.D .opp.turn { background:var(--yellow); }
+.D .card { background:var(--white); border:2px solid var(--ink); font:800 1em Syne,sans-serif; color:var(--ink); overflow:hidden; }
+.D .card::before { content:""; position:absolute; width:70%; aspect-ratio:1; border-radius:50%; right:-22%; top:-14%; background:var(--k,var(--red)); }
+.D .card::after { content:""; position:absolute; left:0; bottom:0; width:38%; height:22%; background:var(--ink); }
+.D .card[data-band="1"] { --k:var(--yellow); } .D .card[data-band="2"] { --k:var(--blue); } .D .card[data-band="3"] { --k:var(--red); } .D .card[data-band="4"] { --k:var(--ink); }
+.D .card[data-band="2"]::before { border-radius:0; transform:rotate(45deg); } .D .card[data-band="3"]::before { border-radius:0 0 0 100%; }
+.D .card .num { position:relative; z-index:1; } .D .card .cn { z-index:1; font-family:Jost,sans-serif; font-weight:700; }
+.D .card .cn.br { color:var(--white); }
+.D .card.back { background:var(--blue); } .D .card.back::before { background:var(--yellow); } .D .card.back::after { background:var(--red); }
+.D .chip { background:var(--red); border:2px solid var(--ink); }
+.D .chip:nth-child(even) { background:var(--blue); }
+.D .act { padding:12px 16px; border:2px solid var(--ink); font:700 16px Jost,sans-serif; text-transform:uppercase; letter-spacing:.06em; }
+.D .act.pass { background:var(--red); color:var(--white); box-shadow:5px 5px 0 var(--ink); }
+.D .act.take { background:var(--yellow); color:var(--ink); box-shadow:5px 5px 0 var(--ink); }
+.D .me { background:var(--white); border:2px solid var(--ink); }
+.D .bubble { background:var(--ink); color:var(--yellow); font:800 16px Syne,sans-serif; text-transform:uppercase; padding:6px 10px; }
+.D .fist { border:2px solid var(--ink); background:var(--blue); color:var(--white); font-weight:700; border-radius:50% 50% 0 0; }
+.D .score b { font:800 34px Syne,sans-serif; }
+.D .run .counts { font-weight:700; color:var(--red); }
+
+/* ---------- E · Card Catalog: library drawer, index cards with call numbers, chips are brass date-due tokens ---------- */
+.E { --wood:#4a2f1d; --wood2:#3c2516; --card:#f4efe2; --rule:#9bb5cf; --redline:#c94f4f; --ink:#24304a; --brass:#c7a157;
+  background:linear-gradient(90deg,#00000022,transparent 30%,transparent 70%,#00000022), repeating-linear-gradient(0deg,var(--wood) 0 7px,var(--wood2) 7px 9px,var(--wood) 9px 22px); color:var(--card); font-family:"Libre Caslon Text",serif; }
+.E .top h1 { font:italic 400 34px "Libre Caslon Text",serif; color:var(--card); }
+.E .tag { font:600 12px "IBM Plex Mono",monospace; color:var(--brass); border:1.5px solid var(--brass); border-radius:3px; padding:4px 8px; }
+.E .opp { background:#2a190fcc; border:1.5px solid #6b4a30; border-radius:6px; box-shadow:inset 0 1px 0 #ffffff14; }
+.E .opp.turn { border-color:var(--brass); box-shadow:0 0 0 2px var(--brass); }
+.E .opp .pts, .E .potn, .E small, .E .run .counts { font-family:"IBM Plex Mono",monospace; }
+.E .card { background:var(--card); color:var(--ink); border-radius:2px; box-shadow:0 2px 0 #0000002e, 0 6px 14px -8px #000;
+  background-image:linear-gradient(transparent 0 18%, var(--redline) 18% calc(18% + 1px), transparent calc(18% + 1px)), repeating-linear-gradient(transparent 0 11px, var(--rule) 11px 12px); font-family:"Libre Caslon Text",serif; font-weight:700; }
+.E .card::before { content:""; position:absolute; bottom:8%; left:50%; width:14%; aspect-ratio:1; border-radius:50%; transform:translateX(-50%); background:var(--wood2); }
+.E .card.sm::before { display:none; }
+.E .card .cn { font:600 10px "IBM Plex Mono",monospace; color:var(--redline); }
+.E .card.lg .cn { font-size:12px; }
+.E .card .cn.tl::before { content:"No. "; }
+.E .card[data-band="3"] { --card:#efe2c4; } .E .card[data-band="4"] { --card:#ead2c0; }
+.E .card.back { background:#c9b48a; background-image:repeating-linear-gradient(90deg,#00000010 0 2px,transparent 2px 6px); }
+.E .chip { background:radial-gradient(circle at 35% 30%,#f3dc9f,var(--brass) 50%,#7a5d22); box-shadow:inset 0 0 0 2px #8d6c2c, 0 2px 2px #0006; }
+.E .act { padding:11px 16px; border-radius:3px; font:400 16px "Libre Caslon Text",serif; }
+.E .act.pass { background:var(--card); color:var(--redline); font-style:italic; box-shadow:0 3px 0 #0000004d; }
+.E .act.take { background:var(--brass); color:var(--wood2); box-shadow:0 3px 0 #6e521b; }
+.E .me { background:#2a190fcc; border:1.5px solid #6b4a30; border-radius:6px; }
+.E .bubble { background:var(--card); color:var(--redline); font:italic 400 17px "Libre Caslon Text",serif; padding:5px 12px; border-radius:2px; box-shadow:0 3px 8px #0006; }
+.E .fist { background:#5a3d27; border:1.5px solid var(--brass); color:var(--brass); border-radius:4px; width:38px; font:600 12px "IBM Plex Mono",monospace; }
+.E .score b { font:700 32px "Libre Caslon Text",serif; color:var(--brass); }
+.E .run .counts { color:var(--brass); }
+</style>
+
+<nav class="switch" id="switch" aria-label="Theme"></nav>
+<main id="root" style="height:100%"></main>
+
+<script>
+const THEMES = [
+  { k: "A", name: "Raffle Booth", title: "No Thanks!", fist: "?" },
+  { k: "B", name: "Riso Zine", title: "no thanks!", fist: "?" },
+  { k: "C", name: "Gumdrop Shop", title: "No Thanks!", fist: "?" },
+  { k: "D", name: "Bauhaus Board", title: "No <span>Thanks!</span>", fist: "?" },
+  { k: "E", name: "Card Catalog", title: "No Thanks!", fist: "?" },
+];
+const SEATCOL = ["#e8574a", "#3a8fd9", "#4bb36a", "#e8a91c", "#9b6bd6"];
+const SAMPLE = () => ({
+  card: 26, pot: 4, deck: 11, turn: 0,
+  me: { name: "Ada", chips: 7, cards: [13, 15, 16, 24] },
+  opps: [
+    { name: "Bea", cards: [8, 9, 10, 22], online: true },
+    { name: "Cyrus", cards: [14, 31], online: true },
+    { name: "Dev", cards: [5, 19, 20, 21], online: true },
+    { name: "Elif", cards: [12, 27, 33], online: false },
+  ],
+});
+let S = SAMPLE(), theme = THEMES[0], busy = false;
+const band = (n) => (n < 12 ? 1 : n < 20 ? 2 : n < 28 ? 3 : 4);
+const runsOf = (cards) => { const o = []; for (const c of [...cards].sort((a, b) => a - b)) { const l = o.at(-1); if (l && c === l.at(-1) + 1) l.push(c); else o.push([c]); } return o; };
+const pts = (cards) => runsOf(cards).reduce((t, r) => t + r[0], 0);
+const cardEl = (n, size, extra = "") => `<div class="card ${size} ${extra}" data-n="${n}" data-band="${band(n)}"><span class="cn tl">${n}</span><span class="num">${n}</span><span class="cn br">${n}</span></div>`;
+const runsEl = (cards, size) => runsOf(cards).map((r) => `<div class="run ${size}">${r.map((c, i) => cardEl(c, size).replace("<div ", `<div style="z-index:${r.length - i}" `)).join("")}${r.length > 1 ? `<span class="counts">counts ${r[0]}</span>` : ""}</div>`).join("");
+const potChips = (n) => Array.from({ length: n }, (_, i) => { const a = i * 2.39996, r = 10 + 7 * Math.sqrt(i); return `<i class="chip" style="left:calc(50% + ${Math.cos(a) * r}px - 11px);top:calc(100% + ${Math.sin(a) * r * .5}px - 8px)"></i>`; }).join("");
+const bankChips = (n) => Array.from({ length: n }, (_, i) => `<i class="chip" style="left:${8 + (i % 3) * 20}px;top:${38 - Math.floor(i / 3) * 9 - (i % 2) * 3}px"></i>`).join("");
+
+function render() {
+  const t = theme, me = S.me, myScore = pts(me.cards) - me.chips;
+  document.getElementById("root").innerHTML = `
+  <section class="table ${t.k}">
+    <header class="top"><h1>${t.title}</h1><span class="tag">Room QKZT</span><span class="tag">5 players</span><span class="grow"></span><span class="tag">${t.name}</span></header>
+    <section class="opps">${S.opps.map((o, i) => `
+      <article class="opp ${S.turn === i + 1 ? "turn" : ""}" id="opp${i}">
+        <div class="who"><span class="dot" style="background:${o.online ? SEATCOL[i + 1] : "#888"}"></span><b>${o.name}</b></div>
+        <div class="fist" title="Chips are hidden" id="fist${i}">${t.fist}</div>
+        <div class="runs">${runsEl(o.cards, "sm")}</div>
+        <span class="bubble down" id="bub${i + 1}">No thanks!</span>
+      </article>`).join("")}
+    </section>
+    <section class="mid">
+      <div class="stack"><div class="deck" id="deck">${cardEl("", "lg", "back")}</div><small>${S.deck} in the stack<br>9 left in the box</small></div>
+      <div class="facewrap"><div style="position:relative" id="face">${cardEl(S.card, "lg")}<div class="pot" id="pot">${potChips(S.pot)}</div></div>
+        <span class="potn" style="margin-top:14px">${S.pot} chip${S.pot === 1 ? "" : "s"} on the card</span></div>
+      <div class="acts">
+        <button class="act pass" id="passBtn" ${S.turn !== 0 ? "disabled" : ""}>No thanks!<small>Pay 1 chip, ${me.chips} left</small></button>
+        <button class="act take" id="takeBtn" ${S.turn !== 0 ? "disabled" : ""}>Take ${S.card}<small>and the ${S.pot} chip${S.pot === 1 ? "" : "s"} on it</small></button>
+      </div>
+      <span></span>
+    </section>
+    <section class="me" id="me">
+      <div class="bank"><div class="pile" id="bank">${bankChips(me.chips)}</div><small>${me.chips} chips</small></div>
+      <div class="runs" id="myRuns">${runsEl(me.cards, "md")}</div>
+      <div class="score"><small>${me.name}, cards ${pts(me.cards)} − chips ${me.chips}</small><br><b>${myScore}</b></div>
+      <span class="bubble" id="bub0" style="top:-6px">No thanks!</span>
+    </section>
+  </section>`;
+  document.getElementById("passBtn").onclick = pass;
+  document.getElementById("takeBtn").onclick = take;
+  document.querySelectorAll(".switch button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.k === t.k));
+}
+const rect = (el) => el.getBoundingClientRect();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function fly(html, from, to, ms = 520, lift = 60) {
+  const host = document.createElement("div"); host.className = "table " + theme.k; host.style.cssText = "position:fixed;inset:0;padding:0;display:block;pointer-events:none;z-index:50;background:none;overflow:visible";
+  host.innerHTML = html; const el = host.firstElementChild; el.classList.add("flyer"); document.body.append(host);
+  const w = el.offsetWidth, h = el.offsetHeight;
+  const a = { x: from.left + from.width / 2 - w / 2, y: from.top + from.height / 2 - h / 2 }, b = { x: to.left + to.width / 2 - w / 2, y: to.top + to.height / 2 - h / 2 };
+  el.style.left = "0px"; el.style.top = "0px";
+  const mid = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - lift };
+  return el.animate([{ transform: `translate(${a.x}px,${a.y}px)` }, { transform: `translate(${mid.x}px,${mid.y}px) rotate(12deg)`, offset: .5 }, { transform: `translate(${b.x}px,${b.y}px)` }], { duration: ms, easing: "cubic-bezier(.4,0,.2,1)" }).finished.then(() => host.remove());
+}
+async function bubble(seat) { const b = document.getElementById("bub" + seat); b.classList.add("on"); await sleep(700); b.classList.remove("on"); }
+async function chipToPot(seat) {
+  const src = seat === 0 ? document.getElementById("bank") : document.getElementById("fist" + (seat - 1));
+  bubble(seat);
+  await fly('<i class="chip"></i>', rect(src), rect(document.getElementById("pot")), 480, 40);
+  S.pot++; if (seat === 0) S.me.chips--;
+  S.turn = (seat + 1) % 5; render();
+}
+async function pass() {
+  if (busy || S.me.chips === 0) return; busy = true;
+  await chipToPot(0);
+  for (let s = 1; s <= 4; s++) { await sleep(380); await chipToPot(s); }
+  busy = false;
+}
+async function take() {
+  if (busy) return; busy = true;
+  const face = document.querySelector("#face .card"), runs = document.getElementById("myRuns"), bank = document.getElementById("bank");
+  const r = rect(runs), dest = { left: r.right - 40, top: r.top, width: 40, height: r.height };
+  document.getElementById("pot").innerHTML = ""; face.style.visibility = "hidden";
+  const potR = rect(document.getElementById("face"));
+  await Promise.all([fly(cardEl(S.card, "md"), potR, dest, 620, 30), ...Array.from({ length: S.pot }, (_, i) => sleep(i * 60).then(() => fly('<i class="chip"></i>', potR, rect(bank), 520, 30)))]);
+  S.me.cards.push(S.card); S.me.chips += S.pot; S.pot = 0;
+  const left = [3, 4, 6, 7, 11, 17, 18, 23, 25, 28, 29, 30, 32, 34, 35].filter((c) => !S.me.cards.includes(c));
+  S.card = left[Math.floor(Math.random() * left.length)]; S.deck = Math.max(0, S.deck - 1);
+  render();
+  const nf = document.querySelector("#face .card"); nf.classList.add("flip");
+  busy = false;
+}
+const sw = document.getElementById("switch");
+sw.innerHTML = THEMES.map((t, i) => `<button data-k="${t.k}" aria-pressed="false">${i + 1} · ${t.name}</button>`).join("") + `<button data-reset>Reset</button>`;
+sw.onclick = (e) => { const b = e.target.closest("button"); if (!b || busy) return; if (b.dataset.reset != null) S = SAMPLE(); else theme = THEMES.find((t) => t.k === b.dataset.k); render(); };
+addEventListener("keydown", (e) => { const i = Number(e.key) - 1; if (THEMES[i] && !busy) { theme = THEMES[i]; render(); } });
+render();
+</script>

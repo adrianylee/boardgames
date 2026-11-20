@@ -273,5 +273,19 @@
     "url": "https://gobblet.beancryptomogul.workers.dev/",
     "bg": "#1b1512",
     "cover": { "type": "image", "src": "gobblet.svg" }
+  },
+  {
+    "id": "no-thanks",
+    "name": "No Thanks!",
+    "kind": "Push your luck",
+    "blurb": "Pay a chip to pass the card on, or take it. Runs count only their lowest card.",
+    "players": "3–7",
+    "time": "20 min",
+    "url": "https://no-thanks.beancryptomogul.workers.dev/",
+    "bg": "#f2efe6",
+    "cover": {
+      "type": "image",
+      "src": "no-thanks.svg"
+    }
   }
 ]
