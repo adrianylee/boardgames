@@ -1,0 +1,15 @@
+{
+  "source": "So_Clover_Wordlist.xlsx",
+  "sheet": "sheet1",
+  "cardColumns": "C:G",
+  "cardOrientation": [
+    "Top",
+    "Right",
+    "Bottom",
+    "Left"
+  ],
+  "cardRows": "10:229",
+  "cards": 220,
+  "wordOccurrences": 880,
+  "uniqueWords": 877
+}

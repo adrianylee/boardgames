@@ -1,0 +1,42 @@
+const requireThat=(ok,msg)=>{if(!ok)throw Error(msg);};
+function shuffled(){const deck=Array.from({length:100},(_,i)=>i+1);for(let i=99;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}return deck;}
+export function createRoom(code,name,id){return {code,host:id,phase:'lobby',players:[{id,name,hand:[],ready:false}],level:1,lives:0,stars:0,top:0,played:[],events:[],serial:0};}
+export function join(s,name,id){requireThat(s.phase==='lobby','Join before the group starts.');requireThat(s.players.length<4,'The Mind seats two to four players.');s.players.push({id,name,hand:[],ready:false});}
+function event(s,type,data={}){s.events.push({id:++s.serial,type,...data});s.events=s.events.slice(-40);}
+function focus(s){s.phase='focus';for(const p of s.players)p.ready=false;}
+function deal(s){const deck=shuffled();for(const p of s.players){p.hand=deck.splice(0,s.level).sort((a,b)=>a-b);p.ready=false;}s.top=0;s.played=[];s.starVote=null;s.lastMistake=null;s.phase='focus';event(s,'deal',{level:s.level});}
+function levelComplete(s){
+ if(s.players.some(p=>p.hand.length))return;
+ let reward=null;if([2,5,8].includes(s.level)){s.stars=Math.min(3,s.stars+1);reward='star';}if([3,6,9].includes(s.level)){s.lives=Math.min(5,s.lives+1);reward='life';}
+ event(s,'complete',{level:s.level,reward});s.reward=reward;s.phase=s.level===s.maxLevel?'won':'level';
+}
+export function act(s,id,a){
+ const p=s.players.find(p=>p.id===id);requireThat(p,'Seat not found.');
+ if(a.type==='restart'){requireThat(id===s.host,'Only the host can restart.');const next=createRoom(s.code,p.name,id);next.players=s.players.map(p=>({id:p.id,name:p.name,hand:[],ready:false}));for(const key of Object.keys(s))delete s[key];Object.assign(s,next);return;}
+ if(a.type==='remove'){requireThat(s.phase==='lobby'&&id===s.host,'Only the host can remove seats before starting.');requireThat(a.id!==s.host,'The host cannot remove their own seat.');s.players=s.players.filter(p=>p.id!==a.id);return;}
+ if(a.type==='start'){requireThat(s.phase==='lobby'&&id===s.host,'Only the host can begin from the lobby.');requireThat(s.players.length>=2,'The Mind needs two to four players.');s.level=1;s.maxLevel={2:12,3:10,4:8}[s.players.length];s.lives=s.players.length;s.stars=1;s.events=[];s.serial=0;deal(s);return;}
+ if(a.type==='ready'){requireThat(s.phase==='focus','The group is not concentrating right now.');p.ready=true;if(s.players.every(p=>p.ready)){s.phase='play';event(s,'ready');}return;}
+ if(a.type==='pause'){requireThat(s.phase==='play','Pause during a live level.');focus(s);event(s,'pause',{by:id});return;}
+ if(a.type==='play'){
+ requireThat(s.phase==='play','Wait until everyone is ready.');requireThat(p.hand.length>0,'You have no cards left this level.');requireThat(Number.isInteger(a.value)&&a.value===p.hand[0],'Your lowest card changed. Wait for the current hand.');const value=p.hand.shift();const lower=[];
+ for(const q of s.players){const skipped=q.hand.filter(n=>n<value);if(skipped.length){lower.push({player:q.id,cards:skipped});q.hand=q.hand.filter(n=>n>value);}}
+ s.top=value;s.played.push({value,player:id});event(s,'play',{value,by:id});
+ if(lower.length){s.lives--;s.lastMistake={value,by:id,lower};event(s,'mistake',{value,by:id,lower,lives:s.lives});if(s.lives<=0){s.phase='lost';return;}focus(s);}
+ levelComplete(s);return;
+ }
+ if(a.type==='star'){
+ requireThat(s.phase==='play','Propose a star during a live level.');requireThat(s.stars>0,'No throwing stars remain.');s.starVote={by:id,yes:[id]};s.phase='star';event(s,'star-proposed',{by:id});return;
+ }
+ if(a.type==='vote'){
+ requireThat(s.phase==='star'&&s.starVote,'No throwing star vote is open.');requireThat(typeof a.yes==='boolean','Choose agree or decline.');
+ if(!a.yes){event(s,'star-declined',{by:id});s.starVote=null;focus(s);return;}
+ if(!s.starVote.yes.includes(id))s.starVote.yes.push(id);
+ if(s.players.every(p=>s.starVote.yes.includes(p.id))){
+ s.stars--;const discards=s.players.filter(p=>p.hand.length).map(p=>({player:p.id,value:p.hand.shift()}));event(s,'star-used',{discards});s.lastStar=discards;s.starVote=null;focus(s);levelComplete(s);
+ }return;
+ }
+ if(a.type==='next'){requireThat(s.phase==='level','Finish this level first.');requireThat(id===s.host,'The host begins the next level.');s.level++;deal(s);return;}
+ throw Error('Unknown action.');
+}
+export function view(s,id,online=[]){return {code:s.code,host:s.host,me:id,phase:s.phase,players:s.players.map(p=>({id:p.id,name:p.name,ready:p.ready,online:online.includes(p.id),count:p.hand.length,hand:p.id===id||s.phase==='lost'?p.hand:null})),level:s.level,maxLevel:s.maxLevel,lives:s.lives,stars:s.stars,top:s.top,played:s.played,events:s.events,starVote:s.starVote,lastMistake:s.lastMistake,lastStar:s.lastStar,reward:s.reward};}
+export function waitingOn(s){if(s.phase==='focus')return s.players.find(p=>!p.ready)?.id;if(s.phase==='star')return s.players.find(p=>!s.starVote.yes.includes(p.id))?.id;return s.host;}

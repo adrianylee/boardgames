@@ -1,0 +1,15 @@
+{
+  "name": "the-mind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node local-server.mjs --port 8948",
+    "dev:cloudflare": "wrangler dev --port 8948",
+    "test": "node --test test/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  },
+  "version": "1.0.0"
+}

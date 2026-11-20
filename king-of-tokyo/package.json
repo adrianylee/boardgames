@@ -1,0 +1,17 @@
+{
+  "name": "king-of-tokyo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node local-server.mjs --port 8944",
+    "dev:worker": "wrangler dev --port 8944",
+    "check": "node --check src/engine.js && node --check src/worker.js && node --check public/app.js",
+    "test": "node --test test/*.test.js",
+    "dev:cloudflare": "wrangler dev --port 8944",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  },
+  "version": "1.0.0"
+}

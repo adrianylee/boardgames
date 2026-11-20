@@ -287,5 +287,75 @@
       "type": "image",
       "src": "no-thanks.svg"
     }
+  },
+  {
+    "id": "wavelength",
+    "name": "Wavelength",
+    "kind": "Party guessing",
+    "blurb": "Give one clue and tune the dial to your team's hidden target.",
+    "players": "2–16",
+    "time": "30 min",
+    "url": "https://wavelength.beancryptomogul.workers.dev/",
+    "bg": "#ede7d8",
+    "cover": {
+      "type": "image",
+      "src": "wavelength.svg"
+    }
+  },
+  {
+    "id": "scrabble",
+    "name": "Scrabble",
+    "kind": "Word building",
+    "blurb": "Place letters, cross words and make every premium square count.",
+    "players": "2–4",
+    "time": "60 min",
+    "url": "https://scrabble.beancryptomogul.workers.dev/",
+    "bg": "#d7c6a9",
+    "cover": {
+      "type": "image",
+      "src": "scrabble.svg"
+    }
+  },
+  {
+    "id": "king-of-tokyo",
+    "name": "King of Tokyo",
+    "kind": "Dice battle",
+    "blurb": "Roll, smash and claim Tokyo with Wickedness in play.",
+    "players": "2–6",
+    "time": "30 min",
+    "url": "https://king-of-tokyo.beancryptomogul.workers.dev/",
+    "bg": "#10171b",
+    "cover": {
+      "type": "image",
+      "src": "king-of-tokyo.svg"
+    }
+  },
+  {
+    "id": "so-clover",
+    "name": "So Clover!",
+    "kind": "Co-op words",
+    "blurb": "Write four clues and rebuild each clover together.",
+    "players": "3–6",
+    "time": "30 min",
+    "url": "https://so-clover.beancryptomogul.workers.dev/",
+    "bg": "#e4e9cf",
+    "cover": {
+      "type": "image",
+      "src": "so-clover.svg"
+    }
+  },
+  {
+    "id": "the-mind",
+    "name": "The Mind",
+    "kind": "Silent co-op",
+    "blurb": "Play every card in ascending order without sharing your numbers.",
+    "players": "2–4",
+    "time": "20 min",
+    "url": "https://the-mind.beancryptomogul.workers.dev/",
+    "bg": "#e7e1d2",
+    "cover": {
+      "type": "image",
+      "src": "the-mind.svg"
+    }
   }
 ]

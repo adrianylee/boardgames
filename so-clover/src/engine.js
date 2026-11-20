@@ -1,0 +1,52 @@
+import {CARDS} from './cards.js';
+const need=(v,m)=>{if(!v)throw Error(m);};
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const card=id=>CARDS.find(c=>c.id===id);
+export function wordAt(c,rotation,edge){return c.words[(edge-rotation+4)%4];}
+export function pairs(board){const c=board.original.map(p=>card(p.card));const r=board.original.map(p=>p.rot);return [[wordAt(c[0],r[0],0),wordAt(c[1],r[1],0)],[wordAt(c[1],r[1],1),wordAt(c[3],r[3],1)],[wordAt(c[2],r[2],2),wordAt(c[3],r[3],2)],[wordAt(c[0],r[0],3),wordAt(c[2],r[2],3)]];}
+export function createRoom(code,name,id){return {code,host:id,players:[{id,name,ready:false,score:null}],phase:'lobby',extras:1,total:0,history:[],spectator:0,round:0};}
+export function join(s,name,id){need(s.phase==='lobby','This game has already started.');need(s.players.length<6,'A clover table holds six players.');s.players.push({id,name,ready:false,score:null});}
+function resolution(s){s.phase='resolve';s.attempt=1;s.placements=[null,null,null,null];s.fixed=[false,false,false,false];s.round=s.spectator+1;s.feedback=null;}
+function getCurrent(s){return s.boards[s.spectator];}
+function correct(board,p,slot){return !!p&&board.original[slot].uid===p.uid&&board.original[slot].rot===p.rot;}
+export function act(s,id,a){
+ const me=s.players.findIndex(p=>p.id===id);need(me>=0,'Seat not found.');
+ if(a.type==='restart'){need(id===s.host,'Only the host can reset the game.');const fresh=createRoom(s.code,s.players[0].name,s.host);fresh.players=s.players.map(p=>({id:p.id,name:p.name,ready:false,score:null}));for(const k of Object.keys(s))delete s[k];Object.assign(s,fresh);return;}
+ if(a.type==='options'){need(s.phase==='lobby'&&id===s.host,'Only the host can change the setup.');need(Number.isInteger(a.extras)&&a.extras>=1&&a.extras<=3,'Choose one to three extra cards.');s.extras=a.extras;return;}
+ if(a.type==='start'){
+ need(s.phase==='lobby'&&id===s.host,'Only the host can start the table.');need(s.players.length>=3,'So Clover needs three to six players.');const deck=shuffle(CARDS);
+ s.boards=s.players.map(()=>{const original=Array.from({length:4},()=>({card:deck.pop().id,rot:Math.floor(Math.random()*4),uid:crypto.randomUUID()}));const extras=Array.from({length:s.extras},()=>({card:deck.pop().id,uid:crypto.randomUUID()}));return {original,candidates:shuffle([...original,...extras]).map(p=>({uid:p.uid,card:p.card})),clues:['','','','']};});
+ s.players.forEach(p=>{p.ready=false;p.score=null;});s.phase='clues';s.total=0;s.history=[];s.spectator=0;s.round=0;return;
+ }
+ if(a.type==='clues'){
+ need(s.phase==='clues'&&!s.players[me].ready,'Your clues are already sealed.');need(Array.isArray(a.clues)&&a.clues.length===4,'Write all four clues.');const clues=a.clues.map(c=>String(c??'').trim());need(clues.every(c=>c.length>0&&c.length<=40&&!/[\r\n]/.test(c)),'Each clue must contain one thought, up to 40 characters.');
+ const ps=pairs(s.boards[me]);clues.forEach((c,i)=>need(!ps[i].some(w=>w.toLocaleLowerCase()===c.toLocaleLowerCase()),'A clue cannot be one of its keywords.'));
+ s.boards[me].clues=clues;s.players[me].ready=true;if(s.players.every(p=>p.ready))resolution(s);return;
+ }
+ if(['place','rotate','remove','submit'].includes(a.type)){
+ need(s.phase==='resolve','The team is not reconstructing a clover right now.');need(me!==s.spectator,'The Spectator must stay silent.');
+ const board=getCurrent(s);
+ if(a.type==='submit'){
+ need(me===(s.spectator+1)%s.players.length,'The player to the Spectator’s left makes the final decision.');need(s.placements.every(Boolean),'Fill all four spaces before checking.');
+ const matches=s.placements.map((p,i)=>correct(board,p,i)),count=matches.filter(Boolean).length;
+ if(count===4||s.attempt===2){const score=count===4&&s.attempt===1?6:count;s.players[s.spectator].score=score;s.total+=score;s.fixed=matches;s.placements=s.placements.map((p,i)=>matches[i]?p:null);s.phase='result';s.result={player:s.spectator,score,correct:count,attempt:s.attempt};s.history.push(s.result);}
+ else{s.attempt=2;s.fixed=matches;s.placements=s.placements.map((p,i)=>matches[i]?p:null);s.feedback='Correct cards stay in place. The rest return to the pool. One final attempt.';}
+ return;
+ }
+ const slot=a.slot;need(Number.isInteger(slot)&&slot>=0&&slot<4,'Choose a clover space.');need(!s.fixed[slot],'That card is already correct.');
+ if(a.type==='remove'){s.placements[slot]=null;return;}
+ if(a.type==='rotate'){need(s.placements[slot],'Place a card before rotating it.');const direction=a.direction??1;need(direction===1||direction===-1,'Rotate one quarter turn left or right.');s.placements[slot].rot=(s.placements[slot].rot+direction+4)%4;return;}
+ need(board.candidates.some(c=>c.uid===a.uid),'Choose a card from this pool.');need(Number.isInteger(a.rot)&&a.rot>=0&&a.rot<4,'Invalid orientation.');
+ const previous=s.placements.findIndex(p=>p?.uid===a.uid);if(previous>=0){need(!s.fixed[previous],'That card is already correct.');s.placements[previous]=previous===slot?null:s.placements[slot];}s.placements[slot]={uid:a.uid,rot:a.rot};return;
+ }
+ if(a.type==='next'){need(s.phase==='result','Finish this clover first.');need(id===s.host||me===s.spectator,'The host or Spectator continues.');s.spectator++;if(s.spectator===s.players.length){s.phase='over';return;}resolution(s);return;}
+ throw Error('Unknown action.');
+}
+function showCard(c){return {uid:c.uid,words:card(c.card).words};}
+export function view(s,id,online=[]){
+ const me=s.players.findIndex(p=>p.id===id),out={code:s.code,host:s.host,you:me,players:s.players.map(p=>({...p,online:online.includes(p.id)})),phase:s.phase,extras:s.extras,total:s.total,history:s.history,spectator:s.spectator,round:s.round,attempt:s.attempt,fixed:s.fixed,placements:s.placements,feedback:s.feedback,result:s.phase==='result'?s.result:null};
+ if(s.phase==='clues'&&!s.players[me]?.ready){const b=s.boards[me];out.privateBoard=b.original.map(p=>({...showCard(p),rot:p.rot}));out.pairs=pairs(b);}
+ if(['resolve','result'].includes(s.phase)){const b=getCurrent(s);out.clues=b.clues;out.candidates=b.candidates.map(showCard);if(s.phase==='result')out.solution=b.original.map(p=>({...showCard(p),rot:p.rot}));}
+ return out;
+}
+export function waitingOn(s){if(s.phase==='clues')return s.players.find(p=>!p.ready)?.id;if(s.phase==='resolve')return s.players[(s.spectator+1)%s.players.length].id;return s.host;}
