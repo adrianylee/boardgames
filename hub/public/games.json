@@ -253,6 +253,17 @@
     "cover": { "type": "image", "src": "covers/castle-combo.png" }
   },
   {
+    "id": "faraway",
+    "name": "Faraway",
+    "kind": "Card drafting",
+    "blurb": "Walk eight Regions forwards, then score your journey backwards.",
+    "players": "2–7",
+    "time": "30 min",
+    "url": "https://faraway.beancryptomogul.workers.dev/",
+    "bg": "linear-gradient(160deg,#3a3466,#262a44)",
+    "cover": { "type": "fan", "card": "#fff", "images": ["faraway-8.jpg", "faraway-33.jpg", "faraway-57.jpg"] }
+  },
+  {
     "id": "gobblet",
     "name": "Gobblet",
     "kind": "Abstract strategy",

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faraway · C · Round Table</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* C — ROUND TABLE: Azul's factory ring reborn as a round mat. The market fans around the mat with the Spirits at its heart,
+   your hand fans beside it, and your journey runs along a dotted road at the foot of the screen. Misty lilac felt, white panels. */
+:root { --bg:#ebe7f0; --card:#fcfbfd; --ink:#2d2638; --muted:#76708a; --line:#dcd5e6; --slot:#f2eef7; --accent:#7a4fb0; --good:#2f8f6b; --felt:#d9cfe6; --back:url(../public/cards/back.jpg); }
+body { background: var(--bg) radial-gradient(rgba(45,38,56,.06) 1px, transparent 1.4px) 0 0 / 14px 14px; }
+#app { height: 100%; max-width: 1480px; margin: 0 auto; padding: 12px 18px 12px; display: grid; grid-template-columns: minmax(0,1fr) 310px; grid-template-rows: auto 1fr auto; gap: 12px 16px; }
+.top { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; } .top .logo { font-size: 28px; color: var(--accent); } .room { font-size: 13px; color: var(--muted); margin-right: auto; }
+.table { min-height: 0; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+.mat { position: relative; height: 100%; max-height: 600px; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, #e8e0f1 0 34%, var(--felt) 35% 37%, #e4dbee 38% 64%, #cfc3df 65% 66%, #e4dbee 67%);
+  box-shadow: inset 0 4px 22px rgba(45,38,56,.18), 0 18px 34px -24px rgba(45,38,56,.6); --cw: clamp(78px, 13.5vh, 132px); }
+#market .card { position: absolute; left: calc(50% + var(--x)); top: calc(50% + var(--y)); translate: -50% -50%; rotate: var(--r); }
+#market { position: absolute; inset: 0; display: block; }
+#spirits { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; gap: 6px; align-items: end; --cw: clamp(62px, 10vh, 100px); } .vtop { opacity: .5; scale: .8; transform-origin: bottom; }
+.matlabel { position: absolute; left: 50%; top: -22px; translate: -50% 0; font: 800 11px Mulish; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.handside { display: grid; gap: 10px; align-content: center; } .label { font-family: Marcellus, serif; font-weight: 400; font-size: 18px; margin: 0; } .say { color: var(--muted); margin: 0; max-width: 340px; } .say b { color: var(--ink); }
+#hand { display: flex; --cw: clamp(110px, 10.5vw, 150px); padding: 18px 0 6px 10px; } #hand .card { margin-left: -14px; transform-origin: bottom center; }
+#hand .card:nth-child(1) { rotate: -7deg; } #hand .card:nth-child(2) { rotate: 0deg; translate: 0 -8px; } #hand .card:nth-child(3) { rotate: 7deg; } #hand .card:nth-child(4) { rotate: 12deg; }
+.road { container-type: inline-size; grid-column: 1; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 12px 18px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center; border-bottom: 5px solid #e0703a; }
+.road header b { font-family: Marcellus, serif; font-weight: 400; font-size: 20px; display: block; } .road header .tally { margin-top: 6px; }
+#mine { display: flex; gap: 8px; --cw: clamp(50px, min(7.6cqi, 13vh), 110px); position: relative; padding: 6px 0; background: radial-gradient(circle, #b8aacb 1.6px, transparent 2px) 0 50% / 14px 14px repeat-x; }
+#msanct { display: flex; gap: 6px; --cw: clamp(50px, min(7.6cqi, 13vh), 110px); }
+.fame { font: 800 30px/1 Mulish; font-variant-numeric: tabular-nums; text-align: right; } .fame small { display: block; font-size: 11px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+aside { grid-row: 2 / 4; grid-column: 2; min-height: 0; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; } .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+#opps { display: grid; gap: 10px; align-content: start; overflow: auto; } .opp { background: var(--card); border: 1px solid var(--line); border-left: 6px solid var(--pc); border-radius: 14px; padding: 9px 11px; }
+.opp header { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; flex-wrap: wrap; } .opp header b { font-family: Marcellus; font-weight: 400; font-size: 17px; } .opp em { font-style: normal; font-size: 12px; color: var(--muted); } .opp em.ready { color: var(--good); font-weight: 800; }
+.opp .row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; --cw: 100%; } .opp .slot { width: 100%; } .opp .slot-n { font-size: 11px; } .opp .osanct { display: flex; gap: 3px; margin-top: 5px; --cw: 32px; } .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--pc); }
+.log { list-style: none; margin: 0; padding: 0; height: 140px; overflow: auto; font-size: 14px; } .log li { padding: 2px 8px; color: var(--muted); border-left: 4px solid transparent; } .log li.pl { color: var(--ink); border-left-color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent); }
+.roundring { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: -1px; } .roundring i { width: 14px; height: 6px; border-radius: 3px; background: var(--line); } .roundring i.done { background: var(--ink); } .roundring i.cur { background: var(--accent); }
+</style></head>
+<body><div id="app">
+  <header class="top"><div class="logo">FARAWAY</div><span class="room">Room QXRT · 3 players · People from Below · Beyond the Veil</span>
+    <span class="chip">Round 6 of 8<span class="roundring"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i></span></span>
+    <span class="chip">Deck 31</span><button class="ib">Rules</button><button class="ib">Sound on</button></header>
+  <section class="table">
+    <div class="mat"><span class="matlabel">Market · Spirits at the heart</span><div id="market"></div><div id="spirits"></div></div>
+    <div class="handside"><h2 class="label">Your hand</h2><p class="say"><b>Explore.</b> Pick the Region you will walk next. Beat your last number (50) to find Sanctuaries.</p><div id="hand"></div>
+      <div class="demo"><button class="btn primary" data-demo="reveal">Preview final reveal</button><button class="btn" data-demo="reset">Reset</button></div></div>
+  </section>
+  <section class="road"><header><b>Your journey</b><span id="mytally"></span></header><div style="display:flex;gap:16px;align-items:center;min-width:0"><div id="mine"></div><div id="msanct"></div></div><div class="fame"><span id="score">?</span><small>fame</small></div></section>
+  <aside>
+    <div class="panel"><h2 class="label" style="margin-bottom:6px">Now</h2><p style="margin:0 0 8px">Waiting for you and Tomás to explore.</p><button class="btn" style="font-size:13px;padding:5px 12px">Nudge Tomás</button></div>
+    <div id="opps"></div>
+    <div class="panel"><h2 class="label" style="margin-bottom:6px">Log</h2><ul class="log" id="log"></ul></div>
+  </aside>
+</div>
+<div class="proto-tag">C · Round Table</div>
+<script type="module">
+import { hooks, wire } from "./mock.js";
+// Market cards sit around the mat like Azul's factories.
+const ring = () => { const cs = [...document.querySelectorAll("#market .card")], n = cs.length;
+  cs.forEach((c, i) => { const a = (i / Math.max(n, 1)) * Math.PI * 2 - Math.PI / 2; c.style.setProperty("--x", (Math.cos(a) * 33).toFixed(1) + "%"); c.style.setProperty("--y", (Math.sin(a) * 33).toFixed(1) + "%"); c.style.setProperty("--r", ((i % 2 ? 1 : -1) * (3 + i)) + "deg"); }); };
+hooks.after = ring;
+wire({ onTotal: (t) => { document.getElementById("score").textContent = t; } });
+ring();
+</script>
+</body></html>

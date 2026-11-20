@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faraway · B · Score Pad</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* B — SCORE PAD: every traveller's journey on one ruled pad, one row each, columns 1–8 like the printed score pad.
+   The market and your hand sit in a dock along the bottom. Azul's chrome, with a dusk-indigo ink. */
+:root { --bg:#eceef3; --card:#fbfbfd; --ink:#262a44; --muted:#6d7186; --line:#d5d8e2; --slot:#eef0f5; --accent:#e0703a; --good:#2f8f6b; --rule:#c9cde0; --back:url(../public/cards/back.jpg); }
+body { background: var(--bg) linear-gradient(transparent 31px, rgba(38,42,68,.05) 32px) 0 0 / 100% 32px; }
+#app { height: 100%; max-width: 1480px; margin: 0 auto; padding: 12px 18px 12px; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
+.top { display: flex; align-items: center; gap: 10px; } .top .logo { font-size: 28px; } .room { font-size: 13px; color: var(--muted); margin-right: auto; }
+.moons { display: inline-flex; gap: 4px; margin-left: 8px; } .moons i { width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ink); } .moons i.done { background: var(--ink); } .moons i.cur { border-color: var(--accent); background: radial-gradient(circle at 70% 40%, transparent 45%, var(--accent) 46%); }
+.mid { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 14px; }
+.pad { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px; min-height: 0; overflow: auto; box-shadow: 0 18px 40px -30px rgba(38,42,68,.6); }
+.pad table { border-collapse: separate; border-spacing: 0 8px; width: 100%; }
+.pad thead th { font-family: Marcellus, serif; font-weight: 400; color: var(--muted); font-size: 14px; padding: 0 4px; text-align: center; border-bottom: 2px solid var(--rule); }
+.pad thead th.who { text-align: left; }
+.pad td { padding: 4px; vertical-align: middle; text-align: center; } .pad tr.p td:first-child { border-left: 6px solid var(--pc); border-radius: 12px 0 0 12px; background: color-mix(in srgb, var(--pc) 10%, var(--card)); text-align: left; padding: 6px 10px; min-width: 128px; }
+.pad tr.p td:last-child { border-radius: 0 12px 12px 0; } .pad tr.p td { background: color-mix(in srgb, var(--pc) 4%, var(--card)); }
+.pad tr.me td { --cw: clamp(70px, min(6.4vw, 14vh), 112px); } .pad tr.opp td { --cw: clamp(52px, min(4.6vw, 10vh), 84px); }
+.who b { font-family: Marcellus, serif; font-weight: 400; font-size: 19px; display: block; } .who em { font-style: normal; font-size: 12px; color: var(--muted); } .who em.ready { color: var(--good); font-weight: 800; } .who .tally { margin-top: 4px; flex-wrap: wrap; gap: 4px; }
+.cell { display: flex; justify-content: center; } .sanc { display: flex; gap: 4px; justify-content: center; } .tot { font: 800 26px/1 Mulish; font-variant-numeric: tabular-nums; min-width: 58px; }
+.pad tr.me td:first-child { box-shadow: inset 0 0 0 2px var(--pc); }
+aside { min-height: 0; display: grid; grid-template-rows: auto auto minmax(0,1fr); gap: 12px; } .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-height: 0; }
+.label { font-family: Marcellus, serif; font-weight: 400; font-size: 17px; margin: 0 0 8px; } .label small { font-family: Mulish; font-size: 12px; color: var(--muted); margin-left: 6px; }
+#spirits { display: flex; gap: 8px; --cw: 82px; align-items: end; } .vtop { opacity: .5; }
+.log { list-style: none; margin: 0; padding: 0; height: 100%; overflow: auto; font-size: 14px; } .log li { padding: 2px 8px; color: var(--muted); border-left: 4px solid transparent; } .log li.pl { color: var(--ink); border-left-color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent); }
+.dock { display: grid; grid-template-columns: auto auto 1fr auto; gap: 22px; align-items: end; background: var(--ink); color: #eef0fa; border-radius: 20px; padding: 12px 20px 14px; box-shadow: 0 -10px 30px -20px rgba(38,42,68,.8); }
+.dock .label { color: #fff; } .dock .label small { color: #b8bdd8; } .dock .btn { background: transparent; color: #fff; border-color: #fff; box-shadow: 0 3px 0 #fff; } .dock .btn.primary { background: var(--accent); border-color: var(--accent); box-shadow: 0 3px 0 #8a3c18; }
+#hand { display: flex; gap: 12px; --cw: clamp(96px, 8.6vw, 128px); } #market { display: flex; gap: 10px; --cw: clamp(76px, 6.6vw, 100px); }
+.sep { width: 1px; align-self: stretch; background: #4a4f75; } .say { color: #c8cce4; font-size: 14px; max-width: 280px; align-self: center; } .say b { color: #fff; }
+</style></head>
+<body><div id="app">
+  <header class="top"><div class="logo">FARAWAY</div><span class="room">Room QXRT · 3 players · People from Below · Beyond the Veil</span>
+    <span class="chip">Round 6 of 8<span class="moons"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i></span></span>
+    <span class="chip">Deck 31 · Sanctuaries 38</span><button class="ib">Rules</button><button class="ib">Sound on</button></header>
+  <div class="mid">
+    <div class="pad"><table><thead><tr><th class="who">Traveller</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>Sanctuaries</th><th>Fame</th></tr></thead><tbody id="padrows"></tbody></table></div>
+    <aside>
+      <div class="panel"><h2 class="label">Now</h2><p style="margin:0 0 8px">Waiting for you and Tomás to explore.</p><button class="btn" style="font-size:13px;padding:5px 12px">Nudge Tomás</button></div>
+      <div class="panel"><h2 class="label">Spirits</h2><div id="spirits"></div></div>
+      <div class="panel" style="display:grid;grid-template-rows:auto 1fr"><h2 class="label">Log</h2><ul class="log" id="log"></ul></div>
+    </aside>
+  </div>
+  <section class="dock">
+    <div><h2 class="label">Your hand<small>click to explore</small></h2><div id="hand"></div></div>
+    <div class="sep"></div>
+    <div><h2 class="label">Market<small>take one, lowest card first</small></h2><div id="market"></div></div>
+    <div class="demo" style="flex-direction:column"><button class="btn primary" data-demo="reveal">Preview final reveal</button><button class="btn" data-demo="reset">Reset</button></div>
+  </section>
+</div>
+<div class="proto-tag">B · Score Pad</div>
+<script type="module">
+import { GAME, hooks, tableauHTML, cardHTML, tally, wire } from "./mock.js";
+const slotCells = (p) => { const t = document.createElement("div"); t.innerHTML = tableauHTML(p); return [...t.children].map((s) => `<td>${s.outerHTML}</td>`).join(""); };
+// Your row doubles as #mine and #msanct, so the shared play and reveal animations land on the pad.
+hooks.before = () => {
+  document.getElementById("padrows").innerHTML = GAME.players.map((p, i) => `<tr class="p ${i ? "opp" : "me"}" ${i ? "" : 'id="mine"'} style="--pc:${p.color}">
+    <td class="who"><b>${p.name}</b>${i === 0 ? "<em>your journey</em>" : p.ready ? '<em class="ready">ready</em>' : "<em>choosing…</em>"}${tally(p)}</td>
+    ${slotCells(p)}<td><div class="sanc" ${i ? "" : 'id="msanct"'}>${p.sanct.map((id) => cardHTML(id)).join("")}</div></td><td class="tot" ${i ? "" : 'id="score"'}>·</td></tr>`).join("");
+};
+wire({ onTotal: (t) => { document.getElementById("score").textContent = t; } });
+</script>
+</body></html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Faraway · A · Atlas</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mulish:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* A — ATLAS: the Azul table as it is. Neutral stone and plaster; the card art carries all the colour.
+   Market across the top, your journey and hand below, everyone else in the side column. */
+:root { --bg:#efece6; --card:#fbfaf7; --ink:#2b2d33; --muted:#73757d; --line:#d8d4ca; --stone:#e4e0d6; --slot:#e9e5dc; --accent:#7a4fb0; --good:#2f8f6b; --back:url(../public/cards/back.jpg); }
+body { background: var(--bg) radial-gradient(rgba(43,45,51,.06) 1px, transparent 1.4px) 0 0 / 14px 14px; }
+#app { height: 100%; max-width: 1440px; margin: 0 auto; padding: 12px 18px 14px; display: grid; grid-template-rows: auto 1fr; gap: 12px; }
+.top { display: flex; align-items: center; gap: 10px; } .top .logo { font-size: 28px; color: var(--ink); } .room { font-size: 13px; color: var(--muted); margin-right: auto; }
+.pips { display: inline-flex; gap: 3px; vertical-align: -2px; margin-left: 6px; } .pips i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); } .pips i.done { background: var(--ink); } .pips i.cur { background: var(--accent); box-shadow: 0 0 0 2px #e6dcf3; }
+.layout { min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) 330px; gap: 16px; }
+.layout > main { min-height: 0; min-width: 0; display: grid; grid-template-rows: auto 1fr; gap: 14px; }
+.market { background: var(--stone); border: 1px solid var(--line); border-radius: 22px; padding: 14px 16px; box-shadow: inset 0 2px 10px rgba(43,45,51,.08); display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; }
+.label { font-family: Marcellus, serif; font-size: 17px; margin: 0 0 8px; } .label small { font-family: Mulish; font-size: 12px; color: var(--muted); margin-left: 6px; }
+#market { display: flex; gap: 12px; --cw: clamp(84px, 8vw, 118px); }
+.veil { border-left: 1px dashed #c9c3b4; padding-left: 18px; } #spirits { display: flex; gap: 10px; align-items: end; --cw: clamp(84px, 7.4vw, 108px); } .vtop { opacity: .55; filter: grayscale(.4); }
+.hint { grid-column: 1 / -1; margin: 0; text-align: center; color: var(--muted); } .hint b { color: var(--ink); }
+.pb { container-type: inline-size; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--pc); border-radius: 16px; padding: 12px 16px; display: grid; grid-template-rows: auto 1fr auto; gap: 10px; min-height: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 45%, transparent); }
+.pb header { display: flex; align-items: center; gap: 10px; } .pb header b { font-family: Marcellus, serif; font-weight: 400; font-size: 20px; } .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--pc); }
+.score { margin-left: auto; font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; } .score small { font-size: 11px; color: var(--muted); font-weight: 600; margin-left: 3px; }
+.journey { display: flex; gap: 14px; align-items: center; align-self: center; }
+#mine { display: flex; gap: 10px; --cw: clamp(54px, min(9.5cqi, 21vh), 150px); } .dir { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+#msanct { display: flex; gap: 6px; --cw: clamp(76px, min(7.6vw, 17vh), 136px); padding-left: 14px; border-left: 1px solid var(--line); }
+.handrow { display: flex; align-items: end; gap: 22px; } #hand { display: flex; gap: 12px; --cw: clamp(96px, 9vw, 132px); padding-top: 14px; } .handrow .label { margin: 0; }
+.handnote { color: var(--muted); font-size: 14px; max-width: 260px; }
+aside { min-height: 0; display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 12px; } .panel { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+#opps { display: grid; gap: 10px; align-content: start; overflow: auto; } .opp { background: var(--card); border: 1px solid var(--line); border-top: 4px solid var(--pc); border-radius: 14px; padding: 9px 11px; }
+.opp header { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; flex-wrap: wrap; } .opp header b { font-family: Marcellus; font-weight: 400; font-size: 17px; } .opp em { font-style: normal; font-size: 12px; color: var(--muted); } .opp em.ready { color: var(--good); font-weight: 800; } .opp .tally { margin-left: auto; }
+.opp .row { display: flex; gap: 3px; --cw: 33px; } .opp .slot-n { font-size: 11px; } .opp .osanct { display: flex; gap: 3px; margin-top: 5px; --cw: 33px; } .opp .slot .card.tucked { top: -10%; }
+.log { list-style: none; margin: 0; padding: 0; height: 150px; overflow: auto; font-size: 14px; line-height: 1.3; background: #fff; border: 1px solid var(--line); border-radius: 9px; } .log li { padding: 2px 8px; color: var(--muted); border-left: 4px solid transparent; } .log li.pl { color: var(--ink); border-left-color: var(--pc); background: color-mix(in srgb, var(--pc) 14%, transparent); }
+.status { margin: 0 0 8px; } .nudge { display: inline-flex; gap: 7px; align-items: center; font-size: 13px; padding: 5px 12px; }
+</style></head>
+<body><div id="app">
+  <header class="top"><div class="logo">FARAWAY</div><span class="room">Room QXRT · 3 players · People from Below · Beyond the Veil</span>
+    <span class="chip">Round 6 of 8<span class="pips"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="cur"></i><i></i><i></i></span></span>
+    <span class="chip">Deck 31</span><button class="ib">Rules</button><button class="ib">Sound on</button></header>
+  <div class="layout">
+    <main>
+      <section class="market">
+        <div><h2 class="label">The market<small>players + 1 Regions · take one after exploring</small></h2><div id="market"></div></div>
+        <div class="veil"><h2 class="label">Spirits<small>next one shown faded</small></h2><div id="spirits"></div></div>
+        <p class="hint"><b>Explore.</b> Click a Region in your hand; everyone reveals together.</p>
+      </section>
+      <section class="pb" style="--pc:#e0703a">
+        <header><i class="dot"></i><b>Your journey</b><span id="mytally"></span><span class="dir">explore left to right · score right to left</span><span class="score" id="score">?<small>fame</small></span></header>
+        <div class="journey"><div id="mine"></div><div id="msanct"></div></div>
+        <div class="handrow"><div><h2 class="label">Your hand</h2><p class="handnote">Higher than your last Region (50) finds Sanctuaries. Lower plays first in the market.</p></div><div id="hand"></div>
+          <div class="demo" style="margin-left:auto"><button class="btn primary" data-demo="reveal">Preview final reveal</button><button class="btn" data-demo="reset">Reset</button></div></div>
+      </section>
+    </main>
+    <aside>
+      <div class="panel"><h2 class="label">Now</h2><p class="status">Waiting for you and Tomás to explore.</p><button class="btn nudge">Nudge Tomás</button></div>
+      <div id="opps"></div>
+      <div class="panel"><h2 class="label">Log</h2><ul class="log" id="log"></ul></div>
+    </aside>
+  </div>
+</div>
+<div class="proto-tag">A · Atlas</div>
+<script type="module">
+import { wire } from "./mock.js";
+wire({ onTotal: (t) => { document.getElementById("score").innerHTML = `${t}<small>fame</small>`; } });
+</script>
+</body></html>
