@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Estates · Blueprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Share+Tech+Mono&family=Stardos+Stencil:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bp:#0c3b66;--bpd:#082b4c;--ink:#e9f2ff;--ink2:rgba(233,242,255,.62);--ink3:rgba(233,242,255,.24);--red:#ff5d4f;--hl:#ffd75e}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background-color:var(--bp);color:var(--ink);font-family:'Share Tech Mono',monospace;
+ background-image:radial-gradient(ellipse at 45% 35%,rgba(255,255,255,.07),transparent 65%),
+ linear-gradient(rgba(255,255,255,.11) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.11) 1px,transparent 1px),
+ linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+ background-size:100% 100%,50px 50px,50px 50px,10px 10px,10px 10px}
+*{box-sizing:border-box}
+button{font-family:'Share Tech Mono',monospace;color:var(--ink);background:transparent;border:1.5px solid var(--ink);padding:4px 9px;cursor:pointer;font-size:12px;letter-spacing:.5px}
+button:hover:not(:disabled){background:rgba(255,255,255,.12)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.primary{background:var(--ink);color:var(--bp);font-weight:bold}
+button.primary:hover:not(:disabled){background:#fff}
+#app{position:fixed;inset:0;display:flex;flex-direction:column}
+header{height:42px;flex:none;display:flex;align-items:center;gap:14px;padding:0 12px;border-bottom:1px solid var(--ink3)}
+h1{font-family:'Stardos Stencil',sans-serif;font-size:23px;letter-spacing:4px;margin:0;font-weight:700}
+.sub{font-size:11px;color:var(--ink2);letter-spacing:1px}
+.spacer{flex:1}
+#round{font-size:12px;border:1px solid var(--ink2);padding:2px 8px}
+#autoBtn.on{background:var(--hl);color:#0c3b66;border-color:var(--hl)}
+#styleLabel{font-family:'Stardos Stencil';font-size:11px;letter-spacing:2px;border:1.5px solid var(--ink);padding:2px 7px;transform:rotate(-2deg)}
+main{flex:1;min-height:0;display:flex;gap:10px;padding:8px 10px}
+#sheet{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+#boardWrap{flex:1;min-height:0;position:relative;border:1.5px solid var(--ink2);outline:1px solid var(--ink3);outline-offset:3px}
+#board{width:100%;height:100%;display:block}
+#bottom{display:flex;gap:8px;height:146px;flex:none}
+.panel{border:1.5px solid var(--ink2);padding:5px 8px;position:relative;background:rgba(6,36,66,.5)}
+.panel h3{font-family:'Stardos Stencil';font-weight:400;font-size:12px;letter-spacing:2.5px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:baseline}
+.panel h3 small{font-family:'Share Tech Mono';font-size:10px;color:var(--ink2);letter-spacing:.5px}
+#parts{flex:1;min-width:0;display:flex;flex-direction:column}
+.pgrid{display:flex;gap:12px;flex:1;min-height:0}
+.cubes{display:flex;flex-direction:column;gap:5px}
+.crow{display:flex;gap:4px;align-items:center;min-height:28px}
+.code{font-size:10px;color:var(--ink2);width:28px}
+.cube{width:31px;height:27px;border:1.5px solid var(--ink);position:relative;display:inline-flex;align-items:center;justify-content:flex-end;padding-right:5px;font-size:15px;background:rgba(255,255,255,.04);flex:none}
+.cube i{position:absolute;left:2px;top:2px;bottom:2px;width:7px;background:var(--cc)}
+.cube.mid{opacity:.45}
+.pick{cursor:pointer;animation:pulse 1.3s infinite}
+.pick:hover{background:rgba(255,215,94,.25)}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,215,94,.0)}50%{box-shadow:0 0 0 4px rgba(255,215,94,.55)}}
+.chosen{box-shadow:0 0 0 3px var(--red)!important;transform:translateY(-3px)}
+.others{display:grid;grid-template-columns:repeat(2,auto);gap:6px 14px;align-content:start}
+.pitem{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--ink2)}
+.pitem .lab{width:62px;line-height:1.1}
+.part{display:inline-flex;align-items:center;justify-content:center;position:relative;flex:none}
+.part svg{display:block}
+.empty{color:var(--ink3);font-size:11px}
+#titleblock{width:236px;flex:none;padding:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr 1fr;font-size:10px}
+#titleblock>div{border-right:1px solid var(--ink3);border-bottom:1px solid var(--ink3);padding:3px 6px;display:flex;flex-direction:column;justify-content:center}
+#titleblock>div:nth-child(2n){border-right:none}
+#titleblock .k{color:var(--ink2);font-size:8.5px;letter-spacing:1px}
+#titleblock .v{font-size:12px}
+#titleblock .proj{grid-column:1/3;border-right:none}
+#titleblock .proj .v{font-family:'Stardos Stencil';font-size:17px;letter-spacing:3px}
+aside{width:334px;flex:none;display:flex;flex-direction:column;gap:8px;min-height:0}
+#players{display:flex;flex-direction:column;gap:3px}
+.prow{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:8px;padding:3px 6px;border:1px dashed var(--ink3);position:relative;transition:background .3s}
+.prow.auct{border:1.5px solid var(--ink)}
+.prow.active{background:rgba(255,215,94,.1)}
+.pn{font-size:13px;display:flex;gap:6px;align-items:center;grid-column:1;grid-row:1}
+.pd{grid-column:1;grid-row:2}
+.badge{font-size:8.5px;border:1px solid var(--ink);padding:0 4px;letter-spacing:1px}
+.pm{font-family:'Stardos Stencil';font-size:19px;text-align:right;grid-row:1/3;grid-column:2;align-self:center;min-width:56px}
+.pm small{font-family:'Share Tech Mono';font-size:9px;color:var(--ink2);display:block;text-align:right}
+.pd{font-size:10px;color:var(--ink2);display:flex;gap:6px;align-items:center}
+.chip{display:inline-block;width:13px;height:13px;border:1px solid var(--ink);background:var(--cc);font-size:8px;color:#082b4c;text-align:center;line-height:11px}
+.chip.newc{animation:pop .8s}
+@keyframes pop{0%{transform:scale(3) rotate(-30deg);opacity:0}60%{transform:scale(.9)}100%{transform:scale(1)}}
+.pos{color:#8ff0b4}.neg{color:#ffa08f}
+.pencil{position:absolute;font-family:'Architects Daughter',cursive;color:var(--red);font-size:17px;right:68px;top:-5px;pointer-events:none;white-space:nowrap;text-shadow:0 0 2px var(--bp);animation:write .5s steps(12) forwards,fadeaway .6s 2.2s forwards;clip-path:inset(0 100% 0 0)}
+@keyframes write{to{clip-path:inset(0 0 0 0)}}
+@keyframes fadeaway{to{opacity:0;transform:translateY(-6px)}}
+#desk{min-height:186px;display:flex;flex-direction:column}
+.dbody{display:flex;gap:10px;align-items:stretch;flex:1}
+.slot{width:110px;height:96px;border:1px dashed var(--ink2);display:flex;align-items:center;justify-content:center;flex:none;position:relative;
+ background-image:linear-gradient(var(--ink3),var(--ink3)),linear-gradient(var(--ink3),var(--ink3));background-size:1px 100%,100% 1px;background-position:center;background-repeat:no-repeat}
+.slot .big{transform:scale(1.9)}
+.slot .flip{animation:flip .7s}
+@keyframes flip{0%{transform:scale(1.9) rotateY(90deg)}100%{transform:scale(1.9) rotateY(0)}}
+.pname2{font-size:12px;margin-bottom:3px}
+.bids{flex:1;min-width:0;font-family:'Architects Daughter',cursive;color:var(--red);font-size:16px;line-height:1.15;overflow:hidden}
+.bid.new{animation:write .45s steps(10) forwards;clip-path:inset(0 100% 0 0)}
+.bid.out{text-decoration:line-through;text-decoration-thickness:2px;opacity:.7}
+.bid.top{display:inline-block;border:2px solid var(--red);border-radius:50% 45% 55% 48%;padding:0 8px;transform:rotate(-3deg)}
+.bid.pass{opacity:.55;font-size:14px}
+.bid.think{color:var(--ink2);font-size:14px}
+.dctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px;min-height:30px}
+.amt{font-family:'Stardos Stencil';font-size:20px;min-width:50px;text-align:center}
+.hint{font-size:11.5px;color:var(--hl)}
+.hint.dim{color:var(--ink2)}
+#preview{font-size:10.5px;color:var(--ink2);width:100%}
+#log{flex:1;min-height:60px;overflow:hidden;display:flex;flex-direction:column}
+#logList{flex:1;overflow:auto;font-size:11px;line-height:1.4;color:var(--ink2)}
+#logList div:first-child{color:var(--ink);animation:fadein .5s}
+@keyframes fadein{from{opacity:0;transform:translateX(-6px)}}
+footer{flex:none;font-size:10.5px;color:var(--ink2);padding:3px 12px 5px;text-align:center}
+footer a{color:var(--ink)}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+#fx svg{position:absolute;inset:0;width:100%;height:100%}
+.flyer{position:fixed;z-index:60;pointer-events:none}
+.check{position:fixed;z-index:61;width:128px;height:44px;border:1.5px solid var(--ink);background:var(--bpd);font-size:8px;padding:3px 6px;pointer-events:none;box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+.check b{font-family:'Stardos Stencil';font-size:15px;display:block;text-align:right}
+.check .sig{font-family:'Architects Daughter';color:var(--red);font-size:10px}
+.particle{position:fixed;pointer-events:none;color:var(--ink);font-size:12px;z-index:62}
+#stamp{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);pointer-events:none;opacity:0;z-index:20;text-align:center;color:var(--red);
+ border:5px double var(--red);padding:4px 20px 6px;font-family:'Stardos Stencil';background:rgba(12,59,102,.35);mix-blend-mode:screen}
+#stamp .t{font-size:64px;letter-spacing:8px;font-weight:700;line-height:1}
+#stamp .s{font-size:14px;letter-spacing:2px}
+.shake{animation:shake .35s}
+@keyframes shake{20%{transform:translate(3px,-2px)}40%{transform:translate(-3px,2px)}60%{transform:translate(2px,1px)}80%{transform:translate(-1px,-1px)}}
+#final{position:absolute;inset:8% 14%;background:rgba(8,43,76,.96);border:2px solid var(--ink);outline:1px solid var(--ink2);outline-offset:4px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:30;padding:14px}
+#final h2{font-family:'Stardos Stencil';letter-spacing:5px;margin:0;font-size:26px}
+#final table{border-collapse:collapse;font-size:13px}
+#final td,#final th{border:1px solid var(--ink3);padding:3px 10px;text-align:right}
+#final th{font-weight:normal;color:var(--ink2);font-size:11px}
+#final tr.win td{color:var(--hl)}
+/* board svg */
+.ln{fill:none;stroke:var(--ink);stroke-width:1.2}
+.ln2{fill:none;stroke:var(--ink2);stroke-width:1}
+.ln3{fill:none;stroke:var(--ink3);stroke-width:1}
+.dash{stroke-dasharray:5 4}
+.lbl{fill:var(--ink2);font-family:'Share Tech Mono';font-size:9px;letter-spacing:.5px}
+.lblb{fill:var(--ink);font-family:'Stardos Stencil';font-size:13px;letter-spacing:2px}
+.fnum{fill:var(--ink);font-family:'Share Tech Mono';font-size:13px;text-anchor:end}
+.rnum{fill:var(--ink);font-family:'Stardos Stencil';font-size:12px;text-anchor:middle}
+.bval{fill:var(--ink2);font-family:'Architects Daughter';font-size:11px;text-anchor:middle}
+.wave{fill:none;stroke:rgba(150,210,255,.45);stroke-width:1.2;stroke-dasharray:14 8;animation:flow 3s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-44}}
+.fresh .dl{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .75s ease-out forwards}
+.fresh .after{opacity:0;animation:fadeinS .45s .6s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadeinS{to{opacity:1}}
+.tgt{fill:rgba(255,215,94,.12);stroke:var(--hl);stroke-width:2;stroke-dasharray:6 4;cursor:pointer;animation:march 1s linear infinite}
+.tgt:hover{fill:rgba(255,215,94,.3)}
+@keyframes march{to{stroke-dashoffset:-20}}
+.tlab{fill:var(--hl);font-family:'Share Tech Mono';font-size:10px;text-anchor:middle;pointer-events:none}
+.compass{animation:spin 40s linear infinite;transform-origin:0 0}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:860px){
+ #app{overflow-y:auto;overflow-x:hidden}
+ header{height:auto;flex-wrap:wrap;padding:6px 10px;gap:8px}
+ h1{font-size:19px}
+ main{flex:none;flex-direction:column}
+ #sheet,aside{display:contents}
+ #boardWrap{order:1}#desk{order:2}#devs{order:3}#bottom{order:4}#log{order:5}
+ #boardWrap{flex:none;aspect-ratio:1060/600;height:auto}
+ #bottom{height:auto;flex-direction:column}
+ .pgrid{flex-wrap:wrap}
+ #titleblock{width:100%}
+ aside{width:auto}
+ #log{height:160px;flex:none}
+ #final{inset:2%}
+ #stamp .t{font-size:38px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+ <header>
+  <h1>THE ESTATES</h1><span class="sub">SITE PLAN · AUCTION DESK · SHEET A-101</span>
+  <span class="spacer"></span>
+  <span id="round">ROUND 07</span>
+  <button id="autoBtn">AUTO-PLAY: OFF</button>
+  <span id="styleLabel">2D · ARCHITECT'S BLUEPRINT</span>
+ </header>
+ <main>
+  <section id="sheet">
+   <div id="boardWrap">
+    <svg id="board" viewBox="0 0 1060 600" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="stamp"><div class="t">SOLD</div><div class="s"></div></div>
+    <div id="final"></div>
+   </div>
+   <div id="bottom">
+    <div id="parts" class="panel"><h3>PARTS SCHEDULE <small>only cubes at either END of a row may be auctioned</small></h3><div class="pgrid" id="pgrid"></div></div>
+    <div id="titleblock" class="panel">
+     <div class="proj"><span class="k">PROJECT</span><span class="v">THE ESTATES</span></div>
+     <div><span class="k">SHEET</span><span class="v">A-101</span></div>
+     <div><span class="k">SCALE</span><span class="v">1 : 200</span></div>
+     <div><span class="k">DRAWN BY</span><span class="v">CPU · AI</span></div>
+     <div><span class="k">ROUND</span><span class="v" id="tbRound">07</span></div>
+     <div><span class="k">ROWS COMPLETE</span><span class="v" id="tbRows">0 / 2</span></div>
+     <div><span class="k">REV</span><span class="v">C · PROTOTYPE</span></div>
+    </div>
+   </div>
+  </section>
+  <aside>
+   <div class="panel" id="devs"><h3>DEVELOPERS <small>pts = if game ended now</small></h3><div id="players"></div></div>
+   <div class="panel" id="desk"></div>
+   <div class="panel" id="log"><h3>SITE LOG</h3><div id="logList"></div></div>
+  </aside>
+ </main>
+ <footer>Not affiliated with Capstone Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://capstone-games.com/board-games/the-estates/" target="_blank">Capstone Games · The Estates</a></footer>
+</div>
+<div id="fx"></div>
+<script>
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const done=a=>{const t=a.effect.getTiming();return Promise.race([a.finished.catch(()=>{}),sleep((+t.duration||0)+(t.delay||0)+150)])};
+const COLS=['blue','green','grey','yellow','red','purple'];
+const CINFO={blue:['Skyline','#5cb2ff'],green:['Emerald','#5ee39a'],grey:['Collar','#c3ccd6'],yellow:['Golden','#ffd75e'],red:['Sienna','#ff7b5e'],purple:['Heather','#c49dff']};
+const PERMIT_DELTA={1:-1,2:1,3:2};
+const WD=[[3],[2],[1,4]];
+const NAMES=[['You','YOU'],['Vera Crane','VC'],['Bram Ledger','BL'],['Ottilie Graft','OG']];
+const LW=96,X0=100,FH=19;
+const lotX=i=>i<5?X0+i*LW:640+(i-5)*LW;
+const boundaryX=req=>req<=5?X0+req*LW:640+(req-5)*LW;
+const rowY=ri=>18+ri*194;
+const gyOf=ri=>rowY(ri)+136;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const nm=p=>NAMES[p][0], sh=p=>NAMES[p][1];
+const vb=(p,s)=>p===0?s.replace(/s$/,""):s;
+const sum=a=>a.reduce((x,y)=>x+y,0);
+let S, shownMoney=[0,0,0,0], gameId=0;
+const D=ms=>ms*(S.auto?0.7:1);
+
+function initState(){
+ const used=new Set(['6blue','3red','5green','4yellow','2blue','5grey','4red','1green','6red','3grey']);
+ const pool=[];COLS.forEach(c=>{for(let v=1;v<=6;v++)if(!used.has(v+c))pool.push({v,c})});
+ const purples=shuffle(pool.filter(f=>f.c==='purple')).slice(0,3);
+ const rest=shuffle(pool.filter(f=>f.c!=='purple')).slice(0,11);
+ const cubes=shuffle([...purples,...rest]);
+ return {
+  players:[9,11,7,13].map((m,i)=>({money:m})),
+  rows:[
+   {b:[{floors:[{v:6,c:'blue'},{v:3,c:'red'}],roof:4},{floors:[{v:5,c:'green'}],roof:null},{floors:[{v:4,c:'yellow'},{v:2,c:'blue'}],roof:null}],req:4,permit:null,mayor:false},
+   {b:[{floors:[{v:5,c:'grey'},{v:4,c:'red'},{v:1,c:'green'}],roof:2},{floors:[{v:6,c:'red'}],roof:null}],req:5,permit:2,mayor:false},
+   {b:[{floors:[{v:3,c:'grey'}],roof:null}],req:4,permit:null,mayor:false}],
+  certs:{blue:1,red:0,green:2,yellow:3,grey:0},
+  supply:{cubes:[cubes.slice(0,5),cubes.slice(5,10),cubes.slice(10)],roofs:shuffle([1,1,2,3,3,4,5,5,6,6]),permits:[1,3],mayor:true,cancel:true},
+  auctioneer:1,round:7,phase:'pick',piece:null,bids:[],high:null,bidder:null,winner:null,pending:null,bidDraft:1,
+  log:[],auto:S?S.auto:false,fresh:null,curPls:[]
+ };
+}
+
+/* ---------- rules ---------- */
+const topF=b=>b.floors[b.floors.length-1];
+const isWD=(ri,bi)=>WD[ri].includes(bi);
+const rowComplete=r=>r.b.length>0&&r.b.length>=r.req&&r.b.every(b=>b.roof!=null);
+function legal(piece,bd){
+ const out=[];
+ bd.rows.forEach((r,ri)=>{
+  if(piece.kind==='mayor'){if(!bd.rows.some(x=>x.mayor))out.push({kind:'mayor',row:ri});return}
+  if(rowComplete(r))return;
+  if(piece.kind==='cube'){
+   r.b.forEach((b,bi)=>{if(b.roof==null&&b.floors.length<6&&!isWD(ri,bi)&&topF(b).v>piece.v)out.push({kind:'stack',row:ri,b:bi})});
+   if(r.b.length<r.req)out.push({kind:'new',row:ri});
+  }else if(piece.kind==='roof'){
+   r.b.forEach((b,bi)=>{if(b.roof==null)out.push({kind:'roof',row:ri,b:bi})});
+  }else if(piece.kind==='permit'){
+   const nr=4+PERMIT_DELTA[piece.v];
+   if(r.permit==null&&nr>=Math.max(1,r.b.length)&&nr<=8)out.push({kind:'permit',row:ri});
+  }else if(piece.kind==='cancel'){if(r.permit!=null)out.push({kind:'cancel',row:ri})}
+ });
+ return out;
+}
+function applyPlace(bd,piece,pl,pi){
+ const r=bd.rows[pl.row];
+ if(pl.kind==='new')r.b.push({floors:[{v:piece.v,c:piece.c}],roof:null});
+ else if(pl.kind==='stack')r.b[pl.b].floors.push({v:piece.v,c:piece.c});
+ else if(pl.kind==='roof')r.b[pl.b].roof=piece.v;
+ else if(pl.kind==='permit'){r.permit=piece.v;r.req=4+PERMIT_DELTA[piece.v]}
+ else if(pl.kind==='mayor')r.mayor=true;
+ else if(pl.kind==='cancel'){r.permit=null;r.req=Math.max(4,r.b.length)}
+ let cert=null;
+ if(piece.kind==='cube'&&bd.certs[piece.c]==null){bd.certs[piece.c]=pi;cert=piece.c}
+ return cert;
+}
+const bVal=b=>sum(b.floors.map(f=>f.v))+(b.roof||0);
+function rowScores(bd,ri,factor){
+ const r=bd.rows[ri];const f=factor!=null?factor:(rowComplete(r)?1:-1);const m=f*(r.mayor?2:1);
+ const arr=[0,0,0,0];
+ r.b.forEach(b=>{const o=bd.certs[topF(b).c];if(o!=null)arr[o]+=m*bVal(b)});
+ return arr;
+}
+const nowPts=(bd,p)=>sum(bd.rows.map((r,ri)=>rowScores(bd,ri)[p]));
+function expFactor(r){
+ if(rowComplete(r))return 1;
+ const p=sum(r.b.map(b=>b.roof!=null?1:.55))/Math.max(1,r.req);
+ return Math.max(-1,Math.min(.7,2.3*p-1.25));
+}
+function rel(bd,p){
+ const e=[0,0,0,0];bd.rows.forEach((r,ri)=>rowScores(bd,ri,expFactor(r)).forEach((v,i)=>e[i]+=v));
+ return e[p]-(sum(e)-e[p])/3;
+}
+const cloneBd=bd=>({rows:JSON.parse(JSON.stringify(bd.rows)),certs:{...bd.certs}});
+function evalPiece(p,piece){
+ const pc=piece.kind==='roof'&&!piece.revealed?{...piece,v:3.5}:piece;
+ const pls=legal(pc,S);if(!pls.length)return{v:-99,pl:null};
+ const base=rel(S,p);let best=-99,bestPl=null;
+ for(const pl of pls){const bd=cloneBd(S);applyPlace(bd,pc,pl,p);const v=rel(bd,p)-base+Math.random()*.6;if(v>best){best=v;bestPl=pl}}
+ return{v:best,pl:bestPl};
+}
+function availablePieces(){
+ const out=[],sp=S.supply;
+ sp.cubes.forEach((row,ri)=>{if(!row.length)return;const ends=row.length>1?[0,row.length-1]:[0];ends.forEach(i=>out.push({kind:'cube',v:row[i].v,c:row[i].c,src:{row:ri,i},key:`c${ri}-${i}`}))});
+ if(sp.roofs.length)out.push({kind:'roof',v:sp.roofs[0],key:'roof'});
+ sp.permits.forEach(v=>out.push({kind:'permit',v,key:'p'+v}));
+ if(sp.mayor)out.push({kind:'mayor',key:'mayor'});
+ if(sp.cancel)out.push({kind:'cancel',key:'cancel'});
+ return out.filter(p=>legal(p,S).length);
+}
+function takeFromSupply(pc){
+ const sp=S.supply;
+ if(pc.kind==='cube')sp.cubes[pc.src.row].splice(pc.src.i,1);
+ else if(pc.kind==='roof')sp.roofs.shift();
+ else if(pc.kind==='permit')sp.permits=sp.permits.filter(v=>v!==pc.v);
+ else if(pc.kind==='mayor')sp.mayor=false;
+ else if(pc.kind==='cancel')sp.cancel=false;
+}
+function pieceName(pc){
+ if(pc.kind==='cube')return`Floor ${pc.v} · ${CINFO[pc.c][0]}`;
+ if(pc.kind==='roof')return pc.revealed?`Rooftop ${pc.v}`:'Rooftop ?';
+ if(pc.kind==='permit')return`Permit ${pc.v} (${PERMIT_DELTA[pc.v]>0?'+':''}${PERMIT_DELTA[pc.v]} lot)`;
+ return pc.kind==='mayor'?'The Mayor (×2 row)':'Cancel cube';
+}
+
+/* ---------- AI ---------- */
+function aiPick(a){let best=null,bv=-1e9;for(const pc of availablePieces()){const v=evalPiece(a,pc).v+Math.random()*1.5;if(v>bv){bv=v;best=pc}}return best}
+function aiBid(p){
+ const v=evalPiece(p,S.piece).v;const min=(S.high?S.high.amt:0)+1;
+ const cap=Math.min(S.players[p].money,Math.floor(v*.8+Math.random()*1.8-.4));
+ if(cap<min)return 0;
+ return Math.random()<.35&&cap>min?min+1+Math.floor(Math.random()*(cap-min)):min;
+}
+function aiDecide(a){
+ const B=S.high.amt;if(S.players[a].money<B)return'give';
+ const own=evalPiece(a,S.piece).v,their=evalPiece(S.high.p,S.piece).v;
+ return own-B>B-their/3?'keep':'give';
+}
+const aiPlace=(p,pc)=>evalPiece(p,pc).pl||legal(pc,S)[0];
+
+/* ---------- drawing helpers ---------- */
+function partHTML(pc,big){
+ const cls=big?'big':'';
+ if(pc.kind==='cube')return`<div class="cube ${cls}" style="--cc:${CINFO[pc.c][1]}"><i></i><b>${pc.v}</b></div>`;
+ if(pc.kind==='roof')return`<div class="part ${cls}"><svg width="40" height="28" viewBox="0 0 40 28"><path d="M2 25 L20 4 L38 25 Z" class="ln" style="fill:rgba(0,0,0,.25)"/><text x="20" y="22" class="rnum">${pc.revealed?pc.v:'?'}</text></svg></div>`;
+ if(pc.kind==='permit')return`<div class="part ${cls}"><svg width="34" height="28" viewBox="0 0 34 28"><rect x="2" y="6" width="30" height="12" fill="url(#pstr)" class="ln"/><path d="M6 18v8M28 18v8" class="ln"/><text x="17" y="15.5" class="rnum" style="font-size:10px;fill:#082b4c;paint-order:stroke;stroke:#ffd75e;stroke-width:3">${pc.v}</text></svg></div>`;
+ if(pc.kind==='mayor')return`<div class="part ${cls}"><svg width="34" height="28" viewBox="0 0 40 30">${hatPath(0,0)}</svg></div>`;
+ return`<div class="part ${cls}"><svg width="28" height="28" viewBox="0 0 28 28"><rect x="3" y="3" width="22" height="22" class="ln"/><path d="M8 8L20 20M20 8L8 20" stroke="var(--red)" stroke-width="2.5"/></svg></div>`;
+}
+const hatPath=(x,y)=>`<g transform="translate(${x},${y})"><path d="M3 25h34" class="ln" style="stroke-width:2"/><path d="M11 25v-3h18v3M12 22V5h16v17" class="ln" style="fill:rgba(0,0,0,.3)"/><path d="M12 17h16" stroke="var(--red)" stroke-width="3"/></g>`;
+const svgDefs=`<pattern id="pstr" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#082b4c"/><rect width="4" height="8" fill="#ffd75e"/></pattern>`;
+
+function boardSVG(){
+ let s=`<defs>${svgDefs}
+ <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="rgba(233,242,255,.28)" stroke-width="1.2"/></pattern>
+ <pattern id="grass" width="18" height="15" patternUnits="userSpaceOnUse"><path d="M3 11l2-4 2 4M11 5l2-4 2 4" fill="none" stroke="rgba(233,242,255,.2)" stroke-width=".9"/></pattern>
+ <pattern id="earth" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(233,242,255,.35)" stroke-width="1"/></pattern></defs>`;
+ s+=`<rect x="10" y="12" width="80" height="578" class="ln" style="fill:rgba(255,255,255,.035)"/><path d="M50 16V586" class="ln3 dash"/>`;
+ s+=`<rect x="580" y="12" width="60" height="578" style="fill:rgba(120,200,255,.07)"/><path d="M580 12V590M640 12V590" class="ln2"/>`;
+ [590,603,616,629].forEach((x,k)=>{let d=`M${x} 14`;for(let y=22;y<=588;y+=8)d+=` L${(x+3*Math.sin(y/13+k*1.7)).toFixed(1)} ${y}`;s+=`<path d="${d}" class="wave" style="animation-delay:-${k*.7}s"/>`});
+ s+=`<text transform="translate(614,300) rotate(-90)" class="lblb" text-anchor="middle" style="font-size:11px;fill:rgba(170,220,255,.8);paint-order:stroke;stroke:#0c3b66;stroke-width:5">RIVER</text>`;
+ S.rows.forEach((r,ri)=>{
+  const y0=rowY(ri),gy=gyOf(ri),RL='ABC'[ri],comp=rowComplete(r);
+  s+=`<text x="16" y="${y0+16}" class="lblb" style="font-size:11px">MAIN ST</text><text x="16" y="${y0+30}" class="lbl">ROW ${RL}</text>`;
+  if(r.mayor)s+=`<g class="${fr(ri,'mayor')}"><g class="after">${hatPath(30,gy-58)}</g><text x="50" y="${gy-8}" class="rnum after" style="fill:var(--red);font-size:15px">×2</text></g>`;
+  else s+=`<rect x="18" y="${gy-60}" width="64" height="54" class="ln3 dash"/><text x="50" y="${gy-30}" class="lbl" text-anchor="middle">MAYOR</text><text x="50" y="${gy-19}" class="lbl" text-anchor="middle">SLOT</text>`;
+  for(let i=0;i<8;i++){
+   const x=lotX(i)+4,w=LW-8,inReq=i<r.req;
+   const fill=isWD(ri,i)?'url(#hatch)':i>=5?'url(#grass)':'none';
+   s+=`<rect x="${x}" y="${y0+4}" width="${w}" height="${gy-y0-2}" class="${inReq?'ln2':'ln3 dash'}" style="fill:${fill}"/>`;
+   s+=`<text x="${x+4}" y="${y0+14}" class="lbl">L-${RL}${i+1}</text>`;
+   if(isWD(ri,i))s+=`<text x="${x+4}" y="${y0+26}" class="lbl" style="fill:var(--hl)">WHITE DIRT · 1 FL</text>`;
+  }
+  s+=`<rect x="${X0}" y="${gy}" width="${928-X0}" height="7" style="fill:url(#earth)"/><path d="M${X0} ${gy}H928" class="ln" style="stroke-width:1.8"/>`;
+  r.b.forEach((b,bi)=>{
+   const x=lotX(bi)+14,w=LW-28;
+   b.floors.forEach((f,k)=>{
+    const y=gy-(k+1)*FH;
+    s+=`<g class="${fr(ri,'f',bi,k)}"><rect x="${x}" y="${y}" width="${w}" height="${FH}" class="after" style="fill:rgba(255,255,255,.05)"/><path d="M${x} ${y}h${w}v${FH}h-${w}Z" pathLength="1" class="ln dl"/><rect x="${x+2}" y="${y+2}" width="8" height="${FH-4}" fill="${CINFO[f.c][1]}" class="after"/><path d="M${x+16} ${y+6}h9v7h-9zM${x+30} ${y+6}h9v7h-9z" class="ln3 after"/><text x="${x+w-5}" y="${y+14}" class="fnum after">${f.v}</text></g>`;
+   });
+   const ty=gy-b.floors.length*FH;
+   if(b.roof!=null)s+=`<g class="${fr(ri,'r',bi)}"><path d="M${x-5} ${ty}L${x+w/2} ${ty-22}L${x+w+5} ${ty}Z" pathLength="1" class="ln dl" style="fill:rgba(0,0,0,.18)"/><text x="${x+w/2}" y="${ty-5}" class="rnum after">${b.roof}</text></g>`;
+   const o=S.certs[topF(b).c];
+   s+=`<text x="${x+w/2}" y="${ty-(b.roof!=null?27:5)}" class="bval">${bVal(b)}${o!=null?' → '+sh(o):' · no cert'}</text>`;
+  });
+  const bx=boundaryX(r.req);
+  if(r.req<8){
+   if(r.permit!=null)s+=`<g class="${fr(ri,'permit')}"><rect x="${bx-8}" y="${gy-62}" width="16" height="62" fill="url(#pstr)" class="ln after"/><rect x="${bx-15}" y="${gy-80}" width="30" height="16" class="ln" style="fill:#082b4c"/><text x="${bx}" y="${gy-68}" class="rnum" style="font-size:11px">P${r.permit}</text></g>`;
+   else s+=`<path d="M${bx} ${y0+4}V${gy}" stroke="var(--red)" stroke-width="1.4" stroke-dasharray="8 3 2 3"/><text x="${bx+3}" y="${y0+26}" class="lbl" style="fill:var(--red)">LIMIT</text>`;
+  }
+  const dy=gy+26,x1=X0+4,x2=bx-4,nb=r.b.length,nr=r.b.filter(b=>b.roof!=null).length;
+  s+=`<path d="M${x1} ${gy+10}V${dy+5}M${x2} ${gy+10}V${dy+5}M${x1} ${dy}H${x2}M${x1-4} ${dy+4}l8 -8M${x2-4} ${dy+4}l8 -8" class="ln2"/>`;
+  const dtxt=`REQ ${r.req} LOTS · BUILT ${nb} · ROOFED ${nr}${r.permit!=null?' · PERMIT '+r.permit:''}`;
+  s+=`<rect x="${(x1+x2)/2-112}" y="${dy-7}" width="224" height="13" style="fill:#0c3b66"/><text x="${(x1+x2)/2}" y="${dy+3}" class="lbl" text-anchor="middle" style="fill:var(--ink)">${dtxt}</text>`;
+  const sc=rowScores(S,ri);
+  s+=`<g><rect x="938" y="${y0+4}" width="114" height="${gy-y0+30}" class="${comp?'ln':'ln2'}" style="fill:rgba(8,43,76,.6)"/><text x="946" y="${y0+20}" class="lblb">ROW ${RL}</text>
+   <text x="1046" y="${y0+20}" class="lbl" text-anchor="end" style="fill:${comp?'#8ff0b4':'#ffa08f'}">${comp?'COMPLETE +':'OPEN −'}${r.mayor?' ×2':''}</text><path d="M944 ${y0+27}H1046" class="ln3"/>
+   ${[0,1,2,3].map(p=>`<text x="948" y="${y0+46+p*20}" class="lbl" style="font-size:11px;fill:var(--ink)">${sh(p)}</text><text x="1044" y="${y0+46+p*20}" text-anchor="end" style="font-family:'Stardos Stencil';font-size:15px;fill:${sc[p]>0?'#8ff0b4':sc[p]<0?'#ffa08f':'rgba(233,242,255,.4)'}">${sc[p]>0?'+':''}${sc[p]}</text>`).join('')}
+   <text x="995" y="${y0+132}" class="lbl" text-anchor="middle">score if game ended now</text></g>`;
+ });
+ s+=`<text x="${(640+928)/2}" y="10" class="lbl" text-anchor="middle">MEADOW LOTS · ACROSS RIVER</text>`;
+ s+=`<g transform="translate(1000,580)"><g class="compass"><circle r="12" class="ln3"/><path d="M0 -14L3 0L0 14L-3 0Z" class="ln2"/></g><text y="-16" class="lbl" text-anchor="middle">N</text></g>`;
+ s+=`<g id="targets"></g>`;
+ return s;
+}
+function fr(ri,kind,bi,k){
+ const f=S.fresh;if(!f||f.row!==ri||f.kind!==kind)return'';
+ if(kind==='f')return f.b===bi&&f.k===k?'fresh':'';
+ if(kind==='r')return f.b===bi?'fresh':'';
+ return'fresh';
+}
+function targetRect(pl){
+ const r=S.rows[pl.row],y0=rowY(pl.row),gy=gyOf(pl.row);
+ if(pl.kind==='new'||pl.kind==='stack'||pl.kind==='roof'){const i=pl.kind==='new'?r.b.length:pl.b;return{x:lotX(i)+6,y:y0+18,w:LW-12,h:gy-y0-14,lab:pl.kind==='new'?'NEW BLDG':pl.kind==='stack'?'STACK':'ROOF'}}
+ if(pl.kind==='permit'){const bx=boundaryX(4+PERMIT_DELTA[S.piece.v]);return{x:bx-22,y:y0+18,w:44,h:gy-y0-14,lab:'REQ→'+(4+PERMIT_DELTA[S.piece.v])}}
+ if(pl.kind==='mayor')return{x:16,y:gy-64,w:68,h:62,lab:'MAYOR'};
+ const bx=boundaryX(r.req);return{x:bx-20,y:gy-86,w:40,h:86,lab:'CANCEL'};
+}
+function targetPoint(pl,pc){
+ const r=S.rows[pl.row],gy=gyOf(pl.row);
+ if(pl.kind==='new')return{x:lotX(r.b.length)+LW/2,y:gy-FH/2};
+ if(pl.kind==='stack')return{x:lotX(pl.b)+LW/2,y:gy-(r.b[pl.b].floors.length+.5)*FH};
+ if(pl.kind==='roof')return{x:lotX(pl.b)+LW/2,y:gy-r.b[pl.b].floors.length*FH-10};
+ if(pl.kind==='permit')return{x:boundaryX(4+PERMIT_DELTA[pc.v]),y:gy-30};
+ if(pl.kind==='mayor')return{x:50,y:gy-33};
+ return{x:boundaryX(r.req),y:gy-30};
+}
+function toScreen(x,y){const m=$('#board').getScreenCTM();return{x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f}}
+function centerOf(el){const r=el.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,r}}
+
+/* ---------- render ---------- */
+function renderBoard(){$('#board').innerHTML=boardSVG();renderTargets()}
+function renderTargets(){
+ const g=$('#targets');if(!g)return;
+ if(!(S.pending&&S.pending.type==='place')){g.innerHTML='';return}
+ S.curPls=legal(S.piece,S);
+ g.innerHTML=S.curPls.map((pl,i)=>{const t=targetRect(pl);return`<rect class="tgt" data-i="${i}" x="${t.x}" y="${t.y}" width="${t.w}" height="${t.h}"/><text class="tlab" x="${t.x+t.w/2}" y="${t.y+12}">${t.lab}</text>`}).join('');
+}
+function renderParts(){
+ const P=S.pending,humanPick=P&&P.type==='pick';
+ const avail=new Set(availablePieces().map(p=>p.key));
+ const pk=k=>humanPick&&avail.has(k)?'pick':'';
+ let h='<div class="cubes">';
+ S.supply.cubes.forEach((row,ri)=>{
+  h+=`<div class="crow"><span class="code">F-${ri+1}</span>`;
+  row.forEach((f,i)=>{const end=i===0||i===row.length-1;h+=`<div class="cube ${end?pk(`c${ri}-${i}`):'mid'}" data-key="c${ri}-${i}" style="--cc:${CINFO[f.c][1]}"><i></i><b>${f.v}</b></div>`});
+  if(!row.length)h+='<span class="empty">— row exhausted —</span>';
+  h+='</div>';
+ });
+ h+='</div><div class="others">';
+ const sp=S.supply;
+ h+=`<div class="pitem"><span class="lab">R-01 ROOFTOPS<br>×${sp.roofs.length} hidden</span>${sp.roofs.length?`<div class="${pk('roof')}" data-key="roof">${partHTML({kind:'roof'})}</div>`:'<span class="empty">none</span>'}</div>`;
+ h+=`<div class="pitem"><span class="lab">P-01 PERMITS</span>${sp.permits.map(v=>`<div class="${pk('p'+v)}" data-key="p${v}">${partHTML({kind:'permit',v})}</div>`).join('')||'<span class="empty">none</span>'}</div>`;
+ h+=`<div class="pitem"><span class="lab">M-01 MAYOR<br>×2 one row</span>${sp.mayor?`<div class="${pk('mayor')}" data-key="mayor">${partHTML({kind:'mayor'})}</div>`:'<span class="empty">placed</span>'}</div>`;
+ h+=`<div class="pitem"><span class="lab">X-01 CANCEL<br>kills permit</span>${sp.cancel?`<div class="${pk('cancel')}" data-key="cancel">${partHTML({kind:'cancel'})}</div>`:'<span class="empty">used</span>'}</div>`;
+ h+='</div>';
+ $('#pgrid').innerHTML=h;
+}
+function renderPlayers(){
+ const act=S.phase==='bid'?S.bidder:S.phase==='place'?S.winner:S.auctioneer;
+ $('#players').innerHTML=S.players.map((pl,i)=>{
+  const pts=nowPts(S,i),certs=COLS.filter(c=>S.certs[c]===i);
+  return`<div class="prow ${i===S.auctioneer?'auct':''} ${i===act?'active':''}" id="pl-${i}">
+   <div class="pn">${nm(i)}${i===0?' <span class="badge">YOU</span>':''}${i===S.auctioneer?' <span class="badge">AUCTIONEER</span>':''}</div>
+   <div class="pm"><span id="money-${i}">$${shownMoney[i]}M</span><small>total ${pts+pl.money}</small></div>
+   <div class="pd">${certs.map(c=>`<span class="chip ${S.newCert===c?'newc':''}" title="${CINFO[c][0]}" style="--cc:${CINFO[c][1]}">${CINFO[c][0][0]}</span>`).join('')||'no certs'} · pts <b class="${pts>0?'pos':pts<0?'neg':''}">${pts>0?'+':''}${pts}</b></div></div>`;
+ }).join('');
+ S.newCert=null;
+}
+function renderDesk(){
+ const P=S.pending,a=S.auctioneer;
+ let h=`<h3>AUCTION DESK <small>auctioneer · ${nm(a)}</small></h3><div class="dbody"><div class="slot" id="deskSlot">`;
+ if(S.piece){h+=partHTML(S.piece,true);if(S.piece.justRevealed){h=h.replace('part big','part big flip');S.piece.justRevealed=false}}
+ else h+='<span class="empty">— on the block —</span>';
+ h+=`</div><div class="bids"><div class="pname2" style="font-family:'Share Tech Mono';color:var(--ink)">${S.piece?pieceName(S.piece):''}</div>`;
+ S.bids.forEach(b=>{const top=S.high&&S.high.p===b.p&&b.amt===S.high.amt;h+=`<div><span class="bid ${b.shown?'':'new'} ${b.amt?(top?'top':'out'):'pass'}">${sh(b.p)} ${b.amt?'$'+b.amt+'M':'— pass'}</span></div>`;b.shown=true});
+ if(S.phase==='bid'&&S.bidder!=null&&S.bidder!==0)h+=`<div class="bid think">${sh(S.bidder)} considering…</div>`;
+ h+='</div></div><div class="dctl">';
+ const T=P&&P.type;
+ if(S.phase==='pick')h+=T==='pick'?`<span class="hint">Your turn to auction. Pick a pulsing part in the PARTS SCHEDULE.</span>`:`<span class="hint dim">${nm(a)} is reviewing the schedule…</span>`;
+ else if(T==='bid'){const min=(S.high?S.high.amt:0)+1,m=S.players[0].money;
+  h+=`<button data-act="minus" ${S.bidDraft<=min?'disabled':''}>−</button><span class="amt">$${S.bidDraft}M</span><button data-act="plus" ${S.bidDraft>=m?'disabled':''}>+</button><button class="primary" data-act="bid" ${m<min?'disabled':''}>BID</button><button data-act="pass">PASS</button>`}
+ else if(T==='decide'){const B=S.high.amt;h+=`<button class="primary" data-act="give">GIVE → ${sh(S.high.p)} · collect $${B}M</button><button data-act="keep" ${S.players[0].money<B?'disabled':''}>KEEP · pay ${sh(S.high.p)} $${B}M</button>`}
+ else if(S.phase==='decide')h+=`<span class="hint dim">${nm(a)} weighs it: give or keep?</span>`;
+ else if(T==='place')h+=`<span class="hint">Draft it in. Click a dashed target on the site plan.</span><div id="preview">hover a target for a score preview</div>`;
+ else if(S.phase==='place')h+=`<span class="hint dim">${nm(S.winner)} is drafting ${S.piece?pieceName(S.piece):''}…</span>`;
+ else if(S.phase==='bid')h+=`<span class="hint dim">Bids go clockwise from the auctioneer's left.</span>`;
+ h+='</div>';
+ $('#desk').innerHTML=h;
+}
+function renderLog(){$('#logList').innerHTML=S.log.slice(0,40).map(l=>`<div>${l}</div>`).join('')}
+function renderAll(){
+ renderParts();renderPlayers();renderDesk();renderTargets();renderLog();
+ const rd=String(S.round).padStart(2,'0');$('#round').textContent='ROUND '+rd;$('#tbRound').textContent=rd;
+ $('#tbRows').textContent=S.rows.filter(rowComplete).length+' / 2';
+}
+function log(t){S.log.unshift(t);renderLog()}
+
+/* ---------- effects ---------- */
+async function flyPiece(pc){
+ const src=document.querySelector(`#pgrid [data-key="${pc.key}"]`),dst=$('#deskSlot');
+ if(!src||!dst)return;
+ const a=centerOf(src),b=centerOf(dst);
+ const el=document.createElement('div');el.className='flyer';el.innerHTML=partHTML(pc);
+ document.body.appendChild(el);
+ const w=src.getBoundingClientRect().width,hh=src.getBoundingClientRect().height;
+ el.style.left=(a.x-w/2)+'px';el.style.top=(a.y-hh/2)+'px';
+ const dx=b.x-a.x,dy=b.y-a.y;
+ await done(el.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy*.5-60}px) scale(1.6) rotate(-8deg)`},{transform:`translate(${dx}px,${dy}px) scale(1.9)`}],{duration:D(650),easing:'ease-in-out',fill:'forwards'}));
+ el.remove();
+}
+function annotate(p,amt){
+ const row=$('#pl-'+p);if(!row)return;
+ const n=document.createElement('div');n.className='pencil';n.textContent=amt?`bid $${amt}M!`:'pass…';
+ n.style.transform=`rotate(${(Math.random()*8-4).toFixed(1)}deg)`;row.appendChild(n);
+ setTimeout(()=>n.remove(),3000);
+}
+async function stamp(t,sub){
+ const st=$('#stamp');st.querySelector('.t').textContent=t;st.querySelector('.s').textContent=sub;
+ const rot=-8-Math.random()*8;
+ const an=st.animate([{opacity:0,transform:`translate(-50%,-50%) scale(3.2) rotate(${rot-10}deg)`},{opacity:1,transform:`translate(-50%,-50%) scale(.94) rotate(${rot}deg)`,offset:.6},{opacity:1,transform:`translate(-50%,-50%) scale(1) rotate(${rot}deg)`}],{duration:D(380),easing:'cubic-bezier(.5,0,.8,.4)',fill:'forwards'});
+ await done(an);
+ const bw=$('#boardWrap');bw.classList.remove('shake');void bw.offsetWidth;bw.classList.add('shake');
+ const c=centerOf(st);burst(c.x,c.y,14,['var(--red)'],'■');
+ await sleep(D(950));
+ await done(st.animate([{opacity:1,transform:`translate(-50%,-50%) scale(1) rotate(${rot}deg)`},{opacity:0,transform:`translate(-50%,-50%) scale(1.06) rotate(${rot}deg)`}],{duration:D(300),fill:'forwards'}));
+}
+function burst(x,y,n,colors,glyph){
+ for(let i=0;i<n;i++){
+  const p=document.createElement('div');p.className='particle';p.textContent=glyph||['+','×','□','·'][i%4];
+  p.style.left=x+'px';p.style.top=y+'px';p.style.color=colors[i%colors.length];p.style.fontSize=(8+Math.random()*10)+'px';
+  document.body.appendChild(p);
+  const ang=Math.random()*Math.PI*2,dist=40+Math.random()*120;
+  p.animate([{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${Math.cos(ang)*dist}px,${Math.sin(ang)*dist+60}px) rotate(${Math.random()*540}deg)`,opacity:0}],{duration:900+Math.random()*600,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>p.remove();
+ }
+}
+function tickMoney(){
+ const from=[...shownMoney],to=S.players.map(p=>p.money),t0=performance.now();
+ const step=t=>{const k=Math.min(1,(t-t0)/600);for(let i=0;i<4;i++){shownMoney[i]=Math.round(from[i]+(to[i]-from[i])*k);const el=$('#money-'+i);if(el)el.textContent='$'+shownMoney[i]+'M'}if(k<1)requestAnimationFrame(step)};
+ requestAnimationFrame(step);
+}
+async function sendCheck(pay){
+ const a=$('#pl-'+pay.from),b=$('#pl-'+pay.to);
+ const n=Math.min(pay.amt,4),tasks=[];
+ for(let k=0;k<n;k++){
+  const ca=centerOf(a),cb=centerOf(b);
+  const el=document.createElement('div');el.className='check';
+  el.innerHTML=`PAY TO ${nm(pay.to).toUpperCase()}<b>$1,000,000</b><span class="sig">${nm(pay.from)}</span>`;
+  el.style.left=(ca.x-64)+'px';el.style.top=(ca.y-22)+'px';document.body.appendChild(el);
+  const dx=cb.x-ca.x,dy=cb.y-ca.y;
+  tasks.push(done(el.animate([{transform:'translate(0,0) rotate(0) scale(.6)',opacity:0},{transform:`translate(${dx*.4-30}px,${dy*.4}px) rotate(-10deg) scale(1)`,opacity:1,offset:.35},{transform:`translate(${dx}px,${dy}px) rotate(4deg) scale(.7)`,opacity:.2}],{duration:D(850),delay:k*D(140),easing:'ease-in-out',fill:'forwards'})).then(()=>el.remove()));
+ }
+ S.players[pay.from].money-=pay.amt;S.players[pay.to].money+=pay.amt;
+ await Promise.all(tasks);tickMoney();
+}
+async function draftTo(pl,pc){
+ const fx=$('#fx');const from=centerOf($('#deskSlot'));const t=targetPoint(pl,pc);const to=toScreen(t.x,t.y);
+ fx.innerHTML=`<svg><path d="M${from.x} ${from.y}L${to.x} ${to.y}" pathLength="1" stroke="#e9f2ff" stroke-width="1.3" fill="none" stroke-dasharray="1" stroke-dashoffset="1" id="dline"/><path d="M${from.x} ${from.y}L${to.x} ${to.y}" stroke="rgba(233,242,255,.25)" stroke-width="6" fill="none" stroke-dasharray="2 10" opacity="0" id="dline2"/><g id="xh" opacity="0" transform="translate(${to.x},${to.y})"><circle r="14" fill="none" stroke="#ffd75e" stroke-width="1.4"/><path d="M-22 0H22M0 -22V22" stroke="#ffd75e" stroke-width="1"/></g><text x="${(from.x+to.x)/2}" y="${(from.y+to.y)/2-8}" fill="#ff5d4f" font-family="Architects Daughter" font-size="15" opacity="0" id="dlab">${pieceName(pc)}</text></svg>`;
+ const dur=D(600);
+ fx.querySelector('#dline').animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:dur,easing:'ease-out',fill:'forwards'});
+ fx.querySelector('#dline2').animate([{opacity:0},{opacity:1}],{duration:dur,fill:'forwards'});
+ fx.querySelector('#dlab').animate([{opacity:0},{opacity:1}],{duration:dur,fill:'forwards'});
+ await sleep(dur*.7);
+ await done(fx.querySelector('#xh').animate([{opacity:0,transform:`translate(${to.x}px,${to.y}px) scale(2.5)`},{opacity:1,transform:`translate(${to.x}px,${to.y}px) scale(1)`}],{duration:D(300),fill:'forwards'}));
+ return()=>{const s=fx.querySelector('svg');if(s)s.animate([{opacity:1},{opacity:0}],{duration:500,fill:'forwards'}).onfinish=()=>{if(fx.querySelector('svg')===s)fx.innerHTML=''}};
+}
+
+/* ---------- human input ---------- */
+function ask(type){return new Promise(res=>{S.pending={type,res};renderAll();if(S.auto)autoResolve()})}
+function resolvePending(v){const p=S.pending;if(!p)return;S.pending=null;p.res(v);renderAll()}
+async function autoResolve(){
+ const p=S.pending;if(!p)return;await sleep(D(800));if(S.pending!==p)return;
+ const t=p.type;resolvePending(t==='pick'?aiPick(0):t==='bid'?aiBid(0):t==='decide'?aiDecide(0):aiPlace(0,S.piece));
+}
+$('#pgrid').addEventListener('click',e=>{
+ const el=e.target.closest('[data-key]');if(!el||!(S.pending&&S.pending.type==='pick'))return;
+ const pc=availablePieces().find(p=>p.key===el.dataset.key);if(pc)resolvePending(pc);
+});
+$('#desk').addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.disabled||!S.pending)return;
+ const act=b.dataset.act,min=(S.high?S.high.amt:0)+1;
+ if(act==='minus'){S.bidDraft=Math.max(min,S.bidDraft-1);renderDesk()}
+ else if(act==='plus'){S.bidDraft=Math.min(S.players[0].money,S.bidDraft+1);renderDesk()}
+ else if(act==='bid')resolvePending(S.bidDraft);
+ else if(act==='pass')resolvePending(0);
+ else if(act==='give'||act==='keep')resolvePending(act);
+});
+$('#board').addEventListener('click',e=>{
+ const t=e.target.closest('.tgt');if(!t||!(S.pending&&S.pending.type==='place'))return;
+ resolvePending(S.curPls[+t.dataset.i]);
+});
+$('#board').addEventListener('mouseover',e=>{
+ const t=e.target.closest('.tgt'),pv=$('#preview');if(!t||!pv)return;
+ const pl=S.curPls[+t.dataset.i],bd=cloneBd(S);applyPlace(bd,S.piece,pl,S.winner);
+ pv.innerHTML='preview (if ended now): '+[0,1,2,3].map(p=>{const d=nowPts(bd,p)-nowPts(S,p);return`${sh(p)} <b class="${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d}</b>`}).join(' · ');
+});
+$('#autoBtn').addEventListener('click',()=>{
+ S.auto=!S.auto;const b=$('#autoBtn');b.textContent='AUTO-PLAY: '+(S.auto?'ON':'OFF');b.classList.toggle('on',S.auto);
+ if(S.auto){if(S.pending)autoResolve();else if(S.phase==='over')newGame()}
+});
+
+/* ---------- game flow ---------- */
+async function runTurn(id){
+ const a=S.auctioneer;
+ Object.assign(S,{phase:'pick',piece:null,bids:[],high:null,bidder:null,winner:null});
+ renderAll();
+ if(!availablePieces().length){log('No legal parts left in the schedule.');return'end'}
+ let pc;
+ if(a!==0){await sleep(D(1100));if(id!==gameId)return'stop';pc=aiPick(a);const el=document.querySelector(`#pgrid [data-key="${pc.key}"]`);if(el)el.classList.add('chosen');await sleep(D(500))}
+ else pc=await ask('pick');
+ if(id!==gameId)return'stop';
+ S.phase='bid';
+ await flyPiece(pc);
+ takeFromSupply(pc);pc.revealed=true;if(pc.kind==='roof')pc.justRevealed=true;S.piece=pc;
+ log(`<b>${nm(a)}</b> ${vb(a,"auctions")} ${pieceName(pc)}.`);
+ renderAll();
+ for(let k=1;k<4;k++){
+  const p=(a+k)%4;S.bidder=p;renderAll();
+  let amt;
+  if(p!==0){await sleep(D(850));amt=aiBid(p)}
+  else{const min=(S.high?S.high.amt:0)+1;S.bidDraft=Math.min(S.players[0].money,Math.max(min,min));amt=await ask('bid')}
+  if(id!==gameId)return'stop';
+  S.bids.push({p,amt});if(amt>0)S.high={p,amt};
+  renderAll();annotate(p,amt);
+  await sleep(D(380));
+ }
+ S.bidder=null;
+ let winner;
+ if(!S.high){winner=a;log(`No bids. ${nm(a)} ${vb(a,"takes")} it free.`);renderAll();await stamp('SOLD','NO BIDS · FREE TO '+sh(a))}
+ else{
+  S.phase='decide';renderAll();
+  let dec;
+  if(a!==0){await sleep(D(950));dec=aiDecide(a)}else dec=await ask('decide');
+  if(id!==gameId)return'stop';
+  const B=S.high.amt,hp=S.high.p;
+  if(dec==='give'){winner=hp;log(`${nm(a)} ${vb(a,"gives")} it to <b>${nm(hp)}</b> for $${B}M.`);await stamp('SOLD',`TO ${nm(hp).toUpperCase()} · $${B}M`);await sendCheck({from:hp,to:a,amt:B})}
+  else{winner=a;log(`${nm(a)} <b>${vb(a,"keeps")}</b> it and ${vb(a,"pays")} ${nm(hp)} $${B}M.`);await stamp('SOLD',`KEPT BY ${nm(a).toUpperCase()} · PAYS $${B}M`);await sendCheck({from:a,to:hp,amt:B})}
+ }
+ if(id!==gameId)return'stop';
+ S.winner=winner;S.phase='place';renderAll();
+ let pl;
+ if(winner!==0){await sleep(D(750));pl=aiPlace(winner,pc)}else pl=await ask('place');
+ if(id!==gameId)return'stop';
+ const fade=await draftTo(pl,pc);
+ const wasComplete=S.rows.map(rowComplete);
+ const cert=applyPlace(S,pc,pl,winner);
+ S.fresh=pl.kind==='new'?{row:pl.row,kind:'f',b:S.rows[pl.row].b.length-1,k:0}:pl.kind==='stack'?{row:pl.row,kind:'f',b:pl.b,k:S.rows[pl.row].b[pl.b].floors.length-1}:pl.kind==='roof'?{row:pl.row,kind:'r',b:pl.b}:{row:pl.row,kind:pl.kind};
+ const RL='ABC'[pl.row];
+ log(`${nm(winner)} ${vb(winner,"places")} ${pieceName(pc)} → row ${RL}${pl.kind==='cancel'?' (permit removed)':''}.`);
+ if(cert){S.newCert=cert;log(`<b>${nm(winner)}</b> ${vb(winner,"claims")} the ${CINFO[cert][0]} certificate!`)}
+ renderBoard();renderAll();fade();
+ const tp=targetPoint(pl,pc),sp=toScreen(tp.x,tp.y);burst(sp.x,sp.y,10,['#e9f2ff','#ffd75e']);
+ if(cert){const row=$('#pl-'+winner);if(row){const n=document.createElement('div');n.className='pencil';n.style.right='8px';n.style.top='14px';n.textContent=`+ ${CINFO[cert][0]} cert!`;row.appendChild(n);setTimeout(()=>n.remove(),3000)}}
+ await sleep(D(900));
+ for(let ri=0;ri<3;ri++)if(!wasComplete[ri]&&rowComplete(S.rows[ri])){
+  log(`<b>Row ${'ABC'[ri]} complete!</b> It now scores positive.`);
+  const c=toScreen(995,rowY(ri)+70);burst(c.x,c.y,30,['#8ff0b4','#e9f2ff','#ffd75e']);
+  await stamp('APPROVED',`ROW ${'ABC'[ri]} COMPLETE`);
+ }
+ if(S.rows.filter(rowComplete).length>=2)return'end';
+ if(S.round>=60)return'end';
+ S.auctioneer=(a+1)%4;S.round++;
+ return'next';
+}
+function endGame(){
+ S.phase='over';S.pending=null;renderAll();
+ const res=S.players.map((p,i)=>({i,rows:[0,1,2].map(ri=>rowScores(S,ri)[i]),cash:p.money})).map(r=>({...r,total:sum(r.rows)+r.cash}));
+ const best=Math.max(...res.map(r=>r.total));
+ const f=$('#final');
+ f.innerHTML=`<h2>FINAL SURVEY</h2><div class="sub">complete rows score +, open rows score −, Mayor doubles · $1M = 1 pt</div>
+ <table><tr><th>DEVELOPER</th><th>ROW A</th><th>ROW B</th><th>ROW C</th><th>CASH</th><th>TOTAL</th></tr>
+ ${res.map(r=>`<tr class="${r.total===best?'win':''}"><td style="text-align:left">${nm(r.i)}</td>${r.rows.map(v=>`<td class="${v>0?'pos':v<0?'neg':''}">${v>0?'+':''}${v}</td>`).join('')}<td>${r.cash}</td><td><b>${r.total}</b></td></tr>`).join('')}</table>
+ <div style="font-family:'Architects Daughter';color:var(--red);font-size:20px">${res.filter(r=>r.total===best).map(r=>nm(r.i)).join(' & ')} ${res.filter(r=>r.total===best).length>1?'tie':'wins'} the development!</div>
+ <button class="primary" id="again">DRAFT A NEW SITE</button>`;
+ f.style.display='flex';
+ f.animate([{opacity:0,transform:'scale(.9)'},{opacity:1,transform:'scale(1)'}],{duration:400});
+ $('#again').onclick=newGame;
+ const c=centerOf(f);for(let k=0;k<3;k++)setTimeout(()=>burst(c.x,c.y-80,40,Object.values(CINFO).map(v=>v[1])),k*350);
+ if(S.auto){const id=gameId;setTimeout(()=>{if(S.auto&&id===gameId&&S.phase==='over')newGame()},7000)}
+}
+async function loop(id){
+ while(id===gameId){
+  const r=await runTurn(id);
+  if(r==='stop')return;
+  if(r==='end'){if(id===gameId)endGame();return}
+ }
+}
+function newGame(){
+ gameId++;S=initState();shownMoney=S.players.map(p=>p.money);$('#final').style.display='none';$('#fx').innerHTML='';
+ S.log=['Mid-game survey loaded. Rows A and B are close to completion.','Purple Heather certificate is still unclaimed.'];
+ renderBoard();renderAll();loop(gameId);
+}
+window.addEventListener('resize',()=>{});
+S=null;S={auto:false};newGame();
+</script>
+</body>
+</html>

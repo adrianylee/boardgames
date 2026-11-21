@@ -1,0 +1,1282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Estates · Golden-hour Site</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2a1f16;--muted:#7b6650;--paper:#fff7e9;--paper-a:rgba(255,247,233,.9);--line:rgba(95,60,25,.22);
+  --hazard:#ffc21a;--black:#231b14;--accent:#e8731c;--good:#2f9e5b;--bad:#c8402f;
+  --shadow:0 10px 28px rgba(70,35,10,.28);
+  --tape:repeating-linear-gradient(-45deg,var(--hazard) 0 9px,var(--black) 9px 18px);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:linear-gradient(180deg,#ffd9a3 0%,#f8b679 36%,#e59b69 62%,#b77e5c 100%);font-family:Archivo,system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.tilt{position:absolute;left:0;right:0;pointer-events:none;backdrop-filter:blur(2.4px);-webkit-backdrop-filter:blur(2.4px)}
+.tilt.top{top:0;height:30%;-webkit-mask-image:linear-gradient(#000 10%,transparent);mask-image:linear-gradient(#000 10%,transparent)}
+.tilt.bot{bottom:0;height:24%;-webkit-mask-image:linear-gradient(transparent,#000 90%);mask-image:linear-gradient(transparent,#000 90%)}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 70% at 50% 52%,transparent 55%,rgba(70,28,6,.42) 100%)}
+.warm{position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,rgba(255,190,110,.16),transparent 45%,rgba(120,60,140,.08));mix-blend-mode:soft-light}
+
+#hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+#dock{display:contents}
+.panel{pointer-events:auto;background:var(--paper-a);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);position:relative;overflow:hidden;padding:13px 12px 10px}
+.panel::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--tape)}
+h3{font:400 .72rem/1 'Archivo Black',sans-serif;letter-spacing:.09em;text-transform:uppercase;margin:2px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+h3 small{font:600 .68rem Archivo;letter-spacing:0;text-transform:none;color:var(--muted)}
+
+.topbar{position:absolute;left:12px;top:10px;max-width:calc(100% - 300px);display:flex;align-items:center;gap:10px;padding:7px 8px 7px 10px;border-radius:12px;background:var(--black);color:#fff3dc;box-shadow:var(--shadow);pointer-events:auto}
+.brand{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand i{width:26px;height:26px;border-radius:6px;background:var(--tape);display:block;box-shadow:inset 0 0 0 2px var(--black)}
+.brand b{font:400 1.05rem 'Archivo Black';letter-spacing:.02em}
+#banner{font-size:.82rem;color:#ffe3b0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#banner b{color:#fff}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--pc,#999);margin-right:4px;vertical-align:1px;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.tbtn{border:0;border-radius:8px;padding:6px 10px;background:#3a2f25;color:#fff3dc;font-weight:800;font-size:.75rem;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.tbtn .sw{width:26px;height:14px;border-radius:7px;background:#6b5a48;position:relative;transition:background .2s}
+.tbtn .sw::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#fff;transition:transform .2s}
+.tbtn.on .sw{background:var(--hazard)}
+.tbtn.on .sw::after{transform:translateX(12px)}
+.tbtn:active,.btn:active{transform:scale(.96)}
+.stylelabel{position:absolute;top:12px;right:12px;font:800 .68rem Archivo;letter-spacing:.06em;text-transform:uppercase;padding:6px 9px;border-radius:999px;background:rgba(35,27,20,.82);color:#ffd88a;pointer-events:none}
+
+#left{position:absolute;left:12px;top:62px;width:224px}
+.pcard{position:relative;border-radius:9px;padding:8px 9px 8px 13px;margin-bottom:7px;background:#fffdf8;border:1px solid var(--line);transition:box-shadow .25s,transform .25s}
+.pcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;border-radius:9px 0 0 9px;background:var(--pc)}
+.pcard.active{box-shadow:0 0 0 2px var(--pc),0 6px 16px rgba(60,30,10,.18);transform:translateX(3px)}
+.pcard.active::after{content:"AUCTIONEER";position:absolute;right:8px;top:-7px;font:800 .55rem Archivo;letter-spacing:.08em;background:var(--black);color:var(--hazard);padding:2px 5px;border-radius:4px}
+.pc-top{display:flex;align-items:center;gap:6px}
+.pc-top svg{flex:none}
+.pc-top b{font-weight:800;font-size:.86rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pts{font:800 .8rem Archivo;font-variant-numeric:tabular-nums;padding:1px 6px;border-radius:5px;background:#eaf6ee;color:var(--good)}
+.pts.neg{background:#fbe8e4;color:var(--bad)}
+.cheque{display:flex;align-items:center;justify-content:space-between;margin:6px 0 5px;padding:3px 7px;border-radius:5px;background:repeating-linear-gradient(0deg,#f3ead2 0 7px,#efe3c6 7px 8px);border:1px dashed #c9b48a}
+.cheque span{font:700 .55rem Archivo;letter-spacing:.12em;color:#9a835c}
+.cheque b{font:700 1rem 'Courier Prime',monospace;color:#2b4a2e}
+.certs{display:flex;flex-wrap:wrap;gap:3px;min-height:17px}
+.cert{font:800 .58rem Archivo;letter-spacing:.04em;text-transform:uppercase;color:#fff;background:var(--c);padding:2px 5px;border-radius:3px;box-shadow:inset 0 -2px rgba(0,0,0,.2)}
+.cert.gol{color:#3a2a00}
+.nocert{font-size:.66rem;color:var(--muted);font-style:italic}
+
+#right{position:absolute;right:12px;top:44px;bottom:28px;width:306px;display:flex;flex-direction:column;gap:8px}
+.srow{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin-bottom:4px}
+.cube,.slot{aspect-ratio:1;border-radius:6px}
+.slot{border:1.5px dashed rgba(120,90,50,.3)}
+.cube{border:0;background:var(--c);color:#fff;font:800 .9rem Archivo;box-shadow:inset 0 -3px rgba(0,0,0,.22),inset 0 2px rgba(255,255,255,.35);padding:0;opacity:.55;cursor:default}
+.cube.gol{color:#3a2a00}
+.cube.end{opacity:1}
+.cube.can,.sp.can{cursor:pointer;animation:pulse 1.2s ease-in-out infinite;outline:2px solid var(--hazard);outline-offset:1px}
+.cube.sel,.sp.sel{outline:3px solid var(--black);outline-offset:1px;transform:translateY(-2px)}
+@keyframes pulse{50%{outline-color:var(--accent);transform:translateY(-2px)}}
+.specials{display:flex;gap:5px;margin-top:6px}
+.sp{flex:1;border:1px solid var(--line);border-radius:7px;background:#fffdf8;padding:4px 2px 3px;font:800 .62rem Archivo;display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.05;cursor:default}
+.sp[disabled]{opacity:.38}
+.sp small{font-weight:600;color:var(--muted);font-size:.56rem}
+.sp svg{display:block}
+
+#auctionPanel{flex:1;min-height:0;display:flex;flex-direction:column}
+#auction{flex:1;min-height:0;overflow:auto}
+.lot{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;background:#fffdf8;border:1px solid var(--line);margin-bottom:8px}
+.lot .big{width:46px;height:46px;border-radius:9px;flex:none;display:grid;place-items:center;font:800 1.4rem Archivo;color:#fff;box-shadow:inset 0 -5px rgba(0,0,0,.22),inset 0 3px rgba(255,255,255,.3)}
+.lot .meta{min-width:0}
+.lot .meta b{display:block;font-weight:800;font-size:.95rem}
+.lot .meta span{font-size:.74rem;color:var(--muted)}
+.bids{list-style:none;margin:0 0 8px;padding:0}
+.bids li{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:6px;font-size:.8rem}
+.bids li:nth-child(odd){background:rgba(120,80,30,.06)}
+.bids li em{margin-left:auto;font-style:normal;font:700 .85rem 'Courier Prime',monospace}
+.bids li.pass em{color:var(--muted)}
+.bids li.bid em{color:var(--good)}
+.bids li.high{box-shadow:inset 0 0 0 2px var(--hazard)}
+.bids li.thinking em::after{content:"...";animation:dots 1s steps(4) infinite;display:inline-block;width:1.2em;overflow:hidden;vertical-align:bottom}
+@keyframes dots{0%{width:0}100%{width:1.2em}}
+.hint{font-size:.8rem;line-height:1.4;margin:4px 0 8px;color:#4b3b2c}
+.hint.big{font-size:.86rem}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;font-weight:800;font-size:.8rem;transition:transform .12s}
+.btn.primary{background:var(--black);color:var(--hazard);border-color:var(--black)}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn small{display:block;font-weight:600;font-size:.66rem;opacity:.75}
+.bidbox{display:grid;grid-template-columns:36px 1fr 36px;gap:6px;align-items:center;margin-bottom:6px}
+.bidbox b{text-align:center;font:700 1.35rem 'Courier Prime',monospace;background:repeating-linear-gradient(0deg,#f3ead2 0 7px,#efe3c6 7px 8px);border:1px dashed #c9b48a;border-radius:6px;padding:4px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.targets{display:flex;flex-direction:column;gap:5px}
+.targets .btn{text-align:left}
+.log{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px;font-size:.72rem;color:var(--muted);line-height:1.45}
+.log div:first-child{color:var(--ink)}
+.cranebusy{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.82rem}
+.cranebusy svg{animation:swing 1.6s ease-in-out infinite;transform-origin:20% 30%}
+@keyframes swing{50%{transform:rotate(-8deg)}}
+
+#rowsBar{position:absolute;left:248px;right:330px;bottom:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rowcard{padding:11px 10px 8px}
+.rowcard.done{background:rgba(236,250,238,.94)}
+.rowcard.flash{animation:flash 1s ease 2}
+@keyframes flash{50%{box-shadow:0 0 0 3px var(--hazard),var(--shadow)}}
+.rc-h{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.rc-h b{font:400 .78rem 'Archivo Black'}
+.tag{font:800 .56rem Archivo;letter-spacing:.05em;padding:2px 5px;border-radius:4px;background:var(--black);color:var(--hazard)}
+.tag.permit{background:#9d988f;color:#fff}
+.stamp{font:800 .56rem Archivo;letter-spacing:.08em;color:var(--good);border:1.5px solid var(--good);padding:1px 4px;border-radius:3px;transform:rotate(-4deg)}
+.prog{display:flex;gap:3px;margin:6px 0 5px}
+.prog i{flex:1;height:7px;border-radius:2px;background:rgba(120,80,30,.15)}
+.prog i.b{background:#c79559}
+.prog i.r{background:var(--black)}
+.rc-sub{font-size:.64rem;color:var(--muted);margin-bottom:5px}
+.rc-sc{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.rc-sc span{font:800 .7rem Archivo;font-variant-numeric:tabular-nums;text-align:center;padding:2px 0;border-radius:4px;background:rgba(120,80,30,.07);border-bottom:3px solid var(--pc)}
+.rc-sc span.pos{color:var(--good)}
+.rc-sc span.neg{color:var(--bad)}
+
+footer{position:absolute;left:0;right:0;bottom:6px;text-align:center;font-size:.66rem;color:rgba(40,20,8,.78);pointer-events:auto;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer a{color:inherit;font-weight:700}
+
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.fly{position:absolute;left:0;top:0;will-change:transform}
+.chq{width:92px;padding:4px 6px;border-radius:4px;background:#f6efd9;border:1px solid #c9b48a;box-shadow:0 6px 14px rgba(0,0,0,.25);font:700 .62rem 'Courier Prime',monospace;color:#2b4a2e}
+.chq::before{content:"";display:block;height:4px;margin:-4px -6px 3px;background:var(--tape);border-radius:4px 4px 0 0}
+.chq b{font-size:.95rem;float:right}
+.certfly{padding:4px 8px;border-radius:5px;font:800 .7rem Archivo;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.bubble{position:absolute;padding:4px 9px;border-radius:8px;background:var(--black);color:var(--hazard);font:700 .9rem 'Courier Prime',monospace;white-space:nowrap}
+.bubble.pass{color:#d8c7ad}
+.bubble::after{content:"";position:absolute;left:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right-color:var(--black);border-left:0}
+.conf{position:absolute;width:8px;height:12px;border-radius:2px}
+
+#over{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgba(40,20,8,.35)}
+#over.show{display:grid}
+#over .panel{width:min(380px,calc(100% - 32px));padding:18px 16px 14px}
+#over h2{font:400 1.3rem 'Archivo Black';margin:4px 0 10px}
+.stand{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;margin-bottom:5px;background:#fffdf8;border:1px solid var(--line)}
+.stand b{flex:1}
+.stand .pts{font-size:.95rem}
+.stand.win{box-shadow:inset 0 0 0 2px var(--hazard)}
+
+@media (max-width:1000px){
+  #left{width:190px}
+  #right{width:262px}
+  #rowsBar{left:212px;right:284px}
+  .rc-sub{display:none}
+}
+@media (max-width:760px){
+  #stage{inset:0 0 auto 0;height:44%}
+  .topbar{right:12px;max-width:none;flex-wrap:wrap;gap:6px 8px}
+  #banner{flex-basis:100%;order:5;white-space:normal}
+  .stylelabel{top:auto;bottom:calc(56% + 8px);right:8px}
+  #dock{display:flex;flex-direction:column;gap:8px;position:absolute;top:44%;bottom:22px;left:0;right:0;overflow-y:auto;padding:8px;pointer-events:auto}
+  #left,#right,#rowsBar{position:static;width:auto;flex:none}
+  #players{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pcard{margin:0}
+  #right{display:flex}
+  #auctionPanel{order:-1}
+  #rowsBar{grid-template-columns:1fr}
+  footer{white-space:normal;font-size:.58rem;bottom:3px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"><div class="warm"></div><div class="tilt top"></div><div class="tilt bot"></div><div class="vignette"></div></div>
+<div id="hud">
+  <div class="topbar">
+    <div class="brand"><i></i><b>The Estates</b></div>
+    <div id="banner">Loading the site...</div>
+    <button class="tbtn" id="autoBtn" data-act="auto"><span class="sw"></span>Auto-play</button>
+    <button class="tbtn" id="speedBtn" data-act="speed">1x</button>
+  </div>
+  <div class="stylelabel">3D · Golden-hour Construction Site</div>
+  <div id="dock">
+    <aside id="left" class="panel"><h3>Tycoons <small>score if it ended now</small></h3><div id="players"></div></aside>
+    <aside id="right">
+      <section class="panel" id="supplyPanel"><h3>Supply yard <small>row ends only</small></h3><div id="supply"></div></section>
+      <section class="panel" id="auctionPanel"><h3>Auction <small id="turnNo"></small></h3><div id="auction"></div></section>
+    </aside>
+    <div id="rowsBar"></div>
+  </div>
+  <footer>Not affiliated with Capstone Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://capstone-games.com/board-games/the-estates/" target="_blank">capstone-games.com</a></footer>
+</div>
+<div id="fx"></div>
+<div id="over"><div class="panel"><h3>Final tally <small>money breaks ties</small></h3><h2 id="overTitle"></h2><div id="standings"></div><button class="btn primary" data-act="again" style="width:100%;margin-top:6px">Deal a new mid-game site</button></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const $ = s => document.querySelector(s);
+const V3 = THREE.Vector3;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const EASE = {
+  io: k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2,
+  out: k => 1 - Math.pow(1 - k, 3),
+  lin: k => k,
+};
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let rng = mulberry(7);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const vb = (i, s) => i === 0 ? s.slice(0, -1) : s;
+const fmt = v => v > 0 ? '+' + v : String(v);
+
+/* ---------------- rules model ---------------- */
+const COS = [
+  { id: 'sky', name: 'Skyline', color: '#2f7fe0' },
+  { id: 'eme', name: 'Emerald', color: '#2fae5a' },
+  { id: 'col', name: 'Collar', color: '#8b939c' },
+  { id: 'gol', name: 'Golden', color: '#f2c230' },
+  { id: 'sie', name: 'Sienna', color: '#d9493a' },
+  { id: 'hea', name: 'Heather', color: '#9b5cc9' },
+];
+const CO = Object.fromEntries(COS.map(c => [c.id, c]));
+const PLAYERS0 = [
+  { name: 'You', color: '#ff8a1f', money: 9 },
+  { name: 'Viktor Vane', color: '#3aa0ff', money: 11 },
+  { name: 'Rosa Rebar', color: '#e84d6b', money: 7 },
+  { name: 'Mo Mortar', color: '#2fbf71', money: 14 },
+];
+const PERMIT_REQ = { 1: 3, 2: 5, 3: 6 };
+let G;
+
+function deal() {
+  rng = mulberry((Math.random() * 1e9) | 0);
+  let uid = 0;
+  const P = o => ({ id: 'pc' + (uid++), ...o });
+  const cubes = [];
+  for (const c of COS) for (let v = 1; v <= 6; v++) cubes.push(P({ kind: 'floor', company: c.id, value: v }));
+  const take = (co, v) => cubes.splice(cubes.findIndex(p => p.company === co && p.value === v), 1)[0];
+  const R = v => P({ kind: 'roof', value: v, shown: true });
+  const rows = [
+    { req: 4, white: [3], permit: null, buildings: [
+      { floors: [take('gol', 6), take('sky', 3)], roof: R(4) },
+      { floors: [take('sie', 5)], roof: R(2) },
+      { floors: [take('eme', 4), take('hea', 2)], roof: null }] },
+    { req: 4, white: [1], permit: null, buildings: [
+      { floors: [take('sky', 6), take('sie', 4), take('gol', 1)], roof: null },
+      { floors: [take('hea', 5)], roof: null }] },
+    { req: 5, white: [2], permit: P({ kind: 'permit', value: 2 }), buildings: [
+      { floors: [take('eme', 6), take('sie', 3)], roof: null }] },
+  ];
+  shuffle(cubes);
+  const layout = [[1, 2, 3, 4, 5], [2, 3, 4, 5], [0, 1, 2, 3]];
+  const srows = layout.map(sl => { const a = Array(8).fill(null); sl.forEach(i => a[i] = cubes.pop()); return a; });
+  const roofs = shuffle([1, 1, 2, 3, 3, 4, 5, 5, 6, 6]).map(v => P({ kind: 'roof', value: v, shown: false }));
+  G = {
+    players: PLAYERS0.map(p => ({ ...p })),
+    certs: { gol: 1, sky: 0, sie: 2, eme: 3, hea: 0 },
+    rows, mayor: null,
+    supply: { rows: srows, roofs, permits: [P({ kind: 'permit', value: 1 }), P({ kind: 'permit', value: 3 })], mayor: P({ kind: 'mayor' }), cancel: P({ kind: 'cancel' }) },
+    discard: [], active: 1, turn: 1, over: false, log: [],
+  };
+}
+
+const rowComplete = row => row.buildings.length === row.req && row.buildings.every(b => b.roof);
+const topOf = b => b.floors[b.floors.length - 1];
+
+function offers(g) {
+  const out = [];
+  g.supply.rows.forEach(r => {
+    const idx = r.map((p, i) => p ? i : -1).filter(i => i >= 0);
+    if (!idx.length) return;
+    [...new Set([idx[0], idx[idx.length - 1]])].forEach(i => out.push(r[i]));
+  });
+  if (g.supply.roofs.length) out.push(g.supply.roofs[g.supply.roofs.length - 1]);
+  g.supply.permits.forEach(p => out.push(p));
+  if (g.supply.mayor) out.push(g.supply.mayor);
+  if (g.supply.cancel) out.push(g.supply.cancel);
+  return out.filter(p => targets(g, p).length);
+}
+
+function targets(g, p) {
+  const t = [];
+  g.rows.forEach((row, r) => {
+    const nb = row.buildings.length;
+    if (p.kind === 'floor') {
+      row.buildings.forEach((b, i) => {
+        const cap = row.white.includes(i) ? 1 : 6;
+        if (!b.roof && b.floors.length < cap && topOf(b).value > p.value) t.push({ kind: 'top', row: r, b: i });
+      });
+      if (nb < row.req) t.push({ kind: 'new', row: r, b: nb });
+    } else if (p.kind === 'roof') {
+      row.buildings.forEach((b, i) => { if (!b.roof) t.push({ kind: 'roof', row: r, b: i }); });
+    } else if (p.kind === 'permit') {
+      if (!row.permit && nb <= PERMIT_REQ[p.value] && !rowComplete(row)) t.push({ kind: 'permit', row: r });
+    } else if (p.kind === 'mayor') {
+      t.push({ kind: 'mayor', row: r });
+    } else if (p.kind === 'cancel') {
+      if (row.permit && nb <= 4) t.push({ kind: 'cancel', row: r });
+    }
+  });
+  return t;
+}
+
+function removeFromSupply(g, p) {
+  const s = g.supply;
+  s.rows = s.rows.map(r => r.map(x => x && x.id === p.id ? null : x));
+  s.roofs = s.roofs.filter(x => x.id !== p.id);
+  s.permits = s.permits.filter(x => x.id !== p.id);
+  if (s.mayor && s.mayor.id === p.id) s.mayor = null;
+  if (s.cancel && s.cancel.id === p.id) s.cancel = null;
+}
+
+function apply(g, p, t, w) {
+  removeFromSupply(g, p);
+  const row = g.rows[t.row];
+  const before = g.rows.map(rowComplete);
+  const res = { cert: null, cancelled: null, completed: [] };
+  if (t.kind === 'top') row.buildings[t.b].floors.push(p);
+  else if (t.kind === 'new') row.buildings.push({ floors: [p], roof: null });
+  else if (t.kind === 'roof') row.buildings[t.b].roof = { ...p, shown: true };
+  else if (t.kind === 'permit') { row.permit = p; row.req = PERMIT_REQ[p.value]; }
+  else if (t.kind === 'mayor') g.mayor = { piece: p, row: t.row };
+  else if (t.kind === 'cancel') { res.cancelled = row.permit; g.discard.push(row.permit.id, p.id); row.permit = null; row.req = 4; }
+  if (p.kind === 'floor' && g.certs[p.company] == null) { g.certs[p.company] = w; res.cert = p.company; }
+  g.rows.forEach((r, i) => { if (!before[i] && rowComplete(r)) res.completed.push(i); });
+  return res;
+}
+
+function rowScores(g, r, projected) {
+  const row = g.rows[r], out = [0, 0, 0, 0];
+  const comp = rowComplete(row);
+  let f = comp ? 1 : -1;
+  if (projected && !comp) {
+    const prog = (row.buildings.length / row.req) * .5 + (row.buildings.filter(b => b.roof).length / row.req) * .5;
+    f = 2 * prog - 1;
+  }
+  const m = g.mayor && g.mayor.row === r ? 2 : 1;
+  row.buildings.forEach(b => {
+    const o = g.certs[topOf(b).company];
+    if (o == null) return;
+    const v = b.floors.reduce((s, x) => s + x.value, 0) + (b.roof ? b.roof.value : 0);
+    out[o] += f * m * v;
+  });
+  return out.map(v => Math.round(v * 10) / 10);
+}
+const totals = g => g.rows.reduce((acc, _, r) => { rowScores(g, r, false).forEach((v, i) => acc[i] += v); return acc; }, [0, 0, 0, 0]);
+
+function evalFor(g, pl) {
+  const tot = [0, 0, 0, 0];
+  g.rows.forEach((_, r) => rowScores(g, r, true).forEach((v, i) => tot[i] += v));
+  const certs = Object.values(g.certs).filter(o => o === pl).length;
+  return tot[pl] + certs * 1.2 - .35 * Math.max(...tot.filter((_, i) => i !== pl));
+}
+function pieceValue(g, p, pl) {
+  const base = evalFor(g, pl);
+  let best = { v: -Infinity, i: 0 };
+  targets(g, p).forEach((t, i) => {
+    const c = structuredClone(g);
+    apply(c, p, t, pl);
+    const v = evalFor(c, pl) - base;
+    if (v > best.v) best = { v, i };
+  });
+  return best;
+}
+function aiPick(g, a) {
+  let best = null, bv = -Infinity;
+  for (const p of offers(g)) { const v = pieceValue(g, p, a).v + rng() * 2.5; if (v > bv) { bv = v; best = p; } }
+  return best;
+}
+function aiBid(g, p, pl, high) {
+  const v = pieceValue(g, p, pl).v * (.6 + rng() * .35);
+  const cap = Math.floor(Math.min(g.players[pl].money, v));
+  return cap > high ? Math.min(cap, high + 1 + (rng() < .35 ? 1 : 0)) : 0;
+}
+function aiDecide(g, p, a, high) {
+  const v = pieceValue(g, p, a).v;
+  return g.players[a].money >= high && v > high * 1.4 + 1 ? 'keep' : 'give';
+}
+const aiPlace = (g, p, pl) => pieceValue(g, p, pl).i;
+
+function pieceLabel(p) {
+  if (p.kind === 'floor') return `${CO[p.company].name} ${p.value}`;
+  if (p.kind === 'roof') return `Rooftop ${p.shown ? p.value : '?'}`;
+  if (p.kind === 'permit') return `Permit ${p.value}`;
+  if (p.kind === 'mayor') return 'The Mayor';
+  return 'Cancel cube';
+}
+function targetLabel(t, p) {
+  const row = G.rows[t.row], R = `Row ${t.row + 1}`;
+  if (t.kind === 'top') return `${R}, lot ${t.b + 1}: stack on ${pieceLabel(topOf(row.buildings[t.b]))}`;
+  if (t.kind === 'new') return `${R}, lot ${t.b + 1}: break ground`;
+  if (t.kind === 'roof') return `${R}, lot ${t.b + 1}: roof it (${row.buildings[t.b].floors.length} floors)`;
+  if (t.kind === 'permit') return `${R}: length ${row.req} to ${PERMIT_REQ[p.value]}`;
+  if (t.kind === 'mayor') return `${R}: Mayor doubles it`;
+  return `${R}: tear up permit ${row.permit.value}`;
+}
+
+/* ---------------- three.js scene ---------------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xf2b47e, 52, 100);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(renderer), .04).texture;
+const camera = new THREE.PerspectiveCamera(24, 1, 1, 160);
+
+scene.add(new THREE.HemisphereLight(0xffe2b8, 0x4c3a28, 1.15));
+const sun = new THREE.DirectionalLight(0xffc27a, 3.3);
+sun.position.set(-17, 11, 9);
+sun.target.position.set(0, 0, -2);
+scene.add(sun, sun.target);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 60 });
+sun.shadow.bias = -.0004;
+sun.shadow.normalBias = .03;
+
+const lam = (c, o = {}) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o });
+function sh(m, cast = true, recv = true) { m.castShadow = cast; m.receiveShadow = recv; return m; }
+function canvasTex(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+const FONT = "800 76px Archivo, 'Arial Black', sans-serif";
+const stripeTex = canvasTex(64, 64, g => {
+  g.fillStyle = '#231b14'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ffc21a';
+  for (let i = -64; i < 128; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 16, 0); g.lineTo(i + 16 - 64, 64); g.lineTo(i - 64, 64); g.closePath(); g.fill(); }
+});
+stripeTex.wrapS = stripeTex.wrapT = THREE.RepeatWrapping;
+const softTex = canvasTex(64, 64, g => {
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+});
+
+/* board slab */
+const BX = -.2, BZ = -2.25, BW = 17.8, BD = 16;
+const slab = sh(new THREE.Mesh(new RoundedBoxGeometry(BW, 1.7, BD, 4, .4), lam(0x5b3d26)), false, true);
+slab.position.set(BX, -1.0, BZ);
+scene.add(slab);
+const topSlab = sh(new THREE.Mesh(new RoundedBoxGeometry(BW + .1, .34, BD + .1, 4, .15), lam(0x86ad52)), false, true);
+topSlab.position.set(BX, -.17, BZ);
+scene.add(topSlab);
+const strata = new THREE.Mesh(new THREE.BoxGeometry(BW - .3, .12, BD - .3), lam(0x8a5f3a));
+strata.position.set(BX, -.62, BZ); strata.scale.set(1.012, 1, 1.012); scene.add(strata);
+
+function flat(w, d, mat, x, z, y = .01) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), typeof mat === 'number' ? lam(mat) : mat);
+  m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = true; scene.add(m); return m;
+}
+flat(7.2, 8.0, 0x9c6b42, -2.2, 0, .008);
+flat(1.9, BD, 0x3d3b40, -7.25, BZ, .012);
+flat(.5, BD, 0xcfc3ad, -6.05, BZ, .014);
+flat(.42, BD, 0xcfc3ad, -8.45, BZ, .014);
+for (let z = -9.8; z < 5.6; z += 1.1) flat(.07, .5, 0xf5d36a, -7.25, z, .016);
+flat(12.6, 4.2, 0xb5a58a, 2.0, -7.7, .012);
+const kerb = new THREE.Mesh(new THREE.BoxGeometry(12.6, .14, .16), new THREE.MeshLambertMaterial({ map: stripeTex.clone() }));
+kerb.material.map.repeat.set(24, 1); kerb.material.map.needsUpdate = true;
+kerb.position.set(2.0, .07, -5.55); sh(kerb); scene.add(kerb);
+
+/* river (L-shaped) */
+const waterMat = new THREE.MeshStandardMaterial({ color: 0x2f7fa3, roughness: .28, metalness: 0, envMapIntensity: .3 });
+flat(1.8, 11.4, 0xd9c08a, 2.1, .3, .009); flat(7.4, 1.8, 0xd9c08a, 5.1, -4.5, .009);
+flat(1.4, 11.1, waterMat, 2.1, .3, .02); flat(7.0, 1.4, waterMat, 5.3, -4.5, .02);
+const foam = [];
+const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .45, depthWrite: false });
+const foamPath = [new V3(8.7, 0, -4.5), new V3(2.1, 0, -4.5), new V3(2.1, 0, 5.8)];
+const pathLen = 6.6 + 10.3;
+for (let i = 0; i < 16; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.05, .45), foamMat);
+  m.rotation.x = -Math.PI / 2; scene.add(m);
+  foam.push({ m, s: rng() * pathLen, off: (rng() - .5) * .9, sp: .5 + rng() * .4 });
+}
+/* bridge */
+const wood = lam(0xa87a4f), stone = lam(0xb8ad9c);
+const deck = sh(new THREE.Mesh(new THREE.BoxGeometry(2.2, .1, .62), wood)); deck.position.set(2.1, .3, 1.3); scene.add(deck);
+for (const z of [1.02, 1.58]) {
+  const arch = sh(new THREE.Mesh(new THREE.TorusGeometry(.72, .07, 5, 12, Math.PI), stone)); arch.position.set(2.1, -.4, z); scene.add(arch);
+  const rail = sh(new THREE.Mesh(new THREE.BoxGeometry(2.1, .05, .05), wood)); rail.position.set(2.1, .58, z); scene.add(rail);
+  for (const x of [1.15, 2.1, 3.05]) { const post = sh(new THREE.Mesh(new THREE.BoxGeometry(.06, .3, .06), wood)); post.position.set(x, .44, z); scene.add(post); }
+}
+
+/* lots */
+const lotX = i => i < 4 ? -4.9 + i * 1.75 : 3.85 + (i - 4) * 1.75;
+const rowZ = r => -2.6 + r * 2.6;
+const permitX = req => req >= 6 ? lotX(5) + .95 : req === 5 ? lotX(4) + .95 : lotX(req - 1) + .875;
+const lotPads = [];
+for (let r = 0; r < 3; r++) {
+  lotPads.push([]);
+  for (let i = 0; i < 6; i++) {
+    const m = sh(new THREE.Mesh(new RoundedBoxGeometry(1.5, .07, 1.5, 1, .03), lam(0xa87146)), false, true);
+    m.position.set(lotX(i), .025, rowZ(r)); scene.add(m); lotPads[r].push(m);
+  }
+}
+function paintLots() {
+  G.rows.forEach((row, r) => lotPads[r].forEach((m, i) => {
+    const white = row.white.includes(i);
+    const active = i < row.req;
+    const c = i < 4 ? (white ? 0xeadfc8 : 0xa87146) : (white ? 0xe6e2c4 : 0x9a7a45);
+    m.material.color.setHex(active ? c : (i < 4 ? 0x7e6448 : 0x77964a));
+  }));
+}
+
+/* trees */
+{
+  const trng = mulberry(42);
+  const onLot = (x, z) => [0, 1, 2].some(r => [4, 5].some(i => Math.abs(x - lotX(i)) < .95 && Math.abs(z - rowZ(r)) < .95)) || [0, 1, 2].some(r => Math.abs(x - 6.55) < .55 && Math.abs(z - rowZ(r)) < .9);
+  const pts = [];
+  let tries = 0;
+  while (pts.length < 30 && tries++ < 900) {
+    const x = 3.1 + trng() * 5.5, z = -3.4 + trng() * 9.1;
+    if (onLot(x, z) || (Math.abs(z - 1.3) < .5 && x < 3.5)) continue;
+    if (pts.some(t => Math.hypot(t.x - x, t.z - z) < .72)) continue;
+    pts.push({ x, z, s: .5 + trng() * .55 });
+  }
+  [[-8.85, -8.2], [-8.8, 4.9], [8.4, -9.6], [1.1, 5.1], [-8.85, -.9]].forEach(([x, z]) => pts.push({ x, z, s: .55 }));
+  const fol = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.55, 0), lam(0xffffff), pts.length);
+  const tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.06, .09, .5, 5).translate(0, .25, 0), lam(0x6b4a2e), pts.length);
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  const greens = [0x6f9e3c, 0x86b04a, 0x5d8c3a, 0x9cbf55, 0x7aa144];
+  pts.forEach((p, i) => {
+    q.setFromEuler(new THREE.Euler(0, trng() * 6, 0));
+    M.compose(new V3(p.x, 0, p.z), q, new V3(p.s, p.s * 1.1, p.s)); tr.setMatrixAt(i, M);
+    M.compose(new V3(p.x, .5 * p.s + .5 * p.s, p.z), q, new V3(p.s, p.s * (1 + trng() * .4), p.s)); fol.setMatrixAt(i, M);
+    fol.setColorAt(i, col.setHex(greens[i % greens.length]));
+  });
+  sh(fol); sh(tr); scene.add(fol, tr);
+}
+
+/* streetlights + cars */
+const glowMat = new THREE.SpriteMaterial({ map: softTex, color: 0xffc46b, transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending });
+const poleMat = lam(0x3a3633), bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe2a0 });
+for (const z of [-9, -5.8, -2.6, .6, 3.8]) {
+  const p = sh(new THREE.Mesh(new THREE.CylinderGeometry(.04, .05, 1.5, 6), poleMat)); p.position.set(-8.5, .75, z); scene.add(p);
+  const arm = sh(new THREE.Mesh(new THREE.BoxGeometry(.45, .04, .04), poleMat)); arm.position.set(-8.3, 1.48, z); scene.add(arm);
+  const b = new THREE.Mesh(new THREE.BoxGeometry(.16, .06, .1), bulbMat); b.position.set(-8.1, 1.44, z); scene.add(b);
+  const s = new THREE.Sprite(glowMat); s.scale.set(.9, .9, 1); s.position.set(-8.1, 1.4, z); scene.add(s);
+}
+const cars = [];
+function makeCar(color) {
+  const g = new THREE.Group();
+  const body = sh(new THREE.Mesh(new THREE.BoxGeometry(.46, .2, .84), new THREE.MeshStandardMaterial({ color, roughness: .35, flatShading: true })));
+  body.position.y = .18; g.add(body);
+  const cab = sh(new THREE.Mesh(new THREE.BoxGeometry(.4, .17, .44), lam(0x2c3a46))); cab.position.set(0, .36, -.05); g.add(cab);
+  const wg = new THREE.CylinderGeometry(.09, .09, .08, 8).rotateZ(Math.PI / 2), wm = lam(0x1c1c1c);
+  for (const [x, z] of [[-.24, .27], [.24, .27], [-.24, -.27], [.24, -.27]]) { const w = new THREE.Mesh(wg, wm); w.position.set(x, .09, z); g.add(w); }
+  const hl = new THREE.Mesh(new THREE.BoxGeometry(.36, .05, .02), bulbMat); hl.position.set(0, .2, .43); g.add(hl);
+  scene.add(g); return g;
+}
+[[0xe2513b, -7.7, 1], [0x3a7bd5, -7.7, 1], [0xf3d24a, -6.8, -1], [0xf4f1e8, -6.8, -1], [0x4fae6b, -7.7, 1]].forEach(([c, x, dir], i) => {
+  const g = makeCar(c); g.rotation.y = dir > 0 ? 0 : Math.PI;
+  cars.push({ g, x, dir, z: -10 + i * 3.4, sp: .9 + rng() * .5 });
+});
+
+/* site props */
+{
+  const coneMat = lam(0xff7a1a), white = lam(0xf5f0e6);
+  for (const [x, z] of [[-3.3, 4.4], [-2.9, 5.2], [-.4, 4.35], [.9, -4.0], [-2.3, -3.95]]) {
+    const c = sh(new THREE.Mesh(new THREE.ConeGeometry(.13, .36, 8), coneMat)); c.position.set(x, .18, z); scene.add(c);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(.085, .1, .06, 8), white); band.position.set(x, .2, z); scene.add(band);
+  }
+  const pile = sh(new THREE.Mesh(new THREE.ConeGeometry(.7, .55, 7), lam(0xd8b77a))); pile.position.set(.6, .27, 5.0); scene.add(pile);
+  const doz = new THREE.Group(), yel = new THREE.MeshStandardMaterial({ color: 0xf3b11c, roughness: .5, flatShading: true });
+  const db = sh(new THREE.Mesh(new THREE.BoxGeometry(.9, .35, .55), yel)); db.position.y = .32; doz.add(db);
+  const dc = sh(new THREE.Mesh(new THREE.BoxGeometry(.42, .35, .48), yel)); dc.position.set(-.15, .66, 0); doz.add(dc);
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(.43, .2, .5), lam(0x2c3a46)); glass.position.set(-.15, .7, 0); doz.add(glass);
+  const blade = sh(new THREE.Mesh(new THREE.BoxGeometry(.1, .32, .8), lam(0x3a3633))); blade.position.set(.6, .2, 0); doz.add(blade);
+  for (const z of [-.3, .3]) { const t = sh(new THREE.Mesh(new THREE.BoxGeometry(1.0, .2, .14), lam(0x222))); t.position.set(-.05, .1, z); doz.add(t); }
+  doz.position.set(-1.0, 0, 4.85); doz.rotation.y = .35; scene.add(doz);
+}
+
+/* tower crane */
+const CX = -5.25, CZ = -4.75, MAST_H = 8.25, JIB_Y = 8.4, TRAVEL_Y = 7.3;
+const craneMat = new THREE.MeshStandardMaterial({ color: 0xf3b11c, roughness: .5, metalness: .15, flatShading: true });
+function beam(a, b, t) {
+  const d = new V3().subVectors(b, a), len = d.length();
+  const g = new THREE.BoxGeometry(t, len, t);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize()));
+  const m = a.clone().add(b).multiplyScalar(.5); g.translate(m.x, m.y, m.z); return g;
+}
+const crane = { theta: .3, r: 9, hy: TRAVEL_Y, vel: 0, sway: 0 };
+let craneTop, trolley, pivot, cable, hook;
+{
+  const base = sh(new THREE.Mesh(new THREE.BoxGeometry(1.5, .45, 1.5), lam(0x9d988f))); base.position.set(CX, .22, CZ); scene.add(base);
+  const mg = [], w = .3, c = [[-w, -w], [w, -w], [w, w], [-w, w]], step = .75;
+  for (const [x, z] of c) mg.push(beam(new V3(x, 0, z), new V3(x, MAST_H, z), .08));
+  for (let y = 0; y < MAST_H - .01; y += step) for (let k = 0; k < 4; k++) {
+    const [x1, z1] = c[k], [x2, z2] = c[(k + 1) % 4];
+    mg.push(beam(new V3(x1, y + step, z1), new V3(x2, y + step, z2), .05));
+    mg.push(beam(new V3(x1, y, z1), new V3(x2, y + step, z2), .04));
+  }
+  const mast = sh(new THREE.Mesh(mergeGeometries(mg), craneMat)); mast.position.set(CX, .45, CZ); scene.add(mast);
+
+  craneTop = new THREE.Group(); craneTop.position.set(CX, JIB_Y, CZ); scene.add(craneTop);
+  const jg = [], L = 15.6;
+  for (const z of [-.22, .22]) jg.push(beam(new V3(-.2, 0, z), new V3(L, 0, z), .07));
+  jg.push(beam(new V3(-.2, .5, 0), new V3(L - .6, .5, 0), .07));
+  jg.push(beam(new V3(L - .6, .5, 0), new V3(L, 0, 0), .05));
+  for (let x = 0; x < L - .6; x += 1) {
+    jg.push(beam(new V3(x, 0, -.22), new V3(x, 0, .22), .04));
+    for (const z of [-.22, .22]) { jg.push(beam(new V3(x, 0, z), new V3(x + .5, .5, 0), .035)); jg.push(beam(new V3(x + .5, .5, 0), new V3(x + 1, 0, z), .035)); }
+  }
+  for (const z of [-.3, .3]) jg.push(beam(new V3(-4.2, 0, z), new V3(0, 0, z), .08));
+  for (let x = -4.2; x < 0; x += .7) jg.push(beam(new V3(x, 0, -.3), new V3(x, 0, .3), .05));
+  for (const [x, z] of [[-.25, -.25], [.25, -.25], [.25, .25], [-.25, .25]]) jg.push(beam(new V3(x, 0, z), new V3(0, 2.4, 0), .07));
+  jg.push(beam(new V3(0, 2.4, 0), new V3(11, .5, 0), .03));
+  for (const z of [-.3, .3]) jg.push(beam(new V3(0, 2.4, 0), new V3(-4, .05, z), .03));
+  craneTop.add(sh(new THREE.Mesh(mergeGeometries(jg), craneMat)));
+  const cw = sh(new THREE.Mesh(new THREE.BoxGeometry(1.1, .75, .9), lam(0x9d988f))); cw.position.set(-3.5, -.2, 0); craneTop.add(cw);
+  const cab = sh(new THREE.Mesh(new THREE.BoxGeometry(.75, .65, .65), craneMat)); cab.position.set(.55, -.42, .62); craneTop.add(cab);
+  const win = new THREE.Mesh(new THREE.BoxGeometry(.02, .3, .5), lam(0x2c3a46)); win.position.set(.93, -.35, .62); craneTop.add(win);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(2.2, .42, .04), new THREE.MeshLambertMaterial({ map: canvasTex(256, 48, g => {
+    g.fillStyle = '#231b14'; g.fillRect(0, 0, 256, 48); g.fillStyle = '#ffc21a'; g.font = "800 30px Archivo, 'Arial Black'"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ESTATES CO.', 128, 26);
+  }) }));
+  sign.position.set(2.4, .25, .26); craneTop.add(sign);
+  trolley = sh(new THREE.Mesh(new THREE.BoxGeometry(.45, .16, .55), lam(0x3a3633))); trolley.position.y = -.08; craneTop.add(trolley);
+  pivot = new THREE.Group(); craneTop.add(pivot);
+  cable = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1, 4).translate(0, -.5, 0), lam(0x222222)); pivot.add(cable);
+  hook = new THREE.Group(); pivot.add(hook);
+  const hb = sh(new THREE.Mesh(new THREE.BoxGeometry(.36, .3, .26), new THREE.MeshLambertMaterial({ map: stripeTex }))); hook.add(hb);
+  const hk = sh(new THREE.Mesh(new THREE.TorusGeometry(.09, .025, 5, 10, Math.PI * 1.4), lam(0x555))); hk.position.y = -.22; hook.add(hk);
+}
+function applyCrane(dt) {
+  craneTop.rotation.y = crane.theta;
+  trolley.position.x = crane.r;
+  crane.sway += ((-crane.vel * .35) - crane.sway) * Math.min(1, dt * 3);
+  pivot.position.set(crane.r, -.16, 0);
+  pivot.rotation.x = crane.sway;
+  const len = Math.max(.05, JIB_Y - .16 - crane.hy - .15);
+  cable.scale.y = len;
+  hook.position.y = -(len + .15);
+  if (carried) carried.rotation.y = -crane.theta;
+}
+let carried = null;
+
+/* tweens */
+let SPEED = 1;
+const tweens = [];
+function tween(dur, fn, ease = EASE.io) { return new Promise(res => tweens.push({ t: 0, dur: Math.max(.01, dur), fn, ease, res })); }
+const wait = ms => new Promise(r => setTimeout(r, ms / SPEED));
+function polar(p) {
+  const dx = p.x - CX, dz = p.z - CZ;
+  return { th: Math.atan2(-dz, dx), r: clamp(Math.hypot(dx, dz), 1.6, 15.1) };
+}
+function craneTo(p, hy) {
+  const { th, r } = polar(p), t0 = crane.theta, r0 = crane.r, h0 = crane.hy;
+  let d = th - t0; d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const dur = .55 + Math.abs(d) * .85 + Math.abs(r - r0) * .05;
+  let lastTh = t0;
+  return tween(dur, k => {
+    crane.theta = t0 + d * k; crane.r = r0 + (r - r0) * k; crane.hy = h0 + (hy - h0) * k;
+    crane.vel = (crane.theta - lastTh) * 60; lastTh = crane.theta;
+  }).then(() => { crane.vel = 0; });
+}
+function hookTo(hy, dur = .7, ease = EASE.io) { const h0 = crane.hy; return tween(dur, k => { crane.hy = h0 + (hy - h0) * k; }, ease); }
+
+/* piece meshes */
+const GEO = {
+  cube: new RoundedBoxGeometry(.96, 1, .96, 3, .1).translate(0, .5, 0),
+  roofCap: new RoundedBoxGeometry(1.08, .28, 1.08, 2, .07).translate(0, .14, 0),
+  roofPyr: new THREE.ConeGeometry(.68, .18, 4, 1).rotateY(Math.PI / 4).translate(0, .37, 0),
+  decal: new THREE.PlaneGeometry(.6, .2),
+  cancel: new RoundedBoxGeometry(.66, .66, .66, 2, .08).translate(0, .33, 0),
+};
+{
+  const s = new THREE.Shape();
+  s.moveTo(-.28, 0); s.lineTo(.28, 0); s.lineTo(.17, .12); s.lineTo(.11, .55); s.lineTo(-.11, .55); s.lineTo(-.17, .12); s.closePath();
+  GEO.barrier = new THREE.ExtrudeGeometry(s, { depth: 1.35, bevelEnabled: false }).translate(0, 0, -.675);
+}
+const texCache = {};
+function cubeTex(co, v) {
+  const k = co + v;
+  return texCache[k] || (texCache[k] = canvasTex(128, 128, g => {
+    g.fillStyle = CO[co].color; g.fillRect(0, 0, 128, 128);
+    const gr = g.createLinearGradient(0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,.28)'); gr.addColorStop(.55, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.16)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = 'rgba(255,255,255,.4)'; g.lineWidth = 5; g.beginPath(); g.roundRect(15, 15, 98, 98, 18); g.stroke();
+    g.font = FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillText(v, 67, 72);
+    g.fillStyle = co === 'gol' ? '#3a2a00' : '#fff'; g.fillText(v, 64, 68);
+  }));
+}
+function roofTex(text) {
+  const k = 'roof' + text;
+  return texCache[k] || (texCache[k] = canvasTex(192, 64, g => {
+    g.fillStyle = '#1f1e22'; g.fillRect(0, 0, 192, 64);
+    g.fillStyle = '#f5c542'; g.font = "800 50px Archivo, 'Arial Black'"; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 96, 35);
+  }));
+}
+function permitTex(v) {
+  return canvasTex(160, 100, g => {
+    g.fillStyle = '#ffc21a'; g.fillRect(0, 0, 160, 100);
+    g.strokeStyle = '#231b14'; g.lineWidth = 8; g.strokeRect(4, 4, 152, 92);
+    g.fillStyle = '#231b14'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "800 20px Archivo, 'Arial Black'"; g.fillText('PERMIT', 80, 24);
+    g.font = "800 50px Archivo, 'Arial Black'"; g.fillText(v, 80, 64);
+  });
+}
+const cancelTex = canvasTex(128, 128, g => {
+  g.fillStyle = '#f5efe6'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#d23a2f'; g.lineWidth = 18; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(34, 34); g.lineTo(94, 94); g.moveTo(94, 34); g.lineTo(34, 94); g.stroke();
+});
+const meshes = new Map();
+function makeMesh(p) {
+  const g = new THREE.Group(); g.userData.pid = p.id; const mats = [];
+  const add = (geo, mat) => { const m = sh(new THREE.Mesh(geo, mat)); g.add(m); if (mat.emissive) mats.push(mat); return m; };
+  if (p.kind === 'floor') {
+    add(GEO.cube, new THREE.MeshPhysicalMaterial({ map: cubeTex(p.company, p.value), roughness: .3, clearcoat: 1, clearcoatRoughness: .12 }));
+    g.userData.h = 1;
+  } else if (p.kind === 'roof') {
+    const dark = new THREE.MeshPhysicalMaterial({ color: 0x2a2930, roughness: .35, clearcoat: .8, flatShading: true });
+    add(GEO.roofCap, dark); add(GEO.roofPyr, dark);
+    const dm = new THREE.MeshBasicMaterial({ map: roofTex(p.shown ? String(p.value) : '?') });
+    const d = new THREE.Mesh(GEO.decal, dm); d.position.set(0, .14, .548); g.add(d);
+    g.userData.decal = dm; g.userData.h = .46;
+  } else if (p.kind === 'permit') {
+    add(GEO.barrier, new THREE.MeshStandardMaterial({ color: 0xc4beb3, roughness: .9, flatShading: true }));
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(.26, .08, 1.36), new THREE.MeshLambertMaterial({ map: stripeTex })); stripe.position.y = .42; g.add(stripe);
+    const post = new THREE.Mesh(new THREE.BoxGeometry(.05, .3, .05), lam(0x3a3633)); post.position.set(0, .7, 0); g.add(post);
+    const grey = lam(0x8a857d), pm = new THREE.MeshLambertMaterial({ map: permitTex(p.value) });
+    const sign = sh(new THREE.Mesh(new THREE.BoxGeometry(.66, .42, .03), [grey, grey, grey, grey, pm, grey]));
+    sign.position.set(0, .98, 0); sign.rotation.x = -.25; g.add(sign);
+    g.userData.h = 1.2;
+  } else if (p.kind === 'mayor') {
+    const blk = new THREE.MeshPhysicalMaterial({ color: 0x18171b, roughness: .3, clearcoat: 1 });
+    add(new THREE.CylinderGeometry(.48, .48, .05, 20).translate(0, .025, 0), blk);
+    add(new THREE.CylinderGeometry(.3, .32, .56, 20).translate(0, .33, 0), blk);
+    add(new THREE.CylinderGeometry(.325, .33, .1, 20).translate(0, .12, 0), new THREE.MeshStandardMaterial({ color: 0xc8302a, roughness: .5 }));
+    g.userData.h = .62;
+  } else {
+    add(GEO.cancel, new THREE.MeshStandardMaterial({ map: cancelTex, roughness: .35 }));
+    g.userData.h = .66;
+  }
+  g.userData.mats = mats;
+  scene.add(g); meshes.set(p.id, g);
+  return g;
+}
+
+/* positions */
+const slotPos = (ri, j) => new V3(-3.4 + j * 1.15, .02, -6.25 - ri * 1.15);
+const roofPos = i => new V3(5.6 + (i % 2) * 1.2, .02 + Math.floor(i / 2) * .47, -6.2);
+const permitYard = v => new V3(4.6 + v, .02, -7.95);
+const MAYOR_YARD = new V3(8.0, .02, -6.2), CANCEL_YARD = new V3(7.9, .02, -9.3);
+const mayorPos = r => new V3(-6.05, .015, rowZ(r));
+function targetPos(t) {
+  const row = G.rows[t.row];
+  if (t.kind === 'top' || t.kind === 'roof') return new V3(lotX(t.b), .06 + row.buildings[t.b].floors.length, rowZ(t.row));
+  if (t.kind === 'new') return new V3(lotX(t.b), .06, rowZ(t.row));
+  if (t.kind === 'permit') return new V3(permitX(PERMIT_REQ[ui.piece.value]), 0, rowZ(t.row));
+  if (t.kind === 'mayor') return mayorPos(t.row);
+  return new V3(permitX(row.req), 1.2, rowZ(t.row));
+}
+function supplyPos(p) {
+  const s = G.supply;
+  for (let ri = 0; ri < 3; ri++) { const j = s.rows[ri].findIndex(x => x && x.id === p.id); if (j >= 0) return slotPos(ri, j); }
+  const ri = s.roofs.findIndex(x => x.id === p.id); if (ri >= 0) return roofPos(ri);
+  if (p.kind === 'permit') return permitYard(p.value);
+  if (p.kind === 'mayor') return MAYOR_YARD.clone();
+  return CANCEL_YARD.clone();
+}
+function put(p, pos) {
+  const m = meshes.get(p.id); if (!m) return;
+  m.position.copy(pos); m.rotation.set(0, 0, 0); m.scale.set(1, 1, 1); m.visible = true;
+}
+function syncAll() {
+  const s = G.supply;
+  s.rows.forEach((r, ri) => r.forEach((p, j) => p && put(p, slotPos(ri, j))));
+  s.roofs.forEach((p, i) => put(p, roofPos(i)));
+  s.permits.forEach(p => put(p, permitYard(p.value)));
+  if (s.mayor) put(s.mayor, MAYOR_YARD);
+  if (s.cancel) put(s.cancel, CANCEL_YARD);
+  G.rows.forEach((row, r) => {
+    row.buildings.forEach((b, i) => {
+      b.floors.forEach((f, k) => put(f, new V3(lotX(i), .06 + k, rowZ(r))));
+      if (b.roof) put(b.roof, new V3(lotX(i), .06 + b.floors.length, rowZ(r)));
+    });
+    if (row.permit) put(row.permit, new V3(permitX(row.req), 0, rowZ(r)));
+  });
+  if (G.mayor) put(G.mayor.piece, mayorPos(G.mayor.row));
+  G.discard.forEach(id => { const m = meshes.get(id); if (m) m.visible = false; });
+  paintLots();
+}
+function buildMeshes() {
+  meshes.forEach(m => scene.remove(m)); meshes.clear();
+  const all = [];
+  G.supply.rows.flat().forEach(p => p && all.push(p));
+  all.push(...G.supply.roofs, ...G.supply.permits, G.supply.mayor, G.supply.cancel);
+  G.rows.forEach(row => { row.buildings.forEach(b => { all.push(...b.floors); if (b.roof) all.push(b.roof); }); if (row.permit) all.push(row.permit); });
+  all.forEach(makeMesh);
+}
+
+/* dust + squash */
+const bursts = [];
+function dust(pos, n = 34, color = 0xe8cfa5, spread = 1) {
+  const g = new THREE.BufferGeometry(), arr = new Float32Array(n * 3), v = [];
+  for (let i = 0; i < n; i++) {
+    arr[i * 3] = pos.x; arr[i * 3 + 1] = pos.y + .05; arr[i * 3 + 2] = pos.z;
+    const a = rng() * Math.PI * 2, s = (.8 + rng() * 1.7) * spread;
+    v.push(Math.cos(a) * s, .3 + rng() * 1.2, Math.sin(a) * s);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+  const m = new THREE.PointsMaterial({ map: softTex, color, size: .45, transparent: true, depthWrite: false, opacity: .9 });
+  const pts = new THREE.Points(g, m); scene.add(pts);
+  bursts.push({ pts, v, t: 0, life: 1.3 });
+}
+function squash(m) {
+  return tween(.4, k => { const s = Math.sin(k * Math.PI) * (1 - k); m.scale.set(1 + s * .14, 1 - s * .24, 1 + s * .14); }, EASE.lin);
+}
+
+/* camera */
+const OVER = new V3(-.2, 0, -3.3), OFFSET = new V3(0, 35, 16.5);
+const cam = { target: OVER.clone(), goal: OVER.clone(), zoom: 1, goalZoom: 1 };
+function focus(p, zoom = .8) { cam.goal.copy(OVER).lerp(p, .45); cam.goal.y = 0; cam.goalZoom = zoom; }
+function overview() { cam.goal.copy(OVER); cam.goalZoom = 1; }
+const pointer = { x: 0, y: 0 };
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  if (w > 760) camera.setViewOffset(w, h, w > 1000 ? 14 : 20, 0, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* markers (legal targets for the human) */
+let markers = [];
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: .45, depthWrite: false });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xffc21a, transparent: true, opacity: .9, depthWrite: false, side: THREE.DoubleSide });
+const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+function showMarkers(piece, ts) {
+  clearMarkers();
+  const src = meshes.get(piece.id);
+  ts.forEach((t, i) => {
+    const pos = targetPos(t), g = new THREE.Group();
+    const ghost = new THREE.Group();
+    src.traverse(o => { if (o.isMesh) { const gm = new THREE.Mesh(o.geometry, ghostMat); gm.position.copy(o.position); gm.rotation.copy(o.rotation); ghost.add(gm); } });
+    ghost.position.copy(pos); g.add(ghost);
+    const ground = t.kind === 'mayor' ? pos.clone() : new V3(pos.x, .075, pos.z);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.62, .78, 28), ringMat); ring.rotation.x = -Math.PI / 2; ring.position.copy(ground); ring.position.y += .01; g.add(ring);
+    const hh = pos.y + 1.4;
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(1.6, hh, 1.6), hitMat); hit.position.set(pos.x, hh / 2, pos.z); hit.userData.ti = i; g.add(hit);
+    g.userData = { ghost, ring, hit, i };
+    scene.add(g); markers.push(g);
+  });
+}
+function clearMarkers() { markers.forEach(m => scene.remove(m)); markers = []; }
+
+/* raycast picking */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function pickHit(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (pending && pending.kind === 'place' && markers.length) {
+    const h = ray.intersectObjects(markers.map(m => m.userData.hit), false)[0];
+    return h ? { kind: 'place', v: h.object.userData.ti } : null;
+  }
+  if (pending && pending.kind === 'pick') {
+    const offs = offers(G).map(p => meshes.get(p.id)).filter(Boolean);
+    const h = ray.intersectObjects(offs, true)[0];
+    if (!h) return null;
+    let o = h.object; while (o && !o.userData.pid) o = o.parent;
+    return o ? { kind: 'pick', v: o.userData.pid } : null;
+  }
+  return null;
+}
+let hoverTi = -1;
+renderer.domElement.addEventListener('pointermove', e => {
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((e.clientX - r.left) / r.width) * 2 - 1; pointer.y = ((e.clientY - r.top) / r.height) * 2 - 1;
+  const h = pickHit(e);
+  renderer.domElement.style.cursor = h ? 'pointer' : 'default';
+  hoverTi = h && h.kind === 'place' ? h.v : -1;
+});
+renderer.domElement.addEventListener('click', e => { const h = pickHit(e); if (h) resolveIf(h.kind, h.v); });
+
+/* screen projection for DOM effects */
+function toScreen(v) {
+  const p = v.clone().project(camera), r = renderer.domElement.getBoundingClientRect();
+  return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height };
+}
+
+/* render loop */
+let last = performance.now(), T = 0;
+const disp = [0, 0, 0, 0];
+function frame(now) {
+  requestAnimationFrame(frame);
+  const rdt = Math.min(.05, (now - last) / 1000); last = now; T += rdt;
+  const dt = rdt * SPEED;
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const tw = tweens[i]; tw.t += dt; const k = Math.min(1, tw.t / tw.dur); tw.fn(tw.ease(k));
+    if (k >= 1) { tweens.splice(i, 1); tw.res(); }
+  }
+  applyCrane(rdt);
+  for (const c of cars) {
+    c.z += c.dir * c.sp * rdt;
+    if (c.dir > 0 && c.z > 5.7) c.z = -10.2; if (c.dir < 0 && c.z < -10.2) c.z = 5.7;
+    const edge = Math.min(c.z + 10.2, 5.7 - c.z), s = clamp(edge / .5, 0, 1);
+    c.g.position.set(c.x, 0, c.z); c.g.scale.setScalar(s);
+  }
+  for (const f of foam) {
+    f.s = (f.s + f.sp * rdt) % pathLen;
+    if (f.s < 6.6) { f.m.position.set(8.7 - f.s, .03, -4.5 + f.off * .8); f.m.rotation.z = Math.PI / 2; }
+    else { f.m.position.set(2.1 + f.off * .8, .03, -4.5 + (f.s - 6.6)); f.m.rotation.z = 0; }
+  }
+  waterMat.color.setHSL(.55, .55, .36 + Math.sin(T * 1.3) * .015);
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    const b = bursts[i]; b.t += dt; const a = b.pts.geometry.attributes.position;
+    for (let j = 0; j < a.count; j++) {
+      a.array[j * 3] += b.v[j * 3] * dt; a.array[j * 3 + 1] = Math.max(0, a.array[j * 3 + 1] + b.v[j * 3 + 1] * dt); a.array[j * 3 + 2] += b.v[j * 3 + 2] * dt;
+      b.v[j * 3] *= 1 - dt * 2.4; b.v[j * 3 + 2] *= 1 - dt * 2.4; b.v[j * 3 + 1] -= dt * .9;
+    }
+    a.needsUpdate = true;
+    b.pts.material.opacity = .9 * (1 - b.t / b.life); b.pts.material.size = .45 + b.t * .55;
+    if (b.t >= b.life) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); }
+  }
+  if (lifted && !carried) {
+    const m = meshes.get(lifted.id);
+    if (m) { m.position.y = lifted.base.y + .4 + Math.sin(T * 2.4) * .08; m.rotation.y += rdt * .8; }
+  }
+  const glow = pending && pending.kind === 'pick' ? new Set(offers(G).map(p => p.id)) : null;
+  meshes.forEach((m, id) => {
+    const on = glow && glow.has(id), lit = lifted && lifted.id === id;
+    for (const mat of m.userData.mats) { mat.emissive.setHex(0xffa020); mat.emissiveIntensity = on ? .22 + .18 * Math.sin(T * 5) : lit ? .18 : 0; }
+  });
+  markers.forEach(g => {
+    const { ghost, ring, i } = g.userData, hov = i === hoverTi;
+    ghost.position.y = targetPos(ui.targets[i]).y + .12 + Math.sin(T * 3 + i) * .06;
+    ring.scale.setScalar((hov ? 1.15 : 1) + Math.sin(T * 4 + i) * .05);
+  });
+  ghostMat.opacity = .32 + Math.sin(T * 4) * .12;
+  for (let i = 0; i < 4; i++) {
+    if (!G) break;
+    const m = G.players[i].money;
+    if (Math.abs(disp[i] - m) > .02) {
+      disp[i] += (m - disp[i]) * Math.min(1, rdt * 5);
+      if (Math.abs(disp[i] - m) < .05) disp[i] = m;
+      const el = document.querySelector(`.money[data-i="${i}"]`); if (el) el.textContent = `$${Math.round(disp[i])}M`;
+    }
+  }
+  const k = 1 - Math.exp(-rdt * 2.2);
+  cam.target.lerp(cam.goal, k); cam.zoom += (cam.goalZoom - cam.zoom) * k;
+  const aspectScale = Math.max(1, 1.62 / camera.aspect);
+  camera.position.copy(cam.target).addScaledVector(OFFSET, cam.zoom * aspectScale);
+  camera.position.x += pointer.x * .9 + Math.sin(T * .15) * .4; camera.position.y += -pointer.y * .5;
+  camera.lookAt(cam.target);
+  renderer.render(scene, camera);
+}
+
+/* ---------------- DOM effects ---------------- */
+const fx = $('#fx');
+const cardEl = i => document.querySelector(`.pcard[data-i="${i}"]`);
+const centerOf = el => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+function flyEl(el, from, to, dur = 800, lift = -70) {
+  fx.appendChild(el);
+  const w = el.offsetWidth / 2, h = el.offsetHeight / 2;
+  const mid = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) + lift };
+  const a = el.animate([
+    { transform: `translate(${from.x - w}px,${from.y - h}px) scale(.6) rotate(-8deg)`, opacity: 0 },
+    { transform: `translate(${mid.x - w}px,${mid.y - h}px) scale(1.1) rotate(4deg)`, opacity: 1, offset: .5 },
+    { transform: `translate(${to.x - w}px,${to.y - h}px) scale(.8) rotate(0)`, opacity: .9 },
+  ], { duration: dur / SPEED, easing: 'cubic-bezier(.4,.1,.3,1)' });
+  return a.finished.then(() => el.remove());
+}
+async function transfer(from, to, amt) {
+  const el = document.createElement('div'); el.className = 'fly chq';
+  el.innerHTML = `PAY ${G.players[to].name.split(' ')[0].toUpperCase()}<b>$${amt}M</b>`;
+  const a = cardEl(from), b = cardEl(to);
+  const p = a && b ? flyEl(el, centerOf(a.querySelector('.cheque')), centerOf(b.querySelector('.cheque')), 900) : Promise.resolve();
+  setTimeout(() => { G.players[from].money -= amt; }, 150 / SPEED);
+  await p;
+  G.players[to].money += amt;
+}
+function bubble(i, text, pass) {
+  const c = cardEl(i); if (!c) return;
+  const r = c.getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'bubble' + (pass ? ' pass' : ''); el.textContent = text;
+  el.style.left = (r.right + 10) + 'px'; el.style.top = (r.top + 18) + 'px';
+  if (innerWidth <= 760) { el.style.left = (r.left + 20) + 'px'; el.style.top = (r.top - 10) + 'px'; }
+  fx.appendChild(el);
+  el.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: .15 }, { transform: 'scale(1)', opacity: 1, offset: .8 }, { transform: 'translateY(-10px)', opacity: 0 }], { duration: 1600 / SPEED, easing: 'ease-out' }).finished.then(() => el.remove());
+}
+function certFly(co, pl, world) {
+  const el = document.createElement('div'); el.className = 'fly certfly';
+  el.style.background = CO[co].color; if (co === 'gol') el.style.color = '#3a2a00';
+  el.textContent = `${CO[co].name} certificate`;
+  const c = cardEl(pl);
+  return c ? flyEl(el, toScreen(world), centerOf(c), 1100, -120) : Promise.resolve();
+}
+function confetti() {
+  const cols = COS.map(c => c.color).concat('#ffc21a', '#231b14');
+  for (let i = 0; i < 90; i++) {
+    const el = document.createElement('div'); el.className = 'conf';
+    el.style.background = cols[i % cols.length]; el.style.left = (Math.random() * 100) + 'vw'; el.style.top = '-20px';
+    fx.appendChild(el);
+    const dx = (Math.random() - .5) * 200, rot = Math.random() * 720;
+    el.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${dx}px,${innerHeight + 40}px) rotate(${rot}deg)` }], { duration: 2200 + Math.random() * 1800, delay: Math.random() * 600, easing: 'cubic-bezier(.3,.6,.6,1)' }).finished.then(() => el.remove());
+  }
+}
+
+/* ---------------- HUD ---------------- */
+let ui = { phase: 'pick' };
+let pending = null, auto = false, lifted = null;
+const hat = c => `<svg width="18" height="14" viewBox="0 0 24 18"><path d="M3 14a9 9 0 0 1 18 0" fill="${c}" stroke="#231b14" stroke-width="1.6"/><rect x="1" y="13" width="22" height="3.5" rx="1.5" fill="${c}" stroke="#231b14" stroke-width="1.6"/><path d="M12 5v8" stroke="#231b14" stroke-width="1.4"/></svg>`;
+const icon = {
+  roof: '<svg width="22" height="14" viewBox="0 0 24 16"><path d="M2 9 12 3l10 6v5H2z" fill="#2a2930"/></svg>',
+  permit: '<svg width="22" height="14" viewBox="0 0 24 16"><path d="M4 15 7 5h10l3 10z" fill="#b8b2a7" stroke="#6b665e"/><rect x="8" y="6" width="8" height="3" fill="#ffc21a"/></svg>',
+  mayor: '<svg width="22" height="14" viewBox="0 0 24 16"><rect x="7" y="1" width="10" height="11" rx="1" fill="#18171b"/><rect x="7" y="9" width="10" height="2" fill="#c8302a"/><rect x="2" y="12" width="20" height="3" rx="1.5" fill="#18171b"/></svg>',
+  cancel: '<svg width="22" height="14" viewBox="0 0 24 16"><rect x="5" y="1" width="14" height="14" rx="2" fill="#f5efe6" stroke="#bbb"/><path d="M8 4l8 8M16 4l-8 8" stroke="#d23a2f" stroke-width="2.4"/></svg>',
+};
+function bigChip(p) {
+  if (p.kind === 'floor') return `<div class="big" style="background:${CO[p.company].color};${p.company === 'gol' ? 'color:#3a2a00' : ''}">${p.value}</div>`;
+  if (p.kind === 'roof') return `<div class="big" style="background:#2a2930;color:#f5c542">${p.shown ? p.value : '?'}</div>`;
+  if (p.kind === 'permit') return `<div class="big" style="background:#ffc21a;color:#231b14">${p.value}</div>`;
+  if (p.kind === 'mayor') return `<div class="big" style="background:#18171b">${icon.mayor}</div>`;
+  return `<div class="big" style="background:#f5efe6">${icon.cancel}</div>`;
+}
+function pieceBlurb(p) {
+  if (p.kind === 'floor') return G.certs[p.company] == null ? 'Floor cube. First Collar on the board takes the certificate.' : `Floor cube. Scores for ${G.players[G.certs[p.company]].name} when on top.`;
+  if (p.kind === 'roof') return 'Rooftop. Finishes a building and adds its value.';
+  if (p.kind === 'permit') return `Building permit. Sets a row's length to ${PERMIT_REQ[p.value]}.`;
+  if (p.kind === 'mayor') return 'Doubles one row, for better or worse.';
+  return 'Removes a permit and resets that row to 4.';
+}
+function renderPlayers() {
+  const tot = totals(G);
+  $('#players').innerHTML = G.players.map((p, i) => {
+    const certs = COS.filter(c => G.certs[c.id] === i).map(c => `<span class="cert ${c.id}" style="--c:${c.color}">${c.name}</span>`).join('') || '<span class="nocert">no certificates yet</span>';
+    return `<div class="pcard ${i === G.active && !G.over ? 'active' : ''}" data-i="${i}" style="--pc:${p.color}">
+      <div class="pc-top">${hat(p.color)}<b>${p.name}</b><span class="pts ${tot[i] < 0 ? 'neg' : ''}">${fmt(tot[i])}</span></div>
+      <div class="cheque"><span>CHEQUES</span><b class="money" data-i="${i}">$${Math.round(disp[i])}M</b></div>
+      <div class="certs">${certs}</div></div>`;
+  }).join('');
+}
+function renderSupply() {
+  const offs = new Set(offers(G).map(p => p.id));
+  const can = pending && pending.kind === 'pick';
+  const sel = ui.piece && ui.phase !== 'pick' ? ui.piece.id : null;
+  const cube = p => `<button class="cube ${p.company} ${offs.has(p.id) ? 'end' : ''} ${can && offs.has(p.id) ? 'can' : ''} ${sel === p.id ? 'sel' : ''}" style="--c:${CO[p.company].color}" data-act="pick" data-id="${p.id}" ${can && offs.has(p.id) ? '' : 'tabindex="-1"'} title="${pieceLabel(p)}">${p.value}</button>`;
+  const rows = G.supply.rows.map(r => `<div class="srow">${r.map(p => p ? cube(p) : '<span class="slot"></span>').join('')}</div>`).join('');
+  const s = G.supply, top = s.roofs[s.roofs.length - 1];
+  const sp = (p, ic, label, sub) => {
+    const ok = p && offs.has(p.id);
+    return `<button class="sp ${ok && can ? 'can' : ''} ${p && sel === p.id ? 'sel' : ''}" data-act="pick" data-id="${p ? p.id : ''}" ${ok ? '' : 'disabled'}>${ic}${label}<small>${sub}</small></button>`;
+  };
+  const perm = v => s.permits.find(p => p.value === v);
+  $('#supply').innerHTML = rows + `<div class="specials">
+    ${sp(top, icon.roof, 'Roof', `${s.roofs.length} left`)}
+    ${sp(perm(1), icon.permit, 'Permit 1', 'row to 3')}
+    ${sp(perm(3), icon.permit, 'Permit 3', 'row to 6')}
+    ${sp(s.mayor, icon.mayor, 'Mayor', s.mayor ? 'x2 row' : 'placed')}
+    ${sp(s.cancel, icon.cancel, 'Cancel', s.cancel ? 'no permit' : 'used')}</div>`;
+}
+function renderAuction() {
+  const a = G.active, an = G.players[a];
+  let h = '';
+  const nm = i => `<b style="color:${G.players[i].color}">${G.players[i].name}</b>`;
+  if (G.over) h = '<p class="hint">Two rows are complete. The site is closed.</p>';
+  else if (ui.phase === 'pick') {
+    h = pending && pending.kind === 'pick'
+      ? `<p class="hint big"><b>Your turn to auction.</b> Pick a cube from either <b>end</b> of a yard row, the top rooftop, a permit, the Mayor or the cancel cube. Click it here or on the glowing piece in the yard.</p>`
+      : `<p class="hint">${nm(a)} is sizing up the yard...</p>`;
+  } else {
+    const p = ui.piece;
+    h += `<div class="lot">${bigChip(p)}<div class="meta"><b>${pieceLabel(p)}</b><span>${pieceBlurb(p)}</span></div></div>`;
+    h += `<p class="hint" style="margin-top:0">Auctioneer ${nm(a)}. Each rival bids once, clockwise.</p>`;
+    h += `<ul class="bids">${ui.bids.map(b => `<li class="${b.status} ${ui.hb === b.p && b.status === 'bid' ? 'high' : ''}"><span class="dot" style="--pc:${G.players[b.p].color}"></span>${G.players[b.p].name}<em>${b.status === 'bid' ? `$${b.amount}M` : b.status === 'pass' ? 'pass' : b.status === 'thinking' ? 'thinking' : '-'}</em></li>`).join('')}</ul>`;
+    const me = G.players[0];
+    if (pending && pending.kind === 'bid') {
+      const min = ui.high + 1, worth = pieceValue(G, p, 0).v;
+      if (me.money < min) h += `<p class="hint">You can't top $${ui.high}M with $${me.money}M.</p><button class="btn primary" data-act="pass" style="width:100%">Pass</button>`;
+      else h += `<div class="bidbox"><button class="btn" data-act="dec">-</button><b>$${ui.humanBid}M</b><button class="btn" data-act="inc">+</button></div>
+        <div class="row2"><button class="btn primary" data-act="bid">Bid $${ui.humanBid}M</button><button class="btn" data-act="pass">Pass</button></div>
+        <p class="hint">You hold $${me.money}M. Rough worth to you: ${worth > 0 ? '+' : ''}${worth.toFixed(1)} pts.</p>`;
+    } else if (pending && pending.kind === 'decide') {
+      const w = G.players[ui.hb];
+      h += `<p class="hint">High bid: ${nm(ui.hb)} at $${ui.high}M. Give it to them, or keep it and pay them.</p>
+        <div class="row2"><button class="btn primary" data-act="give">Give<small>you collect $${ui.high}M</small></button>
+        <button class="btn" data-act="keep" ${me.money < ui.high ? 'disabled' : ''}>Keep<small>pay ${w.name.split(' ')[0]} $${ui.high}M</small></button></div>`;
+    } else if (ui.phase === 'decide') h += `<p class="hint">${nm(a)} weighs it: give to ${nm(ui.hb)} or keep...</p>`;
+    if (ui.result) h += `<p class="hint"><b>${ui.result}</b></p>`;
+    if (pending && pending.kind === 'place') {
+      h += `<p class="hint">Click a glowing spot on the site, or choose:</p><div class="targets">${ui.targets.map((t, i) => `<button class="btn" data-act="target" data-i="${i}">${targetLabel(t, p)}</button>`).join('')}</div>`;
+    } else if (ui.phase === 'place') h += `<p class="hint">${nm(ui.winner)} is choosing a lot...</p>`;
+    if (ui.phase === 'crane') h += `<div class="cranebusy"><svg width="34" height="26" viewBox="0 0 34 26"><path d="M4 25V4h2v21M2 4h30M5 4l6-3 21 3M26 4v9" stroke="#231b14" stroke-width="2" fill="none"/><rect x="23" y="13" width="6" height="6" fill="#ffc21a" stroke="#231b14"/></svg>Crane is moving ${pieceLabel(p)}...</div>`;
+  }
+  h += `<div class="log">${G.log.slice(0, 5).map(l => `<div>${l}</div>`).join('')}</div>`;
+  $('#auction').innerHTML = h;
+  $('#turnNo').textContent = `turn ${G.turn}`;
+}
+function renderRows() {
+  $('#rowsBar').innerHTML = G.rows.map((row, r) => {
+    const comp = rowComplete(row), sc = rowScores(G, r, false), roofed = row.buildings.filter(b => b.roof).length;
+    const prog = Array.from({ length: row.req }, (_, i) => { const b = row.buildings[i]; return `<i class="${b ? (b.roof ? 'r' : 'b') : ''}"></i>`; }).join('');
+    return `<div class="rowcard panel ${comp ? 'done' : ''}" data-row="${r}"><div class="rc-h"><b>Row ${r + 1}</b>${G.mayor && G.mayor.row === r ? '<span class="tag">MAYOR x2</span>' : ''}${row.permit ? `<span class="tag permit">PERMIT ${row.permit.value}</span>` : ''}${comp ? '<span class="stamp">COMPLETE</span>' : ''}</div>
+      <div class="prog">${prog}</div><div class="rc-sub">${row.buildings.length}/${row.req} built · ${roofed} roofed · ${comp ? 'scores +' : 'scores -'}</div>
+      <div class="rc-sc">${sc.map((v, i) => `<span style="--pc:${G.players[i].color}" class="${v < 0 ? 'neg' : v > 0 ? 'pos' : ''}" title="${G.players[i].name}">${fmt(v)}</span>`).join('')}</div></div>`;
+  }).join('');
+}
+function banner() {
+  const a = G.active, p = G.players[a];
+  let t = '';
+  if (G.over) t = 'Site closed. Final tally is in.';
+  else if (ui.phase === 'pick') t = a === 0 ? 'your turn: pick a piece to auction' : 'is picking a piece to auction';
+  else if (ui.phase === 'auction') t = `auctions ${pieceLabel(ui.piece)}`;
+  else if (ui.phase === 'decide') t = 'decides: give or keep';
+  else if (ui.phase === 'place' || ui.phase === 'crane') t = `${G.players[ui.winner].name} builds with ${pieceLabel(ui.piece)}`;
+  $('#banner').innerHTML = G.over ? t : `<span class="dot" style="--pc:${p.color}"></span><b>${p.name}</b> ${ui.phase === 'place' || ui.phase === 'crane' ? '· ' : ''}${t}`;
+}
+function render() { renderPlayers(); renderSupply(); renderAuction(); renderRows(); banner(); }
+function log(s) { G.log.unshift(s); }
+
+/* ---------------- human input ---------------- */
+function waitHuman(kind, aiFn) {
+  return new Promise(res => {
+    const tok = { kind, res, aiFn };
+    pending = tok; render();
+    if (auto) setTimeout(() => { if (pending === tok) resolvePending(aiFn()); }, 900 / SPEED);
+  });
+}
+function resolvePending(v) { if (!pending) return; const p = pending; pending = null; p.res(v); }
+function resolveIf(kind, v) { if (pending && pending.kind === kind) resolvePending(v); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const act = b.dataset.act;
+  if (act === 'auto') {
+    auto = !auto; b.classList.toggle('on', auto);
+    if (auto && pending) { const tok = pending; setTimeout(() => { if (pending === tok) resolvePending(tok.aiFn()); }, 300); }
+    if (auto && G.over) setTimeout(() => { if (G.over && auto) newGame(); }, 2500);
+  } else if (act === 'speed') { SPEED = SPEED === 1 ? 2 : 1; b.textContent = SPEED + 'x'; }
+  else if (act === 'pick') resolveIf('pick', b.dataset.id);
+  else if (act === 'inc' || act === 'dec') { ui.humanBid = clamp(ui.humanBid + (act === 'inc' ? 1 : -1), ui.high + 1, G.players[0].money); renderAuction(); }
+  else if (act === 'bid') resolveIf('bid', ui.humanBid);
+  else if (act === 'pass') resolveIf('bid', 0);
+  else if (act === 'give' || act === 'keep') resolveIf('decide', act);
+  else if (act === 'target') resolveIf('place', +b.dataset.i);
+  else if (act === 'again') newGame();
+});
+
+/* ---------------- turn flow ---------------- */
+async function craneDeliver(piece, t) {
+  const m = meshes.get(piece.id), h = m.userData.h;
+  const to = targetPos(t);
+  const from = lifted ? lifted.base.clone() : m.position.clone();
+  if (lifted) { const y0 = m.position.y; await tween(.3, k => { m.position.y = y0 + (from.y - y0) * k; m.rotation.y *= (1 - k); }); m.rotation.y = 0; lifted = null; }
+  focus(from, .88);
+  await craneTo(from, TRAVEL_Y);
+  await hookTo(from.y + h + .15, .75);
+  hook.attach(m); m.position.set(0, -(.15 + h), 0); m.rotation.set(0, -crane.theta, 0); carried = m;
+  await hookTo(TRAVEL_Y, .8);
+  focus(to, .82);
+  await craneTo(to, TRAVEL_Y);
+  await hookTo(to.y + h + .15, 1.0, EASE.out);
+  scene.attach(m); carried = null;
+  m.position.copy(to); m.rotation.set(0, 0, 0);
+  dust(new V3(to.x, Math.max(.06, to.y), to.z), t.kind === 'new' ? 46 : 30, 0xe8cfa5, t.kind === 'new' ? 1.2 : .9);
+  squash(m);
+  hookTo(TRAVEL_Y, .7);
+  await wait(350);
+}
+async function playTurn() {
+  const a = G.active, offs = offers(G);
+  if (!offs.length) return endGame();
+  ui = { phase: 'pick' }; overview(); render();
+  let piece;
+  if (a === 0) { const id = await waitHuman('pick', () => aiPick(G, 0).id); piece = offs.find(p => p.id === id) || aiPick(G, 0); }
+  else { await wait(1100); piece = aiPick(G, a); }
+  if (piece.kind === 'roof' && !piece.shown) {
+    piece.shown = true;
+    const m = meshes.get(piece.id);
+    tween(.6, k => { m.rotation.z = k * Math.PI * 2; if (k > .5) m.userData.decal.map = roofTex(String(piece.value)); }).then(() => m.rotation.z = 0);
+  }
+  const base = meshes.get(piece.id).position.clone();
+  lifted = { id: piece.id, base };
+  ui = { phase: 'auction', piece, bids: [1, 2, 3].map(k => ({ p: (a + k) % 4, status: 'waiting' })), high: 0, hb: -1 };
+  focus(base, .9);
+  log(`${G.players[a].name} ${vb(a, "auctions")} ${pieceLabel(piece)}.`);
+  render();
+  for (const b of ui.bids) {
+    b.status = 'thinking'; ui.humanBid = ui.high + 1; render();
+    let amt;
+    if (b.p === 0) amt = await waitHuman('bid', () => aiBid(G, piece, 0, ui.high));
+    else { await wait(750 + rng() * 600); amt = aiBid(G, piece, b.p, ui.high); }
+    if (amt > ui.high && amt <= G.players[b.p].money) { b.status = 'bid'; b.amount = amt; ui.high = amt; ui.hb = b.p; bubble(b.p, `$${amt}M`); }
+    else { b.status = 'pass'; bubble(b.p, 'pass', true); }
+    render();
+  }
+  let winner = a;
+  if (ui.hb >= 0) {
+    ui.phase = 'decide'; render();
+    let d = a === 0 ? await waitHuman('decide', () => aiDecide(G, piece, 0, ui.high)) : (await wait(1000), aiDecide(G, piece, a, ui.high));
+    if (d === 'keep' && G.players[a].money < ui.high) d = 'give';
+    const an = G.players[a].name, bn = G.players[ui.hb].name;
+    if (d === 'keep') { ui.result = `${an} ${vb(a, "keeps")} it and ${vb(a, "pays")} ${bn} $${ui.high}M.`; render(); await transfer(a, ui.hb, ui.high); }
+    else { winner = ui.hb; ui.result = `${an} ${vb(a, "gives")} it to ${bn} for $${ui.high}M.`; render(); await transfer(ui.hb, a, ui.high); }
+    log(ui.result);
+  } else { ui.result = `Everyone passed. ${G.players[a].name} ${vb(a, "takes")} it free.`; log(ui.result); }
+  ui.targets = targets(G, piece); ui.winner = winner; ui.phase = 'place'; render();
+  let ti;
+  if (winner === 0) { showMarkers(piece, ui.targets); focus(new V3(-1, 0, 0), .95); ti = await waitHuman('place', () => aiPlace(G, piece, 0)); clearMarkers(); }
+  else { await wait(800); ti = aiPlace(G, piece, winner); }
+  const t = ui.targets[ti];
+  ui.phase = 'crane'; render();
+  await craneDeliver(piece, t);
+  const placedLabel = targetLabel(t, piece).replace("break ground", "broke ground");
+  const res = apply(G, piece, t, winner);
+  log(`${G.players[winner].name}: ${placedLabel}.`);
+  if (res.cancelled) {
+    const pm = meshes.get(res.cancelled.id), cm = meshes.get(piece.id);
+    dust(pm.position.clone(), 50, 0xcfc7ba, 1.3);
+    await tween(.5, k => { pm.scale.setScalar(1 - k); cm.scale.setScalar(1 - k); });
+  }
+  if (res.cert) { log(`${G.players[winner].name} ${vb(winner, "takes")} the ${CO[res.cert].name} certificate.`); certFly(res.cert, winner, meshes.get(piece.id).position.clone().add(new V3(0, .5, 0))); }
+  syncAll();
+  for (const r of res.completed) {
+    log(`Row ${r + 1} is complete.`);
+    G.rows[r].buildings.forEach((b, i) => dust(new V3(lotX(i), .06 + b.floors.length + .5, rowZ(r)), 26, 0xffd36a, .7));
+  }
+  render();
+  res.completed.forEach(r => document.querySelector(`.rowcard[data-row="${r}"]`)?.classList.add('flash'));
+  await wait(700);
+  overview();
+  if (G.rows.filter(rowComplete).length >= 2) return endGame();
+  G.active = (a + 1) % 4; G.turn++;
+}
+let overTimer = 0;
+function endGame() {
+  G.over = true; ui = { phase: 'over' }; overview(); render();
+  const tot = totals(G);
+  const order = G.players.map((p, i) => ({ p, i, s: tot[i] })).sort((x, y) => y.s - x.s || y.p.money - x.p.money);
+  $('#overTitle').textContent = order[0].i === 0 ? 'You top the skyline!' : `${order[0].p.name} owns the skyline`;
+  $('#standings').innerHTML = order.map((o, k) => `<div class="stand ${k === 0 ? 'win' : ''}">${hat(o.p.color)}<b>${o.p.name}</b><span class="pts ${o.s < 0 ? 'neg' : ''}">${fmt(o.s)}</span><span style="font:700 .8rem 'Courier Prime'">$${o.p.money}M</span></div>`).join('');
+  $('#over').classList.add('show');
+  confetti();
+  clearTimeout(overTimer);
+  if (auto) overTimer = setTimeout(() => { if (G.over && auto) newGame(); }, 7000);
+}
+let loopGen = 0;
+async function newGame() {
+  clearTimeout(overTimer);
+  $('#over').classList.remove('show');
+  pending = null; lifted = null; ui = { phase: "pick" }; clearMarkers();
+  deal(); buildMeshes(); syncAll();
+  for (let i = 0; i < 4; i++) disp[i] = G.players[i].money;
+  log('Mid-game: three rows under way, Collar is still unclaimed.');
+  render();
+  const gen = ++loopGen;
+  while (!G.over && gen === loopGen) await playTurn();
+}
+
+await Promise.race([document.fonts.load(FONT), new Promise(r => setTimeout(r, 1500))]);
+resize();
+requestAnimationFrame(frame);
+newGame();
+window.__estates = { get G() { return G; }, get ui() { return ui; }, get pending() { return pending; }, cam, overview, offers: () => offers(G), screenOf: (v) => toScreen(v.isVector3 ? v : meshes.get(v).position.clone().add(new V3(0, .5, 0))), targetPos };
+</script>
+</body>
+</html>

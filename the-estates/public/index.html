@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8b679">
+<title>The Estates</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&family=Courier+Prime:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"><div class="warm"></div><div class="tilt top"></div><div class="tilt bot"></div><div class="vignette"></div></div>
+
+<main id="home" hidden>
+  <div class="panel homecard">
+    <div class="brand xl"><i></i><b>The Estates</b></div>
+    <p class="lede">Auction floors, rooftops and sketchy permits. Finish two rows and the buildings in them pay out. The row left unfinished costs everyone who built there. 2 to 5 players.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(leave blank to open a new site)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary wide" id="seatBtn" type="submit">Open a site</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <div id="hud">
+    <div class="topbar">
+      <div class="brand"><i></i><b>The Estates</b></div>
+      <div id="banner"></div>
+      <button class="tbtn" id="roomTag" type="button" title="Copy the invite link"></button>
+      <button class="tbtn ib" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+      <button class="tbtn ib" id="rulesBtn" type="button" aria-label="Rules and legal" title="Rules and legal">?</button>
+    </div>
+    <div id="dock">
+      <aside id="left" class="panel"><h3>Tycoons <small>buildings, if it ended now</small></h3><div id="players"></div></aside>
+      <aside id="right">
+        <section class="panel" id="supplyPanel"><h3>Supply yard <small>row ends only</small></h3><div id="supply"></div></section>
+        <section class="panel" id="auctionPanel"><h3>Auction <small id="turnNo"></small></h3><div id="auction"></div></section>
+      </aside>
+      <div id="rowsBar"></div>
+    </div>
+  </div>
+</div>
+
+<div id="lobby" hidden><div class="panel" id="lobbyCard"></div></div>
+<div id="fx"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="panel modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="The Estates" data-publisher="Capstone Games" data-buy="https://capstone-games.com/board-games/the-estates/" defer></script>
+</body>
+</html>

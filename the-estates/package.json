@@ -1,0 +1,17 @@
+{
+  "name": "the-estates",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8961",
+    "dev:fast": "wrangler dev --port 8962 --var BOT_MS:20",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/engine.js && node --check src/bots.js && node --check src/worker.js && node --check public/rules.js && node --check public/app.js",
+    "test": "node --test test/*.test.js",
+    "e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}
