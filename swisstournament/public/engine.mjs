@@ -2,7 +2,7 @@
 // random tiebreak are compared in order, without trading points for tiebreaks.
 const better = (a, b) => a.some((v, i) => v < b[i] && a.slice(0, i).every((x, j) => x === b[j]))
 const add = (a, b) => a.map((v, i) => v + b[i])
-const zero = [0, 0, 0]
+const zero = [0, 0, 0, 0]
 
 function bestMatching(available, costs) {
   const n = available.length
@@ -86,9 +86,12 @@ export function pair(ids, rounds, limit = ids.length - 1) {
     return [left,right]
   }))
   const strength = opponents.map(group => [...group].reduce((sum, team) => sum + wins[team], 0))
-  const costs = ids.map((_,a) => ids.map((_,b) => [
-    Math.abs(wins[a]-wins[b]), (strength[a]+wins[b])**2 + (strength[b]+wins[a])**2, Math.random()
-  ]))
+  // Among draws with equal total gap, favor two one-win gaps over a two-win gap.
+  const costs = ids.map((_, a) => ids.map((_, b) => {
+    const gap = Math.abs(wins[a] - wins[b])
+    const projectedStrength = (strength[a] + wins[b]) ** 2 + (strength[b] + wins[a]) ** 2
+    return [gap, gap ** 2, projectedStrength, Math.random()]
+  }))
   const available = opponents.map((played,a) => ids.map((_,i) => i)
     .filter(b => b !== a && !played.has(b)).sort((x,y) => better(costs[a][x], costs[a][y]) ? -1 : 1))
   let games = bestMatching(available, costs)
