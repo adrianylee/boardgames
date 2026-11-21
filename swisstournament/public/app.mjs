@@ -59,7 +59,6 @@ function standings() {
 }
 function render() {
   const running = state.rounds.length > 0;
-  el('stats').innerHTML = [[state.names.length,'Teams'],[state.limit,'Rounds'],[state.limit*state.names.length/2,'Games']].map(([n,s]) => '<span class="stat"><b>'+n+'</b><small>'+s+'</small></span>').join('');
   el('nav').innerHTML = running ? '<nav class="tabs" aria-label="Tournament views">'+['Matches','Standings','Roster'].map(s => button('screen',s,'data-screen="'+s+'" aria-current="'+(s === screen)+'"')).join('')+'</nav>' : '';
   el('panel').innerHTML = !running ? settings() : screen === 'Matches' ? matches() : screen === 'Standings' ? standings() : '<h2>Team roster</h2><p>Edit names throughout the tournament.</p><div class="grid">'+state.names.map((_,id) => nameInput(id)).join('')+'</div><div class="actions">'+button('reset','New tournament')+'</div>';
 }
