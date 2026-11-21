@@ -16,7 +16,7 @@ try {
  host.send({type:'clue',text:'Warm toast'});await guest.wait(s=>s.phase==='guess');guest.send({type:'dial',value:target});await host.wait(s=>s.needle===target);
  guest.send({type:'lock'});await host.wait(s=>s.phase==='ready');assert.equal(guest.state.target,null);host.send({type:'reveal'});await Promise.all(clients.map(c=>c.wait(s=>s.phase==='reveal')));
  assert.equal(host.state.scores[0],3);assert.equal(guest.state.target,target);assert.equal(host.state.remaining,7);
- host.send({type:'next'});await guest.wait(s=>s.round===2);assert.equal(guest.state.psychic,seats[1].id);assert.equal(host.state.target,null);
+ host.send({type:'next'});await Promise.all(clients.map(c=>c.wait(s=>s.round===2)));assert.equal(guest.state.psychic,seats[1].id);assert.equal(host.state.target,null);
  const resume=await post('/api/'+seats[0].code+'/resume',{token:seats[1].token});assert.equal(resume.id,seats[1].id);assert.equal((await post('/api/'+seats[0].code+'/resume',{token:'bad'})).status,403);
  const evil=await fetch(base+'/api/create',{method:'POST',headers:{Origin:'https://example.com','Content-Type':'application/json'},body:'{"name":"bad"}'});assert.equal(evil.status,403);
  console.log(JSON.stringify({result:'PASS',game:'wavelength',room:seats[0].code,clients:2,hiddenTarget:true,clue:true,synchronizedDial:true,scoring:true,rotation:true,resume:true,invalidTokenRejected:true,crossOriginRejected:true,frames:clients.map(c=>c.frames)}));
