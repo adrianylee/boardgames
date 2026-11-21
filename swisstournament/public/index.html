@@ -13,7 +13,12 @@
 <div id="nav"></div>
 <div id="notice" role="status"></div>
 <div id="panel"></div>
-<footer><span>Match Desk</span><span id="storage">Saved on this device</span></footer>
+<footer><button id="openReset">Reset tournament</button><span id="storage">Saved on this device</span></footer>
 </main>
+<dialog id="resetDialog" aria-labelledby="resetTitle" aria-describedby="resetDescription">
+<h2 id="resetTitle">Reset tournament?</h2>
+<p id="resetDescription">This clears all scores and restores the original 12 teams and five rounds on this device.</p>
+<div class="actions"><button id="cancelReset" autofocus>Cancel</button><button id="confirmReset" disabled>Reset in 3s</button></div>
+</dialog>
 <script type="module" src="./app.mjs"></script>
 </body></html>

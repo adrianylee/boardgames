@@ -60,7 +60,7 @@ function standings() {
 function render() {
   const running = state.rounds.length > 0;
   el('nav').innerHTML = running ? '<nav class="tabs" aria-label="Tournament views">'+['Matches','Standings','Roster'].map(s => button('screen',s,'data-screen="'+s+'" aria-current="'+(s === screen)+'"')).join('')+'</nav>' : '';
-  el('panel').innerHTML = !running ? settings() : screen === 'Matches' ? matches() : screen === 'Standings' ? standings() : '<h2>Team roster</h2><p>Edit names throughout the tournament.</p><div class="grid">'+state.names.map((_,id) => nameInput(id)).join('')+'</div><div class="actions">'+button('reset','New tournament')+'</div>';
+  el('panel').innerHTML = !running ? settings() : screen === 'Matches' ? matches() : screen === 'Standings' ? standings() : '<h2>Team roster</h2><p>Edit names throughout the tournament.</p><div class="grid">'+state.names.map((_,id) => nameInput(id)).join('')+'</div>';
 }
 function updateSetting(field) {
   const count = state.names.length;
@@ -135,15 +135,40 @@ document.addEventListener('click', ({target}) => {
       try { recordWinner(Number(d.game),Number(d.id)); }
       catch { el('notice').textContent = 'Unable to generate the next round. Your earlier results are saved. Try selecting the winner again.'; return; }
       break;
-    case 'reset':
-      if (!confirm('Start a new tournament? This clears all scores and keeps the current roster.')) return;
-      state.rounds = [];
-      shown = 0;
-      screen = 'Setup';
-      break;
   }
   save();
   render();
-  if (['start','reset'].includes(d.action) || (d.action === 'win' && el('notice').textContent)) el('nav').scrollIntoView();
+  if (d.action === 'start' || (d.action === 'win' && el('notice').textContent)) el('nav').scrollIntoView();
+});
+const resetDialog = el('resetDialog');
+const confirmReset = el('confirmReset');
+let resetDeadline;
+let resetTimer;
+
+function updateCountdown() {
+  const remaining = Math.max(0, Math.ceil((resetDeadline - performance.now()) / 1000));
+  confirmReset.disabled = remaining > 0;
+  confirmReset.textContent = remaining ? 'Reset in ' + remaining + 's' : 'Reset tournament';
+  if (!remaining) clearInterval(resetTimer);
+}
+
+el('openReset').addEventListener('click', () => {
+  resetDeadline = performance.now() + 3000;
+  updateCountdown();
+  resetDialog.showModal();
+  resetTimer = setInterval(updateCountdown, 100);
+});
+el('cancelReset').addEventListener('click', () => resetDialog.close());
+resetDialog.addEventListener('close', () => clearInterval(resetTimer));
+confirmReset.addEventListener('click', () => {
+  if (!resetDialog.open || performance.now() < resetDeadline) return;
+  state = initial();
+  shown = 0;
+  screen = 'Setup';
+  save();
+  render();
+  resetDialog.close();
+  el('notice').textContent = 'Tournament reset.';
+  window.scrollTo(0, 0);
 });
 render();
