@@ -317,20 +317,6 @@
     }
   },
   {
-    "id": "king-of-tokyo",
-    "name": "King of Tokyo",
-    "kind": "Dice battle",
-    "blurb": "Roll, smash and claim Tokyo with Wickedness in play.",
-    "players": "2–6",
-    "time": "30 min",
-    "url": "https://king-of-tokyo.beancryptomogul.workers.dev/",
-    "bg": "#10171b",
-    "cover": {
-      "type": "image",
-      "src": "king-of-tokyo.svg"
-    }
-  },
-  {
     "id": "so-clover",
     "name": "So Clover!",
     "kind": "Co-op words",

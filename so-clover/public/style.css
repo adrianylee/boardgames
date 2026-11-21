@@ -12,3 +12,4 @@ dialog{width:min(92vw,480px);padding:27px;background:var(--paper);color:var(--in
 @media(prefers-reduced-motion:reduce){.sample-clover-art{animation:none}.board-wrap{transition:none}}
 
 .wordcard{container-type:inline-size}.word{font-size:clamp(8px,calc(100cqw / var(--letters,10) * 1.2),15px)}
+.wordcard{transition:none;backface-visibility:hidden}.board-wrap{transition:transform 420ms cubic-bezier(.2,.75,.25,1)}body.is-landing header #edition,body.is-landing header .settings-tool{display:none}.simple-picture .sample-clover-art{width:100%;max-width:440px}.simple-picture{overflow:visible}
