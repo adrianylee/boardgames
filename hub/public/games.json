@@ -357,5 +357,27 @@
       "type": "image",
       "src": "the-mind.svg"
     }
+  },
+  {
+    "id": "long-shot",
+    "name": "Long Shot",
+    "kind": "Dice racing",
+    "blurb": "Roll the dice, back your horses and push your luck around a sunny toy racecourse.",
+    "players": "2–8",
+    "time": "25 min",
+    "url": "https://long-shot.beancryptomogul.workers.dev/",
+    "bg": "#bfe3f2",
+    "cover": { "type": "image", "src": "long-shot.svg" }
+  },
+  {
+    "id": "the-estates",
+    "name": "The Estates",
+    "kind": "Auction",
+    "blurb": "Bid, build and bury your rivals in a golden-hour construction site.",
+    "players": "2–5",
+    "time": "45 min",
+    "url": "https://the-estates.beancryptomogul.workers.dev/",
+    "bg": "#fbd98f",
+    "cover": { "type": "image", "src": "the-estates.svg" }
   }
 ]
