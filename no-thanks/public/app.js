@@ -4,7 +4,8 @@ const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const CONFETTI = ["#ff4f9a", "#1f8a96", "#5a3e7a", "#1d2a44", "#ff9cc6"];
+// Each confetti ink is printed with a second ink slightly off register, as a two-colour riso pass would.
+const CONFETTI = [["#ff4f9a", "#1f8a96"], ["#1f8a96", "#ff4f9a"], ["#ff4f9a", "#5a3e7a"], ["#1d2a44", "#ff4f9a"], ["#ff9cc6", "#1f8a96"]];
 let S = null, D = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true;
 let queue = [], playing = false, lastNudge = 0, nudgeAt = 0, overShown = 0, soundOn = localStorage.getItem("nt-sound") !== "off";
 const params = new URLSearchParams(location.search);
@@ -101,7 +102,8 @@ async function pump() {
   while (queue.length) await step(queue.shift());
   D = drawn(); playing = false; render();
   if (S.phase === "play" && S.turn === S.you) sfx.turn();
-  if (S.phase === "over" && overShown !== S.games) { overShown = S.games; sfx.fanfare(); celebrate({ seed: 1, ribbons: true }); setTimeout(() => openModal(resultsHTML()), 500); }
+  if (S.phase === "over" && overShown !== S.games) { overShown = S.games; sfx.fanfare(); celebrate({ seed: 1, ribbons: true, stamp: winnerLine() }); setTimeout(() => openModal(resultsHTML()), 1400); }
+  if (heldCheer) { const m = heldCheer; heldCheer = null; setTimeout(() => onCongrats(m), 1800); }
 }
 async function step(e) {
   const fast = REDUCED || document.hidden || queue.length > 6;
@@ -143,7 +145,9 @@ const runsHTML = (cards, size) => runsOf(cards).map((r) => `<div class="run ${si
 // so every screen, and every redraw, puts each chip in the same place.
 const spot = (card, i) => { let h = (card * 7919 + i * 104729) >>> 0; const r = () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0), h / 2 ** 32); return [14 + r() * 72, 11 + r() * 78]; };
 const potHTML = (card, k) => Array.from({ length: k }, (_, i) => { const [x, y] = spot(card, i); return `<i class="chip" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%"></i>`; }).join("");
-const bankHTML = (k) => Array.from({ length: Math.min(k, 18) }, (_, i) => `<i class="chip" style="left:calc(${2 + (i % 3) * 48} * var(--u));top:calc(${76 - Math.floor(i / 3) * 14 - (i % 2) * 5} * var(--u))"></i>`).join("");
+// Your chips sit in a small heap: three on the bottom, then two, then one, then a second layer on top.
+const HEAP = [[0, 52], [48, 52], [96, 52], [24, 30], [72, 30], [48, 8], [8, 40], [88, 40], [48, 20]];
+const bankHTML = (k) => HEAP.slice(0, Math.min(k, HEAP.length)).map(([x, y]) => `<i class="chip" style="left:calc(${x} * var(--u));top:calc(${y} * var(--u))"></i>`).join("");
 
 function render() {
   if (!S) return;
@@ -265,7 +269,10 @@ function copyInvite(btn) {
   const url = `${location.origin}/?room=${S.code}`, old = btn.textContent;
   navigator.clipboard?.writeText(url).then(() => { btn.textContent = "Link copied!"; setTimeout(() => (btn.textContent = old), 1400); }, () => toast(esc(url)));
 }
+// A cheer that arrives while this screen is still playing the last moves waits, so it never spoils the reveal.
+let heldCheer = null;
 function onCongrats(m) {
+  if (playing) { heldCheer = m; return; }
   const ribbons = m.n % 2 === 0;
   celebrate({ seed: m.n, ribbons, sound: ribbons ? "/confetti-pop-sound-effect.mp3" : "/confetti-pop.mp3" });
   for (const b of document.querySelectorAll(".cheer")) {
@@ -274,17 +281,19 @@ function onCongrats(m) {
     b.append(badge); setTimeout(() => badge.remove(), 2000);
   }
 }
+const winnerLine = () => { const w = S.result.winners; return { title: w.includes(S.you) ? (w.length > 1 ? "you tied!" : "you win!") : `${w.map((i) => esc(S.players[i].name)).join(" & ")} ${w.length > 1 ? "tie" : "wins"}!`, sub: `lowest score: ${S.result.rows[w[0]].score}` }; };
 // Confetti and streamers from the Wits & Wagers congratulate button, inked in this table's riso colours.
-function celebrate({ seed = 0, ribbons = true, sound, colors = CONFETTI } = {}) {
+function celebrate({ seed = 0, ribbons = true, sound, stamp, colors = CONFETTI } = {}) {
   if (sound && soundOn) { const a = new Audio(sound); a.volume = 0.2; a.play().catch(() => {}); }
   if (REDUCED) return;
   const width = innerWidth, height = innerHeight, layer = document.createElement("div");
   layer.className = "celebrate-layer"; layer.setAttribute("aria-hidden", "true"); document.body.append(layer);
+  if (stamp) layer.insertAdjacentHTML("beforeend", `<div class="win-stamp"><span class="a">${stamp.title}</span><span class="b">${stamp.title}</span><small>${stamp.sub}</small></div>`);
   for (let i = 0; i < 48; i += 1) {
     const flake = document.createElement("i"), early = i % 4 === 0, dir = i % 8 === 0 ? -1 : 1;
     const origin = early ? width * (dir < 0 ? 0.1 : 0.9) : Math.random() * width, drift = early ? dir * width * 0.26 : (Math.random() - 0.5) * width * 0.14;
     const sway = 16 + Math.random() * 27, phase = Math.random() * Math.PI * 2, spin = (Math.random() - 0.5) * 980;
-    flake.style.background = colors[(i + seed) % colors.length]; layer.append(flake);
+    const [main, off] = colors[(i + seed) % colors.length]; flake.className = ["dot", "", "dash"][i % 3]; flake.style.background = main; flake.style.setProperty("--off", off); layer.append(flake);
     const frames = Array.from({ length: 21 }, (_, f) => { const p = f / 20; return { transform: `translate(${origin + drift * p + sway * Math.sin(p * Math.PI * 7 + phase)}px,${height * (early ? 0.77 : 1.07) * p}px) rotate(${p * spin}deg)`, opacity: p === 1 ? 0 : 1 }; });
     flake.animate(frames, { duration: early ? 1750 + Math.random() * 450 : 2900 + Math.random() * 1000, delay: (i % 13) * 21, fill: "both" }).finished.then(() => flake.remove(), () => flake.remove());
   }
@@ -293,7 +302,7 @@ function celebrate({ seed = 0, ribbons = true, sound, colors = CONFETTI } = {}) 
     canvas.width = width * scale; canvas.height = height * scale;
     const ink = canvas.getContext("2d");
     if (ink) {
-      ink.scale(scale, scale); ink.lineCap = "round"; ink.lineJoin = "round"; layer.append(canvas);
+      ink.scale(scale, scale); ink.lineCap = "round"; ink.lineJoin = "round"; ink.globalCompositeOperation = "multiply"; layer.append(canvas);
       const list = Array.from({ length: 14 }, (_, i) => { const left = (i + seed) % 2 === 0; return { x: left ? -8 : width + 8, y: height * (0.48 + Math.random() * 0.3), vx: (left ? 1 : -1) * Math.min(width, 950) * (0.36 + Math.random() * 0.45), vy: -height * (0.46 + Math.random() * 0.47), phase: Math.random() * Math.PI * 2, thickness: 2 + Math.random() * 3, points: [] }; });
       const start = performance.now(); let previous = start;
       const frame = (now) => {
@@ -305,9 +314,12 @@ function celebrate({ seed = 0, ribbons = true, sound, colors = CONFETTI } = {}) 
           r.vx += (Math.sin(time * 7 + r.phase) * 235 - r.vx * 0.7) * dt; r.vy += (height * 0.64 - r.vy * 0.36) * dt;
           r.x += r.vx * dt; r.y += r.vy * dt; r.points.unshift({ x: r.x, y: r.y, time: age });
           while (r.points.at(-1)?.time < age - 0.36) r.points.pop();
-          ink.strokeStyle = colors[i % colors.length]; ink.lineWidth = r.thickness; ink.beginPath();
-          r.points.forEach((pt, j) => { const curl = Math.sin(time * 9 - j * 0.5 + r.phase) * Math.min(j * 1.3, 13); if (j === 0) ink.moveTo(pt.x, pt.y); else ink.lineTo(pt.x + curl, pt.y + curl * 0.4); });
-          ink.stroke();
+          const [main, off] = colors[i % colors.length];
+          for (const [col, dx, dy] of [[off, 3, 2], [main, 0, 0]]) {
+            ink.strokeStyle = col; ink.lineWidth = r.thickness + 1; ink.beginPath();
+            r.points.forEach((pt, j) => { const curl = Math.sin(time * 9 - j * 0.5 + r.phase) * Math.min(j * 1.3, 13); if (j === 0) ink.moveTo(pt.x + dx, pt.y + dy); else ink.lineTo(pt.x + curl + dx, pt.y + curl * 0.4 + dy); });
+            ink.stroke();
+          }
         });
         requestAnimationFrame(frame);
       };
