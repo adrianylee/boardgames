@@ -22,9 +22,9 @@ The server never sends the face of a face-down card to anyone, its holder includ
 
 Where the rulebook is silent or assumes a physical table:
 
-1. **Naming a gift** is a pick from the list of all 60 gift names, so the server can judge a refusal. The claim shows as a speech bubble and in the log.
+1. **Naming a gift** is a pick from the list of all 60 gift names, so the server can judge a refusal. The claim shows as a speech bubble while the offer is pending.
 2. **Starting player** is random. In a multi-round game the player who ended the previous round (took the last penalty) draws first in the next.
-3. **A drawn shop gift** is face up for everyone for at least 2 seconds before it can be flipped and given. Its arrow is revealed when it is drawn, not while it sits on the shop pile.
+3. **The opening shop gift** is face up for everyone for at least 2 seconds before it can be flipped and given. After a penalty, the drawer places the replacement face up above all existing gifts and passes the oldest first. Its arrow is revealed when it is drawn, not while it sits on the shop pile.
 4. **The giver may misname any gift**, including one everybody just saw. The true name is offered as the one-tap default for face-up gifts.
 5. **Arrows**: 30 cards pass to the holder's right (black → arrow, counter-clockwise) and 30 to their left (white ← arrow, clockwise), assigned at random each round. The seat that will receive a gift is highlighted.
 6. **"Too simple?" variant** (host option *One direction*): every arrow points the same way, chosen at random each round. All 60 cards stay in play rather than half the deck.

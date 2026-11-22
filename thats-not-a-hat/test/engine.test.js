@@ -18,7 +18,7 @@ const lastEv = (s) => s.events.at(-1);
 function drawAndOffer(t, claim) {
   const who = t.s.turn.who;
   t.do(who, { type: "draw" }, 0);
-  const g = t.s.turn.g;
+  const g = t.s.turn.t === "show" ? t.s.turn.g : t.s.players[who].gifts[0].g;
   t.do(who, { type: "give", name: claim ?? g }, SHOW_MS);
   return { from: who, to: t.s.turn.to, g };
 }
@@ -135,7 +135,7 @@ test("refuse a wrongly named gift: the giver takes the penalty and draws", () =>
 test("the game ends when a player reaches 3 penalty points; the lowest score wins", () => {
   const t = table(3);
   const liar = t.s.turn.who;
-  for (let k = 0; k < PENALTY_LIMIT; k++) { const { to } = drawAndOffer(t, (t.s.shop.at(-1) + 1) % GIFT_COUNT); t.do(to, { type: "refuse" }); }
+  for (let k = 0; k < PENALTY_LIMIT; k++) { const { to } = drawAndOffer(t, ((k ? t.s.players[liar].gifts[0].g : t.s.shop.at(-1)) + 1) % GIFT_COUNT); t.do(to, { type: "refuse" }); }
   assert.equal(t.s.phase, "over");
   assert.equal(t.s.players[liar].total, PENALTY_LIMIT);
   const totals = t.s.players.map((p) => p.total), low = Math.min(...totals);
@@ -212,6 +212,17 @@ test("two players: columns of two gifts, new gifts go on top, the bottom one is 
   t.do(to, { type: "give", name: bottom });
   assert.equal(t.s.turn.g, bottom);
   assert.deepEqual(t.s.players[to].gifts.map((c) => c.g), [middle, g]);
+});
+
+test("after a penalty, both older column gifts precede the face-up replacement", () => {
+  const t = table(2), { to } = drawAndOffer(t);
+  t.do(to, { type: "refuse" });
+  const older = [...t.s.players[to].gifts], replacement = { g: t.s.shop.at(-1), up: true };
+  t.do(to, { type: "draw" });
+  assert.deepEqual(t.s.players[to].gifts, [...older, replacement]);
+  t.do(to, { type: "give", name: older[0].g });
+  assert.equal(t.s.turn.g, older[0].g);
+  assert.deepEqual(t.s.players[to].gifts, [older[1], replacement]);
 });
 
 test("columns can be switched on for bigger tables", () => {

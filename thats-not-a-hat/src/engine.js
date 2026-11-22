@@ -93,7 +93,12 @@ export function act(s, id, a, rng = Math.random, now = Date.now()) {
     case "draw": {
       playing(); if (T.t !== "draw" || T.who !== me) fail("It is not your turn to draw.");
       const g = s.shop.pop();
-      s.turn = { t: "show", who: me, g, readyAt: now + SHOW_MS };
+      if (s.players[me].pile.length) {
+        s.players[me].gifts.push({ g, up: true });
+        s.turn = { t: "give", who: me };
+      } else {
+        s.turn = { t: "show", who: me, g, readyAt: now + SHOW_MS };
+      }
       return ev(s, { t: "draw", who: me, g, dir: s.dirs[g], next: s.shop.at(-1) ?? null, left: s.shop.length });
     }
     case "give": {

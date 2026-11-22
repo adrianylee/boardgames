@@ -79,7 +79,10 @@ class Client {
 // reveals ever disagree with it, the rules or the events are wrong.
 function track(model, e, st) {
   if (e.t === "deal") { model.down.clear(); model.fresh = true; }
-  else if (e.t === "draw") model.hand = e.g;
+  else if (e.t === "draw") {
+    if (st.turn.t === "give") model.gifts[e.who].push(e.g);
+    else model.hand = e.g;
+  }
   else if (e.t === "give") {
     const g = e.src === "shop" ? model.hand : model.gifts[e.from].shift();
     if ("g" in e) assert.equal(e.g, g, "a published face matches the tracked card");

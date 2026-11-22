@@ -242,7 +242,9 @@ const PLAY = {
     lift(el); sfx.draw();
     el.querySelector(".b").innerHTML = arrowSvg(e.dir);
     await tween(el, { s: 1.3, y: G.cy - G.ch * 0.18 }, 240, "ease-out");
-    await tween(el, G.hand(e.who, (e.who + e.dir + G.n) % G.n), 560);
+    const player = prev.players[e.who];
+    const destination = player.pile.length ? G.slot(e.who, player.gifts.length) : G.hand(e.who, (e.who + e.dir + G.n) % G.n);
+    await tween(el, destination, 560);
   },
   async give(e, prev) {
     const G = geo(prev), el = e.src === "shop" ? $("#hand") : giftEl(e.from, 0), len = prev.players[e.from].gifts.length;
@@ -339,9 +341,11 @@ async function pump() {
 
 // ---------- chat and nudges ----------
 function talk(prev) {
-  for (const m of S.chat) if (m.id > lastChat) { lastChat = m.id; if (prev && m.p !== S.you && !$("#side").classList.contains("open") && matchMedia("(max-width: 900px)").matches) toast(`<b>${pname(m.p)}:</b> ${esc(m.text)}`); }
+  for (const m of S.chat) if (m.id > lastChat) { lastChat = m.id; if (prev && !m.penalty && m.p !== S.you && !$("#side").classList.contains("open") && matchMedia("(max-width: 900px)").matches) toast(`<b>${pname(m.p)}:</b> ${esc(m.text)}`); }
   const chat = $("#chat");
-  chat.innerHTML = S.chat.map((m) => `<li class="chat"><b>${pname(m.p)}:</b> ${esc(m.text)}</li>`).join("");
+  chat.innerHTML = S.chat.map((m) => m.penalty
+    ? `<li><b>${esc(m.penalty.name)}</b> took a penalty point for the ${gname(m.penalty.g)} (${m.penalty.points}/${S.limit}).</li>`
+    : `<li class="chat"><b>${pname(m.p)}:</b> ${esc(m.text)}</li>`).join("");
   chat.scrollTop = chat.scrollHeight;
   if (LOG.length > 120) LOG.splice(0, LOG.length - 120);
   const log = $("#log");
@@ -507,9 +511,9 @@ function rules() {
   modal(`<h2>How to play</h2>
     <ol class="rules">
       <li>Everyone starts with a gift face up. The rest is the <b>gift shop</b>.</li>
-      <li>On your turn, draw from the shop. Everyone sees it, then it flips face down and goes to the neighbour its arrow points at: “I have a nice … for you.”</li>
+      <li>To start the round, draw from the shop. Everyone sees it, then it flips face down and goes to the neighbour its arrow points at: “I have a nice … for you.”</li>
       <li>Offered a gift? <b>Accept</b> it (“Thank you!”): it goes face down above your old gift, and you must pass your old gift on, naming it. Or <b>refuse</b> it: “That's not a …!”</li>
-      <li>A refused gift is flipped. If the name was right, the refuser keeps it as a penalty point. If it was wrong, the giver does. Whoever took the point draws the next gift.</li>
+      <li>A refused gift is flipped. If the name was right, the refuser keeps it as a penalty point. If it was wrong, the giver does. Whoever took the point draws a gift face up onto the top of their queue. Pass the oldest gift first. The new gift stays face up until you pass it.</li>
       <li>Nobody may peek at a face-down gift, their own included. Forgot what it is? Bluff.</li>
       <li>The game ends when someone has ${S?.limit ?? 3} penalty points. Fewest points wins.</li>
     </ol>

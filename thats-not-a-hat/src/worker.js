@@ -59,9 +59,14 @@ export class Room {
     const idx = (pid) => this.s.players.findIndex((p) => p.id === pid), n = this.record.nudge;
     return JSON.stringify({ type: "state", state: {
       ...view(this.s, id, online),
-      chat: (this.record.chat ?? []).map((m) => ({ id: m.id, p: idx(m.from), text: m.text })),
+      chat: (this.record.chat ?? []).map((m) => (m.penalty ? { id: m.id, penalty: m.penalty } : { id: m.id, p: idx(m.from), text: m.text })),
       nudge: n ? { id: n.id, from: idx(n.from), to: idx(n.to), count: n.count } : null,
     } });
+  }
+  addChat(message) {
+    const chat = (this.record.chat ??= []);
+    chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, ...message });
+    if (chat.length > 120) chat.shift();
   }
   waitingOn() { return waitingOn(this.s); }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
@@ -126,9 +131,7 @@ export class Room {
       if (a?.type === "chat") {
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
         if (!text) return;
-        const chat = (this.record.chat ??= []);
-        chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, from: id, text });
-        if (chat.length > 120) chat.splice(0, chat.length - 120);
+        this.addChat({ from: id, text });
         await this.persist();
         return this.broadcast();
       }
@@ -143,6 +146,10 @@ export class Room {
       }
       const next = structuredClone(this.s);
       act(next, id, a);
+      if (a.type === "refuse") {
+        const { loser, g, points } = next.events.findLast((event) => event.t === "refuse");
+        this.addChat({ penalty: { name: next.players[loser].name, g, points } });
+      }
       this.record.state = next;
       await this.persist();
       this.broadcast();
