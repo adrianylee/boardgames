@@ -3,7 +3,7 @@ import { BEANS, beanTypes } from './beans.js';
 const $=id=>document.getElementById(id),app=$('app');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let state=null,token=null,code=null,socket=null,reconnect=null,ping=null,retry=0,online=false,busy=false;
-let lastReminder=null,resultKey=null,viewingFinal=false,turnReveals={key:null,ids:[]};
+let lastReminder=null,lastCelebration=null,resultKey=null,viewingFinal=false,turnReveals={key:null,ids:[]};
 // Optional theme hooks; a skin module fills these in when it is active.
 const skin={};
 let tableTab='talk',tradeOpen=false,acceptOffer=null,clockState=null,serverOffset=0;
@@ -620,6 +620,7 @@ function render(){
   for(const [id,value] of Object.entries(values))if(value!==undefined&&$(id))$(id).value=value;
   if(focus&&$(focus)){$(focus).focus();if(typeof start==='number')try{$(focus).setSelectionRange(start,end);}catch{}}
   if(state.reminder&&state.reminder.id!==lastReminder){lastReminder=state.reminder.id;if(state.game?.phase!=='finished'&&state.reminder.turn===state.game?.turn&&Date.now()+serverOffset-state.reminder.at<10000)turnReminder(state.reminder.from,state.reminder.phase==='plant');}
+  if(state.celebration&&state.celebration.id!==lastCelebration){lastCelebration=state.celebration.id;if(Date.now()+serverOffset-state.celebration.at<3000)celebrate(state.celebration);}
   syncResults();
   $('show-results')?.addEventListener('click',()=>{viewingFinal=false;syncResults();});
   $('invite').onclick=()=>copy(`${location.origin}/?room=${code}`,state.passwordProtected?'Invite link copied. Send the password separately.':'Invite link copied. No password needed.');
@@ -750,7 +751,43 @@ function resultsContent(g){
   <section class="results-honours"><h3>Bean honours</h3>${!g.statsComplete?'<p class="helper">This game began before statistics were added. These counts cover only actions recorded since the update.</p>':''}
   <div class="awards">${STAT_DEFS.map(d=>{const scores=g.players.map(p=>p.stats?.[d.key]??0),best=d.key==='wasted'?Math.min(...scores):Math.max(...scores),winners=g.players.filter((p,i)=>scores[i]===best);return `<article class="award"><img src="/assets/award-${d.image}.png" alt="${esc(d.title)} bean illustration"><div><h4>${d.title}</h4><p>(${d.description})</p><strong>${winners.map(p=>playerName(p,true)).join(' ')}</strong><p>${best} ${d.unit}</p></div></article>`;}).join('')}</div></section></div>
   <section class="stats-page"><h3 id="personal-stats-heading">Personal stats</h3>${personalStats(g)}</section>
-  <div class="results-actions"><button id="see-final" class="quiet">See final game state</button><button id="results-lobby">Return to Lobby</button></div>`;
+  <div class="results-actions"><button id="congratulate" class="quiet congratulate">Congratulate!</button><button id="see-final" class="quiet">See final game state</button><button id="results-lobby">Return to Lobby</button></div>`;
+}
+function celebrate(c){
+  const ctx=soundsEnabled&&audioContext?.state==='running'?audioContext:null;
+  const button=$('congratulate');
+  if(button){button.querySelector('.celebrate-count')?.remove();const badge=Object.assign(document.createElement('span'),{className:'celebrate-count',textContent:'×'+c.count});button.append(badge);setTimeout(()=>badge.remove(),2000);}
+  if(skin.celebrate?.(c,ctx))return;
+  const streamers=c.count%2===0;
+  if(soundsEnabled){const a=new Audio(streamers?'/assets/audio/confetti-pop-sound-effect.mp3':'/assets/audio/confetti-pop.mp3');a.volume=.2;a.play().catch(()=>{});}
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  // A manual popover sits in the top layer, above the open results dialog.
+  const layer=document.createElement('div');layer.className='celebrate-layer';layer.popover='manual';layer.setAttribute('aria-hidden','true');document.body.append(layer);try{layer.showPopover();}catch{}
+  const width=innerWidth,height=innerHeight,colors=['#ffcb62','#f282ad','#70d6a0','#68b3ff'];
+  for(let i=0;i<48;i++){
+    const flake=document.createElement('i'),early=i%4===0,dir=i%8===0?-1:1;
+    const origin=early?width*(dir<0?.1:.9):Math.random()*width,drift=early?dir*width*.26:(Math.random()-.5)*width*.14;
+    const sway=16+Math.random()*27,phase=Math.random()*Math.PI*2,spin=(Math.random()-.5)*980;
+    flake.style.background=colors[(i+c.count)%colors.length];layer.append(flake);
+    const frames=Array.from({length:21},(_,f)=>{const p=f/20;return {transform:`translate(${origin+drift*p+sway*Math.sin(p*Math.PI*7+phase)}px,${height*(early?.77:1.07)*p}px) rotate(${p*spin}deg)`,opacity:p===1?0:1};});
+    flake.animate(frames,{duration:early?1750+Math.random()*450:2900+Math.random()*1000,delay:i%13*21,fill:'both'}).finished.then(()=>flake.remove(),()=>flake.remove());
+  }
+  if(streamers){
+    const canvas=document.createElement('canvas'),scale=Math.min(devicePixelRatio||1,2),ink=canvas.getContext('2d');
+    canvas.width=width*scale;canvas.height=height*scale;
+    if(ink){ink.scale(scale,scale);ink.lineCap='round';ink.lineJoin='round';layer.append(canvas);
+      const list=Array.from({length:14},(_,i)=>{const left=(i+c.count)%2===0;return {x:left?-8:width+8,y:height*(.48+Math.random()*.3),vx:(left?1:-1)*Math.min(width,950)*(.36+Math.random()*.45),vy:-height*(.46+Math.random()*.47),phase:Math.random()*Math.PI*2,thickness:2+Math.random()*3,points:[]};});
+      const start=performance.now();let previous=start;
+      const frame=now=>{const age=(now-start)/1000;if(!layer.isConnected||age>=4)return;const dt=Math.min((now-previous)/1000,.05);previous=now;
+        ink.clearRect(0,0,width,height);ink.globalAlpha=Math.min(1,(4-age)*2);
+        list.forEach((r,i)=>{const time=age-i*.026;if(time<0)return;r.vx+=(Math.sin(time*7+r.phase)*235-r.vx*.7)*dt;r.vy+=(height*.64-r.vy*.36)*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;
+          r.points.unshift({x:r.x,y:r.y,time:age});while(r.points.at(-1)?.time<age-.36)r.points.pop();
+          ink.strokeStyle=colors[i%colors.length];ink.lineWidth=r.thickness;ink.beginPath();
+          r.points.forEach((pt,j)=>{const curl=Math.sin(time*9-j*.5+r.phase)*Math.min(j*1.3,13);j?ink.lineTo(pt.x+curl,pt.y+curl*.4):ink.moveTo(pt.x,pt.y);});ink.stroke();});
+        requestAnimationFrame(frame);};
+      requestAnimationFrame(frame);}
+  }
+  setTimeout(()=>layer.remove(),4250);
 }
 function syncResults(){
   const dialog=$('game-results'),g=state?.game;
@@ -760,6 +797,7 @@ function syncResults(){
     dialog.oncancel=e=>e.preventDefault();
     $('see-final').onclick=()=>{viewingFinal=true;dialog.close();$('show-results')?.focus();};
     $('results-lobby').onclick=()=>action({type:'returnLobby'});
+    $('congratulate').onclick=()=>action({type:'congratulate'});
   }
   if(!viewingFinal&&!dialog.open)dialog.showModal();
 }
@@ -767,8 +805,8 @@ async function copy(text,message){try{await navigator.clipboard.writeText(text);
 let audioContext=null,soundsEnabled=true;
 function readPreference(key,fallback){try{return localStorage.getItem(key)??fallback;}catch{return fallback;}}
 function savePreference(key,value){try{localStorage.setItem(key,value);}catch{}}
-const SKINS=['classic','pixel16'];
-function currentSkin(){const s=readPreference('bean-skin','classic');return SKINS.includes(s)?s:'classic';}
+const SKINS=['classic','pixel16'],DEFAULT_SKIN='pixel16';
+function currentSkin(){const s=readPreference('bean-skin',DEFAULT_SKIN);return SKINS.includes(s)?s:DEFAULT_SKIN;}
 // The classic table stays the default; other skins restyle the same markup and load their effects on demand.
 async function applySkin(){
   const name=currentSkin();
@@ -776,7 +814,7 @@ async function applySkin(){
   skin.deactivate?.();
   for(const key of Object.keys(skin))delete skin[key];
   if(name!=='classic'){
-    try{const m=await import(`./skins/${name}.js?v=1`);if(currentSkin()===name)m.activate(skin,{BEANS,esc});}
+    try{const m=await import(`./skins/${name}.js?v=2`);if(currentSkin()===name)m.activate(skin,{BEANS,esc});}
     catch{toast('That theme could not load. Showing the classic table.');document.documentElement.dataset.skin='classic';}
   }
   render();
@@ -830,6 +868,7 @@ async function playSound(kind,delay=0){
     for(const source of plantingSounds)source.stop();
     plantingSounds.clear();
   }
+  if(skin.playSound?.(kind,ctx,ctx.currentTime+delay))return;
   const generation=plantingSoundGeneration;
   const themeCue=kind==='snore';
   const themeGeneration=themeSoundGeneration;

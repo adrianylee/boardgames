@@ -501,10 +501,11 @@ test('market lists beans the active player already traded away this turn, and fo
   vm.runInContext("state.game.turn+=1;trackReveals(state.game)",context);
   assert(!vm.runInContext("marketBeans(state.game,true,state.game.players[0])",context).includes('traded-away'));
 });
-test('the classic skin is the default and unknown saved skins fall back to it',()=>{
+test('the pixel skin is the default, a saved classic choice is kept, and unknown skins fall back to the default',()=>{
   const {context}=renderFixture();
-  assert.equal(vm.runInContext("currentSkin()",context),'classic');
+  assert.equal(vm.runInContext("currentSkin()",context),'pixel16');
   const store={};context.localStorage={getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}};
   vm.runInContext("savePreference('bean-skin','pixel16')",context);assert.equal(vm.runInContext("currentSkin()",context),'pixel16');
-  vm.runInContext("savePreference('bean-skin','vaporwave')",context);assert.equal(vm.runInContext("currentSkin()",context),'classic');
+  vm.runInContext("savePreference('bean-skin','classic')",context);assert.equal(vm.runInContext("currentSkin()",context),'classic');
+  vm.runInContext("savePreference('bean-skin','vaporwave')",context);assert.equal(vm.runInContext("currentSkin()",context),'pixel16');
 });

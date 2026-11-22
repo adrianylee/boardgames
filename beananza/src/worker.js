@@ -122,7 +122,7 @@ export class BeanRoom {
   public(pid,online=this.onlinePlayers()) {
     return {serverNow:Date.now(),skipEligibleAt:this.room.turnClock?this.room.turnClock.startedAt+SKIP_DELAY_MS:null,reminderEligibleAt:(this.room.reminderTimes?.[pid]??0)+NUDGE_COOLDOWN_MS,voteSequence:this.room.voteSequence??0,code:this.room.code,revision:this.room.revision,host:this.room.host,you:pid,settings:this.room.settings,passwordProtected:!!this.room.passwordHash,
       players:this.room.players.map(p=>({id:p.id,name:p.name,color:p.color,inLobby:p.inLobby??false,slogan:p.slogan??'',ready:p.ready,online:online.has(p.id)})),
-      game:this.room.players.find(p=>p.id===pid)?.inLobby?null:viewGame(this.room.game,pid),waitingForResults:this.room.game?.phase==='finished'?this.room.players.filter(p=>!p.inLobby).map(p=>p.name):[],marketKept:this.room.marketKept??[],votes:this.room.votes??{skip:[],draw:[]},autoTurn:this.room.autoTurn??null,majority:majority(online.size),reminder:this.room.reminder?.to===pid?this.room.reminder:null,chat:this.room.chat};
+      game:this.room.players.find(p=>p.id===pid)?.inLobby?null:viewGame(this.room.game,pid),waitingForResults:this.room.game?.phase==='finished'?this.room.players.filter(p=>!p.inLobby).map(p=>p.name):[],marketKept:this.room.marketKept??[],votes:this.room.votes??{skip:[],draw:[]},autoTurn:this.room.autoTurn??null,majority:majority(online.size),reminder:this.room.reminder?.to===pid?this.room.reminder:null,celebration:this.room.celebration??null,chat:this.room.chat};
   }
   broadcast(exclude=null) {
     const online=this.onlinePlayers(exclude);
@@ -183,7 +183,7 @@ export class BeanRoom {
         requireThat(typeof b.id==='string'&&b.id.length<=80,'Missing request id.');
         if(p.recent.includes(b.id))return json({state:this.public(p.id)});
         const action=b.action;requireThat(action&&typeof action.type==='string','Invalid action.');
-        if(action.type!=='chat')requireThat(b.revision===this.room.revision,'The table changed. Review the refreshed table and try again.');
+        if(!['chat','congratulate'].includes(action.type))requireThat(b.revision===this.room.revision,'The table changed. Review the refreshed table and try again.');
         const next=structuredClone(this.room),me=next.players.find(q=>q.id===p.id);
         if(action.type==='slogan') {
           requireThat(typeof action.text==='string'&&action.text.length<=50&&!/[\u0000-\u001f\u007f]/.test(action.text),'Use a slogan of up to 50 characters on one line.');me.slogan=action.text.trim();
@@ -191,6 +191,11 @@ export class BeanRoom {
           requireThat(typeof action.text==='string'&&action.text.trim().length>0&&action.text.length<=400,'Chat messages must contain 1–400 characters.');
           requireThat(Date.now()-(me.lastChat??0)>700,'Please wait a moment before sending another message.');me.lastChat=Date.now();
           next.chat.push({name:me.name,player:me.id,color:me.color,text:action.text.trim(),id:crypto.randomUUID()});next.chat=next.chat.slice(-80);
+        } else if(action.type==='congratulate') {
+          requireThat(next.game?.phase==='finished'&&!me.inLobby,'You can congratulate the table once the game ends.');
+          const now=Date.now();requireThat(now-(me.lastCongratulation??0)>=150,'One cheer at a time.');me.lastCongratulation=now;
+          const streak=next.celebration&&now-next.celebration.at<2000?next.celebration.count+1:1;
+          next.celebration={id:crypto.randomUUID(),count:streak,from:me.name,at:now};
         } else if(['keepMarket','vote','remindTurn'].includes(action.type)) {
           tableAction(next,p.id,action,random,Date.now(),action.type==='vote'?this.onlinePlayers():null);
         } else if(action.type==='settings') {
@@ -202,14 +207,14 @@ export class BeanRoom {
           requireThat(!next.game||next.game.phase==='finished'&&me.inLobby,'Game already started.');me.ready=Boolean(action.ready);
         } else if(action.type==='start') {
           requireThat(p.id===next.host&&!next.game,'Only the host can start a lobby.');
-          next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.votes=null;next.autoTurn=null;next.reminder=null;next.marketKept=[];
+          next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.votes=null;next.autoTurn=null;next.reminder=null;next.celebration=null;next.marketKept=[];
         } else if(action.type==='kick') {
           requireThat(p.id===next.host&&!next.game&&action.player!==p.id,'Seats can only be removed by the host before a game.');
           requireThat(next.players.some(q=>q.id===action.player),'Seat not found.');next.players=next.players.filter(q=>q.id!==action.player);
         } else if(action.type==='rematch'||action.type==='returnLobby') {
           requireThat(next.game?.phase==='finished','Finish the game before returning to the lobby.');
           me.inLobby=true;me.ready=false;
-          if(next.players.every(q=>q.inLobby)){next.game=null;next.reminder=null;next.marketKept=[];}
+          if(next.players.every(q=>q.inLobby)){next.game=null;next.reminder=null;next.celebration=null;next.marketKept=[];}
         } else {
           requireThat(next.game,'The game has not started.');next.game=act(next.game,p.id,action,random);
         }

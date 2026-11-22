@@ -104,6 +104,10 @@ test('full game through authenticated room API, final scores and host rematch',a
     const result=await h.send(r.code,tokenFor(p.id),s.revision,a);assert.equal(result.status,200,JSON.stringify(result));s=result.state;steps++;
   }
   assert.equal(s.game.phase,'finished');assert.equal(s.game.exhaustions,3);assert(s.game.players.every(p=>p.fields.every(f=>!f.value)));assert.equal(s.game.ranking.length,3);
+  const cheer=await h.send(r.code,r.players[2].token,0,{type:'congratulate'});assert.equal(cheer.status,200,'congratulations ignore stale revisions');assert.equal(cheer.state.celebration.count,1);
+  const again=await h.send(r.code,r.players[0].token,0,{type:'congratulate'});assert.equal(again.state.celebration.count,2,'presses within two seconds build a streak');
+  assert.equal((await h.send(r.code,r.players[0].token,0,{type:'congratulate'})).status,400,'one cheer per player every 150 ms');
+  s=(await h.get(r.code,r.players[1].token)).state;assert.equal(s.celebration.id,again.state.celebration.id,'every seat sees the latest celebration');
   const guestReturn=await h.send(r.code,r.players[1].token,s.revision,{type:'returnLobby'});assert.equal(guestReturn.status,200);assert.equal(guestReturn.state.game,null);
   assert.equal((await h.get(r.code,r.players[0].token)).state.game.phase,'finished');
   let latest=guestReturn.state;
@@ -353,4 +357,11 @@ test('a disconnected recipient can be skipped immediately by a majority of the c
   assert.equal(after.game.players[recipient].pending.length,0);
   assert(after.game.players[recipient].fields.some(f=>f.type===gift.type&&f.count===1));
   assert.equal(after.votes.plantSkip[to],undefined);
+});
+
+test('congratulations are only for finished games and clear when a new game starts',async()=>{
+  const h=harness(),r=await h.setup(3);
+  const early=await h.send(r.code,r.players[0].token,r.state.revision,{type:'congratulate'});
+  assert.equal(early.status,400);assert.match(early.error,/once the game ends/);
+  assert.equal((await h.get(r.code,r.players[1].token)).state.celebration,null);
 });
