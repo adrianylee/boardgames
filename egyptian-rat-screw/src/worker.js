@@ -164,7 +164,7 @@ export class Room {
     const online = this.online(), id = ws.deserializeAttachment()?.id;
     if (id && !online.includes(id)) setAway(this.s, id, Date.now());
     if (!online.length) this.record.emptyAt ??= Date.now();
-    else if (!online.includes(this.s.host)) this.s.host = online[0];
+    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
   }

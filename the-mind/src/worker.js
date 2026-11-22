@@ -99,7 +99,7 @@ export class Room {
       if (action === "socket") {
         if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WebSocket required" }, 426);
         const id = this.record.sessions[await hash(url.searchParams.get("token") ?? "")];
-        if (!id) return json({ error: "This seat has expired." }, 403);
+        if (!id || !this.s.players.some((p) => p.id === id)) return json({ error: "This seat has expired." }, 403);
         for (const old of this.ctx.getWebSockets()) if (old.deserializeAttachment().id === id) old.close(4001, "Seat opened in another tab");
         const pair = new WebSocketPair();
         this.ctx.acceptWebSocket(pair[1]);
@@ -167,7 +167,7 @@ export class Room {
     if (!this.record) return;
     const online = this.online();
     if (!online.length) this.record.emptyAt ??= Date.now();
-    else if (!online.includes(this.s.host)) this.s.host = online[0];
+    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
   }
