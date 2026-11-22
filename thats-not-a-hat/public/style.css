@@ -43,7 +43,9 @@ em { font-style:normal; font-size:14px; background:var(--sun); border-radius:6px
 .top { display:flex; align-items:center; gap:10px; flex:none; } .top h1 { font-size:28px; line-height:1; white-space:nowrap; } .topr { margin-left:auto; display:flex; gap:8px; }
 .stage { flex:1; min-height:0; display:flex; gap:14px; }
 .tbl { position:relative; flex:1; min-width:0; min-height:0; }
-.side { width:290px; flex:none; display:flex; flex-direction:column; background:#fff; border:2px solid var(--ink); border-radius:14px; box-shadow:4px 4px 0 var(--ink); padding:12px; min-height:0; }
+.side { width:290px; flex:none; display:flex; flex-direction:column; gap:14px; min-height:0; }
+.side-panel { flex:1; display:flex; flex-direction:column; background:#fff; border:2px solid var(--ink); border-radius:14px; box-shadow:4px 4px 0 var(--ink); padding:12px; min-height:0; }
+.side-panel[aria-labelledby="chatHeading"] { background:#f2f8ff; }
 .side h3 { display:flex; justify-content:space-between; align-items:center; font-size:21px; margin-bottom:6px; } #logClose, #logBtn { display:none; }
 .log { flex:1; min-height:0; overflow:auto; list-style:none; margin:0; padding:0; font-size:16px; } .log li { padding:4px 0; border-bottom:1px dashed var(--grid); overflow-wrap:anywhere; } .log .chat { color:#2f5d8a; }
 #chatForm { display:flex; gap:6px; margin-top:8px; } #chatForm input { padding:4px 10px; min-width:0; }
@@ -115,7 +117,7 @@ body.shake { animation:shake .5s; } @keyframes shake { 15% { transform:translate
   :root { --barh:128px; }
   #game { padding:8px 10px 10px; gap:8px; } .top h1 { font-size:21px; } .top { gap:6px; } .ib { width:32px; height:32px; font-size:17px; } .topr { gap:5px; } .pill { font-size:14px; padding:2px 9px; }
   #logBtn, #logClose { display:grid; }
-  .side { position:fixed; right:0; top:0; bottom:0; width:min(320px,88vw); z-index:70; border-radius:14px 0 0 14px; transform:translateX(105%); transition:transform .25s; visibility:hidden; } .side.open { transform:none; visibility:visible; }
+  .side { position:fixed; right:0; top:0; bottom:0; width:min(320px,88vw); z-index:70; padding:8px 8px 12px; transform:translateX(105%); transition:transform .25s; visibility:hidden; } .side.open { transform:none; visibility:visible; }
   #bar p { font-size:18px; width:100%; } .btn { padding:6px 12px; } .tag { font-size:14px; max-width:124px; padding-left:8px; gap:4px; } .tag.me .nm::after { content:none; } .mini { width:13px; height:18px; } .mini svg { width:10px; }
   .bubble { font-size:15px; padding:2px 9px; max-width:min(180px,48%); line-height:1.15; } #banner { font-size:19px; } .panel { padding:16px; } .modal-card { padding:16px; }
   .pickgrid { grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:6px; } .pk svg { width:34px; height:34px; }
