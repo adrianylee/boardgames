@@ -350,3 +350,28 @@ test('after the Scammer swap the mystery trampoline still sends you 25 squares i
   go(s, 2);
   assert.equal(r(s, 0).pos, 19);
 });
+
+// ---------- passing on map squares ----------
+test('a map-square boost passes the racers sharing the square it leaves: Centaur bouncing off a trampoline', () => {
+  const s = on('bouncyBoulevard', ['centaur', B]); s.race.map.tramps = [3]; set(s, 0, 3);
+  go(s, 3);
+  assert.equal(r(s, 0).pos, 4, 'Centaur lands on the trampoline and bounces 1 forward');
+  assert.equal(r(s, 1).pos, 1, 'the racer on the trampoline was passed and is whacked back 2');
+});
+test('a map-square boost passes the racers sharing the square it leaves: Centaur on a sun square', () => {
+  const s = on('wildWilds', ['centaur', B], [{ i: 3, kind: 'move', n: 2 }]); set(s, 0, 3);
+  go(s, 3);
+  assert.equal(r(s, 0).pos, 5, 'the sun carries Centaur 2 further');
+  assert.equal(r(s, 1).pos, 1, 'the racer on the sun square was passed');
+});
+test('a map-square boost passes the racers sharing the square it leaves: Banana trips a racer bouncing off its trampoline', () => {
+  const s = on('bouncyBoulevard', [B, 'banana']); s.race.map.tramps = [3]; set(s, 0, 3);
+  go(s, 3);
+  assert.equal(r(s, 0).pos, 4);
+  assert.ok(r(s, 0).tripped, 'bouncing past Banana trips the bouncer');
+});
+test('landing on a racer with no boost is not passing them', () => {
+  const s = on('wildWilds', ['centaur', B]); set(s, 0, 3);
+  go(s, 3);
+  assert.deepEqual([r(s, 0).pos, r(s, 1).pos], [3, 3]);
+});

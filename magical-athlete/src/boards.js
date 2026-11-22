@@ -170,7 +170,7 @@ function land(g, r, chain) {
   if (here === MYSTERY_SQUARE) return emit(roll(r, 'mystery', mapEv('mystery', { r: r.key })));
   if (!g.race.map.tramps.includes(here)) return plant(g, here);
   fx(g, { t: 'bounce', r: r.key, at: here, kind: 'tramp', to: here + fwd(g), chain });
-  emit(move(r, 1, { src: 'tramp', by: 'map' }), mapEv('land', { r: r.key, from: here, chain: chain + 1 }));
+  emit(move(r, 1, { src: 'tramp', by: 'map', pastHere: true }), mapEv('land', { r: r.key, from: here, chain: chain + 1 }));
 }
 export const MAP_RULES = {
   bouncyBoulevard: {

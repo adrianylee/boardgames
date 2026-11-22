@@ -520,7 +520,8 @@ const HANDLERS = {
       if (b) { fx(g, { t: 'block', r: r.key, by: b.r.key }); say(g, `${nm(b.r)} says no: ${nm(r)} needed the exact number to finish.`); return emit(mark(b.r, b.p)); }
     }
     const end = pos, lo = Math.min(from, end), hi = Math.max(from, end);
-    const passed = inOrder(g).filter((o) => !group.includes(o) && o.pos > lo && o.pos < hi).map((o) => o.key);
+    // A map-square boost (pastHere) also passes the racers left behind on the square it starts from.
+    const passed = inOrder(g).filter((o) => !group.includes(o) && ((o.pos > lo && o.pos < hi) || (ev.pastHere && o.pos === from))).map((o) => o.key);
     for (const x of group) x.pos = end;
     fx(g, { t: 'move', r: r.key, from, path, riders: group.slice(1).map((x) => x.key), main: !!ev.main, src: ev.src ?? null, by: ev.by ?? null });
     if (held?.fx) fx(g, held.fx);
@@ -603,7 +604,7 @@ const HANDLERS = {
     if (!T.fired[key] && !ghost) {
       if (sp?.kind === 'trip') { T.fired[key] = 1; if (!scenic(g, r, here, 'root')) { fx(g, { t: 'special', kind: 'root', r: r.key, at: here }); emit(trip(r, { src: 'root', by: 'map' })); } }
       else if (sp?.kind === 'move' && sp.n < 0 && scenic(g, r, here, 'tree')) T.fired[key] = 1;
-      else if (sp?.kind === 'move') { T.fired[key] = 1; fx(g, { t: 'special', kind: sp.n > 0 ? 'sun' : 'tree', r: r.key, at: here, n: sp.n }); emit(move(r, sp.n, { src: 'space', by: 'map' })); }
+      else if (sp?.kind === 'move') { T.fired[key] = 1; fx(g, { t: 'special', kind: sp.n > 0 ? 'sun' : 'tree', r: r.key, at: here, n: sp.n }); emit(move(r, sp.n, { src: 'space', by: 'map', pastHere: true })); }
       else if (sp?.kind === 'portal') {
         T.fired[key] = 1; T.fired[`${r.key}:${sp.to}`] = 1;
         fx(g, { t: 'portal', r: r.key, from: here, to: sp.to, pair: sp.pair });
@@ -617,7 +618,7 @@ const HANDLERS = {
         if (to > 0 && to < FIN) {
           T.fired[key] = 1; T.fired[`${r.key}:${to}`] = 1;
           fx(g, { t: 'special', kind: 'blue', r: r.key, at: here });
-          emit(move(r, 4, { src: 'bounce', by: 'map' }));
+          emit(move(r, 4, { src: 'bounce', by: 'map', pastHere: true }));
         }
       }
     }

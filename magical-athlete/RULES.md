@@ -66,6 +66,7 @@ Each entry gives the question, the ruling the game uses, and the source.
 | 25 | Hotel and a player's own racers | No rent is charged between two racers of the same player. | SW p.25 |
 | 26 | Kraken | Racers already on Kraken's space are tripped too. The warp is simultaneous, so stopping powers do not trigger. | SW p.25 |
 | 27 | Diva with everyone on her space | Nothing happens. A swap needs a racer on a different space. | SW p.24 |
+| 27a | Passing on a map square | A map square that carries a racer on (a trampoline bounce, a sun or tree square, the Blue Bounce twist) passes everyone it leaves behind on that square, as well as everyone between. So Centaur bouncing off a trampoline someone stands on whacks them, and bouncing off Banana trips the bouncer. Landing on a racer is still not passing them, and a warp (portal, mystery trampoline, canyon hole) never passes anyone. A gulch shove is the shoving racer's doing, so the shoved racer's own powers stay quiet. | user ruling |
 
 ### Copying and blanking
 
