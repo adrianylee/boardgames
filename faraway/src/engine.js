@@ -3,6 +3,9 @@ import { CARDS, SPIRITS, COLORS, WONDERS, isRegion } from "../public/cards.js";
 
 const SEATS = ["#e0703a", "#3b82c4", "#3f9a5a", "#c8a227", "#9b5fc0", "#d4507a", "#4aa8a0"];
 export const ROUNDS = 8;
+// The final reveal flips one position for everyone at a time: 8 Regions from the right, then all Sanctuaries.
+export const REVEAL_STEPS = ROUNDS + 1;
+export const column = (st) => (st.at == null ? ROUNDS : ROUNDS - 1 - st.at);
 const fail = (m) => { throw Error(m); };
 const card = (id) => CARDS[id];
 
@@ -151,7 +154,8 @@ function finish(s) {
   const best = Math.max(...results.map((r) => r.total));
   const low = Math.min(...results.filter((r) => r.total === best).map((r) => r.tiebreak));
   s.winners = results.map((r, i) => (r.total === best && r.tiebreak === low ? i : -1)).filter((i) => i >= 0);
-  s.summary = { players: results };
+  s.summary = { players: results.map((r) => ({ ...r, lit: r.steps.filter((x) => x.lit).map((x) => x.at) })) };
+  s.reveal = { step: 0, ready: [] };
   s.phase = "over";
   ev(s, { t: "scored" });
 }
@@ -160,7 +164,17 @@ export function waitingOn(s) {
   if (s.phase === "keep") return s.players.filter((p) => !p.kept).map((p) => p.id);
   if (s.phase === "choose") return s.players.filter((p) => !p.choice).map((p) => p.id);
   if (s.phase === "draft") return [cur(s).id];
+  if (revealing(s)) return s.players.filter((p) => !s.reveal.ready.includes(p.id)).map((p) => p.id);
   return [];
+}
+const revealing = (s) => s.phase === "over" && s.reveal.step < REVEAL_STEPS;
+// The next tile flips once everyone still connected has pressed ready; a player who leaves is not waited on.
+export function settleReveal(s, online) {
+  const here = s.players.filter((p) => online.includes(p.id));
+  if (!revealing(s) || !here.length || !here.every((p) => s.reveal.ready.includes(p.id))) return false;
+  s.reveal = { step: s.reveal.step + 1, ready: [] };
+  ev(s, { t: "step", step: s.reveal.step });
+  return true;
 }
 
 export function act(s, id, a, rng = Math.random) {
@@ -245,11 +259,17 @@ export function act(s, id, a, rng = Math.random) {
       }
       return advance(s);
     }
+    case "ready": {
+      if (!revealing(s)) fail("The reveal is finished.");
+      if (!s.reveal.ready.includes(id)) s.reveal.ready.push(id);
+      return;
+    }
     case "rematch": {
       if (s.phase !== "over") fail("The game is not over.");
+      if (revealing(s)) fail("Finish the reveal first.");
       if (s.host !== id) fail("Only the host can set up a new game.");
       s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i));
-      Object.assign(s, { phase: "lobby", deck: [], market: [], sdeck: [], vdeck: [], spirits: [], vbase: {}, round: 0, order: [], turn: 0, summary: null, winners: null });
+      Object.assign(s, { phase: "lobby", deck: [], market: [], sdeck: [], vdeck: [], spirits: [], vbase: {}, round: 0, order: [], turn: 0, summary: null, winners: null, reveal: null });
       ev(s, { t: "lobby" });
       return;
     }
@@ -259,16 +279,18 @@ export function act(s, id, a, rng = Math.random) {
 
 // What one seat may see: its own hand and offer, everyone's tableau, the market and the top Spirit.
 export function view(s, id, online = []) {
-  const you = s.players.findIndex((p) => p.id === id), over = s.phase === "over";
+  const you = s.players.findIndex((p) => p.id === id), hidden = revealing(s), over = s.phase === "over" && !hidden;
   const players = s.players.map((p, i) => {
     const mine = i === you;
     return { name: p.name, color: p.color, played: p.played, sanct: p.sanct, under: p.under, score: over ? p.score : null,
-      hand: mine ? p.hand : null, handCount: p.hand.length, choice: mine ? p.choice : null, ready: !!p.choice || !!p.kept, kept: mine ? p.kept : null,
+      hand: mine ? p.hand : null, handCount: p.hand.length, choice: mine ? p.choice : null, ready: !!p.choice || !!p.kept || !!s.reveal?.ready.includes(p.id), kept: mine ? p.kept : null,
       offer: mine ? p.offer : null, offerCount: p.offer.length, clues: clues(p), online: online.includes(p.id), host: p.id === s.host };
   });
   const me = s.players[you];
   return { code: s.code, phase: s.phase, opts: s.opts, round: s.round, rounds: ROUNDS, market: s.market, spirits: s.spirits, vtop: s.vdeck[0] ?? null,
     claimable: me && s.opts.veil ? s.spirits.filter((sp) => canClaim(s, me, sp)) : [],
     deckCount: s.deck.length, sdeckCount: s.sdeck.length, order: s.order, turn: s.phase === "draft" ? s.order[s.turn] : -1, pending: me ? pending(s, me) : null,
-    summary: s.summary, winners: s.winners, seq: s.seq, events: s.events, players, you, isHost: s.host === id, max: maxPlayers(s.opts) };
+    reveal: s.reveal ? { step: s.reveal.step, of: REVEAL_STEPS } : null,
+    summary: hidden ? { players: s.summary.players.map((r) => ({ lit: r.lit, steps: r.steps.filter((st) => column(st) < s.reveal.step), total: null })) } : s.summary,
+    winners: hidden ? null : s.winners, seq: s.seq, events: s.events, players, you, isHost: s.host === id, max: maxPlayers(s.opts) };
 }

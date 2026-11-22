@@ -9,7 +9,7 @@ const WONDERS = ["stone", "chimera", "thistle"];
 
 let S = null, ws = null, seat = null, lastSeq = 0, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
 let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, nudgeAt = 0, lastCheer = 0;
-let keep = [], finale = null;
+let keep = [];
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
@@ -140,6 +140,7 @@ const pname = (i) => (i === S.you ? "You" : esc(S.players[i]?.name ?? "?"));
 function waiting() {
   if (S.phase === "keep" || S.phase === "choose") return S.players.map((p, i) => (p.ready ? -1 : i)).filter((i) => i >= 0);
   if (S.phase === "draft") return [S.turn];
+  if (revealing()) return S.players.map((p, i) => (p.online && !p.ready ? i : -1)).filter((i) => i >= 0);
   return [];
 }
 
@@ -168,13 +169,10 @@ function onState(next) {
   }
   lastCheer = cheer;
   const evs = S.events.filter((e) => e.seq > lastSeq);
-  if (S.phase !== "over") finale = null;
-  else if (!finale) finale = { animate: !first && evs.some((e) => e.t === "scored"), done: false };
   render();
   if (cheered) $("[data-act=congratulate]")?.insertAdjacentHTML("beforeend", `<span class="celebrate-count">&times;${S.cheer.count}</span>`);
   lastSeq = S.seq;
   if (!first) animate(evs, rects, prev);
-  if (S.phase === "over" && !finale.started) runFinale();
   first = false;
 }
 // Where every movable card sits right now, so a take or a keep can fly from there.
@@ -224,6 +222,10 @@ function animate(evs, rects, prev) {
       delay += 250;
     } else if (e.t === "market") {
       setTimeout(() => $$("#market .card").forEach((c, i) => { c.style.animationDelay = i * 70 + "ms"; c.classList.add("deal-in"); }), delay);
+    } else if (e.t === "step") {
+      playStep(e.step);
+    } else if (e.t === "scored") {
+      sfx("round");
     } else if (e.t === "round" && e.round > 1) {
       setTimeout(() => sfx("round"), delay);
     }
@@ -260,80 +262,93 @@ function toast(msg, kind = "") {
 }
 
 // ---------- the final reveal ----------
-// Every traveller's row turns face down, then each row scores itself from its last Region back to its first,
-// one card at a time, before its total lands as a banner. Rows run side by side on their own clocks.
-const STEP = 720;
-async function runFinale() {
-  finale.started = true;
-  const sum = S.summary, rows = sum.players;
-  if (!finale.animate) { rows.forEach((r, i) => settleRow(i, r)); return showResults(); }
-  rows.forEach((r, i) => {
-    const row = $(`tr[data-p="${i}"]`); if (!row) return;
-    $$(".slot.full", row).forEach((s, k) => { if (!r.steps.some((x) => x.at === k && x.lit)) s.classList.add("down"); else s.classList.add("lit"); });
-    $(".fame", row).textContent = "0"; $(".fame", row).classList.remove("dim");
-  });
-  sfx("round");
-  await sleep(1100);
-  const runs = rows.map((r, i) => playRow(i, r));
-  await Promise.all(runs);
-  await sleep(300);
-  showResults();
-  sfx("fanfare");
-  celebrate({ seed: 1, ribbons: true, sound: "/confetti-pop-sound-effect.mp3" });
-}
-async function playRow(i, r) {
-  const row = () => $(`tr[data-p="${i}"]`);
-  let total = 0;
-  for (const st of r.steps) {
-    const rw = row(); if (!rw) return;
-    const pts = st.pts + (st.spiritPts ?? 0);
-    if (st.at != null) {
-      const s = $(`.slot[data-slot="${st.at}"]`, rw);
-      s.classList.remove("down"); s.classList.add("now"); setTimeout(() => s.classList.remove("now"), 850);
-      $$(".card", s).forEach((c) => { c.classList.remove("flip-in"); void c.offsetWidth; c.classList.add("flip-in"); });
-      sfx("flip");
-      if (!st.ok && CARDS[st.id].q) s.classList.add("miss");
-      for (const d of st.destroyed ?? []) $(`.sanc [data-id="${d}"]`, rw)?.classList.add("destroyed");
-      floatAt(s, pts ? "+" + pts : !st.ok && CARDS[st.id].q ? "quest unmet" : "+0", pts ? "" : !st.ok && CARDS[st.id].q ? "neg" : "zero");
-    } else {
-      const c = $(`.sanc [data-id="${st.id}"]`, rw);
-      if (c) { c.classList.add("glow"); floatAt(c, pts ? "+" + pts : "+0", pts ? "" : "zero"); }
-    }
-    if (pts) sfx("score"); else sfx("pick");
-    total += pts;
-    $(".fame", rw).textContent = total;
-    await sleep(STEP);
-  }
-  settleRow(i, r);
-}
-function settleRow(i, r) {
-  const rw = $(`tr[data-p="${i}"]`); if (!rw) return;
-  $$(".slot", rw).forEach((s) => s.classList.remove("down"));
-  const k = r.steps.filter((x) => x.at != null);
-  k.forEach((st) => { const s = $(`.slot[data-slot="${st.at}"]`, rw); if (st.lit) s?.classList.add("lit"); if (!st.ok && CARDS[st.id].q) s?.classList.add("miss"); });
-  for (const d of r.destroyed) $(`.sanc [data-id="${d}"]`, rw)?.classList.add("destroyed");
-  const place = 1 + S.summary.players.filter((x) => x.total > r.total).length;
-  const win = S.winners.includes(i);
-  $(".fame", rw).textContent = r.total;
-  const cell = $(".tot", rw);
-  cell.querySelector(".banner")?.remove();
-  cell.insertAdjacentHTML("beforeend", `<div class="banner ${win ? "win" : ""}"><span class="rank">${win ? "Winner" : ordinal(place)}</span><b>${r.total}</b><small>fame</small></div>`);
-  r.settled = true;
-}
+// One position flips in every row at a time, from the 8th Region back to the 1st and then the Sanctuaries.
+// The server moves on only after every connected traveller presses ready, so the pad just paints what it is told.
+const revealing = () => S.phase === "over" && S.reveal.step < S.reveal.of;
+const stepPts = (st) => st.pts + (st.spiritPts ?? 0);
+const unmet = (st) => !st.ok && !!CARDS[st.id].q;
+const rowTotal = (r) => r.total ?? r.steps.reduce((a, st) => a + stepPts(st), 0);
 const ordinal = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10] || "th");
-function showResults() {
-  finale.done = true;
-  const names = S.winners.map((i) => (i === S.you ? "You" : esc(S.players[i].name)));
-  const best = S.summary.players[S.winners[0]].total;
-  const verb = S.winners.length > 1 ? "share the win" : S.winners[0] === S.you ? "win" : "wins";
-  const el = $("#results");
-  el.innerHTML = `<h2>${names.join(" & ")} ${verb} with ${best} fame</h2>
-    <button class="btn cheer" data-act="congratulate" type="button">Congratulate</button>
-    <button class="btn" data-act="replay" type="button">Replay the reveal</button>
-    ${S.isHost ? '<button class="btn primary" data-act="rematch" type="button">New game</button>' : '<span class="wait">The host can start a new game.</span>'}`;
-  el.hidden = false;
-  renderStatus();
+function paintReveal() {
+  S.summary.players.forEach((r, i) => {
+    const rw = $(`tr[data-p="${i}"]`); if (!rw) return;
+    const shown = new Set(r.steps.map((st) => st.at).filter((k) => k != null));
+    $$(".slot.full", rw).forEach((s) => { const k = +s.dataset.slot; s.classList.toggle("lit", r.lit.includes(k)); s.classList.toggle("down", !shown.has(k) && !r.lit.includes(k)); });
+    for (const st of r.steps) {
+      if (st.at != null && unmet(st)) $(`.slot[data-slot="${st.at}"]`, rw)?.classList.add("miss");
+      if (st.at == null) $(`.sanc [data-id="${st.id}"]`, rw)?.classList.add("glow");
+      for (const d of st.destroyed ?? []) $(`.sanc [data-id="${d}"]`, rw)?.classList.add("destroyed");
+    }
+    const place = 1 + S.summary.players.filter((x) => x.total > r.total).length, win = S.winners?.includes(i);
+    $(".tot", rw).innerHTML = `<span class="fame">${rowTotal(r)}</span>` + (revealing() ? ""
+      : `<div class="banner ${win ? "win" : ""}"><span class="rank">${win ? "Winner" : ordinal(place)}</span><b>${r.total}</b><small>fame</small></div>`);
+  });
 }
+// Called after the pad has repainted with the new tile face up: flip it in and float its fame.
+function playStep(step) {
+  const col = step - 1;
+  S.summary.players.forEach((r, i) => {
+    const rw = $(`tr[data-p="${i}"]`); if (!rw) return;
+    for (const st of r.steps) {
+      if (st.at != null && 7 - st.at === col) {
+        const s = $(`.slot[data-slot="${st.at}"]`, rw);
+        s.classList.add("now"); setTimeout(() => s.classList.remove("now"), 850);
+        if (!st.lit) $$(".card", s).forEach((c) => c.classList.add("flip-in"));
+        setTimeout(() => floatAt(s, stepPts(st) ? "+" + stepPts(st) : unmet(st) ? "quest unmet" : "+0", stepPts(st) ? "" : unmet(st) ? "neg" : "zero"), 250);
+      } else if (st.at == null && col === 8) {
+        const c = $(`.sanc [data-id="${st.id}"]`, rw);
+        if (c) setTimeout(() => floatAt(c, "+" + stepPts(st), stepPts(st) ? "" : "zero"), 250);
+      }
+    }
+  });
+  sfx("flip"); sfx("score", 250);
+  if (step === S.reveal.of) {
+    $$(".banner").forEach((b) => { b.style.animationDelay = ".9s"; });
+    setTimeout(() => { sfx("fanfare"); celebrate({ seed: 1, ribbons: true, sound: "/confetti-pop-sound-effect.mp3" }); }, 1100);
+  }
+}
+function renderResults() {
+  const el = $("#results");
+  el.hidden = S.phase !== "over";
+  if (el.hidden) return;
+  if (revealing()) {
+    const k = S.reveal.step, ready = me().ready, slow = S.players.map((p, i) => (p.online && !p.ready ? i : -1)).filter((i) => i >= 0);
+    const next = k < 8 ? `everyone's Region ${8 - k}` : "everyone's Sanctuaries";
+    el.innerHTML = `<h2>${k ? `Tile ${k} of ${S.reveal.of} revealed` : "Every journey lies face down"}</h2>
+      <span class="wait">${ready ? `Waiting for ${slow.map(pname).join(", ")}` : `Next: ${next}`}</span>
+      <span class="readies" aria-label="Who is ready">${S.players.map((p) => `<i class="${p.ready ? "on" : ""} ${p.online ? "" : "off"}" style="--pc:${p.color}" title="${esc(p.name)}${p.ready ? " is ready" : ""}"></i>`).join("")}</span>
+      <button class="btn primary" data-act="ready" type="button" ${ready ? "disabled" : ""}>Ready for the next tile</button>`;
+    return;
+  }
+  const names = S.winners.map((i) => (i === S.you ? "You" : esc(S.players[i].name)));
+  const verb = S.winners.length > 1 ? "share the win" : S.winners[0] === S.you ? "win" : "wins";
+  el.innerHTML = `<h2>${names.join(" & ")} ${verb} with ${S.summary.players[S.winners[0]].total} fame</h2>
+    <button class="btn cheer" data-act="congratulate" type="button">Congratulate</button>
+    ${S.isHost ? '<button class="btn primary" data-act="rematch" type="button">New game</button>' : '<span class="wait">The host can start a new game.</span>'}`;
+}
+
+// ---------- hover preview ----------
+// The card under the pointer is drawn at twice its size on a layer that ignores the pointer,
+// so the hover area stays the original card and its neighbours stay easy to reach.
+let peekEl = null, peekSrc = null;
+function peek(card) {
+  if (card === peekSrc) return;
+  peekEl?.remove(); peekEl = peekSrc = null;
+  if (!card || card.closest(".slot.down")) return;
+  const r = card.getBoundingClientRect(); if (!r.width) return;
+  const m = 8, left = Math.min(Math.max(m, r.left - r.width / 2), innerWidth - r.width * 2 - m), top = Math.min(Math.max(m, r.top - r.height / 2), innerHeight - r.height * 2 - m);
+  const c = card.cloneNode(true);
+  c.classList.remove("flip-in", "deal-in", "pick", "chosen", "kept", "claimable", "now", "vtop", "tucked");
+  for (const a of ["title", "role", "tabindex", "data-hand", "data-take", "data-keep", "data-spirit"]) c.removeAttribute(a);
+  c.classList.add("peek");
+  c.style.cssText = `--cw:${getComputedStyle(card).getPropertyValue("--cw")};left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
+  document.body.append(c);
+  peekEl = c; peekSrc = card;
+}
+const hovered = () => $$(".card[data-id]:hover").filter((c) => !c.classList.contains("peek")).at(-1) ?? null;
+document.addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") peek(e.target.closest?.(".card[data-id]:not(.peek)") ?? null); });
+document.documentElement.addEventListener("pointerleave", () => peek(null));
+addEventListener("scroll", () => peek(null), true);
 
 // ---------- rendering ----------
 function render() {
@@ -344,11 +359,11 @@ function render() {
   $("#roomTag").textContent = `Room ${S.code} · ${S.players.length} travellers${exp.length ? " · " + exp.join(" · ") : ""}${S.opts.advanced ? " · advanced draft" : ""}`;
   $("#roundTag").innerHTML = S.phase === "over" ? "Final scoring" : `Round ${S.round} of ${S.rounds}<span class="moons">${Array.from({ length: S.rounds }, (_, k) => `<i class="${k + 1 < S.round ? "done" : k + 1 === S.round ? "cur" : ""}"></i>`).join("")}</span>`;
   $("#deckTag").textContent = `Regions ${S.deckCount} · Sanctuaries ${S.sdeckCount}`;
-  if (!(finale?.started && !finale.done)) renderPad();
+  renderPad(); renderResults();
   renderDock(); renderSpirits(); renderStatus(); renderLog(); renderChat();
-  if (S.phase !== "over") $("#results").hidden = true;
-  else if (finale?.done) showResults();
   fit();
+  const h = hovered();
+  if (peekSrc && !peekSrc.isConnected) peek(h); else if (h && !peekSrc) peek(h);
 }
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
@@ -380,13 +395,12 @@ function renderPad() {
     if (S.phase === "choose" || S.phase === "keep") st = p.ready ? '<em class="ready">ready</em>' : "<em>choosing…</em>";
     else if (S.phase === "draft") { const o = S.order.indexOf(i); st = S.turn === i ? '<em class="go">drafting now</em>' : `<em>${o < S.order.indexOf(S.turn) ? "done" : "#" + (o + 1) + " to draft"}</em>`; }
     const ov = p.sanct.length > 3 ? -(0.1 + Math.min(0.32, (p.sanct.length - 3) * 0.09)) : -0.1;
-    const fame = over ? `<span class="fame">${finale?.animate && !S.summary.players[i].settled ? "0" : S.summary.players[i].total}</span>` : `<span class="fame dim">·</span>`;
+    const fame = over ? "" : `<span class="fame dim">·</span>`;
     return `<tr class="p ${mine ? "me" : "opp"} ${S.phase === "draft" && S.turn === i ? "turn" : ""} ${p.online ? "" : "off"}" data-p="${i}" style="--pc:${p.color}">
       <td class="who"><b>${esc(p.name)}</b>${mine ? "<em>you</em>" : ""}${st}${p.online ? "" : "<em>away</em>"}${tally(p)}</td>${slots}
       <td><div class="sanc" style="--ov:${ov}">${p.sanct.map((id) => cardHTML(id)).join("")}</div></td><td class="tot">${fame}</td></tr>`;
   }).join("");
-  if (over && finale && !finale.animate) S.summary.players.forEach((r, i) => settleRow(i, r));
-  else if (over && finale?.done) S.summary.players.forEach((r, i) => settleRow(i, r));
+  if (over) paintReveal();
 }
 // Size the rows so the whole pad fits the screen: your row largest, everyone else shares what is left.
 function fit() {
@@ -423,7 +437,7 @@ function renderDock() {
 }
 function actHTML() {
   const p = me(), order = S.order.map((i) => `<i style="--pc:${S.players[i].color}">${pname(i)}</i>`).join("");
-  if (S.phase === "over") return `<h2 class="label">The journey is over</h2><p class="say">Every row flips face down and is scored from its last Region back to its first. Hover a card to read its quest.</p>`;
+  if (S.phase === "over") return `<h2 class="label">The journey is over</h2><p class="say">Every press of <b>Ready for the next tile</b> flips one more position in every row, from the 8th Region back to the 1st, then the Sanctuaries. Hover any card to see it up close.</p>`;
   if (S.phase === "keep") return `<h2 class="label">Advanced draft</h2><p class="say">Pick the <b>three Regions</b> you will start with. The other two go back into the deck unseen.</p><button class="btn primary" data-act="keep" ${keep.length === 3 ? "" : "disabled"}>Keep these three</button>`;
   if (S.pending === "sanct") return `<h2 class="label">Sanctuaries found<small>keep one</small></h2><div id="offer">${p.offer.map((id) => cardHTML(id, "pick", `role="button" tabindex="0" data-keep="${id}"`)).join("")}</div>`;
   if (S.pending === "spirit") return `<h2 class="label">A Spirit answers<small>claim one, or pass</small></h2><p class="say">You meet the condition of a Spirit beside the pad. Click it to tuck it under the Region you played this round.</p><button class="btn" data-act="spiritPass">Pass</button>`;
@@ -446,10 +460,10 @@ function renderStatus() {
   if (S.phase === "keep") t = mineWait ? "Keep three of your five Regions." : `Waiting for ${others.map(pname).join(", ")}.`;
   else if (S.phase === "choose") t = mineWait ? (others.length ? `Choose a Region. ${others.length} other${others.length > 1 ? "s" : ""} still choosing.` : "Everyone else is ready. Choose a Region.") : `Waiting for ${others.map(pname).join(", ")} to explore.`;
   else if (S.phase === "draft") t = mineWait ? "Your draft turn." : `${pname(S.turn)} is drafting.`;
-  else if (S.phase === "over") t = finale?.done ? "Final scores are in." : "Scoring every journey, night by night…";
+  else if (S.phase === "over") t = !revealing() ? "Final scores are in." : mineWait ? "Press <b>Ready for the next tile</b> when you are ready." : `Waiting for ${others.map(pname).join(", ")} to be ready.`;
   $("#status").innerHTML = t;
   const el = $("#nudge");
-  if (!others.length || mineWait || S.phase === "over") { el.innerHTML = ""; return; }
+  if (!others.length || mineWait) { el.innerHTML = ""; return; }
   const n = S.nudge, mine = n && n.from === S.you && Date.now() - nudgeAt < 2000;
   const who = others.length === 1 ? esc(S.players[others[0]].name) : `${others.length} travellers`;
   el.innerHTML = `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${who}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}</button>`;
@@ -599,7 +613,6 @@ document.addEventListener("click", (e) => {
   else if (a === "retake") { closeModal(); connect(); }
   else if (a === "keep") send({ type: "keep", cards: keep });
   else if (a === "spiritPass") send({ type: "spirit", card: null });
-  else if (a === "replay") { $("#results").hidden = true; finale = { animate: true, done: false }; renderPad(); fit(); runFinale(); }
   else send({ type: a });
 });
 document.addEventListener("change", (e) => {

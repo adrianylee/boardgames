@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, score, count, units, fame, canClaim, waitingOn, rank, maxPlayers } from "../src/engine.js";
+import { createRoom, join, act, view, score, count, units, fame, canClaim, waitingOn, rank, maxPlayers, settleReveal, REVEAL_STEPS } from "../src/engine.js";
 import { CARDS, SPIRITS } from "../public/cards.js";
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -13,8 +13,9 @@ function table(n = 2, opts = {}, seed = 7) {
 }
 const tableau = (played, sanct = [], under = {}) => ({ played, sanct, under });
 // Plays a whole game with each seat taking the first legal option, returning the final state.
-function autoplay(s, rng = seeded(3)) {
-  for (let guard = 0; s.phase !== "over" && guard < 2000; guard++) {
+function autoplay(s, rng = seeded(3), finishReveal = true) {
+  for (let guard = 0; (s.phase !== "over" || (finishReveal && s.reveal.step < REVEAL_STEPS)) && guard < 2000; guard++) {
+    if (s.phase === "over") { for (const p of s.players) act(s, p.id, { type: "ready" }); settleReveal(s, s.players.map((p) => p.id)); continue; }
     if (s.phase === "keep") for (const p of s.players) if (!p.kept) act(s, p.id, { type: "keep", cards: p.hand.slice(0, 3) }, rng);
     if (s.phase === "choose") for (const p of s.players) if (s.phase === "choose" && !p.choice) act(s, p.id, { type: "choose", card: p.hand[Math.floor(rng() * p.hand.length)] }, rng);
     if (s.phase === "draft") {
@@ -223,4 +224,28 @@ test("rematch returns to the lobby with the same seats and options", () => {
   assert.equal(s.phase, "lobby");
   assert.equal(s.players.length, 2);
   assert.equal(s.opts.veil, true);
+});
+
+test("final reveal: a tile flips only once every connected player is ready, and future fame stays hidden", () => {
+  const s = autoplay(table(3, { stars: true }, 21), seeded(4), false);
+  const [a, b, c] = s.players, online = [a.id, b.id];
+  assert.equal(s.reveal.step, 0);
+  const v0 = view(s, a.id, online);
+  assert.equal(v0.winners, null, "no winner before the last tile");
+  assert.ok(v0.summary.players.every((r) => r.total === null && r.steps.length === 0));
+  assert.ok(v0.players.every((p) => p.score === null));
+  act(s, a.id, { type: "ready" });
+  act(s, a.id, { type: "ready" });
+  assert.equal(settleReveal(s, online), false, "waiting for the second connected player");
+  assert.deepEqual(waitingOn(s), [b.id, c.id]);
+  act(s, b.id, { type: "ready" });
+  assert.equal(settleReveal(s, online), true, "the disconnected third player is not waited on");
+  assert.equal(s.reveal.step, 1);
+  assert.deepEqual(view(s, a.id, online).summary.players.map((r) => r.steps.map((st) => st.at)), [[7], [7], [7]], "only the last Region is revealed");
+  assert.throws(() => act(s, a.id, { type: "rematch" }), /Finish the reveal/);
+  for (let k = 1; k < REVEAL_STEPS; k++) { for (const p of s.players) act(s, p.id, { type: "ready" }); settleReveal(s, online); }
+  const done = view(s, a.id, online);
+  assert.ok(done.winners.length >= 1);
+  assert.deepEqual(done.summary.players.map((r) => r.total), s.players.map((p) => score(p).total));
+  assert.throws(() => act(s, a.id, { type: "ready" }), /finished/);
 });

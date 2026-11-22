@@ -81,8 +81,7 @@ input { font-family:var(--font-body); font-size:17px; color:var(--ink); backgrou
 .slot .card { transform-style:preserve-3d; backface-visibility:hidden; }
 .slot .card:not(.tucked) { transition:transform .45s cubic-bezier(.3,.7,.3,1), filter .3s; }
 .slot.down > .card { visibility:hidden; }
-.slot.down::after { content:""; position:absolute; inset:0; border-radius:inherit; background:var(--back) center / cover; box-shadow:0 4px 10px -4px rgba(0,0,0,.5); animation:backin .4s both; }
-@keyframes backin { from { transform:rotateY(-90deg); } }
+.slot.down::after { content:""; position:absolute; inset:0; border-radius:inherit; background:var(--back) center / cover; box-shadow:0 4px 10px -4px rgba(0,0,0,.5); }
 .slot.lit > .card:not(.tucked) { box-shadow:0 0 0 3px #e85fa8, 0 0 14px #e85fa8aa; }
 .slot.now { z-index:3; animation:now .8s ease-out; } @keyframes now { 35% { transform:translateY(-9px) scale(1.1); } }
 .slot.pending > .card { opacity:.92; } .slot.pending.mine > .card { outline:3px dashed var(--accent); outline-offset:2px; opacity:.75; }
@@ -100,6 +99,9 @@ input { font-family:var(--font-body); font-size:17px; color:var(--ink); backgrou
 .results { position:sticky; top:0; z-index:8; display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 6px; padding:10px 14px; border-radius:14px; background:var(--ink); color:#fff; animation:rise .4s both; }
 .results h2 { font-family:var(--font-display); font-weight:400; font-size:22px; margin:0 auto 0 0; } .results .btn { padding:6px 13px; font-size:14px; } .results .btn:not(.primary) { background:transparent; color:#fff; border-color:#fff; box-shadow:0 3px 0 #fff; }
 .results .wait { font-size:13px; color:#c8cce4; }
+.results .readies { display:flex; gap:5px; margin-right:4px; } .results .readies i { width:13px; height:13px; border-radius:50%; border:2px solid var(--pc); background:transparent; transition:background .2s, transform .2s; }
+.results .readies i.on { background:var(--pc); transform:scale(1.15); } .results .readies i.off { opacity:.35; }
+.results .btn.primary:disabled { opacity:.55; }
 .results .btn.cheer { position:relative; background:var(--gold); border-color:var(--gold); color:#3b2a00; box-shadow:0 3px 0 #7a5a00; }
 
 /* Side column */
@@ -134,6 +136,11 @@ aside .panel { background:var(--card); border:1px solid var(--line); border-radi
 .card.kept { box-shadow:0 0 0 3px #7fd1a8, 0 14px 22px -10px rgba(0,0,0,.6); transform:translateY(-8px); }
 .cards.can .card:not(.pick) { opacity:.55; } .cards.idle .card { cursor:default; }
 @keyframes legal { 50% { box-shadow:0 0 0 6px color-mix(in srgb, var(--accent) 30%, transparent); } }
+
+/* Hover preview: drawn on its own layer at twice the size; the pointer still targets the original card. */
+.card.peek { position:fixed; z-index:70; margin:0; pointer-events:none; transform-origin:0 0; transform:scale(2); rotate:none; translate:none; scale:none; visibility:visible !important; opacity:1; filter:none;
+  box-shadow:0 2px 0 rgba(0,0,0,.2), 0 22px 40px -12px rgba(0,0,0,.55); animation:peekin .14s ease-out; }
+@keyframes peekin { from { transform:scale(1.55); opacity:.3; } }
 
 /* Motion */
 .card.flip-in { animation:flipin .55s cubic-bezier(.3,1.5,.5,1) both; } @keyframes flipin { from { transform:rotateY(90deg) scale(.9); } }

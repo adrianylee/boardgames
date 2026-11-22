@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see azul/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, settleReveal } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -64,7 +64,7 @@ export class Room {
       cheer: c ? { id: c.id, from: idx(c.from), count: c.count } : null,
     } });
   }
-  waitingOn() { return waitingOn(this.s); }
+  waitingOn() { const online = this.online(); return waitingOn(this.s).filter((id) => online.includes(id)); }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
   async fetch(req) {
     try {
@@ -156,6 +156,7 @@ export class Room {
       }
       const next = structuredClone(this.s);
       act(next, id, a);
+      settleReveal(next, this.online());
       this.record.state = next;
       await this.persist();
       this.broadcast();
@@ -169,6 +170,7 @@ export class Room {
     const online = this.online();
     if (!online.length) this.record.emptyAt ??= Date.now();
     else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
+    settleReveal(this.s, online);
     await this.persist();
     this.broadcast();
   }
