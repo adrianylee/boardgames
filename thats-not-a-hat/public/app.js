@@ -92,23 +92,10 @@ $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("hat-s
 // ---------- words ----------
 const gname = (g) => GIFTS[g].name;
 const an = (word) => (/^[aeiou]/.test(word) ? "an " : "a ") + word;
-const anB = (g) => an(gname(g)).replace(/ (.+)$/, " <b>$1</b>");
 const pname = (i, st = S) => esc(st.players[i]?.name ?? "someone");
 const who = (i, st = S) => (i === st.you ? "You" : pname(i, st));
 const claimLine = (g) => `I have a nice ${gname(g)} for you.`;
 const refuseLine = (g) => `That's not ${an(gname(g))}!`;
-// What each move adds to the table log.
-const LINES = {
-  deal: (e, st) => `<b>Round ${e.round}${st.rounds > 1 ? " of " + st.rounds : ""}.</b> ${who(e.who, st)} ${e.who === st.you ? "draw" : "draws"} first.`,
-  draw: (e, st) => `${who(e.who, st)} drew ${anB(e.g)} from the gift shop.`,
-  give: (e, st) => `${who(e.from, st)} to ${who(e.to, st)}: “${claimLine(e.claim)}”`,
-  accept: (e, st) => `${who(e.who, st)}: “Thank you!”`,
-  refuse: (e, st) => `${who(e.who, st)}: “${refuseLine(e.claim)}” ${e.g === e.claim ? "But it was." : `It was ${anB(e.g)}.`} <b>${who(e.loser, st)}</b> ${e.loser === st.you ? "take" : "takes"} a penalty point (${e.points}/${st.limit}).`,
-  roundEnd: (e, st) => `<b>Round ${e.round} is over.</b>${e.reason === "shop" ? " The gift shop ran out." : ""}`,
-  over: (e, st) => `<b>Game over.</b>${e.reason === "shop" ? " The gift shop ran out." : ""} ${e.winners.map((i) => who(i, st)).join(" and ")} ${e.winners.length === 1 && e.winners[0] !== st.you ? "wins" : "win"}.`,
-  lobby: () => "Back in the lobby.",
-};
-
 // ---------- art ----------
 const giftSvg = (g) => `<svg viewBox="0 0 64 64" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GIFTS[g].art}</svg>`;
 // The arrow on a card back, as its holder sees it facing the table: a black arrow passes to their right
@@ -334,7 +321,9 @@ async function pump() {
     const from = prev ? lastSeq : next.events.findLast((e) => e.t === "lobby")?.seq ?? 0, fresh = next.events.filter((e) => e.seq > from);
     lastSeq = Math.max(lastSeq, next.seq);
     if (next.you < 0) { busy = false; return goHome("You were removed from the table."); }
-    for (const e of fresh) LOG.push(LINES[e.t](e, next));
+    for (const e of fresh) {
+      if (e.t === "refuse") LOG.push(`<b>${who(e.loser, next)}</b> ${e.loser === next.you ? "take" : "takes"} a penalty point (${e.points}/${next.limit}).`);
+    }
     const animate = prev && prev.phase === "play" && fresh.length && fresh.length <= 2 && queue.length < 3 && !document.hidden && prev.players.length === next.players.length;
     if (animate) {
       $("#bar").classList.add("wait");
@@ -350,7 +339,10 @@ async function pump() {
 
 // ---------- chat and nudges ----------
 function talk(prev) {
-  for (const m of S.chat) if (m.id > lastChat) { LOG.push(`<span class="chat"><b>${pname(m.p)}:</b> ${esc(m.text)}</span>`); lastChat = m.id; if (prev && m.p !== S.you && !$("#side").classList.contains("open") && matchMedia("(max-width: 900px)").matches) toast(`<b>${pname(m.p)}:</b> ${esc(m.text)}`); }
+  for (const m of S.chat) if (m.id > lastChat) { lastChat = m.id; if (prev && m.p !== S.you && !$("#side").classList.contains("open") && matchMedia("(max-width: 900px)").matches) toast(`<b>${pname(m.p)}:</b> ${esc(m.text)}`); }
+  const chat = $("#chat");
+  chat.innerHTML = S.chat.map((m) => `<li class="chat"><b>${pname(m.p)}:</b> ${esc(m.text)}</li>`).join("");
+  chat.scrollTop = chat.scrollHeight;
   if (LOG.length > 120) LOG.splice(0, LOG.length - 120);
   const log = $("#log");
   log.innerHTML = LOG.map((l) => `<li>${l}</li>`).join("");
