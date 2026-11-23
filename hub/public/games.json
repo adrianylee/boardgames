@@ -398,5 +398,16 @@
     "url": "https://ticket-to-ride.beancryptomogul.workers.dev/",
     "bg": "#ead6a6",
     "cover": { "type": "image", "src": "covers/ticket-to-ride.webp" }
+  },
+  {
+    "id": "kaiten-party",
+    "name": "Kaiten Party",
+    "kind": "Card drafting",
+    "blurb": "Sushi Go Party! rules: grab a dish, pass the belt, build the tastiest plate.",
+    "players": "2–8",
+    "time": "20 min",
+    "url": "https://kaiten-party.beancryptomogul.workers.dev/",
+    "bg": "#24345a",
+    "cover": { "type": "image", "src": "kaiten-party.svg" }
   }
 ]

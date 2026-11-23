@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fbf4e6">
+<meta name="description" content="Kaiten Party — a conveyor-belt sushi drafting party for 2–8 diners.">
+<title>Kaiten Party</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <div class="home-card">
+    <div class="mark" id="homeMark" aria-hidden="true"></div>
+    <h1 class="logo big">Kaiten <span>Party</span></h1>
+    <p class="lede">Grab a dish. Pass the belt. Eat the most points.</p>
+    <p class="sub">A private sushi bar for 2–8 diners, played by the rules of Sushi Go Party!</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Kenji"></label>
+      <label>Room code <span class="opt">(leave blank to open a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Open a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <div class="lobby-card">
+    <header class="lobby-head"><h1 class="logo">Kaiten <span>Party</span></h1><p class="sub">Room <b id="lobbyCode" class="code"></b></p>
+      <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn" id="copyBtn" type="button">Copy invite</button></div></header>
+    <div class="lobby-grid">
+      <section><h2 class="label">At the counter</h2><ul id="lobbyPlayers" class="lobby-players"></ul>
+        <h2 class="label">House rules</h2><div id="lobbyRules" class="rules-list"></div></section>
+      <section><h2 class="label">Tonight's menu<small id="menuNote"></small></h2><div id="presets" class="presets"></div><div id="menuBuilder" class="builder"></div></section>
+    </div>
+    <footer class="lobby-foot"><p class="err" id="menuErr"></p><p class="sub" id="lobbyNote"></p><button class="btn primary" id="startBtn" type="button">Start the belt</button></footer>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <header class="top">
+    <div class="logo">Kaiten <span>Party</span></div>
+    <div class="room" id="roomTag"></div>
+    <div class="chip" id="roundTag"></div>
+    <div class="chip" id="deckTag"></div>
+    <button class="icon-btn" id="rulesBtn" type="button">How to play</button>
+    <button class="icon-btn" id="soundBtn" type="button"></button>
+  </header>
+  <div class="mid">
+    <section class="belt" id="belt" aria-label="The belt: every diner's dishes this round">
+      <div class="results" id="results" hidden></div>
+      <div id="rows"></div>
+    </section>
+    <aside>
+      <div class="panel"><h2 class="label">Now</h2><p id="status" class="status" aria-live="polite"></p><div id="nudge"></div></div>
+      <div class="panel"><h2 class="label">Tonight's menu<small>hover a dish</small></h2><div id="menuStrip" class="menu-strip"></div></div>
+      <div class="panel logcard">
+        <div class="tabs" role="tablist" aria-label="Game log and chat">
+          <button type="button" role="tab" data-tab="log" aria-selected="true">Log</button>
+          <button type="button" role="tab" data-tab="chat" aria-selected="false">Chat<span class="tbadge" id="chatBadge" hidden></span></button>
+        </div>
+        <ul class="log" id="log" role="tabpanel" aria-label="Game log" tabindex="0"></ul>
+        <div id="chat" role="tabpanel" aria-label="Chat" hidden>
+          <ul class="log chat" id="chatList" tabindex="0"></ul>
+          <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="300" placeholder="Message the table" aria-label="Chat message"><button class="btn primary" type="submit">Send</button></form>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <section class="dock" id="dock">
+    <div class="dsec handsec"><h2 class="label" id="handLabel">Your hand</h2><div id="hand" class="cards"></div></div>
+    <div class="dsec act" id="act"></div>
+  </section>
+</div>
+
+<div id="fly" aria-hidden="true"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+
+<script src="/sound.js"></script>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="Sushi Go Party!" data-publisher="Gamewright" data-buy="https://gamewright.com/product/Sushi-Go-Party" defer></script>
+</body>
+</html>
