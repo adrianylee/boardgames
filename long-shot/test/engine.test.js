@@ -2,17 +2,19 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createRoom, join, act, view, legal, botMove, waitingSeat, waitingOn, botToMove, scoreSeat,
-  TRACK, NOBET, GRID, LINES, BONUSES, START_CARDS, CARDS, COSTS, ODDS, PURSE, MAX_PLAYERS,
+  upgrade, TRACK, NOBET, GRID, LINES, BONUSES, START_CARDS, CARDS, SETS, EVENTS, BARS, COSTS, ODDS, PURSE, MAX_PLAYERS,
+  SET_CHOICES, EVENT_CHOICES, IMPLEMENTED,
 } from "../src/engine.js";
 
 function seeded(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 // An rng that makes the next roll come up horse `h`, movement `m`.
 const dice = (h, m) => { const q = [(h - 0.5) / 8, (m - 0.5) / 3]; return () => q.shift() ?? 0.5; };
 const id = (i) => "p" + i;
-function table(n = 3, { set = "A", seed = 1 } = {}) {
+// The rule tests run with the At Scoring cards, whose abilities do nothing until the race is counted.
+function table(n = 3, { set = "scoring", event = "off", seed = 1 } = {}) {
   const s = createRoom("ABCD", "P0", id(0));
   for (let i = 1; i < n; i++) join(s, "P" + i, id(i));
-  act(s, id(0), { type: "options", set });
+  act(s, id(0), { type: "options", set, event });
   act(s, id(0), { type: "start" }, seeded(seed));
   // Tests place every seat's turn themselves, so the roller is always seat 0.
   s.active = s.turn = 0;
@@ -44,7 +46,7 @@ test("setup: $12, a starting card's four circles and two bets, horses behind the
     assert.deepEqual(p.lines, []);
   }
   for (const h of s.horses) assert.deepEqual([h.pos, h.place, h.owner], [0, null, null]);
-  assert.deepEqual(s.cards, ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8"]);
+  assert.deepEqual(s.cards, ["scoring1", "scoring2", "scoring3", "scoring4", "scoring5", "scoring6", "scoring7", "scoring8"]);
 });
 test("starting cards never complete a row or column, and the grid holds each number twice", () => {
   for (const c of START_CARDS) {
@@ -54,15 +56,6 @@ test("starting cards never complete a row or column, and the grid holds each num
   }
   for (let n = 1; n <= 8; n++) assert.equal(GRID.filter((v) => v === n).length, 2);
 });
-test("horse sets: A, B, or a mix with one card per number", () => {
-  assert.deepEqual(table(2, { set: "B" }).cards, ["B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8"]);
-  const mix = table(2, { set: "mix", seed: 5 }).cards;
-  mix.forEach((c, i) => { assert.match(c, /^[AB]\d$/); assert.equal(CARDS[c].n, i + 1); });
-  assert.ok(new Set(mix.map((c) => c[0])).size === 2, "this seed mixes both sets");
-  for (const c of Object.values(CARDS)) assert.ok(["roll", "concession", "helmet", "jersey", "bet", "bought", "scoring"].includes(c.on));
-  for (const set of ["A", "B"]) assert.equal(new Set(Object.values(CARDS).filter((c) => c.set === set).map((c) => c.on)).size, 7, `set ${set} uses every trigger`);
-});
-
 test("roll: only the active player; the rolled horse moves the movement die, then its bar moves one each in order", () => {
   const s = table(3);
   assert.throws(() => act(s, id(1), { type: "roll" }), /not your roll/);
@@ -128,7 +121,7 @@ test("helmet and jersey mark once each; the jersey then marks an X on that card'
   go(s, { kind: "jersey" });
   assert.equal(s.players[0].jerseys[3], true);
   assert.equal(s.turn, 0, "the turn waits for the X");
-  assert.deepEqual(legal(s, 0).pending.options, [1, 3, 4, 6, 7, 8], "card 4 is printed with X on 2 and 5");
+  assert.deepEqual(legal(s, 0).pending.options, [1, 3, 4, 5, 6, 7, 8], "card 4 is printed with X on 2");
   assert.throws(() => pick(s, 2), /not one of the choices/);
   assert.throws(() => skip(s), /not optional/);
   assert.throws(() => go(s, { kind: "helmet" }), /Finish your current choice/);
@@ -451,9 +444,8 @@ test("scoring: purses, bets at the odds for the place, 1x past the No Bet line, 
   assert.equal(r.purse, PURSE[0] + PURSE[2]);
   assert.equal(r.bets, 2 * ODDS[6][0] + 3 * ODDS[0][1] + 1 * ODDS[3][2] + 4 * 1 + 5 * 0);
   assert.equal(r.sets, 10);
-  // Horse 7 is Marmalade Express in set A: $1 for each helmet marked.
-  assert.equal(r.bonus, 3);
-  assert.equal(r.total, 50 + 38 + 10 + 4 + 3);
+  assert.equal(r.bonus, 0);
+  assert.equal(r.total, 50 + 38 + 10 + 4);
   assert.equal(scoreSeat(s, 1).purse, PURSE[1]);
 });
 test("ties share the win", () => {
@@ -469,174 +461,807 @@ test("ties share the win", () => {
   assert.deepEqual(s.result.winners, [0, 1]);
 });
 
-// ---------- horse abilities ----------
-function owning(set, n, seat = 0) {
-  const s = table(2, { set });
+// ---------- horse cards ----------
+const tested = new Set();
+// One focused test per printed card. A few cards are printed in two sets, and each printing is tested.
+function card(ids, title, fn) {
+  for (const c of [].concat(ids)) { tested.add(c); test(`${c} ${CARDS[c].name}: ${title}`, () => fn(c)); }
+}
+// A two-seat race in the card's own set with both boards wiped and the card's horse owned by `seat`.
+function owning(cid, seat = 0) {
+  const s = table(2, { set: CARDS[cid].set });
   blank(s, 0); blank(s, 1);
-  s.horses[n - 1].owner = seat;
+  s.horses[CARDS[cid].n - 1].owner = seat;
   return s;
 }
-test("A1 Biscuit Thunder: $2 at the start of the owner's turn when the die shows 1, never from a wild", () => {
-  const s = owning("A", 1, 1);
-  rollTo(s, 1);
-  assert.equal(s.players[1].money, 12);
-  go(s, { kind: "helmet" });
-  assert.equal(s.players[1].money, 14, "paid when the owner's turn starts");
-  go(s, { kind: "helmet" });
-  s.active = s.turn = 1;
-  rollTo(s, 4);
-  go(s, { kind: "jersey", wild: true, n: 1 });
-  assert.equal(s.players[1].money, 14, "a wild 1 does not trigger it");
+const selling = (cid) => { const s = owning(cid); s.horses[CARDS[cid].n - 1].owner = null; return s; };
+// With these marked, circle 3 (a 6) completes row r0 or column c3.
+const rowReady = (s) => Object.assign(s.players[0].grid, { 0: true, 1: true, 2: true });
+const colReady = (s) => Object.assign(s.players[0].grid, { 7: true, 11: true, 15: true });
+const closeLine = (s) => { rollTo(s, 6); go(s, { kind: "concession", cell: 3 }); };
+const pend = (s) => legal(s, s.turn).pending;
+const again = (s) => { s.active = s.turn = 0; };
+const finished = (s, n, place) => { s.horses[n - 1].pos = TRACK; s.horses[n - 1].place = place; s.finish[place - 1] = n; };
+// Abilities are optional: a move the card makes on one horse is offered for that horse alone, with "No thanks".
+const offered = (s, n) => assert.deepEqual([pend(s).k, pend(s).only, pend(s).optional], ["move", [n], true]);
+const barX = (s) => pick(s, pend(s).options.at(-1));
+
+card("apple1", "a completed column lets the owner mark any coin, a row does not", (c) => {
+  let s = owning(c); colReady(s); closeLine(s);
+  pick(s, "cash1");
+  assert.deepEqual([pend(s).k, pend(s).src], ["cell", c]);
+  pick(s, 0);
+  assert.equal(s.players[0].grid[0], true);
+  assert.equal(s.turn, 1);
+  s = owning(c); rowReady(s); closeLine(s); pick(s, "cash1");
+  assert.equal(s.turn, 1, "a row gives the bonus alone");
 });
-test("abilities only apply while the horse is owned, and only for its owner", () => {
-  const s = table(2);
-  rollTo(s, 1);
+card("apple2", "$2 at the start of the owner's turn when 2 is rolled", (c) => {
+  const s = owning(c);
+  rollTo(s, 2);
+  assert.equal(s.players[0].money, 14);
   go(s, { kind: "helmet" }); go(s, { kind: "helmet" });
-  assert.deepEqual(s.players.map((p) => p.money), [12, 12]);
+  assert.equal(s.players[1].money, 12);
+  again(s); rollTo(s, 3);
+  assert.equal(s.players[0].money, 14, "nothing on another number");
 });
-test("A2 Lady Longshot: the owner's $3 bets cost $2", () => {
-  const s = owning("A", 2);
-  rollTo(s, 5);
-  assert.throws(() => go(s, { kind: "bet", amt: 4 }));
-  go(s, { kind: "bet", amt: 3 });
-  assert.deepEqual([s.players[0].money, s.players[0].bets[4]], [10, 3]);
-  go(s, { kind: "bet", amt: 3 });
-  assert.equal(s.players[1].money, 9);
-});
-test("A3 Blue Bayou Betty: after a jersey the owner may move one horse forward 1", () => {
-  const s = owning("A", 3);
+card("apple3", "the concession action may mark a coin one number off", (c) => {
+  const s = owning(c);
   rollTo(s, 4);
-  go(s, { kind: "jersey" });
-  pick(s, 1);
-  assert.equal(legal(s, 0).pending.src, "A3");
-  assert.equal(legal(s, 0).pending.optional, true);
-  pick(s, 8);
-  assert.equal(s.horses[7].pos, 1);
+  assert.deepEqual(legal(s, 0).main.acts[4].concession, [1, 2, 4, 11, 14, 15], "the 3s, 4s and 5s");
+  go(s, { kind: "concession", cell: 2 });
+  assert.equal(s.players[0].grid[2], true);
+  assert.deepEqual(legal(s, 1).main.acts[4].concession, [4, 14], "only the owner");
+});
+card("apple4", "a bet on a horse you have no bet on is free", (c) => {
+  const s = owning(c);
+  s.players[0].money = 0;
+  rollTo(s, 6);
+  assert.deepEqual(legal(s, 0).main.acts[6].bet, [1, 2, 3]);
+  go(s, { kind: "bet", amt: 3 });
+  assert.deepEqual([s.players[0].money, s.players[0].bets[5]], [0, 3]);
+  go(s, { kind: "helmet" });
+  again(s); rollTo(s, 6);
+  assert.deepEqual(legal(s, 0).main.acts[6].bet, [], "the next bet on that horse is paid for");
+});
+card("apple5", "a completed row moves any horse back 1", (c) => {
+  const s = owning(c); rowReady(s);
+  s.horses.forEach((h) => { h.pos = 5; });
+  closeLine(s); pick(s, "cash1");
+  assert.deepEqual([pend(s).k, pend(s).d, !!pend(s).optional], ["move", -1, true]);
+  pick(s, 4);
+  assert.equal(s.horses[3].pos, 4);
+});
+card("apple6", "when bought, mark one coin, helmet or jersey", (c) => {
+  const s = selling(c);
+  rollTo(s, 6); go(s, { kind: "buy" });
+  assert.deepEqual(pend(s).options, ["cell", "helmet", "jersey"]);
+  assert.equal(pend(s).optional, true);
+  const seq = s.seq;
+  pick(s, "helmet");
+  assert.ok(s.seq > seq, "the answer is an event, so socket clients see the next prompt");
+  assert.equal(pend(s).k, "helmet");
+  pick(s, 2);
+  assert.equal(s.players[0].helmets[1], true);
   assert.equal(s.turn, 1);
 });
-test("A3: the move is optional and cannot cross the line", () => {
-  let s = owning("A", 3);
-  rollTo(s, 4);
-  go(s, { kind: "jersey" }); pick(s, 1); skip(s);
-  assert.equal(s.turn, 1);
-  s = owning("A", 3);
-  s.horses[7].pos = TRACK - 1;
-  rollTo(s, 4);
-  go(s, { kind: "jersey" }); pick(s, 1); pick(s, 8);
-  assert.deepEqual([s.horses[7].pos, s.horses[7].place], [TRACK - 1, null]);
-});
-test("A4 Pink Lemonade: $1 for each concession action", () => {
-  const s = owning("A", 4);
-  rollTo(s, 3);
-  go(s, { kind: "concession", cell: 1 });
-  assert.equal(s.players[0].money, 13);
-});
-test("A5 Clover Comet: a free $3 bet when bought, whether paid for or taken free", () => {
-  const s = table(2);
-  blank(s, 0);
-  rollTo(s, 5);
-  go(s, { kind: "buy" });
-  assert.equal(legal(s, 0).pending.k, "freebet");
-  pick(s, 8);
-  assert.deepEqual([s.players[0].bets[7], s.players[0].money], [3, 12 - COSTS[4]]);
-});
-test("A6 Tidal Tuesday: a helmet also places a free $1 bet on that horse, unless it has finished", () => {
-  const s = owning("A", 6);
-  s.horses[2].pos = NOBET;
-  rollTo(s, 4, 1);
-  go(s, { kind: "helmet" });
-  assert.equal(s.players[0].bets[3], 1);
-  go(s, { kind: "helmet" });
-  s.active = s.turn = 0;
-  s.horses[2].pos = TRACK; s.horses[2].place = 1; s.finish = [3];
-  rollTo(s, 3);
-  go(s, { kind: "helmet" });
-  assert.equal(s.players[0].bets[2], 0);
-});
-test("A8 Velvet Rumor: on a rolled 8 the owner may move one horse back 2 before acting", () => {
-  const s = owning("A", 8);
-  s.horses[0].pos = 6;
-  rollTo(s, 8);
-  assert.equal(legal(s, 0).pending.src, "A8");
-  assert.throws(() => go(s, { kind: "helmet" }), /Finish your current choice/);
-  pick(s, 1);
-  assert.equal(s.horses[0].pos, 4);
-  assert.ok(legal(s, 0).main, "then the normal action");
-});
-test("B1 Copper Kettle: $5 at scoring with bets on four or more horses", () => {
-  const s = owning("B", 1);
-  Object.assign(s.players[0].bets, { 0: 1, 1: 1, 2: 1 });
-  assert.equal(scoreSeat(s, 0).bonus, 0);
-  s.players[0].bets[3] = 1;
-  assert.equal(scoreSeat(s, 0).bonus, 5);
+card("apple7", "$2 at scoring for each horse you have a bet on", (c) => {
+  const s = owning(c);
+  Object.assign(s.players[0].bets, { 0: 1, 3: 2, 6: 3 });
+  assert.equal(scoreSeat(s, 0).bonus, 6);
   assert.equal(scoreSeat(s, 1).bonus, 0);
 });
-test("B2 Sunday Driver: on a rolled 2 the owner may mark any concession circle, and a line it completes pays a bonus", () => {
-  const s = owning("B", 2);
-  Object.assign(s.players[0].grid, { 0: true, 1: true, 2: true });
-  rollTo(s, 2);
-  assert.equal(legal(s, 0).pending.k, "cell");
+card("apple8", "her helmet moves any horse forward 1", (c) => {
+  let s = owning(c);
+  s.horses.forEach((h) => { h.pos = 5; });
+  rollTo(s, 8); go(s, { kind: "helmet" });
+  assert.deepEqual([pend(s).k, pend(s).d], ["move", 1]);
   pick(s, 3);
-  assert.equal(legal(s, 0).pending.k, "bonus");
-  pick(s, "cash1");
-  assert.equal(s.players[0].money, 19);
-  assert.ok(legal(s, 0).main);
-});
-test("B3 Paper Tiger: a jersey action for any horse when bought", () => {
-  const s = table(2, { set: "B" });
-  blank(s, 0);
-  rollTo(s, 3);
-  go(s, { kind: "buy" });
-  assert.equal(legal(s, 0).pending.k, "jersey");
-  pick(s, 7);
-  assert.equal(s.players[0].jerseys[6], true);
-  assert.deepEqual([legal(s, 0).pending.k, legal(s, 0).pending.card], ["bar", 7]);
-  pick(s, 2);
-  assert.equal(s.horses[6].bar[1], true);
-  assert.equal(s.turn, 1);
-});
-test("B4 Midnight Snack: $3 for each line a concession action completes", () => {
-  const s = owning("B", 4);
-  for (const i of [0, 1, 2, 7, 11, 15]) s.players[0].grid[i] = true;
-  rollTo(s, 6);
-  go(s, { kind: "concession", cell: 3 });
-  assert.equal(s.players[0].money, 18);
-});
-test("B5 Gravy Train: after a bet the owner may move that horse forward 1", () => {
-  const s = owning("B", 5);
-  rollTo(s, 4);
-  go(s, { kind: "bet", amt: 1 });
-  assert.deepEqual(legal(s, 0).pending.options, [4]);
-  pick(s, 4);
-  assert.equal(s.horses[3].pos, 2);
-});
-test("B6 Second Wind: $2 for each helmet action, including a bonus helmet", () => {
-  const s = owning("B", 6);
-  Object.assign(s.players[0].grid, { 0: true, 1: true, 2: true });
-  rollTo(s, 6);
-  go(s, { kind: "concession", cell: 3 });
-  pick(s, "helmet"); pick(s, 1);
-  assert.equal(s.players[0].money, 14);
-});
-test("B7 Loose Change: a free $2 bet on a rolled 7", () => {
-  const s = owning("B", 7);
-  rollTo(s, 7);
-  pick(s, 2);
-  assert.deepEqual([s.players[0].bets[1], s.players[0].money], [2, 12]);
-});
-test("B8 Dark Horse Dan: a jersey marks a second X on that card", () => {
-  const s = owning("B", 8);
-  rollTo(s, 4);
-  go(s, { kind: "jersey" });
-  pick(s, 1);
-  assert.equal(legal(s, 0).pending.src, "B8");
-  assert.ok(!legal(s, 0).pending.options.includes(1));
-  pick(s, 3);
-  assert.deepEqual([s.horses[3].bar[0], s.horses[3].bar[2]], [true, true]);
-  assert.equal(s.turn, 1);
+  assert.equal(s.horses[2].pos, 6);
+  s = owning(c); rollTo(s, 3); go(s, { kind: "helmet" });
+  assert.equal(s.turn, 1, "another horse's helmet does nothing");
 });
 
-// ---------- table ----------
+card("gate1", "$2 for a completed row", (c) => {
+  let s = owning(c); rowReady(s); closeLine(s);
+  assert.equal(s.players[0].money, 14);
+  s = owning(c); colReady(s); closeLine(s);
+  assert.equal(s.players[0].money, 12, "not for a column");
+});
+card("gate2", "when bought, a free $1 bet on every even or every odd horse that can take one", (c) => {
+  const s = selling(c);
+  s.horses[3].pos = NOBET;
+  rollTo(s, 2); go(s, { kind: "buy" });
+  assert.deepEqual(pend(s).options, ["even", "odd"]);
+  pick(s, "even");
+  assert.deepEqual(s.players[0].bets, [0, 1, 0, 0, 0, 1, 0, 1], "horse 4 is past the No Bet line");
+  assert.equal(s.players[0].money, 2);
+});
+card("gate3", "the Bet action adds a free $1 bet on any horse", (c) => {
+  const s = owning(c);
+  rollTo(s, 3); go(s, { kind: "bet", amt: 1 });
+  assert.deepEqual([pend(s).k, pend(s).amt], ["freebet", 1]);
+  pick(s, 5);
+  assert.deepEqual([s.players[0].bets[2], s.players[0].bets[4], s.players[0].money], [1, 1, 11]);
+});
+card("gate4", "a helmet lets the owner bet up to $2 on the rolled horse", (c) => {
+  let s = owning(c);
+  rollTo(s, 4); go(s, { kind: "helmet" });
+  assert.deepEqual([pend(s).k, pend(s).n, pend(s).options], ["paybet", 4, [1, 2]]);
+  pick(s, 2);
+  assert.deepEqual([s.players[0].bets[3], s.players[0].money], [2, 10]);
+  s = owning(c); rollTo(s, 4); go(s, { kind: "helmet" }); skip(s);
+  assert.equal(s.turn, 1);
+});
+card("gate5", "at scoring, bets on horses short of the No Bet line come back", (c) => {
+  const s = owning(c);
+  Object.assign(s.players[0].bets, { 0: 3, 1: 2, 2: 4 });
+  s.horses[1].pos = NOBET; finished(s, 3, 1);
+  const r = scoreSeat(s, 0);
+  assert.equal(r.bonus, 3);
+  assert.equal(r.bets, 2 + 4 * ODDS[2][0]);
+});
+card("gate6", "the Jersey action may mark the jersey of a horse you have bet on", (c) => {
+  const s = owning(c);
+  s.players[0].bets[2] = 2;
+  rollTo(s, 6);
+  assert.deepEqual(legal(s, 0).main.acts[6].jerseyAlt, [3]);
+  assert.throws(() => go(s, { kind: "jersey", target: 4 }), /cannot mark that jersey/);
+  go(s, { kind: "jersey", target: 3 });
+  assert.deepEqual([s.players[0].jerseys[2], s.players[0].jerseys[5]], [true, false]);
+  assert.equal(pend(s).card, 3, "the X goes on that horse's card");
+});
+card("gate7", "$2 for a completed column", (c) => {
+  let s = owning(c); colReady(s); closeLine(s);
+  assert.equal(s.players[0].money, 14);
+  s = owning(c); rowReady(s); closeLine(s);
+  assert.equal(s.players[0].money, 12, "not for a row");
+});
+card("gate8", "betting on a horse you already back adds a free $1", (c) => {
+  const s = owning(c);
+  s.players[0].bets[4] = 1;
+  rollTo(s, 5); go(s, { kind: "bet", amt: 2 });
+  assert.deepEqual([s.players[0].bets[4], s.players[0].money], [4, 10]);
+  go(s, { kind: "helmet" });
+  again(s); rollTo(s, 3); go(s, { kind: "bet", amt: 2 });
+  assert.equal(s.players[0].bets[2], 2, "a first bet gets nothing extra");
+});
+
+card("set31", "a helmet on the last horse moves it ahead 2", (c) => {
+  let s = owning(c);
+  s.horses.forEach((h, i) => { h.pos = i === 2 ? 1 : 6; });
+  rollTo(s, 3, 1); go(s, { kind: "helmet" }); offered(s, 3); pick(s, 3);
+  assert.equal(s.horses[2].pos, 4);
+  s = owning(c);
+  s.horses.forEach((h) => { h.pos = 6; });
+  rollTo(s, 3, 1); go(s, { kind: "helmet" });
+  assert.equal(s.horses[2].pos, 7, "not when it is ahead of another horse");
+});
+card("set32", "a jersey may move the rolled horse 1 if it is short of the No Bet line", (c) => {
+  let s = owning(c);
+  rollTo(s, 2, 1); go(s, { kind: "jersey" }); pick(s, 8);
+  assert.deepEqual([pend(s).k, pend(s).only, pend(s).optional], ["move", [2], true]);
+  pick(s, 2);
+  assert.equal(s.horses[1].pos, 2);
+  s = owning(c); s.horses[1].pos = NOBET;
+  rollTo(s, 2, 1); go(s, { kind: "jersey" }); pick(s, 8);
+  assert.equal(s.turn, 1, "not past the line");
+});
+card("set33", "a concession on the last horse moves it ahead 1", (c) => {
+  const s = owning(c);
+  s.horses.forEach((h, i) => { h.pos = i === 2 ? 0 : 6; });
+  rollTo(s, 3, 1); go(s, { kind: "concession", cell: 1 }); offered(s, 3); pick(s, 3);
+  assert.equal(s.horses[2].pos, 2);
+});
+card("set34", "a completed column moves any horse back 2", (c) => {
+  const s = owning(c); colReady(s);
+  s.horses.forEach((h) => { h.pos = 5; });
+  closeLine(s); pick(s, "cash1");
+  assert.deepEqual([pend(s).k, pend(s).d], ["move", -2]);
+  pick(s, 4);
+  assert.equal(s.horses[3].pos, 3);
+});
+card("set35", "a bet on a horse behind the lead may move it 1", (c) => {
+  let s = owning(c);
+  s.horses[0].pos = 9;
+  rollTo(s, 5, 1); go(s, { kind: "bet", amt: 1 });
+  assert.deepEqual([pend(s).only, pend(s).optional], [[5], true]);
+  pick(s, 5);
+  assert.equal(s.horses[4].pos, 2);
+  s = owning(c); s.horses[4].pos = 9;
+  rollTo(s, 5, 1); go(s, { kind: "bet", amt: 1 });
+  assert.equal(s.turn, 1, "not for the leader");
+  s = owning(c); finished(s, 1, 1); s.horses[4].pos = 9;
+  rollTo(s, 5, 1); go(s, { kind: "bet", amt: 1 });
+  assert.equal(s.turn, 1, "the furthest running horse leads once another has finished");
+});
+card("set36", "rolled in last place, the owned horse moves 1 more", (c) => {
+  let s = owning(c);
+  rollTo(s, 6, 2);
+  assert.equal(s.horses[5].pos, 3);
+  s = selling(c); rollTo(s, 6, 2);
+  assert.equal(s.horses[5].pos, 2, "not while nobody owns it");
+  s = owning(c); s.horses[5].pos = 4;
+  rollTo(s, 6, 2);
+  assert.equal(s.horses[5].pos, 6, "not when it is ahead");
+});
+card("set37", "a bet on the rolled horse in last place moves it ahead 3", (c) => {
+  const s = owning(c);
+  s.horses.forEach((h, i) => { h.pos = i === 6 ? 0 : 5; });
+  rollTo(s, 7, 1); go(s, { kind: "bet", amt: 1 }); offered(s, 7); pick(s, 7);
+  assert.equal(s.horses[6].pos, 4);
+});
+card("set38", "bonus moves go 1 space further", (c) => {
+  let s = owning(c); rowReady(s);
+  s.horses.forEach((h) => { h.pos = 8; });
+  closeLine(s); pick(s, "fwd3");
+  assert.equal(pend(s).d, 4);
+  pick(s, 5);
+  assert.equal(s.horses[4].pos, 12);
+  s = owning(c); rowReady(s);
+  s.horses.forEach((h) => { h.pos = 8; });
+  closeLine(s); pick(s, "back22"); pick(s, 1); pick(s, 4);
+  assert.deepEqual([s.horses[0].pos, s.horses[3].pos], [5, 5]);
+});
+
+card(["boot1", "jockey1"], "a helmet on a horse short of the No Bet line moves it 1", (c) => {
+  let s = owning(c);
+  rollTo(s, 1, 1); go(s, { kind: "helmet" }); offered(s, 1); pick(s, 1);
+  assert.equal(s.horses[0].pos, 2);
+  s = owning(c);
+  rollTo(s, 1, 1); go(s, { kind: "helmet" }); skip(s);
+  assert.deepEqual([s.horses[0].pos, s.turn], [1, 1], "the owner may decline");
+  s = owning(c); s.horses[0].pos = NOBET;
+  rollTo(s, 1, 1); go(s, { kind: "helmet" });
+  assert.equal(s.horses[0].pos, NOBET + 1, "not past the line");
+});
+card(["boot2", "mixed2"], "instead of marking, erase a marked coin of the rolled number so its line can pay again", (c) => {
+  const s = owning(c), p = s.players[0];
+  Object.assign(p.grid, { 0: true, 1: true, 2: true, 3: true }); p.lines = ["r0"]; p.bonuses = ["cash1"];
+  rollTo(s, 6);
+  assert.deepEqual(legal(s, 0).main.acts[6].erase, [3]);
+  go(s, { kind: "erase", cell: 3 });
+  assert.deepEqual([p.grid[3], p.lines], [false, []]);
+  assert.equal(legal(s, 1).main.acts[6].erase, undefined, "only the owner");
+  go(s, { kind: "helmet" });
+  again(s); rollTo(s, 6); go(s, { kind: "concession", cell: 3 });
+  assert.equal(pend(s).k, "bonus");
+  assert.ok(!pend(s).options.includes("cash1"), "a used bonus stays used");
+});
+test("Lemonade Stan's erase is not the Concession action, so Mud Lark does not fire", () => {
+  const s = owning("boot2"), p = s.players[0];
+  s.cards[2] = "set33"; s.horses[2].owner = 0;
+  s.horses.forEach((h, i) => { h.pos = i === 2 ? 0 : 5; });
+  p.grid[1] = true;
+  rollTo(s, 3, 1);
+  go(s, { kind: "erase", cell: 1 });
+  assert.equal(s.turn, 1, "no Mud Lark move is offered");
+  assert.ok(!s.events.some((e) => e.t === "ability" && e.card === "set33"));
+});
+card("boot3", "a jersey on a horse short of the No Bet line moves it 1", (c) => {
+  const s = owning(c);
+  rollTo(s, 3, 1); go(s, { kind: "jersey" });
+  assert.equal(pend(s).k, "bar");
+  barX(s); offered(s, 3); pick(s, 3);
+  assert.equal(s.horses[2].pos, 2);
+});
+card("boot4", "on a rolled 4, erase one wild mark", (c) => {
+  const s = owning(c);
+  s.players[0].wilds = 2;
+  rollTo(s, 4);
+  assert.equal(s.players[0].wilds, 1);
+});
+card("boot5", "on a rolled 5, the owner may move any horse back 1", (c) => {
+  let s = owning(c);
+  s.horses.forEach((h) => { h.pos = 5; });
+  rollTo(s, 5);
+  assert.deepEqual([pend(s).k, pend(s).d, pend(s).optional], ["move", -1, true]);
+  pick(s, 2);
+  assert.equal(s.horses[1].pos, 4);
+  s = owning(c); rollTo(s, 5); skip(s);
+  assert.ok(legal(s, 0).main, "skipping leaves the turn's action");
+});
+card("boot6", "$2 for a helmet on a horse you have a bet on", (c) => {
+  let s = owning(c);
+  s.players[0].bets[2] = 1;
+  rollTo(s, 3); go(s, { kind: "helmet" });
+  assert.equal(s.players[0].money, 14);
+  s = owning(c); rollTo(s, 3); go(s, { kind: "helmet" });
+  assert.equal(s.players[0].money, 12);
+});
+card(["boot7", "mixed7"], "on a rolled 7, move a horse behind the lead 2, never over the line", (c) => {
+  let s = owning(c);
+  s.horses[0].pos = 12; s.horses[1].pos = 3;
+  rollTo(s, 7, 1);
+  assert.deepEqual([pend(s).k, pend(s).d, !!pend(s).optional], ["move", 2, true]);
+  assert.deepEqual(pend(s).options, [2, 3, 4, 5, 6, 7, 8], "not the leader");
+  pick(s, 2);
+  assert.equal(s.horses[1].pos, 5);
+  s = owning(c); s.horses[0].pos = TRACK - 1; s.horses[1].pos = TRACK - 1; s.horses[3].pos = TRACK - 2;
+  rollTo(s, 7, 1);
+  assert.ok(!pend(s).options.includes(2), "horse 2 leads the running horses once horse 1 is home");
+  pick(s, 4);
+  assert.deepEqual([s.horses[3].pos, s.horses[3].place, s.finish], [TRACK - 1, null, [1]], "the bar took horse 1 home, the ability stops horse 4 short");
+});
+card(["boot8", "mixed8"], "on a rolled 8, every other player loses $2, or what they have", (c) => {
+  const s = owning(c);
+  s.players[1].money = 1;
+  rollTo(s, 8);
+  assert.deepEqual(s.players.map((p) => p.money), [12, 0]);
+});
+
+card("market1", "when bought, the next round's horse die is set to 1", (c) => {
+  const s = selling(c);
+  rollTo(s, 1); go(s, { kind: "buy" });
+  assert.equal(s.nextDie, 1);
+  go(s, { kind: "helmet" });
+  act(s, id(s.active), { type: "roll" }, () => 0.99);
+  assert.deepEqual([s.roll, s.nextDie], [{ h: 1, m: 3 }, null]);
+  finishRound(s);
+  act(s, id(s.active), { type: "roll" }, () => 0.99);
+  assert.equal(s.roll.h, 8, "the round after is rolled as usual");
+});
+card("market2", "when bought, another horse may be bought at half price", (c) => {
+  const s = selling(c);
+  s.players[0].money = 20;
+  rollTo(s, 2); go(s, { kind: "buy" });
+  assert.deepEqual([pend(s).k, pend(s).optional], ["buyhalf", true]);
+  pick(s, 1);
+  assert.deepEqual([s.horses[0].owner, s.players[0].money], [0, 5]);
+});
+card("market3", "when bought, erase up to two wild marks", (c) => {
+  const s = selling(c);
+  s.players[0].wilds = 3;
+  rollTo(s, 3); go(s, { kind: "buy" });
+  assert.equal(s.players[0].wilds, 1);
+});
+card("market4", "when bought, $2 back for each horse owned", (c) => {
+  const s = selling(c);
+  s.horses[6].owner = 0;
+  rollTo(s, 4); go(s, { kind: "buy" });
+  assert.equal(s.players[0].money, 12 - 8 + 4);
+});
+card("market5", "an opponent buying a second horse pays the owner $2 first", (c) => {
+  let s = owning(c, 1);
+  s.horses[6].owner = 0;
+  rollTo(s, 4);
+  assert.deepEqual(legal(s, 0).main.acts[4].price, { cost: 8, toll: 2, to: 1 });
+  go(s, { kind: "buy" });
+  assert.deepEqual(s.players.map((p) => p.money), [12 - 2 - 8 + 4, 14], "the toll, the cost, then Clip 'n Save's refund for two horses");
+  s = owning(c, 1); rollTo(s, 4); go(s, { kind: "buy" });
+  assert.deepEqual(s.players.map((p) => p.money), [12 - 8 + 2, 12], "a first horse pays no toll");
+  s = owning(c, 1); s.horses[6].owner = 0; s.players[0].money = 9;
+  rollTo(s, 4);
+  assert.throws(() => go(s, { kind: "buy" }), /toll/);
+});
+card("market6", "as the turn's action, sell the horse back for its cost until a horse has finished", (c) => {
+  let s = owning(c);
+  rollTo(s, 3);
+  assert.equal(legal(s, 0).main.sell, 6);
+  go(s, { kind: "sell" });
+  assert.deepEqual([s.horses[5].owner, s.players[0].money, s.turn], [null, 18, 1]);
+  assert.equal(legal(s, 1).main.sell, null);
+  s = owning(c); finished(s, 1, 1);
+  rollTo(s, 3);
+  assert.equal(legal(s, 0).main.sell, null);
+  assert.throws(() => go(s, { kind: "sell" }), /cannot be sold/);
+});
+card("market7", "when bought, mark two jerseys without the Jersey action", (c) => {
+  const s = selling(c);
+  rollTo(s, 7); go(s, { kind: "buy" });
+  assert.deepEqual([pend(s).k, pend(s).left], ["mark", 2]);
+  pick(s, 1); pick(s, 2);
+  assert.deepEqual(s.players[0].jerseys.slice(0, 3), [true, true, false]);
+  assert.equal(s.turn, 1, "no X is owed");
+  assert.equal(s.events.some((e) => e.t === "bar"), false);
+});
+card("market8", "on a rolled 8, $1 for each horse owned", (c) => {
+  const s = owning(c);
+  s.horses[2].owner = 0;
+  rollTo(s, 8);
+  assert.equal(s.players[0].money, 14);
+});
+
+card("scoring1", "$10 at scoring for owning three horses", (c) => {
+  const s = owning(c);
+  s.horses[2].owner = 0;
+  assert.equal(scoreSeat(s, 0).bonus, 0);
+  s.horses[6].owner = 0;
+  assert.equal(scoreSeat(s, 0).bonus, 10);
+});
+card("scoring2", "costs $4, and loses $10 at scoring if it did not finish", (c) => {
+  let s = selling(c);
+  rollTo(s, 2);
+  assert.equal(legal(s, 0).main.acts[2].price.cost, 4);
+  go(s, { kind: "buy" });
+  assert.equal(s.players[0].money, 8);
+  assert.deepEqual([scoreSeat(s, 0).bonus, scoreSeat(s, 0).total], [-8, 0], "a total never goes below zero");
+  s = owning(c);
+  assert.deepEqual([scoreSeat(s, 0).bonus, scoreSeat(s, 0).total], [-10, 2]);
+  finished(s, 2, 1);
+  assert.equal(scoreSeat(s, 0).bonus, 0);
+});
+card("scoring3", "$10 at scoring for owning the horse that finishes 3rd", (c) => {
+  const s = owning(c);
+  s.horses[6].owner = 0;
+  finished(s, 1, 1); finished(s, 8, 2); finished(s, 7, 3);
+  assert.deepEqual([scoreSeat(s, 0).bonus, scoreSeat(s, 0).purse], [10, PURSE[2]]);
+});
+card("scoring4", "at scoring, each owned horse marked on this card pays its owner $4", (c) => {
+  const s = owning(c);
+  s.horses[3].bar[6] = s.horses[3].bar[2] = true;
+  s.horses[6].owner = 1; s.horses[2].owner = 0;
+  assert.deepEqual([scoreSeat(s, 0).bonus, scoreSeat(s, 1).bonus], [4, 4], "horse 2 is marked but unowned");
+  s.horses[3].owner = null;
+  assert.deepEqual([scoreSeat(s, 0).bonus, scoreSeat(s, 1).bonus], [0, 0], "nothing while the card is unowned");
+});
+card("scoring5", "$1 at scoring for each X on this card", (c) => {
+  const s = owning(c);
+  assert.equal(scoreSeat(s, 0).bonus, 2, "the two printed marks");
+  s.horses[4].bar[7] = true;
+  assert.equal(scoreSeat(s, 0).bonus, 3);
+});
+card("scoring6", "$2 at scoring for each horse with only a helmet or only a jersey", (c) => {
+  const s = owning(c), p = s.players[0];
+  p.helmets[0] = p.helmets[1] = p.jerseys[1] = p.jerseys[2] = true;
+  assert.equal(scoreSeat(s, 0).bonus, 4);
+});
+card("scoring7", "$3 at scoring for each filled row", (c) => {
+  const s = owning(c);
+  for (let i = 0; i < 8; i++) s.players[0].grid[i] = true;
+  assert.equal(scoreSeat(s, 0).bonus, 6);
+});
+card("scoring8", "if it finishes, all three purses are $10 bigger", (c) => {
+  const s = owning(c);
+  s.horses[0].owner = 1;
+  finished(s, 1, 1);
+  assert.equal(scoreSeat(s, 1).purse, PURSE[0]);
+  finished(s, 8, 2);
+  assert.deepEqual([scoreSeat(s, 0).purse, scoreSeat(s, 1).purse], [PURSE[1] + 10, PURSE[0] + 10]);
+});
+
+card("jockey2", "a completed set erases one used concession bonus", (c) => {
+  const s = owning(c), p = s.players[0];
+  p.bonuses = ["cash1", "fwd3"]; p.helmets[2] = true;
+  rollTo(s, 3); go(s, { kind: "jersey" }); pick(s, 8);
+  assert.deepEqual([pend(s).k, pend(s).options], ["unbonus", ["cash1", "fwd3"]]);
+  pick(s, "fwd3");
+  assert.deepEqual(p.bonuses, ["cash1"]);
+  assert.equal(s.turn, 1);
+});
+card("jockey3", "a completed set moves that horse 2", (c) => {
+  const s = owning(c);
+  s.players[0].helmets[2] = true;
+  rollTo(s, 3, 1); go(s, { kind: "jersey" }); barX(s); offered(s, 3); pick(s, 3);
+  assert.equal(s.horses[2].pos, 3);
+});
+card("jockey4", "instead of the jersey, erase a mark on the rolled horse's card", (c) => {
+  const s = owning(c);
+  rollTo(s, 5);
+  assert.deepEqual(legal(s, 0).main.acts[5].unbar, [1, 4]);
+  assert.throws(() => go(s, { kind: "unbar", x: 2 }), /Pick a mark/);
+  go(s, { kind: "unbar", x: 4 });
+  assert.deepEqual([s.horses[4].bar[3], s.players[0].jerseys[4], s.turn], [false, false, 1]);
+});
+card("jockey5", "$10 at scoring with no helmet + jersey set", (c) => {
+  const s = owning(c), p = s.players[0];
+  p.helmets[0] = p.jerseys[1] = true;
+  assert.equal(scoreSeat(s, 0).bonus, 10);
+  p.jerseys[0] = true;
+  assert.deepEqual([scoreSeat(s, 0).bonus, scoreSeat(s, 0).sets], [0, 5]);
+});
+card("jockey6", "$2 for a helmet on a horse past the No Bet line", (c) => {
+  let s = owning(c);
+  s.horses[5].pos = NOBET;
+  rollTo(s, 6, 1); go(s, { kind: "helmet" });
+  assert.equal(s.players[0].money, 14);
+  s = owning(c); rollTo(s, 6, 1); go(s, { kind: "helmet" });
+  assert.equal(s.players[0].money, 12, "not short of the line");
+});
+card("jockey7", "a jersey steals $2 from that card's owner", (c) => {
+  let s = owning(c);
+  s.horses[2].owner = 1;
+  rollTo(s, 3); go(s, { kind: "jersey" });
+  assert.deepEqual(s.players.map((p) => p.money), [14, 10]);
+  s = owning(c); s.horses[2].owner = 1; s.players[1].money = 1;
+  rollTo(s, 3); go(s, { kind: "jersey" });
+  assert.deepEqual(s.players.map((p) => p.money), [13, 0], "only what they have");
+  s = owning(c); rollTo(s, 3); go(s, { kind: "jersey" });
+  assert.deepEqual(s.players.map((p) => p.money), [12, 12], "nothing from an unowned card");
+});
+card("jockey8", "a completed set places a free $3 bet on that horse", (c) => {
+  let s = owning(c);
+  s.players[0].helmets[2] = true;
+  rollTo(s, 3); go(s, { kind: "jersey" });
+  assert.deepEqual([s.players[0].bets[2], s.players[0].money], [3, 12]);
+  s = owning(c); s.players[0].helmets[2] = true; finished(s, 3, 1);
+  rollTo(s, 3); go(s, { kind: "jersey" });
+  assert.equal(s.players[0].bets[2], 0, "never on a horse that has finished");
+});
+
+card("concession1", "$1 for a completed row or column", (c) => {
+  let s = owning(c); rowReady(s); closeLine(s);
+  assert.equal(s.players[0].money, 13);
+  s = owning(c); colReady(s); closeLine(s);
+  assert.equal(s.players[0].money, 13);
+});
+card("concession2", "a $7 bonus pays $9", (c) => {
+  const s = owning(c); rowReady(s); closeLine(s); pick(s, "cash1");
+  assert.equal(s.players[0].money, 21);
+});
+card("concession3", "a horse moved back by a bonus may go back 1 more", (c) => {
+  const s = owning(c); rowReady(s);
+  s.horses.forEach((h) => { h.pos = 8; });
+  closeLine(s); pick(s, "back3"); pick(s, 5);
+  assert.equal(s.horses[4].pos, 5);
+  assert.deepEqual([pend(s).k, pend(s).d, pend(s).only, pend(s).optional], ["move", -1, [5], true]);
+  pick(s, 5);
+  assert.equal(s.horses[4].pos, 4);
+});
+card("concession4", "the free $3 bet bonus is a free $5 bet", (c) => {
+  const s = owning(c); rowReady(s); closeLine(s); pick(s, "freebet");
+  assert.equal(pend(s).amt, 5);
+  pick(s, 1);
+  assert.deepEqual([s.players[0].bets[0], s.players[0].money], [5, 12]);
+});
+card("concession5", "a completed row erases a wild mark", (c) => {
+  let s = owning(c); rowReady(s); s.players[0].wilds = 2; closeLine(s);
+  assert.equal(s.players[0].wilds, 1);
+  s = owning(c); colReady(s); s.players[0].wilds = 2; closeLine(s);
+  assert.equal(s.players[0].wilds, 2, "not a column");
+});
+card("concession6", "$6 for taking this horse with the free horse bonus", (c) => {
+  let s = selling(c); rowReady(s); closeLine(s); pick(s, "horse"); pick(s, 6);
+  assert.deepEqual([s.horses[5].owner, s.players[0].money], [0, 18]);
+  s = selling(c); rollTo(s, 6); go(s, { kind: "buy" });
+  assert.equal(s.players[0].money, 6, "nothing when it is bought");
+});
+card("concession7", "$7 for marking the third $7 bonus", (c) => {
+  let s = owning(c); rowReady(s); s.players[0].bonuses = ["cash1", "cash2"]; closeLine(s); pick(s, "cash3");
+  assert.equal(s.players[0].money, 26);
+  s = owning(c); rowReady(s); s.players[0].bonuses = ["cash1"]; closeLine(s); pick(s, "cash3");
+  assert.equal(s.players[0].money, 19);
+});
+card("concession8", "a completed line lets the owner take a bet back as money", (c) => {
+  const s = owning(c); rowReady(s);
+  s.players[0].bets[2] = 3;
+  closeLine(s); pick(s, "cash1");
+  assert.deepEqual([pend(s).k, pend(s).options, pend(s).optional], ["unbet", [3], true]);
+  pick(s, 3);
+  assert.deepEqual([s.players[0].bets[2], s.players[0].money], [0, 22]);
+});
+
+card("mixed1", "the bet may go on the horse numbered one below the rolled horse", (c) => {
+  let s = owning(c);
+  rollTo(s, 5);
+  assert.deepEqual(legal(s, 0).main.acts[5].betBelow, [1, 2, 3]);
+  go(s, { kind: "bet", amt: 2, below: true });
+  assert.deepEqual([s.players[0].bets[3], s.players[0].bets[4], s.players[0].money], [2, 0, 10]);
+  assert.throws(() => go(s, { kind: "bet", amt: 1, below: true }), /only bet on the rolled horse/, "only the owner");
+  s = owning(c); rollTo(s, 1);
+  assert.equal(legal(s, 0).main.acts[1].betBelow, undefined, "there is no horse below 1");
+  assert.throws(() => go(s, { kind: "bet", amt: 1, below: true }), /only bet on the rolled horse/);
+});
+card("mixed3", "instead of the bet, $1 on each of two other horses", (c) => {
+  let s = owning(c);
+  rollTo(s, 3); go(s, { kind: "scoop" });
+  assert.deepEqual([pend(s).k, pend(s).options], ["scoop", [1, 2, 4, 5, 6, 7, 8]]);
+  pick(s, 1);
+  assert.deepEqual(pend(s).options, [2, 4, 5, 6, 7, 8]);
+  pick(s, 2);
+  assert.deepEqual([s.players[0].bets.slice(0, 3), s.players[0].money, s.turn], [[1, 1, 0], 10, 1]);
+  s = owning(c); s.players[0].money = 1; rollTo(s, 3);
+  assert.throws(() => go(s, { kind: "scoop" }), /two \$1 bets/);
+});
+card("mixed4", "a jersey marks a second X on the same card", (c) => {
+  const s = owning(c);
+  rollTo(s, 4); go(s, { kind: "jersey" }); pick(s, 1);
+  assert.deepEqual([pend(s).k, pend(s).card], ["bar", 4]);
+  pick(s, 3);
+  assert.deepEqual([s.horses[3].bar[0], s.horses[3].bar[2], s.turn], [true, true, 1]);
+});
+card("mixed5", "$1 after betting on a horse you have a helmet for", (c) => {
+  let s = owning(c);
+  s.players[0].helmets[4] = true;
+  rollTo(s, 5); go(s, { kind: "bet", amt: 1 });
+  assert.equal(s.players[0].money, 12);
+  s = owning(c); rollTo(s, 5); go(s, { kind: "bet", amt: 1 });
+  assert.equal(s.players[0].money, 11);
+});
+card("mixed6", "when bought, this horse and one other move 2 each", (c) => {
+  const s = selling(c);
+  s.horses.forEach((h) => { h.pos = 5; });
+  rollTo(s, 6, 1); go(s, { kind: "buy" }); offered(s, 6); pick(s, 6);
+  assert.equal(s.horses[5].pos, 8);
+  assert.deepEqual([pend(s).k, pend(s).d, pend(s).options.includes(6), pend(s).optional], ["move", 2, false, true]);
+  pick(s, 1);
+  assert.equal(s.horses[0].pos, 7);
+});
+
+test("every card in horses.js has a test here and an ability in the engine", () => {
+  assert.deepEqual(Object.keys(CARDS).filter((c) => !tested.has(c)), []);
+  assert.deepEqual(Object.values(CARDS).filter((c) => !IMPLEMENTED.has(c.name)).map((c) => c.id), []);
+  assert.equal(Object.keys(CARDS).length, 72);
+  for (const set of SETS) assert.deepEqual(Object.values(CARDS).filter((c) => c.set === set.id).map((c) => c.n), [1, 2, 3, 4, 5, 6, 7, 8]);
+});
+test("an ability works only while the horse is owned, and only for its owner", () => {
+  let s = selling("apple2");
+  rollTo(s, 2);
+  go(s, { kind: "helmet" }); go(s, { kind: "helmet" });
+  assert.deepEqual(s.players.map((p) => p.money), [12, 12], "nothing while the horse is for sale");
+  s = owning("apple2", 1);
+  rollTo(s, 2);
+  assert.equal(s.players[0].money, 12);
+  go(s, { kind: "helmet" });
+  assert.equal(s.players[1].money, 14, "the owner is paid when their turn starts");
+});
+test("a card sold back stops working", () => {
+  const s = owning("market6");
+  s.horses[7].owner = 0;
+  rollTo(s, 3); go(s, { kind: "sell" }); go(s, { kind: "helmet" });
+  again(s); rollTo(s, 8);
+  assert.equal(s.players[0].money, 12 + 6 + 1, "Capital Gains counts the one horse left");
+});
+
+// ---------- horse sets ----------
+test("the host picks one of the nine sets, a random set, or a random mix", () => {
+  assert.deepEqual(SET_CHOICES, ["random", "mix", "apple", "gate", "set3", "boot", "market", "scoring", "jockey", "concession", "mixed"]);
+  for (const set of SETS) {
+    const s = table(2, { set: set.id });
+    assert.deepEqual(s.cards, [1, 2, 3, 4, 5, 6, 7, 8].map((n) => set.id + n));
+    assert.deepEqual(s.race, { set: set.id, event: null });
+  }
+  const seen = new Set();
+  for (let seed = 1; seed < 40; seed++) {
+    const s = table(2, { set: "random", seed });
+    assert.equal(new Set(s.cards.map((c) => CARDS[c].set)).size, 1, "a random set is one whole set");
+    assert.equal(s.race.set, CARDS[s.cards[0]].set);
+    seen.add(s.race.set);
+  }
+  assert.ok(seen.size >= 7, "random sets vary");
+  const mix = table(2, { set: "mix", seed: 5 });
+  mix.cards.forEach((c, i) => assert.equal(CARDS[c].n, i + 1));
+  assert.ok(new Set(mix.cards.map((c) => CARDS[c].set)).size > 2, "a mix draws from several sets");
+  assert.equal(mix.race.set, "mix");
+});
+test("each horse card starts with its printed marks and its own cost", () => {
+  const s = table(2, { set: "scoring" });
+  assert.deepEqual(s.horses.map((h) => h.bar.flatMap((x, j) => (x ? [j + 1] : []))), BARS);
+  assert.deepEqual(view(s, id(0)).rules.COSTS, [10, 4, 8, 8, 6, 6, 4, 4]);
+});
+test("players see the card and the set, never where a card's text came from", () => {
+  const s = table(2, { set: "gate" }), v = view(s, id(1));
+  assert.deepEqual(v.race, { set: "gate", event: null });
+  assert.deepEqual(Object.keys(v.deck[6]).sort(), ["cost", "die", "id", "n", "name", "on", "set", "text"]);
+  assert.equal(CARDS.gate7.source, "generated");
+  assert.ok(!/generated|"source"|"note"/i.test(JSON.stringify(v)));
+});
+
+// ---------- track events ----------
+test("the host turns track events off, picks one, or leaves it to chance", () => {
+  assert.deepEqual(EVENT_CHOICES, ["off", "random", "bank", "mud", "convention", "lucky", "narrow", "comeback"]);
+  assert.equal(table(2).event, null);
+  for (const e of EVENTS) assert.equal(table(2, { event: e.id }).event, e.id);
+  const seen = new Set();
+  for (let seed = 1; seed < 40; seed++) seen.add(table(2, { event: "random", seed }).event);
+  assert.deepEqual([...seen].sort(), EVENTS.map((e) => e.id).sort());
+  const s = table(2, { event: "comeback" });
+  assert.throws(() => act(s, id(0), { type: "options", event: "mud" }), /fixed during/);
+  const l = createRoom("ABCD", "A", "a");
+  assert.throws(() => act(l, "a", { type: "options", event: "rain" }), /Unknown track event/);
+  assert.deepEqual(s.events.find((e) => e.t === "start").event, "comeback");
+});
+test("Bank Grand Opening: as the turn's action, gain the movement die", () => {
+  const s = table(2, { event: "bank" });
+  rollTo(s, 3, 2);
+  assert.equal(legal(s, 0).main.bank, 2);
+  go(s, { kind: "bank" });
+  assert.deepEqual([s.players[0].money, s.turn], [14, 1]);
+  const t = table(2);
+  rollTo(t, 3, 2);
+  assert.equal(legal(t, 0).main.bank, null);
+  assert.throws(() => go(t, { kind: "bank" }), /not open/);
+});
+test("Muddy Track: the first roller places the pit, and a horse that would pass it stops there", () => {
+  const s = table(2, { event: "mud" });
+  assert.equal(s.step, "setup");
+  assert.deepEqual(legal(s, 0).setup.options, Array.from({ length: NOBET - 3 }, (_, i) => i + 3));
+  assert.equal(legal(s, 1), null);
+  assert.throws(() => rollTo(s, 1), /still being set up/);
+  assert.throws(() => act(s, id(1), { type: "setup", value: 5 }), /nothing for you/);
+  for (const bad of [0, 2, NOBET]) assert.throws(() => act(s, id(0), { type: "setup", value: bad }), /from 3 to/);
+  act(s, id(0), { type: "setup", value: 5 });
+  assert.deepEqual([s.mud, s.step, view(s, id(1)).mud], [5, "roll", 5]);
+  s.horses[0].pos = 4;
+  rollTo(s, 1, 3);
+  assert.equal(s.horses[0].pos, 5);
+  assert.equal(s.events.find((e) => e.t === "move" && e.n === 1).note, "mud");
+  finishRound(s); again(s);
+  rollTo(s, 1, 2);
+  assert.equal(s.horses[0].pos, 7, "it leaves the pit freely");
+  finishRound(s); again(s);
+  s.horses[1].pos = 3;
+  rollTo(s, 2, 2);
+  assert.equal(s.horses[1].pos, 5, "landing on the pit is an ordinary move");
+});
+test("Lucky Number: every seat picks in secret and banks $1 whenever its number is rolled", () => {
+  const s = table(3, { event: "lucky" });
+  assert.equal(s.step, "setup");
+  assert.ok(legal(s, 0).setup && legal(s, 1).setup && legal(s, 2).setup, "everyone picks at once");
+  act(s, id(1), { type: "setup", value: 4 });
+  assert.equal(legal(s, 1), null);
+  assert.throws(() => act(s, id(1), { type: "setup", value: 5 }), /nothing for you/);
+  assert.throws(() => act(s, id(0), { type: "setup", value: 9 }), /1 to 8/);
+  s.players[2].bot = true;
+  assert.equal(waitingSeat(s), 2, "bots pick without waiting for people");
+  s.players[2].bot = false;
+  act(s, id(0), { type: "setup", value: 4 }); act(s, id(2), { type: "setup", value: 7 });
+  assert.equal(s.step, "roll");
+  assert.deepEqual(view(s, id(0)).players.map((p) => p.lucky), [4, null, null]);
+  rollTo(s, 4);
+  assert.deepEqual(s.players.map((p) => [p.luckyPot, p.money]), [[1, 12], [1, 12], [0, 12]]);
+  const v2 = view(s, id(2)), v1 = view(s, id(1));
+  assert.equal(v2.events.some((e) => e.t === "lucky"), false, "another seat's win is not announced");
+  assert.deepEqual(v2.players.map((p) => [p.lucky, p.luckyPot]), [[null, 0], [null, 0], [7, 0]]);
+  assert.deepEqual(v1.events.filter((e) => e.t === "lucky").map((e) => e.by), [1]);
+  assert.equal(scoreSeat(s, 0).bonus, 1);
+  assert.equal(scoreSeat(s, 2).bonus, 0);
+  s.phase = "over";
+  assert.deepEqual(view(s, id(2)).players.map((p) => p.lucky), [4, 4, 7], "the picks are shown at scoring");
+});
+test("Jockey Convention: a completed set pays $5 now, or is circled to score $7", () => {
+  const s = table(2, { event: "convention" });
+  blank(s, 0); blank(s, 1);
+  s.players[0].helmets[2] = s.players[1].helmets[2] = true;
+  rollTo(s, 3);
+  go(s, { kind: "jersey" }); pick(s, 8);
+  assert.deepEqual([pend(s).k, pend(s).id, pend(s).options], ["menu", "convention", ["cash", "circle"]]);
+  pick(s, "cash");
+  assert.equal(s.players[0].money, 17);
+  go(s, { kind: "jersey" }); pick(s, 7); pick(s, "circle");
+  assert.deepEqual([s.players[1].money, s.players[1].circled[2]], [12, true]);
+  assert.deepEqual([scoreSeat(s, 0).sets, scoreSeat(s, 1).sets], [0, 7]);
+});
+test("Narrow Track: a horse keeps moving while its space already holds two others, over the line too", () => {
+  let s = table(2, { event: "narrow" });
+  [4, 4, 3, 5, 5].forEach((pos, i) => { s.horses[i].pos = pos; });
+  rollTo(s, 3, 1);
+  assert.equal(s.horses[2].pos, 6, "past two crowded spaces");
+  assert.equal(s.events.find((e) => e.t === "move" && e.n === 3).note, "narrow");
+  assert.equal(s.horses[0].pos, 6, "card 3's bar moves horse 1 onto a crowded space as well");
+  s = table(2, { event: "narrow" });
+  rollTo(s, 8, 1);
+  assert.deepEqual([s.horses[7].pos, s.horses[1].pos, s.horses[3].pos], [1, 1, 2]);
+  s = table(2, { event: "narrow" });
+  s.horses[0].pos = s.horses[1].pos = TRACK - 1; s.horses[2].pos = TRACK - 2; s.horses[7].pos = TRACK - 1;
+  rollTo(s, 3, 1);
+  assert.deepEqual(s.finish, [3, 1], "the crowded last space sends it home");
+  s = table(2);
+  [4, 4, 3].forEach((pos, i) => { s.horses[i].pos = pos; });
+  rollTo(s, 3, 1);
+  assert.equal(s.horses[2].pos, 4, "no such rule without the event");
+});
+test("The Comeback Kid: the horse furthest back moves 1 more when it is rolled", () => {
+  const s = table(2, { event: "comeback" });
+  rollTo(s, 5, 2);
+  assert.equal(s.horses[4].pos, 3, "all eight are tied for last at the start");
+  finishRound(s); again(s);
+  rollTo(s, 5, 2);
+  assert.equal(s.horses[4].pos, 5, "not once it is ahead of another horse");
+  finishRound(s); again(s);
+  s.horses.forEach((h, i) => { h.pos = i === 4 ? TRACK - 3 : TRACK - 2; });
+  rollTo(s, 5, 2);
+  assert.equal(s.horses[4].place, 1, "the extra space can carry it over the line");
+});
+test("a room stored before the real sets goes back to the lobby with the new options", () => {
+  const old = { code: "ABCD", host: "a", phase: "play", players: [{ id: "a", name: "A" }], options: { set: "A", quickBots: true }, cards: ["A1"], horses: [{}], seq: 9, events: [], games: 2 };
+  upgrade(old);
+  assert.deepEqual([old.phase, old.options, old.cards], ["lobby", { set: "random", event: "off", quickBots: true }, []]);
+  assert.equal(view(old, "a").phase, "lobby");
+  const fresh = table(2);
+  assert.equal(upgrade(fresh).phase, "play", "a current room is left alone");
+});
+
 test("lobby: two to eight players, unique names, bots, removal, host-only controls", () => {
   const s = createRoom("ABCD", "Ann", "a");
   assert.throws(() => act(s, "a", { type: "start" }), /needs 2 to 8/);
@@ -697,13 +1322,16 @@ test("view: boards are public, ids are not, and only the seat to move is told wh
   assert.equal(view(s, "stranger").you, -1);
 });
 
+// ---------- whole races ----------
 function check(s) {
   assert.ok(s.finish.length <= 3);
   assert.equal(new Set(s.finish).size, s.finish.length);
+  const stan = s.cards.some((c) => CARDS[c].name === "Lemonade Stan");
   s.horses.forEach((h, i) => {
     assert.ok(Number.isInteger(h.pos) && h.pos >= 0 && h.pos <= TRACK, "position on the track");
     assert.equal(h.pos === TRACK, h.place != null, "on the line exactly when placed");
     if (h.place) assert.equal(s.finish[h.place - 1], i + 1);
+    assert.ok(h.owner == null || s.players[h.owner], "owned by a seat or for sale");
   });
   s.players.forEach((p, i) => {
     assert.ok(Number.isInteger(p.money) && p.money >= 0, "money never goes negative");
@@ -713,44 +1341,18 @@ function check(s) {
     assert.deepEqual([...p.lines].sort(), full, "every completed line is recorded once");
     assert.equal(new Set(p.bonuses).size, p.bonuses.length);
     const owed = s.turn === i && s.phase === "play" ? s.pending.filter((x) => x.k === "bonus").length : 0;
-    assert.ok(p.bonuses.length + owed <= p.lines.length, "never more bonuses than lines");
+    // Lemonade Stan reopens a line that has already paid, so only without him do bonuses track lines.
+    if (!stan) assert.ok(p.bonuses.length + owed <= p.lines.length, "never more bonuses than lines");
+    p.circled.forEach((x, k) => assert.ok(!x || (p.helmets[k] && p.jerseys[k]), "only a completed set is circled"));
+    assert.ok(s.event === "lucky" || (p.lucky == null && p.luckyPot === 0));
   });
+  if (s.mud != null) assert.ok(s.event === "mud" && s.mud >= 3 && s.mud < NOBET);
+  if (s.phase === "play" && s.step !== "setup") for (const p of s.players) assert.ok(s.event !== "lucky" || p.lucky != null, "everyone has a lucky number once the race is on");
 }
-test("300 random races play to the end with no illegal state", () => {
-  const stats = { rounds: 0, events: new Set(), kinds: new Set(), over: 0 };
-  for (let g = 0; g < 300; g++) {
-    const rng = seeded(g * 31 + 7), n = 2 + (g % 7), s = createRoom("ABCD", "P0", id(0));
-    for (let i = 1; i < n; i++) join(s, "P" + i, id(i));
-    act(s, id(0), { type: "options", set: ["A", "B", "mix"][g % 3] });
-    act(s, id(0), { type: "start" }, rng);
-    let steps = 0, roundActs = 0, lastRound = 1;
-    while (s.phase === "play") {
-      assert.ok(++steps < 6000, "the race ends");
-      const seat = waitingSeat(s), L = legal(s, seat);
-      assert.ok(L, "someone can always move");
-      // Mostly the bot, sometimes any legal move at random so odd lines get played too.
-      let a = botMove(s, seat, rng);
-      if (rng() < 0.25) a = randomMove(L, rng) ?? a;
-      const before = s.finish.length, wasRound = s.round;
-      act(s, s.players[seat].id, a, rng);
-      if (a.type === "act") { stats.kinds.add(a.kind); roundActs++; }
-      if (s.round !== wasRound || s.phase === "over") { assert.equal(roundActs, n, "everyone acted once this round"); roundActs = 0; lastRound = s.round; }
-      assert.ok(before < 3 || s.finish.length === 3);
-      check(s);
-    }
-    for (const e of s.events) stats.events.add(e.t);
-    assert.equal(s.finish.length, 3, "three horses finished");
-    assert.equal(s.result.rows.length, n);
-    const top = Math.max(...s.result.rows.map((r) => r.total));
-    assert.deepEqual(s.result.winners, s.result.rows.filter((r) => r.total === top).map((r) => r.seat));
-    for (const r of s.result.rows) assert.equal(r.total, r.purse + r.bets + r.sets + r.money + r.bonus);
-    stats.rounds += lastRound; stats.over++;
-  }
-  assert.equal(stats.over, 300);
-  for (const k of ["concession", "helmet", "jersey", "bet", "buy", "unwild"]) assert.ok(stats.kinds.has(k), `bots used ${k}`);
-});
+// Any legal move at random, so the odd lines get played too.
 function randomMove(L, rng) {
   const any = (a) => a[Math.floor(rng() * a.length)];
+  if (L.setup) return { type: "setup", value: any(L.setup.options) };
   if (L.roll) return { type: "roll" };
   if (L.pending) return L.pending.optional && rng() < 0.3 ? { type: "choose", skip: true } : { type: "choose", value: any(L.pending.options) };
   const all = [];
@@ -761,8 +1363,86 @@ function randomMove(L, rng) {
     if (o.jersey) all.push({ kind: "jersey", n, wild });
     for (const amt of o.bet) all.push({ kind: "bet", amt, n, wild });
     if (o.buy) all.push({ kind: "buy", n, wild });
+    for (const cell of o.erase ?? []) all.push({ kind: "erase", cell, n, wild });
+    for (const target of o.jerseyAlt ?? []) all.push({ kind: "jersey", target, n, wild });
+    for (const x of o.unbar ?? []) all.push({ kind: "unbar", x, n, wild });
+    for (const amt of o.betBelow ?? []) all.push({ kind: "bet", amt, below: true, n, wild });
+    if (o.scoop) all.push({ kind: "scoop", n, wild });
   }
   if (L.main.unwild) all.push({ kind: "unwild" });
   if (L.main.pass) all.push({ kind: "pass" });
+  if (L.main.sell != null) all.push({ kind: "sell" });
+  if (L.main.bank != null) all.push({ kind: "bank" });
   return all.length ? { type: "act", ...any(all) } : null;
 }
+const EVENT_CYCLE = ["off", ...EVENTS.map((e) => e.id)];
+// Plays `count` races in one set, cycling through no event and each of the six, and returns what happened in them.
+function races(set, count, seed0) {
+  const stats = { over: 0, kinds: new Set(), fired: new Set(), events: {} };
+  for (let g = 0; g < count; g++) {
+    const rng = seeded(seed0 + g * 31), n = 2 + (g % 7), s = createRoom("ABCD", "P0", id(0)), event = EVENT_CYCLE[g % EVENT_CYCLE.length];
+    for (let i = 1; i < n; i++) join(s, "P" + i, id(i));
+    act(s, id(0), { type: "options", set, event });
+    act(s, id(0), { type: "start" }, rng);
+    assert.equal(s.event, event === "off" ? null : event);
+    let steps = 0, roundActs = 0, seen = s.seq;
+    while (s.phase === "play") {
+      assert.ok(++steps < 9000, "the race ends");
+      const seat = waitingSeat(s), L = legal(s, seat);
+      assert.ok(L, "someone can always move");
+      if (L.pending) assert.ok(L.pending.options.length, "a choice always has an option");
+      let a = botMove(s, seat, rng);
+      if (rng() < 0.3) a = randomMove(L, rng) ?? a;
+      const before = s.finish.length, wasRound = s.round;
+      act(s, s.players[seat].id, a, rng);
+      if (a.type === "act") { stats.kinds.add(a.kind); roundActs++; }
+      if (s.round !== wasRound || s.phase === "over") { assert.equal(roundActs, n, "everyone acted once this round"); roundActs = 0; }
+      assert.ok(before < 3 || s.finish.length === 3);
+      for (const e of s.events) if (e.seq > seen && e.t === "ability") stats.fired.add(CARDS[e.card].name);
+      seen = s.seq;
+      check(s);
+    }
+    assert.equal(s.finish.length, 3, "three horses finished");
+    assert.equal(s.result.rows.length, n);
+    const top = Math.max(...s.result.rows.map((r) => r.total));
+    assert.deepEqual(s.result.winners, s.result.rows.filter((r) => r.total === top).map((r) => r.seat));
+    for (const r of s.result.rows) {
+      assert.equal(r.total, r.purse + r.bets + r.sets + r.money + r.bonus);
+      assert.ok(r.total >= 0);
+      for (const note of r.notes) stats.fired.add(note.name);
+    }
+    stats.over++; stats.events[event] = (stats.events[event] ?? 0) + 1;
+  }
+  return stats;
+}
+for (const [k, set] of [...SETS.map((x) => x.id), "mix"].entries()) {
+  test(`308 random races with the ${set} cards, with and without each track event, reach a legal end`, () => {
+    const st = races(set, 308, 7 + k * 1009);
+    assert.equal(st.over, 308);
+    for (const e of EVENT_CYCLE) assert.equal(st.events[e], 44, `44 races with the event ${e}`);
+    for (const kind of ["concession", "helmet", "jersey", "bet", "buy", "bank"]) assert.ok(st.kinds.has(kind), `${kind} was used`);
+    // Every card of the set did its thing in at least one of the races.
+    if (set !== "mix") assert.deepEqual(Object.values(CARDS).filter((c) => c.set === set && !st.fired.has(c.name)).map((c) => c.name), []);
+  });
+}
+test("bots answer every kind of choice and take every kind of action somewhere in the nine sets", () => {
+  const kinds = new Set(), choices = new Set();
+  for (const set of SETS) {
+    for (let g = 0; g < 60; g++) {
+      const rng = seeded(g * 17 + 3), s = createRoom("ABCD", "P0", id(0));
+      for (let i = 1; i < 4; i++) join(s, "P" + i, id(i));
+      act(s, id(0), { type: "options", set: set.id, event: EVENT_CYCLE[g % 7] });
+      act(s, id(0), { type: "start" }, rng);
+      for (let steps = 0; s.phase === "play"; steps++) {
+        assert.ok(steps < 9000);
+        const seat = waitingSeat(s), L = legal(s, seat), a = botMove(s, seat, rng);
+        if (L.pending && !a.skip) choices.add(L.pending.k);
+        if (L.setup) choices.add("setup:" + L.setup.k);
+        if (a.type === "act") kinds.add(a.kind + (a.target ? ":alt" : a.below ? ":below" : ""));
+        act(s, s.players[seat].id, a, rng);
+      }
+    }
+  }
+  for (const k of ["bonus", "move", "freebet", "helmet", "jersey", "mark", "bar", "horse", "cell", "menu", "paybet", "buyhalf", "unbonus", "scoop", "setup:mud", "setup:lucky"]) assert.ok(choices.has(k), `a bot answered ${k}`);
+  for (const k of ["concession", "helmet", "jersey", "bet", "buy", "bank", "sell", "erase", "unbar", "scoop", "jersey:alt", "bet:below"]) assert.ok(kinds.has(k), `a bot chose ${k}`);
+});

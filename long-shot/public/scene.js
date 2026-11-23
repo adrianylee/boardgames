@@ -61,9 +61,9 @@ export function createScene(canvas, floatsEl, colors) {
     return { x: A - u, z: -R, tx: -1, tz: 0 };
   }
   function trackAt(u, off) { const c = centerAt(u); return { x: c.x - c.tz * off, z: c.z + c.tx * off, tx: c.tx, tz: c.tz }; }
-  // Space 0 is the gate box just behind the line; spaces 1 and up are the boxes after it, so the last box before
-  // the line belongs to the start and a finisher sprints through it.
-  const spaceU = (s) => ((s - 0.5) / TRACK) * P;
+  // Space 0 is the start box just past the line, as on the printed board; the last space is the box just before it,
+  // so a horse only reaches the line by finishing.
+  const spaceU = (s) => ((s + 0.5) / TRACK) * P;
   const onTrack = (x, z, pad) => { const px = Math.max(-A, Math.min(A, x)); return Math.abs(Math.hypot(x - px, z) - R) < W / 2 + pad; };
 
   const PLINTH = { x0: -27, x1: 27, z0: -20.5, z1: 17.5 };
@@ -143,7 +143,7 @@ export function createScene(canvas, floatsEl, colors) {
       const p = trackAt((k / TRACK) * P, 0); d.position.set(p.x, 0.055, p.z); d.rotation.set(0, Math.atan2(-p.tz, p.tx), 0); d.scale.setScalar(1); d.updateMatrix(); lines.setMatrixAt(k - 1, d.matrix);
     }
     lines.receiveShadow = true; marks.add(lines);
-    const nbU = ((NOBET - 1) / TRACK) * P, nb = trackAt(nbU, 0);
+    const nbU = (NOBET / TRACK) * P, nb = trackAt(nbU, 0);
     const nbLine = box(0.22, 0.03, W, mat(0xd8463a)); nbLine.castShadow = false;
     nbLine.position.set(nb.x, 0.06, nb.z); nbLine.rotation.y = Math.atan2(-nb.tz, nb.tx); marks.add(nbLine);
     const nbo = trackAt(nbU, W / 2 + 1.1);
@@ -161,6 +161,28 @@ export function createScene(canvas, floatsEl, colors) {
       const pl = mesh(new THREE.PlaneGeometry(0.7, 0.52), new THREE.MeshStandardMaterial({ map: t, side: THREE.DoubleSide }), true, false); pl.position.y = 1.05; g.add(pl);
       marks.add(g);
     }
+  }
+
+  // The Muddy Track event's pit: a sunken brown puddle across one space, with a signpost on the rail.
+  let mud = null, mudAt = null;
+  function setMud(space) {
+    if (space === mudAt) return;
+    if (mud) { scene.remove(mud); mud.traverse((o) => { o.geometry?.dispose?.(); }); mud = null; }
+    mudAt = space;
+    if (space == null) return;
+    const p = trackAt(spaceU(space), 0), len = P / TRACK;
+    mud = new THREE.Group(); mud.position.set(p.x, 0, p.z); mud.rotation.y = Math.atan2(-p.tz, p.tx);
+    const DARK = mat(0x5a3a22, { roughness: 0.55 }), WET = mat(0x7a5232, { roughness: 0.35 });
+    const pool = mesh(new THREE.CylinderGeometry(1, 1, 0.05, 14), DARK, false, true); pool.scale.set(len * 0.46, 1, W * 0.47); pool.position.y = 0.062; mud.add(pool);
+    [[-0.2, 0.9, 0.5], [0.25, -0.6, 0.62], [0.05, 0.1, 0.4], [-0.3, -1.5, 0.45], [0.3, 1.7, 0.36], [-0.05, -2.0, 0.3]].forEach(([x, z, r], i) => {
+      const blob = mesh(new THREE.SphereGeometry(r, 7, 5), i % 2 ? WET : DARK, false, true); blob.scale.y = 0.16; blob.position.set(x * len, 0.09, z); mud.add(blob);
+    });
+    const tex = canvasTex(192, 96, (x, w, h) => { x.fillStyle = "#6b4526"; x.fillRect(0, 0, w, h); x.fillStyle = "#fff3d6"; x.fillRect(7, 7, w - 14, h - 14); x.fillStyle = "#6b4526"; x.font = "700 56px Fredoka, Arial"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("MUD", w / 2, h / 2 + 4); });
+    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+    const sign = new THREE.Group(); sign.position.set(0, 0, W / 2 + 1.0);
+    sign.add(at(cyl(0.05, 0.05, 1.3, WHITE), 0, 0.65, 0));
+    const board = mesh(new THREE.BoxGeometry(0.06, 0.55, 1.1), [face, face, WHITE, WHITE, WHITE, WHITE]); board.position.y = 1.4; sign.add(board);
+    mud.add(sign); scene.add(mud);
   }
 
   function gable(span, rise, len, m) {
@@ -695,7 +717,7 @@ export function createScene(canvas, floatsEl, colors) {
   async function moveHorse(n, from, to, { follow = true, fast = false } = {}) {
     const v = VIS[n - 1], my = epoch;
     if (to === from) return;
-    const finishing = to >= TRACK, end = finishing ? TRACK + 0.9 : to;
+    const finishing = to >= TRACK, end = finishing ? TRACK - 0.1 : to;
     if (follow) camFollow(v.root, 16);
     v.mode = "track"; v.gallopT = 1; v.trot = false;
     await tween((fast ? 0.3 : 0.44) * Math.abs(end - from) + 0.25, (k) => { v.s = from + (end - from) * k; }, easeInOut);
@@ -750,8 +772,8 @@ export function createScene(canvas, floatsEl, colors) {
 
   return {
     ok: true,
-    setTrack(track, nobet) { if (track === TRACK && nobet === NOBET) return; TRACK = track; NOBET = nobet; buildMarks(); },
-    setInsets, reset, stalled, throwDice, showDice, moveHorse, finishHorse, drawTote, camHome, horseScreen,
+    setTrack(track, nobet) { if (track === TRACK && nobet === NOBET) return; TRACK = track; NOBET = nobet; buildMarks(); const m = mudAt; setMud(null); setMud(m); },
+    setInsets, setMud, reset, stalled, throwDice, showDice, moveHorse, finishHorse, drawTote, camHome, horseScreen,
     focusHorse(n, dist = 12) { camFollow(VIS[n - 1].root, dist); cam.hold = 0; },
     overview() { camAt(new THREE.Vector3(0, 0, 0), homeDist * (innerWidth < 760 ? 0.92 : 0.72)); },
     cheer(sec = 2) { crowd.cheer = Math.max(crowd.cheer, sec); },

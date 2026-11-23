@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see no-thanks/src/worker.js), plus server-side bots.
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn, waitingSeat, botToMove, botMove } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, waitingSeat, botToMove, botMove, upgrade } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -9,7 +9,9 @@ const hash = async (s) =>
 const EMPTY_TTL = 30 * 60 * 1000;
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 // Roughly how long each event takes to play on screen, so a bot does not act before people have seen the last move.
-const SCREEN_MS = { roll: 3400, move: 750, finish: 3600, bonus: 700, over: 0 };
+const SCREEN_MS = { roll: 3400, move: 750, finish: 3600, bonus: 700, over: 0, mud: 1800, ready: 600, ability: 600 };
+// A race that opens with a track event shows its card before anything moves.
+const screenMs = (e) => (e.t === "start" ? (e.event ? 4600 : 0) : SCREEN_MS[e.t] ?? 120);
 
 export default {
   async fetch(req, env) {
@@ -39,7 +41,7 @@ export class Room {
     this.ctx = ctx;
     this.rate = new Map();
     this.cheer = { n: 0, at: 0, by: new Map() };
-    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; });
+    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; upgrade(this.record?.state); });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
   get s() { return this.record?.state; }
@@ -54,7 +56,7 @@ export class Room {
   // Books the next bot move. Bots wait while nobody is watching, and for the last move to finish playing on screen.
   planBot(sinceSeq = this.s.seq) {
     if (!botToMove(this.s) || !this.online().length) { this.record.botAt = null; return; }
-    const shown = this.s.events.filter((e) => e.seq > sinceSeq).reduce((t, e) => t + (SCREEN_MS[e.t] ?? 120), 0);
+    const shown = this.s.events.filter((e) => e.seq > sinceSeq).reduce((t, e) => t + screenMs(e), 0);
     this.record.botAt = Date.now() + (this.s.options.quickBots ? 60 : Math.min(9000, 900 + shown));
   }
   broadcast() {

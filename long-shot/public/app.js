@@ -1,6 +1,7 @@
 // Long Shot table client.
 // Two states: S is the server's latest word, D is what is drawn. New events play one by one from D toward S,
 // so every roll, gallop, mark and bet animates on every screen. The 3D racecourse lives in scene.js.
+import { SETS, EVENTS, CARDS } from "/horses.js";
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -8,12 +9,20 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const COLORS = ["#e2453c", "#e9b213", "#3a7be0", "#ee6fab", "#43a84a", "#1fb0bb", "#f0862a", "#8b58cf"];
 const SEATS = ["#25507f", "#b4492f", "#4d7a37", "#7a4a9c", "#a36a10", "#1f7f86", "#a8346b", "#5b5145"];
 const PLACE = ["1st", "2nd", "3rd"];
-const TRIGGER = { roll: "Die", concession: "Concession", helmet: "Helmet", jersey: "Jersey", bet: "Bet", bought: "When bought", scoring: "At scoring" };
-const SETS = { A: "First Light", B: "Twilight", mix: "Mixed" };
+const TRIGGER = { roll: "Die", concession: "Concession", helmet: "Helmet", jersey: "Jersey", bet: "Bet", bought: "When bought", scoring: "At scoring", alt: "Alternate action", set: "Jockey set", row: "Row", column: "Column", passive: "Always" };
+const trig = (c) => TRIGGER[c.on] + (c.die ? " " + c.die : "");
+// A card's ability as a label and a sentence. Most printed texts already open with their trigger ("When bought: ...").
+const ability = (c) => { const m = c.text.match(/^([A-Z][a-z ]+): (.+)$/s); return m ? [m[1], m[2][0].toUpperCase() + m[2].slice(1)] : [trig(c), c.text]; };
+const abilityHTML = (c, sep = "") => { const [k, v] = ability(c); return `<b>${esc(k)}${sep}</b> ${esc(v)}`; };
+const SET_NAME = { random: "Random set", mix: "Random mix", ...Object.fromEntries(SETS.map((x) => [x.id, x.name])) };
+const EVENT = Object.fromEntries(EVENTS.map((e) => [e.id, e]));
+// The kinds of action a horse number can offer (see ACTION_KEYS in the engine).
+const ACTION_KEYS = ["concession", "helmet", "jersey", "bet", "buy", "erase", "jerseyAlt", "unbar", "betBelow", "scoop"];
+const anyAction = (o) => !!o && ACTION_KEYS.some((k) => (Array.isArray(o[k]) ? o[k].length : o[k]));
 
 let S = null, D = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true;
 let queue = [], playing = false, lastNudge = 0, nudgeAt = 0, overShown = 0, soundOn = localStorage.getItem("ls-sound") !== "off";
-let ui = { wild: false, wildN: null, cells: null, view: null, fresh: null }, logLines = [], barToast = 0;
+let ui = { wild: false, wildN: null, cells: null, sub: null, view: null, fresh: null }, logLines = [], barToast = 0;
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 const seatKey = (c) => "ls-seat-" + c;
@@ -21,13 +30,13 @@ const seatKey = (c) => "ls-seat-" + c;
 // ---------- scene ----------
 // Without WebGL or the three.js CDN the HUD alone still shows the whole race.
 const nothing = async () => {};
-let scene = { ok: false, stalled: () => document.hidden, setTrack() {}, setInsets() {}, reset() {}, throwDice: nothing, showDice() {}, moveHorse: nothing, finishHorse: nothing, drawTote() {}, camHome() {}, horseScreen: () => null, focusHorse() {}, overview() {}, cheer() {}, floatAtHorse() {}, celebrate() {} };
+let scene = { ok: false, stalled: () => document.hidden, setTrack() {}, setMud() {}, setInsets() {}, reset() {}, throwDice: nothing, showDice() {}, moveHorse: nothing, finishHorse: nothing, drawTote() {}, camHome() {}, horseScreen: () => null, focusHorse() {}, overview() {}, cheer() {}, floatAtHorse() {}, celebrate() {} };
 const sceneReady = (async () => {
   try {
     await Promise.race([document.fonts.load("700 40px Fredoka"), sleep(1500)]).catch(() => {});
     const m = await import("/scene.js");
     scene = m.createScene($("#c"), $("#floats"), COLORS);
-    if (S) { scene.setTrack(S.rules.TRACK, S.rules.NOBET); if (D) { scene.reset(D.horses); if (D.roll) scene.showDice(D.roll.h, D.roll.m); } render(); }
+    if (S) { scene.setTrack(S.rules.TRACK, S.rules.NOBET); if (D) { scene.reset(D.horses); scene.setMud(D.mud); if (D.roll) scene.showDice(D.roll.h, D.roll.m); } render(); }
   } catch (e) { console.warn("3D scene unavailable:", e); }
 })();
 
@@ -96,9 +105,11 @@ const who = (i) => `<b style="color:${SEATS[i % 8]}">${i === S.you ? "You" : esc
 const vb = (i, verb) => (i === S.you ? verb : verb + (/(s|sh|ch|x)$/.test(verb) ? "es" : "s"));
 const plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
 const bonusLabel = (id) => R().BONUSES.find((b) => b.id === id)?.label ?? id;
-const srcLabel = (src) => (!src ? "" : S.deck.find((c, i) => S.cards[i] === src) ? `${hn(Number(src.slice(1)))} ${esc(S.deck[Number(src.slice(1)) - 1].name)}` : `Bonus: ${bonusLabel(src)}`);
-const drawn = () => structuredClone({ horses: S.horses, finish: S.finish, roll: S.roll, turn: S.turn, active: S.active, round: S.round, step: S.step,
-  players: S.players.map((p) => ({ money: p.money, helmets: p.helmets, jerseys: p.jerseys, bets: p.bets, grid: p.grid, lines: p.lines, bonuses: p.bonuses, wilds: p.wilds })) });
+// Where a choice comes from: a horse card, the track event, or a concession bonus.
+const srcLabel = (src) => { if (!src) return ""; const i = S.cards.indexOf(src); return i >= 0 ? `${hn(i + 1)} ${esc(S.deck[i].name)}` : EVENT[src] ? `Track event: ${esc(EVENT[src].name)}` : `Bonus: ${bonusLabel(src)}`; };
+const setLabel = () => (S.race ? SET_NAME[S.race.set] ?? "" : "");
+const drawn = () => structuredClone({ horses: S.horses, finish: S.finish, roll: S.roll, turn: S.turn, active: S.active, round: S.round, step: S.step, mud: S.mud,
+  players: S.players.map((p) => ({ money: p.money, helmets: p.helmets, jerseys: p.jerseys, bets: p.bets, grid: p.grid, lines: p.lines, bonuses: p.bonuses, wilds: p.wilds, circled: p.circled ?? [], luckyPot: p.luckyPot ?? 0 })) });
 const mine = () => (S.phase === "play" && !playing ? S.legal : null);
 const viewSeat = () => (ui.view != null && S.players[ui.view] ? ui.view : Math.max(0, S.you));
 function log(html) { logLines.unshift(html); logLines.length = Math.min(logLines.length, 30); }
@@ -110,11 +121,16 @@ function onState(next) {
   scene.setTrack(S.rules.TRACK, S.rules.NOBET);
   const evs = S.events.filter((e) => e.seq > lastSeq); lastSeq = S.seq;
   const wasFirst = first; first = false;
-  ui.wild = false; ui.wildN = null; ui.cells = null;
+  ui.wild = false; ui.wildN = null; ui.cells = null; ui.sub = null;
   const started = evs.some((e) => e.t === "start");
   if (wasFirst || !D || S.phase === "lobby" || evs.length > 60 || started || prev.players.length !== S.players.length || prev.games !== S.games) {
-    queue = []; D = drawn(); scene.reset(D.horses); if (D.roll) scene.showDice(D.roll.h, D.roll.m); scene.camHome();
-    if (started) { logLines = []; ui.view = null; closeModal(); if (!wasFirst) { toast(`Race ${S.games}: ${who(S.active)} ${vb(S.active, "roll")} first`, true); sfx.turn(); } log(`Race ${S.games} is off. ${who(S.active)} ${vb(S.active, "roll")} first.`); }
+    queue = []; D = drawn(); scene.reset(D.horses); scene.setMud(D.mud); if (D.roll) scene.showDice(D.roll.h, D.roll.m); scene.camHome();
+    if (started) {
+      logLines = []; ui.view = null; closeModal();
+      if (!wasFirst) { toast(`Race ${S.games}: ${who(S.active)} ${vb(S.active, "roll")} first`, true); sfx.turn(); if (S.event) revealEvent(); }
+      log(`Race ${S.games} is off with the ${esc(setLabel())} horses. ${who(S.active)} ${vb(S.active, "roll")} first.`);
+      if (S.event) log(`Track event: <b>${esc(EVENT[S.event].name)}</b>.`);
+    }
     if (wasFirst && S.phase === "over") overShown = S.games;
     render();
   } else { queue.push(...evs); render(); pump(); }
@@ -132,7 +148,7 @@ async function pump() {
   if (playing) return;
   playing = true; render();
   while (queue.length) { const e = queue.shift(); try { await step(e); } catch (err) { console.error(err); } }
-  playing = false; D = drawn(); scene.reset(D.horses); scene.camHome(); render();
+  playing = false; D = drawn(); scene.reset(D.horses); scene.setMud(D.mud); scene.camHome(); render();
   if (S.legal) sfx.turn();
   if (S.phase === "over" && overShown !== S.games) { overShown = S.games; sfx.fanfare(); scene.celebrate(); celebrate({ seed: 1, ribbons: true }); setTimeout(() => openModal(resultsHTML()), 900); }
 }
@@ -147,6 +163,16 @@ function apply(e) {
     case "turn": D.turn = e.seat; break;
     case "wild": case "unwild": p.wilds = e.wilds; break;
     case "cell": p.grid[e.cell] = true; break;
+    case "uncell": p.grid[e.cell] = false; p.lines = [...e.lines]; break;
+    case "unbar": D.horses[e.card - 1].bar[e.n - 1] = false; break;
+    case "unbonus": p.bonuses = p.bonuses.filter((id) => id !== e.id); break;
+    case "unbet": p.bets[e.n - 1] = 0; break;
+    case "circle": p.circled[e.n - 1] = true; break;
+    case "sell": D.horses[e.n - 1].owner = null; break;
+    case "toll": D.players[e.to].money = e.toMoney; break;
+    case "lucky": p.luckyPot = e.pot; break;
+    case "mud": D.mud = e.space; break;
+    case "ready": D.step = "roll"; break;
     case "line": p.lines.push(e.line); break;
     case "bonus": p.bonuses.push(e.id); break;
     case "helmet": p.helmets[e.n - 1] = true; break;
@@ -173,6 +199,20 @@ function narrate(e) {
     case "bet": return `${who(by)} ${vb(by, e.free ? "place" : "bet")} ${e.free ? "a free " : ""}$${e.amt}${e.free ? " bet" : ""} on ${hn(e.n)}`;
     case "own": return `${who(by)} ${vb(by, e.cost ? "buy" : "take")} ${hn(e.n)} ${horseName(e.n)}${e.cost ? ` for $${e.cost}` : " for free"}`;
     case "gain": return `${who(by)} ${vb(by, "gain")} <b>$${e.amt}</b>`;
+    case "lose": return `${who(by)} ${vb(by, "lose")} <b>$${e.amt}</b>`;
+    case "toll": return `${who(by)} ${vb(by, "pay")} ${who(e.to)} a <b>$${e.amt}</b> toll`;
+    case "sell": return `${who(by)} ${vb(by, "sell")} ${hn(e.n)} ${horseName(e.n)} back for <b>$${e.amt}</b>`;
+    case "uncell": return `${who(by)} ${vb(by, "erase")} a concession ${hn(e.n)}`;
+    case "unbar": return `${who(by)} ${vb(by, "erase")} ${hn(e.n)} from card ${hn(e.card)}'s bar`;
+    case "unbonus": return `${who(by)} ${vb(by, "erase")} the used bonus <b>${bonusLabel(e.id)}</b>`;
+    case "unbet": return `${who(by)} ${vb(by, "take")} the $${e.amt} bet on ${hn(e.n)} back`;
+    case "set": return `${who(by)} ${vb(by, "complete")} the jockey set for ${hn(e.n)}`;
+    case "circle": return `${who(by)} ${vb(by, "circle")} the ${hn(e.n)} set to score $7`;
+    case "fixdie": return `Next round the horse die is set to ${hn(e.h)}`;
+    case "mud": return `${who(by)} ${vb(by, "put")} the mud pit on space <b>${e.space}</b>`;
+    case "picked": return `${who(by)} ${by === S.you ? "have" : "has"} picked a lucky number`;
+    case "lucky": return `Your lucky number came up: <b>$${e.pot}</b> waiting for you at scoring`;
+    case "rule": return e.id === "comeback" ? `The Comeback Kid: ${hn(e.n)} is furthest back and moves 1 more` : `${who(by)} ${vb(by, "visit")} the bank`;
     default: return null;
   }
 }
@@ -193,7 +233,7 @@ async function step(e) {
       sfx.dice();
       await scene.throwDice(e.h, e.m, e.seq);
       apply(e); barToast = 0; log(line); render();
-      toast(line);
+      toast(e.fixed ? `Numbers Game: the horse die was set to ${hn(e.h)}, and it moves <b>${e.m}</b>` : line);
       if (D.horses[e.h - 1].place) { toast(`${hn(e.h)} ${horseName(e.h)} has finished, so only its bar moves`); await sleep(700); }
       break;
     }
@@ -206,7 +246,9 @@ async function step(e) {
       sfx.gallop(e.to - e.from, bar);
       await scene.moveHorse(e.n, e.from, e.to, { follow: !bar, fast: bar });
       if (e.why === "effect") log(`${who(e.by)} ${vb(e.by, "move")} ${hn(e.n)} ${e.to > e.from ? "forward" : "back"} ${Math.abs(e.to - e.from)}`);
-      if (e.to < R().TRACK && Math.abs(e.to - e.from) < Math.abs(e.d)) toast(e.d > 0 ? `${hn(e.n)} stops short of the line` : `${hn(e.n)} is back at the start`);
+      if (e.note === "mud") toast(`${hn(e.n)} is stuck in the mud pit`, true);
+      else if (e.note === "narrow") toast(`Narrow track: ${hn(e.n)} squeezes on to ${e.to >= R().TRACK ? "the line" : "space " + e.to}`);
+      else if (e.to < R().TRACK && Math.abs(e.to - e.from) < Math.abs(e.d)) toast(e.d > 0 ? `${hn(e.n)} stops short of the line` : `${hn(e.n)} is back at the start`);
       else if (e.from < R().NOBET && e.to >= R().NOBET && !h.place && e.to < R().TRACK) toast(`${hn(e.n)} passes the No Bet line`);
       else if (e.from >= R().NOBET && e.to < R().NOBET) toast(`${hn(e.n)} drops back behind the No Bet line`);
       await sleep(bar ? 60 : 200);
@@ -247,6 +289,11 @@ async function step(e) {
     }
     case "bar": apply(e); render(); toast(line); flash(e.card); sfx.mark(); await sleep(650); break;
     case "over": D = drawn(); render(); break;
+    case "mud": apply(e); scene.setMud(e.space); scene.overview(); render(); toast(line, true); sfx.mark(); await sleep(1700); break;
+    case "sell": apply(e); render(); bump(e.by); toast(line, true); sfx.coin(); flash(e.n); coinTo(e.by, `+$${e.amt}`); await sleep(900); break;
+    case "toll": apply(e); render(); bump(e.to); toast(line); sfx.coin(); flyChip(chipEl(e.by), chipEl(e.to), `$${e.amt}`); await sleep(750); break;
+    case "lose": apply(e); render(); bump(e.by); coinTo(e.by, `-$${e.amt}`); toast(line); await sleep(500); break;
+    case "lucky": apply(e); render(); coinTo(e.by, "+$1"); sfx.coin(); toast(line); await sleep(600); break;
     default: {
       if (["cell", "helmet", "jersey"].includes(e.t)) ui.fresh = { seat: e.by, kind: e.t, n: e.n, cell: e.cell };
       apply(e); render();
@@ -291,8 +338,10 @@ function layout() {
 }
 addEventListener("resize", () => { if (S && S.phase !== "lobby") layout(); });
 function renderTop() {
-  const lobby = S.phase === "lobby", wait = S.phase === "play" ? (D.step === "roll" || D.step === "rolling" ? D.active : D.turn) : -1;
+  const lobby = S.phase === "lobby", wait = S.phase !== "play" ? -1 : D.step === "setup" ? S.waiting : D.step === "roll" || D.step === "rolling" ? D.active : D.turn;
   $("#roundInfo").textContent = lobby ? "Waiting in the paddock" : S.phase === "over" ? `Race ${S.games} is over` : `Race ${S.games} · Round ${D.round}`;
+  $("#setTag").hidden = lobby || !S.race; $("#setTag").textContent = setLabel();
+  $("#eventTag").hidden = lobby || !S.event; $("#eventTag").textContent = S.event ? EVENT[S.event].name : "";
   $("#players").innerHTML = lobby ? "" : S.players.map((p, i) => `<button type="button" class="pchip ${i === wait ? "active" : ""} ${i === viewSeat() ? "viewing" : ""} ${p.online ? "" : "off"}" data-pchip="${i}" style="--pc:${SEATS[i % 8]}" title="${esc(p.name)}${p.bot ? " (bot)" : p.online ? "" : " (offline)"}: show this board">
     <span class="av">${esc(p.name[0].toUpperCase())}</span><span class="nm">${i === S.you ? "You" : esc(p.name)}</span><span class="m">$${D.players[i]?.money ?? 0}</span></button>`).join("");
 }
@@ -312,8 +361,8 @@ function renderBoard() {
     const n = k + 1, pair = p.helmets[k] && p.jerseys[k];
     const st = h.place ? `<span class="st p${h.place}">${PLACE[h.place - 1]}</span>` : h.pos >= R().NOBET ? '<span class="st nb" title="Past the No Bet line">NB</span>' : `<span class="st">${h.pos}</span>`;
     return `<div class="brow ${rolled === n && S.phase === "play" ? "hot" : ""}" style="--hc:${COLORS[k]}"><span class="num ${h.owner === i ? "own" : ""}" title="${horseName(n)}${h.owner === i ? " (owned)" : ""}">${n}</span>
-      <span class="ic ${p.helmets[k] ? "on" : ""} ${pair ? "pair" : ""} ${fr?.kind === "helmet" && fr.n === n ? "fresh" : ""}" title="Helmet ${n}">${ICON.helmet}</span>
-      <span class="ic ${p.jerseys[k] ? "on" : ""} ${pair ? "pair" : ""} ${fr?.kind === "jersey" && fr.n === n ? "fresh" : ""}" title="Jersey ${n}">${ICON.jersey}</span>
+      <span class="ic ${p.helmets[k] ? "on" : ""} ${pair ? "pair" : ""} ${p.circled[k] ? "circ" : ""} ${fr?.kind === "helmet" && fr.n === n ? "fresh" : ""}" title="Helmet ${n}">${ICON.helmet}</span>
+      <span class="ic ${p.jerseys[k] ? "on" : ""} ${pair ? "pair" : ""} ${p.circled[k] ? "circ" : ""} ${fr?.kind === "jersey" && fr.n === n ? "fresh" : ""}" title="Jersey ${n}">${ICON.jersey}</span>
       <span class="bet ${fr?.kind === "bet" && fr.n === n ? "fresh" : ""}">${p.bets[k] ? `<i>$${p.bets[k]}</i>` : ""}</span><span class="odds">${R().ODDS[k].join("·")}</span>${st}</div>`;
   }).join("");
   const owned = D.horses.flatMap((h, k) => (h.owner === i ? [k + 1] : []));
@@ -321,50 +370,86 @@ function renderBoard() {
   $("#board").style.setProperty("--pc", SEATS[i % 8]);
   $("#board").innerHTML = `<div class="bhead"><h3><i></i><span>${i === S.you ? "Your board" : esc(sp.name) + "'s board"}</span></h3><span class="money">$${p.money}</span></div>
     <div class="wilds">${Array.from({ length: R().WILDS }, (_, k) => `<span class="x ${k < p.wilds ? "used" : ""}">${ICON.shoe.replace("<svg", `<svg class="${k < p.wilds ? "used" : ""}"`)}</span>`).join("")}<span>${plural(R().WILDS - p.wilds, "wild")} left</span></div>
+    ${S.event === "lucky" && sp.lucky != null ? `<div class="lucky">Lucky number ${hn(sp.lucky)}<span>${S.phase === "over" || i === S.you ? `$${Math.max(p.luckyPot, sp.luckyPot)} banked` : ""}</span></div>` : ""}
     <div class="btable"><span class="th">#</span><span class="th">Hlm</span><span class="th">Jsy</span><span class="th">Bet</span><span class="th">Odds</span><span class="th">Pos</span>${rows}</div>
     <div class="gridwrap"><h3>Concessions <span>${p.lines.length} of 8 lines</span></h3><div class="gridrow"><div class="cgrid">${gridHTML(p, { seatIdx: i })}</div>
       <div class="bons">${R().BONUSES.map((b) => `<span class="bon ${p.bonuses.includes(b.id) ? "got" : ""}">${b.label}</span>`).join("")}</div></div></div>
-    <div class="owned"><h3>Stable</h3>${owned.length ? owned.map((n) => `<div class="oh">${hn(n)}<span><b>${horseName(n)}</b> · ${TRIGGER[S.deck[n - 1].on]}${S.deck[n - 1].die ? " " + S.deck[n - 1].die : ""}: ${esc(S.deck[n - 1].text)}</span></div>`).join("") : '<span class="none">No horses owned yet.</span>'}</div>
+    <div class="owned"><h3>Stable</h3>${owned.length ? owned.map((n) => `<div class="oh">${hn(n)}<span><b>${horseName(n)}</b> · ${ability(S.deck[n - 1]).map(esc).join(": ")}</span></div>`).join("") : '<span class="none">No horses owned yet.</span>'}</div>
     <div class="bfoot">${canAway ? `<button class="btn sm" data-away="${i}" data-on="${sp.away ? 0 : 1}">${sp.away ? "Stop the bot playing this seat" : "Let a bot play this seat"}</button>` : ""}<button class="btn sm mobile" data-act="hideBoard">Close</button></div>`;
 }
 const horsePick = (n, sub) => `<button class="btn pick" data-pick="${n}" style="--hc:${COLORS[n - 1]}"><b>${n}</b><small>${sub}</small></button>`;
+const MENU = {
+  miracle: { ask: "Mark one concession coin, helmet or jersey of your choice.", cell: "A concession coin", helmet: "A helmet", jersey: "A jersey" },
+  rain: { ask: "Place a free $1 bet on every even horse, or on every odd horse.", even: "Even: 2 · 4 · 6 · 8", odd: "Odd: 1 · 3 · 5 · 7" },
+  convention: { cash: "Take $5 now", circle: "Circle it for $7" },
+};
 function pendingHTML(it) {
   const me = D.players[S.you], from = it.src && it.k !== "bonus" ? `<small>${srcLabel(it.src)}</small>` : "";
-  const skip = it.optional ? `<button class="btn" data-act="skip">Skip</button>` : "";
+  const skip = it.optional ? `<button class="btn" data-act="skip">No thanks</button>` : "";
   const picks = (sub) => `<div class="picks">${it.options.map((n) => horsePick(n, sub(n))).join("")}</div>`;
+  const ask = (text) => `<div class="prompt"><span>${text}</span>${from}</div>`;
+  const count = it.done && (it.left > 1 || it.done.length) ? ` (${it.done.length + 1} of ${it.done.length + it.left})` : "";
   switch (it.k) {
     case "bonus": return `<div class="prompt"><span>You completed a line. Pick a bonus.</span><small>Each bonus can be used once.</small></div><div class="bpick">${it.options.map((id) => `<button class="btn" data-pick="${id}">${bonusLabel(id)}</button>`).join("")}</div>`;
-    case "move": return `<div class="prompt"><span>Move a horse ${it.d > 0 ? "forward" : "back"} ${Math.abs(it.d)}${it.left > 1 || it.done.length ? ` (${it.done.length + 1} of ${it.done.length + it.left})` : ""}.</span>${from}</div>${picks((n) => posLabel(D.horses[n - 1]))}${skip}`;
-    case "freebet": return `<div class="prompt"><span>Place a free $${it.amt} bet.</span>${from}</div>${picks((n) => `${R().ODDS[n - 1].join("·")}${me.bets[n - 1] ? ` · $${me.bets[n - 1]}` : ""}`)}${skip}`;
-    case "helmet": return `<div class="prompt"><span>Take a helmet for any horse.</span>${from}</div>${picks((n) => (me.jerseys[n - 1] ? "pairs up" : "helmet"))}${skip}`;
-    case "jersey": return `<div class="prompt"><span>Take a jersey for any horse.</span>${from}</div>${picks((n) => (me.helmets[n - 1] ? "pairs up" : "jersey"))}${skip}`;
-    case "bar": return `<div class="prompt"><span>Mark an X on card ${hn(it.card)}'s bar. That horse moves 1 whenever ${hn(it.card)} is rolled.</span>${from}</div>${picks((n) => posLabel(D.horses[n - 1]))}${skip}`;
-    case "horse": return `<div class="prompt"><span>Take a horse for free.</span>${from}</div>${picks((n) => `worth $${R().COSTS[n - 1]}`)}${skip}`;
-    case "cell": return `<div class="prompt"><span>Mark any concession circle.</span>${from}</div><div class="cgrid">${gridHTML(me, { pickable: it.options })}</div>${skip}`;
+    case "move": return `${ask(`${it.optional ? "You may move" : "Move"} ${it.only?.length === 1 ? hn(it.only[0]) : it.notLead ? "a horse that is not in the lead" : "a horse"} ${it.d > 0 ? "forward" : "back"} ${Math.abs(it.d)}${count}.`)}${picks((n) => posLabel(D.horses[n - 1]))}${skip}`;
+    case "freebet": return `${ask(`Place a free $${it.amt} bet.`)}${picks((n) => `${R().ODDS[n - 1].join("·")}${me.bets[n - 1] ? ` · $${me.bets[n - 1]}` : ""}`)}${skip}`;
+    case "helmet": return `${ask("Take a helmet for any horse.")}${picks((n) => (me.jerseys[n - 1] ? "pairs up" : "helmet"))}${skip}`;
+    case "jersey": return `${ask("Take a jersey for any horse.")}${picks((n) => (me.helmets[n - 1] ? "pairs up" : "jersey"))}${skip}`;
+    case "mark": return `${ask(`Mark a jersey for any horse. No X goes on its card (${it.left} to mark).`)}${picks((n) => (me.helmets[n - 1] ? "pairs up" : "jersey"))}${skip}`;
+    case "bar": return `${ask(`Mark an X on card ${hn(it.card)}'s bar. That horse moves 1 whenever ${hn(it.card)} is rolled.`)}${picks((n) => posLabel(D.horses[n - 1]))}${skip}`;
+    case "horse": return `${ask("Take a horse for free.")}${picks((n) => `worth $${R().COSTS[n - 1]}`)}${skip}`;
+    case "cell": return `${ask("Mark any concession circle.")}<div class="cgrid">${gridHTML(me, { pickable: it.options })}</div>${skip}`;
+    case "menu": return `${ask(it.id === "convention" ? `You completed the ${hn(it.n)} set. Take $5 now, or circle it to score $7 at the end.` : MENU[it.id].ask)}<div class="bpick two">${it.options.map((id) => `<button class="btn" data-pick="${id}">${MENU[it.id][id]}</button>`).join("")}</div>${skip}`;
+    case "paybet": return `${ask(`You may bet up to $${it.max} of your money on ${hn(it.n)} ${horseName(it.n)}.`)}<div class="bpick">${it.options.map((a) => `<button class="btn" data-pick="${a}">${ICON.coin}Bet $${a}</button>`).join("")}</div>${skip}`;
+    case "buyhalf": return `${ask("You may buy one more horse at half price.")}${picks((n) => `$${R().COSTS[n - 1] / 2}`)}${skip}`;
+    case "unbonus": return `${ask("Erase the mark on one used bonus. You can take that bonus again later.")}<div class="bpick">${it.options.map((id) => `<button class="btn" data-pick="${id}">${bonusLabel(id)}</button>`).join("")}</div>${skip}`;
+    case "unbet": return `${ask("You may take one bet back as money.")}${picks((n) => `$${me.bets[n - 1]} back`)}${skip}`;
+    case "scoop": return `${ask(`Place a $1 bet on another horse${count}.`)}${picks((n) => `${R().ODDS[n - 1].join("·")}${me.bets[n - 1] ? ` · $${me.bets[n - 1]}` : ""}`)}`;
     default: return "";
   }
 }
+// The name of the horse card that gives the seat an extra option, shown on the button it adds.
+const fromCard = (name) => `<small>${esc(name)}</small>`;
 function mainHTML(m) {
   const me = D.players[S.you], n = ui.wild ? ui.wildN : m.rolled, o = n ? m.acts[n] : null, h = n ? D.horses[n - 1] : null;
-  if (ui.cells) return `<div class="prompt"><span>Which ${hn(n)} circle?</span></div><div class="cgrid">${gridHTML(me, { pickable: ui.cells })}</div><button class="btn" data-act="back">Back</button>`;
+  if (ui.cells) return `<div class="prompt"><span>${ui.cellKind === "erase" ? `Erase which ${hn(n)} circle?` : "Which circle?"}</span></div><div class="cgrid">${gridHTML(me, { pickable: ui.cells })}</div><button class="btn" data-act="back">Back</button>`;
+  if (ui.sub) return `<div class="prompt"><span>${ui.sub.title}</span></div><div class="picks">${ui.sub.options.map((k) => `<button class="btn pick" data-sub="${k}" style="--hc:${COLORS[k - 1]}"><b>${k}</b><small>${posLabel(D.horses[k - 1])}</small></button>`).join("")}</div><button class="btn" data-act="back">Back</button>`;
   const dis = (ok) => (ok ? "" : "disabled");
-  const open = (x) => x && Object.values(x).some((v) => (Array.isArray(v) ? v.length : v));
-  const why = !o ? "" : !ui.wild && !open(o) ? (m.wild ? "Nothing left for this number: mark a wild to act on another" : "Nothing left for this number") : h.place ? "Finished: no bets, not for sale" : h.pos >= R().NOBET && !me.helmets[n - 1] ? "Past the No Bet line: a helmet lets you bet" : "";
+  const why = !o ? "" : !ui.wild && !anyAction(o) ? (m.wild ? "Nothing left for this number: mark a wild to act on another" : "Nothing left for this number") : h.place ? "Finished: no bets, not for sale" : h.pos >= R().NOBET && !me.helmets[n - 1] ? "Past the No Bet line: a helmet lets you bet" : "";
+  const price = o ? `$${o.price.cost}${o.price.toll ? ` + $${o.price.toll} toll` : ""}` : "";
+  // Extra options a horse card gives its owner, and the alternate actions that ignore the rolled number.
+  const extra = [];
+  if (o?.erase?.length) extra.push(`<button class="btn" data-do="erase">Erase a ${n} coin${fromCard("Lemonade Stan")}</button>`);
+  if (o?.jerseyAlt?.length) extra.push(`<button class="btn" data-do="jerseyAlt">Jersey for a horse you bet on${fromCard("Dirty Laundry")}</button>`);
+  if (o?.unbar?.length) extra.push(`<button class="btn" data-do="unbar">Erase a mark on card ${n}${fromCard("Into Thin Air")}</button>`);
+  for (const a of o?.betBelow ?? []) extra.push(`<button class="btn" data-do="betBelow" data-amt="${a}">Bet $${a} on ${hn(n - 1)}${fromCard("Bettor Butter")}</button>`);
+  if (o?.scoop) extra.push(`<button class="btn" data-do="scoop">$1 on two other horses${fromCard("Triple Scoop")}</button>`);
+  if (m.sell != null && !ui.wild) extra.push(`<button class="btn" data-do="sell">Sell ${hn(m.sell)} back for $${R().COSTS[m.sell - 1]}${fromCard("Kick the Tires")}</button>`);
+  if (m.bank != null && !ui.wild) extra.push(`<button class="btn" data-do="bank">Bank: gain $${m.bank}${fromCard("Bank Grand Opening")}</button>`);
   let html = `<div class="who">Your action on ${n ? `${hn(n)} ${horseName(n)}` : "…pick a number"}${ui.wild ? "<small>Marking a wild to change the number</small>" : why ? `<small>${why}</small>` : ""}</div>
     <div class="agrid">
       <button class="btn" data-do="concession" ${dis(o?.concession.length)}>${ICON.grid}Concession</button>
       <button class="btn" data-do="helmet" ${dis(o?.helmet)}>${outline(ICON.helmet)}Helmet</button>
       <button class="btn" data-do="jersey" ${dis(o?.jersey)}>${outline(ICON.jersey)}Jersey</button>
       ${[1, 2, 3].map((a) => `<button class="btn" data-do="bet" data-amt="${a}" ${dis(o?.bet.includes(a))}>${ICON.coin}Bet $${a}</button>`).join("")}
-      <button class="btn wide" data-do="buy" ${dis(o?.buy)}>${ICON.tag}${h ? (h.owner != null ? `Owned by ${h.owner === S.you ? "you" : esc(S.players[h.owner].name)}` : `Buy ${horseName(n)} · $${R().COSTS[n - 1]}`) : "Buy"}</button>
+      <button class="btn wide" data-do="buy" ${dis(o?.buy)}>${ICON.tag}${h ? (h.owner != null ? `Owned by ${h.owner === S.you ? "you" : esc(S.players[h.owner].name)}` : `Buy ${horseName(n)} · ${price}`) : "Buy"}</button>
     </div>
+    ${extra.length ? `<div class="xrow">${extra.join("")}</div>` : ""}
     <div class="wildrow"><button class="btn ${ui.wild ? "on" : ""}" data-act="wild" ${dis(m.wild)}>${ICON.shoe}Wild (${R().WILDS - me.wilds} left)</button>
-      ${ui.wild ? [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `<button class="btn wn ${ui.wildN === k ? "sel" : ""}" style="--hc:${COLORS[k - 1]}" data-wn="${k}" ${dis(k !== m.rolled && open(m.acts[k]))}>${k}</button>`).join("") : ""}</div>`;
+      ${ui.wild ? [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `<button class="btn wn ${ui.wildN === k ? "sel" : ""}" style="--hc:${COLORS[k - 1]}" data-wn="${k}" ${dis(k !== m.rolled && anyAction(m.acts[k]))}>${k}</button>`).join("") : ""}</div>`;
   if (m.unwild) html += `<button class="btn" data-do="unwild">Stuck on ${hn(m.rolled)}: erase a wild mark instead</button>`;
   if (m.pass) html += `<button class="btn" data-do="pass">Nothing to do: pass</button>`;
   return html;
 }
-const waitVerb = { bonus: "picking a bonus", move: "moving a horse", freebet: "placing a free bet", helmet: "choosing a helmet", jersey: "choosing a jersey", bar: "marking a card", horse: "choosing a horse", cell: "marking a concession" };
+// A track event that opens with a choice: the mud pit's space, or a secret lucky number.
+function setupHTML(st) {
+  if (st.k === "mud") return `<div class="prompt"><span>Muddy Track: put the mud pit on a track space.</span><small>A horse that would move through it stops there. The No Bet line is before space ${R().NOBET}.</small></div>
+    <div class="setpick">${st.options.map((v) => `<button class="btn" data-setup="${v}">${v}</button>`).join("")}</div>`;
+  return `<div class="prompt"><span>Lucky Number: pick your number in secret.</span><small>You bank $1 each time it comes up on the horse die. Nobody sees your number until scoring.</small></div>
+    <div class="setpick">${st.options.map((v) => `<button class="btn wn" style="--hc:${COLORS[v - 1]}" data-setup="${v}">${v}</button>`).join("")}</div>`;
+}
+const waitVerb = { bonus: "picking a bonus", move: "moving a horse", freebet: "placing a free bet", helmet: "choosing a helmet", jersey: "choosing a jersey", mark: "marking a jersey", bar: "marking a card", horse: "choosing a horse", cell: "marking a concession",
+  menu: "making a choice", paybet: "deciding on a bet", buyhalf: "eyeing a second horse", unbonus: "erasing a bonus mark", unbet: "deciding on a bet", scoop: "placing two bets" };
 function renderAct() {
   if (!S || S.phase === "lobby") return;
   const roll = D.roll, L = mine();
@@ -372,19 +457,24 @@ function renderAct() {
   let title = "Roll the dice", sub = S.phase === "play" ? `${S.players[D.active].name}'s roll` : "";
   if (D.step === "rolling") { title = "Dice are tumbling"; sub = `${S.players[D.active].name} threw`; }
   else if (roll && D.step === "act") { title = horseName(roll.h); sub = `Horse ${roll.h} moves ${roll.m}`; }
+  else if (D.step === "setup" && S.event) { title = EVENT[S.event].name; sub = "Before the first roll"; }
+  else if (S.nextDie && S.phase === "play") sub += ` · horse die set to ${S.nextDie}`;
   if (S.phase === "over") { title = "Race over"; sub = S.result.finish.map((n, i) => `${PLACE[i]} #${n}`).join(" · "); }
   let html = `<div class="dread ${D.step === "rolling" ? "spin" : ""}">${d8c}${d6c}<div class="rt"><b>${title}</b><span>${esc(sub)}</span></div></div>`;
   if (S.phase === "over") {
     const names = S.result.winners.map((i) => (i === S.you ? "You" : esc(S.players[i].name))).join(" & ");
     html += `<div class="overbox"><h3>${names} ${S.result.winners.length === 1 && S.result.winners[0] !== S.you ? "wins" : "win"}!</h3>
       <button class="btn primary" data-act="results">Final scores</button><button class="btn gold cheer" data-act="cheer">Congratulate</button>
-      ${S.isHost ? `<button class="btn" data-act="start">Rematch</button>` : '<span class="hint">The host can start a rematch.</span>'}</div>`;
+      ${nextRaceHTML()}${S.isHost ? `<button class="btn" data-act="start">Rematch</button>` : '<span class="hint">The host can start a rematch.</span>'}</div>`;
   } else if (L?.roll) html += `<button class="btn primary pulse" data-act="roll">Roll the dice</button>`;
+  else if (L?.setup) html += setupHTML(L.setup);
   else if (L?.pending) html += pendingHTML(L.pending);
   else if (L?.main) html += mainHTML(L.main);
   else {
     const w = S.waiting, p = S.players[w], it = S.pending[0], nd = S.nudge, sent = nd && nd.from === S.you && Date.now() - nudgeAt < 1500;
-    const doing = playing ? "The race is on" : !p ? "" : S.step === "roll" ? `${esc(p.name)} is about to roll` : `${esc(p.name)} is ${it ? waitVerb[it.k] : "choosing an action"}`;
+    const todo = S.setup?.todo?.map((k) => esc(S.players[k].name)).join(", ");
+    const doing = playing ? "The race is on" : !p ? "" : S.step === "setup" ? (S.setup.k === "mud" ? `${esc(p.name)} is placing the mud pit` : `Waiting for lucky numbers from ${todo}`)
+      : S.step === "roll" ? `${esc(p.name)} is about to roll` : `${esc(p.name)} is ${it ? waitVerb[it.k] ?? "choosing" : "choosing an action"}`;
     const canNudge = !playing && p && w !== S.you && !p.bot && !p.away;
     html += `<div class="wait"><span class="dots">${doing}</span>${canNudge ? `<button class="btn sm nudge" data-act="nudge">Nudge${sent && nd.count > 1 ? ` ×${nd.count}` : ""}</button>` : ""}
       ${canNudge && S.isHost && !p.online ? `<button class="btn sm" data-away="${w}" data-on="1">Let a bot play for ${esc(p.name)}</button>` : ""}</div>`;
@@ -394,12 +484,12 @@ function renderAct() {
 }
 function cardHTML(n, full = false) {
   const h = D.horses[n - 1], c = S.deck[n - 1], owner = h.owner != null ? S.players[h.owner] : null;
-  return `<${full ? "div" : 'button type="button"'} class="hcard ${D.roll?.h === n && D.step === "act" && S.phase === "play" ? "rolled" : ""}" data-n="${n}" style="--hc:${COLORS[n - 1]}">
+  return `<${full ? "div" : 'button type="button"'} class="hcard ${D.roll?.h === n && D.step === "act" && S.phase === "play" ? "rolled" : ""}" data-n="${n}" style="--hc:${COLORS[n - 1]}" title="${esc(c.name)}. ${ability(c).map(esc).join(": ")}">
     <div class="hc-top"><span class="disc">${n}</span><span class="nm">${esc(c.name)}</span></div>
     ${h.place ? `<span class="ribbon p${h.place}">${PLACE[h.place - 1]}</span>` : ""}
     <div class="hc-body">
       <div class="hc-meta"><span>$${R().COSTS[n - 1]}</span><span class="own" style="--oc:${owner ? SEATS[h.owner % 8] : ""}">${owner ? (h.owner === S.you ? "Yours" : esc(owner.name)) : "For sale"}</span></div>
-      <div class="hc-ab"><b>${TRIGGER[c.on]}${c.die ? " " + c.die : ""}</b> ${esc(c.text)}</div>
+      <div class="hc-ab">${abilityHTML(c)}</div>
       <div class="hc-bar" title="Movement bar: these horses move 1 when ${n} is rolled">${h.bar.map((x, j) => house(j, x)).join("")}</div>
       <div class="hc-prog"><i style="width:${(Math.min(h.pos, R().TRACK) / R().TRACK) * 100}%"></i><b style="left:${((R().NOBET - 0.5) / R().TRACK) * 100}%"></b></div>
       <div class="hc-foot"><span>Odds ${R().ODDS[n - 1].join("·")}</span><span>${h.place ? "home" : `${h.pos}/${R().TRACK}`}</span></div>
@@ -410,30 +500,56 @@ function renderCards() {
   el.innerHTML = D.horses.map((_, i) => cardHTML(i + 1)).join("");
   el.scrollLeft = left;
 }
+const chips = (attr, ids, label, picked, host) => `<div class="chips">${ids.map((id) => `<button type="button" class="chip ${picked === id ? "on" : ""}" data-${attr}="${id}" ${host ? "" : "disabled"}>${esc(label(id))}</button>`).join("")}</div>`;
 function lobbyHTML() {
-  const host = S.isHost, k = S.players.length;
+  const host = S.isHost, k = S.players.length, set = S.options.set, event = S.options.event;
+  const setNote = set === "random" ? "One of the nine sets, drawn when the race starts." : set === "mix" ? "One card for each horse number, drawn from all nine sets."
+    : `<details class="setlist" ${ui.setOpen ? "open" : ""}><summary>The eight ${esc(SET_NAME[set])} horses</summary><div class="abl">${CARDS.filter((c) => c.set === set).map((c) => `<span>${hn(c.n)} <b>${esc(c.name)}</b></span><span>${abilityHTML(c, ":")}</span>`).join("")}</div></details>`;
+  const eventNote = event === "off" ? "No track event this race." : event === "random" ? "One of the six events, revealed when the race starts." : esc(EVENT[event].text);
   return `<h2>Room ${S.code}<small>${plural(k, "player")} of 8</small></h2>
     <ol>${S.players.map((p, i) => `<li class="${p.online ? "" : "off"}" style="--pc:${SEATS[i % 8]}"><span class="av">${esc(p.name[0].toUpperCase())}</span><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>
       <span class="role">${p.host ? "host" : p.bot ? "bot" : p.online ? "" : "offline"}</span>${host && i !== S.you ? `<button class="btn sm" data-kick="${i}">Remove</button>` : ""}</li>`).join("")}</ol>
-    <div class="row"><span class="hint">Horses</span><span class="seg">${Object.entries(SETS).map(([id, nm]) => `<button type="button" data-set="${id}" class="${S.options.set === id ? "on" : ""}" ${host ? "" : "disabled"}>${nm}</button>`).join("")}</span></div>
+    <div class="opt"><h3>Horses <span>${host ? "pick a set for this race" : "the host picks"}</span></h3>${chips("set", ["random", "mix", ...SETS.map((x) => x.id)], (id) => SET_NAME[id], set, host)}<div class="hint">${setNote}</div></div>
+    <div class="opt"><h3>Track event <span>from the expansion</span></h3>${chips("event", ["off", "random", ...EVENTS.map((e) => e.id)], (id) => (id === "off" ? "Off" : id === "random" ? "Random" : EVENT[id].name), event, host)}<div class="hint">${eventNote}</div></div>
     ${host ? `<label class="check"><input type="checkbox" id="quickBots" ${S.options.quickBots ? "checked" : ""}> Bots play without pausing</label>` : ""}
     <p class="hint">${k < 2 ? "Add a bot or share the link to get a second player. " : ""}${host ? "" : "Waiting for the host to start."}</p>
     <div class="row"><button class="btn" data-act="copy">Copy invite link</button>${host ? `<button class="btn" data-act="addBot" ${k >= 8 ? "disabled" : ""}>Add a bot</button>` : ""}<span class="spacer"></span></div>
     ${host ? `<button class="btn primary ${k >= 2 ? "pulse" : ""}" data-act="start" ${k < 2 ? "disabled" : ""}>Start the race</button>` : ""}`;
 }
+// The track event as a card: shown to everyone when the race starts, and again from the tag in the top bar.
+const eventCardHTML = (e) => `<div class="evcard"><small>Track event</small><h2>${esc(e.name)}</h2><p>${esc(e.text)}</p></div>`;
+let revealT = 0;
+function revealEvent() {
+  const el = $("#reveal");
+  if (scene.stalled()) return;
+  el.innerHTML = eventCardHTML(EVENT[S.event]) + `<span class="tap">Tap to carry on</span>`;
+  el.hidden = false; sfx.bonus();
+  clearTimeout(revealT); revealT = setTimeout(() => { el.hidden = true; }, 5200);
+}
+// Between races the host picks the next race's horses and track event, and everyone sees the choice.
+const EVENT_LABEL = (id) => (id === "off" ? "No track event" : id === "random" ? "Random event" : EVENT[id].name);
+function nextRaceHTML() {
+  const o = S.options, pick = (key, ids, label) => `<select data-opt="${key}" aria-label="${key === "set" ? "Horses for the next race" : "Track event for the next race"}">${ids.map((id) => `<option value="${id}" ${o[key] === id ? "selected" : ""}>${esc(label(id))}</option>`).join("")}</select>`;
+  if (!S.isHost) return `<span class="hint">Next race: ${esc(SET_NAME[o.set])} horses · ${esc(EVENT_LABEL(o.event))}</span>`;
+  return `<div class="nextrace"><span>Next race</span>${pick("set", ["random", "mix", ...SETS.map((x) => x.id)], (id) => SET_NAME[id])}${pick("event", ["off", "random", ...EVENTS.map((e) => e.id)], EVENT_LABEL)}</div>`;
+}
 function resultsHTML() {
   const r = S.result; if (!r) return "";
-  const rows = [...r.rows].sort((a, b) => b.total - a.total), bonus = rows.some((x) => x.bonus);
+  const rows = [...r.rows].sort((a, b) => b.total - a.total), bonus = rows.some((x) => x.bonus || x.notes?.length);
+  const noteText = (x) => x.notes.map((nt) => `${nt.name === "Lucky Number" ? `Lucky Number ${nt.n}` : nt.name}${nt.text ? `: ${nt.text}` : ` ${nt.amt < 0 ? "-" : "+"}$${Math.abs(nt.amt)}`}`).join(" · ");
+  const noted = rows.filter((x) => x.notes?.length), conv = S.race?.event === "convention";
   const names = r.winners.map((i) => (i === S.you ? "You" : esc(S.players[i].name))).join(" & ");
   return `<h2>${names} ${r.winners.length === 1 && r.winners[0] !== S.you ? "wins" : "win"} race ${S.games}!</h2>
     <div class="podium">${r.finish.map((n, i) => `<span class="ribbon p${i + 1}">${PLACE[i]} ${hn(n)} ${horseName(n)}</span>`).join("")}</div>
-    <div class="rwrap"><table class="rtab"><tr><th></th><th>Purses</th><th>Bets</th><th>Jockey sets</th><th>Money</th>${bonus ? "<th>Horse bonus</th>" : ""}<th>Total</th></tr>
-    ${rows.map((x) => `<tr class="${r.winners.includes(x.seat) ? "win" : ""}"><td>${who(x.seat)}</td><td>$${x.purse}</td><td title="${x.lines.map((l) => `#${l.n}: $${l.bet} ×${l.mult}`).join(", ")}">$${x.bets}</td><td>$${x.sets}</td><td>$${x.money}</td>${bonus ? `<td>$${x.bonus}</td>` : ""}<td>$${x.total}</td></tr>`).join("")}</table></div>
-    <p class="hint">Bets pay the odds for 1st, 2nd or 3rd. A horse past the No Bet line that did not finish pays the bet back. Each helmet and jersey pair is worth $5.</p>
+    <div class="rwrap"><table class="rtab"><tr><th></th><th>Purses</th><th>Bets</th><th>Jockey sets</th><th>Money</th>${bonus ? "<th>Cards &amp; event</th>" : ""}<th>Total</th></tr>
+    ${rows.map((x) => `<tr class="${r.winners.includes(x.seat) ? "win" : ""}"><td>${who(x.seat)}</td><td>$${x.purse}</td><td title="${x.lines.map((l) => `#${l.n}: $${l.bet} ×${l.mult}`).join(", ")}">$${x.bets}</td><td>$${x.sets}</td><td>$${x.money}</td>${bonus ? `<td title="${esc(noteText(x))}">${x.bonus < 0 ? "-" : ""}$${Math.abs(x.bonus)}</td>` : ""}<td>$${x.total}</td></tr>`).join("")}</table></div>
+    ${noted.length ? `<ul class="notes">${noted.map((x) => `<li>${who(x.seat)}: ${esc(noteText(x))}</li>`).join("")}</ul>` : ""}
+    <p class="hint">${esc(setLabel())} horses${S.race?.event ? `, ${esc(EVENT[S.race.event].name)}` : ""}. Bets pay the odds for 1st, 2nd or 3rd. A horse past the No Bet line that did not finish pays the bet back. ${conv ? "A circled helmet and jersey pair is worth $7, and the others were paid $5 when they were completed." : "Each helmet and jersey pair is worth $5."}</p>
     <div class="foot"><button class="btn gold cheer" data-act="cheer">Congratulate</button>${S.isHost ? `<button class="btn primary" data-act="start">Rematch</button>` : ""}<button class="btn" data-act="close">Close</button></div>`;
 }
 function rulesHTML() {
-  const deck = S?.deck?.length ? `<h3>Horses in this race</h3><div class="abl">${S.deck.map((c, i) => `<span>${hn(i + 1)} <b>${esc(c.name)}</b></span><span><b>${TRIGGER[c.on]}${c.die ? " " + c.die : ""}:</b> ${esc(c.text)}</span>`).join("")}</div>` : "";
+  const deck = S?.deck?.length ? `<h3>Horses in this race: ${esc(setLabel())}</h3><div class="abl">${S.deck.map((c, i) => `<span>${hn(i + 1)} <b>${esc(c.name)}</b></span><span>${abilityHTML(c, ":")}</span>`).join("")}</div>` : "";
+  const event = S?.event && S.phase !== "lobby" ? `<h3>Track event in this race</h3>${eventCardHTML(EVENT[S.event])}` : "";
   return `<h2>How to play</h2>
   <p>Have the most money when the race ends. The race ends at the close of the round in which the third horse crosses the line.</p>
   <h3>Each round</h3><ul><li>The active player rolls both dice. The horse on the 8-sided die moves 1, 2 or 3 spaces.</li>
@@ -444,14 +560,22 @@ function rulesHTML() {
   <li><b>Jersey.</b> Mark it, then mark an X for any horse on that horse's card, so it moves along whenever that number is rolled.</li>
   <li><b>Bet.</b> Put $1 to $3 on the horse. Not past the No Bet line without its helmet, and never on a horse that has finished.</li>
   <li><b>Buy.</b> Pay the cost to own the horse and use its ability. Not once it has finished.</li></ul>
+  <h3>Horse cards</h3><ul><li>The host picks one of nine sets of eight horses, a random set, or a random mix with one card for each number.</li>
+  <li>A card's ability works only while someone owns the horse, and only for that owner.</li>
+  <li>An ability that says "instead" is a choice: you may take the normal action as usual.</li>
+  <li>A free bet still obeys the No Bet line, and money never drops below $0.</li></ul>
+  <h3>Track events</h3><ul><li>The host may add one track event from the expansion to a race, or leave it to chance. It is shown when the race starts and stays on the tag in the top bar.</li></ul>
   <h3>Wilds and getting stuck</h3><ul><li>Mark one of your three wilds to act on any other number this turn.</li><li>If the rolled number gives you no action, you may spend the turn erasing one wild mark.</li></ul>
   <h3>The finish</h3><ul><li>Only the dice and the movement bars carry a horse over the line. Bonuses and abilities stop on the last space.</li><li>Three horses finish. After that, the rest stop on the last space.</li><li>No horse moves back behind the start.</li></ul>
   <h3>Scoring</h3><ul><li>Purses for horses you own: $35, $25, $15 for 1st, 2nd, 3rd.</li><li>Bets pay the horse's odds for its place. A horse past the No Bet line that did not finish pays 1×. Other bets are lost.</li><li>$5 for each helmet and jersey pair on the same horse, plus the money you kept and any "at scoring" ability.</li></ul>
-  ${deck}
+  ${event}${deck}
   <p class="legal">Not affiliated with Perplext. This free fan-made version of Long Shot: The Dice Game earns no money, and the game and its ideas belong to their creators. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.longshotdicegame.com" target="_blank" rel="noopener noreferrer">longshotdicegame.com</a></p>
   <div class="foot"><button class="btn primary" data-act="close">Got it</button></div>`;
 }
 $("#rulesBtn").onclick = () => openModal(rulesHTML());
+$("#setTag").onclick = () => openModal(rulesHTML());
+$("#eventTag").onclick = () => { if (S?.event) openModal(`${eventCardHTML(EVENT[S.event])}<div class="foot"><button class="btn primary" data-act="close">Got it</button></div>`); };
+$("#reveal").onclick = () => { $("#reveal").hidden = true; };
 $("#roomTag").onclick = () => copyInvite($("#roomTag"));
 $("#boardBtn").onclick = () => document.body.classList.toggle("show-board");
 
@@ -545,10 +669,17 @@ function celebrate({ seed = 0, ribbons = true, sound, colors = COLORS } = {}) {
 // ---------- input ----------
 function doAction(kind, amt) {
   const L = mine(); if (!L?.main) return;
-  if (kind === "unwild" || kind === "pass") return send({ type: "act", kind });
+  if (["unwild", "pass", "sell", "bank"].includes(kind)) return send({ type: "act", kind });
   const n = ui.wild ? ui.wildN : L.main.rolled; if (!n) return;
-  const base = { type: "act", kind, wild: ui.wild, n };
-  if (kind === "concession") { const cells = L.main.acts[n].concession; if (cells.length > 1) { ui.cells = cells; return renderAct(); } return send({ ...base, cell: cells[0] }); }
+  const base = { type: "act", kind, wild: ui.wild, n }, o = L.main.acts[n];
+  if (kind === "concession" || kind === "erase") {
+    const cells = o[kind];
+    if (cells.length > 1) { ui.cells = cells; ui.cellKind = kind; return renderAct(); }
+    return send({ ...base, cell: cells[0] });
+  }
+  if (kind === "jerseyAlt") { ui.sub = { kind: "jersey", key: "target", options: o.jerseyAlt, title: "Dirty Laundry: mark the jersey of which horse you have bet on? Its X goes on that horse's card." }; return renderAct(); }
+  if (kind === "unbar") { ui.sub = { kind: "unbar", key: "x", options: o.unbar, title: `Into Thin Air: erase which horse's mark from card ${hn(n)}?` }; return renderAct(); }
+  if (kind === "betBelow") return send({ ...base, kind: "bet", amt, below: true });
   send(kind === "bet" ? { ...base, amt } : base);
 }
 document.addEventListener("click", (e) => {
@@ -558,7 +689,10 @@ document.addEventListener("click", (e) => {
   const kick = t.closest("[data-kick]"); if (kick) return send({ type: "kick", seat: Number(kick.dataset.kick) });
   const away = t.closest("[data-away]"); if (away) return send({ type: "away", seat: Number(away.dataset.away), on: away.dataset.on === "1" });
   const set = t.closest("[data-set]"); if (set && !set.disabled) return send({ type: "options", set: set.dataset.set });
-  const cell = t.closest("button[data-cell]"); if (cell && !cell.disabled) { const L = mine(); if (L?.pending) return send({ type: "choose", value: Number(cell.dataset.cell) }); if (L?.main && ui.cells) return send({ type: "act", kind: "concession", wild: ui.wild, n: ui.wild ? ui.wildN : L.main.rolled, cell: Number(cell.dataset.cell) }); return; }
+  const evt = t.closest("[data-event]"); if (evt && !evt.disabled) return send({ type: "options", event: evt.dataset.event });
+  const setup = t.closest("[data-setup]"); if (setup && !setup.disabled) { if (mine()?.setup) send({ type: "setup", value: Number(setup.dataset.setup) }); return; }
+  const sub = t.closest("[data-sub]"); if (sub && !sub.disabled) { const L = mine(); if (L?.main && ui.sub) send({ type: "act", kind: ui.sub.kind, wild: ui.wild, n: ui.wild ? ui.wildN : L.main.rolled, [ui.sub.key]: Number(sub.dataset.sub) }); return; }
+  const cell = t.closest("button[data-cell]"); if (cell && !cell.disabled) { const L = mine(); if (L?.pending) return send({ type: "choose", value: Number(cell.dataset.cell) }); if (L?.main && ui.cells) return send({ type: "act", kind: ui.cellKind ?? "concession", wild: ui.wild, n: ui.wild ? ui.wildN : L.main.rolled, cell: Number(cell.dataset.cell) }); return; }
   const pick = t.closest("[data-pick]"); if (pick && !pick.disabled) { if (mine()?.pending) send({ type: "choose", value: /^\d+$/.test(pick.dataset.pick) ? Number(pick.dataset.pick) : pick.dataset.pick }); return; }
   const wn = t.closest("[data-wn]"); if (wn && !wn.disabled) { ui.wildN = Number(wn.dataset.wn); return renderAct(); }
   const act = t.closest("[data-do]"); if (act && !act.disabled) return doAction(act.dataset.do, Number(act.dataset.amt));
@@ -570,13 +704,14 @@ document.addEventListener("click", (e) => {
   else if (a === "results") openModal(resultsHTML());
   else if (a === "cheer") send({ type: "congrats" });
   else if (a === "hideBoard") document.body.classList.remove("show-board");
-  else if (a === "wild") { ui.wild = !ui.wild; ui.wildN = null; ui.cells = null; renderAct(); }
-  else if (a === "back") { ui.cells = null; renderAct(); }
+  else if (a === "wild") { ui.wild = !ui.wild; ui.wildN = null; ui.cells = null; ui.sub = null; renderAct(); }
+  else if (a === "back") { ui.cells = null; ui.sub = null; renderAct(); }
   else if (a === "skip") { if (mine()?.pending) send({ type: "choose", skip: true }); }
   else if (a === "roll") { if (mine()?.roll) send({ type: "roll" }); }
   else send({ type: a });
 });
-document.addEventListener("change", (e) => { if (e.target.id === "quickBots") send({ type: "options", quickBots: e.target.checked }); });
+document.addEventListener("toggle", (e) => { if (e.target.matches?.(".setlist")) ui.setOpen = e.target.open; }, true);
+document.addEventListener("change", (e) => { if (e.target.dataset?.opt) send({ type: "options", [e.target.dataset.opt]: e.target.value }); if (e.target.id === "quickBots") send({ type: "options", quickBots: e.target.checked }); });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeModal(); document.body.classList.remove("show-board"); }
   if (e.target.closest("input") || !S) return;

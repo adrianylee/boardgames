@@ -12,7 +12,7 @@ const post = async (path, body) => {
   return { status: r.status, ...(await r.json()) };
 };
 const secrets = [];
-const stats = { frames: 0, races: 0, rounds: 0, reconnects: 0, covered: 0, nudges: 0, congrats: 0, kinds: {} };
+const stats = { frames: 0, races: 0, rounds: 0, reconnects: 0, covered: 0, nudges: 0, congrats: 0, kinds: {}, sets: new Set(), events: new Set(), setups: 0, hiddenLucky: 0 };
 
 class Bot {
   constructor(name, { delay = 5 } = {}) { Object.assign(this, { name, delay, S: null, errors: [], sentAt: -1, cheers: 0, frames: 0 }); }
@@ -36,11 +36,17 @@ class Bot {
     if (m.type === "congrats") { this.cheers = m.n; return; }
     if (m.type !== "state") return;
     for (const x of secrets) assert.ok(!raw.includes(x), `${this.name} was sent a seat id or token`);
+    assert.ok(!/"source"|generated|Generated/.test(raw), "where a card's text came from is never sent");
     const s = m.state;
     stats.frames++; this.frames++;
     assert.equal(s.players[s.you].name, this.name, "each seat sees itself");
     if (s.phase === "play") {
-      assert.equal(s.legal != null, s.waiting === s.you, "only the seat to move is told its options");
+      // Lucky numbers are picked by everyone at once. Otherwise one seat moves at a time.
+      if (s.step === "setup" && s.setup.k === "lucky") assert.equal(s.legal != null, s.setup.todo.includes(s.you));
+      else assert.equal(s.legal != null, s.waiting === s.you, "only the seat to move is told its options");
+      stats.sets.add(s.race.set); if (s.event) stats.events.add(s.event);
+      s.players.forEach((p, i) => { if (i !== s.you) { assert.equal(p.lucky, null, "another seat's lucky number stays hidden"); assert.equal(p.luckyPot, 0); if (s.event === "lucky" && s.step !== "setup") stats.hiddenLucky++; } });
+      assert.ok(!s.events.some((e) => e.t === "lucky" && e.by !== s.you), "another seat's lucky win is not sent");
       assert.ok(s.finish.length <= 3);
       for (const h of s.horses) assert.ok(h.pos >= 0 && h.pos <= TRACK);
       for (const p of s.players) assert.ok(p.money >= 0 && p.wilds <= 3);
@@ -55,6 +61,8 @@ class Bot {
         this.sentAt = seq;
         const a = botMove(this.S, this.S.you);
         if (a.type === "act") stats.kinds[a.kind] = (stats.kinds[a.kind] ?? 0) + 1;
+        // Everyone picks a lucky number at once, so another seat's pick can arrive before the server has taken this one.
+        if (a.type === "setup") { if (this.setupFor === this.S.games) return; this.setupFor = this.S.games; stats.setups++; }
         this.send(a);
       }, this.delay);
     }
@@ -70,6 +78,7 @@ function checkResult(bots) {
     assert.equal(s.result.rows.length, s.players.length);
     for (const r of s.result.rows) assert.equal(r.total, r.purse + r.bets + r.sets + r.money + r.bonus);
     assert.deepEqual(s.result, bots[0].S.result, "every seat sees the same result");
+    if (s.race.event === "lucky") assert.ok(s.players.every((p) => p.lucky >= 1 && p.lucky <= 8), "lucky numbers are shown at scoring");
   }
   stats.races++; stats.rounds += bots[0].S.round;
 }
@@ -93,12 +102,13 @@ if (process.env.JOIN) {
   assert.equal((await post(`/api/${host.code}/join`, { name: "host" })).status, 400, "duplicate names are refused");
   assert.equal((await post(`/api/ZZZZ/join`, { name: "x" })).status, 404, "unknown rooms are refused");
   assert.equal((await post(`/api/${host.code}/resume`, { token: "nope" })).status, 403, "a bad token gets no seat");
-  host.send({ type: "addBot" }); host.send({ type: "addBot" }); host.send({ type: "options", set: "mix", quickBots: true });
+  host.send({ type: "addBot" }); host.send({ type: "addBot" }); host.send({ type: "options", set: "mix", event: "lucky", quickBots: true });
   guest.send({ type: "start" });
   await until(() => host.S?.players.length === 4 && guest.errors.length, "bots to sit down");
   assert.match(guest.errors.join(), /Only the host/);
   guest.errors = [];
   assert.equal(host.S.phase, "lobby");
+  assert.deepEqual([guest.S.options.set, guest.S.options.event], ["mix", "lucky"], "everyone sees the host's choice");
   host.send({ type: "start" });
   await until(() => guest.S.round >= 3, "round 3");
   guest.idle = true; guest.ws.close();
@@ -142,11 +152,12 @@ for (const n of [2, 8]) {
   const host = await new Bot("Host").sit(), bots = [host];
   for (let i = 1; i < n; i++) bots.push(await new Bot("Bot" + i).sit(host.code));
   if (n === 8) assert.equal((await post(`/api/${host.code}/join`, { name: "Ninth" })).status, 400, "a ninth player is refused");
-  host.send({ type: "options", set: n === 2 ? "A" : "B" });
+  host.send({ type: "options", set: n === 2 ? "market" : "random", event: n === 2 ? "mud" : "random" });
   await sleep(100);
   host.send({ type: "start" });
   await over(host); await sleep(200);
   checkResult(bots);
+  if (n === 2) { assert.deepEqual(host.S.race, { set: "market", event: "mud" }); assert.ok(host.S.mud >= 3, "the mud pit was placed"); }
   const end = host.S.result;
   assert.equal((await post(`/api/${host.code}/join`, { name: "Late" })).status, n === 8 ? 400 : 200, "joining is open between races while there is a seat");
   host.send({ type: "start" });
@@ -155,6 +166,7 @@ for (const n of [2, 8]) {
   bots.forEach((b) => b.ws.close());
   console.log(`${n} people: ${end.rows.map((r) => r.total).join(" ")}, winners ${end.winners}`);
 }
-console.log(JSON.stringify(stats));
+console.log(JSON.stringify({ ...stats, sets: [...stats.sets], events: [...stats.events] }));
+assert.ok(stats.setups >= 5 && stats.hiddenLucky > 0, "track events were set up over the sockets, and lucky numbers stayed private");
 for (const k of ["concession", "helmet", "jersey", "bet", "buy"]) assert.ok(stats.kinds[k] > 0, `socket bots used ${k}`);
 process.exit(0);

@@ -31,6 +31,8 @@
   <header class="top">
     <div class="brand panel"><b>Long Shot</b><span id="roundInfo"></span></div>
     <button class="tag" id="roomTag" type="button" title="Copy the invite link"></button>
+    <button class="tag soft" id="setTag" type="button" title="The horse set in this race" hidden></button>
+    <button class="tag evt" id="eventTag" type="button" title="The track event in this race" hidden></button>
     <div class="players" id="players"></div>
     <div class="spacer"></div>
     <button class="btn mobile" id="boardBtn" type="button">Boards</button>
@@ -44,6 +46,7 @@
 </div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="nudges" aria-live="assertive"></div>
+<div id="reveal" role="status" hidden></div>
 <div id="modal" class="modal" hidden><div class="panel modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 <script type="module" src="/app.js"></script>
 <script src="/legal.js" data-game="Long Shot: The Dice Game" data-publisher="Perplext" data-buy="https://www.longshotdicegame.com" defer></script>
