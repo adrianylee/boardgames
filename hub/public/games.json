@@ -387,5 +387,16 @@
     "url": "https://coup.beancryptomogul.workers.dev/",
     "bg": "#3b2a1c",
     "cover": { "type": "image", "src": "coup.svg" }
+  },
+  {
+    "id": "ticket-to-ride",
+    "name": "Ticket to Ride",
+    "kind": "Route building",
+    "blurb": "Claim railways across Europe or the Nordic Countries, dig tunnels, sail ferries and finish your tickets.",
+    "players": "2–5",
+    "time": "45 min",
+    "url": "https://ticket-to-ride.beancryptomogul.workers.dev/",
+    "bg": "#ead6a6",
+    "cover": { "type": "image", "src": "ticket-to-ride.svg" }
   }
 ]

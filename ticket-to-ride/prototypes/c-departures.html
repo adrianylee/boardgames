@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ticket to Ride · Departures</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<style>
+:root{
+  --paper:#F5F4F0; --paper2:#EAE9E4; --ink:#141414; --mute:#76797C; --rule:#CFCEC8;
+  --sea:#D2E2EC; --land:#E6E6E1; --sig:#FFD200; --ok:#2FD07A; --warn:#FF5A36;
+  --rw:clamp(360px,25vw,480px); --mw:clamp(112px,8.2vw,150px);
+  --hudh:58px; --barh:94px; --foot:22px;
+  --grot:'Inter Tight',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font-family:var(--grot);display:grid;grid-template-rows:var(--hudh) minmax(0,1fr) var(--barh) var(--foot);width:100vw;height:100vh;-webkit-font-smoothing:antialiased;user-select:none}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:1em;height:1em;display:inline-block;vertical-align:-.12em;fill:currentColor}
+
+/* HUD band */
+.hud{background:var(--ink);color:#fff;display:flex;align-items:stretch;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;padding:0 16px 0 0;border-right:1px solid #333}
+.brand .mark{width:var(--hudh);height:var(--hudh);background:var(--sig);color:var(--ink);display:grid;place-items:center}
+.brand .mark svg{width:30px;height:30px}
+.brand b{font-weight:900;font-size:17px;letter-spacing:-.02em;line-height:1}
+.brand small{display:block;font-weight:600;font-size:10px;letter-spacing:.14em;color:#9a9a9a;margin-top:3px;text-transform:uppercase}
+.mapsw{display:flex;align-items:center;gap:0;padding:0 12px;border-right:1px solid #333}
+.mapsw button{background:transparent;border:1.5px solid #fff;color:#fff;font-weight:700;font-size:12px;padding:6px 10px;letter-spacing:.02em}
+.mapsw button+button{border-left:0}
+.mapsw button.on{background:#fff;color:var(--ink)}
+.rulenote{flex:1;min-width:0;padding:0 14px;display:flex;flex-direction:column;justify-content:center;font-size:11px;line-height:1.35;color:#b9b9b9}
+.rulenote b{color:#fff;font-weight:700;letter-spacing:.06em;text-transform:uppercase;font-size:10px}
+.rulenote span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plates{display:flex}
+.plate{width:166px;padding:7px 10px 6px 14px;border-left:1px solid #333;position:relative;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-content:center;gap:2px 6px;transition:background .25s}
+.plate::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--pc)}
+.plate .nm{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:6px}
+.plate .st{grid-column:1/3;display:flex;gap:9px;font:500 10.5px var(--mono);color:#aaa}
+.plate .st span{display:flex;align-items:center;gap:3px}
+.plate.now{background:#262626}
+.plate.now::after{content:'';position:absolute;left:6px;right:0;bottom:0;height:3px;background:var(--sig)}
+.plate .tag{font:700 8.5px var(--mono);letter-spacing:.08em;background:var(--sig);color:var(--ink);padding:1px 4px;display:none}
+.plate.now .tag{display:inline-block}
+.plate.bump{animation:bump .35s}
+.ctr{display:inline-flex;font:800 20px/1 var(--mono);background:#000;padding:2px 3px;gap:2px;border-radius:2px}
+.wh{display:block;height:1em;overflow:hidden;width:.68em;background:#1b1b1b;position:relative}
+.wh::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
+.strip{display:flex;flex-direction:column;transition:transform .55s cubic-bezier(.5,1.5,.5,1)}
+.strip i{font-style:normal;height:1em;text-align:center}
+.lastround{display:none;align-items:center;padding:0 12px;background:var(--warn);color:#fff;font-weight:900;font-size:12px;letter-spacing:.1em;animation:blink 1s steps(2) infinite}
+.lastround.on{display:flex}
+@keyframes blink{50%{opacity:.6}}
+
+/* main */
+main{display:grid;grid-template-columns:var(--mw) minmax(0,1fr) var(--rw);min-height:0}
+.market{border-right:2px solid var(--ink);display:flex;flex-direction:column;min-height:0;background:var(--paper)}
+.market h4,.col h4{margin:0;font:800 10px var(--grot);letter-spacing:.16em;text-transform:uppercase;padding:8px 10px 6px;border-bottom:1px solid var(--rule);display:flex;justify-content:space-between}
+.plats{flex:1;display:grid;grid-template-rows:repeat(6,1fr);gap:6px;padding:8px;min-height:0}
+.plat{position:relative;border:2px solid var(--ink);background:#fff;padding:0;display:grid;grid-template-rows:auto 1fr;text-align:left;min-height:0;overflow:hidden;transition:transform .15s}
+.plat:hover:not(.lock){transform:translateX(3px)}
+.plat .ph{display:flex;align-items:center;justify-content:space-between;padding:2px 0 2px 6px;font:700 8.5px var(--grot);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.plat .pn{background:var(--ink);color:#fff;font:800 13px/1 var(--mono);padding:3px 6px}
+.plat .blk{position:relative;display:grid;place-items:center;font:800 10px var(--grot);letter-spacing:.12em;text-transform:uppercase}
+.plat .blk svg{width:34px;height:22px}
+.plat.lock{cursor:not-allowed}
+.plat.lock .blk{filter:grayscale(.7) opacity(.45)}
+.plat .lk{display:none;position:absolute;inset:auto 0 0 0;background:var(--ink);color:var(--sig);font:700 7.5px var(--grot);letter-spacing:.06em;text-transform:uppercase;padding:2px 4px;text-align:center}
+.plat.lock .lk{display:block}
+.plat.arrive .blk{animation:arrive .4s cubic-bezier(.3,1.4,.5,1)}
+.plat.reset .blk{animation:resetflip .5s both}
+@keyframes arrive{from{transform:translateX(-100%)}}
+@keyframes resetflip{0%{transform:scaleY(1)}45%{transform:scaleY(0)}55%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+.plat.deck .blk{background:repeating-linear-gradient(135deg,var(--ink) 0 7px,#2b2b2b 7px 14px);color:#fff}
+.plat.deck .blk b{font:800 18px var(--mono);background:var(--ink);padding:0 4px}
+.plat:disabled{cursor:default}
+
+.mapwrap{position:relative;background:var(--sea);overflow:hidden;min-width:0;min-height:0}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mapsign{position:absolute;left:12px;top:12px;background:var(--ink);color:#fff;padding:6px 10px 6px 8px;display:flex;align-items:center;gap:8px;pointer-events:none}
+.mapsign b{font-weight:900;font-size:16px;letter-spacing:-.01em}
+.mapsign small{font:600 10px var(--mono);color:#aaa}
+.modehint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:var(--sig);color:var(--ink);font-weight:800;font-size:12px;padding:6px 12px;letter-spacing:.04em;display:none;pointer-events:none;border:2px solid var(--ink)}
+.modehint.on{display:block}
+
+/* SVG map styling */
+.land{transition:opacity .25s}
+.grid line{stroke:#fff;stroke-width:1;opacity:.55}
+.sealab{font:600 13px var(--grot);letter-spacing:.42em;fill:#8FAFC3;text-transform:uppercase}
+.route{cursor:pointer;transition:opacity .2s}
+.route .halo{stroke:transparent;stroke-width:24;stroke-linecap:round;fill:none}
+.route:hover .halo{stroke:rgba(20,20,20,.13)}
+.route.sel .halo{stroke:var(--sig)}
+.route.hl .halo{stroke:rgba(255,210,0,.75)}
+.route .hit{stroke:transparent;stroke-width:20;fill:none}
+.route.closed{opacity:.22}
+.route .dot{display:none;fill:#fff}
+.sp.on .bar{transform:scale(1,1.4);fill:var(--pc)!important;stroke:#111!important;stroke-width:2!important;stroke-dasharray:none!important;animation:snap .3s cubic-bezier(.3,1.8,.5,1);transform-box:fill-box;transform-origin:center}
+.sp.on .deco{display:none}
+.sp.on .dot{display:block}
+@keyframes snap{0%{transform:scale(1.7,2.4)}100%{transform:scale(1,1.4)}}
+.city{cursor:default;transition:opacity .2s}
+.city circle.ring{fill:#fff;stroke:var(--ink);stroke-width:3.5}
+.city.hl circle.ring{fill:var(--sig);stroke-width:4.5}
+.clabel{font:700 17px var(--grot);fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:4.5px;stroke-linejoin:round;pointer-events:none;transition:opacity .2s;letter-spacing:-.01em}
+.clabel.hl{font-size:21px}
+svg.focus .route:not(.hl){opacity:.1}
+svg.focus .city:not(.hl){opacity:.18}
+svg.focus .clabel:not(.hl){opacity:.12}
+svg.focus .land{opacity:.45}
+svg.focus .stn{opacity:.2}
+svg.pick .city{cursor:crosshair}
+svg.pick .city:hover circle.ring{fill:var(--sig);stroke-width:5}
+svg.pick .route{pointer-events:none;opacity:.45}
+.pulse{stroke:#fff;stroke-width:17;stroke-linecap:round;fill:none;filter:drop-shadow(0 0 6px #fff)}
+.pop{font:800 22px var(--mono);fill:#fff;pointer-events:none}
+.popbg{pointer-events:none}
+.popg{animation:popup 1.4s ease-out forwards;transform-box:fill-box;transform-origin:center}
+@keyframes popup{0%{transform:translateY(8px) scale(.4);opacity:0}15%{transform:translateY(0) scale(1.15);opacity:1}25%{transform:scale(1)}75%{opacity:1}100%{transform:translateY(-34px);opacity:0}}
+.stn .sbody{stroke:#111;stroke-width:2}
+.stn{animation:stnin .45s cubic-bezier(.3,1.7,.5,1);transform-box:fill-box;transform-origin:bottom center}
+@keyframes stnin{from{transform:scale(0) translateY(-20px)}}
+.ghost{pointer-events:none;opacity:.8}
+
+/* right column */
+.col{display:flex;flex-direction:column;min-height:0;border-left:2px solid var(--ink);background:var(--paper)}
+.board{flex:1;min-height:0;margin:8px 8px 0;background:#0E0E0E;color:#F2F2EC;display:flex;flex-direction:column;container-type:inline-size;border-radius:2px;box-shadow:inset 0 0 0 1px #000}
+.bhead{display:flex;align-items:baseline;justify-content:space-between;padding:8px 10px 4px}
+.bhead b{font:900 18px var(--grot);letter-spacing:.02em;color:#fff;display:flex;align-items:center;gap:8px}
+.bhead b svg{width:18px;height:18px;fill:var(--sig)}
+.bhead .clock{font:700 15px var(--mono);color:var(--sig)}
+.bsub{padding:0 10px 4px;font:600 10px var(--grot);letter-spacing:.1em;text-transform:uppercase;color:#8d8d8d;min-height:16px}
+.bsub em{font-style:normal;color:var(--sig)}
+.cols{display:grid;grid-template-columns:6px 1fr;gap:5px;padding:0 10px 4px;font:700 8.5px var(--grot);letter-spacing:.14em;color:#777}
+.cols div:last-child{display:grid;grid-template-columns:repeat(34,1fr)}
+.rows{flex:1;min-height:0;overflow-y:auto;padding:0 10px 8px;scrollbar-width:thin;scrollbar-color:#333 transparent}
+.row{display:grid;grid-template-columns:6px 1fr;gap:5px;margin-bottom:4px;align-items:stretch;border-radius:1px;transition:background .15s}
+.row .stripe{background:#333}
+.row.click{cursor:pointer}
+.row:hover{background:#262626;outline:1px solid #444}
+.cells{display:grid;grid-template-columns:repeat(34,1fr);gap:1px;font:700 calc((100cqw - 31px)/34*1.12)/1 var(--mono)}
+.fc{position:relative;background:#1E1E1E;height:1.6em;display:grid;place-items:center;overflow:hidden;border-radius:1px;perspective:40px}
+.fc::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:#050505}
+.fc.f span{animation:flapIn 70ms ease-out}
+.fc.f::before{content:'';position:absolute;left:0;right:0;top:0;height:50%;background:#2c2c2c;transform-origin:bottom;animation:flapTop 70ms ease-in forwards;z-index:1}
+@keyframes flapIn{from{transform:scaleY(.2);opacity:.4}}
+@keyframes flapTop{from{transform:rotateX(0)}to{transform:rotateX(-90deg)}}
+.row.long .fc{background:#0B3C88}
+.row.arr .fc:nth-child(n+28){color:var(--ok)}
+.row.ontime .fc:nth-child(n+28){color:var(--sig)}
+.row.dim .fc{color:#666}
+.row.keep .fc:nth-child(n+28){color:#111;background:var(--sig)}
+.row.match .fc:nth-child(n+25){background:var(--warn);color:#fff}
+.row.clear .fc:nth-child(n+28){color:var(--ok)}
+.row.hdr .fc{background:transparent;color:#777}
+.row.hdr::after,.row.hdr .stripe{background:transparent}
+.empty{padding:12px 0;font:600 11px var(--mono);color:#666}
+
+/* ticket machine */
+.machine{margin:8px 8px 0;background:#D9D8D2;border:2px solid var(--ink);display:none;flex-direction:column;max-height:52%;min-height:0}
+.machine.on{display:flex;animation:slideup .25s cubic-bezier(.3,1.3,.5,1)}
+@keyframes slideup{from{transform:translateY(30px);opacity:0}}
+.screen{background:#11231a;color:#8CF5B0;font:700 12px/1.4 var(--mono);padding:7px 10px;margin:8px 8px 6px;border:2px solid #000;box-shadow:inset 0 0 12px rgba(0,0,0,.6);text-transform:uppercase}
+.screen .big{font-size:15px;color:#c8ffd9}
+.screen .why{color:#FFB09B}
+.fares{overflow-y:auto;padding:0 8px;display:flex;flex-direction:column;gap:5px;min-height:0}
+.fare{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;background:#fff;border:2px solid var(--ink);padding:5px 8px 5px 0;text-align:left}
+.fare .fn{background:var(--ink);color:#fff;font:800 12px var(--mono);align-self:stretch;display:grid;place-items:center}
+.fare.on{background:var(--sig);box-shadow:4px 4px 0 var(--ink);transform:translate(-2px,-2px)}
+.fare .cs{display:flex;gap:4px;flex-wrap:wrap}
+.fare small{font:700 9px var(--grot);letter-spacing:.06em;text-transform:uppercase;color:#444}
+.mini{display:inline-flex;align-items:center;gap:3px;font:800 11px var(--mono)}
+.mini i{width:18px;height:13px;display:inline-block;border:1.5px solid var(--ink)}
+.mbtns{display:flex;gap:6px;padding:8px}
+.mbtn{flex:1;border:2px solid var(--ink);background:#fff;font-weight:800;font-size:13px;padding:8px 6px;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:6px}
+.mbtn.go{background:var(--ink);color:var(--sig)}
+.mbtn.go:hover:not(:disabled){background:#000}
+.mbtn:disabled{opacity:.35;cursor:not-allowed}
+kbd{font:700 9px var(--mono);border:1px solid currentColor;border-radius:2px;padding:0 3px;opacity:.75}
+
+.annc{margin:8px;background:#0E0E0E;color:#bdbdbd;height:96px;display:flex;flex-direction:column;overflow:hidden;border-radius:2px;flex:none}
+.annc .ah{display:flex;align-items:center;gap:6px;padding:5px 8px;font:800 9px var(--grot);letter-spacing:.16em;color:#fff;border-bottom:1px solid #222}
+.annc .ah svg{width:13px;height:13px;fill:var(--sig)}
+.ticker{overflow:hidden;white-space:nowrap;font:700 12.5px var(--mono);color:var(--sig);padding:5px 0 4px;border-bottom:1px solid #222}
+.ticker span{display:inline-block;padding:0 10px;min-width:100%;animation:tick linear infinite}
+@keyframes tick{0%,25%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+.hist{padding:3px 8px;font:500 10.5px/1.45 var(--mono);color:#7c7c7c;overflow:hidden}
+.hist div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hist div:first-child{color:#b5b5b5;animation:fadein .4s}
+@keyframes fadein{from{opacity:0;transform:translateY(-5px)}}
+
+/* bottom bar */
+.bar{border-top:2px solid var(--ink);display:grid;grid-template-columns:250px minmax(0,1fr) auto;background:var(--paper);min-width:0}
+.status{background:var(--ink);color:#fff;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:4px;position:relative;overflow:hidden}
+.status .s1{font:900 20px/1 var(--grot);letter-spacing:-.01em;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.status .s1 svg{width:20px;height:20px;fill:var(--sig)}
+.status .s2{font:500 11px/1.3 var(--grot);color:#b5b5b5}
+.status.mine{background:#000}
+.status.mine::after{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--sig)}
+.hand{display:flex;align-items:center;gap:8px;padding:8px 14px 0;min-width:0}
+.hand .lbl{font:800 9.5px var(--grot);letter-spacing:.16em;writing-mode:vertical-rl;transform:rotate(180deg);color:var(--mute)}
+.chip{width:clamp(44px,3.8vw,62px);display:flex;flex-direction:column;align-items:stretch;gap:3px;transition:transform .18s,opacity .2s;position:relative}
+.chip .cb{height:clamp(36px,3.4vw,48px);border:2px solid var(--ink);display:grid;place-items:center;font:800 19px var(--mono);position:relative}
+.chip .cb svg{position:absolute;width:20px;height:13px;left:3px;top:2px;opacity:.9}
+.chip .cn{font:700 8.5px var(--grot);letter-spacing:.1em;text-transform:uppercase;text-align:center;color:var(--mute)}
+.chip.zero{opacity:.28}
+.chip.pay{transform:translateY(-9px)}
+.chip.pay .cb{outline:3px solid var(--sig);outline-offset:2px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+.chip .minus{position:absolute;top:-8px;right:-8px;background:var(--warn);color:#fff;font:800 10px var(--mono);padding:1px 4px;display:none;z-index:2}
+.chip.pay .minus{display:block}
+.chip.bumped .cb{animation:bump .35s}
+@keyframes bump{40%{transform:scale(1.15)}}
+.acts{display:flex;align-items:center;gap:8px;padding:0 12px;border-left:1px solid var(--rule)}
+.abtn{border:2px solid var(--ink);background:#fff;font-weight:800;font-size:12.5px;padding:8px 10px;display:flex;align-items:center;gap:7px;letter-spacing:.01em;white-space:nowrap}
+.abtn svg{width:18px;height:18px}
+.abtn:hover:not(:disabled){background:var(--sig)}
+.abtn:disabled{opacity:.35;cursor:not-allowed}
+.abtn.on{background:var(--sig)}
+.keys{font:500 9.5px/1.5 var(--mono);color:var(--mute);display:grid;grid-template-columns:auto auto;gap:0 8px;margin-left:4px}
+.keys b{color:var(--ink);font-weight:800}
+
+footer{font:500 10.5px var(--grot);color:var(--mute);display:flex;align-items:center;padding:0 12px;border-top:1px solid var(--rule);background:var(--paper2);white-space:nowrap;overflow:hidden}
+footer a{color:var(--ink);font-weight:700;margin-left:4px}
+
+.flycard{position:fixed;width:44px;height:30px;border:2px solid var(--ink);z-index:50;pointer-events:none;display:grid;place-items:center;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.flycard svg{width:26px;height:17px}
+.tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:#fff;padding:6px 9px;font:600 11.5px var(--grot);display:none;max-width:280px;border-left:4px solid var(--sig)}
+.tip b{font-weight:800;display:block;font-size:12.5px}
+.tip span{font:600 10.5px var(--mono);color:#bbb}
+.toast{position:fixed;left:50%;bottom:calc(var(--barh) + var(--foot) + 14px);transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:700;font-size:13px;padding:9px 14px 9px 12px;border-left:6px solid var(--warn);z-index:70;display:none;max-width:560px}
+.toast.on{display:block;animation:slideup .2s}
+.toast.info{border-left-color:var(--sig)}
+
+/* game over */
+.over{position:fixed;inset:0;background:rgba(245,244,240,.86);backdrop-filter:blur(2px);z-index:80;display:none;place-items:center}
+.over.on{display:grid}
+.obox{width:min(640px,92vw);background:#0E0E0E;color:#fff;border:3px solid var(--ink);container-type:inline-size;padding:14px 16px 16px;box-shadow:14px 14px 0 var(--sig)}
+.obox h2{margin:0 0 2px;font:900 30px var(--grot);letter-spacing:-.02em}
+.obox p{margin:0 0 12px;font:600 11px var(--grot);letter-spacing:.12em;text-transform:uppercase;color:#999}
+.obox .cells{font-size:calc((100cqw - 31px)/34*1.12)}
+.obox .row.win .fc{background:#3a3300;color:var(--sig)}
+.obox .mbtns{padding:12px 0 0}
+.obox .mbtn:not(.go){color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="brand">
+    <div class="mark"><svg viewBox="0 0 32 32"><path d="M6 6h20v4H18v16h-4V10H6z" fill="currentColor"/><circle cx="25" cy="24" r="3" fill="currentColor"/></svg></div>
+    <div><b>Ticket to Ride</b><small>Departures</small></div>
+  </div>
+  <div class="mapsw" id="mapsw">
+    <button data-map="europe">Europe</button><button data-map="nordic">Nordic Countries</button>
+  </div>
+  <div class="rulenote" id="rulenote"></div>
+  <div class="lastround" id="lastround">LAST ROUND</div>
+  <div class="plates" id="plates"></div>
+</header>
+<main>
+  <section class="market">
+    <h4><span>Platforms</span></h4>
+    <div class="plats" id="plats"></div>
+  </section>
+  <section class="mapwrap" id="mapwrap">
+    <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="mapsign"><b id="mapname">Europe</b><small id="mapsum"></small></div>
+    <div class="modehint" id="modehint"></div>
+  </section>
+  <section class="col">
+    <div class="board" id="board">
+      <div class="bhead"><b id="btitle"></b><span class="clock" id="clock">00:00</span></div>
+      <div class="bsub" id="bsub"></div>
+      <div class="cols"><div></div><div><span style="grid-column:1/12">FROM</span><span style="grid-column:13/24">TO</span><span style="grid-column:25/27">PTS</span><span style="grid-column:28/35">STATUS</span></div></div>
+      <div class="rows" id="rows"></div>
+    </div>
+    <div class="machine" id="machine"></div>
+    <div class="annc">
+      <div class="ah"><svg viewBox="0 0 16 16"><path d="M2 6h3l5-4v12l-5-4H2z"/><path d="M12 5c1.5 1.5 1.5 4.5 0 6" stroke="#FFD200" stroke-width="1.6" fill="none"/></svg>ANNOUNCEMENTS</div>
+      <div class="ticker"><span id="ticker">WELCOME ABOARD</span></div>
+      <div class="hist" id="hist"></div>
+    </div>
+  </section>
+</main>
+<section class="bar">
+  <div class="status" id="status"><div class="s1" id="s1"></div><div class="s2" id="s2"></div></div>
+  <div class="hand" id="hand"></div>
+  <div class="acts">
+    <button class="abtn" id="btnTickets"><svg viewBox="0 0 24 24"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 6v12" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/></svg>Tickets <kbd>T</kbd></button>
+    <button class="abtn" id="btnStation"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9H4z" fill="none" stroke="currentColor" stroke-width="2"/><rect x="10" y="14" width="4" height="6" fill="currentColor"/></svg>Station <kbd>S</kbd></button>
+    <div class="keys"><span><b>D</b> deck</span><span><b>1–5</b> platform</span><span><b>T</b> tickets</span><span><b>Esc</b> cancel</span></div>
+  </div>
+</section>
+<footer>Not affiliated with Days of Wonder. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.daysofwonder.com/ticket-to-ride/" target="_blank" rel="noopener">daysofwonder.com/ticket-to-ride</a></footer>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<div class="over" id="over"><div class="obox"><h2>Final timetable</h2><p id="osub"></p><div class="rows" id="orows" style="padding:0"></div><div class="mbtns"><button class="mbtn go" id="again">New game</button><button class="mbtn" id="swap">Switch map</button></div></div></div>
+
+<script src="core.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const C = { purple:'#8E3A9D', white:'#FFFFFF', blue:'#0067C6', yellow:'#FFC425', orange:'#F36F21', black:'#1D1D1B', red:'#E2231A', green:'#00975F', gray:'#A9ADB0' };
+const PC = { red:'#E2231A', blue:'#0067C6', green:'#00975F', yellow:'#FFC425', black:'#1D1D1B' };
+const LOCO_BG = `linear-gradient(180deg,${C.red} 0 25%,${C.yellow} 25% 50%,${C.green} 50% 75%,${C.blue} 75%)`;
+const cardBg = t => t === 'loco' ? LOCO_BG : C[t];
+const txtOn = t => ['white', 'yellow', 'gray', 'orange'].includes(t) ? '#141414' : '#fff';
+const LOCO_SVG = `<svg viewBox="0 0 28 18"><path d="M1 3h12V1h5v2h4l5 6v5H1z" fill="#141414"/><rect x="3" y="5" width="6" height="4" fill="#fff"/><circle cx="6" cy="15" r="2.6" fill="#141414" stroke="#fff" stroke-width="1"/><circle cx="13" cy="15" r="2.6" fill="#141414" stroke="#fff" stroke-width="1"/><circle cx="21" cy="15" r="2.6" fill="#141414" stroke="#fff" stroke-width="1"/></svg>`;
+const I = {
+  train: '<svg class="i" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="8" rx="1"/><circle cx="5" cy="13" r="1.6"/><circle cx="11" cy="13" r="1.6"/></svg>',
+  card: '<svg class="i" viewBox="0 0 16 16"><rect x="3" y="2" width="10" height="12" rx="1" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+  ticket: '<svg class="i" viewBox="0 0 16 16"><path d="M1 4h14v3a1.4 1.4 0 0 0 0 2v3H1V9a1.4 1.4 0 0 0 0-2z"/></svg>',
+  station: '<svg class="i" viewBox="0 0 16 16"><path d="M2 8 8 2l6 6v6H2z"/></svg>',
+  arrow: '<svg viewBox="0 0 20 20"><path d="M2 8h10V3l7 7-7 7v-5H2z"/></svg>',
+  clock: '<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#FFD200" stroke-width="2.2"/><path d="M10 5v5l3.5 2" stroke="#FFD200" stroke-width="2.2" fill="none"/></svg>',
+};
+const RULES = {
+  europe: ['Europe rules', '45 trains · 3 stations (borrow a rival route, 4 pts each unused) · locomotives wild · a face-up loco is your only card · 3 face-up locos reset the platforms · double routes closed at 3 players · European Express +10'],
+  nordic: ['Nordic rules', '40 trains · no stations · locomotives only on ferries and tunnels · any 3 cards = 1 loco on ferries · Murmansk–Lieksa: any 4 = 1 colour · unlimited face-up locos · Globetrotter +10'],
+};
+const W = 11, LANE = 7, CR = 9;
+
+let mapId = 'europe', G, VW, VH, P = {}, routeEls = {}, cityEls = {}, labelEls = {};
+let ui = {}, busy = 0, nextBot = 0, pendingPts = {}, overShown = false, resetAnim = false, arrivals = new Set(), announces = [];
+
+/* ---------- helpers ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Background tabs pause WAAPI; the timer makes sure the game never waits on a frozen animation.
+const anim = (e, kf, o) => new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } }; try { e.animate(kf, o).finished.then(fin, fin); } catch (x) {} setTimeout(fin, o.duration + 120); });
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const up = s => String(s).toUpperCase();
+const routeById = id => G.map.routes.find(r => r.id === id);
+const pname = i => G.players[i].name;
+let AC;
+function tick(f = 1900, d = .035, v = .045) {
+  try { AC ||= new AudioContext(); const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f;
+    g.gain.setValueAtTime(v, AC.currentTime); g.gain.exponentialRampToValueAtTime(.0001, AC.currentTime + d);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime + d + .01); } catch (e) {}
+}
+let toastT;
+function toast(msg, info) { const t = $('#toast'); t.textContent = msg; t.className = 'toast on' + (info ? ' info' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = 'toast', 2600); }
+function announce(msg) {
+  announces.unshift(up(msg)); announces = announces.slice(0, 6);
+  const t = $('#ticker'); t.textContent = announces[0]; t.style.animationDuration = Math.max(6, announces[0].length * .22) + 's';
+  t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+  $('#hist').innerHTML = announces.slice(1, 5).map(a => `<div>${a}</div>`).join('');
+}
+
+/* ---------- split-flap ---------- */
+const FL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function setCell(cell, ch, delay, steps) {
+  if (cell._t === ch) return;
+  cell._t = ch; clearTimeout(cell._to);
+  let n = steps ?? (ch === ' ' ? 1 : 2 + Math.floor(Math.random() * 4));
+  const span = cell.firstChild;
+  const run = () => {
+    span.textContent = n > 0 ? FL[Math.floor(Math.random() * FL.length)] : ch;
+    cell.classList.remove('f'); void cell.offsetWidth; cell.classList.add('f');
+    if (n-- > 0) cell._to = setTimeout(run, 55);
+  };
+  cell._to = setTimeout(run, delay);
+}
+function flapRow(row, text, fast) {
+  let cells = row.querySelector('.cells');
+  if (!cells) {
+    row.innerHTML = '<div class="stripe"></div><div class="cells">' + '<div class="fc"><span> </span></div>'.repeat(34) + '</div>';
+    cells = row.querySelector('.cells');
+  }
+  const s = text.padEnd(34).slice(0, 34);
+  [...cells.children].forEach((c, i) => setCell(c, s[i], fast ? 0 : i * 16, fast ? 0 : undefined));
+}
+const fit = (s, n, right) => { s = up(s).slice(0, n); return right ? s.padStart(n) : s.padEnd(n); };
+const tline = (from, to, pts, status) => fit(from, 11) + ' ' + fit(to, 11) + ' ' + fit(pts, 2, true) + ' ' + fit(status, 7);
+
+/* ---------- map construction ---------- */
+function geoFit(a, b) {
+  const A = G.map.cities[a], B = G.map.cities[b];
+  const kx = (B.x - A.x) / (B.lon - A.lon), ky = (B.y - A.y) / (B.lat - A.lat);
+  return (lat, lon) => ({ x: (A.x + (lon - A.lon) * kx) * VW, y: (A.y + (lat - A.lat) * ky) * VH });
+}
+function laneLine(r) {
+  const a = P[r.a], b = P[r.b], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+  const ox = -uy * r.lane * LANE, oy = ux * r.lane * LANE, s = CR + 3;
+  return { x1: a.x + ux * s + ox, y1: a.y + uy * s + oy, x2: b.x - ux * s + ox, y2: b.y - uy * s + oy, ux, uy, len: d - 2 * s, ang: Math.atan2(dy, dx) * 180 / Math.PI };
+}
+function buildMap() {
+  const m = G.map, svg = $('#map');
+  VH = 1000; VW = Math.round(1000 * m.aspect);
+  svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); svg.innerHTML = '';
+  P = {}; for (const c of Object.values(m.cities)) P[c.id] = { x: c.x * VW, y: c.y * VH };
+  const defs = el('defs', {}, svg);
+  defs.innerHTML = `<filter id="goo" filterUnits="userSpaceOnUse" x="-300" y="-300" width="${VW + 600}" height="${VH + 600}">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="22" result="b"/>
+    <feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -10" result="g"/>
+    <feMorphology in="g" operator="dilate" radius="3" result="d"/><feFlood flood-color="#ffffff" result="w"/>
+    <feComposite in="w" in2="d" operator="in" result="edge"/><feMerge><feMergeNode in="edge"/><feMergeNode in="g"/></feMerge></filter>
+    <symbol id="loco" viewBox="0 0 28 18"><path d="M1 3h12V1h5v2h4l5 6v5H1z" fill="#141414"/><circle cx="6" cy="15" r="2.6" fill="#141414"/><circle cx="13" cy="15" r="2.6" fill="#141414"/><circle cx="21" cy="15" r="2.6" fill="#141414"/></symbol>`;
+  el('rect', { x: -2000, y: -2000, width: VW + 4000, height: VH + 4000, fill: '#D2E2EC' }, svg);
+  const geo = mapId === 'europe' ? geoFit('Lisboa', 'Moskva') : geoFit('Stavanger', 'Murmansk');
+  const grid = el('g', { class: 'grid' }, svg);
+  for (let lon = -30; lon <= 60; lon += 5) { const a = geo(80, lon), b = geo(25, lon); el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, grid); }
+  for (let lat = 25; lat <= 80; lat += 5) { const a = geo(lat, -40), b = geo(lat, 70); el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y }, grid); }
+  const land = el('g', { class: 'land', filter: 'url(#goo)' }, svg);
+  for (const c of Object.values(P)) el('circle', { cx: c.x, cy: c.y, r: 58, fill: "#E6E6E1" }, land);
+  for (const r of m.routes) if (!r.ferry) el('line', { x1: P[r.a].x, y1: P[r.a].y, x2: P[r.b].x, y2: P[r.b].y, stroke: '#E6E6E1', 'stroke-width': 84, 'stroke-linecap': 'round' }, land);
+  const seas = mapId === 'europe'
+    ? [['Atlantic', 46, -9.5, 90], ['North Sea', 56.4, 3.2], ['Baltic', 57.8, 19.2], ['Mediterranean', 38.6, 5], ['Black Sea', 43.2, 35.2]]
+    : [['Norwegian Sea', 66.5, 7.6], ['Barents Sea', 71.4, 31], ['Baltic Sea', 57.6, 19.6]];
+  for (const [t, lat, lon, rot] of seas) { const p = geo(lat, lon); const tx = el('text', { x: p.x, y: p.y, class: 'sealab', 'text-anchor': 'middle', transform: rot ? `rotate(-${rot} ${p.x} ${p.y})` : '' }, svg); tx.textContent = t; }
+  const rg = el('g', {}, svg);
+  routeEls = {};
+  for (const r of m.routes) {
+    const g = el('g', { class: 'route', 'data-id': r.id }, rg), L = laneLine(r);
+    el('line', { class: 'halo', x1: L.x1, y1: L.y1, x2: L.x2, y2: L.y2 }, g);
+    const seg = L.len / r.len, gap = Math.min(3.2, seg * .22), col = C[r.color];
+    const locoIdx = new Set(Array.from({ length: r.ferry }, (_, k) => Math.floor((k + .5) * r.len / r.ferry)));
+    const sps = [];
+    for (let i = 0; i < r.len; i++) {
+      const t = seg * (i + .5), cx = L.x1 + L.ux * t, cy = L.y1 + L.uy * t, l = seg - gap;
+      const sp = el('g', { class: 'sp', transform: `translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${L.ang.toFixed(1)})` }, g);
+      const bar = el('rect', { class: 'bar', x: -l / 2, y: -W / 2, width: l, height: W, rx: 1 }, sp);
+      if (r.tunnel) {
+        bar.setAttribute('fill', '#fff'); bar.setAttribute('stroke', r.color === 'white' ? '#141414' : col); bar.setAttribute('stroke-width', 2.6);
+        const k = Math.min(3, l * .2);
+        el('path', { class: 'deco', d: `M${-k} -3.2 L${k} 0 L${-k} 3.2`, fill: 'none', stroke: r.color === 'white' ? '#141414' : col, 'stroke-width': 1.8 }, sp);
+      } else if (r.ferry) {
+        const isL = locoIdx.has(i);
+        bar.setAttribute('fill', isL ? '#fff' : col); bar.setAttribute('stroke', '#141414'); bar.setAttribute('stroke-width', 1.4); bar.setAttribute('stroke-dasharray', '3 2.2');
+        if (isL) { const s = Math.min(l * .8, 14); el('use', { class: 'deco', href: '#loco', x: -s / 2, y: -s * .32, width: s, height: s * .64 }, sp); }
+      } else {
+        bar.setAttribute('fill', col);
+        if (r.color === 'white') { bar.setAttribute('stroke', '#141414'); bar.setAttribute('stroke-width', 1.2); }
+      }
+      if (r.any4) el('text', { class: 'deco', 'text-anchor': 'middle', y: 3.4, 'font-size': 9, 'font-weight': 800, 'font-family': 'JetBrains Mono', fill: '#141414' }, sp).textContent = '4';
+      el('circle', { class: 'dot', r: 1.9 }, sp);
+      sps.push(sp);
+    }
+    el('line', { class: 'hit', x1: L.x1, y1: L.y1, x2: L.x2, y2: L.y2 }, g);
+    g.addEventListener('mouseenter', e => showRouteTip(r, e)); g.addEventListener('mousemove', moveTip); g.addEventListener('mouseleave', hideTip);
+    g.addEventListener('click', () => clickRoute(r));
+    routeEls[r.id] = { g, sps, L };
+  }
+  const cg = el('g', {}, svg), lg = el('g', {}, svg);
+  cityEls = {}; labelEls = {};
+  for (const c of Object.values(m.cities)) {
+    const p = P[c.id], g = el('g', { class: 'city' }, cg);
+    el('circle', { cx: p.x, cy: p.y, r: 16, fill: 'transparent' }, g);
+    el('circle', { class: 'ring', cx: p.x, cy: p.y, r: CR }, g);
+    g.addEventListener('click', () => clickCity(c.id));
+    g.addEventListener('mouseenter', e => { if (ui.mode === 'station') { ghostAt(c.id); showTip(`<b>${c.name}</b><span>${G.stations[c.id] !== undefined ? 'Station taken' : 'Build a station here'}</span>`, e); } });
+    g.addEventListener('mousemove', moveTip); g.addEventListener('mouseleave', hideTip);
+    const right = c.x < .86, below = ['Dieppe', 'Bruxelles', 'Århus', 'Lahti', 'Norrköping', 'Tallinn'].includes(c.id);
+    const tx = el('text', { class: 'clabel', x: p.x + (right ? 13 : -13), y: p.y + (below ? 22 : -10), 'text-anchor': right ? 'start' : 'end' }, lg);
+    tx.textContent = c.name;
+    cityEls[c.id] = g; labelEls[c.id] = tx;
+  }
+  el('g', { id: 'stns' }, svg);
+  el('g', { id: 'fx' }, svg);
+  $('#mapname').textContent = m.name; $('#mapsum').textContent = m.summary;
+}
+
+/* ---------- route rendering ---------- */
+function renderRoutes() {
+  for (const r of G.map.routes) {
+    const { g, sps } = routeEls[r.id], owner = G.claims[r.id];
+    const shown = owner !== undefined && !ui.animating?.has(r.id);
+    g.style.setProperty('--pc', shown ? PC[G.players[owner].color] : '');
+    for (const sp of sps) if (shown) sp.classList.add('on'); else if (!ui.animating?.has(r.id)) sp.classList.remove('on');
+    g.classList.toggle('closed', owner === undefined && G.routeState(r, 0) === 'closed');
+    g.classList.toggle('sel', ui.route === r.id);
+  }
+}
+function renderStations() {
+  const g = $('#stns'); g.innerHTML = '';
+  for (const [city, owner] of Object.entries(G.stations)) drawStation(g, city, PC[G.players[owner].color], ui.newStation === city);
+  ui.newStation = null;
+}
+function drawStation(g, city, col, anim) {
+  const p = P[city], s = el('g', { class: anim ? 'stn' : 'stn-static' }, g);
+  const x = p.x - 40, y = p.y - 16;
+  el('path', { class: 'sbody', d: `M${x} ${y + 12} L${x + 13} ${y} L${x + 26} ${y + 12} V${y + 32} H${x} Z`, fill: col, stroke: '#111', 'stroke-width': 3 }, s);
+  el('rect', { x: x + 9, y: y + 18, width: 8, height: 14, fill: '#fff', stroke: '#111', 'stroke-width': 2 }, s);
+  return s;
+}
+function ghostAt(city) {
+  $('#fx').querySelector('.ghost')?.remove();
+  if (!city || G.stations[city] !== undefined) return;
+  const s = drawStation($('#fx'), city, PC[G.me().color], false); s.classList.add('ghost');
+}
+
+/* ---------- tooltips ---------- */
+function showTip(html, e) { const t = $('#tip'); t.innerHTML = html; t.style.display = 'block'; moveTip(e); }
+function moveTip(e) { const t = $('#tip'); if (t.style.display !== 'block') return; const x = Math.min(e.clientX + 14, innerWidth - t.offsetWidth - 8); t.style.left = x + 'px'; t.style.top = (e.clientY + 16) + 'px'; }
+function hideTip() { $('#tip').style.display = 'none'; if (ui.mode === 'station') ghostAt(ui.city); }
+function routeKind(r) { return r.tunnel ? 'Tunnel' : r.ferry ? `Ferry · ${r.ferry} loco` : r.any4 ? 'Any 4 = 1 colour' : 'Regular'; }
+function showRouteTip(r, e) {
+  const owner = G.claims[r.id], st = G.routeState(r, 0);
+  const s = owner !== undefined ? `Claimed by ${pname(owner)}` : st === 'closed' ? 'Closed: twin taken' : st === 'ownTwin' ? 'You own the twin' : 'Open';
+  showTip(`<b>${r.a} → ${r.b}</b><span>${r.len} · ${up(r.color)} · ${up(routeKind(r))} · ${G.rules.scoring[r.len]} PTS<br>${up(s)}</span>`, e);
+}
+
+/* ---------- market & hand ---------- */
+function renderMarket() {
+  const box = $('#plats');
+  if (!box.children.length) {
+    for (let i = 0; i < 5; i++) {
+      const b = document.createElement('button'); b.className = 'plat'; b.dataset.slot = i;
+      b.innerHTML = `<div class="ph">Platform<span class="pn">${i + 1}</span></div><div class="blk"></div><div class="lk">Loco = only card</div>`;
+      b.onclick = () => takeFace(i); box.appendChild(b);
+    }
+    const d = document.createElement('button'); d.className = 'plat deck'; d.id = 'deck';
+    d.innerHTML = `<div class="ph">Deck<span class="pn">D</span></div><div class="blk"><b id="deckn">0</b></div>`;
+    d.onclick = takeDeck; box.appendChild(d);
+  }
+  const mine = myTurnIdle();
+  [...box.querySelectorAll('.plat[data-slot]')].forEach((b, i) => {
+    const c = G.faceUp[i], blk = b.querySelector('.blk');
+    if (b._c !== c) { b._c = c; blk.style.background = c ? cardBg(c) : 'repeating-linear-gradient(45deg,#eee 0 6px,#ddd 6px 12px)'; blk.style.color = c ? txtOn(c) : '#999';
+      blk.innerHTML = c === 'loco' ? LOCO_SVG.replace('<svg', '<svg style="filter:drop-shadow(0 0 0 #fff)"') : (c || 'empty'); }
+    const lock = c === 'loco' && G.rules.faceUpLocoLimit && G.drawn === 1 && G.turn === 0;
+    b.classList.toggle('lock', lock);
+    b.disabled = !mine || !c;
+    b.classList.remove('arrive', 'reset');
+    if (resetAnim) { void b.offsetWidth; b.style.animationDelay = ''; b.classList.add('reset'); b.querySelector('.blk').style.animationDelay = i * 80 + 'ms'; }
+    else if (arrivals.has(i)) { void b.offsetWidth; b.classList.add('arrive'); b.querySelector('.blk').style.animationDelay = '0ms'; }
+  });
+  resetAnim = false; arrivals.clear();
+  $('#deckn').textContent = G.deck.length;
+  $('#deck').disabled = !mine;
+}
+function renderHand() {
+  const h = $('#hand');
+  if (!h.children.length) {
+    h.innerHTML = '<span class="lbl">YOUR HAND</span>' + G.CARD_TYPES.map(t => `<div class="chip" id="chip-${t}"><div class="cb" style="background:${cardBg(t)};color:${txtOn(t)}">${t === 'loco' ? LOCO_SVG : ''}<span class="n">0</span></div><div class="cn">${t === 'loco' ? 'Loco' : t}</div><span class="minus"></span></div>`).join('');
+  }
+  const me = G.me(), cost = currentCost();
+  for (const t of G.CARD_TYPES) {
+    const ch = $('#chip-' + t), n = me.hand[t];
+    ch.querySelector('.n').textContent = n;
+    if (t === 'loco') ch.querySelector('.n').style.cssText = 'background:#141414;color:#fff;padding:0 4px;margin-top:10px;font-size:15px';
+    ch.classList.toggle('zero', !n);
+    const pay = cost && cost[t] > 0;
+    ch.classList.toggle('pay', !!pay); ch.querySelector('.minus').textContent = pay ? '−' + cost[t] : '';
+  }
+}
+function currentCost() {
+  if (ui.mode === 'claim' && ui.opts?.[ui.opt]) return ui.opts[ui.opt].cost;
+  if (ui.mode === 'station' && ui.opts?.[ui.opt]) return ui.opts[ui.opt].cost;
+  if (ui.mode === 'tunnel' && G.pending) { const t = { ...G.pending.opt.cost }; for (const k in G.pending.extraCost) t[k] += G.pending.extraCost[k]; return t; }
+  return null;
+}
+function bumpChip(t) { const c = $('#chip-' + t); if (!c) return; c.classList.remove('bumped'); void c.offsetWidth; c.classList.add('bumped'); }
+function fly(fromEl, toEl, type, done) {
+  if (!fromEl || !toEl) { done?.(); return; }
+  const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+  const d = document.createElement('div'); d.className = 'flycard';
+  d.style.background = type ? cardBg(type) : 'repeating-linear-gradient(135deg,#141414 0 5px,#333 5px 10px)';
+  if (type === 'loco') d.innerHTML = LOCO_SVG;
+  const x0 = a.left + a.width / 2 - 22, y0 = a.top + a.height / 2 - 15, x1 = b.left + b.width / 2 - 22, y1 = b.top + b.height / 2 - 15;
+  d.style.left = x0 + 'px'; d.style.top = y0 + 'px'; document.body.appendChild(d);
+  const mx = (x1 - x0) / 2, my = (y1 - y0) / 2 - 60;
+  anim(d, [{ transform: 'translate(0,0) scale(1.3) rotate(-8deg)' }, { transform: `translate(${mx}px,${my}px) scale(1.15) rotate(6deg)`, offset: .5 }, { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.9) rotate(0)` }],
+    { duration: 620, easing: 'cubic-bezier(.4,0,.2,1)' }).then(() => { d.remove(); tick(1400, .03); done?.(); });
+}
+
+/* ---------- players ---------- */
+const ctrHTML = () => '<span class="ctr">' + [0, 1, 2].map(() => '<span class="wh"><span class="strip">' + [...'0123456789'].map(d => `<i>${d}</i>`).join('') + '</span></span>').join('') + '</span>';
+function setCtr(c, v) { const s = String(Math.max(0, v)).padStart(3, '0'); c.querySelectorAll('.strip').forEach((st, i) => st.style.transform = `translateY(${-s[i]}em)`); }
+function renderPlayers() {
+  const box = $('#plates');
+  if (box.children.length !== G.players.length) {
+    box.innerHTML = G.players.map((p, i) => `<div class="plate" id="plate${i}" style="--pc:${PC[p.color]}"><div class="nm">${p.name}<span class="tag">NOW</span></div>${ctrHTML()}<div class="st"></div></div>`).join('');
+  }
+  G.players.forEach((p, i) => {
+    const pl = $('#plate' + i);
+    pl.classList.toggle('now', G.turn === i && G.phase !== 'over' && G.phase !== 'setup');
+    setCtr(pl.querySelector('.ctr'), p.score - (pendingPts[i] || 0));
+    pl.querySelector('.st').innerHTML = `<span title="Trains">${I.train}${p.trains}</span><span title="Cards">${I.card}${G.handCount(p.hand)}</span><span title="Tickets">${I.ticket}${p.tickets.length}</span>` + (G.rules.stations ? `<span title="Stations left">${I.station}${p.stationsLeft}</span>` : '');
+  });
+  $('#lastround').classList.toggle('on', G.finalTurnsLeft !== null && G.phase !== 'over');
+}
+
+/* ---------- departure board ---------- */
+let rowMap = new Map(), boardKey = '';
+function boardRows() {
+  const me = G.me();
+  if (ui.board === 'tunnel' && ui.tun) {
+    const tn = ui.tun, r = routeById(tn.route), color = tn.opt.color;
+    const rows = tn.revealed.map((c, i) => {
+      const m = color === 'loco' ? c === 'loco' : (c === color || c === 'loco');
+      return { key: 'tun' + i + tn.seq, text: tline('CARD ' + (i + 1), c === 'loco' ? 'LOCOMOTIVE' : c, m ? '+1' : '', m ? 'MATCH' : 'CLEAR'), cls: m ? 'match' : 'clear', stripe: cardBg(c) };
+    });
+    rows.push({ key: 'tunx' + tn.seq, text: tline('EXTRA FARE', tn.extra ? (tn.canPay ? 'PAYABLE' : 'CANNOT PAY') : 'NONE', String(tn.extra), tn.extra ? 'HOLD' : 'CLEAR'), cls: tn.extra ? 'ontime' : 'clear' });
+    return { title: 'Tunnel check', sub: `${pname(tn.player)} · <em>${up(r.a)} → ${up(r.b)}</em> · paying ${up(color)}`, rows };
+  }
+  if (ui.mode === 'offer') {
+    const offer = me.offer || [];
+    return {
+      title: 'New services', sub: `Keep at least <em>${ui.min}</em> · hover to preview · click to toggle`,
+      rows: offer.map(t => ({ key: 'o' + t.id, ticket: t, click: true, text: tline(t.a, t.b, t.pts, ui.keep.has(t.id) ? 'KEEP' : 'DROP'), cls: (t.long ? 'long ' : '') + (ui.keep.has(t.id) ? 'keep' : 'dim') })),
+    };
+  }
+  const rows = me.tickets.map(t => { const done = G.ticketDone(0, t); return { key: 't' + t.id, ticket: t, text: tline(t.a, t.b, t.pts, done ? 'ARRIVED' : 'ON TIME'), cls: (t.long ? 'long ' : '') + (done ? 'arr' : 'ontime'), stripe: done ? 'var(--ok)' : '#333' }; });
+  const done = me.tickets.filter(t => G.ticketDone(0, t)), pts = done.reduce((s, t) => s + t.pts, 0);
+  return { title: 'Departures', sub: `Your tickets · <em>${done.length}/${me.tickets.length}</em> arrived · ${pts} pts secured`, rows };
+}
+function renderBoard() {
+  const b = boardRows(), box = $('#rows');
+  $('#btitle').innerHTML = I.clock + b.title; $('#bsub').innerHTML = b.sub;
+  const keys = new Set(b.rows.map(r => r.key));
+  for (const [k, e] of rowMap) if (!keys.has(k)) { e.remove(); rowMap.delete(k); }
+  b.rows.forEach((r, i) => {
+    let e = rowMap.get(r.key);
+    if (!e) {
+      e = document.createElement('div'); rowMap.set(r.key, e);
+      if (r.ticket) { e.onmouseenter = () => focusTicket(r.ticket); e.onmouseleave = () => focusTicket(null); }
+    }
+    if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
+    e.className = 'row ' + (r.cls || '') + (r.click ? ' click' : '');
+    e.onclick = r.click ? () => toggleKeep(r.ticket.id) : null;
+    flapRow(e, r.text);
+    e.querySelector('.stripe').style.background = r.stripe || '#333';
+  });
+  if (!b.rows.length) { if (!box.querySelector('.empty')) box.insertAdjacentHTML('beforeend', '<div class="empty">NO SERVICES</div>'); }
+  else box.querySelector('.empty')?.remove();
+}
+
+/* ---------- ticket focus ---------- */
+function openPath(a, b) {
+  const edges = G.map.routes.filter(r => G.claims[r.id] === 0 || (G.claims[r.id] === undefined && G.routeState(r, 0) === 'open'));
+  const dist = { [a]: 0 }, prev = {}, done = new Set();
+  for (;;) {
+    let cur = null; for (const c in dist) if (!done.has(c) && (cur === null || dist[c] < dist[cur])) cur = c;
+    if (cur === null) return [];
+    if (cur === b) break;
+    done.add(cur);
+    for (const r of edges) {
+      const o = r.a === cur ? r.b : r.b === cur ? r.a : null; if (!o || done.has(o)) continue;
+      const w = G.claims[r.id] === 0 ? 0.01 : r.len;
+      if (dist[o] === undefined || dist[cur] + w < dist[o]) { dist[o] = dist[cur] + w; prev[o] = { c: cur, r: r.id }; }
+    }
+  }
+  const ids = []; for (let c = b; c !== a; c = prev[c].c) ids.push(prev[c].r); return ids;
+}
+function focusTicket(t) {
+  const svg = $('#map');
+  svg.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
+  svg.classList.toggle('focus', !!t);
+  if (!t) return;
+  const path = openPath(t.a, t.b), cities = new Set([t.a, t.b]);
+  for (const id of path) { routeEls[id].g.classList.add('hl'); const r = routeById(id); }
+  for (const c of cities) { cityEls[c].classList.add('hl'); labelEls[c].classList.add('hl'); }
+}
+
+/* ---------- ticket machine ---------- */
+function miniCost(cost) { return G.CARD_TYPES.filter(t => cost[t]).map(t => `<span class="mini"><i style="background:${cardBg(t)}"></i>${cost[t]}</span>`).join(''); }
+function whyNot(r) {
+  const owner = G.claims[r.id], st = G.routeState(r, 0), me = G.me();
+  if (owner !== undefined) return `Claimed by ${pname(owner)}`;
+  if (st === 'ownTwin') return 'You already own the parallel route';
+  if (st === 'closed') return `Double routes need ${G.rules.doublesNeed}+ players. The twin is taken.`;
+  if (me.trains < r.len) return `Not enough trains (${me.trains} left)`;
+  const what = r.color === 'gray' ? 'one colour' : r.color;
+  if (G.rules.locoMode === 'tunnelFerry' && !r.tunnel && !r.ferry) return `Need ${r.len} × ${what}${r.any4 ? ' (any 4 cards = 1 missing colour)' : ''}. Locomotives can't be used on regular routes here.`;
+  if (r.ferry) return `Need ${r.ferry} loco${G.rules.ferryAny3 ? ' (or 3 any cards each)' : ''} + ${r.len - r.ferry} × ${what}`;
+  return `Need ${r.len} × ${what} (locomotives count as any colour)`;
+}
+function renderMachine() {
+  const m = $('#machine');
+  const mode = ui.mode;
+  if (!['claim', 'station', 'offer', 'tunnel'].includes(mode)) { m.className = 'machine'; m.innerHTML = ''; m._mode = null; return; }
+  const was = m._mode; m._mode = mode + (ui.route || ui.city || '');
+  let screen = '', fares = '', btns = '';
+  const mine = G.turn === 0;
+  if (mode === 'claim') {
+    const r = routeById(ui.route);
+    screen = `<div class="big">${up(r.a)} → ${up(r.b)}</div>${r.len} SPACES · ${up(r.color)} · ${up(routeKind(r))} · ${G.rules.scoring[r.len]} PTS` + (r.tunnel ? '<br>+ UP TO 3 MORE ON REVEAL' : '') + (!ui.opts.length ? `<br><span class="why">${whyNot(r)}</span>` : '') + (!mine && ui.opts.length ? '<br><span class="why">WAIT FOR YOUR TURN</span>' : '');
+    fares = ui.opts.map((o, i) => `<button class="fare ${i === ui.opt ? 'on' : ''}" data-i="${i}"><span class="fn">${i + 1}</span><span class="cs">${miniCost(o.cost)}</span><small>${o.any ? (r.any4 ? `4 any = 1 ${o.color}` : `3 any = 1 loco ×${o.any / 3}`) : o.color === 'loco' ? 'all loco' : o.color}</small></button>`).join('');
+    btns = `<button class="mbtn" data-a="cancel">Cancel <kbd>Esc</kbd></button><button class="mbtn go" data-a="issue" ${ui.opts.length && mine && !G.drawn ? '' : 'disabled'}>Issue ${r.tunnel ? '· reveal' : ''} <kbd>↵</kbd></button>`;
+  } else if (mode === 'station') {
+    const n = G.rules.stations - G.me().stationsLeft + 1;
+    screen = ui.city ? `<div class="big">STATION · ${up(ui.city)}</div>STATION ${n} COSTS ${n} CARD${n > 1 ? 'S' : ''} OF ONE COLOUR` + (!ui.opts.length ? '<br><span class="why">NOT ENOUGH CARDS</span>' : '')
+      : `<div class="big">BUILD A STATION</div>PICK A CITY ON THE MAP · ${G.me().stationsLeft} LEFT · NEXT COSTS ${n}`;
+    fares = ui.city ? ui.opts.map((o, i) => `<button class="fare ${i === ui.opt ? 'on' : ''}" data-i="${i}"><span class="fn">${i + 1}</span><span class="cs">${miniCost(o.cost)}</span><small>${o.color}</small></button>`).join('') : '';
+    btns = `<button class="mbtn" data-a="cancel">Cancel <kbd>Esc</kbd></button><button class="mbtn go" data-a="issue" ${ui.city && ui.opts.length ? '' : 'disabled'}>Build <kbd>↵</kbd></button>`;
+  } else if (mode === 'offer') {
+    screen = `<div class="big">KEEP ${ui.keep.size} OF ${(G.me().offer || []).length}</div>MINIMUM ${ui.min} · UNMET TICKETS COST THEIR POINTS`;
+    btns = `<button class="mbtn go" data-a="keep" ${ui.keep.size >= ui.min ? '' : 'disabled'}>Confirm tickets <kbd>↵</kbd></button>`;
+  } else if (mode === 'tunnel') {
+    const pd = G.pending;
+    screen = `<div class="big">EXTRA FARE · ${pd.extra} CARD${pd.extra > 1 ? 'S' : ''}</div>` + (pd.canPay ? 'PAY ' + G.CARD_TYPES.filter(t => pd.extraCost[t]).map(t => `${pd.extraCost[t]} ${up(t)}`).join(' + ') : '<span class="why">YOU CANNOT COVER THE EXTRA FARE</span>');
+    fares = pd.canPay ? `<div class="fare on"><span class="fn">+</span><span class="cs">${miniCost(pd.extraCost)}</span><small>extra</small></div>` : '';
+    btns = `<button class="mbtn" data-a="withdraw">Withdraw <kbd>Esc</kbd></button><button class="mbtn go" data-a="pay" ${pd.canPay ? '' : 'disabled'}>Pay <kbd>↵</kbd></button>`;
+  }
+  m.innerHTML = `<div class="screen">${screen}</div><div class="fares">${fares}</div><div class="mbtns">${btns}</div>`;
+  m.className = 'machine on'; if (was === m._mode) m.style.animation = 'none'; else m.style.animation = '';
+  m.querySelectorAll('.fare[data-i]').forEach(b => b.onclick = () => { ui.opt = +b.dataset.i; render(); });
+  m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => machineAct(b.dataset.a));
+}
+function machineAct(a) {
+  if (a === 'cancel') return cancel();
+  if (a === 'issue' && ui.mode === 'claim') return issueClaim();
+  if (a === 'issue' && ui.mode === 'station') return issueStation();
+  if (a === 'keep') return confirmKeep();
+  if (a === 'pay' || a === 'withdraw') {
+    const res = G.resolveTunnel(a === 'pay'); if (!res.ok) toast(res.error);
+    ui.mode = null; render(); setTimeout(() => { ui.board = null; ui.tun = null; render(); }, 900);
+  }
+}
+
+/* ---------- actions ---------- */
+const myTurnIdle = () => G.turn === 0 && G.phase === 'idle' && !['offer', 'tunnel'].includes(ui.mode);
+function guardTurn() {
+  if (G.phase === 'over') return false;
+  if (G.turn !== 0) { toast(`Wait for your turn. ${pname(G.turn)} is playing.`); return false; }
+  if (G.phase !== 'idle') { toast(ui.mode === 'offer' ? 'Choose your tickets first' : 'Resolve the tunnel first'); return false; }
+  return true;
+}
+function takeFace(i) {
+  if (!guardTurn()) return;
+  if (ui.mode === 'claim' || ui.mode === 'station') cancel();
+  if (!G.canTakeFace(i)) { toast(G.faceUp[i] === 'loco' && G.drawn === 1 ? 'A face-up locomotive must be your only card this turn. Take another card.' : 'Cannot take that card'); return; }
+  const r = G.takeFace(i); if (!r.ok) toast(r.error); render();
+}
+function takeDeck() {
+  if (!guardTurn()) return;
+  if (ui.mode === 'claim' || ui.mode === 'station') cancel();
+  const r = G.takeDeck(); if (!r.ok) toast(r.error); render();
+}
+function drawTickets() {
+  if (!guardTurn()) return;
+  if (G.drawn) return toast('Finish drawing cards first');
+  const r = G.drawTickets(); if (!r.ok) toast(r.error);
+  render();
+}
+function clickRoute(r) {
+  if (G.phase === 'over' || ui.mode === 'offer' || ui.mode === 'tunnel' || ui.mode === 'station') return;
+  if (G.drawn && G.turn === 0) return toast('You are mid-draw. Take one more card first.');
+  ui.mode = 'claim'; ui.route = r.id; ui.opts = G.paymentOptions(r, 0); ui.opt = 0; hideTip();
+  tick(900, .03); render();
+}
+function issueClaim() {
+  if (!guardTurn()) return;
+  const r = routeById(ui.route), opt = ui.opt;
+  ui.mode = null; ui.route = null; ui.opts = null;
+  const res = G.claim(r.id, opt);
+  if (!res.ok) toast(res.error);
+  else if (res.tunnel) ui.mode = 'tunnel';
+  render();
+}
+function startStation() {
+  if (!G.rules.stations) return toast('No stations on the Nordic map');
+  if (!guardTurn()) return;
+  if (G.drawn) return toast('Finish drawing cards first');
+  if (!G.me().stationsLeft) return toast('No stations left');
+  ui.mode = 'station'; ui.city = null; ui.opts = []; ui.opt = 0; render();
+}
+function clickCity(id) {
+  if (ui.mode !== 'station') return;
+  if (G.stations[id] !== undefined) return toast('That city already has a station');
+  ui.city = id; ui.opts = G.stationOptions(0); ui.opt = 0; ghostAt(id); render();
+}
+function issueStation() {
+  if (!guardTurn()) return;
+  const city = ui.city, opt = ui.opt;
+  ui.mode = null; ui.city = null; ui.opts = null; ghostAt(null); hideTip();
+  const r = G.buildStation(city, opt); if (!r.ok) toast(r.error);
+  render();
+}
+function toggleKeep(id) { ui.keep.has(id) ? ui.keep.delete(id) : ui.keep.add(id); tick(1200, .02); render(); }
+function confirmKeep() {
+  const ids = [...ui.keep];
+  if (ids.length < ui.min) return toast(`Keep at least ${ui.min}`);
+  const r = ui.setup ? G.setupKeep(0, ids) : G.keepTickets(ids);
+  if (!r.ok) return toast(r.error);
+  ui.mode = null; ui.keep = null; focusTicket(null); render();
+}
+function cancel() {
+  if (ui.mode === 'tunnel') return machineAct('withdraw');
+  if (ui.mode === 'offer') return;
+  ui.mode = null; ui.route = null; ui.city = null; ui.opts = null; ghostAt(null); hideTip(); render();
+}
+
+/* ---------- animations driven by engine events ---------- */
+async function animateClaim(ev) {
+  busy++; ui.animating ||= new Set(); ui.animating.add(ev.route);
+  const r = routeById(ev.route), { g, sps, L } = routeEls[ev.route], col = PC[G.players[ev.player].color];
+  g.style.setProperty('--pc', col);
+  const fx = $('#fx');
+  const pl = el('line', { class: 'pulse', x1: L.x1, y1: L.y1, x2: L.x2, y2: L.y2, pathLength: 100, 'stroke-dasharray': '22 200' }, fx);
+  await anim(pl, [{ strokeDashoffset: 22 }, { strokeDashoffset: -100 }], { duration: 260 + r.len * 50, easing: 'ease-in' });
+  pl.remove();
+  for (let i = 0; i < sps.length; i++) { sps[i].classList.add('on'); tick(1700 + i * 90, .03, .05); await sleep(95); }
+  const mx = (L.x1 + L.x2) / 2, my = (L.y1 + L.y2) / 2;
+  const pg = el('g', { class: 'popg' }, fx);
+  el('rect', { class: 'popbg', x: mx - 24, y: my - 34, width: 48, height: 28, fill: col, stroke: '#111', 'stroke-width': 2.5 }, pg);
+  el('text', { class: 'pop', x: mx, y: my - 13, 'text-anchor': 'middle', fill: txtOn(G.players[ev.player].color) }, pg).textContent = '+' + ev.pts;
+  setTimeout(() => pg.remove(), 1500);
+  pendingPts[ev.player] -= ev.pts;
+  ui.animating.delete(ev.route);
+  $('#plate' + ev.player)?.classList.remove('bump'); void $('#plate' + ev.player)?.offsetWidth; $('#plate' + ev.player)?.classList.add('bump');
+  render(); await sleep(200); busy--;
+}
+function onEvent(ev) {
+  const who = ev.player !== undefined ? pname(ev.player) : '';
+  switch (ev.type) {
+    case 'draw': {
+      const src = ev.source === 'face' ? document.querySelector(`.plat[data-slot="${ev.slot}"]`) : $('#deck');
+      const dst = ev.player === 0 ? $('#chip-' + ev.card) : $('#plate' + ev.player);
+      const showType = ev.player === 0 || ev.source === 'face' ? ev.card : null;
+      if (ev.source === 'face') arrivals.add(ev.slot);
+      busy++; fly(src, dst, showType, () => { busy--; if (ev.player === 0) bumpChip(ev.card); render(); });
+      announce(ev.source === 'face' ? `${who} took ${ev.card === 'loco' ? 'a locomotive' : 'a ' + ev.card + ' card'} from platform ${ev.slot + 1}` : (ev.player === 0 ? `You drew ${ev.card === 'loco' ? 'a locomotive' : 'a ' + ev.card + ' card'} from the deck` : `${who} drew from the deck`));
+      break;
+    }
+    case 'faceReset': resetAnim = true; announce('Three locomotives on the platforms · all five replaced'); toast('Three face-up locomotives. Platforms reset.', true); break;
+    case 'shuffle': announce('Discards shuffled into the deck'); break;
+    case 'claim': {
+      const r = routeById(ev.route);
+      pendingPts[ev.player] = (pendingPts[ev.player] || 0) + ev.pts;
+      ui.animating ||= new Set(); ui.animating.add(ev.route);
+      setTimeout(() => animateClaim(ev), ui.board === 'tunnel' ? 500 : 0);
+      announce(`${who} claimed ${r.a}–${r.b} · +${ev.pts}`);
+      break;
+    }
+    case 'tunnelReveal': {
+      const r = routeById(ev.route);
+      ui.board = 'tunnel'; ui.tun = { ...ev, opt: G.pending.opt, seq: Date.now() };
+      announce(`Tunnel check ${r.a}–${r.b} · ${ev.extra} extra`);
+      if (ev.player !== 0 || ev.extra === 0) { busy++; setTimeout(() => { busy--; if (ui.tun?.seq && ui.board === 'tunnel' && ui.mode !== 'tunnel') { ui.board = null; ui.tun = null; render(); } }, 2200); }
+      break;
+    }
+    case 'tunnelFail': { const r = routeById(ev.route); announce(`${who} withdrew from the ${r.a}–${r.b} tunnel`); break; }
+    case 'station': ui.newStation = ev.city; announce(`${who} built a station at ${ev.city}`); tick(800, .08, .06); break;
+    case 'ticketsOffer': if (ev.player === 0) { ui.mode = 'offer'; ui.setup = false; ui.min = 1; ui.keep = new Set(ev.tickets.map(t => t.id)); } announce(`${who} is drawing tickets`); break;
+    case 'ticketsKept': announce(`${who} kept ${ev.count} ticket${ev.count > 1 ? 's' : ''}`); break;
+    case 'ticketDone': if (ev.player === 0) { announce(`Ticket arrived · ${ev.ticket.a}–${ev.ticket.b} · ${ev.ticket.pts} pts`); toast(`Ticket complete: ${ev.ticket.a} → ${ev.ticket.b}`, true); } break;
+    case 'lastRound': announce(`Last round · ${who} has ${G.players[ev.player].trains} trains left`); toast('Last round! Everyone gets one more turn.', true); break;
+    case 'turn': if (ev.player === 0 && G.phase === 'idle') announce('Your turn'); nextBot = performance.now() + 750; break;
+    case 'gameOver': announce('Final timetable published'); break;
+  }
+}
+
+/* ---------- status ---------- */
+function renderStatus() {
+  const s = $('#status'), cur = G.current(), mine = G.turn === 0;
+  let a, b;
+  if (G.phase === 'over') { a = 'Terminus'; b = 'Game over. See the final timetable.'; }
+  else if (ui.mode === 'offer') { a = ui.setup ? 'Choose tickets' : 'New tickets'; b = `Toggle rows on the board, keep at least ${ui.min}.`; }
+  else if (!mine) { a = `${cur.name} playing`; b = G.phase === 'tunnel' ? 'Checking a tunnel…' : 'Watch the map and the announcements.'; }
+  else if (ui.mode === 'tunnel') { a = 'Tunnel'; b = 'Pay the extra fare or withdraw.'; }
+  else if (ui.mode === 'station') { a = 'Station'; b = 'Pick a city, then choose a fare.'; }
+  else if (G.drawn === 1) { a = 'One more card'; b = G.rules.faceUpLocoLimit ? 'Take a second card. Face-up locomotives are locked.' : 'Take a second card.'; }
+  else { a = 'Your turn'; b = 'Draw 2 cards, claim a route' + (G.rules.stations ? ', build a station' : '') + ' or draw tickets.'; }
+  s.className = 'status' + (mine && G.phase !== 'over' ? ' mine' : '');
+  $('#s1').innerHTML = I.arrow + a; $('#s2').textContent = b;
+  const hint = $('#modehint');
+  hint.className = 'modehint' + (ui.mode === 'station' && !ui.city ? ' on' : '');
+  hint.textContent = 'Select a city for your station';
+  $('#btnTickets').disabled = !myTurnIdle() || G.drawn > 0;
+  $('#btnStation').style.display = G.rules.stations ? '' : 'none';
+  $('#btnStation').disabled = !myTurnIdle() || G.drawn > 0 || !G.me().stationsLeft;
+  $('#btnStation').classList.toggle('on', ui.mode === 'station');
+  $('#map').classList.toggle('pick', ui.mode === 'station');
+}
+
+function render() {
+  renderPlayers(); renderMarket(); renderHand(); renderRoutes(); renderStations(); renderBoard(); renderMachine(); renderStatus();
+  if (G.phase === 'over' && !busy && !overShown) showOver();
+}
+
+/* ---------- game over ---------- */
+function showOver() {
+  overShown = true;
+  const rows = [...G.scores].sort((a, b) => b.total - a.total), box = $('#orows'); box.innerHTML = '';
+  const bonusName = G.rules.longestBonus ? 'EXPR' : 'GLOB';
+  const line = (a, b, c, d, e, f) => fit(a, 9) + fit(b, 5, true) + fit(c, 5, true) + fit(d, 5, true) + fit(e, 5, true) + fit(f, 5, true);
+  const hdr = document.createElement('div'); hdr.className = 'row hdr'; box.appendChild(hdr);
+  flapRow(hdr, line('PLAYER', 'RTES', 'TKTS', 'STNS', bonusName, 'TOTL'), true);
+  rows.forEach((s, i) => {
+    const e = document.createElement('div'); e.className = 'row' + (i === 0 ? ' win' : ''); box.appendChild(e);
+    setTimeout(() => { flapRow(e, line(pname(s.player), s.routes, s.tickets, s.stations, s.bonus, s.total)); e.querySelector('.stripe').style.background = PC[G.players[s.player].color]; }, 300 + i * 350);
+  });
+  $('#osub').textContent = `${G.map.name} · ${pname(rows[0].player)} wins · ${G.rules.longestBonus ? 'European Express +10 for longest path' : 'Globetrotter +10 for most tickets'}`;
+  $('#over').classList.add('on');
+}
+
+/* ---------- game lifecycle ---------- */
+function newGame(id) {
+  mapId = id; G = TTR.createGame(id, { players: 3 });
+  ui = { mode: 'offer', setup: true, min: G.rules.keep, keep: new Set(G.me().offer.map(t => t.id)) };
+  busy = 0; pendingPts = {}; overShown = false; announces = []; rowMap.clear(); $('#rows').innerHTML = '';
+  $('#plates').innerHTML = ''; $('#over').classList.remove('on');
+  G.on(onEvent); G.botSetup();
+  document.querySelectorAll('#mapsw button').forEach(b => b.classList.toggle('on', b.dataset.map === id));
+  $('#rulenote').innerHTML = `<b>${RULES[id][0]}</b><span title="${RULES[id][1]}">${RULES[id][1]}</span>`;
+  buildMap(); announce(`${G.map.name} · choose your starting tickets`); render();
+}
+setInterval(() => {
+  if (G && G.phase === 'over' && !busy && !overShown) showOver();
+  if (!G || busy || G.phase === 'over' || G.phase === 'setup') return;
+  if (!G.current().bot || performance.now() < nextBot) return;
+  G.botStep(); nextBot = performance.now() + 780; render();
+}, 120);
+setInterval(() => { const d = new Date(); $('#clock').textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }, 1000);
+
+document.querySelectorAll('#mapsw button').forEach(b => b.onclick = () => newGame(b.dataset.map));
+$('#btnTickets').onclick = drawTickets; $('#btnStation').onclick = startStation;
+$('#again').onclick = () => newGame(mapId); $('#swap').onclick = () => newGame(mapId === 'europe' ? 'nordic' : 'europe');
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'escape') return cancel();
+  if (k === 'enter') { const go = $('#machine .mbtn.go:not(:disabled)'); if (go) go.click(); return; }
+  if (k === 'd') return takeDeck();
+  if (k >= '1' && k <= '5') return takeFace(+k - 1);
+  if (k === 't') return drawTickets();
+  if (k === 's') return startStation();
+  if (k === 'e') { G.players.forEach(p => p.trains = Math.min(p.trains, 2)); toast('Debug: every player now has 2 trains. Last round starts after this turn.', true); render(); }
+});
+newGame('europe');
+window.__ttr = () => G;
+})();
+</script>
+</body>
+</html>

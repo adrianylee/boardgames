@@ -1,0 +1,1109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grand Tour Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Cormorant+SC:wght@500;600;700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b1d12; --ink2:#4a3422; --paper:#f1e4c3; --paper2:#e6d3a7; --paper3:#d9c294;
+  --brass:#a8823a; --brass2:#d8b468; --ox:#7a1f22; --ox2:#9b2a2c; --leather:#33241a;
+  --ch:clamp(82px,12.2vh,124px); --cw:calc(var(--ch)*0.695);
+  --serif:'Cormorant Garamond','IM Fell English',Georgia,serif; --fell:'IM Fell English',Georgia,serif;
+  --sc:'IM Fell English SC','Cormorant SC',Georgia,serif; --csc:'Cormorant SC','IM Fell English SC',Georgia,serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#2a1d14;color:var(--ink);font-family:var(--serif)}
+body{background:
+  radial-gradient(ellipse at 40% 35%, #4a3424 0%, #33241a 55%, #1f150e 100%);}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background:repeating-linear-gradient(93deg,rgba(0,0,0,.08) 0 2px,transparent 2px 7px),repeating-linear-gradient(2deg,rgba(255,220,170,.03) 0 1px,transparent 1px 5px)}
+button{font:inherit;color:inherit}
+#app{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 284px;grid-template-rows:minmax(0,1fr) calc(var(--ch) + 40px) 22px;width:100vw;height:100vh}
+
+/* ---------- map ---------- */
+#mapwrap{grid-column:1;grid-row:1;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;overflow:hidden}
+#map{display:block;box-shadow:0 14px 34px rgba(0,0,0,.55),0 2px 6px rgba(0,0,0,.5);border-radius:2px;background:#d8c69c;user-select:none;-webkit-user-select:none}
+#map text{pointer-events:none}
+.sp{stroke:#2b1d12;stroke-width:1.3}
+.route .hit{stroke:transparent;stroke-width:22;stroke-linecap:round;pointer-events:stroke;cursor:pointer}
+.route.tunnel .sp{stroke:#120b06;stroke-width:2.3;stroke-dasharray:3.4 2.2}
+.route.closed{opacity:.3}
+.route.hov .sp,.route.sel .sp{stroke:#f6d27a;stroke-width:2.6;stroke-dasharray:none}
+.route.sel{filter:drop-shadow(0 0 5px #f2c45a) drop-shadow(0 0 2px #f2c45a)}
+.route.flash{animation:rflash 1.1s ease-out}
+@keyframes rflash{0%,60%{filter:drop-shadow(0 0 8px #fff2c4)}100%{filter:none}}
+.car{transform-box:fill-box;transform-origin:center}
+.car.roll{animation:carIn .55s cubic-bezier(.3,.8,.35,1.25) both}
+@keyframes carIn{0%{transform:translate(-26px,-30px) scale(.3);opacity:0}55%{transform:translate(0,2.5px) scale(1.08);opacity:1}78%{transform:translate(0,-1.5px) scale(.97)}100%{transform:none;opacity:1}}
+.city{cursor:default}
+.city .hitc{fill:transparent}
+.city .ring{fill:#f4e8c8;stroke:#2b1d12;stroke-width:2}
+.city .dot{fill:#2b1d12}
+.citylab{font-family:var(--sc);font-size:17px;fill:#2b1d12;paint-order:stroke;stroke:#efe2bf;stroke-width:4.5px;stroke-linejoin:round;letter-spacing:.3px}
+.stationMode .city{cursor:crosshair}
+.stationMode .city .ring{stroke:#a8823a;stroke-width:3;animation:pulseRing 1.2s ease-in-out infinite}
+@keyframes pulseRing{50%{stroke:#7a1f22;stroke-width:4}}
+.hlcity{fill:none;stroke:#7a1f22;stroke-width:3;animation:hlp 1.1s ease-in-out infinite}
+@keyframes hlp{0%,100%{r:13;opacity:1}50%{r:19;opacity:.45}}
+.arc{fill:none;stroke:#7a1f22;stroke-width:5.5;stroke-linecap:round;stroke-dasharray:0.1 10;animation:march 1.4s linear infinite}
+.arc-under{fill:none;stroke:#f3e6c3;stroke-width:10;stroke-linecap:round;opacity:.7}
+@keyframes march{to{stroke-dashoffset:-20.2}}
+.stn{transform-box:fill-box;transform-origin:center bottom}
+.stn.drop{animation:stnDrop .6s cubic-bezier(.3,.8,.4,1.4) both}
+@keyframes stnDrop{0%{transform:translateY(-40px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
+.pop{font-family:var(--fell);font-size:34px;fill:#7a1f22;paint-order:stroke;stroke:#f6ecd0;stroke-width:5px;animation:popUp 1.8s ease-out both}
+@keyframes popUp{0%{opacity:0;transform:translateY(8px) scale(.5)}20%{opacity:1;transform:translateY(-6px) scale(1.15)}70%{opacity:1;transform:translateY(-22px)}100%{opacity:0;transform:translateY(-36px)}}
+.pop{transform-box:fill-box;transform-origin:center}
+
+#plaque{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:5;padding:4px 18px 5px;font-family:var(--csc);font-weight:600;font-size:15px;letter-spacing:.6px;
+  color:#2b1d12;background:linear-gradient(#e8cf8c,#c19a4c 60%,#a8823a);border:1px solid #5b4218;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,245,210,.7);white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#plaque b{color:#6a1519}
+#plaque .final{color:#6a1519;margin-left:8px}
+
+#tip{position:fixed;z-index:50;pointer-events:none;background:#f5ead0;border:1px solid #2b1d12;box-shadow:3px 3px 0 rgba(43,29,18,.25);padding:5px 9px;font-size:14px;line-height:1.25;max-width:260px;display:none}
+#tip b{font-family:var(--sc);font-weight:400;font-size:15px}
+#tip i{color:#7a1f22}
+
+/* paper slip */
+.slip{position:absolute;z-index:20;width:262px;background:#f6ebcf;border:1px solid #2b1d12;padding:10px 12px 10px;
+  box-shadow:4px 5px 0 rgba(30,18,8,.28),0 8px 22px rgba(0,0,0,.35);transform-origin:top left;animation:slipIn .22s ease-out;
+  background-image:repeating-linear-gradient(transparent 0 21px,rgba(122,31,34,.12) 21px 22px)}
+.slip::before{content:"";position:absolute;left:0;right:0;top:-6px;height:6px;background:radial-gradient(circle at 5px 6px,transparent 3.5px,#f6ebcf 4px) 0 0/10px 6px repeat-x}
+@keyframes slipIn{from{opacity:0;transform:rotate(-3deg) translateY(8px)}to{opacity:1;transform:rotate(-.6deg)}}
+.slip{transform:rotate(-.6deg)}
+.slip h3{margin:0;font-family:var(--sc);font-weight:400;font-size:19px;line-height:1.1}
+.slip .sub{font-size:13.5px;font-style:italic;color:#4a3422;margin:2px 0 6px}
+.slip .why{color:#7a1f22;font-size:15px;font-style:italic;margin:6px 0}
+.slip .note{font-size:12.5px;color:#4a3422;margin:4px 0 0;line-height:1.2}
+.opts{display:flex;flex-direction:column;gap:4px;max-height:168px;overflow:auto;margin:4px 0}
+.opt{display:flex;align-items:center;gap:6px;padding:4px 6px;border:1px solid rgba(43,29,18,.35);background:rgba(255,250,235,.6);cursor:pointer;text-align:left;font-size:13px}
+.opt:hover{background:#fff7e0}
+.opts.grid{display:grid;grid-template-columns:1fr 1fr 1fr;max-height:none}
+.opts.grid .opt{justify-content:center;padding:5px 2px}
+.opts.grid .lbl{display:none}
+.opt.on{border-color:#7a1f22;background:#fbeed0;box-shadow:inset 3px 0 0 #7a1f22}
+.opt .lbl{margin-left:auto;font-style:italic;color:#4a3422;font-size:12px;white-space:nowrap}
+.chips{display:inline-flex;gap:3px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:1px;font-family:var(--fell);font-size:13px}
+.chip i{display:inline-block;width:12px;height:17px;border:1px solid #2b1d12;border-radius:2px;background:var(--c);box-shadow:inset 0 0 0 1.5px rgba(255,248,225,.55)}
+.chip.loco i{background:linear-gradient(135deg,#7b4c86,#33618a,#557a3d,#d8a935,#cc7031,#a3342b)}
+.chip.any i{background:repeating-linear-gradient(45deg,#cfc1a0 0 2px,#efe5cb 2px 4px)}
+.btns{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.wax{border:none;cursor:pointer;padding:6px 14px 6px;font-family:var(--csc);font-weight:700;font-size:15px;letter-spacing:.5px;color:#f7e9c6;
+  background:radial-gradient(circle at 35% 30%,#b13a3a,#7a1f22 60%,#5a1216);border-radius:16px 13px 15px 12px;box-shadow:0 2px 0 #3d0b0e,0 3px 6px rgba(0,0,0,.35)}
+.wax:hover{filter:brightness(1.1)}
+.wax:disabled{filter:grayscale(.8) brightness(.9);cursor:not-allowed;opacity:.6}
+.plain{border:1px solid #2b1d12;background:transparent;cursor:pointer;padding:5px 12px;font-family:var(--csc);font-weight:600;font-size:14px}
+.plain:hover{background:rgba(43,29,18,.08)}
+
+/* tunnel */
+#tunnel{position:absolute;z-index:25;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92%);padding:14px 18px 14px;text-align:center;
+  background:rgba(246,235,207,.97);border:1px solid #2b1d12;outline:5px double rgba(43,29,18,.55);outline-offset:-10px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+#tunnel h3{margin:4px 0 0;font-family:var(--sc);font-weight:400;font-size:24px}
+#tunnel .sub{font-style:italic;font-size:14.5px;margin:2px 0 10px;color:#4a3422}
+.tn-cards{display:flex;gap:16px;justify-content:center;align-items:center;position:relative;min-height:calc(var(--ch)*1.15)}
+.tn-card{width:calc(var(--cw)*1.1);height:calc(var(--ch)*1.1);perspective:700px;position:relative}
+.tn-card .inner{position:absolute;inset:0;transform-style:preserve-3d;animation:deal .75s cubic-bezier(.3,.7,.3,1) both;animation-delay:var(--d)}
+.tn-card .face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.tn-card .face.back{transform:rotateY(180deg)}
+.tn-card .face svg{width:100%;height:100%;display:block}
+@keyframes deal{0%{transform:translate(0,-90px) rotateY(180deg) rotateZ(-14deg);opacity:0}35%{opacity:1;transform:translate(0,-10px) rotateY(180deg) rotateZ(-4deg)}100%{transform:none;opacity:1}}
+.tn-card.match .face.front{animation:glowIn .4s both;animation-delay:calc(var(--d) + .7s)}
+@keyframes glowIn{from{filter:none}to{filter:drop-shadow(0 0 7px #e2a73c) drop-shadow(0 0 3px #e2a73c)}}
+.tn-card .plus{position:absolute;top:-10px;right:-10px;z-index:3;width:28px;height:28px;border-radius:50%;background:#7a1f22;color:#f7e9c6;font-family:var(--fell);font-size:16px;line-height:28px;
+  box-shadow:0 2px 3px rgba(0,0,0,.4);animation:plusIn .35s cubic-bezier(.3,.8,.4,1.6) both;animation-delay:calc(var(--d) + .8s)}
+@keyframes plusIn{from{transform:scale(0)}to{transform:scale(1)}}
+.seal{width:96px;height:96px;margin-left:6px;animation:sealIn .5s cubic-bezier(.3,.7,.3,1.4) both;animation-delay:1.45s}
+@keyframes sealIn{0%{transform:scale(2.4) rotate(-40deg);opacity:0}100%{transform:rotate(-12deg);opacity:1}}
+#tunnel .btns{justify-content:center;margin-top:12px;align-items:center}
+#tunnel .verdict{font-family:var(--fell);font-size:16px;margin-top:8px;animation:fadeIn .4s both;animation-delay:1.7s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* toasts */
+#toasts{position:absolute;z-index:40;top:44px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:90%}
+.toast{background:#f6ebcf;border:1px solid #2b1d12;padding:5px 14px;font-size:15px;font-style:italic;box-shadow:3px 3px 0 rgba(30,18,8,.3);animation:toastIn .25s ease-out,toastOut .4s ease-in forwards;animation-delay:0s,var(--t,2.6s);max-width:100%;text-align:center}
+.toast.err{border-color:#7a1f22;color:#6a1519}
+.toast.big{font-family:var(--sc);font-style:normal;font-size:19px;padding:6px 20px;background:linear-gradient(#e8cf8c,#c19a4c);border-color:#5b4218}
+@keyframes toastIn{from{opacity:0;transform:translateY(-8px)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-6px)}}
+
+/* ---------- side manifest ---------- */
+#side{grid-column:2;grid-row:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px 10px 6px 0}
+.sheet{background:#efe1bd;border:1px solid #2b1d12;box-shadow:0 6px 16px rgba(0,0,0,.45);position:relative}
+.sheet::after{content:"";position:absolute;inset:3px;border:1px solid rgba(43,29,18,.4);pointer-events:none}
+#atlasPick{padding:8px 10px 7px}
+.tabs{display:flex;gap:0;border:1px solid #2b1d12}
+.tabs button{flex:1;border:none;background:transparent;cursor:pointer;padding:4px 4px 3px;font-family:var(--sc);font-size:17px;letter-spacing:.5px}
+.tabs button+button{border-left:1px solid #2b1d12}
+.tabs button.on{background:#2b1d12;color:#f1e4c3}
+.tabs button:not(.on):hover{background:rgba(43,29,18,.1)}
+.rulenote{font-size:12.5px;font-style:italic;line-height:1.2;margin-top:5px;color:#4a3422}
+#manifest{padding:6px 10px 6px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--sc);font-size:16px;border-bottom:2px solid #2b1d12;padding-bottom:1px}
+.mh small{font-family:var(--serif);font-style:italic;font-size:12px}
+.mrow{display:grid;grid-template-columns:30px 1fr auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:4px 4px 3px 2px;border-bottom:1px solid rgba(43,29,18,.35);position:relative}
+.mrow .pcar{grid-row:1/span 2;width:30px;height:16px}
+.mrow .pn{font-family:var(--fell);font-size:16px;line-height:1}
+.mrow .pn em{font-size:12px;color:#4a3422}
+.mrow .psc{grid-row:1/span 2;font-family:var(--fell);font-size:24px;line-height:1;min-width:30px;text-align:right}
+.mrow .pst{font-size:12.5px;display:flex;gap:7px;align-items:center;color:#3a2a1c}
+.mrow .pst svg{width:13px;height:11px;vertical-align:-1px;margin-right:1px}
+.mrow.cur{background:linear-gradient(90deg,rgba(216,180,104,.55),rgba(216,180,104,0))}
+.mrow.cur::before{content:"";position:absolute;left:-12px;top:50%;margin-top:-6px;border:6px solid transparent;border-left:8px solid #7a1f22}
+.mrow.bump{animation:bump .5s}
+@keyframes bump{40%{background:rgba(216,180,104,.9)}}
+#mytix{padding:6px 10px 6px;min-height:0;display:flex;flex-direction:column;flex:0 1 auto;max-height:34%}
+.sh{font-family:var(--sc);font-size:15px;border-bottom:1px solid #2b1d12;display:flex;justify-content:space-between;align-items:baseline}
+.sh small{font-family:var(--serif);font-style:italic;font-size:12px}
+.tlist{overflow:auto;min-height:0;padding-top:3px}
+.mt{display:flex;align-items:center;gap:5px;font-size:14px;padding:1px 3px;cursor:default;line-height:1.15}
+.mt:hover{background:rgba(216,180,104,.4)}
+.mt .tag{width:8px;height:12px;background:#d9c294;border:1px solid #2b1d12;clip-path:polygon(0 25%,50% 0,100% 25%,100% 100%,0 100%)}
+.mt.long .tag{background:#33618a}
+.mt b{margin-left:auto;font-family:var(--fell);font-weight:400}
+.mt.done{color:#2f5a2a}
+.mt.done .tag{background:#557a3d}
+.mt .ok{font-family:var(--csc);font-size:11px;font-weight:700;color:#f3ead0;background:#557a3d;padding:0 4px;border-radius:2px;transform:rotate(-4deg)}
+#journal{padding:6px 10px 6px;flex:1 1 0;min-height:60px;display:flex;flex-direction:column}
+.lines{overflow:hidden;min-height:0;font-size:13px;line-height:1.22;padding-top:3px;font-family:var(--fell)}
+.lines div{display:flex;gap:5px;align-items:baseline}
+.lines div:nth-child(n+2){opacity:.82}
+.lines div:nth-child(n+6){opacity:.6}
+.lines i{flex:0 0 7px;height:7px;border-radius:50%;border:1px solid #2b1d12;display:inline-block}
+
+/* ---------- tray ---------- */
+#tray{grid-column:1/span 2;grid-row:2;display:flex;align-items:stretch;gap:12px;padding:6px 12px 4px;min-width:0;position:relative;z-index:6}
+#handBox{flex:1 1 auto;position:relative;min-width:0}
+#handBox .lbl,#marketBox .lbl,#actions .lbl{position:absolute;top:-2px;left:2px;font-family:var(--sc);font-size:14px;color:#e8d6a8;letter-spacing:.4px;text-shadow:0 1px 0 #000}
+#handBox .lbl small{font-family:var(--serif);font-style:italic;font-size:12.5px;color:#cbb685}
+#hand{position:absolute;left:0;right:0;top:18px;bottom:0}
+.hc{position:absolute;bottom:2px;left:0;width:var(--cw);height:var(--ch);transform-origin:50% 120%;
+  transform:translate(var(--x),var(--y)) rotate(var(--r)) translateY(var(--lift,0px));transition:transform .18s ease,filter .18s;cursor:default;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.hc svg{width:100%;height:100%;display:block;position:relative;z-index:2}
+.hc.stack::before,.hc.stack3::after{content:"";position:absolute;inset:0;border-radius:5px;background:#e9dbb6;border:1px solid #2b1d12;transform:translate(3px,-3px)}
+.hc.stack3::after{transform:translate(6px,-6px);z-index:-1}
+.hc .cnt{position:absolute;z-index:3;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d48d,#a8823a 70%,#7a5d24);border:1px solid #3d2c10;
+  font-family:var(--fell);font-size:15px;line-height:22px;text-align:center;color:#2b1d12;box-shadow:0 1px 2px rgba(0,0,0,.5)}
+.hc:hover{--lift:-16px;z-index:30!important}
+.hc.pay{--lift:-26px;filter:drop-shadow(0 0 6px #f2c45a) drop-shadow(0 0 2px #f2c45a)}
+.hc .cost{display:none;position:absolute;z-index:3;bottom:-4px;left:50%;transform:translateX(-50%);background:#7a1f22;color:#f7e9c6;font-family:var(--fell);font-size:14px;padding:0 6px;border-radius:9px;white-space:nowrap}
+.hc.pay .cost{display:block}
+.hc.got{animation:got .5s}
+@keyframes got{40%{filter:drop-shadow(0 0 10px #fff0b8)}}
+.empty{position:absolute;left:0;right:0;top:40%;text-align:center;color:#cbb685;font-style:italic}
+#marketBox{flex:0 0 auto;position:relative;padding-top:18px}
+#market{display:flex;gap:7px;align-items:flex-end;height:calc(var(--ch) + 2px)}
+.mc{width:var(--cw);height:var(--ch);padding:0;border:none;background:transparent;cursor:pointer;position:relative;transition:transform .15s;filter:drop-shadow(0 3px 3px rgba(0,0,0,.45))}
+.mc svg{width:100%;height:100%;display:block}
+.mc:hover{transform:translateY(-7px)}
+.mc.barred{cursor:not-allowed;filter:grayscale(.85) brightness(.75)}
+.mc.barred:hover{transform:none}
+.mc.barred::after{content:"";position:absolute;inset:8% 10%;background:linear-gradient(to top right,transparent calc(50% - 2px),#7a1f22 calc(50% - 2px),#7a1f22 calc(50% + 2px),transparent calc(50% + 2px))}
+.mc.deal{animation:dealIn .5s cubic-bezier(.3,.8,.4,1.2) both;animation-delay:calc(var(--i) * 90ms)}
+@keyframes dealIn{0%{transform:translate(calc(var(--di,1) * 60px),-30px) rotate(12deg) scale(.6);opacity:0}100%{transform:none;opacity:1}}
+.mc.deck{margin-left:10px}
+.mc .dcnt{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);font-family:var(--fell);font-size:13px;color:#f1dfae;background:rgba(40,10,10,.7);padding:0 6px;border-radius:7px}
+.mc.deck::before{content:"";position:absolute;inset:0;border-radius:5px;background:#5a1418;border:1px solid #2b1d12;transform:translate(3px,3px);z-index:-1}
+#mcap{font-size:12.5px;font-style:italic;color:#d8c595;text-align:center;margin-top:3px;white-space:nowrap}
+#mcap b{color:#f0d48d;font-weight:600}
+#actions{flex:0 0 228px;position:relative;padding-top:18px;display:flex;flex-direction:column;gap:6px}
+.tixbtn{display:flex;align-items:center;gap:8px;padding:5px 8px;border:1px solid #c9b17a;background:rgba(239,225,189,.1);cursor:pointer;color:#efe1bd;text-align:left}
+.tixbtn:hover{background:rgba(239,225,189,.2)}
+.tixbtn svg{width:46px;height:34px;flex:0 0 auto}
+.tixbtn span{font-family:var(--sc);font-size:16px;line-height:1}
+.tixbtn small{display:block;font-style:italic;font-size:12px;color:#cbb685}
+.stbox{border:1px solid rgba(201,177,122,.6);padding:4px 8px;color:#efe1bd}
+.stbox .sl{font-family:var(--sc);font-size:15px;display:flex;justify-content:space-between;align-items:baseline}
+.stbox .sl small{font-family:var(--serif);font-style:italic;font-size:12px;color:#cbb685}
+.tokens{display:flex;gap:8px;margin-top:2px;min-height:28px;align-items:flex-end}
+.token{width:30px;height:28px;cursor:grab;touch-action:none;transition:transform .15s}
+.token:hover{transform:translateY(-3px) scale(1.08)}
+.token.used{opacity:.25;cursor:default}
+.stbox .none{font-style:italic;font-size:13px;color:#cbb685;padding:4px 0}
+.ghost{position:fixed;z-index:80;pointer-events:none;width:40px;height:38px;transform:translate(-50%,-80%);filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+
+/* ---------- ticket chooser ---------- */
+#chooser{position:absolute;z-index:30;left:0;right:0;bottom:22px;height:calc(var(--ch) + 78px);display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 16px 8px;
+  background:linear-gradient(rgba(42,29,20,0),rgba(42,29,20,.92) 22%,#2a1d14);}
+#chooser[hidden]{display:none}
+#chooser .head{position:absolute;top:2px;left:50%;transform:translateX(-50%);font-family:var(--sc);color:#f0d48d;font-size:18px;white-space:nowrap;text-shadow:0 1px 2px #000}
+#chooser .head small{font-family:var(--serif);font-style:italic;color:#d8c595;font-size:14px}
+.tickets{display:flex;gap:12px;align-items:center;margin-top:18px}
+.ticket{position:relative;width:184px;height:calc(var(--ch) - 4px);min-height:84px;background:#f4e7c6;color:#2b1d12;display:flex;cursor:grab;touch-action:none;user-select:none;
+  -webkit-mask:radial-gradient(circle at 0 50%,transparent 9px,#000 9.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9px,#000 9.5px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle at 0 50%,transparent 9px,#000 9.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 9px,#000 9.5px) right/51% 100% no-repeat;
+  transition:transform .2s;box-shadow:inset 0 0 0 1px #2b1d12,inset 0 0 0 4px #f4e7c6,inset 0 0 0 5px rgba(43,29,18,.5)}
+.ticket:hover{transform:translateY(-6px) rotate(-1deg)}
+.ticket .tl{flex:1;padding:8px 6px 6px 16px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ticket .co{font-family:var(--csc);font-size:10px;letter-spacing:1.2px;color:#7a1f22;font-weight:700}
+.ticket .ca,.ticket .cb{font-family:var(--sc);font-size:18px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ticket .to{font-style:italic;font-size:12px;line-height:1;margin:1px 0}
+.ticket .tr{width:62px;border-left:1.5px dashed rgba(43,29,18,.55);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px 10px 4px 4px;gap:3px}
+.ticket .mini{width:48px;height:38px}
+.ticket .pts{font-family:var(--fell);font-size:20px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0d48d,#a8823a 70%,#7a5d24);border:1px solid #3d2c10}
+.ticket.long{background:#cfdbe3;box-shadow:inset 0 0 0 1px #2b1d12,inset 0 0 0 4px #cfdbe3,inset 0 0 0 5px rgba(43,29,18,.5)}
+.ticket.long .co{color:#22507c}
+.ticket.kept{transform:translateY(8px) rotate(1.5deg);background:#efe0b7}
+.ticket.long.kept{background:#bfcfda}
+.ticket .punch{position:absolute;right:68px;top:6px;font-family:var(--csc);font-weight:700;font-size:13px;letter-spacing:1px;color:#7a1f22;border:2px solid #7a1f22;padding:0 4px;transform:rotate(-12deg) scale(1.6);opacity:0;transition:.2s}
+.ticket.kept .punch{opacity:.85;transform:rotate(-12deg) scale(1)}
+.ticket.dragging{position:fixed;z-index:90;pointer-events:none;transition:none;box-shadow:inset 0 0 0 1px #2b1d12,0 12px 20px rgba(0,0,0,.5)}
+.satchel{width:150px;height:calc(var(--ch) + 14px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;margin-top:18px;position:relative}
+.satchel svg{width:110px;height:auto;max-height:calc(var(--ch) - 30px);transition:transform .2s}
+.satchel.over svg{transform:scale(1.08) rotate(-2deg);filter:drop-shadow(0 0 8px #f2c45a)}
+.satchel .wax{margin-top:4px;font-size:14px;padding:4px 12px;white-space:nowrap}
+
+/* ---------- game over ---------- */
+#over{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(20,12,6,.6)}
+#over[hidden]{display:none}
+.cert{width:min(640px,94vw);background:#f3e6c3;border:1px solid #2b1d12;outline:6px double #2b1d12;outline-offset:-14px;padding:26px 34px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:certIn .5s cubic-bezier(.3,.8,.3,1.1)}
+@keyframes certIn{from{transform:translateY(30px) rotate(-2deg);opacity:0}}
+.cert h2{margin:0;font-family:var(--sc);font-weight:400;font-size:38px;line-height:1}
+.cert .sub{font-style:italic;margin:2px 0 12px}
+.cert table{width:100%;border-collapse:collapse;font-size:16px}
+.cert th{font-family:var(--csc);font-weight:700;font-size:13px;letter-spacing:.5px;border-bottom:2px solid #2b1d12;padding:3px 4px}
+.cert td{border-bottom:1px solid rgba(43,29,18,.35);padding:5px 4px;font-family:var(--fell)}
+.cert td:first-child{text-align:left}
+.cert tr.win td{background:rgba(216,180,104,.45)}
+.cert td.tot{font-size:22px}
+.cert .btns{justify-content:center;margin-top:16px}
+
+#foot{grid-column:1/span 2;grid-row:3;font-size:12px;color:#b9a273;text-align:center;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+#foot a{color:#e3c77f}
+.flyer{position:fixed;z-index:95;pointer-events:none;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))}
+.flyer svg{width:100%;height:100%;display:block}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="locoG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7b4c86"/><stop offset=".17" stop-color="#33618a"/><stop offset=".34" stop-color="#557a3d"/>
+      <stop offset=".5" stop-color="#d8a935"/><stop offset=".67" stop-color="#cc7031"/><stop offset=".84" stop-color="#a3342b"/><stop offset="1" stop-color="#2e2a27"/>
+    </linearGradient>
+    <pattern id="loz" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="8" height="8" fill="#6e1b1f"/><path d="M0 0h8M0 0v8" stroke="#d9b66a" stroke-width=".5" opacity=".55"/>
+    </pattern>
+    <radialGradient id="waxG" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#c24444"/><stop offset=".55" stop-color="#8a2226"/><stop offset="1" stop-color="#561114"/></radialGradient>
+    <g id="gLoco"><path d="M-8 3.2 L-8 -1.2 L-4 -1.2 L-4 -3.6 L-2.4 -3.6 L-2.4 -1.2 L2.6 -1.2 L2.6 -4.2 L7.6 -4.2 L7.6 3.2 Z M-9.6 3.2 L-8 0 L-8 3.2 Z" fill="#2b1d12"/>
+      <circle cx="-5" cy="4" r="1.5" fill="#2b1d12"/><circle cx="-0.8" cy="4" r="1.5" fill="#2b1d12"/><circle cx="5" cy="4" r="1.5" fill="#2b1d12"/></g>
+  </defs>
+</svg>
+<div id="app">
+  <main id="mapwrap"><svg id="map" xmlns="http://www.w3.org/2000/svg"></svg><div id="plaque"></div><div id="toasts"></div></main>
+  <aside id="side"></aside>
+  <section id="tray">
+    <div id="handBox"><div class="lbl" id="handLbl"></div><div id="hand"></div></div>
+    <div id="marketBox"><div class="lbl">The Market</div><div id="market"></div><div id="mcap"></div></div>
+    <div id="actions"></div>
+  </section>
+  <div id="chooser" hidden></div>
+  <footer id="foot">Not affiliated with Days of Wonder. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.daysofwonder.com/ticket-to-ride/" target="_blank" rel="noopener">daysofwonder.com/ticket-to-ride</a></footer>
+</div>
+<div id="tip"></div>
+<div id="over" hidden></div>
+<script src="core.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const f = n => Math.round(n * 10) / 10;
+const CC = { purple:'#7b4c86', white:'#f2ecdc', blue:'#33618a', yellow:'#d8a935', orange:'#cc7031', black:'#2e2a27', red:'#a3342b', green:'#557a3d', gray:'#c4b797', loco:'#b08a3e' };
+const CNAME = { purple:'Purple', white:'White', blue:'Blue', yellow:'Yellow', orange:'Orange', black:'Black', red:'Red', green:'Green', loco:'Locomotive', gray:'Gray' };
+const DARK = new Set(['purple','blue','black','red','green','orange']);
+const PC = { red:'#8c1d28', blue:'#1f4f80', green:'#38692f', yellow:'#c99a22', black:'#222' };
+const INK = '#2b1d12';
+const M = 46;
+const NOTES = {
+  europe: '45 carriages, 3 stations. Locomotives are wild; a face-up locomotive is your whole draw. Ferries need locomotives, tunnels may cost more. Doubles closed at 3 players. European Express +10.',
+  nordic: '40 carriages, no stations. Locomotives only on ferries and tunnels; any 3 cards may stand in for a ferry locomotive. Murmansk–Lieksa takes 4 cards per missing colour. Globetrotter +10.',
+};
+const TITLES = { europe: ['Europa', 'Carte des Chemins de Fer'], nordic: ['Scandinavia', 'Charta Septentrionalis'] };
+const SEAS = {
+  europe: [['Oceanus Atlanticus', 46.5, -8.4, 1.1], ['Mare Mediterraneum', 38.6, 7.2, 1], ['Mare Balticum', 57.4, 19.6, .85], ['Pontus Euxinus', 43.1, 32, .85], ['Mare Germanicum', 55.2, 3.6, .8]],
+  nordic: [['Mare Norvegicum', 66.6, 8.5, 1.1], ['Sinus Bothnicus', 62.3, 19.4, .8], ['Mare Balticum', 57.6, 19.6, .9], ['Skagerrak', 58.0, 9.3, .7], ['Mare Barentsianum', 70.4, 30.6, .8]],
+};
+
+let G, mapId = 'europe', V = {}, S = {};
+const svg = $('#map'), wrap = $('#mapwrap');
+
+/* ---------------- card art ---------------- */
+function motif(t, brass) {
+  const k = brass ? '#e2c27a' : INK, c = brass ? '#6e1b1f' : CC[t], hi = brass ? '#e2c27a' : '#fff6dc';
+  const wheels = xs => xs.map(([x, r]) => `<circle cx="${x}" cy="29" r="${r}" fill="${brass ? '#6e1b1f' : '#4a3a2c'}" stroke="${k}" stroke-width=".9"/><circle cx="${x}" cy="29" r="1" fill="${hi}"/>`).join('');
+  const chassis = `<rect x="5" y="24" width="50" height="2.6" fill="${k}"/><path d="M1.5 25h4M54.5 25h4" stroke="${k}" stroke-width="1.4"/>`;
+  const rail = `<path d="M-2 33.4h64" stroke="${k}" stroke-width=".8"/>`;
+  const W4 = [[13, 3.6], [21, 3.6], [39, 3.6], [47, 3.6]];
+  let b = '', w = W4;
+  switch (t) {
+    case 'purple': b = `<path d="M5 9 Q30 2 55 9 L55 24 L5 24 Z" fill="${c}" stroke="${k}"/><path d="M4 9 Q30 1.6 56 9" fill="none" stroke="${k}" stroke-width="1.8"/>${[9, 17, 25, 33, 41].map(x => `<rect x="${x}" y="11" width="5.5" height="6" rx="1" fill="${hi}" stroke="${k}" stroke-width=".6"/>`).join('')}<rect x="48" y="11" width="4" height="12" fill="none" stroke="${k}" stroke-width=".7"/><path d="M5 19.5h43" stroke="${k}" stroke-width=".5"/>`; break;
+    case 'white': b = `<rect x="6" y="6" width="48" height="18" fill="${c}" stroke="${k}"/><path d="M5 6h50" stroke="${k}" stroke-width="2"/>${[12, 18, 24, 36, 42, 48].map(x => `<path d="M${x} 7v16" stroke="${k}" stroke-width=".45"/>`).join('')}<rect x="26" y="8" width="8" height="15" fill="none" stroke="${k}" stroke-width=".9"/><circle cx="32.5" cy="15.5" r=".8" fill="${k}"/>`; break;
+    case 'blue': b = `<rect x="12" y="20" width="36" height="4" fill="${k}"/><rect x="5" y="8" width="50" height="15" rx="7.5" fill="${c}" stroke="${k}"/><rect x="26" y="3.5" width="8" height="5" rx="1" fill="${c}" stroke="${k}" stroke-width=".9"/><path d="M17 8.5v14M43 8.5v14" stroke="${k}" stroke-width=".8"/><path d="M9 12.5 Q30 9.5 51 12.5" stroke="${hi}" stroke-width="1.2" fill="none" opacity=".55"/>`; break;
+    case 'yellow': b = `<rect x="6" y="5" width="48" height="19" fill="${c}" stroke="${k}"/><path d="M5 5h50" stroke="${k}" stroke-width="2"/><rect x="23" y="7" width="14" height="16" fill="none" stroke="${k}" stroke-width=".9"/><path d="M23 7l14 16M37 7l-14 16" stroke="${k}" stroke-width=".7"/><path d="M8 9h12M8 13h12M8 17h12M40 9h12M40 13h12M40 17h12" stroke="${k}" stroke-width=".35"/>`; break;
+    case 'orange': b = `<path d="M5 7 L55 7 L49 23 L11 23 Z" fill="${c}" stroke="${k}"/>${[15, 23, 31, 39, 47].map(x => `<path d="M${x} 7.5v15" stroke="${k}" stroke-width=".55"/>`).join('')}<path d="M5 7h50" stroke="${k}" stroke-width="1.8"/>`; w = [[15, 3.6], [23, 3.6], [37, 3.6], [45, 3.6]]; break;
+    case 'black': b = `<path d="M7 12 q3 -6 7 -2 q3 -5 7 -1 q4 -6 8 0 q4 -5 8 -1 q4 -5 7 1 q3 -3 7 3" fill="${brass ? '#6e1b1f' : '#5a554d'}" stroke="${k}" stroke-width=".8"/><rect x="6" y="12" width="48" height="12" fill="${c}" stroke="${k}"/>${[14, 22, 30, 38, 46].map(x => `<path d="M${x} 12.5v11" stroke="${brass ? k : '#8a8174'}" stroke-width=".6"/>`).join('')}`; break;
+    case 'red': b = `<rect x="22" y="3" width="16" height="7" fill="${c}" stroke="${k}"/><path d="M20 3h20" stroke="${k}" stroke-width="1.6"/><rect x="25" y="4.5" width="4" height="3.5" fill="${hi}"/><rect x="31" y="4.5" width="4" height="3.5" fill="${hi}"/><rect x="8" y="10" width="44" height="14" fill="${c}" stroke="${k}"/><path d="M6 10h48" stroke="${k}" stroke-width="1.8"/><rect x="14" y="13" width="5" height="5" fill="${hi}" stroke="${k}" stroke-width=".5"/><rect x="41" y="13" width="5" height="5" fill="${hi}" stroke="${k}" stroke-width=".5"/><rect x="27" y="12.5" width="6" height="11" fill="none" stroke="${k}" stroke-width=".8"/><path d="M4 15v9M56 15v9M4 15h4M52 15h4" stroke="${k}" stroke-width=".8"/>`; w = [[16, 3.6], [44, 3.6]]; break;
+    case 'green': b = `${[0, 1, 2].map(j => `<rect x="${7 + j * 2}" y="${16.5 - j * 4.6}" width="${46 - j * 4}" height="5" rx="2.5" fill="${brass ? '#6e1b1f' : '#9b7448'}" stroke="${k}" stroke-width=".7"/>`).join('')}<path d="M8 7v15M52 7v15M24 9v13M36 9v13" stroke="${k}" stroke-width="1.1"/><rect x="5" y="21.5" width="50" height="3" fill="${c}" stroke="${k}" stroke-width=".8"/>`; break;
+    case 'loco': {
+      const boiler = brass ? '#6e1b1f' : '#2e2a27', cab = brass ? '#6e1b1f' : '#7a1f22';
+      b = `<circle cx="20" cy="-2" r="3" fill="${brass ? k : '#cfc4ae'}" opacity=".6"/><circle cx="14" cy="-5" r="4.2" fill="${brass ? k : '#cfc4ae'}" opacity=".42"/><circle cx="7" cy="-6" r="3.4" fill="${brass ? k : '#cfc4ae'}" opacity=".28"/>
+        <rect x="16" y="1" width="5" height="9" fill="${boiler}" stroke="${k}" stroke-width=".8"/><path d="M14.5 1h8" stroke="${k}" stroke-width="2"/>
+        <rect x="8" y="10" width="33" height="12" rx="5.5" fill="${boiler}" stroke="${k}"/><path d="M12 14h27" stroke="#d8b468" stroke-width="1.1"/>
+        <rect x="27" y="6" width="5.5" height="5" rx="2.2" fill="#b08a3e" stroke="${k}" stroke-width=".7"/>
+        <rect x="39" y="5" width="15" height="19" fill="${cab}" stroke="${k}"/><path d="M37 4.4h19" stroke="${k}" stroke-width="2"/><rect x="42" y="8" width="8" height="6" fill="${hi}" stroke="${k}" stroke-width=".6"/>
+        <path d="M1.5 26.5 L8 17 L8 26.5 Z" fill="${cab}" stroke="${k}" stroke-width=".8"/><rect x="4.5" y="11" width="3.4" height="4.6" fill="#d8b468" stroke="${k}" stroke-width=".6"/>
+        <path d="M13 29 L37 29" stroke="${k}" stroke-width="1.4"/>`;
+      w = [[13, 3], [25, 4.6], [36.5, 4.6], [48, 3]]; break;
+    }
+  }
+  return rail + b + chassis + wheels(w);
+}
+const CARD_CACHE = {};
+function cardSVG(t) {
+  if (CARD_CACHE[t]) return CARD_CACHE[t];
+  const isL = t === 'loco', frame = isL ? 'url(#locoG)' : CC[t], tc = DARK.has(t) || isL ? '#f6ecd0' : INK;
+  const hatch = [0, 1, 2, 3, 4].map(i => `<path d="M10 ${20 + i * 2.6}h44" stroke="${INK}" stroke-width=".25" opacity="${.5 - i * .09}"/>`).join('');
+  const ground = [0, 1, 2, 3].map(i => `<path d="M10 ${62 + i * 2.6}h44" stroke="${INK}" stroke-width=".3" opacity="${.25 + i * .1}" stroke-dasharray="${2 + i} ${1.5}"/>`).join('');
+  CARD_CACHE[t] = `<svg viewBox="0 0 64 92" class="cs" xmlns="http://www.w3.org/2000/svg">
+    <rect x=".75" y=".75" width="62.5" height="90.5" rx="5" fill="#f3e8cc" stroke="${INK}" stroke-width="1.5"/>
+    <rect x="3.6" y="3.6" width="56.8" height="84.8" rx="3" fill="${frame}"/>
+    <rect x="3.6" y="3.6" width="56.8" height="84.8" rx="3" fill="none" stroke="${INK}" stroke-width=".6"/>
+    <rect x="7.5" y="16" width="49" height="60" rx="2" fill="#f6eed6" stroke="${INK}" stroke-width=".7"/>
+    <rect x="9" y="17.5" width="46" height="57" rx="1.4" fill="none" stroke="${INK}" stroke-width=".35"/>
+    ${hatch}${ground}
+    <g transform="translate(8,32) scale(.8)">${motif(t)}</g>
+    <text x="32" y="12.4" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" font-size="${isL ? 7.2 : 8}" fill="${tc}" letter-spacing=".4">${CNAME[t]}</text>
+    <path d="M22 82.3h20" stroke="${tc}" stroke-width=".5"/><path d="M32 79.6l2.6 2.7 -2.6 2.7 -2.6 -2.7z" fill="${tc}"/>
+    <circle cx="18" cy="82.3" r="1" fill="${tc}"/><circle cx="46" cy="82.3" r="1" fill="${tc}"/>
+  </svg>`;
+  return CARD_CACHE[t];
+}
+const BACK = `<svg viewBox="0 0 64 92" class="cs" xmlns="http://www.w3.org/2000/svg">
+  <rect x=".75" y=".75" width="62.5" height="90.5" rx="5" fill="#6e1b1f" stroke="${INK}" stroke-width="1.5"/>
+  <rect x="4" y="4" width="56" height="84" rx="3" fill="url(#loz)" stroke="#d9b66a" stroke-width=".8"/>
+  <rect x="6.5" y="6.5" width="51" height="79" rx="2" fill="none" stroke="#d9b66a" stroke-width=".4"/>
+  <ellipse cx="32" cy="45" rx="19" ry="23" fill="#5a1418" stroke="#d9b66a" stroke-width="1"/>
+  <ellipse cx="32" cy="45" rx="16.5" ry="20.5" fill="none" stroke="#d9b66a" stroke-width=".4"/>
+  <g transform="translate(18.5,34) scale(.45)">${motif('loco', true)}</g>
+  <text x="32" y="58" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" font-size="5.4" fill="#e2c27a" letter-spacing=".5">Grand Tour</text>
+</svg>`;
+function sealSVG(text, sub) {
+  const pts = [];
+  for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = 44 + (i % 2 ? 2.6 : -1.2) + Math.sin(i * 2.7) * 1.4; pts.push(`${f(50 + Math.cos(a) * r)},${f(50 + Math.sin(a) * r)}`); }
+  return `<svg viewBox="0 0 100 100" class="seal"><path d="M${pts.join('L')}Z" fill="url(#waxG)" stroke="#3d0b0e" stroke-width="1.2"/>
+    <circle cx="50" cy="50" r="33" fill="none" stroke="#e7b9a0" stroke-width="1.2" opacity=".55"/><circle cx="50" cy="50" r="29" fill="none" stroke="#3d0b0e" stroke-width=".8" opacity=".6"/>
+    <text x="50" y="${sub ? 55 : 62}" text-anchor="middle" font-family="IM Fell English, Georgia, serif" font-size="${text.length > 3 ? 20 : 34}" fill="#f4dcc0">${text}</text>
+    ${sub ? `<text x="50" y="71" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" font-size="10" fill="#f4dcc0" letter-spacing="1">${sub}</text>` : ''}</svg>`;
+}
+const STATION = c => `<svg viewBox="-10 -12 20 18"><path d="M-8 5 L-8 -3 L0 -10 L8 -3 L8 5 Z" fill="${c}" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/><path d="M-9.5 -2.4 L0 -11 L9.5 -2.4" fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round"/><rect x="-2" y="-1" width="4" height="6" fill="#f3e3b8" stroke="${INK}" stroke-width=".7"/><rect x="4.4" y="-8.5" width="2.2" height="4" fill="${INK}"/></svg>`;
+const ICON = {
+  train: `<svg viewBox="0 0 26 22"><rect x="2" y="3" width="22" height="13" rx="2" fill="currentColor"/><circle cx="7" cy="18.5" r="2.6" fill="currentColor"/><circle cx="19" cy="18.5" r="2.6" fill="currentColor"/><rect x="5" y="6" width="16" height="4" fill="#efe1bd"/></svg>`,
+  card: `<svg viewBox="0 0 26 22"><rect x="4" y="2" width="12" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-12 10 10)"/><rect x="10" y="3" width="12" height="17" rx="2" fill="currentColor"/></svg>`,
+  ticket: `<svg viewBox="0 0 26 22"><path d="M2 4h22v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4z" fill="currentColor"/><path d="M17 5v12" stroke="#efe1bd" stroke-width="1.4" stroke-dasharray="2 1.5"/></svg>`,
+  station: `<svg viewBox="0 0 26 22"><path d="M4 20V9l9-7 9 7v11z" fill="currentColor"/><rect x="11" y="13" width="4" height="7" fill="#efe1bd"/></svg>`,
+};
+const carIcon = c => `<svg class="pcar" viewBox="0 0 34 16"><rect x="1" y="1" width="32" height="11" rx="2" fill="${c}" stroke="${INK}" stroke-width="1.2"/><rect x="4" y="3.4" width="26" height="3" fill="#f3e3b8" opacity=".75"/><circle cx="8" cy="13" r="2.4" fill="${INK}"/><circle cx="26" cy="13" r="2.4" fill="${INK}"/></svg>`;
+const TIXSTACK = `<svg viewBox="0 0 46 34"><g transform="rotate(-8 23 17)"><path d="M3 7h40v7a3 3 0 0 0 0 6v7H3v-7a3 3 0 0 0 0-6z" fill="#cfdbe3" stroke="${INK}"/></g><g transform="rotate(4 23 17)"><path d="M3 7h40v7a3 3 0 0 0 0 6v7H3v-7a3 3 0 0 0 0-6z" fill="#f4e7c6" stroke="${INK}"/><path d="M33 8v18" stroke="${INK}" stroke-width=".8" stroke-dasharray="2 1.5"/><path d="M8 13h20M8 18h14" stroke="${INK}" stroke-width="1.2"/></g></svg>`;
+const SATCHEL = n => `<svg viewBox="0 0 120 92">
+  ${Array.from({ length: Math.min(n, 5) }, (_, i) => `<rect x="${30 + i * 12}" y="${10 - (i % 2) * 4}" width="30" height="26" rx="1" fill="${i % 2 ? '#efe0b7' : '#f4e7c6'}" stroke="${INK}" transform="rotate(${-10 + i * 6} ${45 + i * 12} 30)"/>`).join('')}
+  <path d="M30 30 Q60 -6 90 30" fill="none" stroke="#3a2414" stroke-width="5"/>
+  <path d="M10 30 h100 l-6 56 a4 4 0 0 1 -4 4 h-80 a4 4 0 0 1 -4 -4 z" fill="#7a4a28" stroke="#2b1d12" stroke-width="2"/>
+  <path d="M14 36 h92" stroke="#5a3418" stroke-width="1.2" stroke-dasharray="3 2"/>
+  <path d="M8 28 h104 v18 q-52 18 -104 0 z" fill="#8c5a32" stroke="#2b1d12" stroke-width="2"/>
+  <path d="M12 32 h96" stroke="#5a3418" stroke-width="1" stroke-dasharray="3 2"/>
+  <rect x="51" y="44" width="18" height="15" rx="2" fill="#d8b468" stroke="#2b1d12" stroke-width="1.5"/><rect x="56" y="48" width="8" height="7" fill="#7a4a28" stroke="#2b1d12"/>
+  <text x="60" y="80" text-anchor="middle" font-family="IM Fell English SC, Georgia, serif" font-size="13" fill="#f1dfae">Keep · ${n}</text></svg>`;
+
+/* ---------------- map building ---------------- */
+function fit(pairs) { const n = pairs.length; let sx = 0, sy = 0, sxx = 0, sxy = 0; for (const [x, y] of pairs) { sx += x; sy += y; sxx += x * x; sxy += x * y; } const a = (n * sxy - sx * sy) / (n * sxx - sx * sx); return { a, b: (sy - a * sx) / n }; }
+function findSpot(w, h, pts, avoid, bias) {
+  let best = null;
+  for (let y = h / 2 + 4; y <= V.H - h / 2 - 4; y += 14) for (let x = w / 2 + 4; x <= V.W - w / 2 - 4; x += 14) {
+    if (avoid.some(a => Math.abs(a.x - x) < (a.w + w) / 2 + 20 && Math.abs(a.y - y) < (a.h + h) / 2 + 20)) continue;
+    let m = 1e9;
+    for (const p of pts) { const dx = Math.max(Math.abs(p.x - x) - w / 2, 0), dy = Math.max(Math.abs(p.y - y) - h / 2, 0); const d = dx * dx + dy * dy; if (d < m) m = d; }
+    const s = Math.sqrt(m) - bias(x, y);
+    if (!best || s > best.s) best = { x, y, w, h, s };
+  }
+  return best;
+}
+function buildMap() {
+  const m = G.map, H = 1000, W = Math.round(1000 * m.aspect);
+  V = { W, H, pos: {}, geo: {} };
+  const cs = Object.values(m.cities);
+  for (const c of cs) V.pos[c.id] = { x: c.x * W, y: c.y * H };
+  const fx = fit(cs.map(c => [c.lon, c.x * W])), fy = fit(cs.map(c => [c.lat, c.y * H]));
+  V.proj = (lat, lon) => ({ x: fx.a * lon + fx.b, y: fy.a * lat + fy.b });
+  V.unlat = y => (y - fy.b) / fy.a; V.unlon = x => (x - fx.b) / fx.a;
+  for (const r of m.routes) {
+    const A = V.pos[r.a], B = V.pos[r.b], dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx, dy);
+    const ux = dx / d, uy = dy / d, nx = -uy, ny = ux, off = r.lane * 10.5, mg = Math.min(14, d * .16);
+    const slot = (d - 2 * mg) / r.len, w = Math.max(4, slot - 2.6), ang = Math.atan2(dy, dx) * 180 / Math.PI;
+    const sp = []; for (let i = 0; i < r.len; i++) { const t = mg + slot * (i + .5); sp.push({ x: A.x + ux * t + nx * off, y: A.y + uy * t + ny * off }); }
+    V.geo[r.id] = { sp, w, ang, d, ux, uy, nx, ny, mg, A: { x: A.x + nx * off, y: A.y + ny * off }, B: { x: B.x + nx * off, y: B.y + ny * off }, mid: { x: (A.x + B.x) / 2 + nx * off, y: (A.y + B.y) / 2 + ny * off } };
+  }
+  const obst = [...Object.values(V.pos)];
+  for (const r of m.routes) for (const p of V.geo[r.id].sp) obst.push(p);
+  const cart = findSpot(310, 118, obst, [], (x, y) => y * .03 + x * .01);
+  const comp = findSpot(150, 150, obst, [cart], () => 0);
+  V.cart = cart; V.comp = comp;
+
+  svg.setAttribute('viewBox', `${-M} ${-M} ${W + 2 * M} ${H + 2 * M}`);
+  svg.innerHTML = defsSVG() + seaSVG() + graticuleSVG() + landSVG() + paperSVG() + mountainsSVG() + seaLabelsSVG() + compassSVG(comp) + cartoucheSVG(cart) + frameSVG()
+    + `<g id="routes">${m.routes.map(routeSVG).join('')}</g><g id="cars"></g><g id="cities">${cs.map(citySVG).join('')}</g><g id="stations"></g><g id="hl"></g><g id="fx"></g>`;
+  layout();
+}
+function defsSVG() {
+  return `<defs>
+  <pattern id="waves" width="34" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 q4.25 -2.6 8.5 0 t8.5 0 t8.5 0 t8.5 0" fill="none" stroke="#5e4a2e" stroke-width=".7" opacity=".42"/></pattern>
+  <filter id="landF" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="13" result="b"/>
+    <feColorMatrix in="b" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  12 0 0 0 -5" result="m"/>
+    <feMorphology in="m" operator="dilate" radius="2.2" result="d1"/><feComposite in="d1" in2="m" operator="out" result="coast"/>
+    <feMorphology in="m" operator="dilate" radius="8" result="d2"/><feMorphology in="m" operator="dilate" radius="9.2" result="d2b"/><feComposite in="d2b" in2="d2" operator="out" result="w1"/>
+    <feMorphology in="m" operator="dilate" radius="15" result="d3"/><feMorphology in="m" operator="dilate" radius="16" result="d3b"/><feComposite in="d3b" in2="d3" operator="out" result="w2"/>
+    <feMorphology in="m" operator="dilate" radius="22" result="d4"/><feMorphology in="m" operator="dilate" radius="22.8" result="d4b"/><feComposite in="d4b" in2="d4" operator="out" result="w3"/>
+    <feFlood flood-color="#efe0b9"/><feComposite in2="m" operator="in" result="landFill"/>
+    <feFlood flood-color="#2b1d12"/><feComposite in2="coast" operator="in" result="coastInk"/>
+    <feFlood flood-color="#4f3b24" flood-opacity=".55"/><feComposite in2="w1" operator="in" result="w1i"/>
+    <feFlood flood-color="#4f3b24" flood-opacity=".35"/><feComposite in2="w2" operator="in" result="w2i"/>
+    <feFlood flood-color="#4f3b24" flood-opacity=".2"/><feComposite in2="w3" operator="in" result="w3i"/>
+    <feMerge><feMergeNode in="w3i"/><feMergeNode in="w2i"/><feMergeNode in="w1i"/><feMergeNode in="landFill"/><feMergeNode in="coastInk"/></feMerge>
+  </filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .16  0 0 0 0 .08  0 0 0 -1.1 .9"/></filter>
+  <filter id="mottle" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 .45  0 0 0 0 .3  0 0 0 0 .12  0 0 0 .9 -.35"/></filter>
+  <radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".6" stop-color="#5a3c1c" stop-opacity="0"/><stop offset="1" stop-color="#5a3c1c" stop-opacity=".45"/></radialGradient>
+  <clipPath id="inner"><rect x="${-M + 20}" y="${-M + 20}" width="${V.W + 2 * M - 40}" height="${V.H + 2 * M - 40}"/></clipPath>
+  </defs>`;
+}
+function seaSVG() { return `<rect x="${-M}" y="${-M}" width="${V.W + 2 * M}" height="${V.H + 2 * M}" fill="#d6c49a"/><rect x="${-M}" y="${-M}" width="${V.W + 2 * M}" height="${V.H + 2 * M}" fill="url(#waves)"/>`; }
+function landSVG() {
+  const m = G.map; let s = `<g filter="url(#landF)" clip-path="url(#inner)"><rect x="${-M}" y="${-M}" width="${V.W + 2 * M}" height="${V.H + 2 * M}" fill="#000"/>`;
+  for (const r of m.routes) if (!r.ferry) { const A = V.pos[r.a], B = V.pos[r.b]; s += `<line x1="${f(A.x)}" y1="${f(A.y)}" x2="${f(B.x)}" y2="${f(B.y)}" stroke="#fff" stroke-width="34" stroke-linecap="round"/>`; }
+  for (const p of Object.values(V.pos)) s += `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="40" fill="#fff"/>`;
+  for (const [id, p] of Object.entries(V.pos)) {
+    const nb = [...new Set(m.routes.filter(r => !r.ferry && (r.a === id || r.b === id)).map(r => r.a === id ? r.b : r.a))]
+      .map(o => ({ o, a: Math.atan2(V.pos[o].y - p.y, V.pos[o].x - p.x) })).sort((x, y) => x.a - y.a);
+    for (let i = 0; i < nb.length && nb.length > 1; i++) {
+      const u = nb[i], w = nb[(i + 1) % nb.length]; let da = w.a - u.a; if (da <= 0) da += Math.PI * 2;
+      if (da > Math.PI * .8) continue;
+      const P = V.pos[u.o], Q = V.pos[w.o];
+      s += `<path d="M${f(p.x)} ${f(p.y)}L${f(P.x)} ${f(P.y)}L${f(Q.x)} ${f(Q.y)}Z" fill="#fff"/>`;
+    }
+  }
+  for (const r of m.routes) if (r.ferry) {
+    const A = V.pos[r.a], B = V.pos[r.b], t0 = .3, t1 = .7;
+    s += `<line x1="${f(A.x + (B.x - A.x) * t0)}" y1="${f(A.y + (B.y - A.y) * t0)}" x2="${f(A.x + (B.x - A.x) * t1)}" y2="${f(A.y + (B.y - A.y) * t1)}" stroke="#000" stroke-width="16" stroke-linecap="round"/>`;
+  }
+  return s + '</g>';
+}
+function paperSVG() {
+  const r = `x="${-M}" y="${-M}" width="${V.W + 2 * M}" height="${V.H + 2 * M}"`;
+  return `<rect ${r} filter="url(#mottle)" opacity=".5" pointer-events="none"/><rect ${r} filter="url(#grain)" opacity=".35" pointer-events="none"/><rect ${r} fill="url(#vig)" pointer-events="none"/>`;
+}
+function graticuleSVG() {
+  const latTop = V.unlat(-M), latBot = V.unlat(V.H + M), lonL = V.unlon(-M), lonR = V.unlon(V.W + M);
+  let s = '<g clip-path="url(#inner)" stroke="#4f3b24" stroke-width=".8" stroke-dasharray="1 5" opacity=".7" fill="none">';
+  for (let la = Math.ceil(latBot / 5) * 5; la <= latTop; la += 5) { const y = V.proj(la, 0).y; s += `<path d="M${-M} ${f(y)}H${V.W + M}"/>`; }
+  for (let lo = Math.ceil(lonL / 5) * 5; lo <= lonR; lo += 5) { const x = V.proj(0, lo).x; s += `<path d="M${f(x)} ${-M}V${V.H + M}"/>`; }
+  return s + '</g>';
+}
+function frameSVG() {
+  const x0 = -M + 6, y0 = -M + 6, w = V.W + 2 * M - 12, h = V.H + 2 * M - 12, bw = 9;
+  let s = `<g pointer-events="none"><rect x="${x0}" y="${y0}" width="${w}" height="${h}" fill="none" stroke="${INK}" stroke-width="2.4"/>
+    <rect x="${x0 + bw}" y="${y0 + bw}" width="${w - 2 * bw}" height="${h - 2 * bw}" fill="none" stroke="${INK}" stroke-width="1.1"/>
+    <rect x="${x0 + bw + 4}" y="${y0 + bw + 4}" width="${w - 2 * bw - 8}" height="${h - 2 * bw - 8}" fill="none" stroke="${INK}" stroke-width=".5"/>`;
+  const latTop = V.unlat(y0 + bw), latBot = V.unlat(y0 + h - bw), lonL = V.unlon(x0 + bw), lonR = V.unlon(x0 + w - bw);
+  for (let la = Math.floor(latBot); la < latTop; la++) {
+    if (la % 2) continue;
+    const ya = Math.max(y0 + bw, Math.min(y0 + h - bw, V.proj(la + 1, 0).y)), yb = Math.max(y0 + bw, Math.min(y0 + h - bw, V.proj(la, 0).y));
+    s += `<rect x="${x0 + 2.5}" y="${f(ya)}" width="${bw - 5}" height="${f(yb - ya)}" fill="${INK}"/><rect x="${x0 + w - bw + 2.5}" y="${f(ya)}" width="${bw - 5}" height="${f(yb - ya)}" fill="${INK}"/>`;
+  }
+  for (let lo = Math.floor(lonL); lo < lonR; lo++) {
+    if (lo % 2) continue;
+    const xa = Math.max(x0 + bw, Math.min(x0 + w - bw, V.proj(0, lo).x)), xb = Math.max(x0 + bw, Math.min(x0 + w - bw, V.proj(0, lo + 1).x));
+    s += `<rect x="${f(xa)}" y="${y0 + 2.5}" width="${f(xb - xa)}" height="${bw - 5}" fill="${INK}"/><rect x="${f(xa)}" y="${y0 + h - bw + 2.5}" width="${f(xb - xa)}" height="${bw - 5}" fill="${INK}"/>`;
+  }
+  for (let la = Math.ceil(latBot / 5) * 5; la <= latTop; la += 5) { const y = V.proj(la, 0).y; if (y < y0 + 30 || y > y0 + h - 30) continue; s += `<text x="${x0 + bw + 7}" y="${f(y - 3)}" font-family="IM Fell English, serif" font-size="13" fill="${INK}" opacity=".8">${la}°</text>`; }
+  for (let lo = Math.ceil(lonL / 5) * 5; lo <= lonR; lo += 5) { const x = V.proj(0, lo).x; if (x < x0 + 40 || x > x0 + w - 40) continue; s += `<text x="${f(x + 3)}" y="${y0 + h - bw - 7}" font-family="IM Fell English, serif" font-size="13" fill="${INK}" opacity=".8">${Math.abs(lo)}°${lo < 0 ? 'W' : 'E'}</text>`; }
+  return s + '</g>';
+}
+function mountainsSVG() {
+  let s = '<g fill="none" stroke="#4f3b24" stroke-width="1.2" stroke-linejoin="round" opacity=".75" pointer-events="none">';
+  for (const r of G.map.routes) {
+    if (!r.tunnel || (r.twin && r.lane > 0)) continue;
+    const g = V.geo[r.id], side = r.twin ? -1 : 1;
+    for (const k of [-1, 1]) {
+      if (g.d < 90 && k === 1) continue;
+      const t = g.d < 90 ? .5 : .5 + k * .22, cx = g.A.x + (g.B.x - g.A.x) * t + g.nx * side * (r.twin ? 30 : 21), cy = g.A.y + (g.B.y - g.A.y) * t + g.ny * side * (r.twin ? 30 : 21);
+      s += `<g transform="translate(${f(cx)},${f(cy)})"><path d="M-13 6 L-5 -7 L0 -1 L5 -9 L14 6"/><path d="M-5 -7 L-3 6 M5 -9 L3 6 M7 -5 L9 6 M-7 -3 L-8 6" stroke-width=".6"/><path d="M-16 6h32" stroke-width=".7"/></g>`;
+    }
+  }
+  return s + '</g>';
+}
+function seaLabelsSVG() {
+  return '<g pointer-events="none">' + SEAS[G.map.id].map(([t, la, lo, sc]) => { const p = V.proj(la, lo); return `<text x="${f(p.x)}" y="${f(p.y)}" text-anchor="middle" font-family="IM Fell English, serif" font-style="italic" font-size="${f(22 * sc)}" letter-spacing="${f(5 * sc)}" fill="#4f3b24" opacity=".62">${t}</text>`; }).join('') + '</g>';
+}
+function compassSVG(c) {
+  if (!c) return '';
+  const R = 62; let s = `<g transform="translate(${c.x},${c.y})" pointer-events="none" opacity=".92">
+    <circle r="${R + 8}" fill="#efe0b9" opacity=".55"/><circle r="${R + 6}" fill="none" stroke="${INK}" stroke-width=".8"/><circle r="${R + 2}" fill="none" stroke="${INK}" stroke-width="2"/><circle r="${R - 6}" fill="none" stroke="${INK}" stroke-width=".6"/>`;
+  for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2, r1 = i % 8 ? R - 2 : R - 6; s += `<path d="M${f(Math.cos(a) * r1)} ${f(Math.sin(a) * r1)}L${f(Math.cos(a) * (R + 2))} ${f(Math.sin(a) * (R + 2))}" stroke="${INK}" stroke-width="${i % 8 ? .5 : 1.2}"/>`; }
+  const point = (deg, L, wd, col) => {
+    const a = (deg - 90) * Math.PI / 180, tx = Math.cos(a) * L, ty = Math.sin(a) * L, px = Math.cos(a + Math.PI / 2) * wd, py = Math.sin(a + Math.PI / 2) * wd;
+    return `<path d="M0 0L${f(tx)} ${f(ty)}L${f(px)} ${f(py)}Z" fill="${col}" stroke="${INK}" stroke-width=".7"/><path d="M0 0L${f(tx)} ${f(ty)}L${f(-px)} ${f(-py)}Z" fill="#f3e6c3" stroke="${INK}" stroke-width=".7"/>`;
+  };
+  for (let i = 0; i < 8; i++) s += point(i * 45 + 22.5, R * .55, 6, '#a8823a');
+  for (let i = 0; i < 4; i++) s += point(i * 90 + 45, R * .72, 8, '#7a1f22');
+  for (let i = 0; i < 4; i++) s += point(i * 90, R * .98, 10, INK);
+  s += `<circle r="6" fill="#d8b468" stroke="${INK}"/><circle r="2" fill="${INK}"/>
+    <path d="M0 ${-R - 26} q-7 6 -3 13 q-5 -1 -7 3 q5 0 8 3 L0 ${-R - 5} L2 ${-R - 7} q3 -3 8 -3 q-2 -4 -7 -3 q4 -7 -3 -13z" fill="#7a1f22" stroke="${INK}" stroke-width=".8"/>
+    <text y="${R + 26}" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="16" fill="${INK}">Meridies</text></g>`;
+  return s;
+}
+function cartoucheSVG(c) {
+  if (!c) return '';
+  const [title, sub] = TITLES[G.map.id], w = c.w, h = c.h;
+  const curl = sx => `<path d="M${sx * (w / 2)} ${-h / 2 + 10} c${sx * 18} -4 ${sx * 26} 10 ${sx * 16} 20 c${-sx * 8} 8 ${-sx * 18} 0 ${-sx * 12} -8 c${sx * 4} -5 ${sx * 10} -2 ${sx * 8} 2" fill="none" stroke="${INK}" stroke-width="1.6"/>
+    <path d="M${sx * (w / 2)} ${h / 2 - 10} c${sx * 18} 4 ${sx * 26} -10 ${sx * 16} -20 c${-sx * 8} -8 ${-sx * 18} 0 ${-sx * 12} 8 c${sx * 4} 5 ${sx * 10} 2 ${sx * 8} -2" fill="none" stroke="${INK}" stroke-width="1.6"/>`;
+  return `<g transform="translate(${c.x},${c.y})" pointer-events="none">
+    <rect x="${-w / 2 + 4}" y="${-h / 2 + 5}" width="${w}" height="${h}" fill="#4f3b24" opacity=".25"/>
+    <rect x="${-w / 2}" y="${-h / 2}" width="${w}" height="${h}" fill="#f4e7c6" stroke="${INK}" stroke-width="2"/>
+    <rect x="${-w / 2 + 6}" y="${-h / 2 + 6}" width="${w - 12}" height="${h - 12}" fill="none" stroke="${INK}" stroke-width=".8"/>
+    ${curl(1)}${curl(-1)}
+    <path d="M-34 ${-h / 2} q34 -22 68 0" fill="#f4e7c6" stroke="${INK}" stroke-width="1.6"/><circle cx="0" cy="${-h / 2 - 6}" r="4" fill="#7a1f22" stroke="${INK}"/>
+    <text y="-6" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="46" letter-spacing="4" fill="${INK}">${title}</text>
+    <path d="M-110 8h90M20 8h90" stroke="${INK}" stroke-width=".8"/><path d="M0 2l6 6-6 6-6-6z" fill="#a8823a" stroke="${INK}" stroke-width=".7"/>
+    <text y="32" text-anchor="middle" font-family="IM Fell English, serif" font-style="italic" font-size="17" fill="#7a1f22">${sub}</text>
+    <text y="${h / 2 - 12}" text-anchor="middle" font-family="IM Fell English SC, serif" font-size="11" letter-spacing="2" fill="${INK}" opacity=".8">A Grand Tour Atlas · MDCCCCXII</text></g>`;
+}
+function routeSVG(r) {
+  const g = V.geo[r.id], fill = CC[r.color];
+  const locoIdx = new Set(); for (let k = 0; k < r.ferry; k++) locoIdx.add(Math.min(r.len - 1, Math.round((k + .5) * r.len / r.ferry - .5)));
+  let s = `<g class="route${r.tunnel ? ' tunnel' : ''}${r.ferry ? ' ferry' : ''}" data-r="${r.id}">`;
+  g.sp.forEach((p, i) => {
+    s += `<g transform="translate(${f(p.x)},${f(p.y)}) rotate(${f(g.ang)})"><rect class="sp" x="${f(-g.w / 2)}" y="-6.5" width="${f(g.w)}" height="13" rx="2.6" fill="${fill}"/>`;
+    if (locoIdx.has(i)) s += `<use href="#gLoco" transform="scale(${f(Math.min(.95, (g.w - 2) / 20))})"/>`;
+    s += '</g>';
+  });
+  if (r.tunnel) for (const [pt, dir] of [[g.A, 1], [g.B, -1]]) {
+    const t = g.mg - 1.5, x = pt.x + g.ux * t * dir, y = pt.y + g.uy * t * dir, a = g.ang + (dir > 0 ? 90 : -90);
+    s += `<path transform="translate(${f(x)},${f(y)}) rotate(${f(a)})" d="M-7 2 L-7 -2 A7 7 0 0 1 7 -2 L7 2" fill="#2b1d12" stroke="#2b1d12" stroke-width="1.2" pointer-events="none"/>`;
+  }
+  if (r.any4) s += `<g transform="translate(${f(g.mid.x + g.nx * 20)},${f(g.mid.y + g.ny * 20)})" pointer-events="none"><circle r="11" fill="#f4e7c6" stroke="${INK}" stroke-width="1.4"/><text y="4.5" text-anchor="middle" font-family="IM Fell English, serif" font-size="13" fill="#7a1f22">4:1</text></g>`;
+  s += `<line class="hit" x1="${f(g.A.x + g.ux * g.mg)}" y1="${f(g.A.y + g.uy * g.mg)}" x2="${f(g.B.x - g.ux * g.mg)}" y2="${f(g.B.y - g.uy * g.mg)}"/></g>`;
+  return s;
+}
+function citySVG(c) {
+  const p = V.pos[c.id];
+  const dirs = G.map.routes.filter(r => r.a === c.id || r.b === c.id).map(r => { const o = V.pos[r.a === c.id ? r.b : r.a]; return Math.atan2(o.y - p.y, o.x - p.x); });
+  const cands = [-90, 0, 180, 90, -45, -135, 45, 135].map(d => d * Math.PI / 180);
+  let best = cands[0], bs = -1;
+  cands.forEach((a, i) => { let m = Math.PI; for (const d of dirs) { let df = Math.abs(a - d) % (2 * Math.PI); if (df > Math.PI) df = 2 * Math.PI - df; m = Math.min(m, df); } const s = m - i * .03; if (s > bs) { bs = s; best = a; } });
+  const cx = Math.cos(best), cy = Math.sin(best), lx = p.x + cx * 14, ly = p.y + cy * 15 + (cy > .3 ? 11 : cy < -.3 ? -1 : 5);
+  const anchor = cx > .3 ? 'start' : cx < -.3 ? 'end' : 'middle';
+  return `<g class="city" data-c="${c.id}" transform="translate(${f(p.x)},${f(p.y)})"><circle class="hitc" r="14"/><circle class="ring" r="7.6"/><circle class="dot" r="2.8"/></g>
+    <text class="citylab" x="${f(lx)}" y="${f(ly)}" text-anchor="${anchor}">${c.name}</text>`;
+}
+function layout() {
+  const r = wrap.getBoundingClientRect(), vw = V.W + 2 * M, vh = V.H + 2 * M;
+  const sc = Math.min((r.width - 20) / vw, (r.height - 20) / vh);
+  svg.style.width = Math.floor(vw * sc) + 'px'; svg.style.height = Math.floor(vh * sc) + 'px';
+  if (G) renderHand();
+}
+
+/* ---------------- helpers ---------------- */
+const route = id => G.map.routes.find(r => r.id === id);
+const pname = i => G.players[i].name;
+const pcol = i => PC[G.players[i].color];
+const myTurn = () => G.turn === 0 && G.phase !== 'over' && G.phase !== 'setup';
+function chips(cost, anyN = 0) {
+  return '<span class="chips">' + TTR.CARD_TYPES.filter(t => cost[t]).map(t => `<span class="chip${t === 'loco' ? ' loco' : ''}" style="--c:${CC[t]}" title="${CNAME[t]}"><i></i>${cost[t]}</span>`).join('') + '</span>';
+}
+function toast(msg, kind = '', t = 2.6) {
+  const el = document.createElement('div'); el.className = 'toast ' + kind; el.innerHTML = msg; el.style.setProperty('--t', t + 's');
+  $('#toasts').appendChild(el); setTimeout(() => el.remove(), (t + .5) * 1000);
+}
+function svgToWrap(x, y) { const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; const s = pt.matrixTransform(svg.getScreenCTM()), r = wrap.getBoundingClientRect(); return { x: s.x - r.left, y: s.y - r.top }; }
+function clientToSvg(x, y) { const pt = svg.createSVGPoint(); pt.x = x; pt.y = y; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function cityAt(x, y) {
+  const p = clientToSvg(x, y); let best = null, bd = 30;
+  for (const [id, c] of Object.entries(V.pos)) { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < bd) { bd = d; best = id; } }
+  return best;
+}
+function log(html, p) { S.log.unshift({ html, c: p === undefined ? '#a8823a' : pcol(p) }); S.log.length = Math.min(S.log.length, 60); }
+const typeText = r => r.any4 ? 'route (4 cards per missing colour)' : r.tunnel ? 'tunnel' : r.ferry ? `ferry, ${r.ferry} locomotive${r.ferry > 1 ? 's' : ''}` : 'route';
+
+/* ---------------- events ---------------- */
+function onEvent(ev) {
+  const nm = ev.player !== undefined ? pname(ev.player) : '';
+  switch (ev.type) {
+    case 'draw': {
+      const from = ev.source === 'face' ? document.querySelector(`.mc[data-slot="${ev.slot}"]`) : $('#deck');
+      S.flights.push({ player: ev.player, card: ev.card, faceUp: ev.source === 'face', rect: from && from.getBoundingClientRect() });
+      if (ev.player === 0) log(ev.source === 'face' ? `You took a ${CNAME[ev.card].toLowerCase()} from the market` : `You drew a ${CNAME[ev.card].toLowerCase()} from the deck`, 0);
+      else log(ev.source === 'face' ? `${nm} took a face-up ${CNAME[ev.card].toLowerCase()}` : `${nm} drew blind from the deck`, ev.player);
+      break;
+    }
+    case 'refill': S.dealt.add(ev.slot); break;
+    case 'faceReset':
+      S.sweep = [...document.querySelectorAll('.mc[data-slot]')].map(el => ({ rect: el.getBoundingClientRect(), html: el.innerHTML }));
+      [0, 1, 2, 3, 4].forEach(i => S.dealt.add(i)); S.resetToast = true;
+      log('Three locomotives face up: the market is swept and redealt'); break;
+    case 'shuffle': log('Discards shuffled into a fresh deck'); break;
+    case 'claim': {
+      const r = route(ev.route);
+      S.pops.push({ route: ev.route, pts: ev.pts, player: ev.player });
+      log(`${nm} laid ${r.a} – ${r.b} (+${ev.pts})`, ev.player); S.bump.add(ev.player);
+      if (S.tunnelView && S.tunnelView.route === ev.route) S.tunnelView.done = 'built';
+      break;
+    }
+    case 'tunnelReveal': {
+      const r = route(ev.route);
+      S.tunnelView = { ...ev, color: G.pending.opt.color, shown: false };
+      log(`${nm} bored the ${r.a} – ${r.b} tunnel: ${ev.extra} extra`, ev.player); break;
+    }
+    case 'tunnelFail': { const r = route(ev.route); log(`${nm} withdrew from the ${r.a} – ${r.b} tunnel`, ev.player); if (S.tunnelView) S.tunnelView.done = 'fail'; break; }
+    case 'station': log(`${nm} raised a station at ${ev.city}`, ev.player); S.newStation = ev.city; break;
+    case 'ticketsOffer': if (ev.player === 0) S.keep = new Set(); else log(`${nm} is reading new tickets`, ev.player); break;
+    case 'ticketsKept': log(`${nm} kept ${ev.count} ticket${ev.count > 1 ? 's' : ''}`, ev.player); break;
+    case 'ticketDone': if (ev.player === 0) { log(`Ticket fulfilled: ${ev.ticket.a} – ${ev.ticket.b} (${ev.ticket.pts})`, 0); S.toasts.push([`Ticket fulfilled: <b>${ev.ticket.a} – ${ev.ticket.b}</b>, worth ${ev.ticket.pts}`, '']); } break;
+    case 'lastRound': log(`${nm} is down to ${G.players[ev.player].trains} carriages: final round`, ev.player); S.toasts.push([`Final round. ${nm} has ${G.players[ev.player].trains} carriages left.`, 'big', 3.4]); break;
+    case 'gameOver': log('The journey ends'); S.showOver = true; break;
+  }
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  renderSide(); renderTray(); renderMapDyn(); renderPlaque(); renderChooser();
+  svg.classList.toggle('stationMode', S.mode === 'station');
+  afterRender();
+}
+function renderPlaque() {
+  let t;
+  const p = G.current();
+  if (G.phase === 'setup') t = `Choose your starting tickets: keep at least <b>${G.rules.keep}</b>`;
+  else if (G.phase === 'over') t = 'Terminus. The journey is over';
+  else if (G.phase === 'tunnel') t = p.bot ? `<b>${p.name}</b> is boring a tunnel` : 'Your tunnel: <b>pay the extra</b> or withdraw';
+  else if (G.phase === 'tickets') t = p.bot ? `<b>${p.name}</b> is reading tickets` : 'Choose new tickets: keep at least <b>1</b>';
+  else if (p.bot) t = `<b>${p.name}</b> is travelling${G.drawn ? ' (second card)' : ''}`;
+  else if (S.mode === 'station') t = 'Choose a city for your station (Esc to cancel)';
+  else if (G.drawn) t = G.rules.faceUpLocoLimit ? 'Draw one more card (not a face-up locomotive)' : 'Draw one more card';
+  else t = 'Your move: draw two cards, lay a route, take tickets' + (G.rules.stations && G.me().stationsLeft ? ' or raise a station' : '');
+  if (G.finalTurnsLeft !== null && G.phase !== 'over') t += `<span class="final">· Final round (${G.finalTurnsLeft} turn${G.finalTurnsLeft === 1 ? '' : 's'} left)</span>`;
+  $('#plaque').innerHTML = t;
+}
+function renderSide() {
+  const me = G.me();
+  const rows = G.players.map((p, i) => `<div class="mrow${G.turn === i && G.phase !== 'over' && G.phase !== 'setup' ? ' cur' : ''}${S.bump.has(i) ? ' bump' : ''}" data-p="${i}">
+    ${carIcon(pcol(i))}<div class="pn">${p.name}${p.bot ? '' : ' <em>(you)</em>'}</div><div class="psc">${p.score}</div>
+    <div class="pst"><span title="Carriages left">${ICON.train}${p.trains}</span><span title="Cards in hand">${ICON.card}${G.handCount(p.hand)}</span><span title="Tickets">${ICON.ticket}${p.tickets.length}</span>${G.rules.stations ? `<span title="Stations left">${ICON.station}${p.stationsLeft}</span>` : ''}</div></div>`).join('');
+  const tix = [...me.tickets].sort((a, b) => a.done - b.done || b.pts - a.pts).map(t => `<div class="mt${t.done ? ' done' : ''}${t.long ? ' long' : ''}" data-a="${t.a}" data-b="${t.b}"><span class="tag"></span>${t.a} – ${t.b}${t.done ? '<span class="ok">Done</span>' : ''}<b>${t.pts}</b></div>`).join('') || '<div class="mt"><i>None yet</i></div>';
+  const done = me.tickets.filter(t => t.done).reduce((s, t) => s + t.pts, 0), open = me.tickets.filter(t => !t.done).reduce((s, t) => s + t.pts, 0);
+  $('#side').innerHTML = `
+    <div class="sheet" id="atlasPick"><div class="tabs"><button data-map="europe" class="${mapId === 'europe' ? 'on' : ''}">Europa</button><button data-map="nordic" class="${mapId === 'nordic' ? 'on' : ''}">Norden</button></div>
+      <div class="rulenote">${NOTES[mapId]}</div></div>
+    <div class="sheet" id="manifest"><div class="mh"><span>Passenger Manifest</span><small>points</small></div>${rows}</div>
+    <div class="sheet" id="mytix"><div class="sh"><span>Your Tickets</span><small>+${done} made · ${open} at risk</small></div><div class="tlist">${tix}</div></div>
+    <div class="sheet" id="journal"><div class="sh"><span>Journal</span></div><div class="lines">${S.log.map(l => `<div><i style="background:${l.c}"></i><span>${l.html}</span></div>`).join('')}</div></div>`;
+}
+function cardSize() { const ch = Math.max(82, Math.min(124, innerHeight * .122)); return { ch, cw: ch * .695 }; }
+function renderHand() {
+  const h = G.me().hand, types = TTR.CARD_TYPES.filter(t => h[t] > 0), box = $('#hand'), bw = box.clientWidth, { cw } = cardSize(), n = types.length;
+  const step = n > 1 ? Math.min(cw * .9, (bw - cw - 24) / (n - 1)) : 0, total = cw + step * (n - 1), x0 = Math.max(0, (bw - total) / 2);
+  box.innerHTML = types.map((t, i) => { const k = i - (n - 1) / 2; return `<div class="hc${h[t] > 1 ? ' stack' : ''}${h[t] > 2 ? ' stack3' : ''}" data-color="${t}" style="--x:${f(x0 + step * i)}px;--r:${f(k * 3)}deg;--y:${f(k * k * 1.3)}px;z-index:${i + 1}" title="${h[t]} × ${CNAME[t]}">${cardSVG(t)}<span class="cnt">${h[t]}</span><span class="cost"></span></div>`; }).join('') || '<div class="empty">Your hand is empty</div>';
+  $('#handLbl').innerHTML = `Your Hand <small>${G.handCount(h)} cards · ${G.me().trains} carriages</small>`;
+  applyPreview();
+}
+function applyPreview() {
+  const cost = S.preview;
+  document.querySelectorAll('.hc').forEach(el => { const n = cost ? cost[el.dataset.color] : 0; el.classList.toggle('pay', !!n); el.querySelector('.cost').textContent = n ? '−' + n : ''; });
+}
+function renderTray() {
+  renderHand();
+  const barredLoco = G.rules.faceUpLocoLimit && G.drawn === 1;
+  $('#market').innerHTML = G.faceUp.map((c, i) => `<button class="mc${c === 'loco' && barredLoco ? ' barred' : ''}${S.dealt.has(i) ? ' deal' : ''}" data-slot="${i}" style="--i:${S.sweepDelay ? i + 3 : 0}" title="${c ? CNAME[c] : 'empty'}">${c ? cardSVG(c) : ''}</button>`).join('')
+    + `<button class="mc deck" id="deck" title="Draw blind from the deck">${BACK}<span class="dcnt">${G.deck.length}</span></button>`;
+  $('#mcap').innerHTML = G.rules.faceUpLocoLimit
+    ? (barredLoco ? '<b>Second card:</b> face-up locomotives are barred' : 'A face-up locomotive is your <b>whole</b> draw')
+    : 'Locomotives: <b>ferries and tunnels only</b>';
+  const me = G.me(), n = G.rules.stations - me.stationsLeft + 1;
+  $('#actions').innerHTML = `<div class="lbl">Other Business</div>
+    <button class="tixbtn" id="tixBtn">${TIXSTACK}<span>Draw Tickets<small>take 3, keep at least 1 · ${G.ticketDeck.length} left</small></span></button>
+    <div class="stbox">${G.rules.stations ? `<div class="sl"><span>Stations</span><small>${me.stationsLeft ? `next costs ${n} card${n > 1 ? 's' : ''} · drag to a city` : 'all raised'}</small></div>
+      <div class="tokens">${Array.from({ length: G.rules.stations }, (_, i) => `<div class="token${i >= me.stationsLeft ? ' used' : ''}" data-tok="${i}">${STATION(pcol(0))}</div>`).join('')}</div>`
+      : '<div class="sl"><span>Stations</span></div><div class="none">The Nordic map has no stations.</div>'}</div>`;
+}
+function carsSVG(r, pi, anim) {
+  const g = V.geo[r.id], c = pcol(pi), nw = Math.max(1, Math.floor((g.w - 4) / 5));
+  return g.sp.map((p, i) => `<g transform="translate(${f(p.x)},${f(p.y)}) rotate(${f(g.ang)})"><g class="car${anim ? ' roll' : ''}" style="animation-delay:${i * 130}ms">
+    <rect x="${f(-g.w / 2 + .3)}" y="-7.2" width="${f(g.w - .6)}" height="14.4" rx="2.2" fill="${c}" stroke="#140c06" stroke-width="1.4"/>
+    ${Array.from({ length: nw }, (_, k) => `<rect x="${f(-g.w / 2 + 2.5 + k * (g.w - 5) / nw)}" y="-4.6" width="${f((g.w - 5) / nw - 1.2)}" height="3.6" rx=".6" fill="#f3e3b8" opacity=".8"/>`).join('')}
+    <path d="M${f(-g.w / 2 + 1.5)} 2.2H${f(g.w / 2 - 1.5)}" stroke="#140c06" stroke-width=".7" opacity=".6"/>
+    <circle cx="${f(-g.w / 2 + 4)}" cy="4.6" r="1.7" fill="#140c06"/><circle cx="${f(g.w / 2 - 4)}" cy="4.6" r="1.7" fill="#140c06"/></g></g>`).join('');
+}
+function renderMapDyn() {
+  const cars = $('#cars');
+  for (const [rid, pi] of Object.entries(G.claims)) {
+    if (S.drawnClaims.has(rid)) continue;
+    S.drawnClaims.add(rid);
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = carsSVG(route(rid), pi, true); cars.appendChild(g);
+    const re = svg.querySelector(`.route[data-r="${rid}"]`); re.classList.remove('flash'); void re.getBBox(); re.classList.add('flash');
+  }
+  for (const r of G.map.routes) { const el = svg.querySelector(`.route[data-r="${r.id}"]`); const st = G.claims[r.id] === undefined && G.routeState(r, 0); el.classList.toggle('closed', st === 'closed'); el.classList.toggle('sel', S.sel === r.id); }
+  $('#stations').innerHTML = Object.entries(G.stations).map(([c, pi]) => { const p = V.pos[c]; return `<g transform="translate(${f(p.x + 12)},${f(p.y - 10)}) scale(1.45)"><g class="stn${S.newStation === c ? ' drop' : ''}"><path d="M-9 6 L-9 -3 L0 -11 L9 -3 L9 6 Z" fill="${pcol(pi)}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/><path d="M-11 -2 L0 -12.5 L11 -2" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><rect x="-2.4" y="-1" width="4.8" height="7" fill="#f3e3b8" stroke="${INK}" stroke-width=".8"/></g></g>`; }).join('');
+  S.newStation = null;
+}
+function afterRender() {
+  const { ch, cw } = cardSize();
+  for (const fl of S.flights) {
+    if (!fl.rect) continue;
+    let to;
+    if (fl.player === 0) { const el = document.querySelector(`.hc[data-color="${fl.card}"]`); to = el && el.getBoundingClientRect(); if (el) setTimeout(() => el.classList.add('got'), 600); }
+    else { const el = document.querySelector(`.mrow[data-p="${fl.player}"]`); to = el && el.getBoundingClientRect(); if (to) to = { left: to.left + 4, top: to.top + 2, width: cw * .4, height: ch * .4 }; }
+    if (!to) continue;
+    fly(fl.player === 0 || fl.faceUp ? cardSVG(fl.card) : BACK, fl.rect, to);
+  }
+  S.flights = [];
+  if (S.sweep) {
+    const deckR = $('#deck').getBoundingClientRect();
+    S.sweep.forEach((s, i) => fly(s.html, s.rect, { left: deckR.left + 30, top: deckR.top - 160, width: s.rect.width * .7, height: s.rect.height * .7 }, i * 60, true));
+    S.sweep = null;
+  }
+  if (S.resetToast) { toast('Three locomotives turned face up. The market is swept and redealt.', 'big', 3); S.resetToast = false; }
+  S.dealt.clear(); S.bump.clear();
+  for (const p of S.pops) {
+    const r = route(p.route), g = V.geo[p.route];
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', f(g.mid.x)); t.setAttribute('y', f(g.mid.y - 14)); t.setAttribute('text-anchor', 'middle'); t.setAttribute('class', 'pop');
+    t.style.animationDelay = (r.len * 130 + 200) + 'ms'; t.style.fill = pcol(p.player); t.textContent = '+' + p.pts;
+    $('#fx').appendChild(t); setTimeout(() => t.remove(), r.len * 130 + 2200);
+  }
+  S.pops = [];
+  for (const [m, k, t] of S.toasts) toast(m, k, t); S.toasts = [];
+  if (S.tunnelView && !S.tunnelView.shown) showTunnel();
+  else if (S.tunnelView && S.tunnelView.done && S.tunnelView.player === 0 && S.tunnelView.extra > 0) hideTunnel(0);
+  if (S.showOver) { S.showOver = false; setTimeout(showOver, 900); }
+}
+function fly(html, from, to, delay = 0, fade = false) {
+  const el = document.createElement('div'); el.className = 'flyer'; el.innerHTML = html;
+  Object.assign(el.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' });
+  document.body.appendChild(el);
+  const dx = to.left - from.left, dy = to.top - from.top, sx = to.width / from.width;
+  el.animate([
+    { transform: 'translate(0,0) rotate(0) scale(1)', opacity: 1 },
+    { transform: `translate(${dx * .5}px,${dy * .5 - 70}px) rotate(-9deg) scale(1.1)`, opacity: 1, offset: .45 },
+    { transform: `translate(${dx}px,${dy}px) rotate(${fade ? 25 : 0}deg) scale(${sx})`, opacity: fade ? 0 : 1 },
+  ], { duration: 640, delay, easing: 'cubic-bezier(.35,.6,.3,1)', fill: 'both' }).onfinish = () => el.remove();
+  el.style.transformOrigin = '0 0';
+}
+
+/* ---------------- route + station slips ---------------- */
+function whyNot(r) {
+  if (G.phase === 'setup') return 'Choose your starting tickets first.';
+  if (G.phase === 'over') return 'The journey is over.';
+  const owner = G.claims[r.id];
+  if (owner !== undefined) return `Already laid by ${owner === 0 ? 'you' : pname(owner)}.`;
+  const st = G.routeState(r, 0);
+  if (st === 'ownTwin') return 'You already own the parallel track.';
+  if (st === 'closed') return `Its twin is taken. Double routes need ${G.rules.doublesNeed}+ players; this table has ${G.players.length}.`;
+  if (G.turn !== 0) return `Wait for your turn. ${pname(G.turn)} is moving.`;
+  if (G.phase !== 'idle') return 'Finish the current action first.';
+  if (G.drawn) return 'You have drawn one card: draw a second to end the turn.';
+  if (G.me().trains < r.len) return `You have only ${G.me().trains} carriages left.`;
+  const h = G.me().hand, need = r.len - r.ferry, cName = r.color === 'gray' ? 'of one colour' : CNAME[r.color].toLowerCase();
+  let s = `You need ${need} ${cName}${r.color === 'gray' ? '' : ' cards'}${r.ferry ? ` plus ${r.ferry} locomotive${r.ferry > 1 ? 's' : ''}` : ''}`;
+  if (r.color !== 'gray') s += ` (you hold ${h[r.color]} ${CNAME[r.color].toLowerCase()}, ${h.loco} loco)`;
+  else s += ` (most you hold of one colour: ${Math.max(...TTR.COLORS.map(c => h[c]))}, plus ${h.loco} loco)`;
+  if (G.rules.locoMode !== 'wild' && !r.tunnel && !r.ferry) s += '. On this map locomotives cannot pay for plain routes';
+  if (r.any4) s += '. Here any 4 cards may stand in for each missing coloured card';
+  if (r.ferry && G.rules.ferryAny3) s += '. Any 3 cards may stand in for each missing locomotive';
+  return s + '.';
+}
+function placeSlip(el, x, y) {
+  const r = wrap.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  let left = x + 34, top = y - h / 2;
+  if (left + w > r.width - 8) left = x - w - 34;
+  left = Math.max(8, Math.min(left, r.width - w - 8)); top = Math.max(40, Math.min(top, r.height - h - 8));
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+}
+function closeSlip() { const el = document.querySelector('.slip'); if (el) el.remove(); S.sel = null; S.preview = null; applyPreview(); svg.querySelectorAll('.route.sel').forEach(e => e.classList.remove('sel')); }
+function openRouteSlip(rid) {
+  closeSlip();
+  const r = route(rid), g = V.geo[rid];
+  S.sel = rid; svg.querySelector(`.route[data-r="${rid}"]`).classList.add('sel');
+  const can = myTurn() && G.phase === 'idle' && !G.drawn && G.routeState(r, 0) === 'open';
+  const opts = can ? G.paymentOptions(r, 0) : [];
+  const pts = G.rules.scoring[r.len] || 0;
+  const el = document.createElement('div'); el.className = 'slip';
+  let notes = [];
+  if (r.ferry) notes.push(`Ferry: ${r.ferry} locomotive space${r.ferry > 1 ? 's' : ''}${G.rules.ferryAny3 ? '; any 3 cards may replace a locomotive' : ''}.`);
+  if (r.tunnel) notes.push('Tunnel: three cards will be turned; each match (or locomotive) costs one card more.');
+  if (r.any4) notes.push('Any 4 cards may stand in for each missing coloured card.');
+  if (r.twin && G.players.length < G.rules.doublesNeed) notes.push('Double route: laying one closes its twin at this table.');
+  S.selOpt = 0;
+  el.innerHTML = `<h3>${r.a} – ${r.b}</h3><div class="sub">${r.len} space${r.len > 1 ? 's' : ''} · ${CNAME[r.color]} ${typeText(r)} · ${pts} points</div>
+    ${opts.length ? `<div class="opts${opts.length > 4 && !opts.some(o => o.any) ? ' grid' : ''}">${opts.map((o, i) => `<button class="opt${i === 0 ? ' on' : ''}" data-o="${i}">${chips(o.cost)}<span class="lbl">${o.color === 'loco' || !TTR.COLORS.some(c => o.cost[c]) ? 'all locomotives' : 'pay in ' + CNAME[o.color].toLowerCase()}${o.any ? `, ${o.any} as ${r.any4 ? 'colour' : 'loco'}` : ''}</span></button>`).join('')}</div>` : `<div class="why">${opts.length === 0 && can ? whyNot(r) : whyNot(r)}</div>`}
+    ${notes.map(n => `<div class="note">${n}</div>`).join('')}
+    <div class="btns"><button class="plain" data-act="cancel">${opts.length ? 'Cancel' : 'Close'}</button>${opts.length ? `<button class="wax" data-act="claim">${r.tunnel ? 'Bore tunnel' : 'Lay track'}</button>` : ''}</div>`;
+  wrap.appendChild(el);
+  const p = svgToWrap(g.mid.x, g.mid.y); placeSlip(el, p.x, p.y);
+  if (opts.length) { S.preview = opts[0].cost; applyPreview(); }
+  el.addEventListener('mouseover', e => { const b = e.target.closest('.opt'); if (b) { S.preview = opts[+b.dataset.o].cost; applyPreview(); } });
+  el.addEventListener('mouseleave', () => { if (opts.length) { S.preview = opts[S.selOpt].cost; applyPreview(); } });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.opt');
+    if (b) { S.selOpt = +b.dataset.o; el.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b)); S.preview = opts[S.selOpt].cost; applyPreview(); return; }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    if (a.dataset.act === 'cancel') return closeSlip();
+    const res = G.claim(rid, S.selOpt); closeSlip();
+    if (!res.ok) toast(res.error, 'err');
+    render(); schedule();
+  });
+}
+function openStationSlip(city) {
+  closeSlip(); S.mode = null; svg.classList.remove('stationMode'); renderPlaque();
+  const el = document.createElement('div'); el.className = 'slip';
+  let why = null;
+  if (!G.rules.stations) why = 'There are no stations on this map.';
+  else if (!myTurn() || G.phase !== 'idle') why = 'Wait for your turn.';
+  else if (G.drawn) why = 'You have drawn one card: draw a second to end the turn.';
+  else if (G.stations[city] !== undefined) why = `${G.stations[city] === 0 ? 'You have' : pname(G.stations[city]) + ' has'} a station here already.`;
+  else if (!G.me().stationsLeft) why = 'All three of your stations are raised.';
+  const opts = why ? [] : G.stationOptions(0), n = G.rules.stations - G.me().stationsLeft + 1;
+  if (!why && !opts.length) why = `Station ${n} costs ${n} cards of one colour. You do not hold enough.`;
+  S.selOpt = 0;
+  el.innerHTML = `<h3>Station at ${city}</h3><div class="sub">Station ${n} of 3 · ${n} card${n > 1 ? 's' : ''} of one colour</div>
+    ${why ? `<div class="why">${why}</div>` : `<div class="opts${opts.length > 4 ? ' grid' : ''}">${opts.map((o, i) => `<button class="opt${i === 0 ? ' on' : ''}" data-o="${i}">${chips(o.cost)}<span class="lbl">${o.color === 'loco' ? 'locomotives' : CNAME[o.color].toLowerCase()}</span></button>`).join('')}</div>`}
+    <div class="note">At the end, a station lets you borrow one opponent route into ${city}. Each unused station scores 4.</div>
+    <div class="btns"><button class="plain" data-act="cancel">${why ? 'Close' : 'Cancel'}</button>${why ? '' : '<button class="wax" data-act="build">Raise station</button>'}</div>`;
+  wrap.appendChild(el);
+  const p = svgToWrap(V.pos[city].x, V.pos[city].y); placeSlip(el, p.x, p.y);
+  S.hlCities = [city]; drawHL();
+  if (opts.length) { S.preview = opts[0].cost; applyPreview(); }
+  el.addEventListener('click', e => {
+    const b = e.target.closest('.opt');
+    if (b) { S.selOpt = +b.dataset.o; el.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b)); S.preview = opts[S.selOpt].cost; applyPreview(); return; }
+    const a = e.target.closest('[data-act]'); if (!a) return;
+    S.hlCities = null; drawHL();
+    if (a.dataset.act === 'cancel') return closeSlip();
+    const res = G.buildStation(city, S.selOpt); closeSlip();
+    if (!res.ok) toast(res.error, 'err');
+    render(); schedule();
+  });
+}
+
+/* ---------------- highlights (tickets) ---------------- */
+function arcPath(a, b) {
+  const ca = G.map.cities[a], cb = G.map.cities[b], rad = Math.PI / 180;
+  const v = c => [Math.cos(c.lat * rad) * Math.cos(c.lon * rad), Math.cos(c.lat * rad) * Math.sin(c.lon * rad), Math.sin(c.lat * rad)];
+  const A = v(ca), B = v(cb), om = Math.acos(Math.min(1, A[0] * B[0] + A[1] * B[1] + A[2] * B[2]));
+  const P0 = V.proj(ca.lat, ca.lon), P1 = V.proj(cb.lat, cb.lon), E0 = V.pos[a], E1 = V.pos[b];
+  const pts = [];
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40, s1 = om ? Math.sin((1 - t) * om) / Math.sin(om) : 1 - t, s2 = om ? Math.sin(t * om) / Math.sin(om) : t;
+    const x = A[0] * s1 + B[0] * s2, y = A[1] * s1 + B[1] * s2, z = A[2] * s1 + B[2] * s2;
+    const lat = Math.atan2(z, Math.hypot(x, y)) / rad, lon = Math.atan2(y, x) / rad, p = V.proj(lat, lon);
+    const exag = Math.sin(t * Math.PI) * Math.min(60, Math.hypot(E1.x - E0.x, E1.y - E0.y) * .12);
+    pts.push([p.x + (E0.x - P0.x) * (1 - t) + (E1.x - P1.x) * t, p.y + (E0.y - P0.y) * (1 - t) + (E1.y - P1.y) * t - exag]);
+  }
+  return 'M' + pts.map(p => p.map(f).join(' ')).join('L');
+}
+function drawHL() {
+  let s = '';
+  if (S.arc) { const d = arcPath(S.arc[0], S.arc[1]); s += `<path class="arc-under" d="${d}"/><path class="arc" d="${d}"/>`; }
+  for (const c of [...(S.arc || []), ...(S.hlCities || [])]) { const p = V.pos[c]; s += `<circle class="hlcity" cx="${f(p.x)}" cy="${f(p.y)}" r="13"/>`; }
+  $('#hl').innerHTML = s;
+}
+function showArc(a, b) { S.arc = a ? [a, b] : null; drawHL(); }
+
+/* ---------------- ticket chooser ---------------- */
+function chooserOffer() {
+  if (G.phase === 'setup' && G.me().offer) return { offer: G.me().offer, min: G.rules.keep, setup: true };
+  if (G.phase === 'tickets' && G.turn === 0) return { offer: G.me().offer, min: 1, setup: false };
+  return null;
+}
+function miniMap(t) {
+  const W = V.W, H = V.H, a = V.pos[t.a], b = V.pos[t.b];
+  return `<svg class="mini" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${Object.values(V.pos).map(p => `<circle cx="${f(p.x)}" cy="${f(p.y)}" r="16" fill="#2b1d12" opacity=".22"/>`).join('')}
+    <path d="M${f(a.x)} ${f(a.y)}L${f(b.x)} ${f(b.y)}" stroke="#7a1f22" stroke-width="18" stroke-dasharray="30 26" stroke-linecap="round"/>
+    <circle cx="${f(a.x)}" cy="${f(a.y)}" r="40" fill="#7a1f22"/><circle cx="${f(b.x)}" cy="${f(b.y)}" r="40" fill="#7a1f22"/></svg>`;
+}
+function renderChooser() {
+  const el = $('#chooser'), c = chooserOffer();
+  if (!c) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  const k = S.keep;
+  el.innerHTML = `<div class="head">${c.setup ? 'Your starting tickets' : 'New destination tickets'} <small>· click a ticket, or drag it into the satchel. Keep at least ${c.min}${c.setup && mapId === 'europe' ? '. The blue one is a long Grand Express route' : ''}</small></div>
+    <div class="tickets">${c.offer.map(t => `<div class="ticket${t.long ? ' long' : ''}${k.has(t.id) ? ' kept' : ''}" data-t="${t.id}" data-a="${t.a}" data-b="${t.b}">
+      <div class="tl"><div class="co">${t.long ? 'Grand Express · 1st class' : 'Billet · 2nd class'}</div><div class="ca">${t.a}</div><div class="to">to</div><div class="cb">${t.b}</div></div>
+      <div class="tr">${miniMap(t)}<div class="pts">${t.pts}</div></div><div class="punch">Kept</div></div>`).join('')}</div>
+    <div class="satchel" id="satchel">${SATCHEL(k.size)}<button class="wax" id="keepBtn" ${k.size < c.min ? 'disabled' : ''}>${k.size < c.min ? `Choose ${c.min - k.size} more` : `Board with ${k.size}`}</button></div>`;
+}
+function ticketDrag(e) {
+  const t = e.target.closest('.ticket'); if (!t) return;
+  const id = t.dataset.t, sx = e.clientX, sy = e.clientY, r = t.getBoundingClientRect();
+  let drag = false;
+  const sat = () => $('#satchel').getBoundingClientRect();
+  const inSat = ev => { const s = sat(); return ev.clientX > s.left - 20 && ev.clientX < s.right + 20 && ev.clientY > s.top - 30 && ev.clientY < s.bottom + 20; };
+  const move = ev => {
+    if (!drag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) { drag = true; t.classList.add('dragging'); t.style.left = r.left + 'px'; t.style.top = r.top + 'px'; t.style.width = r.width + 'px'; }
+    if (drag) { t.style.transform = `translate(${ev.clientX - sx}px,${ev.clientY - sy}px) rotate(-4deg)`; $('#satchel').classList.toggle('over', inSat(ev)); }
+  };
+  const up = ev => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    if (drag) { if (inSat(ev)) S.keep.add(id); else if (S.keep.has(id)) S.keep.delete(id); }
+    else S.keep.has(id) ? S.keep.delete(id) : S.keep.add(id);
+    renderChooser(); showArc(null);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+}
+function confirmKeep() {
+  const c = chooserOffer(); if (!c) return;
+  const ids = [...S.keep];
+  const res = c.setup ? G.setupKeep(0, ids) : G.keepTickets(ids);
+  if (!res.ok) return toast(res.error, 'err');
+  S.keep = new Set(); showArc(null); render(); schedule();
+}
+
+/* ---------------- tunnel overlay ---------------- */
+function showTunnel() {
+  const t = S.tunnelView; t.shown = true;
+  const r = route(t.route), human = t.player === 0, colorName = t.color === 'loco' ? 'locomotive' : CNAME[t.color].toLowerCase();
+  const match = c => t.color === 'loco' ? c === 'loco' : (c === t.color || c === 'loco');
+  let old = $('#tunnel'); if (old) old.remove();
+  const el = document.createElement('div'); el.id = 'tunnel';
+  const waiting = human && t.extra > 0 && G.phase === 'tunnel';
+  let verdict = '';
+  if (t.extra === 0) verdict = human ? 'No matches. The tunnel is clear and your track is laid.' : `No matches. ${pname(t.player)} lays the track.`;
+  else if (!human) verdict = t.canPay ? `${pname(t.player)} must find ${t.extra} more card${t.extra > 1 ? 's' : ''}.` : `${pname(t.player)} cannot pay and must withdraw.`;
+  else if (!t.canPay) verdict = `You cannot pay ${t.extra} more. The crew withdraws and your cards return to hand.`;
+  else verdict = `Pay ${chips(t.extraCost)} more, or withdraw and keep your cards.`;
+  el.innerHTML = `<h3>Tunnel · ${r.a} – ${r.b}</h3>
+    <div class="sub">${human ? 'Three cards are turned from the deck.' : pname(t.player) + ' turns three cards.'} Each ${colorName}${t.color === 'loco' ? '' : ' or locomotive'} costs one more.</div>
+    <div class="tn-cards">${t.revealed.map((c, i) => `<div class="tn-card${match(c) ? ' match' : ''}" style="--d:${i * 280}ms"><div class="inner"><div class="face front">${cardSVG(c)}</div><div class="face back">${BACK}</div></div>${match(c) ? '<span class="plus">+1</span>' : ''}</div>`).join('')}
+      ${sealSVG(t.extra ? '+' + t.extra : 'Clear', t.extra ? 'extra' : '')}</div>
+    <div class="verdict">${verdict}</div>
+    ${waiting ? `<div class="btns"><button class="plain" data-act="no">Withdraw</button>${t.canPay ? '<button class="wax" data-act="yes">Pay and dig</button>' : ''}</div>` : ''}`;
+  wrap.appendChild(el);
+  if (waiting) {
+    S.preview = t.extraCost; applyPreview();
+    el.addEventListener('click', e => {
+      const a = e.target.closest('[data-act]'); if (!a) return;
+      S.preview = null; const res = G.resolveTunnel(a.dataset.act === 'yes'); if (!res.ok) toast(res.error, 'err');
+      hideTunnel(0); render(); schedule();
+    });
+  } else hideTunnel(human ? 3200 : 2600);
+}
+function hideTunnel(ms) {
+  const v = S.tunnelView;
+  setTimeout(() => { const el = $('#tunnel'); if (el && S.tunnelView === v) { el.remove(); S.tunnelView = null; } }, ms);
+}
+
+/* ---------------- game over ---------------- */
+function showOver() {
+  const rows = [...G.scores].sort((a, b) => b.total - a.total), top = rows[0].total;
+  const bonusName = G.rules.longestBonus ? 'European Express' : 'Globetrotter';
+  const el = $('#over');
+  el.innerHTML = `<div class="cert"><h2>Terminus</h2><div class="sub">${rows[0].player === 0 ? 'You complete the grand tour first.' : pname(rows[0].player) + ' completes the grand tour first.'}</div>
+    <table><tr><th>Traveller</th><th>Routes</th><th>Tickets</th>${G.rules.stations ? '<th>Stations</th>' : ''}<th>${bonusName}</th><th>Total</th></tr>
+    ${rows.map(r => `<tr class="${r.total === top ? 'win' : ''}"><td>${carIcon(pcol(r.player)).replace('class="pcar"', 'style="width:26px;height:13px;vertical-align:-1px;margin-right:6px"')}${pname(r.player)}</td><td>${r.routes}</td><td>${r.tickets >= 0 ? '+' : ''}${r.tickets} <small>(${r.completed} done)</small></td>${G.rules.stations ? `<td>${r.stations}</td>` : ''}<td>${r.bonus ? '+' + r.bonus : '·'} <small>${G.rules.longestBonus ? `(${r.longest} long)` : ''}</small></td><td class="tot">${r.total}</td></tr>`).join('')}</table>
+    <div class="btns"><button class="plain" id="ovClose">Inspect the map</button><button class="wax" id="ovNew">New journey</button></div></div>`;
+  el.hidden = false;
+}
+
+/* ---------------- bots ---------------- */
+function schedule() {
+  clearTimeout(S.botTimer);
+  if (!G || G.phase === 'over' || G.phase === 'setup' || !G.current().bot) return;
+  S.botTimer = setTimeout(() => { const g = G; g.botStep(); if (g !== G) return; render(); schedule(); }, G.phase === 'tunnel' ? 2200 : 820);
+}
+
+/* ---------------- input ---------------- */
+svg.addEventListener('pointerover', e => {
+  const re = e.target.closest('.route');
+  if (re) {
+    const r = route(re.dataset.r), own = G.claims[r.id], st = own === undefined ? G.routeState(r, 0) : 'claimed';
+    re.classList.add('hov');
+    const tip = $('#tip');
+    tip.innerHTML = `<b>${r.a} – ${r.b}</b><br>${r.len} · ${CNAME[r.color]} ${typeText(r)} · ${G.rules.scoring[r.len] || 0} pts${own !== undefined ? `<br><i>Laid by ${own === 0 ? 'you' : pname(own)}</i>` : st === 'closed' ? '<br><i>Closed: its twin is taken</i>' : st === 'ownTwin' ? '<br><i>You own the parallel track</i>' : ''}`;
+    tip.style.display = 'block';
+  }
+});
+svg.addEventListener('pointerout', e => { const re = e.target.closest('.route'); if (re) { re.classList.remove('hov'); $('#tip').style.display = 'none'; } });
+svg.addEventListener('pointermove', e => { const tip = $('#tip'); if (tip.style.display === 'block') { tip.style.left = Math.min(innerWidth - 270, e.clientX + 14) + 'px'; tip.style.top = (e.clientY + 16) + 'px'; } });
+svg.addEventListener('click', e => {
+  const c = e.target.closest('.city');
+  if (c && S.mode === 'station') return openStationSlip(c.dataset.c);
+  const r = e.target.closest('.route');
+  if (r) return openRouteSlip(r.dataset.r);
+  if (S.mode === 'station') { S.mode = null; render(); }
+  closeSlip(); S.hlCities = null; drawHL();
+});
+$('#market').addEventListener('click', e => {
+  const b = e.target.closest('.mc'); if (!b) return;
+  if (!myTurn()) return toast(G.phase === 'setup' ? 'Choose your tickets first' : `Wait for your turn: ${pname(G.turn)} is moving`, 'err');
+  closeSlip();
+  const res = b.id === 'deck' ? G.takeDeck() : G.takeFace(+b.dataset.slot);
+  if (!res.ok) { toast(res.error, 'err'); if (b.classList.contains('barred')) b.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 220, iterations: 2 }); }
+  render(); schedule();
+});
+$('#actions').addEventListener('click', e => {
+  if (e.target.closest('#tixBtn')) {
+    if (!myTurn()) return toast('Wait for your turn', 'err');
+    closeSlip(); const res = G.drawTickets(); if (!res.ok) toast(res.error, 'err'); render();
+  }
+});
+$('#actions').addEventListener('pointerdown', e => {
+  const tok = e.target.closest('.token'); if (!tok || tok.classList.contains('used')) return;
+  e.preventDefault();
+  const sx = e.clientX, sy = e.clientY; let ghost = null, hov = null;
+  const move = ev => {
+    if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) { ghost = document.createElement('div'); ghost.className = 'ghost'; ghost.innerHTML = STATION(pcol(0)); document.body.appendChild(ghost); }
+    if (ghost) { ghost.style.left = ev.clientX + 'px'; ghost.style.top = ev.clientY + 'px'; const c = cityAt(ev.clientX, ev.clientY); if (c !== hov) { hov = c; S.hlCities = c ? [c] : null; drawHL(); } }
+  };
+  const up = ev => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+    if (ghost) { ghost.remove(); const c = cityAt(ev.clientX, ev.clientY); S.hlCities = null; drawHL(); if (c) openStationSlip(c); else toast('Drop the station onto a city', 'err'); }
+    else { if (!myTurn() || G.phase !== 'idle' || G.drawn) return toast(G.drawn ? 'Draw your second card first' : 'Wait for your turn', 'err'); closeSlip(); S.mode = 'station'; render(); }
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+$('#side').addEventListener('click', e => { const b = e.target.closest('[data-map]'); if (b && b.dataset.map !== mapId) { mapId = b.dataset.map; newGame(); } });
+const arcHover = e => { const t = e.target.closest('[data-a]'); if (t) showArc(t.dataset.a, t.dataset.b); };
+const arcOut = e => { const t = e.target.closest('[data-a]'); if (t && !t.contains(e.relatedTarget)) showArc(null); };
+$('#side').addEventListener('mouseover', arcHover); $('#side').addEventListener('mouseout', arcOut);
+$('#chooser').addEventListener('mouseover', arcHover); $('#chooser').addEventListener('mouseout', arcOut);
+$('#chooser').addEventListener('pointerdown', e => { if (e.target.closest('.ticket')) { e.preventDefault(); ticketDrag(e); } });
+$('#chooser').addEventListener('click', e => { if (e.target.closest('#keepBtn')) confirmKeep(); });
+$('#over').addEventListener('click', e => { if (e.target.id === 'ovNew') { $('#over').hidden = true; newGame(); } if (e.target.id === 'ovClose') $('#over').hidden = true; });
+addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeSlip(); if (S.mode) { S.mode = null; render(); } S.hlCities = null; drawHL(); }
+  if ((e.key === 'e' || e.key === 'E') && G.phase !== 'over') {
+    for (const p of G.players) p.trains = Math.min(p.trains, 2);
+    toast('Debug: every traveller is down to 2 carriages. The final round starts after this turn.', 'big', 3.2); render();
+  }
+});
+addEventListener('resize', () => { layout(); closeSlip(); });
+
+function newGame() {
+  clearTimeout(S.botTimer);
+  $('#tunnel')?.remove(); document.querySelector('.slip')?.remove(); $('#over').hidden = true;
+  G = TTR.createGame(mapId, { players: 3 });
+  S = { log: [], flights: [], pops: [], toasts: [], dealt: new Set(), bump: new Set(), drawnClaims: new Set(), keep: new Set(), sel: null, preview: null, mode: null, tunnelView: null, arc: null, hlCities: null };
+  G.on(onEvent);
+  buildMap();
+  log(`A new journey across ${G.map.name}: ${G.map.summary}`);
+  G.botSetup();
+  render();
+}
+window.__atlas = { get G() { return G; }, get S() { return S; } };
+document.fonts && document.fonts.ready.then(() => G && renderHand());
+newGame();
+})();
+</script>
+</body>
+</html>

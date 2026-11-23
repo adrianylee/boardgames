@@ -1,0 +1,55 @@
+<title>Ticket to Ride Prototypes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a slim timetable-style strip of three prototype tabs above a full-bleed play frame. */
+  :root {
+    --bg: #eef0ec; --panel: #ffffff; --ink: #1d2320; --muted: #5d665f; --line: #d5d9d2; --accent: #a5322a;
+    --display: 'Archivo', 'Segoe UI', system-ui, sans-serif; --body: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #141816; --panel: #1d2220; --ink: #e9ece7; --muted: #9aa39c; --line: #303733; --accent: #e0675d; color-scheme: dark } }
+  :root[data-theme="dark"] { --bg: #141816; --panel: #1d2220; --ink: #e9ece7; --muted: #9aa39c; --line: #303733; --accent: #e0675d; color-scheme: dark }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); display: flex; flex-direction: column; overflow: hidden; }
+  header { display: flex; align-items: stretch; gap: 12px; flex-wrap: wrap; padding-block: 8px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); border-bottom: 1px solid var(--line); background: var(--panel); }
+  .brand { display: flex; flex-direction: column; justify-content: center; min-width: 0; margin-right: 8px; }
+  .brand b { font-family: var(--display); font-weight: 800; font-size: 15px; letter-spacing: .01em; }
+  .brand span { font-size: 11px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+  nav { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; min-width: 0; }
+  nav button { all: unset; cursor: pointer; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; min-width: 0; max-width: 340px; }
+  nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  nav button .k { grid-row: span 2; font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  nav button .t { font-family: var(--display); font-weight: 700; font-size: 13px; }
+  nav button .d { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav button[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+  nav button[aria-selected="true"] .k { color: var(--accent); }
+  .note { align-self: center; font-size: 11px; color: var(--muted); max-width: 300px; }
+  .note a { color: var(--accent); }
+  main { flex: 1; min-height: 0; position: relative; }
+  iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+</style>
+<header>
+  <div class="brand"><b>Ticket to Ride</b><span>Europe + Nordic prototypes</span></div>
+  <nav id="tabs" role="tablist">
+    <button role="tab" id="tab-atlas" data-src="a-atlas.html" data-hash="atlas"><span class="k">1</span><span class="t">Grand Tour Atlas</span><span class="d">2D engraved parchment map, fanned vintage cards</span></button>
+    <button role="tab" id="tab-diorama" data-src="b-diorama.html" data-hash="diorama"><span class="k">2</span><span class="t">Midnight Express</span><span class="d">Partial 3D: glass HUD over a tilted night diorama</span></button>
+    <button role="tab" id="tab-departures" data-src="c-departures.html" data-hash="departures"><span class="k">3</span><span class="t">Departure Board</span><span class="d">2D transit signage with a split-flap board</span></button>
+  </nav>
+  <p class="note">Not affiliated with Days of Wonder. Made using AI assistance. Please support the original creators and buy the game <a href="https://www.daysofwonder.com/ticket-to-ride/" target="_blank" rel="noopener">here</a>.</p>
+</header>
+<main><iframe id="frame" title="Prototype"></iframe></main>
+<script>
+  const tabs = [...document.querySelectorAll('#tabs button')], frame = document.getElementById('frame');
+  function show(hash) {
+    const btn = tabs.find(b => b.dataset.hash === hash) || tabs[0];
+    tabs.forEach(b => b.setAttribute('aria-selected', b === btn));
+    if (!frame.src.endsWith(btn.dataset.src)) frame.src = btn.dataset.src;
+    if (location.hash.slice(1) !== btn.dataset.hash) history.replaceState(null, '', '#' + btn.dataset.hash);
+    frame.focus();
+  }
+  tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.hash)));
+  addEventListener('hashchange', () => show(location.hash.slice(1)));
+  addEventListener('keydown', e => { if (e.altKey && ['1', '2', '3'].includes(e.key)) show(tabs[+e.key - 1].dataset.hash); });
+  show(location.hash.slice(1));
+</script>
