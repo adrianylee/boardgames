@@ -1,10 +1,6 @@
-# Wavelength prototypes
+# Wavelength
 
-Three art and layout studies share one multiplayer game.
-
-- Radio club: http://localhost:8943/?theme=radio
-- Deep space: http://localhost:8943/?theme=cosmic
-- Field notes: http://localhost:8943/?theme=botanical
+Online Wavelength for 2 to 16 players at http://localhost:8943/.
 
 ## Run locally
 
@@ -22,7 +18,7 @@ Local rooms are held in memory. Reloading a page restores its seat while the ser
 
 ## Play
 
-Choose teams in the studio. The Psychic first chooses from two spectrum options, then receives the secret target. The Psychic sends one clue. Guessing teammates drag the needle or use the keyboard-accessible slider, then lock the dial. The opposing team chooses left or right. The Psychic reveals the signal. The host or Psychic starts the next transmission.
+In the lobby, each player picks a team and a colour. The host sets the mode in the gear menu. The Psychic first chooses from two spectrum options, then receives the secret target. The Psychic sends one clue. Guessing teammates drag the needle or use the keyboard-accessible slider, then lock the dial. The opposing team chooses left or right. The Psychic reveals the target. The host or Psychic starts the next round.
 
 The game implements edge-favored scoring, the second team's initial point, catch-up turns, rotating Psychics, paired sudden-death turns, cooperative extra cards, and the less extreme variant. Target positions and private choices are omitted from all other player views before reveal. Chat supports table discussion. The group must enforce silence from the Psychic after the clue.
 

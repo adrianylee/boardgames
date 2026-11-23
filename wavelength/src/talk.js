@@ -48,7 +48,7 @@ export function nudge(talk, s, from, to, now) {
 
 // One shared press counter for the table, so every screen shows the same ×N and plays the same clip.
 export function cheer(talk, s, from, now) {
-  if (s.phase !== "reveal" && s.phase !== "over") throw Error("Congratulate after the signal is revealed.");
+  if (s.phase !== "reveal" && s.phase !== "over") throw Error("Congratulate after the reveal.");
   if (now - (talk.cheers.get(from) ?? 0) < PRESS_GAP) return null;
   talk.cheers.set(from, now);
   talk.cheer.n = now - talk.cheer.at < CHEER_WINDOW ? talk.cheer.n + 1 : 1;

@@ -72,7 +72,7 @@ test('nudge counts repeat presses within the window and rate-limits bursts', () 
 
 test('celebrate needs a revealed signal and shares one counter across players', () => {
   const s = versus(), talk = newTalk();
-  assert.throws(() => cheer(talk, s, 'l1', 0), /revealed/);
+  assert.throws(() => cheer(talk, s, 'l1', 0), /after the reveal/);
   act(s, 'l1', { type: 'spectrum', index: 0 });
   act(s, 'l1', { type: 'clue', text: 'toast' });
   act(s, 'l2', { type: 'lock' });
@@ -113,7 +113,7 @@ test('the local server filters team chat per socket and relays nudge and celebra
     for (const c of clients) assert.deepEqual(c.events.at(-1), { type: 'nudge', from: 1, to: [0], count: 1 });
     l1.ws.send(JSON.stringify({ type: 'celebrate' }));
     await settle();
-    assert.match(l1.events.at(-1).message, /revealed/, 'celebrate is refused before a reveal');
+    assert.match(l1.events.at(-1).message, /after the reveal/, 'celebrate is refused before a reveal');
     assert.ok(!r1.events.some((e) => e.type === 'celebrate'));
   } finally {
     sockets.forEach((ws) => ws.close());
