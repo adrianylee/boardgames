@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coup · Shadow Theatre</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ind-950:#08051a; --ind-900:#0e0927; --ind-800:#171036; --ind-700:#231a4e; --ind-600:#33276b;
+  --teal:#1fb5a8; --teal-d:#0f6f6c; --crimson:#b3123f; --crimson-d:#6e0a28; --gold:#e3b04b; --gold-l:#f6d68a;
+  --saffron:#ffc15e; --rose:#e3667a; --cream:#f2e3c4; --ink:#2b0f1c;
+  --display:'Cinzel Decorative', 'Marcellus', serif; --serif:'Marcellus', Georgia, serif; --ui:'Inter', system-ui, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{
+  background:
+    radial-gradient(ellipse 70% 55% at 42% 38%, rgba(255,170,90,.13), transparent 70%),
+    radial-gradient(circle at 12% 110%, rgba(31,181,168,.12), transparent 40%),
+    radial-gradient(circle at 95% -10%, rgba(179,18,63,.16), transparent 45%),
+    repeating-conic-gradient(from 45deg at 50% 50%, rgba(255,255,255,.018) 0 25%, transparent 0 50%) 0 0/28px 28px,
+    var(--ind-900);
+  color:var(--cream); font-family:var(--ui); -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{
+  height:100dvh; display:grid; gap:0 14px; padding:0 14px;
+  grid-template-rows:46px minmax(0,1fr) clamp(104px,15vh,132px) clamp(148px,21vh,186px) 24px;
+  grid-template-columns:minmax(0,1fr) clamp(220px,20vw,290px);
+  grid-template-areas:"head head" "stage log" "aud log" "hand hand" "foot foot";
+}
+/* header */
+header{grid-area:head;display:flex;align-items:center;gap:16px;border-bottom:1px solid rgba(227,176,75,.18)}
+.brand{display:flex;align-items:baseline;gap:12px;white-space:nowrap}
+.brand h1{margin:0;font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:.06em;color:var(--gold-l);text-shadow:0 0 18px rgba(255,190,90,.35)}
+.brand span{font-family:var(--serif);font-size:13px;color:#c8b9e8;letter-spacing:.08em}
+#turnbadge{margin-left:auto;font-family:var(--serif);font-size:13px;letter-spacing:.06em;color:#d9cdf5;padding:4px 12px;border:1px solid rgba(31,181,168,.4);border-radius:999px;background:rgba(15,111,108,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:40vw}
+#restart{font-family:var(--serif);font-size:13px;letter-spacing:.08em;padding:6px 14px;border-radius:6px;border:1px solid var(--gold);background:linear-gradient(#3a1530,#22102a);color:var(--gold-l)}
+#restart:hover{background:linear-gradient(#5a1c40,#2c1236)}
+#ticker{display:none}
+
+/* stage */
+#stage{grid-area:stage;display:flex;flex-direction:column;min-height:0;position:relative;padding-top:6px}
+.valance{height:30px;flex:none;position:relative;z-index:4;
+  background:
+    radial-gradient(circle at 0 26px, var(--teal) 0 3.2px, transparent 3.8px) 0 6px/48px 30px repeat-x,
+    radial-gradient(circle at 50% 0, #9c1238 0 19px, var(--gold) 19px 22px, transparent 22.5px) 0 6px/48px 30px repeat-x,
+    linear-gradient(#5d0a22,#8e1134) 0 0/100% 8px no-repeat;
+  filter:drop-shadow(0 4px 4px rgba(0,0,0,.45));
+}
+.proscenium{flex:1;min-height:0;position:relative;margin-top:-14px;display:flex;padding:0 7%}
+.curtain{position:absolute;top:0;bottom:0;width:10%;z-index:3;
+  background:linear-gradient(90deg,rgba(0,0,0,.45),transparent 30%,rgba(0,0,0,.25) 70%,rgba(0,0,0,.5)),
+    repeating-linear-gradient(90deg,#5a0920 0 7px,#a3143d 7px 13px,#7d0d2c 13px 19px);
+}
+.curtain.l{left:0;clip-path:polygon(0 0,100% 0,78% 30%,46% 56%,74% 100%,0 100%)}
+.curtain.r{right:0;clip-path:polygon(0 0,100% 0,100% 100%,26% 100%,54% 56%,22% 30%)}
+.curtain::after{content:"";position:absolute;top:54%;height:7px;width:70%;background:linear-gradient(var(--gold-l),#a57a2a);border-radius:4px;box-shadow:0 2px 3px rgba(0,0,0,.5)}
+.curtain.l::after{left:4%;transform:rotate(-14deg)}
+.curtain.r::after{right:4%;transform:rotate(14deg)}
+#screen{flex:1;position:relative;overflow:hidden;border-radius:46% 46% 4px 4px / 16% 16% 4px 4px;
+  background:radial-gradient(ellipse 60% 70% at 50% 62%, #fff4d4 0%, #ffd27a 26%, #f8a65a 52%, #e7746c 76%, #b94566 100%);
+  box-shadow:0 0 0 3px var(--gold),0 0 0 8px var(--ind-800),0 0 0 9px var(--teal-d),0 0 70px 18px rgba(255,160,80,.22),inset 0 0 70px rgba(110,10,40,.55);
+}
+#screen::before{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;opacity:.55;
+  background-image:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='f'><feTurbulence type='fractalNoise' baseFrequency='0.012 0.85' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.55 0'/></filter><rect width='100%' height='100%' filter='url(%23f)'/></svg>"),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85 0.012' numOctaves='2' seed='9'/><feColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.25 0 0 0 0 0.15 0 0 0 0.45 0'/></filter><rect width='100%' height='100%' filter='url(%23g)'/></svg>");
+}
+#screen .glow{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 34% 40% at 50% 64%, rgba(255,255,235,.55), transparent 70%);animation:flicker 5s ease-in-out infinite}
+@keyframes flicker{0%,100%{opacity:.85}22%{opacity:1}40%{opacity:.75}63%{opacity:.95}80%{opacity:.8}}
+#puppets{position:absolute;inset:0}
+#backdrop{position:absolute;left:0;bottom:0;width:100%;height:42%;fill:rgba(120,40,50,.3);mix-blend-mode:multiply;filter:blur(2.2px);pointer-events:none}
+.pup{position:absolute;bottom:-7%;height:98%;aspect-ratio:200/330;translate:-50% 0;mix-blend-mode:multiply;transform-origin:50% 85%;filter:blur(.4px)}
+.pup-flip{width:100%;height:100%}
+.pup.face-l .pup-flip{transform:scaleX(-1)}
+.pup-sway{width:100%;height:100%;transform-origin:50% 100%;animation:sway 3.4s ease-in-out infinite}
+.pup:nth-child(2n) .pup-sway{animation-duration:2.9s;animation-delay:-1s}
+@keyframes sway{0%,100%{transform:rotate(-1.1deg)}50%{transform:rotate(1.1deg) translateY(-.6%)}}
+.pup svg{width:100%;height:100%;overflow:visible;color:var(--ink);fill:currentColor}
+.pup .rod,.cardart .rod{stroke:#3a1826;stroke-width:2.2;opacity:.55;stroke-linecap:round}
+.pup g[class^=arm] .rod{opacity:.3;stroke-width:1.6}
+.pup .fx{fill:none;stroke:#3a0d1d;stroke-width:5;stroke-linecap:round;opacity:0}
+.pup .fx2{fill:none;stroke:#fff5d8;stroke-width:2;stroke-linecap:round;opacity:0}
+.scoin{position:absolute;top:0;width:clamp(18px,2.6vw,30px);aspect-ratio:1;mix-blend-mode:multiply;color:var(--ink);translate:-50% -100%}
+.scoin svg{width:100%;height:100%;fill:currentColor}
+#caption{position:absolute;left:0;right:0;top:7%;text-align:center;font-family:var(--display);font-weight:700;color:rgba(55,12,28,.88);mix-blend-mode:multiply;pointer-events:none;padding:0 12%}
+#caption .c1{font-size:clamp(16px,2.1vw,28px);letter-spacing:.04em;line-height:1.15}
+#caption .c2{font-family:var(--serif);font-size:clamp(12px,1.2vw,16px);letter-spacing:.14em;text-transform:uppercase;margin-top:4px;opacity:.85}
+#flash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 55%,#fff,rgba(255,250,230,.6) 60%,rgba(255,240,200,.3))}
+#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:5}
+#overlay.show{display:flex}
+.xch{background:rgba(14,9,39,.86);border:1px solid var(--gold);border-radius:12px;padding:14px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.xch h3{margin:0;font-family:var(--serif);font-weight:400;letter-spacing:.1em;color:var(--gold-l);font-size:15px}
+.xch .row{display:flex;gap:10px}
+.xch .card{width:clamp(64px,7vw,92px)}
+.endcard{text-align:center;font-family:var(--display);color:rgba(55,12,28,.92);mix-blend-mode:multiply}
+.endcard .e1{font-size:clamp(26px,3.4vw,46px);font-weight:900}
+.endcard .e2{font-family:var(--serif);font-size:clamp(14px,1.5vw,20px);letter-spacing:.12em;text-transform:uppercase;margin-top:4px}
+.endbtn{margin-top:14px;font-family:var(--serif);letter-spacing:.1em;padding:9px 20px;border-radius:8px;border:1px solid var(--gold);background:linear-gradient(#5a1c40,#2c1236);color:var(--gold-l);font-size:15px;mix-blend-mode:normal}
+.apron{flex:none;height:60px;position:relative;margin-top:8px;border-radius:0 0 50% 50% / 0 0 26px 26px;
+  background:linear-gradient(#2c1f58,#160f33 70%);box-shadow:0 -2px 0 var(--gold) inset,0 6px 18px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:0 8%}
+.footlights{position:absolute;top:-4px;left:10%;right:10%;height:8px;background:radial-gradient(circle,#fff3c4 0 2.5px,rgba(255,200,100,.6) 3.5px,transparent 6px) 0 0/34px 8px repeat-x;filter:blur(.2px)}
+#ribbon{display:flex;align-items:center;gap:10px;min-height:40px;max-width:100%;padding:5px 8px 5px 14px;border-radius:8px;background:rgba(8,5,26,.55);border:1px solid rgba(227,176,75,.35);position:relative;overflow:hidden}
+#ribbon:empty{display:none}
+#ribbon.idle{background:transparent;border-color:transparent}
+.rb-label{font-family:var(--serif);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:3px 8px;border-radius:4px;background:var(--crimson);color:#fff;white-space:nowrap}
+.rb-label.teal{background:var(--teal-d)}
+.rb-label.gold{background:#8a6416}
+.rb-text{font-size:14px;color:#efe6ff;line-height:1.25}
+.rb-text b{color:var(--gold-l);font-weight:600}
+.rb-btns{display:flex;gap:6px;flex:none}
+.btn{padding:7px 13px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:var(--ind-700);font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{filter:brightness(1.25)}
+.btn.red{background:linear-gradient(#c8164a,#86102f);border-color:#ff6a8f}
+.btn.teal{background:linear-gradient(#17948a,#0c5e5a);border-color:#5ee6da}
+.btn.ghost{background:transparent}
+.rb-timer{position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,var(--crimson),var(--saffron),var(--teal));transform-origin:left}
+.rb-secs{font-variant-numeric:tabular-nums;font-size:12px;color:#bfb2e2;min-width:24px;text-align:right}
+
+/* audience */
+#aud{grid-area:aud;position:relative;display:flex;justify-content:space-around;align-items:flex-end;padding:0 4%;min-height:0;
+  background:radial-gradient(ellipse 60% 90% at 50% 0,rgba(255,160,90,.16),transparent 70%),url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60' viewBox='0 0 120 60'><g fill='%231e1540'><ellipse cx='20' cy='30' rx='11' ry='13'/><path d='M0 60 Q2 44 20 41 Q38 44 40 60Z'/><ellipse cx='62' cy='26' rx='10' ry='12'/><path d='M44 60 Q46 40 62 37 Q78 40 80 60Z'/><path d='M54 16 L58 2 L66 2 L70 16Z'/><ellipse cx='100' cy='31' rx='11' ry='12'/><path d='M82 60 Q84 45 100 42 Q116 45 118 60Z'/></g></svg>") 0 0/120px 46px repeat-x;
+}
+#aud::before{content:"";position:absolute;inset:18px 0 0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='150' height='60' viewBox='0 0 150 60'><g fill='%23150e30'><ellipse cx='35' cy='30' rx='12' ry='14'/><path d='M12 60 Q14 44 35 41 Q56 44 58 60Z'/><ellipse cx='110' cy='28' rx='12' ry='13'/><path d='M88 60 Q90 42 110 39 Q130 42 132 60Z'/><circle cx='110' cy='12' r='6'/></g></svg>") 40px 0/150px 56px repeat-x;pointer-events:none}
+.seat{position:relative;width:clamp(130px,15vw,176px);height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;z-index:1;transition:transform .3s}
+.seat .spot{position:absolute;bottom:20%;width:150%;height:120%;background:radial-gradient(ellipse at 50% 70%,rgba(255,193,94,.42),transparent 62%);opacity:0;transition:opacity .4s;pointer-events:none}
+.seat.active .spot{opacity:1}
+.seat .sil{width:64%;height:auto;max-height:68%;margin-bottom:-16px;fill:#0b0616;filter:drop-shadow(0 -1.5px 0 rgba(255,193,94,.5)) drop-shadow(0 0 0 transparent);transition:filter .3s,transform .5s,opacity .5s}
+.seat.active .sil{filter:drop-shadow(0 -1px 0 var(--gold)) drop-shadow(0 0 8px rgba(255,190,90,.6))}
+.seat.out .sil{transform:rotate(14deg) translateY(12px);opacity:.35}
+.seat.out .seatback{opacity:.55;filter:grayscale(.7)}
+.seatback{position:relative;width:100%;padding:5px 8px 6px;border-radius:14px 14px 4px 4px;background:radial-gradient(circle at 25% 30%,rgba(255,255,255,.08) 0 2px,transparent 3px) 0 0/14px 14px,linear-gradient(#a3143d,#62091f);border:1px solid #d6475f;border-bottom:3px solid #3b0514;box-shadow:0 4px 10px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.2);display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.seat .nm{font-family:var(--serif);font-size:14px;letter-spacing:.08em;color:var(--gold-l);grid-column:1}
+.seat .coins{grid-column:1;display:flex;align-items:center;gap:5px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.coin-ico{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle,transparent 0 2.6px,var(--gold) 3px 5px,#a77a22 5.4px 6px,var(--gold) 6.3px);box-shadow:0 1px 0 #5e420f}
+.tickets{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column;gap:3px}
+.tk{width:62px;height:18px;border-radius:3px;font-family:var(--serif);font-size:8px;letter-spacing:.04em;display:flex;align-items:center;justify-content:center;text-transform:uppercase}
+.tk.down{background:repeating-linear-gradient(45deg,transparent 0 4px,rgba(31,181,168,.35) 4px 5px),repeating-linear-gradient(-45deg,transparent 0 4px,rgba(31,181,168,.35) 4px 5px),var(--ind-800);border:1px solid var(--teal-d)}
+.tk.rev{background:var(--cream);color:var(--crimson-d);border:1px solid var(--gold);text-decoration:line-through;text-decoration-color:var(--crimson)}
+.tk.flip{animation:tkflip .6s}
+@keyframes tkflip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.seat .tag{position:absolute;top:4%;left:50%;translate:-50% 0;padding:3px 10px;border-radius:12px;background:var(--cream);color:var(--ink);font-family:var(--serif);font-size:12px;letter-spacing:.06em;white-space:nowrap;opacity:0;transform:translateY(6px);transition:.25s;z-index:3;box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.seat .tag.show{opacity:1;transform:none}
+.seat .tag.red{background:var(--crimson);color:#fff}
+.seat.targetable{cursor:pointer}
+.seat.targetable .seatback{outline:2px solid var(--teal);outline-offset:2px;animation:pulse 1s infinite alternate}
+.seat.targetable:hover{transform:translateY(-4px)}
+@keyframes pulse{to{outline-color:rgba(31,181,168,.25)}}
+.bump{animation:bump .45s}
+@keyframes bump{40%{transform:scale(1.35);color:var(--gold-l)}}
+
+/* log */
+#log{grid-area:log;margin:10px 0 6px;display:flex;flex-direction:column;min-height:0;border-radius:10px;background:linear-gradient(#f3e5c8,#e8d5ae);color:#2b1a2c;border:1px solid var(--gold);box-shadow:0 0 0 4px var(--ind-800),0 0 0 5px rgba(227,176,75,.4),0 10px 30px rgba(0,0,0,.4);overflow:hidden}
+#log h2{margin:0;padding:10px 12px 6px;text-align:center;font-family:var(--display);font-weight:700;font-size:16px;letter-spacing:.1em;color:var(--crimson-d);border-bottom:1px double #b9945a}
+#log h2 small{display:block;font-family:var(--serif);font-weight:400;font-size:10px;letter-spacing:.2em;color:#6a5470;margin-top:2px}
+#loglist{list-style:none;margin:0;padding:6px 12px 10px;overflow-y:auto;flex:1;font-size:12.5px;line-height:1.4}
+#loglist li{padding:3px 0;border-bottom:1px dotted rgba(110,80,60,.3)}
+#loglist li.scene{font-family:var(--serif);letter-spacing:.12em;text-transform:uppercase;font-size:11px;color:var(--teal-d);border-bottom:none;padding-top:8px}
+#loglist li.bad{color:var(--crimson-d)}
+#loglist li b{font-weight:700}
+#loglist li.new{animation:inkin .5s}
+@keyframes inkin{from{background:rgba(255,193,94,.5)}}
+
+/* hand */
+#hand{grid-area:hand;display:flex;align-items:center;gap:clamp(10px,2vw,26px);padding:8px clamp(8px,1.5vw,18px);min-height:0;border-top:1px solid rgba(227,176,75,.2);
+  background:linear-gradient(rgba(35,26,78,.5),rgba(14,9,39,.2))}
+.me{display:flex;flex-direction:column;align-items:center;gap:6px;flex:none;width:86px}
+.me-name{font-family:var(--display);font-weight:700;color:var(--gold-l);font-size:18px;letter-spacing:.06em}
+.me.active .me-name{text-shadow:0 0 12px var(--saffron)}
+.purse{display:flex;align-items:center;gap:7px;font-size:26px;font-weight:700;font-variant-numeric:tabular-nums}
+.purse .coin-ico{width:24px;height:24px;background:radial-gradient(circle,transparent 0 4px,var(--gold) 4.6px 8.5px,#a77a22 9px 10px,var(--gold) 10.5px)}
+.me small{font-size:11px;color:#a89ccc;text-align:center}
+#mycards{display:flex;gap:10px;height:100%;align-items:center;flex:none}
+.card{position:relative;height:100%;max-height:170px;aspect-ratio:120/168;transition:transform .3s,filter .3s;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.card svg{width:100%;height:100%;display:block}
+.card.rev{filter:grayscale(.75) brightness(.7) drop-shadow(0 4px 6px rgba(0,0,0,.5));transform:rotate(-4deg) translateY(6px)}
+.card.rev::after{content:"Revealed";position:absolute;left:50%;top:44%;translate:-50% -50%;rotate:-18deg;font-family:var(--serif);letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:#fff;background:var(--crimson);padding:3px 10px;border:1px solid #ff8aa5}
+.card.pick{cursor:pointer;animation:cardpulse .9s infinite alternate}
+.card.pick:hover{transform:translateY(-8px) rotate(-2deg)}
+@keyframes cardpulse{to{filter:drop-shadow(0 0 12px var(--rose)) drop-shadow(0 6px 10px rgba(0,0,0,.5))}}
+.xch .card{cursor:pointer;height:auto}
+.xch .card.sel{transform:translateY(-8px);filter:drop-shadow(0 0 10px var(--teal))}
+#actions{flex:1;min-width:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:8px;height:100%;max-height:150px}
+.act{position:relative;text-align:left;border-radius:8px;padding:6px 10px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,var(--ind-700),var(--ind-800));display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden;transition:transform .15s,border-color .15s}
+.act::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#6d5fa8)}
+.act .t{font-family:var(--serif);font-size:15px;letter-spacing:.05em;color:#fff}
+.act .d{font-size:11.5px;color:#b9aedb}
+.act .claim{position:absolute;top:6px;right:8px;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:2px 6px;border-radius:3px;background:rgba(0,0,0,.3);color:var(--c)}
+.act .claim.bluff{color:#ffb3c4;background:rgba(179,18,63,.4)}
+.act:not(:disabled):hover{transform:translateY(-2px);border-color:var(--c,#fff)}
+.act:disabled{opacity:.38;cursor:not-allowed}
+.act.hint{grid-column:span 1;cursor:default;background:transparent;border-style:dashed;font-size:11px;color:#a89ccc;line-height:1.35}
+.act.hint::before{display:none}
+footer{grid-area:foot;display:flex;align-items:center;justify-content:center;font-size:11px;color:#9d90c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer a{color:var(--teal);margin-left:4px}
+
+@media (max-width:900px){
+  #app{grid-template-columns:1fr;grid-template-areas:"head" "stage" "aud" "hand" "foot";grid-template-rows:46px minmax(0,1fr) 108px auto 24px}
+  #log{display:none}
+  .brand span{display:none}
+  #hand{flex-wrap:wrap;height:auto}
+  #mycards{height:120px}
+  #actions{flex-basis:100%;height:auto;grid-template-rows:auto}
+  .act{min-height:44px}
+  .act.hint{display:none}
+  .seat .tickets .tk{width:50px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand"><h1>Coup</h1><span>A shadow play for four schemers</span></div>
+    <div id="turnbadge">The house lights dim</div>
+    <button id="restart" title="Restart the game">Restart</button>
+  </header>
+
+  <section id="stage" aria-label="Shadow theatre stage">
+    <div class="valance"></div>
+    <div class="proscenium">
+      <div class="curtain l"></div><div class="curtain r"></div>
+      <div id="screen">
+        <div class="glow"></div>
+        <svg id="backdrop" viewBox="0 0 800 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill-rule="evenodd" d="M0 300L0 214L40 214L40 172Q60 142 80 172L80 214L120 214L120 122L126 96L132 122L132 214L170 214L170 182Q210 112 250 182L250 214L280 214L280 150L300 150L300 130L320 130L320 150L340 150L340 214L470 214L470 172Q520 92 570 172L570 214L600 214L600 112L606 84L612 112L612 214L650 214L650 162Q680 132 710 162L710 214L760 214L760 192L800 192L800 300ZM52 214L52 190Q60 178 68 190L68 214ZM196 214L196 186Q210 168 224 186L224 214ZM494 214L494 180Q520 150 546 180L546 214ZM300 150L304 140L308 150ZM312 150L316 140L320 150ZM670 214L670 176Q680 166 690 176L690 214Z"/></svg>
+        <div id="puppets"></div>
+        <div id="caption"></div>
+        <div id="flash"></div>
+        <div id="overlay"></div>
+      </div>
+    </div>
+    <div class="apron"><div class="footlights"></div><div id="ribbon"></div></div>
+  </section>
+
+  <aside id="log"><h2>Programme<small>what has passed on stage</small></h2><ol id="loglist"></ol></aside>
+
+  <section id="aud" aria-label="Rivals in the audience"></section>
+
+  <section id="hand" aria-label="Your influence and actions">
+    <div class="me"><div class="me-name">You</div><div class="purse"><span class="coin-ico"></span><b id="mycoins">2</b></div><small id="mystate">your influence</small></div>
+    <div id="mycards"></div>
+    <div id="actions"></div>
+  </section>
+
+  <footer>Not affiliated with Indie Boards &amp; Cards or La Mame Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://boardgamegeek.com/boardgame/131357/coup" target="_blank" rel="noopener">Coup</a></footer>
+</div>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const D = ms => RM ? Math.min(ms, 90) : ms;
+const PACE = ms => RM ? Math.round(ms * 0.6) : ms;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.random() * a.length | 0];
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- domain ---------- */
+const ROLES = {
+  duke:       { name: 'Duke',       epithet: 'the Tithe-Master', color: '#e3b04b' },
+  assassin:   { name: 'Assassin',   epithet: 'the Night Blade',  color: '#ff5d84' },
+  captain:    { name: 'Captain',    epithet: 'the Corsair',      color: '#3fd6c6' },
+  ambassador: { name: 'Ambassador', epithet: 'the Envoy',        color: '#8fd16a' },
+  contessa:   { name: 'Contessa',   epithet: 'of the Parasol',   color: '#f08aa0' },
+};
+const ROLE_KEYS = Object.keys(ROLES);
+const ACTIONS = {
+  income:      { label: 'Income',      desc: '+1 coin',                 cost: 0, claim: null,         target: false, blockedBy: [] },
+  foreign_aid: { label: 'Foreign Aid', desc: '+2 coins · Duke blocks',  cost: 0, claim: null,         target: false, blockedBy: ['duke'] },
+  coup:        { label: 'Coup',        desc: '7 coins · unstoppable',   cost: 7, claim: null,         target: true,  blockedBy: [] },
+  tax:         { label: 'Tax',         desc: '+3 coins',                cost: 0, claim: 'duke',       target: false, blockedBy: [] },
+  assassinate: { label: 'Assassinate', desc: '3 coins · Contessa blocks', cost: 3, claim: 'assassin', target: true,  blockedBy: ['contessa'] },
+  steal:       { label: 'Steal',       desc: 'take 2 · Captain/Amb. block', cost: 0, claim: 'captain', target: true, blockedBy: ['captain', 'ambassador'] },
+  exchange:    { label: 'Exchange',    desc: 'draw 2, keep the best',   cost: 0, claim: 'ambassador', target: false, blockedBy: [] },
+};
+const ABORT = Symbol('abort');
+let TOKEN = 0, G = null;
+const TIMERS = new Set();
+const later = (fn, ms) => { const id = setTimeout(() => { TIMERS.delete(id); fn(); }, ms); TIMERS.add(id); return id; };
+const cancel = id => { clearTimeout(id); TIMERS.delete(id); };
+function guard(p) { const t = TOKEN; return p.then(v => { if (t !== TOKEN) throw ABORT; return v; }); }
+const wait = ms => guard(new Promise(r => later(r, ms)));
+function anim(el, kf, o = {}) {
+  if (!el) return guard(Promise.resolve());
+  const t = { duration: D(o.duration || 600), easing: o.easing || 'ease', fill: o.fill || 'forwards', delay: o.delay ? D(o.delay) : 0 };
+  const a = el.animate(kf, t);
+  // finished only settles on rendered frames; the timeout keeps play moving in a hidden tab
+  return guard(Promise.race([a.finished.catch(() => {}), new Promise(r => setTimeout(r, t.duration + t.delay + 60))]));
+}
+const live = p => p.cards.filter(c => !c.revealed);
+const alive = () => G.players.filter(p => p.alive);
+const human = () => G.players[0];
+const others = p => alive().filter(q => q !== p);
+
+/* ---------- art: puppets ---------- */
+let UID = 0;
+const circ = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const ring = (x, y, r1, r2) => `<path fill-rule="evenodd" d="${circ(x, y, r1)}${circ(x, y, r2)}"/>`;
+const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+const dia = (x, y, s) => `<path d="M${x} ${y - s}L${x + s} ${y}L${x} ${y + s}L${x - s} ${y}Z"/>`;
+const rod = (x1, y1, x2, y2) => `<line class="rod" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>${dot(x1, y1, 2.6)}`;
+const row = (y, x0, x1, step, f) => { let s = ''; for (let x = x0; x <= x1 + .01; x += step) s += f(x, y); return s; };
+const crescent = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/><circle cx="${x + r * .45}" cy="${y - r * .2}" r="${r * .85}" fill="#fff"/>`;
+
+const PUPPETS = {
+  duke: {
+    body: `<path d="M83 52L82 26L90 38L95 20L100 34L105 20L110 38L118 26L117 52Z"/>
+      <path d="M86 60Q86 44 100 44Q114 44 116 56L122 63L115 66Q114 76 104 79L96 80Q86 74 86 60Z"/>
+      <path d="M98 76Q110 78 116 70Q118 92 104 102Q95 92 98 76Z"/>
+      <path d="M80 94Q100 86 122 94L134 160L150 298L50 298L66 160Z"/>
+      <path d="M78 93Q100 76 124 93Q118 104 100 100Q84 104 78 93Z"/>
+      <path d="M82 102Q66 130 72 160Q84 168 98 158L94 150Q82 150 84 130Z"/>`,
+    holes: () => [118, 142, 166, 190, 214, 238, 262].map(y => dia(100, y, 6)).join('') +
+      [200, 228, 256].map(y => dot(80, y, 3.4) + dot(120, y, 3.4)).join('') +
+      row(287, 58, 142, 9.3, (x, y) => dot(x, y, 2.5)) + [74, 87, 113, 126].map(x => dia(x, 174, 3.4)).join('') +
+      dot(90, 44, 2) + dot(100, 41, 2.2) + dot(110, 44, 2) + dot(108, 57, 2) + row(96, 86, 114, 7, (x, y) => dot(x, y, 1.6)),
+    rods: rod(100, 200, 100, 345),
+    parts: `<g class="arm" style="transform-origin:120px 100px">
+      ${rod(158, 116, 182, 345)}
+      <path d="M116 95L152 110L158 106L163 111L157 122L114 108Z"/>${ring(120, 102, 4.5, 2)}
+      <g class="beam" style="transform-origin:160px 118px">
+        <rect x="158" y="112" width="4" height="20"/><rect x="124" y="130" width="72" height="4" rx="2"/>
+        <path d="M130 134L118 162M130 134L142 162M190 134L178 162M190 134L202 162" stroke="currentColor" stroke-width="1.6" fill="none"/>
+        <path fill-rule="evenodd" d="M114 162Q130 178 146 162Z${circ(130, 167, 1.8)}"/><path fill-rule="evenodd" d="M174 162Q190 178 206 162Z${circ(190, 167, 1.8)}"/>
+      </g></g>`,
+    act: h => anim(h.q('.beam'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(11deg)' }, { transform: 'rotate(-5deg)' }, { transform: 'rotate(0)' }], { duration: 1500, easing: 'ease-in-out' }),
+    block: h => anim(h.q('.arm'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-42deg)' }], { duration: 520, easing: 'cubic-bezier(.3,1.6,.5,1)' }),
+  },
+  assassin: {
+    body: `<path d="M84 76Q78 44 102 38Q124 36 127 60Q127 71 120 79L112 86L90 86Z"/>
+      <path d="M86 82Q104 74 122 84Q132 120 136 170L148 298L131 283L118 298L104 281L92 298L78 283L56 298L70 176Q76 120 86 82Z"/>
+      <path d="M88 92Q70 120 80 152L88 148Q82 122 95 100Z"/>`,
+    holes: () => `<ellipse cx="114" cy="62" rx="6" ry="1.9"/>` + crescent(100, 138, 10) +
+      [[86, 190, 5], [116, 200, 5], [100, 228, 6.5], [82, 252, 4], [120, 254, 4], [100, 270, 4], [93, 165, 3], [110, 172, 3]].map(a => dia(...a)).join('') +
+      row(93, 92, 114, 5.5, (x, y) => dot(x, y, 1.4)) + row(112, 92, 112, 10, (x, y) => dot(x, y, 2)),
+    rods: rod(102, 200, 98, 345),
+    parts: `<path class="fx" d="M118 30Q206 70 172 196"/><path class="fx2" d="M120 34Q200 72 170 186"/>
+      <g class="arm" style="transform-origin:118px 92px">
+      ${rod(160, 108, 178, 345)}
+      <path d="M114 88L156 104L160 100L165 106L158 114L112 100Z"/>${ring(118, 94, 4.5, 2)}
+      <path d="M154 98L166 112L163 115L151 101Z"/>
+      <path fill-rule="evenodd" d="M159 104Q180 92 198 64Q191 93 166 114Z${circ(178, 96, 1.6)}"/></g>`,
+    act: async h => {
+      const fx = h.q('.fx'), fx2 = h.q('.fx2');
+      const swish = anim(h.q('.arm'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-62deg)', offset: .35 }, { transform: 'rotate(72deg)', offset: .62 }, { transform: 'rotate(34deg)' }], { duration: 900, easing: 'cubic-bezier(.5,0,.3,1)' });
+      [fx, fx2].forEach(f => f.animate([{ opacity: 0, strokeDasharray: '0 400' }, { opacity: 0, strokeDasharray: '0 400', offset: .38 }, { opacity: .9, strokeDasharray: '220 400', offset: .62 }, { opacity: 0, strokeDasharray: '220 400' }], { duration: D(900), fill: 'forwards' }));
+      await swish;
+    },
+  },
+  captain: {
+    body: `<path d="M68 52Q86 40 100 24Q114 40 134 52Q116 46 100 48Q84 46 68 52Z"/>
+      <path d="M100 26Q84 6 64 10Q82 15 97 31Z"/>
+      <path d="M88 64Q88 50 100 50Q113 50 114 60L120 66L113 69Q112 78 102 80Q90 78 88 64Z"/>
+      <path d="M82 88Q100 80 120 88L128 150L136 206L122 208L120 296L104 296L100 222L96 296L80 296L78 208L64 206L72 150Z"/>
+      <path d="M84 94Q66 130 74 168L82 168Q78 130 92 100Z"/>
+      <path d="M78 296L120 296L124 302L74 302Z"/>`,
+    holes: () => [108, 122, 136, 150, 164, 178].map(y => dot(93, y, 2.4) + dot(107, y, 2.4)).join('') +
+      row(194, 72, 128, 8, (x, y) => dot(x, y, 1.9)) + dot(100, 40, 3) + dia(91, 44, 2) + dia(109, 44, 2) +
+      row(282, 84, 94, 5, (x, y) => dot(x, y, 1.5)) + row(282, 106, 116, 5, (x, y) => dot(x, y, 1.5)) + dot(107, 60, 1.8) +
+      dia(85, 230, 4) + dia(115, 230, 4) + dia(86, 252, 3) + dia(114, 252, 3),
+    rods: rod(100, 190, 100, 345),
+    parts: `<g class="arm" style="transform-origin:118px 94px">
+      ${rod(158, 116, 180, 345)}
+      <path d="M114 90L156 108L152 120L112 102Z"/>${ring(118, 96, 4.5, 2)}
+      <path d="M152 104L163 108L160 123L149 119Z"/>
+      <path d="M161 116q14 4 16 -9q2 -11 -9 -14" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round"/></g>`,
+    act: h => anim(h.q('.arm'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-34deg)', offset: .35 }, { transform: 'rotate(-30deg)', offset: .5 }, { transform: 'rotate(26deg)', offset: .78 }, { transform: 'rotate(0)' }], { duration: 1300, easing: 'ease-in-out' }),
+    block: h => anim(h.q('.arm'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-28deg)' }], { duration: 520, easing: 'cubic-bezier(.3,1.6,.5,1)' }),
+  },
+  ambassador: {
+    body: `<path d="M84 54Q84 34 100 32Q118 34 118 54Q100 47 84 54Z"/>
+      <path d="M104 35Q112 10 130 4Q119 21 110 40Z"/>
+      <path d="M88 64Q88 50 100 50Q113 50 114 60L119 66L113 68Q112 78 102 80Q90 78 88 64Z"/>
+      <path d="M80 90Q100 82 120 90L126 160L138 298L62 298L74 160Z"/>
+      <path d="M82 86L92 96L100 88L108 96L118 86L120 94L100 104L80 94Z"/>`,
+    holes: () => { let s = ''; for (let y = 120, k = 0; y <= 282; y += 17, k++) s += row(y, k % 2 ? 84 : 90, k % 2 ? 116 + (y - 120) * .14 : 110 + (y - 120) * .14, 12, (x, yy) => k % 3 ? dot(x, yy, 2.4) : dia(x, yy, 3.2)); return s + dot(107, 60, 1.8) + dot(100, 42, 2.2) + dot(92, 46, 1.6) + dot(108, 46, 1.6); },
+    rods: rod(100, 200, 100, 345),
+    parts: `<g class="armL" style="transform-origin:84px 96px">${rod(57, 130, 36, 345)}<path d="M86 92L54 126L60 132L92 102Z"/>${ring(84, 98, 4.5, 2)}</g>
+      <g class="armR" style="transform-origin:116px 96px">${rod(143, 130, 166, 345)}<path d="M114 92L146 126L140 132L108 102Z"/>${ring(116, 98, 4.5, 2)}</g>
+      <g class="itemA"><rect x="42" y="122" width="28" height="15" rx="2"/><rect x="38" y="119" width="7" height="21" rx="3.5"/><rect x="67" y="119" width="7" height="21" rx="3.5"/></g>
+      <g class="itemB"><path fill-rule="evenodd" d="M130 120L158 120L158 141L130 141ZM130 120L144 131L158 120L158 123L144 134L130 123Z${circ(144, 136, 2.4)}"/></g>`,
+    act: async h => {
+      const k = { duration: 1400, easing: 'ease-in-out' };
+      anim(h.q('.armL'), [{ transform: 'rotate(0)' }, { transform: 'rotate(34deg)' }, { transform: 'rotate(0)' }], k);
+      anim(h.q('.armR'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-34deg)' }, { transform: 'rotate(0)' }], k);
+      anim(h.q('.itemB'), [{ transform: 'translate(0,0)' }, { transform: 'translate(-44px,-58px)' }, { transform: 'translate(-88px,0)' }], k);
+      await anim(h.q('.itemA'), [{ transform: 'translate(0,0)' }, { transform: 'translate(44px,-38px)' }, { transform: 'translate(88px,0)' }], k);
+    },
+    block: h => Promise.all([
+      anim(h.q('.armL'), [{ transform: 'rotate(0)' }, { transform: 'rotate(46deg)' }], { duration: 520, easing: 'cubic-bezier(.3,1.6,.5,1)' }),
+      anim(h.q('.armR'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-46deg)' }], { duration: 520, easing: 'cubic-bezier(.3,1.6,.5,1)' }),
+    ]),
+  },
+  contessa: {
+    body: `<path d="M88 54Q82 28 100 22Q120 28 114 54Z"/>${dot(100, 16, 9)}<path d="M91 12L95 1L100 9L105 1L109 12Z"/>
+      <path d="M90 62Q90 50 101 50Q112 50 113 60L117 64L112 67Q111 75 102 77Q92 75 90 62Z"/>
+      <rect x="96" y="74" width="8" height="14"/>
+      <path d="M88 86Q100 80 112 86L114 122Q100 128 86 122Z"/>
+      <path d="M86 118Q100 126 114 118Q136 150 148 210Q156 250 160 298L40 298Q44 240 56 200Q66 150 86 118Z"/>
+      <path d="M88 90Q72 112 80 134L88 130Q84 112 94 96Z"/>`,
+    holes: () => { let s = dia(100, 100, 3.5) + dot(94, 112, 2) + dot(106, 112, 2) + dot(107, 61, 1.8) + dot(100, 16, 3) + dia(100, 140, 4) + dia(90, 147, 3) + dia(110, 147, 3);
+      [160, 184, 208, 232, 256, 280].forEach((y, k) => { const half = 10 + (y - 120) * .3; s += row(y, 100 - half + (k % 2 ? 5 : 0), 100 + half, 10.5, (x, yy) => k % 2 ? dot(x, yy, 2.7) : dia(x, yy, 3.4)); });
+      return s + row(292, 46, 154, 6, (x, y) => dot(x, y, 1.8)); },
+    rods: rod(100, 200, 100, 345),
+    parts: `<g class="arm" style="transform-origin:112px 92px">
+      ${rod(136, 74, 172, 345)}
+      <path d="M110 88L132 68L138 74L116 98Z"/>${ring(112, 92, 4.5, 2)}
+      <line x1="136" y1="76" x2="150" y2="6" stroke="currentColor" stroke-width="3.2"/>
+      <g class="canopy" style="transform-origin:150px 12px;transform:scaleX(.26)">
+        <path fill-rule="evenodd" d="M106 34Q150 -26 194 34Q183 27 172 34Q161 27 150 34Q139 27 128 34Q117 27 106 34Z${circ(128, 22, 3.2)}${circ(150, 14, 3.6)}${circ(172, 22, 3.2)}${circ(139, 28, 1.8)}${circ(161, 28, 1.8)}"/>
+      </g></g>`,
+    act: h => PUPPETS.contessa.block(h),
+    block: h => Promise.all([
+      anim(h.q('.arm'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }], { duration: 600, easing: 'ease-out' }),
+      anim(h.q('.canopy'), [{ transform: 'scaleX(.26)' }, { transform: 'scaleX(1.14)', offset: .7 }, { transform: 'scaleX(1)' }], { duration: 700, delay: 150, easing: 'ease-out' }),
+    ]),
+  },
+  doubter: {
+    body: `<path d="M86 58Q74 30 58 34Q76 40 84 52Q90 24 100 16Q105 34 100 50Q116 26 136 30Q118 40 114 58Z"/>${dot(58, 34, 4.5)}${dot(100, 15, 4.5)}${dot(136, 30, 4.5)}
+      <path d="M88 66Q88 54 100 54Q112 54 114 62L121 67L113 70Q112 80 102 82Q90 80 88 66Z"/>
+      <path d="M84 88Q100 82 118 88L126 170L134 180L124 186L128 196L72 196L76 186L66 180L74 170Z"/>
+      <path d="M80 90L70 84L76 96L68 100L82 102Z"/>
+      <path d="M80 196L86 290L72 292Q70 286 78 286L84 294L98 294L100 222L104 294L116 294L122 286Q132 286 130 292L118 290L122 196Z"/>
+      <path d="M84 96Q66 128 72 160L80 160Q78 130 92 104Z"/>`,
+    holes: () => { let s = dot(108, 64, 1.8) + dot(58, 34, 1.6) + dot(100, 15, 1.6) + dot(136, 30, 1.6);
+      for (let y = 104, k = 0; y <= 182; y += 13, k++) s += row(y, k % 2 ? 86 : 80, 120, 12, (x, yy) => dia(x, yy, 4));
+      return s + row(240, 89, 95, 6, (x, y) => dot(x, y, 1.6)) + row(240, 107, 113, 6, (x, y) => dot(x, y, 1.6)); },
+    rods: rod(100, 190, 100, 345),
+    parts: `<g class="arm" style="transform-origin:116px 94px">${rod(160, 98, 184, 345)}
+      <path d="M112 90L158 92L160 87L173 89L172 95L160 102L112 104Z"/>${ring(116, 96, 4.5, 2)}</g>`,
+    act: h => anim(h.q('.arm'), [{ transform: 'rotate(0)' }, { transform: 'rotate(-14deg)' }, { transform: 'rotate(6deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'rotate(0)' }], { duration: 700 }),
+  },
+};
+function puppetInner(role) {
+  const P = PUPPETS[role], id = 'm' + (++UID);
+  return `<defs><mask id="${id}" maskUnits="userSpaceOnUse" x="-40" y="-40" width="280" height="400"><rect x="-40" y="-40" width="280" height="400" fill="#fff"/><g fill="#000">${P.holes()}</g></mask></defs>
+    ${P.rods}<g mask="url(#${id})">${P.body}</g>${P.parts}`;
+}
+const coinSVG = `<svg viewBox="0 0 20 20"><path fill-rule="evenodd" d="${circ(10, 10, 9)}M7.6 7.6h4.8v4.8h-4.8Z${circ(10, 3.6, .9)}${circ(10, 16.4, .9)}${circ(3.6, 10, .9)}${circ(16.4, 10, .9)}"/></svg>`;
+
+function cardSVG(role) {
+  const R = ROLES[role], id = 'c' + (++UID);
+  const win = 'M16 132L16 50Q16 18 60 15Q104 18 104 50L104 132Z';
+  let punch = '';
+  for (let x = 14; x <= 106; x += 8) punch += dot(x, 9, 1.6) + dot(x, 159, 1.6);
+  for (let y = 21; y <= 147; y += 9) punch += dot(9, y, 1.6) + dot(111, y, 1.6);
+  return `<svg viewBox="0 0 120 168" class="cardart">
+    <defs><radialGradient id="${id}g" cx="50%" cy="66%" r="70%"><stop offset="0" stop-color="#fff2cf"/><stop offset=".35" stop-color="#ffc565"/><stop offset=".7" stop-color="#ec7f66"/><stop offset="1" stop-color="#b9456a"/></radialGradient>
+    <clipPath id="${id}w"><path d="${win}"/></clipPath></defs>
+    <rect x="0" y="0" width="120" height="168" rx="9" fill="#1b1240"/>
+    <rect x="3" y="3" width="114" height="162" rx="7" fill="#f2e3c4"/>
+    <g fill="#1b1240">${punch}</g>
+    <path d="${win}" fill="url(#${id}g)"/>
+    <g clip-path="url(#${id}w)"><svg x="10" y="22" width="100" height="128" viewBox="0 0 200 330" preserveAspectRatio="xMidYMax meet" overflow="visible" style="color:#2b0f1c;fill:#2b0f1c">${puppetInner(role)}</svg></g>
+    <path d="${win}" fill="none" stroke="#0f6f6c" stroke-width="2.2"/><path d="M12 136L12 50Q12 13 60 11Q108 13 108 50L108 136" fill="none" stroke="#b3123f" stroke-width="1"/>
+    <path d="M60 136l3 3-3 3-3-3z" fill="#b3123f"/>
+    <text x="60" y="152" text-anchor="middle" font-family="Cinzel Decorative, serif" font-weight="700" font-size="${R.name.length > 8 ? 10.5 : 12.5}" fill="#3a1030" letter-spacing=".5">${R.name}</text>
+    <text x="60" y="162" text-anchor="middle" font-family="Marcellus, serif" font-size="7.2" fill="#6e4a5c" letter-spacing=".8">${R.epithet.toUpperCase()}</text>
+  </svg>`;
+}
+const SIL = {
+  plume: `<path d="M70 18Q58 -12 36 -8Q56 2 66 20Z"/><path d="M74 18Q92 -16 116 -10Q94 0 78 22Z"/><path d="M48 32Q70 20 92 32L92 38Q70 28 48 38Z"/>`,
+  top: `<path d="M51 22L55 -10L85 -10L89 22Z"/><path d="M38 24Q70 13 102 24Q70 31 38 24Z"/>`,
+  bun: `<circle cx="70" cy="10" r="13"/><path d="M58 2L62 -12L67 0L72 -14L76 0L81 -11L82 3Z"/>`,
+};
+const silhouette = hat => `<svg class="sil" viewBox="0 -20 140 120"><path d="M4 100Q8 68 40 61Q56 57 70 57Q84 57 100 61Q132 68 136 100Z"/><rect x="60" y="42" width="20" height="20"/><ellipse cx="70" cy="37" rx="20" ry="23"/>${SIL[hat]}</svg>`;
+
+/* ---------- stage ---------- */
+const stage = {
+  pups: {},
+  W() { return $('#screen').clientWidth; }, H() { return $('#screen').clientHeight; },
+  X: { left: 27, center: 50, right: 73 },
+  async raise(slot, role, { face = slot === 'right' ? 'l' : 'r', from = 'below' } = {}) {
+    await this.remove(slot);
+    const el = document.createElement('div');
+    el.className = 'pup face-' + face;
+    el.style.left = this.X[slot] + '%';
+    el.innerHTML = `<div class="pup-flip"><div class="pup-sway"><svg viewBox="0 0 200 330">${puppetInner(role)}</svg></div></div>`;
+    $('#puppets').appendChild(el);
+    const h = { el, role, slot, q: s => el.querySelector(s) };
+    this.pups[slot] = h;
+    if (from === 'below') await anim(el, [{ transform: 'translateY(100%)', filter: 'blur(10px)', opacity: 0 }, { transform: 'translateY(-4%)', filter: 'blur(1.4px)', opacity: 1, offset: .7 }, { transform: 'translateY(0)', filter: 'blur(.4px)', opacity: 1 }], { duration: 850, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    else { const s = from === 'left' ? -1 : 1;
+      await anim(el, [{ transform: `translate(${s * 140}%,8%) rotate(${s * 10}deg)`, filter: 'blur(7px)' }, { transform: `translate(${s * 55}%,-30%) rotate(${-s * 8}deg)`, filter: 'blur(2px)', offset: .55 }, { transform: 'translate(0,2%)', offset: .85 }, { transform: 'translate(0,0)', filter: 'blur(.4px)' }], { duration: 750, easing: 'ease-out' }); }
+    return h;
+  },
+  async remove(slot) {
+    const h = this.pups[slot]; if (!h) return; delete this.pups[slot];
+    await anim(h.el, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(25%)', filter: 'blur(8px)' }], { duration: 380 }).finally(() => h.el.remove());
+  },
+  async clear() { await Promise.all(Object.keys(this.pups).map(s => this.remove(s))); this.caption(''); },
+  async crumple(slot) {
+    const h = this.pups[slot]; if (!h) return; delete this.pups[slot];
+    await anim(h.el, [{ transform: 'none', filter: 'blur(.4px)', opacity: 1 }, { transform: 'translateY(2%) rotate(-7deg) scaleY(.9)', offset: .22 },
+      { transform: 'translateY(28%) rotate(20deg) scale(.82,.5)', filter: 'blur(2.5px)', opacity: .85, offset: .66 }, { transform: 'translateY(95%) rotate(32deg) scale(.7,.3)', filter: 'blur(9px)', opacity: 0 }], { duration: 1100, easing: 'ease-in' });
+    h.el.remove();
+  },
+  triumph(slot) { const h = this.pups[slot]; return h && anim(h.el, [{ transform: 'translateY(0)' }, { transform: 'translateY(-9%) scale(1.04)' }, { transform: 'translateY(0)' }, { transform: 'translateY(-4%)' }, { transform: 'translateY(0)' }], { duration: 800 }); },
+  flash(color) { const f = $('#flash'); f.style.background = color ? `radial-gradient(circle at 50% 55%, ${color}, transparent 80%)` : ''; return anim(f, [{ opacity: 0 }, { opacity: RM ? .4 : .92, offset: .15 }, { opacity: 0 }], { duration: 520 }); },
+  shake() { return anim($('#screen'), [0, 1, 2, 3, 4, 5, 6].map(i => ({ transform: i === 6 ? 'none' : `translate(${(i % 2 ? -1 : 1) * (6 - i)}px,${(i % 3 - 1) * 3}px)` })), { duration: 420, fill: 'none' }); },
+  caption(a, b = '') { const c = $('#caption'); c.innerHTML = a ? `<div class="c1">${a}</div>${b ? `<div class="c2">${b}</div>` : ''}` : ''; if (a) c.animate([{ opacity: 0, filter: 'blur(6px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: D(400) }); },
+  coins(n, { x = 50, toX = null, fromY = -0.05, toY = .7, fly = false } = {}) {
+    const W = this.W(), H = this.H(), ps = [];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('div'); c.className = 'scoin'; c.innerHTML = coinSVG;
+      const sx = fly ? x : x + (i - (n - 1) / 2) * 4; c.style.left = sx + '%';
+      $('#puppets').appendChild(c);
+      const dx = ((toX ?? sx) - sx) / 100 * W, y0 = fromY * H, y1 = toY * H;
+      const kf = fly
+        ? [{ transform: `translate(0,${y0}px) scale(.6)`, opacity: 0 }, { transform: `translate(${dx * .5}px,${y0 - H * .18}px) rotate(200deg)`, opacity: 1 }, { transform: `translate(${dx}px,${y1}px) rotate(400deg) scale(.9)`, opacity: 1, offset: .85 }, { transform: `translate(${dx}px,${y1}px) scale(.5)`, opacity: 0 }]
+        : [{ transform: `translate(0,${y0}px) rotate(0)`, opacity: 0 }, { transform: `translate(0,${y0 + 10}px)`, opacity: 1, offset: .1 }, { transform: `translate(0,${y1}px) rotate(300deg)`, offset: .7 }, { transform: `translate(0,${y1 - 14}px) rotate(330deg)`, offset: .82 }, { transform: `translate(0,${y1}px) rotate(360deg)`, opacity: 1, offset: .92 }, { transform: `translate(0,${y1}px)`, opacity: 0 }];
+      ps.push(anim(c, kf, { duration: 1100, delay: i * 150, easing: 'ease-in' }).finally(() => c.remove()));
+    }
+    return Promise.all(ps);
+  },
+};
+
+/* ---------- ribbon prompts ---------- */
+let ribbonTimer = null;
+function ribbon({ label = '', tone = '', text = '', buttons = [], ms = 0 } = {}) {
+  const r = $('#ribbon');
+  r.className = buttons.length || label ? '' : 'idle';
+  r.innerHTML = (label ? `<span class="rb-label ${tone}">${label}</span>` : '') + `<span class="rb-text">${text}</span>` +
+    (buttons.length ? `<span class="rb-btns"></span>` : '') + (ms ? `<span class="rb-secs"></span><span class="rb-timer"></span>` : '');
+  const bx = r.querySelector('.rb-btns');
+  buttons.forEach(b => { const e = document.createElement('button'); e.className = 'btn ' + (b.kind || ''); e.textContent = b.label; e.onclick = b.onClick; bx.appendChild(e); });
+  clearInterval(ribbonTimer);
+  if (ms) {
+    r.querySelector('.rb-timer').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, fill: 'forwards' });
+    const end = Date.now() + ms, s = r.querySelector('.rb-secs');
+    const tick = () => { s.textContent = Math.max(0, Math.ceil((end - Date.now()) / 1000)) + 's'; };
+    tick(); ribbonTimer = setInterval(tick, 250);
+  }
+}
+const say = text => ribbon({ text });
+
+/* A claim/challenge/block window. Resolves to {player, value} or null. */
+function openWindow({ label, tone, text, buttons, ms, humanOK, bot }) {
+  return guard(new Promise(res => {
+    let done = false, bt, tt;
+    const finish = v => { if (done) return; done = true; cancel(bt); cancel(tt); ribbon({}); res(v); };
+    const total = humanOK ? ms : PACE(1400);
+    if (bot) bt = later(() => finish(bot), humanOK ? rand(1200, 2800) : rand(450, 1000));
+    tt = later(() => finish(null), total);
+    ribbon({ label, tone, text, ms: total, buttons: humanOK ? buttons.map(b => ({ ...b, onClick: () => finish(b.value == null ? null : { player: human(), value: b.value }) })) : [] });
+  }));
+}
+
+/* ---------- rendering ---------- */
+function buildSeats() {
+  $('#aud').innerHTML = G.players.slice(1).map(p => `<div class="seat" data-i="${p.i}"><div class="spot"></div><div class="tag"></div>${silhouette(p.hat)}
+    <div class="seatback"><div class="nm">${p.name}</div><div class="coins"><span class="coin-ico"></span><b>${p.coins}</b></div><div class="tickets"></div></div></div>`).join('');
+  $('#aud').onclick = e => { const s = e.target.closest('.seat.targetable'); if (s && G.onTarget) G.onTarget(G.players[+s.dataset.i]); };
+}
+const seatEl = p => $(`.seat[data-i="${p.i}"]`);
+let lastHand = '';
+function render() {
+  const cur = G.players[G.turn];
+  for (const p of G.players.slice(1)) {
+    const s = seatEl(p); if (!s) continue;
+    s.classList.toggle('active', cur === p && !G.over);
+    s.classList.toggle('out', !p.alive);
+    const b = s.querySelector('.coins b'); if (b.textContent !== String(p.coins)) { b.textContent = p.coins; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
+    const tk = p.cards.map(c => c.revealed ? `<div class="tk rev" title="${ROLES[c.role].name} revealed">${ROLES[c.role].name}</div>` : `<div class="tk down" title="hidden influence"></div>`).join('');
+    const box = s.querySelector('.tickets'); if (box.dataset.k !== tk) { box.innerHTML = tk; box.dataset.k = tk; }
+  }
+  const me = human();
+  const mc = $('#mycoins'); if (mc.textContent !== String(me.coins)) { mc.textContent = me.coins; mc.classList.remove('bump'); void mc.offsetWidth; mc.classList.add('bump'); }
+  $('.me').classList.toggle('active', cur === me && !G.over);
+  $('#mystate').textContent = me.alive ? (live(me).length === 1 ? 'one influence left' : 'your influence') : 'eliminated · spectating';
+  const key = me.cards.map(c => c.role + c.revealed).join() + G.pickLoss;
+  if (key !== lastHand) {
+    lastHand = key;
+    $('#mycards').innerHTML = me.cards.map((c, k) => `<div class="card ${c.revealed ? 'rev' : ''} ${G.pickLoss && !c.revealed ? 'pick' : ''}" data-k="${k}" title="${ROLES[c.role].name}">${cardSVG(c.role)}</div>`).join('');
+  }
+  renderActions();
+}
+function buildActions() {
+  $('#actions').innerHTML = ['income', 'foreign_aid', 'coup'].map(actBtn).join('') +
+    `<div class="act hint">Role actions are claims. You may bluff, and any rival may challenge.</div>` +
+    ['tax', 'assassinate', 'steal', 'exchange'].map(actBtn).join('');
+  $('#actions').onclick = e => { const b = e.target.closest('.act[data-a]'); if (b && !b.disabled && G.onAction) G.onAction(b.dataset.a); };
+}
+function actBtn(a) {
+  const A = ACTIONS[a], c = A.claim ? ROLES[A.claim].color : '#9a8fd0';
+  return `<button class="act" data-a="${a}" style="--c:${c}"><span class="t">${A.label}</span><span class="d">${A.desc}</span>${A.claim ? `<span class="claim">${ROLES[A.claim].name}</span>` : ''}</button>`;
+}
+function renderActions() {
+  const me = human(), my = !!G.onAction;
+  const held = new Set(live(me).map(c => c.role));
+  document.querySelectorAll('.act[data-a]').forEach(b => {
+    const a = b.dataset.a, A = ACTIONS[a];
+    b.disabled = !my || me.coins < A.cost || (me.coins >= 10 && a !== 'coup');
+    const ch = b.querySelector('.claim');
+    if (ch) { const bluff = !held.has(A.claim); ch.classList.toggle('bluff', bluff); ch.textContent = (bluff ? 'bluff ' : '') + ROLES[A.claim].name; }
+  });
+}
+function seatSay(p, text, red) {
+  if (p.human) return;
+  const t = seatEl(p).querySelector('.tag'); t.textContent = text; t.classList.toggle('red', !!red); t.classList.add('show');
+  later(() => t.classList.remove('show'), PACE(1500));
+}
+function log(html, cls = '') {
+  const li = document.createElement('li'); li.innerHTML = html; li.className = cls + ' new';
+  $('#loglist').prepend(li);
+  if (cls !== 'scene') $('#ticker').innerHTML = html;
+}
+const nm = p => `<b>${p.name}</b>`;
+const IRREG = { is: 'are', was: 'were', has: 'have', cries: 'cry', must: 'must', launched: 'launched', outlasted: 'outlasted' };
+const who = (p, b) => p.human ? (b ? '<b>You</b>' : 'You') : (b ? nm(p) : p.name);
+const V = (p, v, b) => who(p, b) + ' ' + (p.human ? (IRREG[v] || v.replace(/(ch|sh|x|ss)es$/, '$1e').replace(/s$/, '')) : v);
+const poss = (p, b) => p.human ? (b ? '<b>Your</b>' : 'Your') : (b ? nm(p) : p.name) + "'s";
+const rn = r => `<b>${ROLES[r].name}</b>`;
+
+/* ---------- human input ---------- */
+function humanAction() {
+  return guard(new Promise(res => {
+    G.onAction = a => { G.onAction = null; renderActions(); res(a); };
+    renderActions();
+    ribbon({ label: 'Your cue', tone: 'gold', text: human().coins >= 10 ? 'Ten coins: the court demands a <b>Coup</b>.' : 'Choose an action below. Role actions may be bluffs.' });
+  }));
+}
+function humanTarget(action) {
+  return guard(new Promise(res => {
+    const ts = others(human());
+    ts.forEach(p => seatEl(p).classList.add('targetable'));
+    const end = v => { G.onTarget = null; document.querySelectorAll('.seat.targetable').forEach(s => s.classList.remove('targetable')); res(v); };
+    G.onTarget = p => end(p);
+    ribbon({ label: ACTIONS[action].label, tone: 'teal', text: 'Click a rival in the audience to target.', buttons: [{ label: 'Cancel', kind: 'ghost', onClick: () => end(null) }] });
+  }));
+}
+function humanPickLoss(why) {
+  return guard(new Promise(res => {
+    G.pickLoss = true; render();
+    ribbon({ label: 'Lose influence', text: `${why} Click the card you will reveal.` });
+    $('#mycards').onclick = e => { const c = e.target.closest('.card.pick'); if (!c) return; $('#mycards').onclick = null; G.pickLoss = false; res(human().cards[+c.dataset.k]); };
+  }));
+}
+function humanExchange(pool, keep) {
+  return guard(new Promise(res => {
+    const ov = $('#overlay'); ov.className = 'show';
+    const sel = new Set();
+    ov.innerHTML = `<div class="xch"><h3>Keep ${keep} of these ${pool.length}</h3><div class="row">${pool.map((r, i) => `<div class="card" data-i="${i}">${cardSVG(r)}</div>`).join('')}</div><button class="btn teal" disabled>Keep selected</button></div>`;
+    const btn = ov.querySelector('button');
+    ov.querySelectorAll('.card').forEach(c => c.onclick = () => {
+      const i = +c.dataset.i; if (sel.has(i)) sel.delete(i); else if (sel.size < keep) sel.add(i);
+      c.classList.toggle('sel', sel.has(i)); btn.disabled = sel.size !== keep;
+    });
+    btn.onclick = () => { ov.className = ''; ov.innerHTML = ''; res([...sel]); };
+    ribbon({ label: 'Exchange', tone: 'teal', text: 'Choose which influences to keep. The rest return to the deck.' });
+  }));
+}
+
+/* ---------- bot brains ---------- */
+const VALUE = { duke: 5, assassin: 4, captain: 4, contessa: 3, ambassador: 2 };
+function threat(p) { return live(p).length * 10 + p.coins + (p.human ? 3 : 0) + Math.random() * 4; }
+function botChoose(p) {
+  const opp = others(p), held = new Set(live(p).map(c => c.role));
+  const best = arr => arr.slice().sort((a, b) => threat(b) - threat(a))[0];
+  if (p.coins >= 10 || (p.coins >= 7 && Math.random() < .85)) return { action: 'coup', target: best(opp) };
+  const bluff = () => Math.random() < .2;
+  if (p.coins >= 3 && (held.has('assassin') || bluff()) && Math.random() < .8) return { action: 'assassinate', target: best(opp) };
+  const rich = opp.filter(q => q.coins >= 2).sort((a, b) => b.coins - a.coins)[0];
+  if (rich && (held.has('captain') || (bluff() && !held.has('duke'))) && Math.random() < .7) return { action: 'steal', target: rich };
+  if (held.has('duke') || bluff()) return { action: 'tax' };
+  if (held.has('ambassador') && Math.random() < .5) return { action: 'exchange' };
+  return { action: Math.random() < .55 ? 'foreign_aid' : 'income' };
+}
+function seenCount(viewer, role) {
+  return live(viewer).filter(c => c.role === role).length + G.players.reduce((n, p) => n + p.cards.filter(c => c.revealed && c.role === role).length, 0);
+}
+function botChallenges(bot, claimer, role, victim) {
+  const seen = seenCount(bot, role);
+  if (seen >= 3) return true;
+  let pr = .08 + (seen === 2 ? .38 : 0) + (victim === bot ? .14 : 0) + (claimer.human ? .04 : 0) - (live(bot).length === 1 ? .05 : 0);
+  return Math.random() < pr;
+}
+function botBlock(bot, action) {
+  const roles = ACTIONS[action].blockedBy, held = roles.find(r => live(bot).some(c => c.role === r));
+  if (held) return Math.random() < .93 ? held : null;
+  const pr = action === 'assassinate' ? (live(bot).length === 1 ? .55 : .25) : action === 'steal' ? .14 : .08;
+  return Math.random() < pr ? pick(roles) : null;
+}
+
+/* ---------- rules engine ---------- */
+async function loseInfluence(p, why) {
+  const L = live(p); if (!L.length || !p.alive) return null;
+  let card;
+  if (L.length === 1) card = L[0];
+  else if (p.human) card = await humanPickLoss(why);
+  else card = L.slice().sort((a, b) => VALUE[a.role] - VALUE[b.role] + rand(-1.5, 1.5))[0];
+  card.revealed = true;
+  log(`${V(p, 'reveals', 1)} ${rn(card.role)} and ${p.human ? 'lose' : 'loses'} an influence.`, 'bad');
+  render();
+  if (!p.human) seatEl(p).querySelectorAll('.tk.rev').forEach(t => t.classList.add('flip'));
+  if (!live(p).length) {
+    p.alive = false; render();
+    log(`${V(p, 'is', 1)} out of the play.`, 'bad');
+    seatSay(p, 'Exit, stage left', true);
+    await wait(PACE(500));
+  }
+  ribbon({});
+  return card;
+}
+
+/* challenge window on a claim. Returns true if the claim stands. */
+async function challengeWindow(claimer, role, { victim, slot, doubterSlot, from }) {
+  const cands = others(claimer);
+  const humanOK = !claimer.human && human().alive;
+  const bots = shuffle(cands.filter(q => !q.human));
+  const botC = bots.find(b => botChallenges(b, claimer, role, victim));
+  const res = await openWindow({
+    label: 'Challenge window', text: `${V(claimer, 'claims', 1)} the ${rn(role)}. Does anyone doubt it?`, ms: 6500, humanOK,
+    buttons: [{ label: 'Challenge', kind: 'red', value: true }, { label: 'Pass', kind: 'ghost', value: null }],
+    bot: botC ? { player: botC, value: true } : null,
+  });
+  if (!res) { cands.forEach(q => seatSay(q, 'Pass')); return true; }
+  const ch = res.player;
+  seatSay(ch, 'Challenge!', true);
+  log(`${V(ch, 'challenges', 1)} ${claimer.human ? '<b>your</b>' : poss(claimer, 1)} ${rn(role)}.`);
+  stage.caption(`${V(ch, 'cries')} “Impostor!”`, `${claimer.name} must prove the ${ROLES[role].name}`);
+  say(`${V(ch, 'challenges', 1)}. The truth comes out...`);
+  await stage.raise(doubterSlot, 'doubter', { from, face: from === 'right' ? 'l' : 'r' });
+  stage.flash(); stage.shake();
+  await PUPPETS.doubter.act(stage.pups[doubterSlot]);
+  await wait(PACE(500));
+  const proof = live(claimer).find(c => c.role === role);
+  if (proof) {
+    stage.caption(`${V(claimer, 'reveals')} the ${ROLES[role].name}!`, `${poss(ch)} doubt was wrong`);
+    log(`${V(claimer, 'shows', 1)} the ${rn(role)}, then ${claimer.human ? 'shuffle it back and draw' : 'shuffles it back and draws'} anew.`);
+    seatSay(claimer, `Reveals ${ROLES[role].name}`);
+    await Promise.all([stage.triumph(slot), wait(PACE(300)).then(() => stage.crumple(doubterSlot))]);
+    G.deck.push(role); shuffle(G.deck); proof.role = G.deck.pop(); render();
+    await loseInfluence(ch, `Your challenge failed.`);
+    return true;
+  }
+  stage.caption(`A bluff! ${V(claimer, 'holds')} no ${ROLES[role].name}`, `${V(claimer, 'pays')} for the lie`);
+  log(`${V(claimer, 'was', 1)} bluffing.`, 'bad');
+  stage.flash('rgba(179,18,63,.8)');
+  await Promise.all([stage.crumple(slot), stage.triumph(doubterSlot)]);
+  await loseInfluence(claimer, `You were caught bluffing.`);
+  return false;
+}
+
+/* block window. Returns {player, value: role} or null. */
+async function blockWindow(actor, action, target) {
+  const A = ACTIONS[action];
+  const cands = action === 'foreign_aid' ? others(actor) : (target && target.alive ? [target] : []);
+  if (!cands.length) return null;
+  const humanOK = cands.includes(human()) && human().alive;
+  const bots = shuffle(cands.filter(q => !q.human));
+  let bot = null;
+  for (const b of bots) { const r = botBlock(b, action); if (r) { bot = { player: b, value: r }; break; } }
+  const verb = { foreign_aid: 'takes Foreign Aid', assassinate: 'sends the Assassin at you', steal: 'tries to steal from you' }[action];
+  return openWindow({
+    label: 'Block window', tone: 'teal', ms: 8000, humanOK,
+    text: humanOK ? `${nm(actor)} ${verb}. Block it?` : `${action === 'foreign_aid' ? V(actor, 'takes', 1) + ' Foreign Aid' : V(actor, 'moves', 1) + ' against ' + nm(target)}. Waiting for a block...`,
+    buttons: [...A.blockedBy.map(r => ({ label: `Block as ${ROLES[r].name}`, kind: 'teal', value: r })), { label: 'Allow', kind: 'ghost', value: null }],
+    bot,
+  });
+}
+
+async function resolve(p, action, t) {
+  const L = stage.X.left;
+  if (action === 'income') { stage.caption(`${V(p, 'takes')} Income`, '+1 coin'); await stage.coins(1, { x: 50 }); p.coins += 1; }
+  else if (action === 'foreign_aid') { stage.caption(`${V(p, 'accepts')} Foreign Aid`, '+2 coins'); await stage.coins(2, { x: 50 }); p.coins += 2; }
+  else if (action === 'tax') { stage.caption(`The ${ROLES.duke.name} levies Tax`, '+3 coins'); await Promise.all([PUPPETS.duke.act(stage.pups.left), stage.coins(3, { x: L + 21, fromY: -.05, toY: .36 })]); p.coins += 3; }
+  else if (action === 'steal') {
+    const amt = Math.min(2, t.coins);
+    stage.caption(`The ${ROLES.captain.name} hooks ${amt} coin${amt === 1 ? '' : 's'}`, `from ${t.name}`);
+    await Promise.all([PUPPETS.captain.act(stage.pups.left), amt ? stage.coins(amt, { x: 86, toX: L + 18, fromY: .5, toY: .3, fly: true }) : null]);
+    t.coins -= amt; p.coins += amt;
+    log(`${V(p, 'steals', 1)} ${amt} from ${nm(t)}.`);
+  }
+  else if (action === 'exchange') {
+    stage.caption(`The ${ROLES.ambassador.name} trades letters`, 'two cards drawn from the court');
+    await PUPPETS.ambassador.act(stage.pups.left);
+    const keep = live(p).length, drawn = [G.deck.pop(), G.deck.pop()], pool = [...live(p).map(c => c.role), ...drawn];
+    let idx;
+    if (p.human) idx = await humanExchange(pool, keep);
+    else idx = pool.map((r, i) => [i, VALUE[r] + rand(0, 1.5)]).sort((a, b) => b[1] - a[1]).slice(0, keep).map(a => a[0]);
+    const kept = idx.map(i => pool[i]);
+    pool.forEach((r, i) => { if (!idx.includes(i)) G.deck.push(r); }); shuffle(G.deck);
+    live(p).forEach((c, k) => c.role = kept[k]);
+    log(`${V(p, 'exchanges', 1)} with the court deck.`);
+  }
+  else if (action === 'coup' || action === 'assassinate') {
+    if (!t.alive) return;
+    if (action === 'coup') { stage.caption(`${V(p, 'stages')} a Coup!`, `${t.name} falls from grace`); stage.flash('rgba(179,18,63,.85)'); await stage.shake(); }
+    else { stage.caption(`The ${ROLES.assassin.name} strikes`, `at ${t.name}`); await PUPPETS.assassin.act(stage.pups.left); stage.flash('rgba(120,10,40,.7)'); }
+    const card = await loseInfluence(t, action === 'coup' ? `${V(p, 'launched')} a Coup against you.` : `${poss(p)} Assassin struck you.`);
+    if (card) { await stage.raise('right', card.role); await wait(PACE(350)); await stage.crumple('right'); }
+  }
+  render();
+}
+
+async function playTurn(p) {
+  G.scene++;
+  log(`Scene ${G.scene} · ${p.name}`, 'scene');
+  $('#turnbadge').textContent = p.human ? 'Scene ' + G.scene + ' · your cue' : `Scene ${G.scene} · ${V(p, 'takes')} the stage`;
+  render();
+  await stage.clear();
+  let action, target;
+  if (p.human) {
+    stage.caption('Your cue, schemer', 'choose an action below');
+    for (;;) {
+      action = await humanAction();
+      if (!ACTIONS[action].target) break;
+      target = await humanTarget(action);
+      if (target) break;
+    }
+  } else {
+    say(`${V(p, 'considers', 1)} the court...`);
+    await wait(PACE(rand(700, 1200)));
+    ({ action, target } = botChoose(p));
+  }
+  const A = ACTIONS[action];
+  p.coins -= A.cost; render();
+  log(`${A.claim ? `${V(p, 'claims', 1)} ${rn(A.claim)} for ` : `${V(p, 'chooses', 1)} `}${A.label}${target ? ` against ${nm(target)}` : ''}.`);
+  ribbon({});
+  if (A.claim) {
+    stage.caption(`${V(p, 'claims')} the ${ROLES[A.claim].name}`, `${A.label}${target ? ' · ' + target.name : ''}`);
+    await stage.raise('left', A.claim);
+    const ok = await challengeWindow(p, A.claim, { victim: target, slot: 'left', doubterSlot: 'right', from: 'right' });
+    if (!ok) { p.coins += A.cost; log(`The ${A.label.toLowerCase()} fails${A.cost ? ' and the coins are returned' : ''}.`); render(); return; }
+    if (!p.alive) return;
+  } else {
+    stage.caption(`${p.name} · ${A.label}`, target ? `against ${target.name}` : A.desc);
+  }
+  if (A.blockedBy.length) {
+    const blk = await blockWindow(p, action, target);
+    if (blk) {
+      const b = blk.player, role = blk.value;
+      seatSay(b, `Block · ${ROLES[role].name}`);
+      log(`${V(b, 'blocks', 1)}, claiming ${rn(role)}.`);
+      stage.caption(`${V(b, 'blocks')} with the ${ROLES[role].name}`, A.label + ' denied?');
+      const bh = await stage.raise('right', role);
+      await PUPPETS[role].block(bh);
+      const stands = await challengeWindow(b, role, { victim: p, slot: 'right', doubterSlot: 'center', from: 'left' });
+      if (stands) { log(`The block holds. ${poss(p, 1)} ${A.label} is stopped.`); stage.caption(`The ${ROLES[role].name} prevails`, `${A.label} is blocked`); await wait(PACE(900)); return; }
+      if (!p.alive) return;
+      await stage.remove('center');
+    } else if (!A.claim) {
+      others(p).forEach(q => seatSay(q, 'Allow'));
+    }
+  }
+  if (target && !target.alive) { log(`${V(target, 'has', 1)} already left the stage.`); return; }
+  await resolve(p, action, target);
+  await wait(PACE(700));
+}
+
+async function run() {
+  try {
+    while (alive().length > 1) {
+      const p = G.players[G.turn];
+      if (p.alive) await playTurn(p);
+      if (alive().length <= 1) break;
+      do G.turn = (G.turn + 1) % G.players.length; while (!G.players[G.turn].alive);
+    }
+    G.over = true; render();
+    const w = alive()[0];
+    log(`${V(w, 'holds', 1)} the court. Curtain.`, 'scene');
+    $('#turnbadge').textContent = w.human ? 'You hold the court' : `${V(w, 'holds')} the court`;
+    await stage.clear();
+    ribbon({ label: 'Finale', tone: 'gold', text: w.human ? 'Every rival has fallen. <b>You win.</b>' : `${nm(w)} outlasted the court.`, buttons: [{ label: 'Another performance', kind: 'teal', onClick: restart }] });
+    $('#overlay').className = 'show';
+    $('#overlay').innerHTML = `<div class="endcard"><div class="e1">The Curtain Falls</div><div class="e2">${w.human ? 'You hold the court' : w.name + ' holds the court'}</div></div><button class="endbtn">Another performance</button>`;
+    $('#overlay .endbtn').onclick = restart;
+    if (w.human) { await stage.raise('center', pick(ROLE_KEYS)); }
+  } catch (e) { if (e !== ABORT) throw e; }
+}
+
+function restart() {
+  TIMERS.forEach(clearTimeout); TIMERS.clear(); clearInterval(ribbonTimer);
+  TOKEN++;
+  const deck = shuffle(ROLE_KEYS.flatMap(r => [r, r, r]));
+  G = { deck, turn: 0, scene: 0, over: false, onAction: null, onTarget: null, pickLoss: false,
+    players: [{ name: 'You', human: true }, { name: 'Oriel', hat: 'plume' }, { name: 'Kesh', hat: 'top' }, { name: 'Thane', hat: 'bun' }]
+      .map((p, i) => ({ ...p, i, coins: 2, alive: true, cards: [{ role: deck.pop(), revealed: false }, { role: deck.pop(), revealed: false }] })) };
+  stage.pups = {}; $('#puppets').innerHTML = ''; $('#caption').innerHTML = ''; $('#overlay').className = ''; $('#overlay').innerHTML = '';
+  $('#loglist').innerHTML = ''; $('#mycards').onclick = null; lastHand = '';
+  buildSeats(); render();
+  log('The lamps are lit behind the linen. Four schemers take their seats.');
+  run();
+}
+const tk = document.createElement('div'); tk.id = 'ticker'; document.body.appendChild(tk);
+$('#restart').onclick = restart;
+buildActions();
+restart();
+</script>
+</body>
+</html>

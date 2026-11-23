@@ -1,7 +1,46 @@
-const escape=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export function mountLanding(o){
- document.body.classList.add('is-landing');const brand=document.querySelector('header .brand');if(brand){brand.textContent=o.title;brand.setAttribute('aria-label',o.title+' home');}const key=o.title+'-motion';document.body.classList.toggle('quiet-motion',localStorage.getItem(key)==='off');
- o.root.innerHTML='<section class="simple-entry"><div class="simple-picture" aria-hidden="true">'+o.image+'</div><div class="simple-card"><h1>'+escape(o.title)+'</h1><label for="name">Name</label><input id="name" autocomplete="nickname" maxlength="20" value="'+escape(o.name||'')+'" placeholder="Your name"><button id="create" class="primary">Create room</button><div class="simple-join"><input id="code" maxlength="4" aria-label="Room code" placeholder="Room code" value="'+escape(o.room||'')+'"><button id="join">Join</button></div>'+(o.resume?'<button id="resume">Resume '+escape(o.resume)+'</button>':'')+(o.onPreview?'<button id="preview">Try the table</button>':'')+'<div class="simple-links"><button id="simple-settings">Settings</button><button id="simple-legal">Legal notice</button></div></div></section><dialog id="simple-settings-dialog"><h2>Settings</h2><label>Appearance<select id="simple-theme">'+o.themes.map(t=>'<option value="'+escape(t[0])+'" '+(t[0]===o.theme?'selected':'')+'>'+escape(t[1])+'</option>').join('')+'</select></label><label class="simple-motion"><input id="simple-motion" type="checkbox" '+(localStorage.getItem(key)==='off'?'':'checked')+'> Animations</label>'+(o.onHelp?'<button id="simple-help">Rules</button>':'')+'<button data-close>Done</button></dialog><dialog id="simple-legal-dialog"><h2>Legal notice</h2><p>Unofficial fan implementation for local play. Game names and rules belong to their respective creators and publishers. No affiliation or endorsement.</p>'+(o.notice?'<p>'+escape(o.notice)+'</p>':'')+'<button data-close>Close</button></dialog>';
- const q=s=>o.root.querySelector(s);q('#create').onclick=o.onCreate;q('#join').onclick=o.onJoin;if(o.onResume&&q('#resume'))q('#resume').onclick=o.onResume;if(o.onPreview)q('#preview').onclick=o.onPreview;
- q('#simple-settings').onclick=()=>q('#simple-settings-dialog').showModal();q('#simple-legal').onclick=()=>q('#simple-legal-dialog').showModal();q('#simple-theme').onchange=e=>o.onTheme(e.target.value);q('#simple-motion').onchange=e=>{localStorage.setItem(key,e.target.checked?'on':'off');document.body.classList.toggle('quiet-motion',!e.target.checked);};q('#code').oninput=e=>e.target.value=e.target.value.toUpperCase();if(o.onHelp)q('#simple-help').onclick=o.onHelp;o.root.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());q('#name').onkeydown=e=>{if(e.key==='Enter')o.onCreate();};q('#code').onkeydown=e=>{if(e.key==='Enter')o.onJoin();};
+import { sound } from './sound.js';
+
+const escape = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const MOTION = 'kom-motion';
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+export const FOOTER = '<footer class="legal">Not affiliated with IELLO. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://boardgamegeek.com/boardgame/70323/king-of-tokyo" target="_blank" rel="noopener">King of Tokyo</a></footer>';
+document.body.classList.toggle('quiet-motion', read(MOTION) === 'off');
+
+// Attract screen: the city canvas fills the page and the entry form sits on top.
+export function mountLanding(o) {
+  o.root.innerHTML = `<div class="landing">
+  <div class="stagewrap attract"><div class="stage-inner"><canvas></canvas><div class="overlay"></div></div></div>
+  <section class="entry box">
+    <h1 class="logo big">KING OF<b>MIDNIGHT</b></h1>
+    <p class="sub">KING OF TOKYO + WICKEDNESS</p>
+    <label for="name">PLAYER NAME</label>
+    <input id="name" class="field" autocomplete="nickname" maxlength="20" value="${escape(o.name)}" placeholder="YOUR NAME">
+    <button id="create" class="btn">CREATE ROOM</button>
+    <div class="join"><input id="code" class="field" maxlength="4" aria-label="Room code" placeholder="CODE" value="${escape(o.room)}"><button id="join" class="btn alt">JOIN</button></div>
+    ${o.resume ? `<button id="resume" class="btn alt">RESUME ${escape(o.resume)}</button>` : ''}
+    <p class="blinker">PRESS START</p>
+    <div class="links"><button id="l-rules" class="mini">RULES</button><button id="l-settings" class="mini">SETTINGS</button><button id="l-legal" class="mini">LEGAL</button></div>
+  </section>
+  ${FOOTER}
+</div>
+<dialog id="settings-dialog" class="box"><h2>SETTINGS</h2>
+  <label class="check"><input id="set-motion" type="checkbox" ${read(MOTION) === 'off' ? '' : 'checked'}> ANIMATIONS</label>
+  <label class="check"><input id="set-sfx" type="checkbox" ${sound.on ? 'checked' : ''}> CHIPTUNE SOUND</label>
+  <button class="btn" data-close>DONE</button></dialog>
+<dialog id="legal-dialog" class="box"><h2>LEGAL NOTICE</h2>
+  <p>Unofficial fan implementation for private play. King of Tokyo and Wickedness belong to their creators and publisher. No affiliation or endorsement. The monster art, power cards and wickedness tiles here are original prototype content.</p>
+  <button class="btn" data-close>CLOSE</button></dialog>`;
+  const q = s => o.root.querySelector(s);
+  q('#create').onclick = o.onCreate; q('#join').onclick = o.onJoin;
+  if (o.resume) q('#resume').onclick = o.onResume;
+  q('#l-rules').onclick = o.onHelp;
+  q('#l-settings').onclick = () => q('#settings-dialog').showModal();
+  q('#l-legal').onclick = () => q('#legal-dialog').showModal();
+  q('#set-motion').onchange = e => { try { localStorage.setItem(MOTION, e.target.checked ? 'on' : 'off'); } catch {} document.body.classList.toggle('quiet-motion', !e.target.checked); };
+  q('#set-sfx').onchange = e => sound.set(e.target.checked);
+  q('#code').oninput = e => { e.target.value = e.target.value.toUpperCase(); };
+  q('#name').onkeydown = e => { if (e.key === 'Enter') o.onCreate(); };
+  q('#code').onkeydown = e => { if (e.key === 'Enter') o.onJoin(); };
+  o.root.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+  return q('.stagewrap');
 }

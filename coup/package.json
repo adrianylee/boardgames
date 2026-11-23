@@ -1,0 +1,14 @@
+{
+  "name": "coup-prototypes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node local-server.mjs --port 8946",
+    "dev:cloudflare": "wrangler dev --port 8946",
+    "test": "node --test test/*.test.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}

@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King of Midnight: Risograph Creature Feature</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bungee&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f3ede0; --paper2:#ebe3d2;
+  --pink:#ff4fa3; --pinkL:#ffd0e6;
+  --teal:#00a0a6; --tealL:#bfe6e4;
+  --ink:#232c66;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:'Space Mono',monospace;
+  overflow:hidden;
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:90;opacity:.42;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .14  0 0 0 0 .16  0 0 0 0 .35  0 0 0 .55 -.12'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+button{font:inherit;color:inherit}
+.app{
+  height:100dvh;
+  display:grid;
+  grid-template-columns:minmax(250px,1fr) minmax(380px,1.55fr) minmax(250px,1fr);
+  grid-template-rows:auto minmax(0,1fr) clamp(196px,29dvh,270px) auto;
+  grid-template-areas:"head head head" "left tokyo right" "log dice market" "foot foot foot";
+  gap:10px;
+  padding:8px 14px 4px;
+}
+.app>*{min-height:0;min-width:0}
+
+/* riso type */
+.riso{position:relative;color:var(--pink);display:inline-block;white-space:nowrap}
+.riso::before{white-space:nowrap;content:attr(data-t);position:absolute;left:3px;top:2px;color:var(--teal);mix-blend-mode:multiply;pointer-events:none}
+
+/* header */
+.head{grid-area:head;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.hl{display:flex;flex-direction:column;font-size:10px;letter-spacing:.18em;line-height:1.5}
+.hl b{font-family:Anton;font-weight:400;font-size:15px;letter-spacing:.08em;color:var(--teal)}
+.title{margin:0;font-family:Bungee;font-weight:400;font-size:clamp(30px,4.2vw,56px);line-height:1;letter-spacing:.02em;text-align:center}
+.title small{display:block;font-family:'Space Mono';font-size:10px;letter-spacing:.5em;color:var(--ink);margin-top:2px}
+.hr{display:flex;justify-content:flex-end;align-items:center;gap:12px}
+#reel{font-family:Anton;font-size:15px;letter-spacing:.1em;text-align:right;line-height:1.15}
+#reel span{display:block;font-family:'Space Mono';font-size:10px;letter-spacing:.12em;color:var(--teal)}
+
+/* buttons */
+.btn{
+  font-family:Bungee;font-size:14px;letter-spacing:.03em;
+  background:var(--pink);color:var(--paper);
+  border:2.5px solid var(--ink);border-radius:3px;
+  box-shadow:3px 3px 0 var(--ink);
+  padding:6px 14px;cursor:pointer;transition:transform .08s,box-shadow .08s
+}
+.btn.teal{background:var(--teal)}
+.btn.ghost{background:var(--paper);color:var(--ink)}
+.btn.small{font-size:12px;padding:4px 10px}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{opacity:.35;cursor:default;box-shadow:1px 1px 0 var(--ink)}
+.btn:focus-visible,.slot:focus-visible,.ticket:focus-visible{outline:3px dashed var(--teal);outline-offset:3px}
+
+/* side columns */
+.side{display:grid;grid-template-rows:1fr 1fr;gap:12px}
+#left{grid-area:left}#right{grid-area:right}
+
+/* monster film-reel title card */
+.mcard{
+  position:relative;border:3px solid var(--ink);background:var(--paper);
+  display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;
+  padding:17px 10px 17px 8px;overflow:hidden;
+  box-shadow:5px 5px 0 var(--teal);
+  transition:box-shadow .2s, filter .4s;
+}
+.mcard:nth-child(2){box-shadow:5px 5px 0 var(--pink)}
+.mcard::before,.mcard::after{
+  content:"";position:absolute;left:0;right:0;height:11px;
+  background:radial-gradient(circle at 50% 50%,var(--paper) 0 2.4px,transparent 2.9px) 0 0/14px 11px,var(--ink);
+}
+.mcard::before{top:0}.mcard::after{bottom:0}
+.mcard.active{box-shadow:6px 6px 0 var(--pink),0 0 0 3px var(--pink)}
+.portrait{
+  position:relative;height:min(100%,150px);aspect-ratio:1;max-height:100%;
+  background:radial-gradient(circle,var(--paper) 30%,transparent 31%) 0 0/7px 7px,var(--pinkL);
+  border:2px solid var(--ink);
+}
+.mcard:nth-child(2) .portrait{background:radial-gradient(circle,var(--paper) 30%,transparent 31%) 0 0/7px 7px,var(--tealL)}
+.portrait svg{width:100%;height:100%;display:block}
+.portrait svg.mon{animation:bob 3.2s ease-in-out infinite alternate}
+.mcard:nth-child(2) .portrait svg.mon{animation-delay:-1.4s}
+@keyframes bob{from{transform:translateY(2px) rotate(-1.5deg)}to{transform:translateY(-3px) rotate(1.5deg)}}
+.info{min-width:0;display:flex;flex-direction:column;gap:3px}
+.titlecard{display:flex;align-items:baseline;gap:6px;border-bottom:2px solid var(--ink);padding-bottom:2px}
+.titlecard h3{margin:0;font-family:Anton;font-weight:400;font-size:clamp(15px,1.4vw,23px);letter-spacing:.03em;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reelno{font-size:8px;letter-spacing:.1em;background:var(--ink);color:var(--paper);padding:0 4px}
+.tag{margin:0;font-size:9.5px;line-height:1.25;color:var(--teal);font-weight:700;letter-spacing:.03em}
+.row{display:flex;align-items:center;gap:6px;font-size:11px}
+.lab{font-family:Anton;font-size:13px;width:22px;flex:none;letter-spacing:.05em}
+.segs{display:flex;gap:2px;flex:1}
+.segs i{flex:1;height:11px;border:1.5px solid var(--ink);background:var(--teal);transform:skewX(-12deg)}
+.segs i.off{background:transparent}
+.segs.low i:not(.off){background:var(--pink)}
+.row b{font-family:'Space Mono';font-weight:700;font-size:13px;min-width:38px;text-align:right}
+.bar{flex:1;height:11px;border:1.5px solid var(--ink);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:radial-gradient(circle,var(--pink) 45%,transparent 50%) 0 0/4px 4px,var(--pinkL);transition:width .5s}
+.en .lab svg{width:14px;height:14px;vertical-align:-2px}
+.en b{text-align:left;min-width:20px}
+.keeps{display:flex;gap:3px;flex-wrap:wrap;overflow:hidden;max-height:34px}
+.chip{font-size:8.5px;font-weight:700;letter-spacing:.04em;padding:1px 5px;border:1.5px solid var(--ink);background:var(--tealL);white-space:nowrap}
+.youtag,.nowtag{position:absolute;top:14px;font-family:Bungee;font-size:10px;padding:1px 6px;z-index:2}
+.youtag{left:10px;background:var(--ink);color:var(--paper)}
+.nowtag{right:8px;background:var(--pink);color:var(--paper);display:none;animation:blink 1s steps(2) infinite}
+.mcard.active .nowtag{display:block}
+@keyframes blink{50%{opacity:.4}}
+.stamp{position:absolute;left:50%;top:50%;font-family:Bungee;font-size:13px;padding:2px 6px;border:2.5px solid;white-space:nowrap;display:none;transform:translate(-50%,-50%) rotate(-14deg);background:rgba(243,237,224,.82)}
+.tokyo-stamp{color:var(--pink);border-color:var(--pink);top:84%}
+.dead-stamp{color:var(--ink);border-color:var(--ink);font-size:16px}
+.mcard.intokyo .tokyo-stamp{display:block}
+.mcard.dead{filter:grayscale(1) contrast(.8);opacity:.6}
+.mcard.dead .dead-stamp{display:block}
+.mcard.dead .tokyo-stamp{display:none}
+.mcard.dead .portrait svg.mon{animation:none}
+
+/* tokyo */
+#tokyo{grid-area:tokyo;position:relative;border:3px solid var(--ink);overflow:hidden;background:var(--paper2);box-shadow:6px 6px 0 var(--pink)}
+#tokyo>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.beam{transform-box:fill-box;transform-origin:50% 100%;animation:sweep 6s ease-in-out infinite alternate}
+.beam.b2{animation-duration:7.5s;animation-delay:-3s}
+@keyframes sweep{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.loom{position:absolute;left:50%;bottom:6%;height:80%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none}
+.loom svg{width:100%;height:100%;display:block;transform-origin:50% 100%;animation:sway 4.5s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg) translateY(-2%)}}
+.tk-title{position:absolute;left:14px;top:10px;font-family:Bungee;font-size:clamp(34px,4.4vw,64px);line-height:.9}
+.tk-title small{display:block;font-family:Anton;font-size:14px;letter-spacing:.35em;color:var(--ink);margin-top:4px}
+.tk-banner{position:absolute;left:0;right:0;bottom:0;background:var(--ink);color:var(--paper);font-family:Anton;font-size:15px;letter-spacing:.12em;padding:4px 12px;text-align:center;white-space:nowrap;overflow:hidden}
+.tk-banner em{font-style:normal;color:var(--pink)}
+.tk-bonus{position:absolute;right:12px;top:12px;font-size:10px;line-height:1.35;text-align:right;background:var(--paper);border:2px solid var(--ink);padding:4px 7px;font-weight:700}
+
+/* panels */
+.panel{border:3px solid var(--ink);background:var(--paper);position:relative;padding:8px 10px;display:flex;flex-direction:column;min-height:0}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ph h2{margin:0;font-family:Anton;font-weight:400;font-size:17px;letter-spacing:.12em}
+.ph h2 span{background:var(--ink);color:var(--paper);padding:0 6px}
+
+/* log */
+#logp{grid-area:log}
+#logp,#marketp{overflow:hidden}
+#dicep{z-index:3}
+#log{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0;font-size:10.5px;line-height:1.35;scrollbar-width:thin}
+#log li{padding:3px 0 3px 8px;border-bottom:1px dashed rgba(35,44,102,.35);border-left:3px solid var(--teal)}
+#log li.p{border-left-color:var(--pink)}
+#log li:first-child{background:var(--pinkL)}
+#log li:first-child.fresh{animation:inkin .5s}
+@keyframes inkin{from{background:var(--pink)}}
+
+/* dice tray */
+#dicep{grid-area:dice;box-shadow:5px 5px 0 var(--teal)}
+#prompt{font-size:11px;font-weight:700;color:var(--teal);text-align:right;line-height:1.25}
+.pips{display:flex;gap:3px;align-items:center;font-size:10px;font-weight:700}
+.pips i{width:12px;height:12px;border:2px solid var(--ink);background:var(--pink)}
+.pips i.used{background:transparent}
+.tray{position:relative;flex:1;display:flex;justify-content:center;align-items:center;gap:clamp(6px,1vw,14px);min-height:86px;
+  background:radial-gradient(circle,rgba(0,160,166,.35) 32%,transparent 36%) 0 0/8px 8px;border:2px dashed var(--ink);margin-bottom:8px}
+.slot{position:relative;background:none;border:0;padding:0;cursor:pointer;transition:transform .15s}
+.slot:disabled{cursor:default}
+.slot.kept{transform:translateY(-7px)}
+.die{
+  --tilt:0deg;
+  width:clamp(50px,min(5.2vw,8.5dvh),78px);aspect-ratio:1;border-radius:13px;
+  background:var(--paper);border:3px solid var(--ink);
+  box-shadow:0 0 0 3px #fffdf7,4px 5px 0 3px var(--pink);
+  display:grid;place-items:center;transform:rotate(var(--tilt));transform-origin:50% 100%;
+}
+.slot.kept .die{background:var(--tealL);box-shadow:0 0 0 3px #fffdf7,4px 5px 0 3px var(--teal)}
+.die.blank{border-style:dashed;box-shadow:none;background:transparent}
+.face{width:72%;height:72%;display:grid;place-items:center}
+.face svg{width:100%;height:100%}
+.num{font-family:Anton;font-size:clamp(30px,2.9vw,42px);line-height:1;color:var(--ink);text-shadow:2px -1px 0 var(--pink)}
+.qm{font-family:Bungee;font-size:22px;opacity:.35}
+.keeptag{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-family:Bungee;font-size:9px;background:var(--teal);color:var(--paper);padding:0 5px;display:none}
+.slot.kept .keeptag{display:block}
+.actions{display:flex;gap:10px;justify-content:center}
+.thwack{position:absolute;pointer-events:none;width:180px;z-index:5}
+
+/* market */
+#marketp{grid-area:market;box-shadow:5px 5px 0 var(--pink)}
+#marketp.open{animation:openpulse 1.2s ease-in-out infinite alternate}
+@keyframes openpulse{to{box-shadow:5px 5px 0 var(--pink),0 0 0 3px var(--pink)}}
+#market{display:flex;flex-direction:column;gap:6px;flex:1;min-height:0}
+.ticket{
+  position:relative;display:grid;grid-template-columns:50px 1fr;text-align:left;padding:0;
+  border:2px solid var(--ink);background:var(--pinkL);cursor:pointer;min-height:46px;flex:1;max-height:62px;
+  transition:transform .12s;
+}
+.ticket:nth-child(2){background:var(--tealL)}
+.ticket:nth-child(3){background:#fbe6b8}
+.ticket:hover:not(:disabled){transform:translateX(-3px) rotate(-.6deg)}
+.ticket:disabled{cursor:default}
+.ticket.poor{opacity:.55}
+.ticket.empty{visibility:hidden}
+.stub{border-right:2px dashed var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:radial-gradient(circle,rgba(35,44,102,.28) 30%,transparent 34%) 0 0/5px 5px}
+.stub::before,.stub::after{content:"";position:absolute;right:-8px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid var(--ink)}
+.stub::before{top:-9px}.stub::after{bottom:-9px}
+.stub b{font-family:Anton;font-size:24px;line-height:1;font-weight:400}
+.stub small{font-size:7px;letter-spacing:.15em;font-weight:700}
+.stub svg{width:12px;height:12px}
+.tbody{padding:3px 8px 3px 12px;display:flex;flex-direction:column;justify-content:center;min-width:0}
+.tname{font-family:Anton;font-size:15px;letter-spacing:.05em;line-height:1.05;display:flex;gap:6px;align-items:center}
+.ttype{font-family:'Space Mono';font-size:8px;font-weight:700;border:1.5px solid var(--ink);padding:0 3px;letter-spacing:.08em}
+.ttype.keep{background:var(--ink);color:var(--paper)}
+.ttext{font-size:9.5px;line-height:1.2}
+.mkt-actions{display:flex;gap:8px;margin-top:7px;justify-content:flex-end}
+
+/* footer */
+.foot{grid-area:foot;text-align:center;font-size:10.5px;letter-spacing:.02em;padding-bottom:2px}
+.foot a{color:var(--pink);font-weight:700}
+
+/* fx */
+.fx{position:fixed;left:0;top:0;pointer-events:none;z-index:60;transform:translate(-50%,-50%)}
+.fx.dmg svg{width:170px;height:170px;display:block}
+.fx.dmg b{position:absolute;inset:0;display:grid;place-items:center;font-family:Bungee;font-size:40px;color:var(--paper);-webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--teal)}
+.fx.gain b{font-family:Bungee;font-size:22px;white-space:nowrap;color:var(--ink);text-shadow:2px 2px 0 var(--pink),-1px -1px 0 var(--paper)}
+.fx.gain.t b{text-shadow:2px 2px 0 var(--teal),-1px -1px 0 var(--paper)}
+
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(35,44,102,.45)}
+.overlay.on{display:grid}
+.poster{
+  width:min(440px,92vw);background:var(--paper);border:4px solid var(--ink);box-shadow:9px 9px 0 var(--pink);
+  padding:18px 22px 20px;text-align:center;position:relative;animation:slam .35s cubic-bezier(.2,1.6,.4,1)
+}
+@keyframes slam{from{transform:scale(1.4) rotate(-4deg);opacity:0}}
+.poster h2{margin:0 0 4px;font-family:Bungee;font-weight:400;font-size:34px;line-height:1}
+.poster p{margin:6px 0 14px;font-size:12px}
+.poster .pp{width:150px;height:150px;margin:0 auto;border:3px solid var(--ink);background:radial-gradient(circle,var(--paper) 30%,transparent 31%) 0 0/7px 7px,var(--pinkL)}
+.poster .pp svg{width:100%;height:100%}
+.poster .row2{display:flex;gap:12px;justify-content:center}
+.poster .kicker{font-family:Anton;letter-spacing:.3em;font-size:13px;color:var(--teal)}
+
+@media (max-width:980px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100dvh;grid-template-columns:1fr 1fr;grid-template-rows:auto;
+    grid-template-areas:"head head" "tokyo tokyo" "left right" "dice dice" "market log" "foot foot"}
+  #tokyo{height:46vh;min-height:260px}
+  .side{grid-template-rows:auto auto}
+  .mcard{height:170px}
+  #logp{height:230px}
+}
+@media (max-width:640px){
+  .app{grid-template-columns:1fr;grid-template-areas:"head" "tokyo" "left" "right" "dice" "market" "log" "foot"}
+  .head{grid-template-columns:1fr}
+  .hl,.hr{justify-content:center;text-align:center}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="htP" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2.5" cy="2.5" r="1.35" fill="#ff4fa3"/></pattern>
+    <pattern id="htPm" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2.5" cy="2.5" r="2.05" fill="#ff4fa3"/></pattern>
+    <pattern id="htT" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(15)"><circle cx="2.5" cy="2.5" r="1.4" fill="#00a0a6"/></pattern>
+    <pattern id="htTm" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(15)"><circle cx="2.5" cy="2.5" r="2.1" fill="#00a0a6"/></pattern>
+    <pattern id="htK" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="2" cy="2" r="1.05" fill="#232c66"/></pattern>
+    <pattern id="bS" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="1.2" fill="#ff4fa3"/></pattern>
+    <pattern id="bM" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="2.4" fill="#ff4fa3"/></pattern>
+    <pattern id="bL" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="4" cy="4" r="3.6" fill="#ff4fa3"/></pattern>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="head">
+    <div class="hl"><b>COLOSSAL MIDNIGHT PICTURES</b><span>PRESENTS A DOUBLE-BILL OF</span><span>ATOMIC TERROR IN RISO-COLOR</span></div>
+    <h1 class="title"><span class="riso" data-t="KING OF MIDNIGHT">KING OF MIDNIGHT</span><small>FOUR MONSTERS &middot; ONE CITY &middot; 20 VP TO RULE</small></h1>
+    <div class="hr"><div id="reel">REEL 1<span>NOW SHOWING</span></div><button class="btn small ghost" id="restart">RESTART</button></div>
+  </header>
+
+  <section class="side" id="left"></section>
+
+  <section id="tokyo" aria-label="Tokyo">
+    <svg id="sky" viewBox="0 0 640 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="loom" id="loom"></div>
+    <svg id="front" viewBox="0 0 640 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+    <div class="tk-title"><span class="riso" data-t="TOKYO">TOKYO</span><small>AFTER MIDNIGHT</small></div>
+    <div class="tk-bonus">ENTER +1 VP<br>START HERE +2 VP<br>NO HEALING INSIDE</div>
+    <div class="tk-banner" id="tkBanner"></div>
+  </section>
+
+  <section class="side" id="right"></section>
+
+  <section class="panel" id="logp">
+    <div class="ph"><h2><span>PROJECTION LOG</span></h2></div>
+    <ul id="log"></ul>
+  </section>
+
+  <section class="panel" id="dicep">
+    <div class="ph"><h2><span>THE DICE</span></h2><div class="pips" id="pips"></div><div id="prompt"></div></div>
+    <div class="tray" id="tray"></div>
+    <div class="actions">
+      <button class="btn" id="btnRoll">ROLL</button>
+      <button class="btn teal" id="btnResolve">RESOLVE</button>
+    </div>
+  </section>
+
+  <section class="panel" id="marketp">
+    <div class="ph"><h2><span>BOX OFFICE</span></h2><span style="font-size:10px;font-weight:700">BUY WITH ENERGY</span></div>
+    <div id="market"></div>
+    <div class="mkt-actions">
+      <button class="btn small ghost" id="btnSweep">NEW SHOWTIMES &middot; 2</button>
+      <button class="btn small" id="btnEnd">END TURN</button>
+    </div>
+  </section>
+
+  <footer class="foot">Not affiliated with IELLO. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://boardgamegeek.com/boardgame/70323/king-of-tokyo">King of Tokyo</a></footer>
+</div>
+
+<div class="overlay" id="yieldO"><div class="poster">
+  <div class="kicker">INTERMISSION</div>
+  <h2><span class="riso" data-t="STAY IN TOKYO?">STAY IN TOKYO?</span></h2>
+  <p id="yieldText"></p>
+  <div class="row2"><button class="btn teal" id="btnStay">STAY &amp; FIGHT</button><button class="btn" id="btnYield">FLEE (YIELD)</button></div>
+</div></div>
+
+<div class="overlay" id="endO"><div class="poster">
+  <div class="kicker">AND NOW</div>
+  <h2><span class="riso" data-t="THE END">THE END</span></h2>
+  <div class="pp" id="endPortrait"></div>
+  <p id="endText"></p>
+  <button class="btn" id="btnAgain">RUN IT AGAIN</button>
+</div></div>
+
+<script>
+const P='#ff4fa3',T='#00a0a6',K='#232c66',W='#f3ede0';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+let gameToken=0;
+async function pause(ms){const t=gameToken;await sleep(RM?Math.min(ms,150):ms);if(t!==gameToken)throw 'cancel';}
+const dur=ms=>RM?1:ms;
+const BOLT=`<svg viewBox="0 0 40 40"><path d="M23 3 L8 23 L18 23 L14 37 L32 15 L22 15 Z" fill="${T}"/></svg>`;
+
+/* ---------- monsters: each drawn as riso plates (teal, pink, paper knockout, key) ---------- */
+const MONS=[
+ {name:'CASSETTE BEETLE',short:'BEETLE',tagline:'IT CAME FROM SIDE B!',ink:'t',
+  t:`<rect x="16" y="36" width="88" height="54" rx="9" fill="${T}"/><rect x="16" y="72" width="88" height="18" rx="6" fill="url(#htK)"/><path d="M32 90 L40 80 H80 L88 90 Z" fill="url(#htTm)"/>`,
+  p:`<rect x="22" y="41" width="76" height="8" fill="${P}"/><rect x="31" y="52" width="58" height="22" rx="11" fill="${P}"/>
+     <g stroke="${P}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M18 50 L7 42 L3 50"/><path d="M16 64 L5 64 L1 74"/><path d="M18 80 L8 90 L10 101"/><path d="M102 50 L113 42 L117 50"/><path d="M104 64 L115 64 L119 74"/><path d="M102 80 L112 90 L110 101"/></g>
+     <path d="M47 90 Q42 103 51 108 Q49 99 56 92Z M73 90 Q78 103 69 108 Q71 99 64 92Z" fill="${P}"/>`,
+  w:`<circle cx="46" cy="63" r="9" fill="${W}"/><circle cx="74" cy="63" r="9" fill="${W}"/><text x="60" y="47.6" font-size="5.6" text-anchor="middle" font-family="Space Mono" font-weight="700" fill="${W}">C-90 SIDE B</text>`,
+  k:`<rect x="16" y="36" width="88" height="54" rx="9" fill="none" stroke="${K}" stroke-width="2.6"/>
+     <circle cx="46" cy="63" r="6.5" fill="none" stroke="${K}" stroke-width="3" stroke-dasharray="3 2.1"/><circle cx="74" cy="63" r="6.5" fill="none" stroke="${K}" stroke-width="3" stroke-dasharray="3 2.1"/>
+     <circle cx="47" cy="64" r="3" fill="${K}"/><circle cx="73" cy="64" r="3" fill="${K}"/>
+     <path d="M34 49 L55 56 M86 49 L65 56" stroke="${K}" stroke-width="3.4" stroke-linecap="round"/>
+     <path d="M44 36 C40 20 24 24 26 8 M76 36 C80 20 96 24 94 8" stroke="${K}" stroke-width="2" fill="none"/><circle cx="26" cy="7" r="3" fill="none" stroke="${K}" stroke-width="2"/><circle cx="94" cy="7" r="3" fill="none" stroke="${K}" stroke-width="2"/>
+     <g fill="${K}"><circle cx="21" cy="41" r="1.6"/><circle cx="99" cy="41" r="1.6"/><circle cx="21" cy="85" r="1.6"/><circle cx="99" cy="85" r="1.6"/></g>`},
+ {name:'NIMBUS',short:'NIMBUS',tagline:'THE WHALE THAT ATE THE WEATHER',ink:'p',
+  t:`<circle cx="38" cy="64" r="20" fill="${T}"/><circle cx="61" cy="52" r="26" fill="${T}"/><circle cx="84" cy="60" r="20" fill="${T}"/><rect x="20" y="62" width="86" height="26" rx="13" fill="${T}"/>
+     <path d="M100 72 Q113 62 117 44 Q107 48 104 57 Q101 48 91 48 Q98 60 95 72Z" fill="${T}"/><circle cx="66" cy="46" r="20" fill="url(#htK)" opacity=".55"/>`,
+  p:`<ellipse cx="62" cy="83" rx="40" ry="9" fill="url(#htPm)"/><circle cx="33" cy="72" r="5" fill="${P}"/>
+     <path d="M52 22 q-4 -8 0 -12 q4 4 0 12Z M61 18 q-4 -9 0 -14 q4 5 0 14Z M70 22 q-4 -8 0 -12 q4 4 0 12Z" fill="${P}"/>
+     <g stroke="${P}" stroke-width="3" stroke-linecap="round"><path d="M30 96 l-3 8"/><path d="M44 100 l-3 8"/><path d="M58 96 l-3 9"/><path d="M72 100 l-3 8"/><path d="M38 110 l-2 6"/><path d="M66 111 l-2 6"/></g>`,
+  w:`<circle cx="40" cy="61" r="8" fill="${W}"/><path d="M26 76 Q44 86 64 79 L62 84 Q44 90 28 81Z" fill="${W}"/>`,
+  k:`<circle cx="42" cy="62" r="3.6" fill="${K}"/><path d="M31 51 L48 55" stroke="${K}" stroke-width="3.2" stroke-linecap="round"/>
+     <path d="M24 76 Q44 86 64 78" stroke="${K}" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+     <g stroke="${K}" stroke-width="1.6"><path d="M34 80 v4"/><path d="M40 82 v5"/><path d="M46 83 v5"/><path d="M52 82 v5"/><path d="M58 80 v4"/></g>
+     <path d="M86 96 L80 106 L85 106 L82 116 L91 103 L86 103 L90 96Z" fill="${K}"/>
+     <path d="M70 36 q8 -6 16 0 M86 46 q6 -4 12 2" stroke="${K}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`},
+ {name:'GNOMAGEDDON',short:'GNOME',tagline:'HE GLOWS. HE GROWS.',ink:'t',
+  t:`<circle cx="60" cy="62" r="54" fill="none" stroke="${T}" stroke-width="3" stroke-dasharray="4 5" opacity=".8"/>
+     <path d="M24 112 Q26 86 40 78 L80 78 Q94 86 96 112Z" fill="${T}"/>
+     <path d="M34 62 Q30 96 60 112 Q90 96 86 62 Q74 79 60 77 Q46 79 34 62Z" fill="${T}"/><path d="M60 77 Q74 79 86 62 Q90 96 60 112Z" fill="url(#htK)" opacity=".6"/>`,
+  p:`<path d="M60 3 L89 52 Q60 59 31 52Z" fill="${P}"/><path d="M60 3 L89 52 Q75 56 62 56Z" fill="url(#htK)" opacity=".45"/>
+     <circle cx="44" cy="67" r="5" fill="${P}"/><circle cx="76" cy="67" r="5" fill="${P}"/><circle cx="60" cy="67" r="6.5" fill="url(#htPm)"/><circle cx="60" cy="67" r="6.5" fill="none" stroke="${P}" stroke-width="1.5"/>
+     <g stroke="${P}" stroke-width="5" stroke-linecap="round"><path d="M28 92 L14 80"/><path d="M92 92 L108 76"/></g><circle cx="12" cy="78" r="5" fill="${P}"/><circle cx="110" cy="74" r="5" fill="${P}"/>`,
+  w:`<path d="M37 52 Q60 60 83 52 L85 65 Q60 75 35 65Z" fill="${W}"/><circle cx="50" cy="59" r="5.2" fill="${W}"/><circle cx="70" cy="59" r="5.2" fill="${W}"/>`,
+  k:`<circle cx="50" cy="59.5" r="2.4" fill="${K}"/><circle cx="70" cy="59.5" r="2.4" fill="${K}"/><path d="M42 52 L55 56 M78 52 L65 56" stroke="${K}" stroke-width="3" stroke-linecap="round"/>
+     <circle cx="60" cy="34" r="2.2" fill="${K}"/><g fill="${K}"><path d="M60 34 L55.5 26.2 A9 9 0 0 1 64.5 26.2Z"/><path d="M60 34 L69 34 A9 9 0 0 1 64.5 41.8Z"/><path d="M60 34 L55.5 41.8 A9 9 0 0 1 51 34Z"/></g>
+     <path d="M50 86 Q60 80 70 86" stroke="${K}" stroke-width="2.6" fill="none"/><path d="M55 84 l2 4 l2 -4 M62 84 l2 4 l2 -4" stroke="${K}" stroke-width="1.4" fill="none"/>
+     <g stroke="${K}" stroke-width="1.3" opacity=".7" fill="none"><path d="M44 80 q2 10 8 16"/><path d="M76 80 q-2 10 -8 16"/><path d="M60 92 v12"/></g>`},
+ {name:'VEND-O-TRON',short:'VEND-O-TRON',tagline:'EXACT CHANGE ONLY. OR ELSE.',ink:'p',
+  t:`<rect x="28" y="10" width="64" height="96" rx="4" fill="${T}"/><rect x="80" y="10" width="12" height="96" fill="url(#htK)"/>`,
+  p:`<g stroke="${P}" stroke-width="5" stroke-linecap="round" fill="none"><path d="M28 54 Q14 60 9 46"/><path d="M92 54 Q106 44 111 56"/></g><circle cx="9" cy="43" r="6" fill="${P}"/><circle cx="111" cy="59" r="6" fill="${P}"/>
+     <g fill="${P}"><rect x="38" y="44" width="8" height="7"/><rect x="49" y="44" width="8" height="7"/><rect x="60" y="44" width="8" height="7"/><rect x="38" y="56" width="8" height="7"/><rect x="49" y="56" width="8" height="7"/><rect x="60" y="56" width="8" height="7"/><circle cx="78" cy="24" r="2.6"/><circle cx="78" cy="32" r="2.6"/><circle cx="78" cy="40" r="2.6"/></g>
+     <circle cx="44" cy="30" r="6.4" fill="${P}"/><circle cx="62" cy="30" r="6.4" fill="${P}"/>`,
+  w:`<rect x="34" y="18" width="38" height="52" fill="${W}" opacity=".55"/><rect x="36" y="82" width="40" height="13" fill="${W}"/>`,
+  k:`<rect x="28" y="10" width="64" height="96" rx="4" fill="none" stroke="${K}" stroke-width="2.6"/><rect x="34" y="18" width="38" height="52" fill="none" stroke="${K}" stroke-width="2"/>
+     <circle cx="45" cy="31" r="2.8" fill="${K}"/><circle cx="61" cy="31" r="2.8" fill="${K}"/><path d="M37 20 L50 26 M69 20 L56 26" stroke="${K}" stroke-width="3" stroke-linecap="round"/>
+     <rect x="36" y="82" width="40" height="13" fill="none" stroke="${K}" stroke-width="2"/><path d="M36 82 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6 l5 6 l5 -6" stroke="${K}" stroke-width="2" fill="none" stroke-linejoin="round"/>
+     <rect x="76" y="50" width="5" height="13" fill="${K}"/><rect x="34" y="105" width="11" height="9" fill="${K}"/><rect x="75" y="105" width="11" height="9" fill="${K}"/>
+     <text x="53" y="78" font-size="5.5" text-anchor="middle" font-family="Space Mono" font-weight="700" fill="${K}">INSERT FEAR</text>`},
+];
+function monsterSVG(m){
+  return `<svg class="mon" viewBox="0 0 120 120" aria-hidden="true"><g style="mix-blend-mode:multiply">${m.t}</g><g style="mix-blend-mode:multiply" transform="translate(1.7 -1.3)">${m.p}</g>${m.w}<g style="mix-blend-mode:multiply" transform="translate(-.7 .8)">${m.k}</g></svg>`;
+}
+
+/* ---------- dice faces ---------- */
+const FACES=['1','2','3','claw','heart','energy'];
+const CLAW='<path d="M7 31 Q12 17 25 5 L28 7 Q17 19 11 33Z"/><path d="M15 35 Q20 21 33 9 L36 11 Q25 23 19 37Z"/><path d="M3 23 Q7 13 17 4 L20 6 Q11 15 7 26Z"/>';
+const HEART='<path d="M20 35 C5 25 3 16 7.5 10.5 C12 5.5 18 7.5 20 13 C22 7.5 28 5.5 32.5 10.5 C37 16 35 25 20 35Z"/>';
+const BOLTP='<path d="M23 3 L8 23 L18 23 L14 37 L32 15 L22 15 Z"/>';
+function twoPlate(path,a,b){return `<svg viewBox="0 0 40 40"><g fill="${b}" transform="translate(2 -1.4)" style="mix-blend-mode:multiply">${path}</g><g fill="${a}" style="mix-blend-mode:multiply">${path}</g></svg>`}
+function faceHTML(f){
+  if(f==null) return '<span class="qm">?</span>';
+  if(f==='claw') return twoPlate(CLAW,P,K);
+  if(f==='heart') return twoPlate(HEART,P,T);
+  if(f==='energy') return twoPlate(BOLTP,T,P);
+  return `<span class="num">${f}</span>`;
+}
+
+/* ---------- power cards (box-office ticket stubs) ---------- */
+const CARDS=[
+ {id:'double',name:'DOUBLE FEATURE',cost:5,keep:true,text:'+1 reroll every turn.'},
+ {id:'spikes',name:'RUSTY SPIKES',cost:5,keep:true,text:'+1 damage whenever you deal damage.'},
+ {id:'concession',name:'CONCESSION STAND',cost:4,keep:true,text:'+1 energy at the end of your turn.'},
+ {id:'season',name:'SEASON PASS',cost:6,keep:true,text:'+1 VP at the start of your turn.'},
+ {id:'armor',name:'ARMORED SEATS',cost:4,keep:true,text:'Ignore any hit of exactly 1 damage.'},
+ {id:'popcorn',name:'ATOMIC POPCORN',cost:3,keep:false,text:'Heal 3 HP (works in Tokyo).'},
+ {id:'soldout',name:'SOLD-OUT SHOW',cost:5,keep:false,text:'+3 VP.'},
+ {id:'trailer',name:'COMING ATTRACTION',cost:3,keep:false,text:'+2 VP.'},
+ {id:'flare',name:'PROJECTOR FLARE',cost:4,keep:false,text:'All other monsters lose 2 HP.'},
+];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function makeDeck(){return shuffle([...CARDS,...CARDS.filter(c=>!c.keep),...CARDS.filter(c=>c.keep)].map(c=>({...c})))}
+function draw(){if(!S.deck.length)S.deck=makeDeck();return S.deck.pop()}
+
+/* ---------- state ---------- */
+let S;
+const cnt=(p,id)=>p.keeps.filter(c=>c.id===id).length;
+function newGame(){
+  gameToken++;
+  $('#yieldO').classList.remove('on');$('#endO').classList.remove('on');
+  S={players:MONS.map((m,i)=>({...m,i,hp:10,vp:0,en:0,alive:true,keeps:[],human:i===0})),
+     tokyo:null,cur:0,reel:1,dice:Array.from({length:6},()=>({face:null,kept:false})),
+     rollsLeft:0,rollsTotal:3,hasRolled:false,phase:'busy',rolling:false,deck:makeDeck(),market:[],waiter:null,over:false};
+  S.market=[draw(),draw(),draw()];
+  $('#log').innerHTML='';
+  buildCards();buildTray();setLoom(false);render();
+  log('The lights go down. Four monsters arrive at the midnight double-bill.');
+  runGame();
+}
+function ask(){return new Promise(r=>{S.waiter=r;render()})}
+function act(a){if(S&&S.waiter){const w=S.waiter;S.waiter=null;w(a)}}
+
+/* ---------- build DOM ---------- */
+function buildCards(){
+  const L=$('#left'),R=$('#right');L.innerHTML='';R.innerHTML='';
+  S.players.forEach((p,i)=>{
+    const el=document.createElement('article');el.className='mcard';el.id='m'+i;
+    el.innerHTML=`<div class="portrait">${monsterSVG(p)}<span class="stamp tokyo-stamp">IN TOKYO</span><span class="stamp dead-stamp">CANCELLED</span></div>
+      <div class="info"><div class="titlecard"><h3>${p.name}</h3></div>
+      <p class="tag"><span class="reelno">REEL ${i+1}</span> ${p.tagline}</p>
+      <div class="row hp"><span class="lab">HP</span><div class="segs">${'<i></i>'.repeat(10)}</div><b class="hpn"></b></div>
+      <div class="row vp"><span class="lab">VP</span><div class="bar"><i></i></div><b class="vpn"></b></div>
+      <div class="row en"><span class="lab">${BOLT}</span><b class="enn"></b><div class="keeps"></div></div></div>
+      ${p.human?'<span class="youtag">YOU</span>':''}<span class="nowtag">NOW PLAYING</span>`;
+    (i<2?L:R).appendChild(el);
+  });
+}
+function buildTray(){
+  const tr=$('#tray');tr.innerHTML='';
+  S.dice.forEach((d,i)=>{
+    const b=document.createElement('button');b.className='slot';b.dataset.i=i;b.setAttribute('aria-label','die '+(i+1));
+    b.innerHTML=`<div class="die blank"><div class="face">${faceHTML(null)}</div></div><span class="keeptag">KEEP</span>`;
+    b.onclick=()=>{
+      const p=S.players[S.cur];
+      if(S.phase!=='roll'||!p.human||!S.hasRolled||S.rolling||S.rollsLeft===0)return;
+      d.kept=!d.kept;render();
+    };
+    tr.appendChild(b);
+  });
+}
+function buildCity(){
+  let r=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
+  let sky=`<rect width="640" height="320" fill="${W}"/>
+   <g style="mix-blend-mode:multiply"><circle cx="470" cy="96" r="76" fill="url(#htP)"/><circle cx="460" cy="88" r="54" fill="url(#htPm)"/><circle cx="452" cy="82" r="32" fill="${P}"/></g>
+   <g style="mix-blend-mode:multiply" opacity=".26" fill="${T}"><polygon class="beam" points="100,320 30,-40 130,-40"/><polygon class="beam b2" points="560,320 500,-40 610,-40"/></g>`;
+  for(let i=0;i<34;i++){const x=r()*640,y=r()*170,s=1+r()*2;sky+=`<path d="M${x-s} ${y}h${2*s}M${x} ${y-s}v${2*s}" stroke="${K}" stroke-width="1.2"/>`}
+  let x=-10,back='';
+  while(x<650){const w=28+r()*44,h=110+r()*120;back+=`<rect x="${x}" y="${300-h}" width="${w}" height="${h}" fill="${T}"/><rect x="${x+w*.62}" y="${300-h}" width="${w*.38}" height="${h}" fill="url(#htK)" opacity=".5"/>`;
+    if(r()<.3)back+=`<rect x="${x+w/2-1.5}" y="${300-h-22}" width="3" height="22" fill="${T}"/>`;x+=w+2}
+  sky+=`<g style="mix-blend-mode:multiply" opacity=".85">${back}</g>`;
+  $('#sky').innerHTML=sky;
+  let sil='',win='';x=-10;
+  while(x<650){
+    const center=x>200&&x<420,w=26+r()*36,h=center?30+r()*40:70+r()*110;
+    sil+=`<rect x="${x}" y="${300-h}" width="${w}" height="${h+20}"/>`;
+    for(let wy=300-h+8;wy<292;wy+=11)for(let wx=x+5;wx<x+w-6;wx+=9){if(r()<.45)win+=`<rect x="${wx}" y="${wy}" width="4" height="5" fill="${r()<.25?P:W}"/>`}
+    x+=w+1;
+  }
+  const mast=`<path d="M128 300 L140 120 L152 300 M131 260 L149 260 M134 215 L146 215 M137 170 L143 170 M131 260 L146 215 L137 170 M149 260 L134 215 L143 170" stroke="${K}" stroke-width="3" fill="none"/><circle cx="140" cy="116" r="5" fill="${P}"/>`;
+  $('#front').innerHTML=`<g fill="${P}" transform="translate(3 -2)" style="mix-blend-mode:multiply">${sil}</g><g fill="${K}" style="mix-blend-mode:multiply">${sil}</g>${win}${mast}<rect x="0" y="300" width="640" height="20" fill="url(#htK)"/>`;
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  if(!S)return;
+  const cur=S.players[S.cur],human=S.players[0],myTurn=cur.human&&!S.over;
+  S.players.forEach((p,i)=>{
+    const el=$('#m'+i);if(!el)return;
+    el.classList.toggle('active',i===S.cur&&!S.over&&p.alive);
+    el.classList.toggle('intokyo',S.tokyo===i);
+    el.classList.toggle('dead',!p.alive);
+    const segs=el.querySelectorAll('.segs i');segs.forEach((s,k)=>s.classList.toggle('off',k>=p.hp));
+    el.querySelector('.segs').classList.toggle('low',p.hp<=3);
+    el.querySelector('.hpn').textContent=String(p.hp).padStart(2,'0')+'/10';
+    el.querySelector('.bar i').style.width=Math.min(100,p.vp/20*100)+'%';
+    el.querySelector('.vpn').textContent=String(p.vp).padStart(2,'0')+'/20';
+    el.querySelector('.enn').textContent=p.en;
+    el.querySelector('.keeps').innerHTML=p.keeps.map(c=>`<span class="chip" title="${c.text}">${c.name}</span>`).join('');
+  });
+  // dice
+  document.querySelectorAll('.slot').forEach((b,i)=>{
+    const d=S.dice[i];b.classList.toggle('kept',d.kept);
+    b.disabled=!(myTurn&&S.phase==='roll'&&S.hasRolled&&!S.rolling&&S.rollsLeft>0);
+    const die=b.querySelector('.die');die.classList.toggle('blank',d.face==null);
+    if(!S.rolling)b.querySelector('.face').innerHTML=faceHTML(d.face);
+  });
+  const waitingRoll=myTurn&&S.phase==='roll'&&!S.rolling&&!!S.waiter;
+  const br=$('#btnRoll');br.textContent=S.hasRolled?`REROLL (${S.rollsLeft})`:'ROLL';
+  br.disabled=!(waitingRoll&&S.rollsLeft>0);
+  $('#btnResolve').disabled=!(waitingRoll&&S.hasRolled);
+  $('#pips').innerHTML='ROLLS '+Array.from({length:S.rollsTotal},(_,k)=>`<i class="${k<S.rollsTotal-S.rollsLeft?'used':''}"></i>`).join('');
+  let pr='';
+  if(S.over)pr='THE PICTURE HAS ENDED.';
+  else if(!cur.human)pr=`${cur.short} IS ON SCREEN...`;
+  else if(S.phase==='roll')pr=S.hasRolled?(S.rollsLeft?'TAP DICE TO KEEP, THEN REROLL OR RESOLVE.':'NO REROLLS LEFT. RESOLVE!'):'YOUR TURN! ROLL THE DICE.';
+  else if(S.phase==='buy')pr='BOX OFFICE OPEN: BUY A TICKET OR END TURN.';
+  else if(S.phase==='yield')pr='DECIDE: STAY OR YIELD TOKYO.';
+  else pr='RESOLVING...';
+  $('#prompt').textContent=pr;
+  // market
+  const buying=myTurn&&S.phase==='buy'&&!!S.waiter;
+  $('#marketp').classList.toggle('open',buying);
+  const mk=$('#market');
+  mk.innerHTML=S.market.map((c,k)=>c?`<button class="ticket ${buying&&human.en<c.cost?'poor':''}" data-k="${k}" ${buying&&human.en>=c.cost?'':'disabled'}>
+     <div class="stub"><small>ADMIT</small><b>${c.cost}</b>${BOLT}</div>
+     <div class="tbody"><div class="tname">${c.name}<span class="ttype ${c.keep?'keep':''}">${c.keep?'KEEP':'DISCARD'}</span></div><div class="ttext">${c.text}</div></div></button>`
+     :`<button class="ticket empty" disabled></button>`).join('');
+  mk.querySelectorAll('.ticket[data-k]').forEach(t=>t.onclick=()=>act('buy:'+t.dataset.k));
+  $('#btnSweep').disabled=!(buying&&human.en>=2);
+  $('#btnEnd').disabled=!buying;
+  $('#reel').innerHTML=`REEL ${S.reel}<span>${S.over?'THE END':cur.human?'YOUR TURN':cur.short+"'S TURN"}</span>`;
+}
+function setLoom(animate=true){
+  const loom=$('#loom'),occ=S.tokyo;
+  if(occ===null){loom.innerHTML='';$('#tkBanner').innerHTML='TOKYO STANDS EMPTY... <em>FOR NOW</em>';return}
+  const p=S.players[occ];
+  loom.innerHTML=monsterSVG(p);
+  $('#tkBanner').innerHTML=`NOW TERRORIZING TOKYO: <em>${p.name}</em>`;
+  if(animate&&!RM)loom.animate([{transform:'translateX(-50%) translateY(80%) scale(.6)'},{transform:'translateX(-50%) translateY(-7%) scale(1.07)',offset:.7},{transform:'translateX(-50%) translateY(0) scale(1)'}],{duration:900,easing:'cubic-bezier(.2,.8,.3,1)'});
+}
+
+/* ---------- fx ---------- */
+function shake(el,amt=6){if(RM||!el)return;el.animate([{transform:'translate(0,0)'},{transform:`translate(${-amt}px,${amt/2}px) rotate(-.8deg)`},{transform:`translate(${amt}px,${-amt/3}px) rotate(.8deg)`},{transform:`translate(${-amt/2}px,${amt/3}px)`},{transform:'translate(0,0)'}],{duration:380})}
+function center(el){const r=el.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}
+function star(n,r1,r2,cx,cy,ys=1){let s='';for(let i=0;i<n*2;i++){const a=Math.PI*i/n,r=i%2?r2:r1;s+=`${(cx+Math.cos(a)*r).toFixed(1)},${(cy+Math.sin(a)*r*ys).toFixed(1)} `}return s}
+function fxDamage(el,n){
+  const[x,y]=center(el.querySelector('.portrait')||el);const d=document.createElement('div');d.className='fx dmg';d.style.left=x+'px';d.style.top=y+'px';
+  d.innerHTML=`<svg viewBox="0 0 120 120" style="mix-blend-mode:multiply"><circle cx="60" cy="60" r="58" fill="url(#bS)"/><circle cx="60" cy="60" r="42" fill="url(#bM)"/><circle cx="60" cy="60" r="26" fill="url(#bL)"/><polygon points="${star(9,34,16,60,60)}" fill="${T}" opacity=".85" transform="translate(3 -2)"/></svg><b>-${n}</b>`;
+  document.body.appendChild(d);
+  d.animate([{transform:'translate(-50%,-50%) scale(.2) rotate(-30deg)',opacity:1},{transform:'translate(-50%,-50%) scale(1.1) rotate(0)',opacity:1,offset:.3},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-50%) scale(1.15)',opacity:0}],{duration:dur(1000),fill:'forwards'}).finished.then(()=>d.remove());
+}
+let gainStack=new Map();
+function fxGain(el,text,teal){
+  const[x,y]=center(el.querySelector('.portrait')||el);const k=(gainStack.get(el)||0);gainStack.set(el,k+1);setTimeout(()=>gainStack.set(el,Math.max(0,(gainStack.get(el)||1)-1)),900);
+  const d=document.createElement('div');d.className='fx gain'+(teal?' t':'');d.style.left=x+'px';d.style.top=(y-10-k*24)+'px';d.innerHTML=`<b>${text}</b>`;
+  document.body.appendChild(d);
+  d.animate([{transform:'translate(-50%,-50%) scale(.4)',opacity:0},{transform:'translate(-50%,-80%) scale(1.15)',opacity:1,offset:.25},{transform:'translate(-50%,-160%) scale(1)',opacity:0}],{duration:dur(1200),fill:'forwards'}).finished.then(()=>d.remove());
+}
+function thwack(){
+  const tr=$('#tray'),words=['THWACK!','KA-CHUNK!','BLAM!','THUD!','SPLAT!'];const w=words[Math.random()*words.length|0];
+  const d=document.createElement('div');d.className='thwack';
+  d.style.left=(15+Math.random()*55)+'%';d.style.top='-34px';
+  const pts=star(12,92,58,100,55,.55);
+  d.innerHTML=`<svg viewBox="0 0 200 110"><polygon points="${pts}" fill="${T}" transform="translate(4 -3)" style="mix-blend-mode:multiply"/><polygon points="${pts}" fill="${P}" style="mix-blend-mode:multiply"/><text x="100" y="66" text-anchor="middle" font-family="Bungee" font-size="${w.length>7?26:32}" fill="${W}" stroke="${K}" stroke-width="2" paint-order="stroke">${w}</text></svg>`;
+  tr.appendChild(d);
+  d.animate([{transform:'scale(.1) rotate(-20deg)',opacity:1},{transform:'scale(1.15) rotate(4deg)',opacity:1,offset:.25},{transform:'scale(1) rotate(0)',opacity:1,offset:.7},{transform:'scale(1.05)',opacity:0}],{duration:dur(900),fill:'forwards'}).finished.then(()=>d.remove());
+  shake($('#dicep'),3);
+}
+function log(html,pink){const li=document.createElement('li');li.innerHTML=html;li.className='fresh'+(pink?' p':'');const L=$('#log');L.prepend(li);while(L.children.length>60)L.lastChild.remove();setTimeout(()=>li.classList.remove('fresh'),600)}
+
+/* ---------- dice roll ---------- */
+async function rollDice(){
+  S.rolling=true;render();
+  const idx=S.dice.map((d,i)=>d.kept?-1:i).filter(i=>i>=0);
+  idx.forEach(i=>S.dice[i].face=FACES[Math.random()*6|0]);
+  const slots=document.querySelectorAll('.slot');
+  const anims=idx.map((i,k)=>{
+    const die=slots[i].querySelector('.die'),face=slots[i].querySelector('.face');die.classList.remove('blank');
+    const tilt=(Math.random()*12-6).toFixed(1);die.style.setProperty('--tilt',tilt+'deg');
+    if(RM){face.innerHTML=faceHTML(S.dice[i].face);return Promise.resolve()}
+    const sx=-(180+Math.random()*160),sy=-(70+Math.random()*90),r0=-(360+Math.random()*420);
+    const fl=setInterval(()=>face.innerHTML=faceHTML(FACES[Math.random()*6|0]),70);
+    return die.animate([
+      {transform:`translate(${sx}px,${sy}px) rotate(${r0}deg) scale(.6)`},
+      {transform:`translate(${sx*.4}px,0) rotate(${r0*.4}deg) scale(1.28,.7)`,offset:.42},
+      {transform:`translate(${sx*.14}px,-22px) rotate(${r0*.12}deg) scale(.86,1.16)`,offset:.64},
+      {transform:`translate(0,0) rotate(${tilt}deg) scale(1.2,.82)`,offset:.84},
+      {transform:`translate(0,0) rotate(${tilt}deg) scale(1)`}
+    ],{duration:820+Math.random()*180,delay:k*55,easing:'cubic-bezier(.25,.6,.35,1)'}).finished.then(()=>{clearInterval(fl);face.innerHTML=faceHTML(S.dice[i].face)});
+  });
+  await Promise.all(anims);
+  if(idx.length)thwack();
+  S.rolling=false;render();
+  const c=counts();log(`${S.players[S.cur].short} rolls: ${S.dice.map(d=>d.face==='claw'?'CLAW':d.face==='heart'?'HEART':d.face==='energy'?'ENERGY':d.face).join(' &middot; ')}`);
+  await pause(250);
+}
+function counts(){const c={1:0,2:0,3:0,claw:0,heart:0,energy:0};S.dice.forEach(d=>{if(d.face)c[d.face]++});return c}
+
+/* ---------- rules ---------- */
+function gainVP(p,n,why){if(n<=0)return;p.vp+=n;fxGain($('#m'+p.i),`+${n} VP`);log(`${p.short} +${n} VP${why?' ('+why+')':''}.`,true)}
+function heal(p,n,why){const h=Math.min(n,10-p.hp);if(h<=0)return;p.hp+=h;fxGain($('#m'+p.i),`+${h} HP`,true);log(`${p.short} heals ${h}${why?' ('+why+')':''}.`)}
+function damage(t,n,src){
+  if(!t.alive||n<=0)return false;
+  if(n===1&&cnt(t,'armor')){log(`${t.short}'s ARMORED SEATS shrug off 1 damage.`);fxGain($('#m'+t.i),'BLOCKED',true);return false}
+  t.hp=Math.max(0,t.hp-n);
+  fxDamage($('#m'+t.i),n);shake($('#m'+t.i),8);shake($('#tokyo'),S.tokyo===t.i?9:4);
+  log(`${src?src.short+' hits ':''}${t.short} for ${n}. ${t.short} at ${t.hp} HP.`,true);
+  if(t.hp===0)eliminate(t);
+  return true;
+}
+function eliminate(t){
+  t.alive=false;if(S.tokyo===t.i){S.tokyo=null;setLoom()}
+  log(`<b>${t.name} IS CANCELLED!</b>`,true);
+  const el=$('#m'+t.i);if(!RM)el.animate([{transform:'rotate(0)'},{transform:'rotate(-7deg) translateY(10px)',offset:.5},{transform:'rotate(-3deg) translateY(4px)'}],{duration:700,fill:'forwards',easing:'cubic-bezier(.5,0,.6,1.4)'});
+}
+function enterTokyo(p){S.tokyo=p.i;log(`${p.name} STOMPS INTO TOKYO!`,true);setLoom(true);gainVP(p,1,'entering Tokyo');render()}
+function checkEnd(){
+  if(S.over)return true;
+  const alive=S.players.filter(p=>p.alive),cur=S.players[S.cur];
+  let w=null,why='';
+  const vp=alive.filter(p=>p.vp>=20);
+  if(vp.length){w=vp.includes(cur)?cur:vp[0];why=`reached ${w.vp} VP`}
+  else if(alive.length===1){w=alive[0];why='is the last monster standing'}
+  if(!w&&S.players[0].alive)return false;
+  S.over=true;S.phase='over';S.waiter=null;render();
+  const winText=w?(w.human?`You are the KING OF MIDNIGHT! ${w.name} ${why}.`:`${w.name} ${why} and rules the night.`):`Your beetle was cancelled. The other monsters fight on without you.`;
+  log(`<b>THE END.</b> ${winText}`,true);
+  $('#endPortrait').innerHTML=monsterSVG(w||S.players[0]);$('#endText').textContent=winText;
+  setTimeout(()=>$('#endO').classList.add('on'),RM?50:700);
+  return true;
+}
+
+async function runGame(){
+  try{
+    while(!S.over){
+      const p=S.players[S.cur];
+      if(p.alive)await turn(p);
+      if(S.over||checkEnd())break;
+      do{S.cur=(S.cur+1)%4;if(S.cur===0)S.reel++}while(!S.players[S.cur].alive);
+    }
+  }catch(e){if(e!=='cancel')console.error(e)}
+}
+
+async function turn(p){
+  S.phase='busy';S.dice.forEach(d=>{d.kept=false;d.face=null});S.hasRolled=false;
+  S.rollsTotal=3+cnt(p,'double');S.rollsLeft=S.rollsTotal;
+  document.querySelectorAll('.die').forEach(d=>d.style.setProperty('--tilt','0deg'));
+  render();
+  log(`<b>${p.human?'YOUR TURN':p.name+' TAKES THE SCREEN'}.</b>`);
+  await pause(p.human?200:650);
+  if(S.tokyo===p.i)gainVP(p,2,'starting in Tokyo');
+  if(cnt(p,'season'))gainVP(p,cnt(p,'season'),'Season Pass');
+  render();if(checkEnd())return;
+
+  if(p.human){
+    S.phase='roll';
+    while(true){
+      const a=await ask();
+      if(a==='resolve'&&S.hasRolled)break;
+      if(a==='roll'&&S.rollsLeft>0){S.rollsLeft--;await rollDice();S.hasRolled=true;if(S.rollsLeft===0){render();await pause(500);break}}
+    }
+  }else{
+    S.rollsLeft--;await rollDice();S.hasRolled=true;
+    while(S.rollsLeft>0){
+      if(!botKeep(p))break;
+      render();await pause(600);
+      S.rollsLeft--;await rollDice();
+    }
+  }
+  S.phase='busy';render();
+  await resolve(p);
+  if(S.over||checkEnd())return;
+
+  await pause(300);
+  if(p.human){
+    S.phase='buy';
+    while(true){
+      const a=await ask();
+      if(a==='end')break;
+      if(a==='sweep'&&p.en>=2)await sweep(p);
+      else if(a.startsWith('buy:')){const k=+a.slice(4),c=S.market[k];if(c&&p.en>=c.cost){await buy(p,k);if(checkEnd())return}}
+    }
+  }else{await botBuy(p);if(S.over||checkEnd())return}
+  S.phase='busy';
+  if(cnt(p,'concession')){p.en+=cnt(p,'concession');fxGain($('#m'+p.i),`+${cnt(p,'concession')} ENERGY`,true);log(`${p.short} gets ${cnt(p,'concession')} energy from the Concession Stand.`)}
+  render();await pause(400);
+}
+
+async function resolve(p){
+  const c=counts();let any=false;
+  for(const n of [1,2,3]){if(c[n]>=3){gainVP(p,n+(c[n]-3),`${c[n]}x "${n}"`);any=true}}
+  if(c.energy){p.en+=c.energy;fxGain($('#m'+p.i),`+${c.energy} ENERGY`,true);log(`${p.short} charges ${c.energy} energy.`);any=true}
+  if(c.heart){if(S.tokyo===p.i)log(`${p.short} can't heal inside Tokyo.`);else heal(p,c.heart)}
+  render();
+  if(any||c.heart)await pause(700);
+  if(c.claw){
+    const dmg=c.claw+(cnt(p,'spikes'));
+    if(S.tokyo===null){log(`${p.short} swipes at an empty city.`)}
+    else if(S.tokyo===p.i){
+      if(!RM)$('#loom').animate([{transform:'translateX(-50%) scale(1)'},{transform:'translateX(-50%) scale(1.14) translateY(-4%)'},{transform:'translateX(-50%) scale(1)'}],{duration:450});
+      log(`${p.short} rampages from Tokyo!`,true);
+      S.players.filter(o=>o!==p&&o.alive).forEach(o=>damage(o,dmg,p));
+      render();await pause(900);
+    }else{
+      const occ=S.players[S.tokyo];
+      const hit=damage(occ,dmg,p);render();await pause(900);
+      if(hit&&occ.alive){
+        let yieldIt;
+        if(occ.human){
+          S.phase='yield';$('#yieldText').textContent=`${p.name} hit you for ${dmg}. You have ${occ.hp} HP left. Flee and ${p.short} takes the city.`;
+          $('#yieldO').classList.add('on');const a=await ask();$('#yieldO').classList.remove('on');yieldIt=a==='yield';S.phase='busy';
+        }else{yieldIt=occ.hp<=4||(occ.hp<=6&&Math.random()<.5);await pause(400)}
+        if(yieldIt){log(`${occ.short} flees Tokyo!`);S.tokyo=null;setLoom();await pause(350);enterTokyo(p);await pause(700)}
+        else log(`${occ.short} stays to fight.`);
+      }
+    }
+  }
+  if(checkEnd())return;
+  if(S.tokyo===null&&p.alive){enterTokyo(p);await pause(800)}
+  render();
+}
+function botKeep(p){
+  const c=counts();
+  S.dice.forEach(d=>{const f=d.face;
+    if(f==='energy')d.kept=true;
+    else if(f==='claw')d.kept=true;
+    else if(f==='heart')d.kept=p.hp<=6&&S.tokyo!==p.i;
+    else d.kept=c[f]>=3||(c[f]>=2&&+f>=2);
+  });
+  return S.dice.some(d=>!d.kept);
+}
+async function buy(p,k){
+  const c=S.market[k];p.en-=c.cost;
+  const t=document.querySelector(`.ticket[data-k="${k}"]`);
+  if(t&&!RM){const[tx,ty]=center(t),[mx,my]=center($('#m'+p.i));await t.animate([{transform:'none',opacity:1},{transform:`translate(${(mx-tx)*.3}px,${(my-ty)*.3}px) rotate(-8deg) scale(1.05)`,opacity:1,offset:.3},{transform:`translate(${mx-tx}px,${my-ty}px) rotate(12deg) scale(.3)`,opacity:0}],{duration:650,easing:'ease-in'}).finished}
+  S.market[k]=draw();
+  log(`${p.short} buys a ticket to <b>${c.name}</b>.`,true);
+  if(c.keep)p.keeps.push(c);
+  else if(c.id==='popcorn')heal(p,3,'Atomic Popcorn');
+  else if(c.id==='soldout')gainVP(p,3,'Sold-Out Show');
+  else if(c.id==='trailer')gainVP(p,2,'Coming Attraction');
+  else if(c.id==='flare')S.players.filter(o=>o!==p&&o.alive).forEach(o=>damage(o,2,p));
+  render();await pause(500);
+}
+async function sweep(p){
+  p.en-=2;log(`${p.short} pays 2 energy for new showtimes.`);
+  document.querySelectorAll('.ticket').forEach(t=>!RM&&t.animate([{transform:'none'},{transform:'translateX(120%) rotate(8deg)',opacity:0}],{duration:300,fill:'forwards'}));
+  await pause(320);S.market=[draw(),draw(),draw()];render();await pause(200);
+}
+async function botBuy(p){
+  for(let tries=0;tries<3;tries++){
+    const opts=S.market.map((c,k)=>({c,k})).filter(o=>o.c&&o.c.cost<=p.en);
+    const score=c=>c.id==='popcorn'?(p.hp<=5?6:-1):c.id==='soldout'||c.id==='trailer'?3+(p.vp>=14?3:0):c.id==='flare'?2:2+Math.random()*2-(p.keeps.length>2?1.5:0);
+    opts.forEach(o=>o.s=score(o.c));opts.sort((a,b)=>b.s-a.s);
+    if(!opts.length||opts[0].s<=0){if(p.en>=8&&Math.random()<.5){await pause(400);await sweep(p);continue}break}
+    await pause(500);await buy(p,opts[0].k);if(checkEnd())return;
+  }
+}
+
+/* ---------- wiring ---------- */
+$('#btnRoll').onclick=()=>act('roll');
+$('#btnResolve').onclick=()=>act('resolve');
+$('#btnSweep').onclick=()=>act('sweep');
+$('#btnEnd').onclick=()=>act('end');
+$('#btnStay').onclick=()=>act('stay');
+$('#btnYield').onclick=()=>act('yield');
+$('#restart').onclick=newGame;
+$('#btnAgain').onclick=newGame;
+buildCity();
+newGame();
+</script>
+</body>
+</html>

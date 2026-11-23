@@ -1,0 +1,1017 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>King of Midnight - Storm Glass</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#050a18; --bg2:#08122a; --panel:#0b1631; --panel2:#0f1f42; --line:#1c3566; --line2:#27477f;
+  --cyan:#3ef2ff; --cyan2:#8fdcff; --ink:#e8f4ff; --mute:#8aa3c9; --dim:#58709a;
+  --heart:#ff4f8b; --claw:#ff6a3d; --vp:#ffd34a; --en:#3ef2ff;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(120% 80% at 50% 0%, #0d1d45 0%, var(--bg) 60%) fixed, var(--bg);
+  color:var(--ink); font:14px/1.35 Inter,system-ui,sans-serif; overflow:hidden;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto auto; height:100dvh;
+}
+button{font:600 13px Inter,sans-serif;cursor:pointer;color:var(--ink)}
+.disp{font-family:"Chakra Petch",Inter,sans-serif;letter-spacing:.04em}
+
+/* ---------- skyline strip ---------- */
+header{position:relative;height:clamp(88px,13.5dvh,122px);overflow:hidden;border-bottom:1px solid var(--line)}
+header svg.sky{position:absolute;inset:0;width:100%;height:100%}
+.brand{position:absolute;left:18px;top:12px;z-index:2}
+.brand h1{margin:0;font:700 clamp(20px,2.3vw,30px)/1 "Chakra Petch";letter-spacing:.08em;
+  color:var(--ink);text-shadow:0 0 14px rgba(62,242,255,.55)}
+.brand h1 em{font-style:normal;color:var(--cyan)}
+.brand small{display:block;margin-top:4px;color:var(--mute);font:500 11px Inter;letter-spacing:.18em;text-transform:uppercase}
+.restart{position:absolute;right:16px;top:14px;z-index:2;background:rgba(11,22,49,.8);border:1px solid var(--line2);
+  border-radius:10px;padding:8px 14px;font-family:"Chakra Petch";letter-spacing:.06em}
+.restart:hover{border-color:var(--cyan);box-shadow:0 0 14px rgba(62,242,255,.35)}
+.crownbox{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);z-index:2;display:flex;align-items:flex-end;gap:10px}
+.crownbadge{position:relative;width:clamp(48px,6.2dvh,60px);aspect-ratio:1;border-radius:50%;border:3px solid var(--cyan);
+  overflow:hidden;background:#0a1430;box-shadow:0 0 18px rgba(62,242,255,.6),inset 0 0 10px rgba(0,0,0,.6);transition:transform .4s}
+.crownbadge svg{width:100%;height:100%;display:block}
+.crownbadge.empty{border-style:dashed;border-color:var(--dim);box-shadow:none}
+.crown{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(48px,6.2dvh,60px) - 8px);width:54px;height:30px;z-index:3;filter:drop-shadow(0 0 8px var(--cyan))}
+.crown.hide{opacity:0}
+.crownlabel{font:700 12px "Chakra Petch";letter-spacing:.14em;color:var(--cyan2);text-transform:uppercase;
+  background:rgba(5,10,24,.75);border:1px solid var(--line2);border-radius:8px;padding:4px 8px;margin-bottom:6px;white-space:nowrap}
+.crownlabel b{color:var(--ink)}
+body.flash header{animation:hflash .5s}
+@keyframes hflash{0%,100%{filter:none}15%{filter:brightness(2.2)}30%{filter:brightness(1)}45%{filter:brightness(1.8)}}
+
+/* ---------- main ---------- */
+main{display:grid;grid-template-columns:minmax(230px,22vw) minmax(0,1fr) minmax(230px,22vw);gap:12px;padding:10px 14px;min-height:0}
+.side{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+.mon{position:relative;display:grid;grid-template-columns:minmax(0,46%) minmax(0,1fr);gap:10px;align-items:stretch;
+  background:linear-gradient(160deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:10px;min-height:0;
+  transition:box-shadow .3s,border-color .3s,transform .7s cubic-bezier(.5,-0.3,.6,1.2),opacity .7s,filter .7s}
+.mon .portrait{border-radius:12px;overflow:hidden;border:3px solid #050a18;box-shadow:0 0 0 1px var(--line2);min-height:0;align-self:center;aspect-ratio:1;width:100%;max-height:100%}
+.mon .portrait svg{width:100%;height:100%;display:block}
+.mon .info{display:flex;flex-direction:column;gap:6px;min-width:0;justify-content:center}
+.mon .nm{font:700 clamp(14px,1.25vw,18px)/1.05 "Chakra Petch";letter-spacing:.05em;text-transform:uppercase}
+.mon .sub{color:var(--mute);font-size:11px;margin-top:-3px}
+.you{display:inline-block;font:700 9px Inter;letter-spacing:.12em;background:var(--cyan);color:#041022;border-radius:5px;padding:2px 5px;vertical-align:3px;margin-left:4px}
+.hpbar{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.hpbar i{height:9px;border-radius:2px;background:#1b2a4d}
+.hpbar i.on{background:var(--heart);box-shadow:0 0 6px rgba(255,79,139,.6)}
+.statrow{display:flex;gap:6px;flex-wrap:wrap}
+.stat{display:flex;align-items:center;gap:4px;background:#081129;border:1px solid var(--line);border-radius:8px;padding:3px 7px;font:700 15px "Chakra Petch"}
+.stat svg{width:15px;height:15px}
+.stat.hp{color:var(--heart)} .stat.vp{color:var(--vp)} .stat.en{color:var(--en)}
+.keeps{display:flex;gap:4px;flex-wrap:wrap}
+.keep{font:600 10px Inter;color:var(--cyan2);border:1px solid var(--line2);background:#0a1739;border-radius:6px;padding:2px 6px}
+.tag{position:absolute;top:8px;right:8px;font:700 10px "Chakra Petch";letter-spacing:.14em;padding:3px 7px;border-radius:6px;background:var(--cyan);color:#041022;display:none}
+.mon.tokyo .tag{display:block}
+.mon.active{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 24px rgba(62,242,255,.25)}
+.mon.hit{animation:hit .5s}
+@keyframes hit{0%,100%{transform:none}20%{transform:translateX(-6px);background:#3a1028}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}}
+.mon.dead{transform:rotate(-7deg) translateY(10px) scale(.96);opacity:.38;filter:grayscale(1)}
+.mon.dead .tag{display:none}
+.float{position:absolute;left:25%;top:30%;font:700 26px "Chakra Petch";pointer-events:none;animation:floatup 1.1s forwards;text-shadow:0 0 10px currentColor}
+@keyframes floatup{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-36px)}}
+
+/* ---------- arena ---------- */
+.arena{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line2);min-height:0;background:#030712;
+  box-shadow:inset 0 0 40px rgba(0,0,0,.7)}
+.arena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.arena .flashov{position:absolute;inset:0;background:radial-gradient(80% 60% at 50% 0%,rgba(190,230,255,.55),transparent 70%);opacity:0;pointer-events:none}
+.arena.flash .flashov{animation:aflash .55s}
+@keyframes aflash{0%,100%{opacity:0}10%{opacity:1}25%{opacity:.1}40%{opacity:.7}}
+.hud{position:absolute;left:0;right:0;top:10px;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
+.status{font:700 13px "Chakra Petch";letter-spacing:.12em;text-transform:uppercase;background:rgba(5,10,24,.78);border:1px solid var(--line2);
+  border-radius:999px;padding:6px 14px;color:var(--cyan2);backdrop-filter:blur(4px)}
+.status b{color:var(--ink)}
+.readout{display:flex;gap:5px;pointer-events:auto}
+.chip{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:rgba(9,18,42,.85);border:1px solid var(--line2);padding:0}
+.chip svg{width:18px;height:18px}
+.chip.kept{border-color:var(--cyan);box-shadow:0 0 10px rgba(62,242,255,.6);background:#0b2a4a}
+.chip:disabled{cursor:default}
+.controls{position:absolute;left:0;right:0;bottom:12px;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
+.btnrow{display:flex;gap:8px;pointer-events:auto}
+.btn{font:700 14px "Chakra Petch";letter-spacing:.1em;text-transform:uppercase;border-radius:12px;padding:10px 20px;border:1px solid var(--line2);
+  background:linear-gradient(180deg,#14306a,#0c1c42);box-shadow:0 4px 0 #040917}
+.btn.primary{background:linear-gradient(180deg,#3ef2ff,#16a9d8);color:#03101f;border-color:#9ff6ff;box-shadow:0 4px 0 #0a5a7a,0 0 20px rgba(62,242,255,.45)}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #040917}
+.btn:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
+.btn[hidden]{display:none}
+.hint{font-size:12px;color:var(--mute);background:rgba(5,10,24,.7);border-radius:8px;padding:3px 10px}
+.modal{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,7,18,.55);backdrop-filter:blur(2px);z-index:5}
+.modal[hidden]{display:none}
+.card-modal{background:linear-gradient(160deg,#12285a,#0a1632);border:1px solid var(--cyan);border-radius:16px;padding:18px 22px;text-align:center;
+  box-shadow:0 0 40px rgba(62,242,255,.3);max-width:340px}
+.card-modal h2{margin:0 0 6px;font:700 20px "Chakra Petch";letter-spacing:.08em}
+.card-modal p{margin:0 0 14px;color:var(--mute)}
+
+/* ---------- bottom: market + log ---------- */
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(250px,27vw);gap:12px;padding:0 14px 6px;height:clamp(138px,21dvh,182px);min-height:0}
+.market{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-height:0}
+.pcard{position:relative;display:grid;grid-template-columns:clamp(44px,5vw,64px) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:10px;
+  background:linear-gradient(165deg,#10234d,#0a1430);border:1px solid var(--line2);border-radius:14px;padding:9px 10px;min-height:0;overflow:hidden}
+.pcard.fresh{animation:fresh .6s}
+@keyframes fresh{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.pcard .art{grid-row:1/4;border-radius:10px;background:#071027;border:2px solid #050a18;display:grid;place-items:center;align-self:stretch}
+.pcard .art svg{width:80%;height:80%}
+.pcard .t{font:700 13px/1.1 "Chakra Petch";letter-spacing:.04em;text-transform:uppercase;padding-right:34px}
+.pcard .ty{font:600 9px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-top:2px}
+.pcard .ty.keep{color:var(--cyan)}
+.pcard .fx{font-size:12px;color:#c5d6f0;margin-top:4px;overflow:hidden}
+.cost{position:absolute;top:7px;right:8px;width:30px;height:32px;display:grid;place-items:center;font:700 15px "Chakra Petch";color:#03101f;
+  background:var(--en);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.pcard .buy{justify-self:start;font:700 11px "Chakra Petch";letter-spacing:.12em;text-transform:uppercase;padding:5px 12px;border-radius:8px;
+  background:#0f2c5a;border:1px solid var(--line2)}
+.pcard .buy:not(:disabled):hover{border-color:var(--cyan);box-shadow:0 0 10px rgba(62,242,255,.4)}
+.pcard .buy:disabled{opacity:.35;cursor:not-allowed}
+.mside{display:flex;flex-direction:column;gap:8px;justify-content:center;align-items:stretch;width:clamp(96px,9vw,128px)}
+.mside .deck{border:1px dashed var(--line2);border-radius:12px;padding:8px;text-align:center;color:var(--mute);font-size:11px}
+.mside .deck b{display:block;font:700 20px "Chakra Petch";color:var(--ink)}
+.mside .btn{padding:8px 10px;font-size:12px}
+.log{background:linear-gradient(165deg,#0b1736,#081028);border:1px solid var(--line);border-radius:14px;padding:8px 12px;min-height:0;display:flex;flex-direction:column}
+.log h3{margin:0 0 4px;font:700 11px "Chakra Petch";letter-spacing:.18em;color:var(--mute);text-transform:uppercase}
+.log ol{list-style:none;margin:0;padding:0;overflow:hidden;flex:1;display:flex;flex-direction:column;gap:3px;
+  mask-image:linear-gradient(#000 60%,transparent)}
+.log li{font-size:12px;color:#c3d3ee;border-left:3px solid var(--c,#27477f);padding-left:7px}
+.log li:first-child{color:var(--ink);animation:fresh .35s}
+footer{font-size:11px;color:var(--dim);text-align:center;padding:2px 10px 6px}
+footer a{color:var(--cyan2)}
+svg.sym{display:none}
+
+@media (max-width:900px){
+  body{overflow:auto;height:auto;min-height:100dvh;grid-template-rows:auto auto auto auto}
+  main{grid-template-columns:1fr 1fr}
+  .arena{grid-column:1/3;grid-row:1;height:58vh}
+  .side{grid-template-rows:auto auto}
+  .bottom{grid-template-columns:1fr;height:auto}
+  .mside{flex-direction:row;width:auto}
+  .log{height:140px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<svg class="sym" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21C4 15 2 11 2 7.6 2 4.9 4.1 3 6.6 3c2 0 3.6 1.1 5.4 3.1C13.8 4.1 15.4 3 17.4 3 19.9 3 22 4.9 22 7.6 22 11 20 15 12 21z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M14 1 4 14h6l-2 9 10-13h-6l2-9z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" d="m12 2 3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z"/></symbol>
+  <symbol id="i-claw" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 3c4 4 5 10 2 18"/><path d="M11 2c4 5 4 12 1 20"/><path d="M17 3c4 5 3 11 0 18"/></g></symbol>
+</svg>
+
+<header>
+  <svg class="sky" id="skyline" preserveAspectRatio="xMidYMax slice" viewBox="0 0 1400 120"></svg>
+  <div class="brand"><h1 class="disp">KING OF <em>MIDNIGHT</em></h1><small>Storm Glass arena</small></div>
+  <div class="crownbox">
+    <div style="position:relative">
+      <svg class="crown" id="crown" viewBox="0 0 54 30"><path d="M3 27 L7 6 L17 17 L22 2 L29 15 L33 1 L38 17 L47 6 L51 27Z" fill="#3ef2ff" stroke="#041022" stroke-width="2.5" stroke-linejoin="round"/><path d="M24 10 L20 20 L26 20 L23 28 L33 15 L27 15 L30 10Z" fill="#fffbd0" stroke="#041022" stroke-width="1.5"/></svg>
+      <div class="crownbadge" id="crownbadge"></div>
+    </div>
+    <div class="crownlabel" id="crownlabel">Tokyo</div>
+  </div>
+  <button class="restart" id="restart">Restart</button>
+</header>
+
+<main>
+  <section class="side" id="left"></section>
+  <section class="arena" id="arena">
+    <div class="flashov"></div>
+    <div class="hud">
+      <div class="status" id="status">Loading the storm</div>
+      <div class="readout" id="readout"></div>
+    </div>
+    <div class="controls">
+      <div class="hint" id="hint"></div>
+      <div class="btnrow">
+        <button class="btn primary" id="rollBtn">Roll</button>
+        <button class="btn" id="resolveBtn">Resolve</button>
+        <button class="btn primary" id="endBtn" hidden>End turn</button>
+      </div>
+    </div>
+    <div class="modal" id="yieldModal" hidden><div class="card-modal">
+      <h2 class="disp">TOKYO UNDER ATTACK</h2><p id="yieldText"></p>
+      <div class="btnrow" style="justify-content:center"><button class="btn" id="yieldBtn">Yield</button><button class="btn primary" id="stayBtn">Stay</button></div>
+    </div></div>
+    <div class="modal" id="overModal" hidden><div class="card-modal">
+      <h2 class="disp" id="overTitle"></h2><p id="overText"></p>
+      <button class="btn primary" id="againBtn">Play again</button>
+    </div></div>
+  </section>
+  <section class="side" id="right"></section>
+</main>
+
+<section class="bottom">
+  <div class="market" id="market"></div>
+  <div class="mside">
+    <div class="deck">Deck<b id="deckCount">0</b>power cards</div>
+    <button class="btn" id="sweepBtn">Sweep · 2</button>
+  </div>
+  <div class="log"><h3>Storm ticker</h3><ol id="log"></ol></div>
+</section>
+
+<footer>Not affiliated with IELLO. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://boardgamegeek.com/boardgame/70323/king-of-tokyo">King of Tokyo</a></footer>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = s => document.querySelector(s);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const FACES = ['1', '2', '3', 'claw', 'heart', 'energy'];
+const FACE_COL = { '1': '#cfeeff', '2': '#cfeeff', '3': '#cfeeff', claw: '#ff6a3d', heart: '#ff4f8b', energy: '#3ef2ff' };
+const FACE_CORE = { '1': '#f2fbff', '2': '#f2fbff', '3': '#f2fbff', claw: '#ff8a5c', heart: '#ff6fa2', energy: '#7ff7ff' };
+const FACE_NORMAL = { '1': [1, 0, 0], '2': [-1, 0, 0], claw: [0, 1, 0], heart: [0, -1, 0], '3': [0, 0, 1], energy: [0, 0, -1] };
+
+/* ================= portraits ================= */
+const OUT = 'stroke="#050a18" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+function portrait(key, s = '') {
+  const bg = (a, b) => `<defs><radialGradient id="g${key}${s}" cx="50%" cy="38%" r="72%"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient></defs><rect width="120" height="120" fill="url(#g${key}${s})"/>`;
+  if (key === 'volt') return `<svg viewBox="0 0 120 120">${bg('#2462c4', '#061230')}
+    <path d="M18 18 L30 40 L22 40 L34 66" fill="none" stroke="#3ef2ff" stroke-width="3" opacity=".45"/><path d="M102 14 L94 34 L102 34 L90 58" fill="none" stroke="#3ef2ff" stroke-width="3" opacity=".45"/>
+    <path d="M60 100 Q64 114 78 116" fill="none" ${OUT}/><path d="M60 100 Q64 114 78 116" fill="none" stroke="#2f8cff" stroke-width="1.5"/>
+    <path d="M50 40 Q42 26 51 20 Q52 30 56 36Z M70 40 Q78 26 69 20 Q68 30 64 36Z" fill="#2f8cff" ${OUT}/>
+    <path d="M60 34 C72 34 82 46 113 54 C100 64 86 70 74 72 L65 98 Q60 110 55 98 L46 72 C34 70 20 64 7 54 C38 46 48 34 60 34Z" fill="#2f8cff" ${OUT}/>
+    <path d="M18 56 Q36 54 46 64 M102 56 Q84 54 74 64" fill="none" stroke="#a9e8ff" stroke-width="3" stroke-linecap="round"/>
+    <path d="M64 50 L53 66 L60 66 L54 84 L70 62 L62 62 L68 50Z" fill="#eaff5c" stroke="#050a18" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="51" cy="44" r="5" fill="#fff" stroke="#050a18" stroke-width="2.5"/><circle cx="69" cy="44" r="5" fill="#fff" stroke="#050a18" stroke-width="2.5"/>
+    <circle cx="52" cy="44" r="2.2" fill="#0aa6d6"/><circle cx="68" cy="44" r="2.2" fill="#0aa6d6"/></svg>`;
+  if (key === 'bull') return `<svg viewBox="0 0 120 120">${bg('#5a2110', '#0b0c18')}
+    <circle cx="20" cy="100" r="3" fill="#ff7a1a" opacity=".7"/><circle cx="102" cy="92" r="2.5" fill="#ff7a1a" opacity=".7"/><circle cx="96" cy="108" r="2" fill="#ffb21a"/>
+    <path d="M36 50 C14 48 6 30 12 14 C20 30 30 36 44 40Z" fill="#efe3c2" ${OUT}/><path d="M84 50 C106 48 114 30 108 14 C100 30 90 36 76 40Z" fill="#efe3c2" ${OUT}/>
+    <path d="M40 34 L80 34 L91 56 L85 84 L73 106 L47 106 L35 84 L29 56Z" fill="#3c404e" ${OUT}/>
+    <path d="M40 34 L60 50 L80 34 M29 56 L60 50 L91 56 M35 84 L60 72 L85 84" fill="none" stroke="#262a36" stroke-width="2.5"/>
+    <path d="M52 38 L57 49 L50 60 M70 42 L65 55 L72 66 M42 70 L52 77 M80 70 L73 78" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M45 84 Q60 77 75 84 L71 103 L49 103Z" fill="#575c6c" ${OUT}/>
+    <ellipse cx="53" cy="91" rx="3" ry="4" fill="#ff7a1a"/><ellipse cx="67" cy="91" rx="3" ry="4" fill="#ff7a1a"/>
+    <circle cx="60" cy="102" r="7" fill="none" stroke="#050a18" stroke-width="6"/><circle cx="60" cy="102" r="7" fill="none" stroke="#ffcf4a" stroke-width="3"/>
+    <path d="M38 60 L55 64 L41 68Z M82 60 L65 64 L79 68Z" fill="#ffb21a" stroke="#050a18" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  if (key === 'jelly') return `<svg viewBox="0 0 120 120">${bg('#43106a', '#08061a')}
+    <g fill="none" stroke-width="4" stroke-linecap="round">
+      <path d="M30 70 Q24 84 32 96 Q40 108 30 118" stroke="#050a18" stroke-width="7"/><path d="M30 70 Q24 84 32 96 Q40 108 30 118" stroke="#ff4fd8"/>
+      <path d="M48 72 Q54 88 46 100 Q40 112 48 120" stroke="#050a18" stroke-width="7"/><path d="M48 72 Q54 88 46 100 Q40 112 48 120" stroke="#3ef2ff"/>
+      <path d="M72 72 Q66 88 74 100 Q80 112 72 120" stroke="#050a18" stroke-width="7"/><path d="M72 72 Q66 88 74 100 Q80 112 72 120" stroke="#3ef2ff"/>
+      <path d="M90 70 Q96 84 88 96 Q80 108 90 118" stroke="#050a18" stroke-width="7"/><path d="M90 70 Q96 84 88 96 Q80 108 90 118" stroke="#ff4fd8"/>
+    </g>
+    <path d="M20 72 C20 34 100 34 100 72 Q91 64 82 73 Q74 64 66 73 Q60 67 54 73 Q46 64 38 73 Q29 64 20 72Z" fill="#c44dff" ${OUT}/>
+    <path d="M33 55 C39 44 58 39 72 43" fill="none" stroke="#f1c8ff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+    <circle cx="84" cy="54" r="3" fill="#ff9cf0"/><circle cx="30" cy="64" r="2.4" fill="#ff9cf0"/><circle cx="90" cy="64" r="2" fill="#9ffaff"/>
+    <path d="M41 36 L45 17 L53 29 L60 10 L67 29 L75 17 L79 36Z" fill="#3ef2ff" stroke="#050a18" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="60" cy="26" r="3" fill="#ff4fd8"/><circle cx="47" cy="30" r="2" fill="#ff4fd8"/><circle cx="73" cy="30" r="2" fill="#ff4fd8"/>
+    <ellipse cx="50" cy="58" rx="5.5" ry="6.5" fill="#fff" stroke="#050a18" stroke-width="2.5"/><ellipse cx="70" cy="58" rx="5.5" ry="6.5" fill="#fff" stroke="#050a18" stroke-width="2.5"/>
+    <circle cx="51" cy="60" r="2.6" fill="#2a0a3a"/><circle cx="69" cy="60" r="2.6" fill="#2a0a3a"/>
+    <path d="M54 68 Q60 72 67 66" fill="none" stroke="#050a18" stroke-width="2.5" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 120 120">${bg('#3d2c12', '#0a0c14')}
+    <path d="M10 112 L26 100 L40 112 M82 114 L96 98 L112 110" fill="none" stroke="#2a2f3a" stroke-width="6"/>
+    <path d="M80 30 L90 8" stroke="#050a18" stroke-width="5"/><path d="M80 30 L90 8" stroke="#9aa0a8" stroke-width="2"/><circle cx="90" cy="8" r="4" fill="#ff3b3b" stroke="#050a18" stroke-width="2"/>
+    <path d="M28 46 L30 15 L52 34Z" fill="#8a909b" ${OUT}/><path d="M92 46 L90 15 L68 34Z" fill="#8a909b" ${OUT}/>
+    <path d="M33 38 L31 24 L42 33Z" fill="#2a2e38"/><path d="M87 38 L89 24 L78 33Z" fill="#2a2e38"/>
+    <path d="M22 58 Q22 33 60 31 Q98 33 98 58 L93 84 Q60 106 27 84Z" fill="#a1a7b0" ${OUT}/>
+    <rect x="31" y="38" width="17" height="11" rx="1" fill="#c46a2a" stroke="#050a18" stroke-width="2.5" transform="rotate(-8 40 43)"/>
+    <circle cx="34" cy="41" r="1.4" fill="#050a18"/><circle cx="46" cy="39" r="1.4" fill="#050a18"/>
+    <path d="M22 60 Q40 49 60 61 Q80 49 98 60 L96 74 Q80 67 60 76 Q40 67 24 74Z" fill="#1b1e27" stroke="#050a18" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="44" cy="63" r="5.5" fill="#f4f8ff" stroke="#050a18" stroke-width="2"/><circle cx="45" cy="64" r="2.4" fill="#050a18"/>
+    <circle cx="76" cy="63" r="9" fill="#ffd23a" stroke="#050a18" stroke-width="3"/><circle cx="76" cy="63" r="4" fill="#ff3b3b"/><circle cx="76" cy="63" r="1.5" fill="#fff"/>
+    <path d="M46 80 Q60 73 74 80 Q68 95 60 95 Q52 95 46 80Z" fill="#e8e2d6" ${OUT}/>
+    <ellipse cx="60" cy="80" rx="4.5" ry="3" fill="#050a18"/>
+    <circle cx="30" cy="80" r="1.8" fill="#3c4150"/><circle cx="90" cy="80" r="1.8" fill="#3c4150"/></svg>`;
+}
+
+/* ================= skyline ================= */
+function buildSkyline() {
+  const sv = $('#skyline'); let h = '';
+  h += `<defs><linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#091634"/><stop offset="1" stop-color="#132a5c"/></linearGradient>
+    <linearGradient id="bldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d1b3d"/><stop offset="1" stop-color="#060c1f"/></linearGradient></defs>
+    <rect width="1400" height="120" fill="url(#skyg)"/>`;
+  for (let i = 0; i < 40; i++) h += `<line x1="${(i * 37) % 1400}" y1="${(i * 13) % 50}" x2="${(i * 37) % 1400 - 8}" y2="${(i * 13) % 50 + 22}" stroke="#7fc6ff" stroke-width="1" opacity=".22"/>`;
+  let seed = 7; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [layer, col, op] of [[0, '#0b1838', .9], [1, 'url(#bldg)', 1]]) {
+    let x = 0;
+    while (x < 1400) {
+      const w = 22 + r() * 46, ht = (layer ? 24 : 40) + r() * (layer ? 46 : 40);
+      if (Math.abs(x + w / 2 - 700) > 70 || !layer) {
+        h += `<rect x="${x.toFixed(1)}" y="${(120 - ht).toFixed(1)}" width="${w.toFixed(1)}" height="${ht.toFixed(1)}" fill="${col}" opacity="${op}"/>`;
+        if (layer) for (let wy = 120 - ht + 6; wy < 116; wy += 8) for (let wx = x + 4; wx < x + w - 4; wx += 7)
+          if (r() < .22) h += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="3" height="3" fill="${r() < .7 ? '#3ef2ff' : '#ffd34a'}" opacity="${(.35 + r() * .5).toFixed(2)}"/>`;
+      }
+      x += w + (layer ? 3 : 0);
+    }
+  }
+  h += `<path d="M700 20 L708 70 L716 120 L684 120 L692 70Z" fill="#0f2148" stroke="#3ef2ff" stroke-width="1.5" opacity=".9"/>
+    <path d="M688 92 L712 92 M693 66 L707 66" stroke="#3ef2ff" stroke-width="1.5"/>
+    <rect x="0" y="118" width="1400" height="2" fill="#3ef2ff" opacity=".5"/>`;
+  sv.innerHTML = h;
+}
+
+/* ================= 3D dice dome ================= */
+const D3 = (() => {
+  const host = $('#arena');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  host.prepend(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050a1a, 0.022);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.35;
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  const camBase = new THREE.Vector3(0, 10.6, 10.4), camLook = new THREE.Vector3(0, 0, 1.35);
+
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 16), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, uniforms: { flash: { value: 0 } },
+    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float flash; varying vec3 vP; void main(){ float h = normalize(vP).y;
+      vec3 c = mix(vec3(.05,.1,.24), vec3(.008,.015,.05), smoothstep(-.05,.6,h));
+      c += flash*vec3(.55,.7,1.)*smoothstep(-.1,.5,h); gl_FragColor = vec4(c,1.); }`
+  }));
+  scene.add(sky);
+
+  const hemi = new THREE.HemisphereLight(0x7fb0ff, 0x060a18, 0.55); scene.add(hemi);
+  const moon = new THREE.DirectionalLight(0xa8d0ff, 1.5);
+  moon.position.set(-5, 13, 6); moon.castShadow = true;
+  Object.assign(moon.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
+  moon.shadow.mapSize.set(1024, 1024); moon.shadow.bias = -0.0008;
+  scene.add(moon);
+  const core = new THREE.PointLight(0x3ef2ff, 30, 16, 2); core.position.set(0, 3.6, 0); scene.add(core);
+
+  // platform and floor
+  const platform = new THREE.Mesh(new THREE.CylinderGeometry(8, 8.6, 0.8, 72),
+    new THREE.MeshStandardMaterial({ color: 0x0b152e, metalness: .6, roughness: .45 }));
+  platform.position.y = -0.4; platform.receiveShadow = true; scene.add(platform);
+  const fc = document.createElement('canvas'); fc.width = fc.height = 1024; const fx = fc.getContext('2d');
+  fx.fillStyle = '#07122b'; fx.fillRect(0, 0, 1024, 1024);
+  const rg = fx.createRadialGradient(512, 512, 40, 512, 512, 512); rg.addColorStop(0, 'rgba(62,242,255,.22)'); rg.addColorStop(1, 'rgba(62,242,255,0)');
+  fx.fillStyle = rg; fx.fillRect(0, 0, 1024, 1024);
+  fx.strokeStyle = 'rgba(62,242,255,.28)';
+  for (let r = 60; r < 512; r += 64) { fx.lineWidth = r % 128 === 60 ? 3 : 1.2; fx.beginPath(); fx.arc(512, 512, r, 0, Math.PI * 2); fx.stroke(); }
+  fx.lineWidth = 1.2;
+  for (let a = 0; a < 24; a++) { const t = a / 24 * Math.PI * 2; fx.beginPath(); fx.moveTo(512 + Math.cos(t) * 60, 512 + Math.sin(t) * 60); fx.lineTo(512 + Math.cos(t) * 505, 512 + Math.sin(t) * 505); fx.stroke(); }
+  const floorTex = new THREE.CanvasTexture(fc); floorTex.colorSpace = THREE.SRGBColorSpace;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(5, 72), new THREE.MeshStandardMaterial({ map: floorTex, roughness: .35, metalness: .3, emissive: 0x0a2a44, emissiveIntensity: .4, emissiveMap: floorTex }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.002; floor.receiveShadow = true; scene.add(floor);
+
+  // glass dome with fresnel rim
+  const fresnel = (col, pow, alpha) => new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { col: { value: new THREE.Color(col) }, pw: { value: pow }, alpha: { value: alpha }, boost: { value: 0 } },
+    vertexShader: `varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
+    fragmentShader: `uniform vec3 col; uniform float pw; uniform float alpha; uniform float boost; varying vec3 vN; varying vec3 vV;
+      void main(){ float f = pow(1.-abs(dot(normalize(vN),normalize(vV))), pw); gl_FragColor = vec4(col*(f*alpha+.025+boost*.25), 1.); }`
+  });
+  const domeMat = fresnel(0x4fdfff, 2.8, .55);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(5, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+  scene.add(dome);
+  const domeGlass = new THREE.Mesh(dome.geometry, new THREE.MeshPhysicalMaterial({ color: 0x9fdcff, transparent: true, opacity: .07, roughness: .05, metalness: 0, clearcoat: 1, depthWrite: false, side: THREE.FrontSide }));
+  scene.add(domeGlass);
+  const ribPts = [];
+  for (let m = 0; m < 10; m++) { const a = m / 10 * Math.PI * 2; for (let k = 0; k < 24; k++) { const t0 = k / 24 * Math.PI / 2, t1 = (k + 1) / 24 * Math.PI / 2;
+    ribPts.push(Math.cos(a) * 5 * Math.cos(t0), 5 * Math.sin(t0), Math.sin(a) * 5 * Math.cos(t0), Math.cos(a) * 5 * Math.cos(t1), 5 * Math.sin(t1), Math.sin(a) * 5 * Math.cos(t1)); } }
+  const ribs = new THREE.BufferGeometry(); ribs.setAttribute('position', new THREE.Float32BufferAttribute(ribPts, 3));
+  scene.add(new THREE.LineSegments(ribs, new THREE.LineBasicMaterial({ color: 0x3ef2ff, transparent: true, opacity: .14, blending: THREE.AdditiveBlending, depthWrite: false })));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(5, 0.09, 12, 120), new THREE.MeshBasicMaterial({ color: 0x3ef2ff }));
+  rim.rotation.x = -Math.PI / 2; rim.position.y = 0.03; scene.add(rim);
+  const oculus = new THREE.Mesh(new THREE.TorusGeometry(0.9, 0.06, 8, 48), new THREE.MeshBasicMaterial({ color: 0x3ef2ff, transparent: true, opacity: .7 }));
+  oculus.rotation.x = -Math.PI / 2; oculus.position.y = 4.92; scene.add(oculus);
+
+  // glow sprite texture
+  const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gx = gc.getContext('2d');
+  const gg = gx.createRadialGradient(64, 64, 0, 64, 64, 64); gg.addColorStop(0, 'rgba(255,255,255,1)'); gg.addColorStop(.25, 'rgba(255,255,255,.45)'); gg.addColorStop(1, 'rgba(255,255,255,0)');
+  gx.fillStyle = gg; gx.fillRect(0, 0, 128, 128);
+  const glowTex = new THREE.CanvasTexture(gc);
+  const glowSprite = (color, scale, op) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(scale); return s; };
+  const rimGlow = glowSprite(0x3ef2ff, 3, .5); rimGlow.position.set(0, 5.2, 0); scene.add(rimGlow);
+
+  // skyline in the distance
+  const wc = document.createElement('canvas'); wc.width = 64; wc.height = 128; const wx = wc.getContext('2d');
+  wx.fillStyle = '#060d22'; wx.fillRect(0, 0, 64, 128);
+  for (let y = 4; y < 128; y += 8) for (let x = 4; x < 64; x += 8) if (Math.random() < .2) { wx.fillStyle = Math.random() < .7 ? '#3ef2ff' : '#ffd34a'; wx.fillRect(x, y, 3, 4); }
+  const winTex = new THREE.CanvasTexture(wc); winTex.colorSpace = THREE.SRGBColorSpace; winTex.wrapS = winTex.wrapT = THREE.RepeatWrapping;
+  for (let i = 0; i < 46; i++) {
+    const a = rnd(-Math.PI * 0.95, -Math.PI * 0.05), d = rnd(17, 32), h = rnd(3, 14), w = rnd(1.6, 3.6);
+    const t = winTex.clone(); t.repeat.set(w / 3, h / 6); t.needsUpdate = true;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), new THREE.MeshStandardMaterial({ color: 0x0a1530, roughness: .9, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: .55 }));
+    b.position.set(Math.cos(a) * d, h / 2 - 0.8, Math.sin(a) * d); scene.add(b);
+  }
+
+  // rain
+  const RAIN = RM ? 350 : 900, rainPos = new Float32Array(RAIN * 6), rainY = new Float32Array(RAIN * 3);
+  const resetDrop = (i, top) => { rainY[i * 3] = rnd(-22, 22); rainY[i * 3 + 1] = top ? rnd(14, 20) : rnd(0, 20); rainY[i * 3 + 2] = rnd(-24, 12); };
+  for (let i = 0; i < RAIN; i++) resetDrop(i, false);
+  const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  scene.add(new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0x9fdcff, transparent: true, opacity: .38, blending: THREE.AdditiveBlending, depthWrite: false })));
+
+  // lightning bolt
+  const boltGeo = new THREE.BufferGeometry(); boltGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(40 * 3), 3));
+  const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({ color: 0xe8f8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+  scene.add(bolt);
+  let flash = 0, nextStrike = performance.now() + 2500;
+  function strike(big) {
+    const p = boltGeo.attributes.position.array; let x = rnd(-26, 26), y = 34; const z = rnd(-46, -34);
+    for (let i = 0; i < 40; i++) { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; x += rnd(-1.6, 1.6); y -= 0.9; }
+    boltGeo.attributes.position.needsUpdate = true;
+    flash = RM ? .35 : (big ? 1.25 : 1);
+    host.classList.remove('flash'); document.body.classList.remove('flash'); void host.offsetWidth;
+    if (!RM) { host.classList.add('flash'); document.body.classList.add('flash'); }
+    thunder(big);
+  }
+
+  // dice
+  const iconTex = {};
+  function makeIcon(face) {
+    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+    x.translate(128, 128);
+    const shape = () => {
+      x.beginPath();
+      if (face === 'heart') { x.moveTo(0, 78); x.bezierCurveTo(-120, 0, -74, -96, 0, -40); x.bezierCurveTo(74, -96, 120, 0, 0, 78); x.fill(); }
+      else if (face === 'energy') { x.moveTo(26, -104); x.lineTo(-56, 14); x.lineTo(-6, 14); x.lineTo(-26, 104); x.lineTo(56, -18); x.lineTo(6, -18); x.closePath(); x.fill(); }
+      else if (face === 'claw') { x.lineCap = 'round'; for (const k of [-1, 0, 1]) { x.beginPath(); x.lineWidth = 24 - Math.abs(k) * 4; x.moveTo(k * 50 - 22, -84 + Math.abs(k) * 10); x.quadraticCurveTo(k * 50 + 34, -10, k * 50 - 4, 88 - Math.abs(k) * 10); x.stroke(); } }
+      else { x.font = '700 190px "Chakra Petch", Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(face, 0, 12); }
+    };
+    x.fillStyle = x.strokeStyle = FACE_COL[face]; x.shadowColor = FACE_COL[face];
+    x.shadowBlur = 22; shape();
+    x.shadowBlur = 0; x.fillStyle = x.strokeStyle = FACE_CORE[face]; x.save(); x.scale(.86, .86); shape(); x.restore();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+  const dieGeo = new RoundedBoxGeometry(1, 1, 1, 5, 0.17);
+  const planeGeo = new THREE.PlaneGeometry(0.86, 0.86);
+  const rimMat = fresnel(0x7fe8ff, 3, .5);
+  const dice = [];
+  const cradles = [];
+  const slotPos = i => { const th = Math.PI / 2 + (i < 3 ? 1.05 : -1.05) + (i % 3 - 1) * 0.2 * (i < 3 ? 1 : -1); return new THREE.Vector3(Math.cos(th) * 5.75, 0.56, Math.sin(th) * 5.75); };
+  function buildDice() {
+    for (const f of FACES) iconTex[f] = makeIcon(f);
+    for (let i = 0; i < 6; i++) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(dieGeo, new THREE.MeshPhysicalMaterial({ color: 0x173a8c, transparent: true, opacity: .62, roughness: .06, metalness: 0, clearcoat: 1, clearcoatRoughness: .04, depthWrite: false, emissive: 0x3ef2ff, emissiveIntensity: 0, envMapIntensity: 1.4 }));
+      body.castShadow = true; body.renderOrder = 1; body.userData.die = i; g.add(body);
+      const shell = new THREE.Mesh(dieGeo, rimMat); shell.scale.setScalar(1.015); shell.renderOrder = 3; g.add(shell);
+      const icons = [];
+      for (const f of FACES) {
+        const n = new THREE.Vector3(...FACE_NORMAL[f]);
+        const m = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: iconTex[f], transparent: true, depthWrite: false, toneMapped: false }));
+        m.position.copy(n).multiplyScalar(0.44); m.lookAt(n.clone().multiplyScalar(2)); m.renderOrder = 2;
+        m.userData.n = n; g.add(m); icons.push(m);
+      }
+      scene.add(g);
+      const glow = glowSprite(0x3ef2ff, 2.4, 0); scene.add(glow);
+      dice.push({ g, body, icons, glow, face: '1', kept: false, rest: new THREE.Vector3(), restQ: new THREE.Quaternion(), tween: null, glowOp: 0 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.055, 10, 48), new THREE.MeshBasicMaterial({ color: 0x1d4f7a }));
+      ring.rotation.x = -Math.PI / 2; ring.position.copy(slotPos(i)).setY(0.03); scene.add(ring);
+      const rg2 = glowSprite(0x3ef2ff, 1.8, 0); rg2.position.copy(ring.position).setY(0.1); scene.add(rg2);
+      cradles.push({ ring, glow: rg2 });
+    }
+  }
+  const UP = new THREE.Vector3(0, 1, 0);
+  const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new THREE.Vector3(...a));
+  const qForFace = (face, yaw) => new THREE.Quaternion().setFromAxisAngle(UP, yaw).multiply(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(...FACE_NORMAL[face]), UP));
+
+  function layout(faces) {
+    play = null;
+    faces.forEach((f, i) => {
+      const a = i / 6 * Math.PI * 2 + 0.3, r = i % 2 ? 2.1 : 1.3;
+      const d = dice[i]; d.face = f; d.kept = false; d.tween = null;
+      d.rest.set(Math.cos(a) * r, 0.5, Math.sin(a) * r); d.restQ.copy(qForFace(f, rnd(0, 6.28)));
+      d.g.position.copy(d.rest); d.g.quaternion.copy(d.restQ);
+    });
+  }
+
+  /* hand-rolled tumble simulation */
+  const DT = 1 / 120, GRAV = -34, WALL = 4.25, MAX = 120 * 4;
+  const CORN = []; for (const sx of [-.5, .5]) for (const sy of [-.5, .5]) for (const sz of [-.5, .5]) CORN.push(new THREE.Vector3(sx, sy, sz).multiplyScalar(.93));
+  const tmp = new THREE.Vector3(), arm = new THREE.Vector3(), tq = new THREE.Vector3();
+  function simulate(idx) {
+    const B = idx.map(i => {
+      const p = dice[i].g.position.clone(); if (dice[i].kept) p.copy(dice[i].rest);
+      const toC = p.clone().setY(0).multiplyScalar(-0.9);
+      return { i, p, q: dice[i].g.quaternion.clone(), v: new THREE.Vector3(toC.x + rnd(-3, 3), rnd(10, 13.5), toC.z + rnd(-3, 3)),
+        w: new THREE.Vector3(rnd(-22, 22), rnd(-14, 14), rnd(-22, 22)), settle: false, rest: false, fr: new Float32Array(MAX * 7) };
+    });
+    const ev = []; let steps = 0;
+    for (; steps < MAX; steps++) {
+      for (const b of B) {
+        if (!b.rest) {
+          if (b.settle) {
+            let best = -2, ax = null; for (const a of AXES) { tmp.copy(a).applyQuaternion(b.q); if (tmp.y > best) { best = tmp.y; ax = tmp.clone(); } }
+            const qs = new THREE.Quaternion().setFromUnitVectors(ax, UP).multiply(b.q);
+            b.q.slerp(qs, .16); b.v.multiplyScalar(.84); b.p.addScaledVector(b.v, DT); b.p.y += (0.5 - b.p.y) * .2;
+            if (b.q.angleTo(qs) < .002 && b.v.length() < .06) { b.q.copy(qs); b.p.y = .5; b.rest = true; }
+          } else {
+            b.v.y += GRAV * DT; b.p.addScaledVector(b.v, DT);
+            const wl = b.w.length() * DT;
+            if (wl > 1e-6) b.q.premultiply(new THREE.Quaternion().setFromAxisAngle(tmp.copy(b.w).normalize(), wl));
+            b.w.multiplyScalar(.997);
+            let minY = Infinity; for (const c of CORN) { tmp.copy(c).applyQuaternion(b.q); if (tmp.y < minY) { minY = tmp.y; arm.copy(tmp); } }
+            const bottom = b.p.y + minY;
+            if (bottom < 0) {
+              b.p.y -= bottom;
+              if (b.v.y < 0) {
+                const vn = -b.v.y;
+                if (vn > 1.6) { b.v.y = vn * .36; tq.crossVectors(arm, UP).multiplyScalar(vn * 1.05); b.w.add(tq); b.v.x *= .82; b.v.z *= .82; ev.push([steps * DT, Math.min(1, vn / 12)]); }
+                else b.v.y = 0;
+              }
+              b.v.x *= .968; b.v.z *= .968; b.w.multiplyScalar(.965);
+              tmp.set(b.v.z, 0, -b.v.x).multiplyScalar(1 / .5); b.w.lerp(tmp, .05);
+              if (b.v.length() < .7 && b.w.length() < 2.2) b.settle = true;
+            }
+            if (steps > 120 * 2.6) b.settle = true;
+          }
+          const d = Math.hypot(b.p.x, b.p.z);
+          if (d > WALL) {
+            const nx = b.p.x / d, nz = b.p.z / d; b.p.x = nx * WALL; b.p.z = nz * WALL;
+            const vr = b.v.x * nx + b.v.z * nz;
+            if (vr > 0) { b.v.x -= 1.5 * vr * nx; b.v.z -= 1.5 * vr * nz; b.w.add(tmp.set(rnd(-6, 6), rnd(-6, 6), rnd(-6, 6))); if (vr > 2) ev.push([steps * DT, Math.min(1, vr / 14) * .8]); }
+          }
+        }
+      }
+      for (let a = 0; a < B.length; a++) for (let c = a + 1; c < B.length; c++) {
+        const A = B[a], C = B[c]; tmp.subVectors(A.p, C.p); const d = tmp.length();
+        if (d < 1.04 && d > 1e-5) {
+          tmp.divideScalar(d); const push = (1.04 - d) / 2;
+          if (!A.rest) A.p.addScaledVector(tmp, push * (C.rest ? 2 : 1)); if (!C.rest) C.p.addScaledVector(tmp, -push * (A.rest ? 2 : 1));
+          const vrel = arm.subVectors(A.v, C.v).dot(tmp);
+          if (vrel < 0) { const j = -1.4 * vrel / 2; A.v.addScaledVector(tmp, j); C.v.addScaledVector(tmp, -j); if (-vrel > 3) ev.push([steps * DT, .5]); if (A.rest && -vrel > .5) { A.rest = false; A.settle = true; } if (C.rest && -vrel > .5) { C.rest = false; C.settle = true; } }
+        }
+      }
+      for (const b of B) { const o = steps * 7; b.fr[o] = b.p.x; b.fr[o + 1] = b.p.y; b.fr[o + 2] = b.p.z; b.fr[o + 3] = b.q.x; b.fr[o + 4] = b.q.y; b.fr[o + 5] = b.q.z; b.fr[o + 6] = b.q.w; }
+      if (B.every(b => b.rest)) { steps++; break; }
+    }
+    return { B, ev, steps };
+  }
+
+  let play = null;
+  function throwDice(idx, faces) {
+    return new Promise(resolve => {
+      const { B, ev, steps } = simulate(idx);
+      const qc = new THREE.Quaternion(), qe = new THREE.Quaternion(), q = new THREE.Quaternion();
+      for (const b of B) {
+        const o = (steps - 1) * 7; qe.set(b.fr[o + 3], b.fr[o + 4], b.fr[o + 5], b.fr[o + 6]);
+        const upLocal = UP.clone().applyQuaternion(qe.clone().invert()); upLocal.set(Math.round(upLocal.x), Math.round(upLocal.y), Math.round(upLocal.z));
+        qc.setFromUnitVectors(new THREE.Vector3(...FACE_NORMAL[faces[b.i]]), upLocal);
+        for (let s = 0; s < steps; s++) { const k = s * 7; q.set(b.fr[k + 3], b.fr[k + 4], b.fr[k + 5], b.fr[k + 6]).multiply(qc); b.fr[k + 3] = q.x; b.fr[k + 4] = q.y; b.fr[k + 5] = q.z; b.fr[k + 6] = q.w; }
+        dice[b.i].face = faces[b.i]; dice[b.i].tween = null;
+      }
+      ev.sort((a, b) => a[0] - b[0]);
+      play = { t0: performance.now(), B, ev, ei: 0, steps, resolve };
+      popPulse = 1; clack(.7);
+      if (RM) play.t0 -= steps * DT * 1000;
+    });
+  }
+  function applyFrame(b, k) { const o = k * 7, g = dice[b.i].g; g.position.set(b.fr[o], b.fr[o + 1], b.fr[o + 2]); g.quaternion.set(b.fr[o + 3], b.fr[o + 4], b.fr[o + 5], b.fr[o + 6]); }
+
+  function setKept(i, k) {
+    const d = dice[i]; if (d.kept === k) return; d.kept = k;
+    const to = k ? slotPos(i) : d.rest.clone();
+    d.tween = { from: d.g.position.clone(), to, t0: performance.now(), dur: RM ? 1 : 420 };
+    if (!k) d.restLift = 0;
+  }
+
+  let shakeT = 0, shakeAmp = 0, popPulse = 0;
+  function shake(n) { if (RM) return; shakeT = performance.now(); shakeAmp = .18 + .09 * (n - 3); strike(true); }
+
+  // audio
+  let actx = null;
+  function audio() { if (!actx) { try { actx = new AudioContext(); } catch { } } if (actx && actx.state === 'suspended') actx.resume(); return actx; }
+  function clack(vol) {
+    const a = actx; if (!a || a.state !== 'running') return;
+    const t = a.currentTime, o = a.createOscillator(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.setValueAtTime(rnd(700, 1100), t); o.frequency.exponentialRampToValueAtTime(rnd(240, 320), t + .07);
+    f.type = 'highpass'; f.frequency.value = 200;
+    g.gain.setValueAtTime(.12 * vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + .12);
+    o.connect(f).connect(g).connect(a.destination); o.start(t); o.stop(t + .14);
+  }
+  function thunder(big) {
+    const a = actx; if (!a || a.state !== 'running') return;
+    const len = a.sampleRate * 2.2, buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.2);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = buf; f.type = 'lowpass'; f.frequency.value = big ? 420 : 260;
+    g.gain.value = big ? .32 : .16; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + (big ? 0 : .25));
+  }
+
+  // picking
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  let onPick = () => { }, canPick = () => false;
+  function pickAt(e) {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(dice.map(d => d.body), false)[0];
+    return hit ? hit.object.userData.die : -1;
+  }
+  renderer.domElement.addEventListener('pointerdown', e => { audio(); const i = pickAt(e); if (i >= 0 && canPick()) onPick(i); });
+  renderer.domElement.addEventListener('pointermove', e => { renderer.domElement.style.cursor = canPick() && pickAt(e) >= 0 ? 'pointer' : 'default'; });
+
+  function resize() {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    camera.fov = w / h < 1.4 ? 35 + (1.4 - w / h) * 34 : 35;
+    camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(host);
+
+  const camN = new THREE.Vector3(), nW = new THREE.Vector3();
+  let last = performance.now();
+  function frame(now) { tick(now); requestAnimationFrame(frame); }
+  // keeps rolls resolving when the tab is backgrounded and rAF stops firing
+  setInterval(() => { const n = performance.now(); if (n - last > 300) tick(n); }, 150);
+  function tick(now) {
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    // rain
+    const fall = (RM ? 10 : 26) * dt;
+    for (let i = 0; i < RAIN; i++) {
+      let x = rainY[i * 3] - fall * .18, y = rainY[i * 3 + 1] - fall, z = rainY[i * 3 + 2];
+      if (y < -0.5 || (y > 0 && x * x + y * y + z * z < 26) || (y < 0.1 && x * x + z * z < 70)) { resetDrop(i, true); x = rainY[i * 3]; y = rainY[i * 3 + 1]; z = rainY[i * 3 + 2]; }
+      rainY[i * 3] = x; rainY[i * 3 + 1] = y;
+      const o = i * 6; rainPos[o] = x; rainPos[o + 1] = y; rainPos[o + 2] = z; rainPos[o + 3] = x + .1; rainPos[o + 4] = y + .55; rainPos[o + 5] = z;
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+    // lightning
+    if (now > nextStrike) { strike(false); nextStrike = now + rnd(5000, 11000); if (!RM && Math.random() < .4) setTimeout(() => flash = Math.max(flash, .7), 140); }
+    flash = Math.max(0, flash - dt * 3.2);
+    sky.material.uniforms.flash.value = flash; bolt.material.opacity = flash > .45 ? flash : 0;
+    hemi.intensity = .55 + flash * 2.2; moon.intensity = 1.5 + flash * 3;
+    domeMat.uniforms.boost.value = flash * .6 + popPulse * .8;
+    popPulse = Math.max(0, popPulse - dt * 2.5);
+    core.intensity = 30 + popPulse * 60 + Math.sin(now / 700) * 4;
+    // dice playback
+    if (play) {
+      const t = (now - play.t0) / 1000, k = Math.min(play.steps - 1, Math.floor(t / DT));
+      for (const b of play.B) applyFrame(b, k);
+      while (play.ei < play.ev.length && play.ev[play.ei][0] <= t) { if (!RM) clack(play.ev[play.ei][1]); play.ei++; }
+      if (k >= play.steps - 1) {
+        for (const b of play.B) { const d = dice[b.i]; d.rest.copy(d.g.position); d.restQ.copy(d.g.quaternion); }
+        const r = play.resolve; play = null; clack(.4); r();
+      }
+    }
+    camN.copy(camera.position);
+    dice.forEach((d, i) => {
+      if (d.tween) {
+        const u = Math.min(1, (now - d.tween.t0) / d.tween.dur), e = u * u * (3 - 2 * u);
+        d.g.position.lerpVectors(d.tween.from, d.tween.to, e); d.g.position.y += Math.sin(Math.PI * u) * 1.3;
+        if (u >= 1) d.tween = null;
+      } else if (d.kept && !play) d.g.position.y = .56 + (RM ? 0 : Math.sin(now / 500 + i) * .05);
+      const moving = play && play.B.some(b => b.i === i);
+      const target = d.kept ? .6 : moving ? .08 : .3;
+      d.glowOp += (target - d.glowOp) * Math.min(1, dt * 6);
+      d.glow.material.opacity = d.glowOp; d.glow.material.color.set(moving ? '#3ef2ff' : FACE_COL[d.face]);
+      d.glow.position.copy(d.g.position); d.glow.scale.setScalar(d.kept ? 2.3 : 1.9);
+      d.body.material.emissiveIntensity = d.kept ? .35 : 0;
+      for (const m of d.icons) {
+        nW.copy(m.userData.n).applyQuaternion(d.g.quaternion);
+        const toC = tmp.subVectors(camN, d.g.position).normalize();
+        const up = nW.y > .9 ? 1 : 0;
+        const f = THREE.MathUtils.smoothstep(nW.dot(toC), .2, .9);
+        m.material.opacity = Math.max(up, .03 + .35 * f);
+      }
+      cradles[i].ring.material.color.set(d.kept ? 0x3ef2ff : 0x1d4f7a);
+      cradles[i].glow.material.opacity = d.kept ? .7 : .08;
+    });
+    // camera + shake
+    camera.position.copy(camBase);
+    const st = (now - shakeT) / 650;
+    if (st < 1) { const a = shakeAmp * (1 - st) * (1 - st); camera.position.x += Math.sin(now * .09) * a; camera.position.y += Math.cos(now * .113) * a * .8; }
+    camera.lookAt(camLook);
+    renderer.render(scene, camera);
+  }
+
+  return {
+    async init(faces) { try { await document.fonts.load('700 190px "Chakra Petch"'); } catch { } buildDice(); layout(faces); resize(); requestAnimationFrame(frame); },
+    layout, throwDice, setKept, shake, strike, audio, clack,
+    set onPick(f) { onPick = f; }, set canPick(f) { canPick = f; },
+    debug: { dice, scene }
+  };
+})();
+
+/* ================= game ================= */
+const MONS = [
+  { key: 'volt', name: 'Voltray', sub: 'Thunder-ray', color: '#2f8cff', human: true },
+  { key: 'bull', name: 'Basalt Bull', sub: 'Magma bruiser', color: '#ff7a1a' },
+  { key: 'jelly', name: 'Medusine', sub: 'Neon jellyfish queen', color: '#c44dff' },
+  { key: 'coon', name: 'Scrapcoon', sub: 'Junkyard raccoon mech', color: '#ffd23a' },
+];
+const CARDS = {
+  snack: { name: 'Thunderhead Snack', cost: 3, type: 'discard', text: 'Heal 3 damage.', art: 'heart', fx: p => heal(p, 3) },
+  fame: { name: 'Neon Fame', cost: 3, type: 'discard', text: 'Gain 2 VP.', art: 'star', fx: p => gainVP(p, 2, 'Neon Fame') },
+  smash: { name: 'Skyline Smash', cost: 5, type: 'discard', text: 'Gain 3 VP.', art: 'tower', fx: p => gainVP(p, 3, 'Skyline Smash') },
+  blackout: { name: 'Citywide Blackout', cost: 6, type: 'discard', text: 'Deal 2 damage to every other monster.', art: 'claw', fx: p => { alive().filter(o => o !== p).forEach(o => damage(o, 2)); } },
+  surge: { name: 'Grid Surge', cost: 4, type: 'discard', text: 'Gain 1 VP and heal 1.', art: 'bolt', fx: p => { gainVP(p, 1, 'Grid Surge'); heal(p, 1); } },
+  fangs: { name: 'Overcharged Fangs', cost: 5, type: 'keep', text: 'When you deal claw damage, deal 1 more.', art: 'claw' },
+  reflex: { name: 'Storm Reflex', cost: 4, type: 'keep', text: 'You get 1 extra reroll each turn.', art: 'dice' },
+  dynamo: { name: 'Dynamo Heart', cost: 4, type: 'keep', text: 'Gain 1 energy at the start of your turn.', art: 'bolt' },
+  rod: { name: 'Lightning Rod', cost: 3, type: 'keep', text: 'If you roll any energy, gain 1 more.', art: 'rod' },
+};
+const ART = {
+  heart: '<svg viewBox="0 0 24 24" style="color:#ff4f8b;filter:drop-shadow(0 0 4px #ff4f8b)"><use href="#i-heart"/></svg>',
+  star: '<svg viewBox="0 0 24 24" style="color:#ffd34a;filter:drop-shadow(0 0 4px #ffd34a)"><use href="#i-star"/></svg>',
+  bolt: '<svg viewBox="0 0 24 24" style="color:#3ef2ff;filter:drop-shadow(0 0 4px #3ef2ff)"><use href="#i-bolt"/></svg>',
+  claw: '<svg viewBox="0 0 24 24" style="color:#ff6a3d;filter:drop-shadow(0 0 4px #ff6a3d)"><use href="#i-claw"/></svg>',
+  tower: '<svg viewBox="0 0 24 24"><path d="M12 1 14 9 16 23H8L10 9Z" fill="#12306a" stroke="#3ef2ff" stroke-width="1.4"/><path d="M3 23V14h4v9M17 23V11h4v12" fill="#0d1f45" stroke="#8fdcff" stroke-width="1.2"/><path d="M15 3 11 9h3l-2 5 5-7h-3z" fill="#ffd34a"/></svg>',
+  dice: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="#1c4aa8" stroke="#3ef2ff" stroke-width="1.5"/><path d="M8 16a5 5 0 0 1 8-6" fill="none" stroke="#fff" stroke-width="2"/><path d="m16 6 0.4 4.4-4.2-.6" fill="none" stroke="#fff" stroke-width="2"/></svg>',
+  rod: '<svg viewBox="0 0 24 24"><path d="M12 22V6" stroke="#8fdcff" stroke-width="2"/><circle cx="12" cy="5" r="2.5" fill="#3ef2ff"/><path d="M6 2 4 8h3l-2 5M19 1l-2 5h3l-2 5" fill="none" stroke="#ffd34a" stroke-width="1.6"/><path d="M8 22h8" stroke="#8fdcff" stroke-width="2"/></svg>',
+};
+const FACE_ICON = { claw: 'claw', heart: 'heart', energy: 'bolt' };
+const faceSvg = f => FACE_ICON[f] ? `<svg viewBox="0 0 24 24" style="color:${FACE_COL[f]}"><use href="#i-${FACE_ICON[f]}"/></svg>` : `<span class="disp" style="font-weight:700;font-size:16px;color:#e8f4ff">${f}</span>`;
+
+const CANCEL = Symbol('cancel');
+let RUN = 0, G = null;
+const sleep = ms => new Promise(r => setTimeout(r, RM ? Math.min(ms, 200) : ms));
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rollFace = () => FACES[Math.floor(Math.random() * 6)];
+const alive = () => G.players.filter(p => p.alive);
+const owns = (p, id) => p.keeps.filter(k => k === id).length;
+const cur = () => G.players[G.cur];
+
+function newGame() {
+  RUN++;
+  const deck = shuffle(Object.keys(CARDS).flatMap(k => [k, k]));
+  G = {
+    players: MONS.map((m, i) => ({ ...m, i, hp: 10, vp: 0, energy: 0, alive: true, keeps: [] })),
+    tokyo: null, cur: 0, dice: FACES.map(() => rollFace()), kept: Array(6).fill(false), rolls: 0, maxRolls: 3,
+    phase: 'start', deck, market: [], discard: [], over: false, wait: {}
+  };
+  G.market = [draw(), draw(), draw()];
+  $('#log').innerHTML = ''; $('#overModal').hidden = true; $('#yieldModal').hidden = true;
+  buildMonsters();
+  D3.layout(G.dice);
+  log('The storm rolls in over Tokyo. Four monsters circle the glass dome.');
+  render();
+  loop(RUN);
+}
+function draw() { if (!G.deck.length) { G.deck = shuffle(G.discard); G.discard = []; } return G.deck.pop() || null; }
+
+function log(html, p) {
+  const li = document.createElement('li'); li.innerHTML = html; if (p) li.style.setProperty('--c', p.color);
+  const ol = $('#log'); ol.prepend(li); while (ol.children.length > 30) ol.lastChild.remove();
+}
+function floatText(p, txt, color) {
+  const el = document.querySelector(`.mon[data-i="${p.i}"]`); if (!el) return;
+  const f = document.createElement('div'); f.className = 'float'; f.textContent = txt; f.style.color = color; el.appendChild(f); setTimeout(() => f.remove(), 1100);
+}
+function heal(p, n) { const h = Math.min(10 - p.hp, n); if (h > 0) { p.hp += h; floatText(p, `+${h}`, 'var(--heart)'); log(`${p.name} heals ${h}.`, p); } }
+function gainVP(p, n, why) { p.vp += n; floatText(p, `+${n} VP`, 'var(--vp)'); log(`${p.name} gains ${n} VP${why ? ' (' + why + ')' : ''}.`, p); }
+function damage(p, n) {
+  if (!p.alive || n <= 0) return; p.hp = Math.max(0, p.hp - n); floatText(p, `-${n}`, 'var(--claw)');
+  const el = document.querySelector(`.mon[data-i="${p.i}"]`); if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+}
+function sweepDead() {
+  for (const p of G.players) if (p.alive && p.hp <= 0) {
+    p.alive = false; if (G.tokyo === p.i) G.tokyo = null;
+    log(`<b>${p.name}</b> topples into the rain. Eliminated.`, p);
+  }
+}
+function checkEnd() {
+  if (G.over) return true;
+  const human = G.players[0], al = alive();
+  let title = null, text = '';
+  const top = [...G.players].filter(p => p.alive && p.vp >= 20).sort((a, b) => (b.i === G.cur) - (a.i === G.cur) || b.vp - a.vp)[0];
+  if (top) { title = top.human ? 'YOU ARE KING OF MIDNIGHT' : `${top.name.toUpperCase()} WINS`; text = `${top.name} reached ${top.vp} victory points.`; }
+  else if (al.length === 1) { title = al[0].human ? 'LAST MONSTER STANDING' : `${al[0].name.toUpperCase()} WINS`; text = `${al[0].name} is the last monster standing.`; }
+  else if (!human.alive) { title = 'VOLTRAY HAS FALLEN'; const lead = al.sort((a, b) => b.vp - a.vp)[0]; text = `You were eliminated. ${lead.name} leads with ${lead.vp} VP.`; }
+  if (!title) return false;
+  G.over = true; G.phase = 'over'; log(`<b>${text}</b>`);
+  $('#overTitle').textContent = title; $('#overText').textContent = text; $('#overModal').hidden = false; D3.strike(true); render();
+  return true;
+}
+
+async function loop(tk) {
+  try {
+    await sleep(500);
+    while (!G.over) {
+      await playTurn(tk);
+      if (G.over || tk !== RUN) break;
+      do { G.cur = (G.cur + 1) % 4; } while (!G.players[G.cur].alive);
+    }
+  } catch (e) { if (e !== CANCEL) console.error(e); }
+}
+function guard(tk) { if (tk !== RUN) throw CANCEL; }
+const pause = async (ms, tk) => { await sleep(ms); guard(tk); };
+const waitFor = (name, tk) => new Promise(r => G.wait[name] = r).then(v => { guard(tk); return v; });
+
+async function playTurn(tk) {
+  const p = cur();
+  G.rolls = 0; G.kept.fill(false); G.dice.forEach((_, i) => D3.setKept(i, false));
+  G.phase = 'start';
+  log(`<b>${p.name}</b> takes the turn.`, p);
+  if (G.tokyo === p.i) { gainVP(p, 2, 'starting in Tokyo'); render(); if (checkEnd()) return; }
+  const dyn = owns(p, 'dynamo'); if (dyn) { p.energy += dyn; log(`${p.name}'s Dynamo Heart hums: +${dyn} energy.`, p); }
+  G.maxRolls = 3 + owns(p, 'reflex');
+  render();
+  if (p.human) {
+    G.phase = 'roll'; render();
+    await waitFor('resolve', tk);
+  } else {
+    await pause(650, tk);
+    while (G.rolls < G.maxRolls) {
+      await doRoll(tk);
+      if (G.rolls >= G.maxRolls) break;
+      const keep = botKeep(p);
+      if (keep.every(Boolean)) break;
+      for (let i = 0; i < 6; i++) if (keep[i] !== G.kept[i]) { G.kept[i] = keep[i]; D3.setKept(i, keep[i]); render(); await pause(170, tk); }
+      await pause(450, tk);
+    }
+  }
+  G.phase = 'resolve'; render();
+  await resolve(p, tk);
+  if (G.over) return;
+  if (p.human) { G.phase = 'buy'; render(); await waitFor('end', tk); }
+  else await botBuy(p, tk);
+  G.phase = 'end'; render();
+  checkEnd();
+}
+
+async function doRoll(tk) {
+  if (G.phase === 'rolling') return;
+  G.phase = 'rolling'; G.rolls++;
+  const idx = [];
+  G.dice.forEach((_, i) => { if (!G.kept[i]) { G.dice[i] = rollFace(); idx.push(i); } });
+  render();
+  await D3.throwDice(idx, G.dice);
+  guard(tk);
+  const claws = G.dice.filter(f => f === 'claw').length;
+  if (claws >= 3) D3.shake(claws);
+  const p = cur();
+  log(`${p.name} rolls ${G.dice.map(f => FACE_ICON[f] ? f : f).join(' · ')}${G.rolls > 1 ? ` (reroll ${G.rolls - 1})` : ''}.`, p);
+  G.phase = 'roll'; render();
+}
+
+function botKeep(p) {
+  const c = {}; G.dice.forEach(f => c[f] = (c[f] || 0) + 1);
+  const inT = G.tokyo === p.i;
+  return G.dice.map(f => {
+    if (f === 'claw') return p.hp > 4 || inT;
+    if (f === 'heart') return !inT && p.hp <= 6;
+    if (f === 'energy') return true;
+    return c[f] >= 3 || (c[f] >= 2 && f !== '1');
+  });
+}
+
+async function resolve(p, tk) {
+  const c = {}; G.dice.forEach(f => c[f] = (c[f] || 0) + 1);
+  for (const n of ['1', '2', '3']) if ((c[n] || 0) >= 3) { const g = +n + (c[n] - 3); gainVP(p, g, `${c[n]}x ${n}`); }
+  if (c.energy) { const e = c.energy + owns(p, 'rod'); p.energy += e; log(`${p.name} charges ${e} energy.`, p); floatText(p, `+${e}`, 'var(--en)'); }
+  if (c.heart) { if (G.tokyo === p.i) log(`${p.name} cannot heal inside Tokyo.`, p); else heal(p, c.heart); }
+  render(); if (checkEnd()) return;
+  await pause(350, tk);
+  if (c.claw) {
+    const dmg = c.claw + owns(p, 'fangs');
+    if (G.tokyo === p.i) {
+      const ts = alive().filter(o => o !== p); ts.forEach(o => damage(o, dmg));
+      log(`${p.name} lashes out from Tokyo: ${dmg} damage to ${ts.map(o => o.name).join(', ')}.`, p);
+      sweepDead();
+    } else if (G.tokyo !== null) {
+      const h = G.players[G.tokyo]; damage(h, dmg);
+      log(`${p.name} claws ${h.name} in Tokyo for ${dmg}.`, p);
+      sweepDead(); render(); if (checkEnd()) return;
+      await pause(450, tk);
+      if (h.alive) {
+        let yields;
+        if (h.human) {
+          $('#yieldText').textContent = `${p.name} hit you for ${dmg}. You have ${h.hp} HP. Yield Tokyo and let ${p.name} in, or stay and keep scoring?`;
+          G.phase = 'yield'; render(); $('#yieldModal').hidden = false;
+          yields = await waitFor('yield', tk); $('#yieldModal').hidden = true;
+        } else { yields = h.hp <= 5 || (h.hp <= 7 && Math.random() < .35); await pause(400, tk); }
+        if (yields) { log(`${h.name} yields Tokyo.`, h); G.tokyo = null; } else log(`${h.name} stays in Tokyo.`, h);
+      }
+    } else log(`${p.name}'s claws find no one in Tokyo.`, p);
+    render(); if (checkEnd()) return;
+  }
+  if (G.tokyo === null && p.alive) {
+    G.tokyo = p.i; log(`<b>${p.name}</b> storms into Tokyo.`, p); gainVP(p, 1, 'entering Tokyo'); D3.strike(false);
+  }
+  render(); checkEnd();
+}
+
+function buy(p, slot) {
+  const id = G.market[slot]; const c = CARDS[id]; if (!c || p.energy < c.cost) return false;
+  p.energy -= c.cost; log(`${p.name} buys <b>${c.name}</b> for ${c.cost} energy.`, p);
+  if (c.type === 'keep') p.keeps.push(id); else { c.fx(p); G.discard.push(id); sweepDead(); }
+  G.market[slot] = draw(); freshSlots.add(slot); render(); checkEnd(); return true;
+}
+function sweep(p) {
+  if (p.energy < 2) return; p.energy -= 2; G.discard.push(...G.market.filter(Boolean));
+  G.market = [draw(), draw(), draw()]; [0, 1, 2].forEach(s => freshSlots.add(s));
+  log(`${p.name} sweeps the market (2 energy).`, p); render();
+}
+async function botBuy(p, tk) {
+  for (let n = 0; n < 2 && !G.over; n++) {
+    const opts = G.market.map((id, s) => ({ id, s })).filter(o => o.id && CARDS[o.id].cost <= p.energy);
+    if (!opts.length) { if (p.energy >= 7 && Math.random() < .4) { await pause(500, tk); sweep(p); continue; } break; }
+    const score = id => ({ snack: p.hp <= 5 ? 9 : 2, fame: p.vp >= 15 ? 9 : 5, smash: p.vp >= 14 ? 10 : 6, blackout: 7, surge: 4, fangs: 6, reflex: 5, dynamo: 5, rod: 4 })[id] + Math.random() * 2;
+    opts.sort((a, b) => score(b.id) - score(a.id));
+    if (n > 0 && Math.random() < .4) break;
+    await pause(600, tk); buy(p, opts[0].s);
+  }
+  await pause(500, tk);
+}
+
+/* ================= rendering ================= */
+const freshSlots = new Set([0, 1, 2]);
+function buildMonsters() {
+  const html = p => `<div class="mon" data-i="${p.i}"><div class="portrait">${portrait(p.key, 'c' + p.i)}</div>
+    <div class="info"><div class="nm">${p.name}${p.human ? '<span class="you">YOU</span>' : ''}</div><div class="sub">${p.sub}</div>
+      <div class="hpbar"></div>
+      <div class="statrow"><span class="stat hp"><svg><use href="#i-heart"/></svg><b class="hpv"></b></span><span class="stat vp"><svg><use href="#i-star"/></svg><b class="vpv"></b></span><span class="stat en"><svg><use href="#i-bolt"/></svg><b class="env"></b></span></div>
+      <div class="keeps"></div></div><div class="tag">IN TOKYO</div></div>`;
+  $('#left').innerHTML = html(G.players[0]) + html(G.players[3]);
+  $('#right').innerHTML = html(G.players[1]) + html(G.players[2]);
+}
+function render() {
+  const p = cur(), human = p.human && !G.over;
+  for (const m of G.players) {
+    const el = document.querySelector(`.mon[data-i="${m.i}"]`);
+    el.classList.toggle('active', m.i === G.cur && !G.over);
+    el.classList.toggle('tokyo', G.tokyo === m.i);
+    el.classList.toggle('dead', !m.alive);
+    el.querySelector('.hpbar').innerHTML = Array.from({ length: 10 }, (_, k) => `<i class="${k < m.hp ? 'on' : ''}"></i>`).join('');
+    el.querySelector('.hpv').textContent = m.hp; el.querySelector('.vpv').textContent = m.vp; el.querySelector('.env').textContent = m.energy;
+    el.querySelector('.keeps').innerHTML = m.keeps.map(k => `<span class="keep">${CARDS[k].name}</span>`).join('');
+  }
+  // tokyo crown
+  const t = G.tokyo !== null ? G.players[G.tokyo] : null;
+  const badge = $('#crownbadge');
+  if (badge.dataset.k !== String(G.tokyo)) { badge.dataset.k = String(G.tokyo); badge.innerHTML = t ? portrait(t.key, 'crown') : ''; }
+  badge.classList.toggle('empty', !t); $('#crown').classList.toggle('hide', !t);
+  $('#crownlabel').innerHTML = t ? `Tokyo · <b>${t.name}</b>` : 'Tokyo is <b>empty</b>';
+  // status
+  const left = G.maxRolls - G.rolls;
+  let st;
+  if (G.over) st = 'Game over';
+  else if (G.phase === 'rolling') st = `<b>${p.name}</b> rolls the dome`;
+  else if (G.phase === 'yield') st = 'Yield or stay?';
+  else if (human && G.phase === 'roll') st = `<b>Your turn</b> · roll ${Math.min(G.rolls + 1, G.maxRolls)} of ${G.maxRolls}`;
+  else if (human && G.phase === 'buy') st = '<b>Your turn</b> · power market';
+  else st = `<b>${p.name}</b> ${G.phase === 'roll' ? 'is thinking' : G.phase === 'resolve' ? 'resolves' : 'is shopping'}`;
+  $('#status').innerHTML = st;
+  const pickable = human && G.phase === 'roll' && G.rolls > 0 && left > 0;
+  $('#readout').innerHTML = G.dice.map((f, i) => `<button class="chip ${G.kept[i] ? 'kept' : ''}" data-d="${i}" ${pickable ? '' : 'disabled'} title="${G.kept[i] ? 'Locked' : 'Click to lock'}">${G.phase === 'rolling' && !G.kept[i] ? '<span class="disp" style="color:#58709a;font-weight:700">?</span>' : faceSvg(f)}</button>`).join('');
+  const roll = $('#rollBtn'), res = $('#resolveBtn'), end = $('#endBtn');
+  const inBuy = human && G.phase === 'buy';
+  roll.hidden = res.hidden = inBuy; end.hidden = !inBuy;
+  roll.disabled = !(human && G.phase === 'roll' && left > 0);
+  roll.textContent = G.rolls === 0 || !human ? 'Roll' : `Reroll · ${left} left`;
+  res.disabled = !(human && G.phase === 'roll' && G.rolls > 0);
+  res.classList.toggle('primary', human && G.phase === 'roll' && left === 0);
+  roll.classList.toggle('primary', !(human && left === 0));
+  $('#hint').textContent = G.over ? 'Restart for another storm' :
+    !human ? 'Bots are playing' :
+    G.phase === 'rolling' ? 'Dice tumbling under the glass' :
+    G.phase === 'roll' && G.rolls === 0 ? 'Pop the glass dome to roll six dice' :
+    G.phase === 'roll' && left > 0 ? 'Click dice to lock them in a cradle, then reroll or resolve' :
+    G.phase === 'roll' ? 'No rerolls left. Resolve the dice' :
+    G.phase === 'buy' ? 'Buy a power card, sweep the market, or end your turn' : 'Resolving';
+  // market
+  const canBuy = inBuy;
+  $('#market').innerHTML = G.market.map((id, s) => {
+    if (!id) return `<div class="pcard"><div class="art"></div><div class="t">Empty</div></div>`;
+    const c = CARDS[id];
+    return `<div class="pcard ${freshSlots.has(s) ? 'fresh' : ''}"><div class="art">${ART[c.art]}</div><div class="cost">${c.cost}</div>
+      <div><div class="t">${c.name}</div><div class="ty ${c.type}">${c.type === 'keep' ? 'Keep' : 'Discard'}</div></div>
+      <div class="fx">${c.text}</div>
+      <button class="buy" data-s="${s}" ${canBuy && p.energy >= c.cost ? '' : 'disabled'}>Buy</button></div>`;
+  }).join('');
+  freshSlots.clear();
+  $('#sweepBtn').disabled = !(canBuy && p.energy >= 2);
+  $('#deckCount').textContent = G.deck.length;
+}
+
+/* ================= wiring ================= */
+function toggleKeep(i) {
+  const p = cur();
+  if (!(p.human && G.phase === 'roll' && G.rolls > 0 && G.rolls < G.maxRolls)) return;
+  G.kept[i] = !G.kept[i]; D3.setKept(i, G.kept[i]); D3.clack(.35); render();
+}
+D3.canPick = () => G && cur().human && G.phase === 'roll' && G.rolls > 0 && G.rolls < G.maxRolls;
+D3.onPick = toggleKeep;
+$('#readout').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) toggleKeep(+b.dataset.d); });
+$('#rollBtn').addEventListener('click', () => { D3.audio(); if (cur().human && G.phase === 'roll' && G.rolls < G.maxRolls) doRoll(RUN).catch(e => { if (e !== CANCEL) console.error(e); }); });
+$('#resolveBtn').addEventListener('click', () => { if (G.wait.resolve && G.phase === 'roll' && G.rolls > 0) { const r = G.wait.resolve; G.wait.resolve = null; r(); } });
+$('#endBtn').addEventListener('click', () => { if (G.wait.end) { const r = G.wait.end; G.wait.end = null; r(); } });
+$('#yieldBtn').addEventListener('click', () => { if (G.wait.yield) { const r = G.wait.yield; G.wait.yield = null; r(true); } });
+$('#stayBtn').addEventListener('click', () => { if (G.wait.yield) { const r = G.wait.yield; G.wait.yield = null; r(false); } });
+$('#market').addEventListener('click', e => { const b = e.target.closest('.buy'); if (b && !b.disabled && G.phase === 'buy' && cur().human) buy(cur(), +b.dataset.s); });
+$('#sweepBtn').addEventListener('click', () => { if (G.phase === 'buy' && cur().human) sweep(cur()); });
+$('#restart').addEventListener('click', () => { D3.audio(); newGame(); });
+$('#againBtn').addEventListener('click', () => newGame());
+
+buildSkyline();
+await D3.init(FACES.map(() => rollFace()));
+newGame();
+window.__kom = { get G() { return G; }, D3 };
+</script>
+</body>
+</html>

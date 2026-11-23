@@ -1,3 +1,30 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#10171b"><title>King of Midnight · King of Tokyo prototype</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/themes.css"><link rel="stylesheet" href="landing.css"></head>
-<body><div class="grain" aria-hidden="true"></div><header><a href="/" class="brand"><span class="brand-mark">K</span><span>KING OF MIDNIGHT<small>A KING OF TOKYO + WICKEDNESS PROTOTYPE</small></span></a><div id="connection" role="status">OFFLINE</div></header><main id="app"></main><div id="toast" role="alert"></div><dialog id="help"><button class="close" onclick="document.querySelector('#help').close()" aria-label="Close rules">×</button><p class="eyebrow">FIELD GUIDE / BASE + WICKEDNESS</p><h2>Make the city yours.</h2><p>Win with 20 points at the end of your turn, or be the last monster alive. Roll up to three times. Click dice to hold or release them, then choose when to resolve.</p><p>Three matching numbers score that number, plus one point per extra die. Three 1s also give 2 wickedness. Three 2s give 1 wickedness. At wickedness 3, 6 and 10, claim one available power tile.</p><p>Each lightning gives energy. Each heart heals 1 outside Tokyo. Each claw damages all monsters in the other location. Injured Tokyo monsters may stay or yield. When you roll a claw and a Tokyo space is empty, you must enter. Entering gives 1 point; starting your turn there gives 2.</p><p>Use energy to buy power cards, or pay 2 to sweep the market. Tokyo Bay is used only while 5 or 6 monsters remain.</p><p class="notice">Original prototype content. The provided rulebooks do not include the complete printed card and tile catalog. This table uses 18 original power cards and 10 original wickedness tiles. Their exact effects appear on screen. Base rules follow the supplied 2010 King of Tokyo rulebook, including claw-triggered entry. This is not a full official card-set recreation.</p><button onclick="document.querySelector('#help').close()">Back to the city</button></dialog><script type="module" src="/app.js"></script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0620">
+<title>King of Midnight · King of Tokyo + Wickedness</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%230a0620'/%3E%3Cpath fill='%232fae7f' d='M1 2h6v5H1z'/%3E%3Cpath fill='%23ffe14a' d='M2 3h1v1H2zM5 3h1v1H5z'/%3E%3Cpath fill='%23ffffff' d='M2 5h4v1H2z'/%3E%3Cpath fill='%23ff4fd8' d='M2 1h1v1H2zM5 1h1v1H5z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="alert"></div>
+<dialog id="help" class="box">
+  <h2>HOW TO BRAWL</h2>
+  <p class="eyebrow">BASE GAME + WICKEDNESS</p>
+  <p>Win with 20 points at the end of your turn, or be the last monster standing. Roll up to three times. Click dice to hold or release them, then resolve.</p>
+  <p>Three matching numbers score that number, plus one point per extra die. With Wickedness on, three 1s also give 2 wickedness and three 2s give 1. At wickedness 3, 6 and 10, claim one available tile.</p>
+  <p>Each lightning gives energy. Each heart heals 1 outside Tokyo. Each claw damages every monster in the other location. Injured Tokyo monsters may stay or yield. When you roll a claw and a Tokyo space is empty, you must enter. Entering gives 1 point; starting your turn there gives 2.</p>
+  <p>Spend energy on power cards, or pay 2 to sweep the shop. Tokyo Bay is used only while 5 or 6 monsters remain.</p>
+  <p class="note">Original prototype content: 18 power cards and 10 wickedness tiles, with their exact effects on screen. The supplied rulebooks do not include the printed card and tile catalog. Base rules follow the 2010 King of Tokyo rulebook, including claw-triggered entry.</p>
+  <button class="btn" onclick="document.querySelector('#help').close()">BACK TO THE CITY</button>
+</dialog>
+<div id="crt" aria-hidden="true"></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

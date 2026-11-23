@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400">
+  <defs>
+    <radialGradient id="wood" cx="50%" cy="40%" r="80%"><stop offset="0" stop-color="#5a3820"/><stop offset=".6" stop-color="#3a2415"/><stop offset="1" stop-color="#24150b"/></radialGradient>
+    <linearGradient id="blot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a37"/><stop offset="1" stop-color="#1f3628"/></linearGradient>
+    <linearGradient id="manila" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6cb8e"/><stop offset=".45" stop-color="#d8b874"/><stop offset="1" stop-color="#b98f4a"/></linearGradient>
+    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4" stop-opacity=".55"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></linearGradient>
+    <radialGradient id="pin" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ff7b6b"/><stop offset=".55" stop-color="#c3271c"/><stop offset="1" stop-color="#6d0f0a"/></radialGradient>
+    <pattern id="ht" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="2.5" cy="2.5" r="1.4" fill="#b3261e"/></pattern>
+    <pattern id="grain" width="600" height="14" patternUnits="userSpaceOnUse"><path d="M0 3 Q150 1 300 4 T600 3" stroke="#000" stroke-opacity=".14" stroke-width="2" fill="none"/><path d="M0 10 Q200 12 400 9 T600 11" stroke="#fff" stroke-opacity=".03" stroke-width="1.5" fill="none"/></pattern>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="3" dy="7" stdDeviation="6" flood-color="#000" flood-opacity=".5"/></filter>
+    <clipPath id="photo"><rect x="0" y="0" width="100" height="120"/></clipPath>
+  </defs>
+
+  <rect width="600" height="400" fill="url(#wood)"/>
+  <rect width="600" height="400" fill="url(#grain)"/>
+  <rect x="34" y="56" width="420" height="320" rx="10" fill="url(#blot)" stroke="#142419" stroke-width="3"/>
+  <rect x="44" y="66" width="400" height="300" rx="6" fill="none" stroke="#dcc896" stroke-opacity=".25" stroke-dasharray="5 5"/>
+
+  <g filter="url(#sh)" transform="rotate(-7 210 240)">
+    <path d="M86 132 h70 l10 -16 h60 l8 16 h86 v206 h-234Z" fill="#b98f4a"/>
+    <rect x="96" y="128" width="208" height="214" fill="#f3ead3" transform="rotate(4 200 235)"/>
+    <g transform="translate(150 150) rotate(4)">
+      <rect x="-4" y="-4" width="108" height="128" fill="#fff"/>
+      <g clip-path="url(#photo)">
+        <rect width="100" height="120" fill="#efe4c8"/><rect width="100" height="120" fill="url(#ht)" opacity=".7"/>
+        <path d="M6 120 C9 97 28 88 50 88 C72 88 91 97 94 120Z" fill="#1d2c4c"/>
+        <path d="M26 93 L74 120 L60 120 L20 98Z" fill="#b3261e"/>
+        <rect x="44" y="68" width="12" height="22" fill="#1d2c4c"/>
+        <ellipse cx="50" cy="58" rx="15" ry="18" fill="#1d2c4c"/>
+        <rect x="35" y="15" width="30" height="27" rx="2" fill="#1d2c4c"/>
+        <rect x="35" y="33" width="30" height="5" fill="#b3261e"/>
+        <ellipse cx="50" cy="41.5" rx="26" ry="4.5" fill="#1d2c4c"/>
+        <path d="M38 67 q6 5 12 0 q6 5 12 0" stroke="#efe4c8" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <circle cx="56" cy="55" r="4.3" fill="none" stroke="#efe4c8" stroke-width="1.6"/>
+      </g>
+      <rect x="10" y="-14" width="11" height="32" rx="6" fill="none" stroke="#8d949b" stroke-width="2.5"/>
+    </g>
+    <path d="M110 300 h170 M110 314 h140 M110 328 h156" stroke="#1d2c4c" stroke-opacity=".35" stroke-width="3" transform="rotate(4 200 235)"/>
+    <path d="M70 262 h244 v86 h-244Z" fill="url(#manila)"/>
+    <path d="M70 262 h244" stroke="#9b7639" stroke-width="2"/>
+    <circle cx="282" cy="318" r="9" fill="#8a1a14" stroke="#5c100c" stroke-width="2"/>
+    <path d="M282 318 q22 -30 6 -70" stroke="#5c100c" stroke-width="2" fill="none"/>
+    <g transform="translate(0 44) rotate(-14 160 270)" opacity=".85"><rect x="104" y="250" width="112" height="38" rx="3" fill="none" stroke="#b3261e" stroke-width="5"/><path d="M116 262 h88 M116 276 h60" stroke="#b3261e" stroke-width="6" stroke-linecap="round" stroke-dasharray="14 7"/></g>
+  </g>
+
+  <g filter="url(#sh)" transform="translate(0 30) rotate(5 420 150)">
+    <rect x="360" y="70" width="112" height="140" fill="#f7f2e4"/>
+    <g transform="translate(366 76) scale(1.25)">
+      <rect width="80" height="96" fill="#e9dfc6"/>
+      <path d="M0 16h80M0 28h80M0 40h80M0 52h80M0 64h80M0 76h80" stroke="#1d2c4c" stroke-width=".6" opacity=".45"/>
+      <path d="M8 96 C10 78 24 72 40 72 C56 72 70 78 72 96Z" fill="#1d2c4c"/><path d="M33 72 L40 86 L47 72Z" fill="#efe4c8"/><path d="M38 76 h4 l-1 14 h-2Z" fill="#b3261e"/>
+      <rect x="35" y="54" width="10" height="20" fill="#1d2c4c"/><ellipse cx="40" cy="46" rx="12" ry="15" fill="#1d2c4c"/>
+      <path d="M27 34 C27 20 33 17 40 17 C47 17 53 20 53 34Z" fill="#1d2c4c"/><rect x="27" y="30" width="26" height="4" fill="#b3261e"/><ellipse cx="40" cy="35" rx="21" ry="3.6" fill="#1d2c4c"/>
+    </g>
+    <rect x="378" y="194" width="76" height="6" fill="#1d2c4c" opacity=".7"/>
+  </g>
+  <circle cx="418" cy="98" r="9" fill="url(#pin)"/>
+
+  <g filter="url(#sh)" transform="translate(0 22) rotate(-4 530 300)">
+    <rect x="480" y="236" width="96" height="118" fill="#f7f2e4"/>
+    <g transform="translate(486 242) scale(1.05)">
+      <rect width="80" height="96" fill="#e9dfc6"/>
+      <path d="M0 16h80M0 28h80M0 40h80M0 52h80M0 64h80M0 76h80" stroke="#1d2c4c" stroke-width=".6" opacity=".45"/>
+      <path d="M10 96 C12 80 26 74 40 74 C54 74 68 80 70 96Z" fill="#1d2c4c"/>
+      <rect x="36" y="56" width="8" height="20" fill="#1d2c4c"/>
+      <path d="M24 56 C20 30 30 24 40 24 C50 24 60 30 56 56 L52 62 C50 50 30 50 28 62Z" fill="#b3261e"/>
+      <ellipse cx="40" cy="46" rx="11" ry="14" fill="#1d2c4c"/>
+      <path d="M28 41 l9 -1 0 4 -8 1Z M52 41 l-9 -1 0 4 8 1Z" fill="#efe4c8"/>
+    </g>
+  </g>
+  <circle cx="528" cy="258" r="9" fill="url(#pin)"/>
+  <path d="M418 98 Q480 230 528 258" stroke="#c22a1f" stroke-width="3" fill="none"/>
+
+  <g>
+    <path d="M60 40 L-10 400 L300 400Z" fill="url(#beam)" opacity=".5"/>
+    <path d="M26 20 L66 14 L82 52 L42 60Z" fill="#33503a" stroke="#1b2a1e" stroke-width="3"/>
+    <path d="M42 60 L82 52" stroke="#c7b98a" stroke-width="3"/>
+    <ellipse cx="62" cy="57" rx="14" ry="5" fill="#fff3c4" transform="rotate(-12 62 57)"/>
+  </g>
+
+  <g transform="translate(372 300)">
+    <g id="can"><circle r="17" fill="#2f3338" stroke="#d6dade" stroke-width="3"/><circle r="11" fill="none" stroke="#aab0b6" stroke-width="7" stroke-dasharray="6 5"/><circle r="4" fill="#1b1b1b"/></g>
+    <g transform="translate(30 14)"><circle r="17" fill="#2f3338" stroke="#d6dade" stroke-width="3"/><circle r="11" fill="none" stroke="#aab0b6" stroke-width="7" stroke-dasharray="6 5"/><circle r="4" fill="#1b1b1b"/></g>
+    <g transform="translate(8 34)"><circle r="17" fill="#2f3338" stroke="#d6dade" stroke-width="3"/><circle r="11" fill="none" stroke="#aab0b6" stroke-width="7" stroke-dasharray="6 5"/><circle r="4" fill="#1b1b1b"/></g>
+  </g>
+
+  <g transform="rotate(-8 470 46)">
+    <rect x="398" y="16" width="152" height="58" rx="3" fill="#f3ead3" fill-opacity=".18" stroke="#b3261e" stroke-width="5"/>
+    <text x="474" y="62" text-anchor="middle" font-family="'Stardos Stencil', Impact, 'Arial Black', sans-serif" font-weight="700" font-size="44" letter-spacing="4" fill="#b3261e">COUP</text>
+  </g>
+</svg>

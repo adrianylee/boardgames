@@ -365,5 +365,27 @@
     "url": "https://the-estates.beancryptomogul.workers.dev/",
     "bg": "#fbd98f",
     "cover": { "type": "image", "src": "covers/the-estates.webp" }
+  },
+  {
+    "id": "king-of-tokyo",
+    "name": "King of Tokyo: Pixel Brawl",
+    "kind": "Dice battle",
+    "blurb": "A 16-bit monster brawl. Roll, smash and hold the Tokyo rooftop, with Wickedness in play.",
+    "players": "2–6",
+    "time": "30 min",
+    "url": "https://king-of-tokyo.beancryptomogul.workers.dev/",
+    "bg": "#120c2a",
+    "cover": { "type": "image", "src": "king-of-tokyo.svg" }
+  },
+  {
+    "id": "coup",
+    "name": "Coup: Cold War Dossier",
+    "kind": "Bluffing",
+    "blurb": "Claim any role, call the bluffs and burn rival files. The last agent with a live file wins.",
+    "players": "2–6",
+    "time": "15 min",
+    "url": "https://coup.beancryptomogul.workers.dev/",
+    "bg": "#3b2a1c",
+    "cover": { "type": "image", "src": "coup.svg" }
   }
 ]

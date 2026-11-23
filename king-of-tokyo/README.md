@@ -10,21 +10,21 @@ With Node.js 22 or newer:
 npm run dev
 ```
 
-Open `http://localhost:8944`. Create a room, then send the invite URL to the other players. On another device on the same network, replace `localhost` with the host computer's LAN address. The host must allow the port through its firewall. Each person can choose a different visual prototype while remaining in the same game.
+Open `http://localhost:8944`. Create a room, then send the invite URL to the other players. On another device on the same network, replace `localhost` with the host computer's LAN address. The host must allow the port through its firewall.
 
 The local server has no npm dependencies. Its rooms stay in memory until the server closes. Reloading a tab restores that tab's seat. The Cloudflare Worker version uses persistent Durable Object storage and the existing repository's authenticated WebSocket room pattern. Deployment is not part of this prototype delivery.
 
 For Cloudflare local development, install the package's dev dependencies and run `npm run dev:worker` instead.
 
-## Three visual prototypes
+## Look: Pixel Brawl Arcade
 
-| Theme query | Direction |
-| --- | --- |
-| `?theme=noir` | Ink silhouettes, acid-yellow accents, a comic city and paper power cards. |
-| `?theme=neon` | Arcade colors, luminous dice, rounded panels and a left-side control column. |
-| `?theme=blueprint` | Light graph paper, technical typography, monochrome monsters and filed evidence cards. |
+The table looks like a 16-bit fighting game. A canvas draws a scrolling pixel city at dusk. Each monster stands on its own rooftop, the Tokyo City tower sits in the middle, and a Tokyo Bay pier appears while five or six monsters remain. All six engine monsters (Nightjaw, Velvet Moth, Coil King, Moon Ape, Static Ghost and Iron Bloom) have original 20x20 pixel sprites with idle, attack and hurt frames. They hop into Tokyo, flash white when hit, and blink out on a K.O.
 
-The visible theme switcher changes the art and layout without changing the game state. No remote fonts or assets are required. Dice animate when rolled, held dice lift, monsters enter the skyline, health and wickedness update live, and a final bulletin announces the winner. Reduced-motion preferences disable animation.
+Fighting-game HUD panels show each player's health bar (with a delayed red chip), victory points, an energy meter, a wickedness meter marked at 3, 6 and 10, and chips for kept power cards and wickedness tiles. Click a chip to read it. With five or six players the HUD switches to a compact layout. Below the arena sit the dice tray, the item shop, the battle log and the room chat. Yield decisions and wickedness tile choices appear as prompts on the stage.
+
+Visual effects are driven by state changes from the server, so every player sees the same hits, floats and pops. Fonts are Press Start 2P and Silkscreen from Google Fonts. Chiptune sound is off by default and can be turned on from the table or the landing settings. The nudge plays a bell and shakes the nudged player's screen, with its notice at the bottom right. Reduced-motion preferences and the Animations setting stop the effects.
+
+The art and layout come from `prototypes/5-pixel-brawl-arcade.html`. `public/sprites.js` holds the monster sprites and dice glyphs, `public/stage.js` draws the city, `public/sound.js` plays the effects, and `public/app.js` renders the table.
 
 ## Implemented rules
 
@@ -70,4 +70,4 @@ The HTML, CSS and SVG artwork live in `public/`. `src/engine.js` owns the rules.
 
 Live game: https://king-of-tokyo.beancryptomogul.workers.dev/
 
-This version uses the approved default presentation and one persistent Durable Object per room. `npm run deploy` publishes this game independently. Root release checks passed all 87 selected rules tests and real remote room flows. Local-only server room persistence differs from the hosted Durable Object adapter.
+This version uses one persistent Durable Object per room. `npm run deploy` publishes this game independently. Root release checks passed all 87 selected rules tests and real remote room flows. Local-only server room persistence differs from the hosted Durable Object adapter.
