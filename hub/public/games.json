@@ -397,6 +397,6 @@
     "time": "45 min",
     "url": "https://ticket-to-ride.beancryptomogul.workers.dev/",
     "bg": "#ead6a6",
-    "cover": { "type": "image", "src": "ticket-to-ride.svg" }
+    "cover": { "type": "image", "src": "covers/ticket-to-ride.webp" }
   }
 ]

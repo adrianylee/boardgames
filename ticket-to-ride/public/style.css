@@ -193,7 +193,7 @@ button{font:inherit;color:inherit}
 .nudge:hover{background:#fff7e0}
 
 /* departures board: a parchment sheet like the manifest, with paper split-flap tiles */
-.bezel{flex:1 1 0;min-height:110px;display:flex;flex-direction:column;padding:5px 10px 6px}
+.bezel{flex:1 1 0;min-height:84px;display:flex;flex-direction:column;padding:5px 10px 6px}
 .bhead{display:flex;align-items:baseline;justify-content:space-between;font-family:var(--sc);font-size:16px;border-bottom:2px solid var(--ink);padding-bottom:1px}
 .bhead b{font-weight:400;display:flex;align-items:center;gap:6px}
 .bhead b svg{width:14px;height:14px}
@@ -223,7 +223,7 @@ button{font:inherit;color:inherit}
 .frow.match .fc:nth-child(n+21){background:var(--ox);color:#f7e9c6}
 .frow.clear .fc:nth-child(n+24){color:#2f6a34}
 .bempty{padding:10px 0;font-family:var(--serif);font-style:italic;font-size:13px;color:var(--ink2)}
-#journal{padding:5px 10px;flex:0 1 auto;height:clamp(60px,15vh,150px);min-height:56px;display:flex;flex-direction:column}
+#journal{padding:5px 10px;flex:1 1 clamp(60px,15vh,150px);min-height:56px;display:flex;flex-direction:column}
 .sh{font-family:var(--sc);font-size:15px;border-bottom:1px solid #2b1d12;display:flex;justify-content:space-between;align-items:baseline}
 .lines{overflow:hidden;min-height:0;font-size:13px;line-height:1.22;padding-top:3px;font-family:var(--fell)}
 .lines div{display:flex;gap:5px;align-items:baseline}
