@@ -47,6 +47,6 @@ export function act(s,id,a){
 }
 export function view(s,id,online=[]){
  const visible=s.phase==='reveal'||s.phase==='over'||s.psychic===id&&s.phase!=='spectrum'&&s.phase!=='lobby';
- return {code:s.code,host:s.host,players:s.players.map(p=>({...p,online:online.includes(p.id)})),me:id,phase:s.phase,mode:s.mode,lessExtreme:s.lessExtreme,scores:s.scores,round:s.round,active:s.active,psychic:s.psychic,needle:s.needle,clue:s.clue,spectrum:s.spectrum,target:visible?s.target:null,options:s.psychic===id&&s.phase==='spectrum'?s.options:null,side:s.side,result:s.result,history:s.history,remaining:s.remaining,winner:s.winner,suddenRemaining:s.suddenRemaining};
+ return {code:s.code,host:s.host,players:s.players.map(p=>({...p,online:online.includes(p.id)})),me:id,phase:s.phase,mode:s.mode,lessExtreme:s.lessExtreme,scores:s.scores,round:s.round,active:s.active,psychic:s.psychic,needle:s.needle,clue:s.clue,spectrum:s.spectrum,target:visible?s.target:null,options:s.psychic===id&&s.phase==='spectrum'?s.options:null,side:s.side,result:s.result,history:s.history,remaining:s.remaining,winner:s.winner,suddenRemaining:s.suddenRemaining,waiting:waitingFor(s)};
 }
-export function waitingOn(s){if(['spectrum','clue','ready'].includes(s.phase))return s.psychic;if(s.phase==='guess')return members(s,s.active).find(p=>p.id!==s.psychic)?.id;if(s.phase==='side')return members(s,1-s.active)[0]?.id;return s.host;}
+export function waitingFor(s){if(['spectrum','clue','ready'].includes(s.phase))return [s.psychic];if(s.phase==='guess')return members(s,s.active).filter(p=>p.id!==s.psychic).map(p=>p.id);if(s.phase==='side')return members(s,1-s.active).map(p=>p.id);if(s.phase==='reveal')return [...new Set([s.psychic,s.host])];return [s.host];}

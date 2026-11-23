@@ -3,7 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {resolve,dirname,extname,sep,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID,randomInt,createHash} from 'node:crypto';
-import {createRoom,join,act,view,waitingOn} from './src/engine.js';
+import {createRoom,join,act,view} from './src/engine.js';
+import {newTalk,postChat,chatFor,nudge,cheer} from './src/talk.js';
 const root=dirname(fileURLToPath(import.meta.url)), args=process.argv.slice(2);
 const port=Number(args[args.indexOf('--port')+1])||8943;
 const rooms=new Map(), sockets=new Set();
@@ -13,7 +14,7 @@ const response=(r,status,data)=>{r.writeHead(status,{'Content-Type':'application
 async function body(req){let b='';for await(const chunk of req){b+=chunk;if(b.length>4096)throw Error('Request too large.');}return JSON.parse(b||'{}');}
 function frame(text,opcode=1){const data=Buffer.from(text);let h;if(data.length<126)h=Buffer.from([128|opcode,data.length]);else if(data.length<65536){h=Buffer.alloc(4);h[0]=128|opcode;h[1]=126;h.writeUInt16BE(data.length,2);}else{h=Buffer.alloc(10);h[0]=128|opcode;h[1]=127;h.writeBigUInt64BE(BigInt(data.length),2);}return Buffer.concat([h,data]);}
 function online(room){return [...new Set([...room.clients].filter(c=>!c.socket.destroyed).map(c=>c.id))];}
-function stateFor(room,id){return {type:'state',state:{...view(room.state,id,online(room)),chat:room.chat.map(m=>({...m,p:room.state.players.findIndex(p=>p.id===m.from)})),nudge:room.nudge??null}};}
+function stateFor(room,id){return {type:'state',state:{...view(room.state,id,online(room)),chat:chatFor(room,room.state,id)}};}
 function send(c,data){if(!c.socket.destroyed)c.socket.write(frame(typeof data==='string'?data:JSON.stringify(data)));}
 function broadcast(room){for(const c of room.clients)send(c,stateFor(room,c.id));}
 function seat(room,id){const token=randomUUID()+randomUUID();room.sessions.set(digest(token),id);return {code:room.state.code,id,token};}
@@ -25,7 +26,7 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname==='/api/create'&&req.method==='POST'){
  const b=await body(req),name=clean(b.name);if(!name||name.length>20)throw Error('Use a name of 1 to 20 characters.');
  let code;do{code=Array.from({length:4},()=>String.fromCharCode(65+randomInt(26))).join('');}while(rooms.has(code));
- const id=randomUUID(),room={state:createRoom(code,name,id),sessions:new Map(),clients:new Set(),chat:[],last:Date.now()};rooms.set(code,room);return response(res,200,seat(room,id));
+ const id=randomUUID(),room={state:createRoom(code,name,id),sessions:new Map(),clients:new Set(),chat:[],talk:newTalk(),last:Date.now()};rooms.set(code,room);return response(res,200,seat(room,id));
  }
  const m=url.pathname.match(/^\/api\/([A-Z]{4})\/(join|resume)$/);
  if(m){if(req.method!=='POST')return response(res,405,{error:'POST required.'});const room=rooms.get(m[1]);if(!room)return response(res,404,{error:'Room not found. Local rooms close when the server restarts.'});
@@ -35,7 +36,7 @@ const server=http.createServer(async(req,res)=>{
  if(url.pathname.startsWith('/api/'))return response(res,404,{error:'Not found.'});
  const publicRoot=resolve(root,'public'), target=resolve(publicRoot,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
  if(!target.startsWith(publicRoot+sep))return response(res,403,{error:'Forbidden.'});
- const data=await readFile(target);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'})[extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
+ const data=await readFile(target);res.writeHead(200,{'Content-Type':({'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.mp3':'audio/mpeg'})[extname(target)]||'application/octet-stream','Cache-Control':'no-store'});res.end(data);
  }catch(e){if(e.code==='ENOENT')response(res,404,{error:'File not found.'});else response(res,400,{error:e.message});}
 });
 server.on('upgrade',(req,socket,head)=>{
@@ -53,9 +54,8 @@ server.on('upgrade',(req,socket,head)=>{
  const now=Date.now();if(now-c.rateAt>10000){c.rate=0;c.rateAt=now;}if(++c.rate>100)throw Error('Please slow down.');
  const a=JSON.parse(text);room.last=now;if(!a||typeof a.type!=='string')throw Error('Invalid action.');
  if(a.type==='sync')return send(c,stateFor(room,id));
- if(a.type==='chat'){const text=clean(a.text).slice(0,300);if(text){room.chat.push({id:randomUUID(),from:id,text});room.chat=room.chat.slice(-120);}return broadcast(room);}
- if(a.type==='nudge'){const to=waitingOn(room.state);room.nudge={id:randomUUID(),from:room.state.players.findIndex(p=>p.id===id),to:room.state.players.findIndex(p=>p.id===to),count:1};return broadcast(room);}
- if(a.type==='congrats')return;
+ if(a.type==='chat'){if(postChat(room,room.state,id,a))broadcast(room);return;}
+ if(a.type==='nudge'||a.type==='celebrate'){const event=a.type==='nudge'?nudge(room.talk,room.state,id,a.to??null,now):cheer(room.talk,room.state,id,now);if(event)for(const other of room.clients)send(other,event);return;}
  const next=structuredClone(room.state);act(next,id,a);room.state=next;for(const other of room.clients)if(!next.players.some(p=>p.id===other.id))other.socket.end(frame(Buffer.from([15,162]),8));broadcast(room);
  }catch(e){send(c,{type:'error',message:e.message});}
  }
