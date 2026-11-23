@@ -129,7 +129,7 @@
     "time": "20 min",
     "url": "https://love-letter.beancryptomogul.workers.dev/",
     "bg": "#22362b",
-    "cover": { "type": "image", "src": "love-letter.svg" }
+    "cover": { "type": "image", "src": "covers/love-letter.webp" }
   },
   {
     "id": "just-one",
@@ -217,7 +217,7 @@
     "time": "15 min",
     "url": "https://egyptianratscrew.beancryptomogul.workers.dev/",
     "bg": "#174a3b",
-    "cover": { "type": "image", "src": "egyptian-rat-screw.svg" }
+    "cover": { "type": "image", "src": "covers/egyptian-rat-screw.webp" }
   },
   {
     "id": "thats-not-a-hat",
@@ -239,7 +239,7 @@
     "time": "15 min",
     "url": "https://halli-galli.beancryptomogul.workers.dev/",
     "bg": "#c58c55",
-    "cover": { "type": "image", "src": "halli-galli.svg" }
+    "cover": { "type": "image", "src": "covers/halli-galli.webp" }
   },
   {
     "id": "castle-combo",
@@ -272,7 +272,7 @@
     "time": "15 min",
     "url": "https://gobblet.beancryptomogul.workers.dev/",
     "bg": "#1b1512",
-    "cover": { "type": "image", "src": "gobblet.svg" }
+    "cover": { "type": "image", "src": "covers/gobblet.webp" }
   },
   {
     "id": "no-thanks",

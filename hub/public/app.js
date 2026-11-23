@@ -22,8 +22,16 @@ function media(g, eager) {
   return `<img class="art cover" src="/art/${esc(c.src)}" width="800" height="600" alt="" ${load} decoding="async">`;
 }
 
+// "3–7" -> [3, 7], "2" -> [2, 2], "2+" -> [2, Infinity].
+function seats(p) {
+  const n = String(p).match(/\d+/g)?.map(Number) ?? [];
+  if (!n.length) return [1, Infinity];
+  return [n[0], /\+\s*$/.test(p) ? Infinity : n[1] ?? n[0]];
+}
+
 function card(g, i) {
-  return `<a class="game" style="--i:${i}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)} (opens in a new tab)">
+  const [min, max] = seats(g.players);
+  return `<a class="game" style="--i:${i}" data-q="${esc(`${g.name} ${g.blurb}`.toLowerCase())}" data-min="${min}" data-max="${max}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)} (opens in a new tab)">
     <div class="frame" style="background:${esc(g.bg)}">${media(g, i < 3)}<span class="go" aria-hidden="true">Play ${ARROW}</span></div>
     <div class="meta">
       <div class="title"><h2 class="name">${esc(g.name)}</h2><span class="kind">${esc(g.kind)}</span></div>
@@ -38,11 +46,31 @@ async function main() {
   try {
     const games = await (await fetch("/games.json", { cache: "no-cache" })).json();
     grid.innerHTML = games.map(card).join("") + '<div class="soon">More games<br>coming soon</div>';
+    filter();
   } catch (err) {
     grid.innerHTML = '<p class="error">The shelf could not be loaded. Please refresh.</p>';
   }
 }
 main();
+
+// Search matches the typed letters anywhere in a game's name or description; the player menu keeps games that seat that many.
+const query = document.getElementById("q"), players = document.getElementById("players"), clear = document.getElementById("clear");
+function filter() {
+  const q = query.value.trim().toLowerCase(), want = Number(players.value);
+  let shown = 0;
+  for (const el of document.querySelectorAll("#grid .game")) {
+    const ok = (!q || el.dataset.q.includes(q)) && (!want || (want >= Number(el.dataset.min) && want <= Number(el.dataset.max)));
+    el.hidden = !ok;
+    if (ok) shown++;
+  }
+  const soon = document.querySelector("#grid .soon");
+  if (soon) soon.hidden = Boolean(q || want);
+  document.getElementById("none").hidden = shown > 0 || !document.querySelector("#grid .game");
+  clear.hidden = !query.value;
+}
+query.addEventListener("input", filter);
+players.addEventListener("change", filter);
+clear.addEventListener("click", () => { query.value = ""; filter(); query.focus(); });
 
 const modeBtn = document.getElementById("mode");
 function syncMode() {

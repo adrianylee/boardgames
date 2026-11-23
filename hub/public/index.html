@@ -25,7 +25,19 @@
 <body>
 <div class="wrap">
   <header>
-    <img class="mark" src="/favicon.svg" alt="Board Games" width="40" height="40">
+    <div class="tools">
+      <img class="mark" src="/favicon.svg" alt="Board Games" width="40" height="40">
+      <div class="search" role="search">
+        <svg class="glass" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4"/></svg>
+        <input id="q" type="search" placeholder="Search games" aria-label="Search games by name or description" autocomplete="off" spellcheck="false">
+        <button class="clear" id="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="players">
+        <svg class="people" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c0-2.6 2-4.2 4.5-4.2s4.5 1.6 4.5 4.2M10.5 3.3a2.3 2.3 0 0 1 0 4.5M12.5 9.9c1.3.6 2 2 2 4.1"/></svg>
+        <select id="players" aria-label="Filter by number of players"><option value="">--</option><option value="1">1 player</option><option value="2">2 players</option><option value="3">3 players</option><option value="4">4 players</option><option value="5">5 players</option><option value="6">6 players</option><option value="7">7 players</option><option value="8">8 players</option><option value="9">9 players</option><option value="10">10 players</option><option value="11">11 players</option><option value="12">12 players</option><option value="13">13+ players</option></select>
+        <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+      </div>
+    </div>
     <button class="mode" id="mode" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg>
       <span class="knob" aria-hidden="true"></span>
@@ -34,6 +46,7 @@
   </header>
   <h1 class="sr-only">Board Games</h1>
   <main class="grid" id="grid" aria-label="Games"></main>
+  <p class="none" id="none" role="status" hidden>No games match.</p>
 </div>
 <script src="/app.js" defer></script>
 </body>
