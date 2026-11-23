@@ -1,0 +1,342 @@
+[
+  {
+    "id": "your-majesty",
+    "sourceName": "Your Majesty",
+    "description": "Move the King to a chosen region.",
+    "source": "rules",
+    "pages": [
+      4,
+      6,
+      12
+    ],
+    "placements": 5,
+    "stack": 5,
+    "copies": 1,
+    "optionalContent": false,
+    "status": "source-face-verified"
+  },
+  {
+    "id": "outposts",
+    "sourceName": "Outposts",
+    "description": "Score all regions whose current first-place award is four.",
+    "source": "rules",
+    "pages": [
+      4,
+      11
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "fiesta",
+    "sourceName": "Fiesta",
+    "description": "Score all regions whose current first-place award is five.",
+    "source": "rules",
+    "pages": [
+      6
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "fair",
+    "sourceName": "Fair",
+    "description": "Score one chosen region.",
+    "source": "rules",
+    "pages": [
+      4
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "conspiracy",
+    "sourceName": "Conspiracy",
+    "description": "Move up to five Caballeros of chosen colors from one region.",
+    "source": "rules",
+    "pages": [
+      4
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "intrigue",
+    "sourceName": "Intrigue",
+    "description": "Move up to two own and two opposing Caballeros.",
+    "source": "rules",
+    "pages": [
+      10
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "withdrawal",
+    "sourceName": "Withdrawal",
+    "description": "Each opponent returns three pieces from regions or Court to Province, starting on the left.",
+    "source": "rules",
+    "pages": [
+      11
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "coup",
+    "sourceName": "Coup",
+    "description": "Choose a source region. Each opponent moves all their pieces there to a region chosen by Secret disc.",
+    "source": "rules",
+    "pages": [
+      11
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "militia",
+    "sourceName": "Militia",
+    "description": "Place up to two own Court pieces in eligible regions, ignoring ordinary adjacency but excluding Castillo.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "adopted-home",
+    "sourceName": "Adopted Home",
+    "description": "Move your Grande to an eligible region.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "revelation",
+    "sourceName": "Revelation",
+    "description": "Score Castillo then return pieces inside without redistribution.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "empowerment",
+    "sourceName": "Empowerment",
+    "description": "Privately recover current or discarded Power card, without changing lowest-card first player.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "enactment",
+    "sourceName": "Enactment",
+    "description": "Place or move a Scoring tile, including Castillo, without altering the King region or stacking tiles.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": false,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "stand-in",
+    "sourceName": "Stand-in",
+    "description": "Swap the King and a Grande when both are in regions.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "exile",
+    "sourceName": "Exile",
+    "description": "Move the King to France or Portugal.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "entourage",
+    "sourceName": "Entourage",
+    "description": "Move the King and two chosen Caballeros from old to new region, as many as possible.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "rebellion",
+    "sourceName": "Rebellion",
+    "description": "Move the King beside Castillo. Protect Castillo, make all regions adjacent, and retain contents after Castillo scoring.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "chalet",
+    "sourceName": "Chalet",
+    "description": "Move the King to a nonempty region with the fewest total Caballeros, choosing among ties.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "competition",
+    "sourceName": "Competition",
+    "description": "Move the King to a region and send all Grandes from that region into Castillo.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "infiltration",
+    "sourceName": "Infiltration",
+    "description": "Keep the King fixed and allow own ordinary placement in his region this turn.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "civil-war",
+    "sourceName": "Civil War",
+    "description": "Each opponent secretly selects a region and returns all their pieces there to Province.",
+    "source": "rules",
+    "pages": [
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "veto",
+    "sourceName": "Veto",
+    "description": "Prevent one announced entire special action this round or next. Decide before it starts.",
+    "source": "rules",
+    "pages": [
+      10,
+      12
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "rivalries",
+    "sourceName": "Rivalries",
+    "description": "Everyone secretly chooses a region. Score regions selected exactly once.",
+    "source": "rules",
+    "pages": [
+      10
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  },
+  {
+    "id": "delegation",
+    "sourceName": "Delegation",
+    "description": "Move any number of own pieces from one region, or place up to two own Court pieces in chosen regions.",
+    "source": "rules",
+    "pages": [
+      10
+    ],
+    "placements": null,
+    "stack": null,
+    "copies": null,
+    "optionalContent": true,
+    "status": "reference-only-incomplete-face"
+  }
+]
