@@ -6,6 +6,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const clamp = (lo, hi, v) => Math.max(lo, Math.min(hi, v));
 const LOCS = ["castle", "village"];
 const LOC_NAME = { castle: "Castle", village: "Village" };
+const isPurse = (c) => c.score.k === "purse";
 const other = (loc) => (loc === "castle" ? "village" : "castle");
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = {
@@ -17,7 +18,8 @@ const store = {
 // ---------- state ----------
 let S = null, ws = null, seat = null, retry = 0, connected = false;
 let first = true, lastSeq = 0, lastNudge = 0, nudgeAt = 0;
-// pick: the card being bought. step is "choice" (buy or face down), "neighbor" or "cell".
+// pick: the card being bought. step is "choice" (buy or face down), "alt" (which half of an A OR B ability),
+// "neighbor", "discard" (a card of the other row) or "cell". alt, neighbor and discard hold the answers so far.
 let pick = null;
 let modal = null;            // { kind: "opp", p } or { kind: "results" }
 let resultsDismissed = false, celebrated = false;
@@ -101,8 +103,8 @@ function onState(next) {
   if (S.phase !== "over") { resultsDismissed = false; celebrated = false; if (modal?.kind === "results") modal = null; }
   render();
   if (first && S.phase === "over") openResults(true);
-  if (!first && S.phase !== "lobby" && evs.length && evs.length <= 14) play(evs, snap, prev);
-  else if (S.phase !== "lobby") syncPawn(true);
+  if (!first && S.phase !== "lobby" && evs.length && evs.length <= 24) play(evs, snap, prev);
+  else if (S.phase !== "lobby") { syncPawn(true); if (!first && evs.some((e) => e.t === "end")) endFx(0); }
   if (!first && myTurn() && (prev.phase !== "play" || prev.turn !== S.you)) sfx("turn", 300);
   chatSound(); sizeResults();
   first = false;
@@ -197,7 +199,7 @@ function gridHTML(tab, o = {}) {
   const c0 = Math.min(...all.map((x) => x.c)), c1 = Math.max(...all.map((x) => x.c));
   const legal = new Set((o.legal ?? []).map((x) => x.r + "," + x.c));
   const pos = (r, c) => `grid-row:${r - r0 + 1};grid-column:${c - c0 + 1}`;
-  const cells = tab.map((e) => `<div class="tcell" data-r="${e.r}" data-c="${e.c}" style="${pos(e.r, e.c)}">${e.faceDown ? Art.faceDownCard(e.card) : Art.card(e.card)}${o.badge ? o.badge(e) : ""}</div>`);
+  const cells = tab.map((e) => `<div class="tcell" data-r="${e.r}" data-c="${e.c}" style="${pos(e.r, e.c)}">${e.faceDown ? Art.faceDownCard(e.card) : Art.card(e.card, { stored: isPurse(e.card) ? e.gold : undefined })}${o.badge ? o.badge(e) : ""}</div>`);
   for (const x of ext) {
     const k = x.r + "," + x.c;
     if (at.has(k)) continue;
@@ -211,7 +213,7 @@ const discHTML = (p) => LOCS.filter((l) => p.discounts[l] > 0).map((l) => `<span
 function scoreTip(p) {
   const s = p.score; if (!s) return "";
   const cards = s.cards.reduce((a, c) => a + c.pts, 0);
-  return `Cards ${cards} + keys ${s.keys} = ${s.total}${s.purse.stored ? `. Gold stored on purse cards: ${s.purse.stored}${s.purse.wasted ? ` (${s.purse.wasted} more cannot be stored)` : ""}` : ""}`;
+  return `Cards ${cards} + keys ${s.keys} = ${s.total}${s.stored ? `. Gold stored on purse cards: ${s.stored}` : ""}`;
 }
 
 // Opponents
@@ -254,12 +256,16 @@ function renderRows() {
 function syncRows() {
   const canAct = myTurn();
   for (const row of $$(".mrow")) {
-    const active = row.dataset.loc === S.messenger;
-    row.classList.toggle("active", active); row.classList.toggle("dim", !active);
+    const loc = row.dataset.loc, discarding = pick?.step === "discard" && pick.discardLoc === loc;
+    const active = loc === S.messenger && !(pick?.step === "discard");
+    row.classList.toggle("active", active || discarding); row.classList.toggle("dim", !active && !discarding);
+    row.classList.toggle("pickdiscard", discarding);
     for (const slot of $$(".slot[data-slot]", row)) {
-      const can = active && canAct;
+      const n = Number(slot.dataset.slot), mine = pick?.loc === loc && pick?.slot === n;
+      const can = (active && canAct) || (discarding && !mine);
       slot.classList.toggle("can", can);
-      slot.classList.toggle("sel", pick?.loc === row.dataset.loc && pick?.slot === Number(slot.dataset.slot));
+      slot.classList.toggle("dpick", discarding && !mine);
+      slot.classList.toggle("sel", mine);
       if (can) { slot.setAttribute("role", "button"); slot.tabIndex = 0; } else { slot.removeAttribute("role"); slot.removeAttribute("tabindex"); }
     }
   }
@@ -301,7 +307,20 @@ function neighbours() {
   const n = S.players.length, me_ = S.you;
   return [{ i: (me_ + 1) % n, side: "Left" }, { i: (me_ + n - 1) % n, side: "Right" }];
 }
-const needsNeighbour = (c) => c.ability.k === "per" && c.ability.from === "neighbor" && S.players.length >= 3;
+const chosen = (c) => (pick.alt ? c.alt : c.ability);
+const needsNeighbour = (c) => chosen(c).some((e) => e.k === "per" && e.from === "neighbor") && S.players.length >= 3;
+// The row to discard from, when it still has a card to pick (the bought card has already left its row).
+function discardLoc(c) {
+  const ef = chosen(c).find((e) => e.k === "discard");
+  if (!ef) return null;
+  const left = S.display[ef.loc].length - (ef.loc === pick.loc ? 1 : 0);
+  return left > 0 ? ef.loc : null;
+}
+const STEPS = ["choice", "alt", "neighbor", "discard", "cell"];
+function needed(step, c) {
+  if (pick.faceDown) return step === "choice" || step === "cell";
+  return { choice: () => true, alt: () => !!c.alt, neighbor: () => needsNeighbour(c), discard: () => !!discardLoc(c), cell: () => true }[step]();
+}
 function renderDetail() {
   const el = $("#detail");
   $("#inspector").classList.toggle("picking", !!pick && S.phase === "play");
@@ -320,14 +339,18 @@ function renderDetail() {
     const can = gold >= price;
     body = `<button class="btn primary" data-act="buy" ${can ? "" : "disabled"}>Buy for ${price} gold${can ? "" : `<small>You need ${price - gold} more gold</small>`}</button>
       <button class="btn" data-act="facedown">Take face down<small>+6 gold, +2 keys. It scores nothing.</small></button>`;
+  } else if (pick.step === "alt") {
+    body = `<p class="ask">Choose one</p><div class="opts">${[c.ability, c.alt].map((list, i) => `<button class="btn opt" data-alt="${i}">${Art.effectsHTML(list)}</button>`).join('<span class="or">or</span>')}</div>`;
   } else if (pick.step === "neighbor") {
     body = `<p class="ask">Count which neighbour?</p><div class="two">${neighbours().map((x) => `<button class="btn" data-nb="${x.i}">${x.side}<small>${pname(x.i)}</small></button>`).join("")}</div>`;
+  } else if (pick.step === "discard") {
+    body = `<p class="ask pulse">Pick a card to discard from the ${LOC_NAME[pick.discardLoc]} row. You gain its cost in gold.</p>`;
   } else {
     body = `<p class="ask pulse">Click a glowing cell in your castle to place ${pick.faceDown ? "it face down" : esc(c.name)}.</p>`;
   }
   put(el, `<h3>${esc(c.name)}</h3>
     <div class="dcard">${Art.card(c, { price })}</div>
-    <p><b>Ability.</b> ${esc(Art.abilityText(c.ability))}</p>
+    <p><b>Ability.</b> ${esc(Art.abilityText(c))}</p>
     <p><b>Scores.</b> ${esc(Art.scoreText(c.score))}</p>
     <p class="price">Price ${Art.coin()}<b>${price}</b>${price < c.cost ? ` <s>${c.cost}</s>` : ""}</p>
     ${body}
@@ -341,7 +364,8 @@ function logItems() {
     if (["refill"].includes(e.t)) continue;
     const prev = out.at(-1);
     if (e.t === "gain" && prev?.t === "gain" && prev.reason === e.reason && prev.gold === e.gold && prev.keys === e.keys) { prev.who.push(e.player); continue; }
-    out.push(e.t === "gain" ? { ...e, who: [e.player] } : e);
+    if (e.t === "purse" && prev?.t === "purse" && prev.player === e.player) { prev.gold += e.gold; prev.cards.push(e.card); continue; }
+    out.push(e.t === "gain" ? { ...e, who: [e.player] } : e.t === "purse" ? { ...e, cards: [e.card] } : e);
   }
   return out.slice(-6);
 }
@@ -356,6 +380,8 @@ function logLine(e) {
       const who = e.who.length === S.players.length && e.who.length > 1 ? "Everyone" : e.who.map(p).join(", ");
       return `${who} gained ${what}.`;
     }
+    case "purse": return e.cards.length === 1 ? `${p(e.player)} stored ${e.gold} gold on <b>${esc(cname(e.cards[0]) ?? "a purse")}</b>.` : `${p(e.player)} stored ${e.gold} gold on ${e.cards.length} purses.`;
+    case "discard": return `${p(e.player)} discarded <b>${esc(cname(e.card) ?? "a card")}</b> from the ${LOC_NAME[e.loc]} row.`;
     case "messenger": return `The messenger goes to the ${LOC_NAME[e.to]}.`;
     case "close": return `The ${LOC_NAME[e.loc]} is closed.`;
     case "end": return "Game over.";
@@ -499,6 +525,8 @@ function play(evs, snap, prev) {
       }
       case "buy": t = buyFx(e, snap, prev, loc, t); break;
       case "gain": gainFx(e, t); gains = true; break;
+      case "purse": t = purseFx(e, t); break;
+      case "discard": t = discardFx(e, snap, t); break;
       case "messenger": { const to = e.to, at = t; later(at, () => slidePawn(to)); sfx("messenger", at); loc = to; t += 120; break; }
       case "refill": dealFx(e, t); t += rm ? 0 : 200; break;
       case "close": closeFx(e.loc, t); sfx("close", t); break;
@@ -529,6 +557,37 @@ function buyFx(e, snap, prev, loc, t) {
 function gainFx(e, t) {
   if (e.gold) { bubble(e.player, `+${e.gold} ${Art.coin()}`, "gold", t); pop(statEl(e.player, "gold"), t + 200); sfx("coin", t); }
   if (e.keys) { bubble(e.player, `+${e.keys} ${Art.key()}`, "keys", t + (e.gold ? 160 : 0)); pop(statEl(e.player, "keys"), t + 200); sfx("key", t + (e.gold ? 160 : 0)); }
+}
+// Gold from the supply drops onto a purse card, from the owner's gold counter.
+function purseFx(e, t) {
+  const card = (e.player === S.you ? $("#grid") : $(`.opp[data-p="${e.player}"]`))?.querySelector(`.cc-card[data-id="${e.card}"]`);
+  sfx("coin", t);
+  if (!card || reduced()) return t;
+  const to = card.getBoundingClientRect(), from = (statEl(e.player, "gold") ?? card).getBoundingClientRect();
+  const el = document.createElement("div");
+  el.className = "bubble gold coinfly"; el.innerHTML = `+${e.gold} ${Art.coin()}`;
+  el.style.left = from.left + from.width / 2 + "px"; el.style.top = from.top + "px";
+  fxLayer().append(el);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height * 0.35 - from.top;
+  el.animate([
+    { transform: "translate(-50%,0) scale(.6)", opacity: 0 },
+    { transform: `translate(calc(-50% + ${dx * 0.4}px),${dy * 0.4 - 46}px) scale(1.2)`, opacity: 1, offset: 0.35 },
+    { transform: `translate(calc(-50% + ${dx}px),${dy}px) scale(.9)`, opacity: 1, offset: 0.85 },
+    { transform: `translate(calc(-50% + ${dx}px),${dy}px) scale(.5)`, opacity: 0 },
+  ], { duration: 900, delay: t, fill: "both", easing: "ease-in-out" }).finished.then(() => el.remove(), () => el.remove());
+  const badge = card.querySelector(".cc-stored");
+  pop(badge, t + 700); holdHidden(badge, t + 600);
+  return t + 220;
+}
+// The discarded card sweeps to its row's discard pile; the gold it pays arrives as the gain event that follows.
+function discardFx(e, snap, t) {
+  const src = was(snap, e.card), pile = $(`.pile.disc[data-loc="${e.loc}"]`);
+  sfx("sweep", t);
+  if (reduced() || !src || !pile) return t + 120;
+  const target = pile.getBoundingClientRect();
+  fly(src.html, src.rect, target.width ? target : src.rect, t, 420, 8);
+  holdHidden(pile.querySelector(".cc-card"), t + 420);
+  return t + 460;
 }
 function dealFx(e, t) {
   sfx("deal", t);
@@ -641,7 +700,7 @@ function resultsHTML() {
     const r = rs[i], p = S.players[i], pts = new Map(r.cards.map((c) => [c.id, c]));
     const badge = (e) => {
       const c = e.faceDown ? null : pts.get(e.card.id); if (!c) return e.faceDown ? '<span class="ptsbadge zero">0</span>' : "";
-      return `<span class="ptsbadge">${c.pts}</span>${c.stored != null ? `<span class="stored">${Art.coin()}${c.stored}</span>` : ""}`;
+      return `<span class="ptsbadge">${c.pts}</span>`;
     };
     const cards = r.cards.reduce((a, c) => a + c.pts, 0);
     return `<div class="rcol${win.has(i) ? " win" : ""}" style="--pc:${p.color}">
@@ -651,7 +710,7 @@ function resultsHTML() {
         <div><span>Cards</span><b>${cards}</b></div>
         <div><span>${Art.key()} Keys</span><b>${r.keys}</b></div>
         <div class="rtotal"><span>Total</span><b>${r.total}</b></div>
-        <div class="rgold"><span>${Art.coin()} Gold left</span><b>${r.gold}</b>${r.purse.stored ? `<small>${r.purse.stored} stored on purse cards${r.purse.wasted ? `, ${r.purse.wasted} unused` : ""}</small>` : ""}</div>
+        <div class="rgold"><span>${Art.coin()} Gold left over</span><b>${r.gold}</b>${r.stored ? `<small>${r.stored} more gold stored on purse cards</small>` : ""}</div>
       </div></div>`;
   }).join("");
   const foot = S.isHost
@@ -660,7 +719,7 @@ function resultsHTML() {
   return `<button class="x" data-act="closeModal" aria-label="Close and look at the table">&times;</button>
     <h2 class="big">Game over</h2><p class="winline">${title}</p>
     <div class="rcols n${rs.length}">${cols}</div>
-    ${tied ? '<p class="hint">Tied on points: the most gold left wins, and players still tied share the win.</p>' : ""}
+    ${tied ? '<p class="hint">Tied on points: the most gold left over (not stored on purse cards) wins, and players still tied share the win.</p>' : ""}
     <div class="mfoot">${foot}<button class="btn" data-act="closeModal">Look at the table</button></div>`;
 }
 function sizeResults() {
@@ -676,35 +735,54 @@ function toast(msg, kind = "") {
   setTimeout(() => t.classList.add("out"), 3600); setTimeout(() => t.remove(), 4100);
 }
 function selectSlot(slotEl) {
-  if (!myTurn() || slotEl.dataset.loc !== S.messenger) return;
-  const slot = Number(slotEl.dataset.slot), c = S.display[S.messenger][slot];
+  if (!myTurn()) return;
+  const slot = Number(slotEl.dataset.slot);
+  if (pick?.step === "discard") {
+    if (slotEl.dataset.loc !== pick.discardLoc || (pick.loc === pick.discardLoc && slot === pick.slot)) return;
+    pick.discard = pick.loc === pick.discardLoc && slot > pick.slot ? slot - 1 : slot;
+    return advance();
+  }
+  if (slotEl.dataset.loc !== S.messenger) return;
+  const c = S.display[S.messenger][slot];
   if (!c) return;
   if (pick?.slot === slot) return cancelPick();
-  pick = { loc: S.messenger, slot, id: c.id, step: "choice", faceDown: null, neighbor: null };
-  sfx("tick"); syncRows(); renderDetail(); renderGrid();
+  pick = { loc: S.messenger, slot, id: c.id, step: "choice", faceDown: null, alt: null, neighbor: null, discard: null, discardLoc: null };
+  sfx("tick"); refreshPick();
 }
-function cancelPick() { if (!pick) return; pick = null; syncRows(); renderDetail(); renderGrid(); }
+function refreshPick() { syncRows(); renderDetail(); renderGrid(); }
+function cancelPick() { if (!pick) return; pick = null; refreshPick(); }
+// Move to the next step this card still needs, after the current one has been answered.
+function advance() {
+  const c = S.display[pick.loc][pick.slot];
+  for (const step of STEPS.slice(STEPS.indexOf(pick.step) + 1)) {
+    if (!needed(step, c)) continue;
+    if (step === "discard") pick.discardLoc = discardLoc(c);
+    if (step === "cell" && S.legal.length === 1) return submit(S.legal[0]);
+    pick.step = step; refreshPick();
+    if (step === "cell" && innerWidth <= 700) $("#mine").scrollIntoView({ block: "nearest", behavior: "smooth" });
+    return;
+  }
+}
 function backStep() {
+  if (!pick) return;
   if (pick.step === "choice") return cancelPick();
-  const hadNeighbour = pick.step === "cell" && pick.neighbor != null;
-  pick.step = hadNeighbour ? "neighbor" : "choice"; pick.neighbor = null;
-  if (!hadNeighbour) pick.faceDown = null;
-  renderDetail(); renderGrid();
+  const c = S.display[pick.loc][pick.slot];
+  let i = STEPS.indexOf(pick.step) - 1;
+  while (i > 0 && !needed(STEPS[i], c)) i--;
+  const to = STEPS[i];
+  if (to === "choice") Object.assign(pick, { faceDown: null, alt: null, neighbor: null, discard: null });
+  if (to === "alt") Object.assign(pick, { alt: null, neighbor: null, discard: null });
+  if (to === "neighbor") Object.assign(pick, { neighbor: null, discard: null });
+  if (to === "discard") pick.discard = null;
+  pick.step = to; refreshPick();
 }
-function toCellStep() {
-  if (S.legal.length === 1) return submit(S.legal[0]);
-  pick.step = "cell"; renderDetail(); renderGrid();
-  if (innerWidth <= 700) $("#mine").scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-function choose(faceDown) {
-  pick.faceDown = faceDown;
-  if (!faceDown && needsNeighbour(S.display[pick.loc][pick.slot])) { pick.step = "neighbor"; return renderDetail(); }
-  toCellStep();
-}
+function choose(faceDown) { pick.faceDown = faceDown; advance(); }
 function submit(cell) {
   const a = { type: "buy", slot: pick.slot, faceDown: !!pick.faceDown, r: cell.r, c: cell.c };
+  if (pick.alt) a.alt = true;
   if (pick.neighbor != null) a.neighbor = pick.neighbor;
-  pick = null; syncRows(); renderDetail(); renderGrid();
+  if (pick.discard != null) a.discard = pick.discard;
+  pick = null; refreshPick();
   send(a);
 }
 function useKey(mode) { cancelPick(); send({ type: "key", mode }); }
@@ -732,18 +810,20 @@ document.addEventListener("click", (e) => {
   }
   if (!S || S.phase === "lobby") return;
   const nb = t.closest("[data-nb]");
-  if (nb && pick) { pick.neighbor = Number(nb.dataset.nb); return toCellStep(); }
+  if (nb && pick) { pick.neighbor = Number(nb.dataset.nb); return advance(); }
+  const alt = t.closest("[data-alt]");
+  if (alt && pick) { pick.alt = alt.dataset.alt === "1"; return advance(); }
   const slot = t.closest(".slot[data-slot]");
   if (slot) return selectSlot(slot);
   const cell = t.closest(".tcell.legal");
   if (cell) { if (pick?.step === "cell") submit({ r: Number(cell.dataset.r), c: Number(cell.dataset.c) }); return; }
   const opp = t.closest("[data-opp]");
   if (opp) return openModal({ kind: "opp", p: Number(opp.dataset.opp) });
-  if (pick && !t.closest("#inspector") && !t.closest("#keys")) cancelPick();
+  if (pick && !t.closest("#inspector") && !t.closest("#keys") && pick.step !== "discard") cancelPick();
 });
 document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
-  if (e.key === "Escape") { if (modal) closeModal(); else if (chatOpen) { chatOpen = false; renderChat(); renderBar(); } else cancelPick(); }
+  if (e.key === "Escape") { if (modal) closeModal(); else if (chatOpen) { chatOpen = false; renderChat(); renderBar(); } else backStep(); }
 });
 $("#startBtn").onclick = () => send({ type: "start" });
 $("#copyBtn").onclick = async () => {

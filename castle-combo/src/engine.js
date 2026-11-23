@@ -2,7 +2,7 @@
 //
 // State: { code, host, phase: "lobby" | "play" | "over", players, turn, keyUsed, turnCount, messenger,
 //          decks, display, discards, closed (each keyed by "castle" | "village"), results, winners, seq, events }
-// Player: { id, name, color, gold, keys, tableau: [{ id, faceDown, r, c }] }
+// Player: { id, name, color, gold, keys, tableau: [{ id, faceDown, r, c, gold }] }  (entry gold sits on a purse card)
 // A turn is { s.turn, s.keyUsed }: at most one key, then exactly one buy. The game ends when every
 // player holds CARDS_EACH cards.
 
@@ -21,43 +21,61 @@ export function shuffle(list, rng = Math.random) {
 }
 
 // ---------- counts and scoring ----------
-// A tableau entry is { id, faceDown, r, c } (state) or { card, faceDown, r, c } (view).
+// A tableau entry is { id, faceDown, r, c, gold } (state) or { card, faceDown, r, c, gold } (view).
 const cardOf = (e) => e.card ?? CARD[e.id];
-const faceUp = (es) => es.filter((e) => !e.faceDown).map(cardOf);
+const up = (es) => es.filter((e) => !e.faceDown);
+const cardsOf = (es) => up(es).map(cardOf);
+const hasDiscount = (card) => card.ability.some((ef) => ef.k === "discount");
+const isPurse = (card) => card.score.k === "purse";
+const goldOn = (e) => e.gold ?? 0;
 
+// Counts run over face-up cards, except facedown, full and empty (spaces of the 3x3 grid).
 const COUNT = {
-  shield: (c, es) => faceUp(es).reduce((a, k) => a + k.shields.filter((x) => x === c.s).length, 0),
-  banner: (c, es) => faceUp(es).filter((k) => k.loc === c.loc).length,
-  distinct: (_, es) => new Set(faceUp(es).flatMap((k) => k.shields)).size,
+  shield: (c, es) => cardsOf(es).reduce((a, k) => a + k.shields.filter((x) => c.s.includes(x)).length, 0),
+  banner: (c, es) => cardsOf(es).filter((k) => k.loc === c.loc).length,
+  distinct: (_, es) => new Set(cardsOf(es).flatMap((k) => k.shields)).size,
   missing: (c, es) => SHIELDS.length - COUNT.distinct(c, es),
+  triples: (_, es) => SHIELDS.reduce((a, s) => a + Math.floor(COUNT.shield({ s: [s] }, es) / 3), 0),
   facedown: (_, es) => es.filter((e) => e.faceDown).length,
-  moves: (_, es) => faceUp(es).filter((k) => k.move).length,
+  full: (_, es) => es.length,
+  empty: (_, es) => GRID * GRID - es.length,
+  cost: (c, es) => cardsOf(es).filter((k) => k.cost === c.n).length,
+  nshields: (c, es) => cardsOf(es).filter((k) => k.shields.length === c.n).length,
+  discounts: (_, es) => cardsOf(es).filter(hasDiscount).length,
+  purses: (_, es) => cardsOf(es).filter(isPurse).length,
+  keys: (_, __, keys) => keys,
+  stored: (_, es) => up(es).reduce((a, e) => a + goldOn(e), 0),
+  richPurses: (c, es) => up(es).filter((e) => isPurse(cardOf(e)) && goldOn(e) >= c.min).length,
 };
-export const countOf = (count, entries) => COUNT[count.t](count, entries);
+export const countOf = (count, entries, keys = 0) => COUNT[count.t](count, entries, keys);
 
 const isCorner = (r, c) => r !== 1 && c !== 1;
 const SPOT = {
   corner: isCorner,
   center: (r, c) => r === 1 && c === 1,
   edge: (r, c) => !isCorner(r, c) && !(r === 1 && c === 1),
-  top: (r) => r === 0, bottom: (r) => r === 2, left: (_, c) => c === 0, right: (_, c) => c === 2, mid: (r) => r === 1,
+  top: (r) => r === 0, bottom: (r) => r === 2, left: (_, c) => c === 0, right: (_, c) => c === 2, mid: (r) => r === 1, midcol: (_, c) => c === 1,
 };
 
-// ctx: { all, stored } where all is the normalised face-up and face-down entries and stored maps purse card id to gold.
+// ctx: { all, keys } where all is the normalised face-up and face-down entries.
 const SCORE = {
-  per: (sc, e, { all }) => {
+  per: (sc, e, { all, keys }) => {
     const scope = {
-      all: all,
+      all,
       row: all.filter((x) => x.r === e.r),
       col: all.filter((x) => x.c === e.c),
-      adj: all.filter((x) => Math.abs(x.r - e.r) + Math.abs(x.c - e.c) === 1),
+      line: all.filter((x) => x.r === e.r || x.c === e.c),
     }[sc.scope];
-    return sc.n * countOf(sc.per, scope);
+    return sc.n * countOf(sc.per, scope, keys);
   },
-  set: (sc, e, { all }) => sc.n * Math.min(...sc.of.map((c) => countOf(c, all))),
-  flat: (sc) => sc.n,
+  set: (sc, e, { all, keys }) => sc.n * Math.min(...sc.of.map((c) => countOf(c, all, keys))),
+  group: (sc, e, { all, keys }) => sc.n * Math.floor(countOf(sc.per, all, keys) / sc.size),
+  if: (sc, e, { all, keys }) => {
+    const n = countOf(sc.when, all, keys);
+    return (sc.test === "none" ? n === 0 : n >= 1) ? sc.n : 0;
+  },
   spot: (sc, e) => (SPOT[sc.where](e.r, e.c) ? sc.n : 0),
-  purse: (sc, e, { stored }) => sc.n * (stored.get(e.id) ?? 0),
+  purse: (sc, e) => sc.n * Math.min(goldOn(e), sc.cap),
 };
 
 const normalise = (tableau) => {
@@ -65,23 +83,15 @@ const normalise = (tableau) => {
   return tableau.map((e) => ({ ...e, r: e.r - r0, c: e.c - c0 }));
 };
 
-// Live or final score of one tableau. Gold is stored on purse cards, highest value first.
-export function scoreTableau(tableau, gold, keys) {
+// Score of one tableau as it stands: gold counts only where it sits on a purse card.
+export function scoreTableau(tableau, keys) {
   const all = tableau.length ? normalise(tableau) : [];
-  const up = all.filter((e) => !e.faceDown);
-  const stored = new Map();
-  let left = gold;
-  for (const e of up.filter((x) => cardOf(x).score.k === "purse").sort((a, b) => cardOf(b).score.n - cardOf(a).score.n)) {
-    const put = Math.min(cardOf(e).score.cap, left);
-    stored.set(cardOf(e).id, put); left -= put;
-  }
-  const cards = up.map((e) => {
-    const card = cardOf(e), row = { id: card.id, pts: SCORE[card.score.k](card.score, e, { all, stored }) };
-    if (card.score.k === "purse") row.stored = stored.get(card.id);
+  const cards = up(all).map((e) => {
+    const card = cardOf(e), row = { id: card.id, pts: SCORE[card.score.k](card.score, e, { all, keys }) };
+    if (isPurse(card)) row.stored = Math.min(goldOn(e), card.score.cap);
     return row;
   });
-  const storedGold = gold - left;
-  return { total: cards.reduce((a, x) => a + x.pts, 0) + keys, cards, keys, purse: { stored: storedGold, wasted: left } };
+  return { total: cards.reduce((a, x) => a + x.pts, 0) + keys, cards, keys, stored: cards.reduce((a, x) => a + (x.stored ?? 0), 0) };
 }
 
 // ---------- tableau placement ----------
@@ -109,28 +119,18 @@ export function legalCells(tableau) {
 }
 
 // ---------- abilities ----------
-// Each resolver returns grants [{ p, gold, keys }]; `nb` is the chosen neighbour's index.
-const ABILITY = {
-  gain: (s, pi, ab) => [{ p: pi, gold: ab.gold, keys: ab.keys }],
-  all: (s, pi, ab) => s.players.map((_, p) => ({ p, gold: ab.gold, keys: ab.keys })),
-  opp: (s, pi, ab) => s.players.flatMap((_, p) => (p === pi ? [] : [{ p, gold: ab.gold, keys: ab.keys }])),
-  per: (s, pi, ab, nb) => {
-    const sources = ab.from === "you" ? [pi] : ab.from === "neighbor" ? [nb] : s.players.flatMap((_, p) => (p === pi ? [] : [p]));
-    const amount = ab.n * sources.reduce((a, p) => a + countOf(ab.per, s.players[p].tableau), 0);
-    return [{ p: pi, [ab.res]: amount }];
-  },
-  discount: () => [],
-};
-
 export function discounts(player) {
   const d = { castle: 0, village: 0 };
   for (const e of player.tableau) {
-    const ab = e.faceDown ? null : CARD[e.id].ability;
-    if (ab?.k === "discount") for (const loc of LOCS) if (ab.loc === loc || ab.loc === "both") d[loc]++;
+    if (e.faceDown) continue;
+    for (const ef of CARD[e.id].ability) if (ef.k === "discount") for (const loc of LOCS) if (ef.loc === loc || ef.loc === "both") d[loc]++;
   }
   return d;
 }
 export const price = (player, card) => Math.max(0, card.cost - discounts(player)[card.loc]);
+
+const purseEntries = (p) => p.tableau.filter((e) => !e.faceDown && isPurse(CARD[e.id]));
+const room = (e) => CARD[e.id].score.cap - goldOn(e);
 
 // ---------- room ----------
 const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k], gold: 0, keys: 0, tableau: [] });
@@ -209,14 +209,56 @@ function useKey(s, pi, a, rng) {
   refill(s, loc, rng);
 }
 
-function neighbourFor(s, pi, card, a) {
-  const needs = card.ability.k === "per" && card.ability.from === "neighbor";
-  if (!needs) return null;
+// Gold from the supply lands on a purse card and stays there.
+function store(s, pi, entry, gold) {
+  if (gold <= 0) return;
+  entry.gold = goldOn(entry) + gold;
+  emit(s, { t: "purse", player: pi, card: entry.id, gold });
+}
+
+// Each effect runs after the card is placed. x: { nb (chosen neighbour or null), discard (display slot), reason }.
+const EFFECT = {
+  gain: (s, pi, ef, x) => grant(s, pi, ef.gold, ef.keys, x.reason),
+  all: (s, pi, ef, x) => s.players.forEach((_, p) => grant(s, p, ef.gold, ef.keys, x.reason)),
+  opp: (s, pi, ef, x) => s.players.forEach((_, p) => { if (p !== pi) grant(s, p, ef.gold, ef.keys, x.reason); }),
+  per: (s, pi, ef, x) => {
+    const from = ef.from === "neighbor" ? x.nb : pi;
+    const amount = ef.n * countOf(ef.per, s.players[from].tableau, s.players[from].keys);
+    grant(s, pi, ef.res === "gold" ? amount : 0, ef.res === "keys" ? amount : 0, x.reason);
+  },
+  discount: () => {},
+  purses: (s, pi, ef) => { for (const e of purseEntries(s.players[pi])) store(s, pi, e, Math.min(ef.n, room(e))); },
+  fill: (s, pi, ef) => {
+    const gain = (e) => CARD[e.id].score.n * room(e);
+    const best = purseEntries(s.players[pi]).filter((e) => room(e) > 0).sort((a, b) => gain(b) - gain(a)).slice(0, ef.count);
+    for (const e of best) store(s, pi, e, room(e));
+  },
+  discard: (s, pi, ef, x) => {
+    if (x.discard == null) return;
+    const [id] = s.display[ef.loc].splice(x.discard, 1);
+    s.discards[ef.loc].push(id);
+    emit(s, { t: "discard", player: pi, loc: ef.loc, card: id, gained: CARD[id].cost });
+    grant(s, pi, CARD[id].cost, 0, x.reason);
+  },
+};
+
+function neighbourFor(s, pi, effects, a) {
+  if (!effects.some((ef) => ef.k === "per" && ef.from === "neighbor")) return null;
   const n = s.players.length, options = [...new Set([(pi + 1) % n, (pi + n - 1) % n])];
   if (a.neighbor == null && options.length === 1) return options[0];
   if (a.neighbor == null) fail("Choose which neighbour to count.");
   if (!options.includes(a.neighbor)) fail("You can only count the player on your left or right.");
   return a.neighbor;
+}
+
+// The display slot to discard from for every discard effect (null when nothing is there to discard).
+function discardSlot(s, effects, a, bought) {
+  const ef = effects.find((e) => e.k === "discard");
+  if (!ef) return null;
+  const shown = s.display[ef.loc].length - (ef.loc === bought.loc ? 1 : 0);
+  if (!shown) return null;
+  if (!Number.isInteger(a.discard) || a.discard < 0 || a.discard >= shown) fail(`Choose a card to discard from the ${ef.loc === "castle" ? "Castle" : "Village"}.`);
+  return a.discard;
 }
 
 function buy(s, pi, a, rng) {
@@ -227,15 +269,17 @@ function buy(s, pi, a, rng) {
   const first = !p.tableau.length, r = first ? 0 : a.r, c = first ? 0 : a.c;
   const bad = placementError(p.tableau, r, c);
   if (bad) fail(bad);
-  const nb = faceDown ? null : neighbourFor(s, pi, card, a);
+  if (a.alt && !faceDown && !card.alt) fail(`${card.name} has no second option.`);
+  const effects = faceDown ? [] : a.alt ? card.alt : card.ability;
+  const x = { nb: neighbourFor(s, pi, effects, a), discard: discardSlot(s, effects, a, card), reason: card.name };
 
   s.display[loc].splice(a.slot, 1);
   p.gold -= cost;
-  p.tableau.push({ id: card.id, faceDown, r, c });
-  emit(s, { t: "buy", player: pi, card: card.id, faceDown, r, c, paid: cost });
+  p.tableau.push({ id: card.id, faceDown, r, c, gold: 0 });
+  emit(s, { t: "buy", player: pi, card: card.id, faceDown, r, c, paid: cost, alt: !!a.alt && !faceDown });
   if (faceDown) grant(s, pi, FACEDOWN_GOLD, FACEDOWN_KEYS, "face-down card");
   else {
-    for (const g of ABILITY[card.ability.k](s, pi, card.ability, nb)) grant(s, g.p, g.gold, g.keys, card.name);
+    for (const ef of effects) EFFECT[ef.k](s, pi, ef, x);
     if (card.move) setMessenger(s, card.move);
   }
   for (const l of LOCS) refill(s, l, rng);
@@ -249,8 +293,18 @@ function endTurn(s) {
   s.turn = (s.turn + 1) % s.players.length;
 }
 
+// Leftover gold goes onto purse cards, highest value first, then in the order they were placed.
+function placeLeftover(s, pi) {
+  const p = s.players[pi];
+  for (const e of purseEntries(p).sort((a, b) => CARD[b.id].score.n - CARD[a.id].score.n)) {
+    const put = Math.min(room(e), p.gold);
+    p.gold -= put; store(s, pi, e, put);
+  }
+}
+
 function finish(s) {
-  const results = s.players.map((p, i) => ({ player: i, name: p.name, gold: p.gold, ...scoreTableau(p.tableau, p.gold, p.keys) }));
+  s.players.forEach((_, i) => placeLeftover(s, i));
+  const results = s.players.map((p, i) => ({ player: i, name: p.name, gold: p.gold, ...scoreTableau(p.tableau, p.keys) }));
   const best = Math.max(...results.map((r) => r.total));
   let winners = results.filter((r) => r.total === best);
   const richest = Math.max(...winners.map((r) => r.gold));
@@ -291,7 +345,7 @@ export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id), me = s.players[you];
   const myTurn = s.phase === "play" && s.turn === you;
   // Face-down cards stay identified: everyone saw the card in the display before it was taken.
-  const resolve = (p) => p.tableau.map((e) => ({ card: CARD[e.id], faceDown: e.faceDown, r: e.r, c: e.c }));
+  const resolve = (p) => p.tableau.map((e) => ({ card: CARD[e.id], faceDown: e.faceDown, r: e.r, c: e.c, gold: goldOn(e) }));
   return {
     code: s.code, phase: s.phase, you, isHost: s.host === id, turn: s.turn, keyUsed: s.keyUsed, turnCount: s.turnCount,
     messenger: s.messenger, closed: s.closed, seq: s.seq, events: s.events, winners: s.winners, results: s.results,
@@ -302,7 +356,7 @@ export function view(s, id, online = []) {
     legal: myTurn ? legalCells(me.tableau) : [],
     players: s.players.map((p) => ({
       name: p.name, color: p.color, gold: p.gold, keys: p.keys, tableau: resolve(p), discounts: discounts(p),
-      score: s.phase === "lobby" ? null : scoreTableau(p.tableau, p.gold, p.keys),
+      score: s.phase === "lobby" ? null : scoreTableau(p.tableau, p.keys),
       online: online.includes(p.id), host: p.id === s.host,
     })),
   };

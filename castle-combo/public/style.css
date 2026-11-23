@@ -34,7 +34,7 @@ h4 { font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacin
 .x { position: absolute; right: 10px; top: 8px; width: 32px; height: 32px; border: 3px solid var(--ink); border-radius: 50%; background: #fff; cursor: pointer; font: 900 20px/1 var(--font-body); box-shadow: 2px 2px 0 var(--ink); }
 input { font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 9px 12px; width: 100%; }
 label { display: grid; gap: 5px; font-weight: 900; font-size: 13px; }
-.opt { font-weight: 700; opacity: .6; }
+.field-hint { font-weight: 700; opacity: .6; }
 .err { color: var(--red); font-weight: 800; min-height: 1.2em; }
 .hint { font-weight: 700; font-size: 13px; opacity: .75; margin-top: 8px; }
 .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; background: var(--pc); border: 2px solid var(--ink); flex: none; }
@@ -322,3 +322,19 @@ form { display: grid; gap: 12px; margin-top: 16px; text-align: left; }
   .opp .flag:not(.go) { display: none; }
   .opp .oscore b { font-size: 22px; }
 }
+
+/* choosing between the two halves of an "A or B" ability, and picking a card to discard */
+#detail .opts { display: grid; gap: 4px; justify-items: stretch; }
+#detail .opts .or { font: 16px/1 var(--font-title); letter-spacing: .06em; text-align: center; color: var(--red); text-transform: uppercase; }
+#detail .btn.opt { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px 4px; font-weight: 800; margin-top: 0; padding: 6px 8px; }
+#detail .btn.opt .ef { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; justify-content: center; }
+#detail .btn.opt .ic { width: 22px; height: 22px; }
+#detail .btn.opt b { font: 20px/1 var(--font-title); font-weight: 400; }
+#detail .btn.opt .lbl { font: 15px/1 var(--font-title); }
+#detail .btn.opt .lbl.nb { font: 800 11px/1 var(--font-body); }
+#detail .btn.opt .per { font-size: 11px; opacity: .8; }
+.mrow.pickdiscard { opacity: 1; filter: none; box-shadow: 0 0 0 4px var(--yellow), 4px 4px 0 4px var(--ink); }
+.slot.dpick .cc-card { outline: 4px solid var(--red); animation: dpulse 1s ease-in-out infinite; }
+.slot.dpick.can:hover { transform: translateY(-8px) rotate(-1deg); }
+@keyframes dpulse { 50% { outline-color: var(--yellow); } }
+.bubble.coinfly .ic { width: 22px; height: 22px; }

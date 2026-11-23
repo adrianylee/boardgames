@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoom, join, act, view, waitingOn, scoreTableau, discounts, price, legalCells } from "../src/engine.js";
-import { CARDS, CARD } from "../src/cards.js";
+import { CARDS, CARD, SHIELDS } from "../src/cards.js";
 
 const BY_NAME = Object.fromEntries(CARDS.map((c) => [c.name, c]));
 const id = (name) => (BY_NAME[name] ?? assert.fail("no card " + name)).id;
+const CHAPLAIN_DOUBLE = CARDS.find((c) => c.name === "Chaplain" && c.shields.length === 2);
+const CHAPLAIN_SINGLE = CARDS.find((c) => c.name === "Chaplain" && c.shields.length === 1);
 
 function mulberry32(a) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -19,11 +21,29 @@ function table(n = 2, seed = 1) {
   return s;
 }
 const display = (s, loc, names) => { s.display[loc] = names.map(id); for (const k of s.display[loc]) for (const l of ["castle", "village"]) s.decks[l] = s.decks[l].filter((x) => x !== k); };
-const give = (s, pi, cards) => { for (const [name, r, c, faceDown = false] of cards) s.players[pi].tableau.push({ id: id(name), faceDown, r, c }); };
+const give = (s, pi, cards) => { for (const [name, r, c, faceDown = false, gold = 0] of cards) s.players[pi].tableau.push({ id: id(name), faceDown, r, c, gold }); };
 const buy = (s, pi, slot, r = 0, c = 0, extra = {}) => act(s, "id" + pi, { type: "buy", slot, faceDown: false, r, c, ...extra });
 const down = (s, pi, slot, r = 0, c = 0) => act(s, "id" + pi, { type: "buy", slot, faceDown: true, r, c });
 const SNAKE = [[0, 0], [0, 1], [0, 2], [1, 2], [1, 1], [1, 0], [2, 0], [2, 1], [2, 2]];
 const err = (re) => (e) => re.test(e.message);
+const goldAt = (s, pi, name) => s.players[pi].tableau.find((e) => e.id === id(name)).gold;
+const events = (s, t) => s.events.filter((e) => e.t === t);
+
+test("deck: 78 cards that match the rulebook's shield table", () => {
+  assert.equal(CARDS.length, 78);
+  assert.equal(new Set(CARDS.map((c) => c.id)).size, 78);
+  const count = (loc) => SHIELDS.map((s) => CARDS.filter((c) => c.loc === loc).reduce((a, c) => a + c.shields.filter((x) => x === s).length, 0));
+  assert.deepEqual(count("castle"), [14, 12, 11, 8, 7, 0]);
+  assert.deepEqual(count("village"), [1, 5, 6, 10, 11, 20]);
+  for (const loc of ["castle", "village"]) {
+    const here = CARDS.filter((c) => c.loc === loc);
+    assert.equal(here.length, 39);
+    assert.equal(here.filter((c) => c.move).length, 19, loc + " messenger icons");
+  }
+  assert.ok(CARDS.every((c) => !c.move || c.move !== c.loc), "an icon always sends the messenger to the other location");
+  assert.equal(CARDS.filter((c) => c.name === "Chaplain").length, 2);
+  assert.notEqual(CHAPLAIN_DOUBLE.id, CHAPLAIN_SINGLE.id);
+});
 
 test("lobby: join rules and starting", () => {
   const s = createRoom("T", "A", "a");
@@ -86,39 +106,41 @@ test("key: refresh discards the three cards and reveals three new ones", () => {
 
 test("buy: pays the cost, refills the display, passes the turn", () => {
   const s = table();
-  display(s, "village", ["Sheriff Grizzle", "Farmer Turnip", "Cobbler Tack"]);
+  display(s, "village", ["Mercenary", "Squire", "Spice Merchant"]);
   buy(s, 0, 0);
-  assert.equal(s.players[0].gold, 11);
-  assert.deepEqual(s.players[0].tableau, [{ id: id("Sheriff Grizzle"), faceDown: false, r: 0, c: 0 }]);
+  assert.equal(s.players[0].gold, 15 - 6 + 2, "Mercenary pays 6 and gains 1 per different shield (red and yellow)");
+  assert.deepEqual(s.players[0].tableau, [{ id: id("Mercenary"), faceDown: false, r: 0, c: 0, gold: 0 }]);
   assert.equal(s.display.village.length, 3);
   assert.equal(s.turn, 1);
 });
 
 test("buy: discounts reduce the price to a minimum of zero, never paying out", () => {
   const s = table();
-  give(s, 0, [["Candlemaker Wick", 0, 0], ["Woodcutter Timber", 0, 1]]);
-  assert.deepEqual(discounts(s.players[0]), { castle: 1, village: 2 });
-  display(s, "village", ["Sheriff Grizzle", "Farmer Turnip", "Cobbler Tack"]);
-  buy(s, 0, 0, 0, 2);
-  assert.equal(s.players[0].gold, 13);
-  s.turn = 0;
+  give(s, 0, [["Chatelaine", 0, 0], ["Squire", 0, 1]]);
+  assert.deepEqual(discounts(s.players[0]), { castle: 2, village: 1 });
+  assert.equal(price(s.players[0], BY_NAME["Prince"]), 4);
+  assert.equal(price(s.players[0], BY_NAME["Steward"]), 0, "cost 0 stays 0");
+  give(s, 0, [["Baron", 0, 2]]);
+  assert.deepEqual(discounts(s.players[0]), { castle: 3, village: 2 });
+  display(s, "village", ["Master-at-arms", "Squire", "Spice Merchant"]);
   buy(s, 0, 0, 1, 0);
-  assert.equal(s.players[0].gold, 13 + 2, "Farmer costs 1, discount 2: pay 0, then gain 2");
+  assert.equal(s.players[0].gold, 15 + 3, "cost 2, discount 2: pay 0, then gain 1 gold per red shield (Squire and both of its own)");
 });
 
 test("buy: a discount card does not discount its own purchase", () => {
   const s = table();
-  display(s, "village", ["Candlemaker Wick", "Farmer Turnip", "Cobbler Tack"]);
-  assert.equal(view(s, "id0").prices.village[0], 2);
+  display(s, "village", ["Armorer", "Master-at-arms", "Spice Merchant"]);
+  assert.equal(view(s, "id0").prices.village[0], 3);
   buy(s, 0, 0);
-  assert.equal(s.players[0].gold, 13);
-  assert.equal(price(s.players[0], BY_NAME["Sheriff Grizzle"]), 3);
+  assert.equal(s.players[0].gold, 12);
+  assert.equal(price(s.players[0], BY_NAME["Master-at-arms"]), 1);
   assert.equal(view(s, "id0").players[0].discounts.village, 1);
+  assert.equal(view(s, "id0").players[0].discounts.castle, 1);
 });
 
 test("buy: cannot afford, invalid slot, wrong turn", () => {
   const s = table();
-  display(s, "village", ["Sheriff Grizzle", "Farmer Turnip", "Cobbler Tack"]);
+  display(s, "village", ["Mercenary", "Squire", "Spice Merchant"]);
   s.players[0].gold = 3;
   assert.throws(() => buy(s, 0, 0), err(/cannot afford/));
   assert.throws(() => buy(s, 0, 5), err(/Choose one of the cards/));
@@ -129,45 +151,47 @@ test("buy: cannot afford, invalid slot, wrong turn", () => {
 
 test("buy: only cards at the messenger's location", () => {
   const s = table();
-  display(s, "castle", ["Queen Marigold", "King Barnaby", "Crown Prince Tobin"]);
+  display(s, "castle", ["Duchess", "Knight", "Officer"]);
   assert.equal(s.messenger, "village");
   act(s, "id0", { type: "key", mode: "move" });
   buy(s, 0, 0);
-  assert.equal(s.players[0].tableau[0].id, id("Queen Marigold"));
+  assert.equal(s.players[0].tableau[0].id, id("Duchess"));
 });
 
 test("face-down: free, +6 gold +2 keys, no ability, no messenger move", () => {
   const s = table(2);
-  display(s, "village", ["Gardener Bloom", "Farmer Turnip", "Cobbler Tack"]);
+  display(s, "village", ["Doctor", "Squire", "Spice Merchant"]);
   down(s, 0, 0);
   assert.equal(s.players[0].gold, 21);
   assert.equal(s.players[0].keys, 4);
-  assert.equal(s.messenger, "village", "Gardener Bloom's move icon is ignored face down");
+  assert.equal(s.messenger, "village", "Doctor's messenger icon is ignored face down");
   assert.equal(s.players[0].tableau[0].faceDown, true);
-  assert.equal(discounts({ tableau: [{ id: id("Candlemaker Wick"), faceDown: true, r: 0, c: 0 }] }).village, 0);
+  assert.equal(discounts({ tableau: [{ id: id("Squire"), faceDown: true, r: 0, c: 0 }] }).village, 0);
   s.players[1].gold = 0;
   down(s, 1, 0);
   assert.equal(s.players[1].gold, 6, "a broke player can still take a face-down card");
 });
 
-test("face-down cards give no ability gold, even for an all-players card", () => {
+test("face-down cards give no ability, even for an all-players card", () => {
   const s = table(3);
-  display(s, "village", ["Brewer Hops", "Farmer Turnip", "Cobbler Tack"]);
+  s.messenger = "castle";
+  display(s, "castle", ["Royal Guard", "Knight", "Officer"]);
   down(s, 0, 0);
   assert.deepEqual(s.players.map((p) => p.gold), [21, 15, 15]);
+  assert.deepEqual(s.players.map((p) => p.keys), [4, 2, 2]);
 });
 
 test("placement: first card is stored at the origin", () => {
   const s = table();
-  display(s, "village", ["Farmer Turnip", "Cobbler Tack", "Sheriff Grizzle"]);
+  display(s, "village", ["Squire", "Spice Merchant", "Beekeeper"]);
   buy(s, 0, 0, 2, 2);
   assert.deepEqual([s.players[0].tableau[0].r, s.players[0].tableau[0].c], [0, 0]);
 });
 
 test("placement: must touch an existing card on an empty cell", () => {
   const s = table();
-  give(s, 0, [["Queen Marigold", 0, 0]]);
-  display(s, "village", ["Farmer Turnip", "Cobbler Tack", "Sheriff Grizzle"]);
+  give(s, 0, [["Duchess", 0, 0]]);
+  display(s, "village", ["Squire", "Spice Merchant", "Beekeeper"]);
   assert.throws(() => buy(s, 0, 0, 0, 0), err(/taken/));
   assert.throws(() => buy(s, 0, 0, 1, 1), err(/touch/));
   assert.throws(() => buy(s, 0, 0, 0, 2), err(/touch/));
@@ -178,8 +202,8 @@ test("placement: must touch an existing card on an empty cell", () => {
 
 test("placement: three in a row fit, a fourth is rejected from either end", () => {
   const s = table();
-  give(s, 0, [["Queen Marigold", 0, 0], ["King Barnaby", 0, 1], ["Crown Prince Tobin", 0, 2]]);
-  display(s, "village", ["Farmer Turnip", "Cobbler Tack", "Sheriff Grizzle"]);
+  give(s, 0, [["Duchess", 0, 0], ["Knight", 0, 1], ["Prince", 0, 2]]);
+  display(s, "village", ["Squire", "Spice Merchant", "Beekeeper"]);
   assert.throws(() => buy(s, 0, 0, 0, 3), err(/3 by 3/));
   assert.throws(() => buy(s, 0, 0, 0, -1), err(/3 by 3/));
   buy(s, 0, 0, 1, 1);
@@ -194,7 +218,7 @@ test("placement: the 3x3 bound also holds vertically and after shifting", () => 
 
 test("view: legal cells only on your turn", () => {
   const s = table();
-  give(s, 0, [["Queen Marigold", 0, 0]]);
+  give(s, 0, [["Duchess", 0, 0]]);
   assert.deepEqual(view(s, "id0").legal.map((x) => `${x.r},${x.c}`).sort(), ["-1,0", "0,-1", "0,1", "1,0"]);
   assert.deepEqual(view(s, "id1").legal, []);
 });
@@ -202,125 +226,278 @@ test("view: legal cells only on your turn", () => {
 test("ability: gain", () => {
   const s = table(3);
   s.messenger = "castle";
-  display(s, "castle", ["Queen Marigold", "King Barnaby", "Crown Prince Tobin"]);
+  display(s, "castle", ["Duchess", "Knight", "Officer"]);
   buy(s, 0, 0);
   assert.equal(s.players[0].keys, 4);
-  assert.equal(s.players[0].gold, 8);
+  assert.equal(s.players[0].gold, 10);
   assert.deepEqual(s.players.slice(1).map((p) => p.keys), [2, 2]);
 });
 
-test("ability: all gives every player gold, the buyer included", () => {
+test("ability: all gives every player, the buyer included", () => {
   const s = table(3);
   s.messenger = "castle";
-  display(s, "castle", ["King Barnaby", "Queen Marigold", "Crown Prince Tobin"]);
+  display(s, "castle", ["Royal Guard", "Knight", "Officer"]);
   buy(s, 0, 0);
-  assert.deepEqual(s.players.map((p) => p.gold), [15 - 7 + 2, 17, 17]);
+  assert.deepEqual(s.players.map((p) => p.keys), [3, 3, 3]);
+  assert.equal(s.players[0].gold, 11);
 });
 
-test("ability: opp gives every other player", () => {
+test("ability: opp gives every other player, and a castle messenger icon sends it to the village", () => {
   const s = table(3);
   s.messenger = "castle";
-  display(s, "castle", ["Jester Jinglepot", "Queen Marigold", "Crown Prince Tobin"]);
+  display(s, "castle", ["His Majesty", "Knight", "Officer"]);
   buy(s, 0, 0);
-  assert.deepEqual(s.players.map((p) => p.gold), [13, 16, 16]);
-  assert.equal(s.messenger, "village", "its move icon sends the messenger to the village");
+  assert.deepEqual(s.players.map((p) => p.gold), [9, 16, 16]);
+  assert.equal(s.messenger, "village");
 });
 
-test("ability: per counts your own tableau including the card itself", () => {
+test("ability: a list of effects all apply (His Holiness: keys for you and a rival)", () => {
+  const s = table(3);
+  s.messenger = "castle";
+  display(s, "castle", ["His Holiness", "Knight", "Officer"]);
+  buy(s, 0, 0);
+  assert.deepEqual(s.players.map((p) => p.keys), [5, 3, 3]);
+  assert.equal(s.players[0].gold, 8);
+});
+
+test("ability: per counts your own tableau including the card itself, any of two colours (Officer)", () => {
   const s = table(2);
   s.messenger = "castle";
-  give(s, 0, [["Queen Marigold", 0, 0]]);
-  display(s, "castle", ["Duchess Pomme", "King Barnaby", "Crown Prince Tobin"]);
-  buy(s, 0, 0, 0, 1);
-  assert.equal(s.players[0].gold, 15 - 5 + 3);
+  give(s, 0, [["Knight", 0, 0], ["Chatelaine", 0, 1]]);
+  display(s, "castle", ["Officer", "Duchess", "Prince"]);
+  buy(s, 0, 0, 0, 2);
+  assert.equal(s.players[0].gold, 15 - 4 + 3, "Chatelaine discounts it to 4; Officer red + Knight red + Chatelaine blue count, the orange shield does not");
 });
 
-test("ability: per neighbor counts the chosen neighbour's tableau", () => {
+test("ability: per neighbour counts the chosen neighbour's tableau (Blacksmith)", () => {
   const mk = () => {
     const s = table(3);
-    s.messenger = "castle";
-    give(s, 1, [["Bishop Bramble", 0, 0]]);
-    give(s, 2, [["High Priestess Ivy", 0, 0], ["Brother Barley", 0, 1]]);
-    display(s, "castle", ["Pilgrim Wendell", "King Barnaby", "Crown Prince Tobin"]);
+    give(s, 1, [["Duchess", 0, 0], ["Queen Mother", 0, 1], ["Prince", 1, 0, true]]);
+    give(s, 2, [["Chatelaine", 0, 0], ["Jester", 0, 1]]);
+    display(s, "village", ["Blacksmith", "Squire", "Spice Merchant"]);
     return s;
   };
   let s = mk(); buy(s, 0, 0, 0, 0, { neighbor: 1 });
-  assert.equal(s.players[0].gold, 15 - 3 + 2);
+  assert.equal(s.players[0].gold, 15 - 5 + 4, "four blue shields, the face-down card ignored");
   s = mk(); buy(s, 0, 0, 0, 0, { neighbor: 2 });
-  assert.equal(s.players[0].gold, 15 - 3 + 6);
+  assert.equal(s.players[0].gold, 15 - 5 + 2);
+});
+
+test("ability: Spy counts the same neighbour for both effects", () => {
+  const mk = () => {
+    const s = table(3);
+    give(s, 1, [["Astronomer", 0, 0], ["Knight", 0, 1]]);
+    give(s, 2, [["Mercenary", 0, 0], ["General", 0, 1]]);
+    display(s, "village", ["Spy", "Squire", "Spice Merchant"]);
+    return s;
+  };
+  let s = mk(); buy(s, 0, 0, 0, 0, { neighbor: 1 });
+  assert.deepEqual([s.players[0].gold, s.players[0].keys], [15 - 4 + 2, 2 + 1], "two green shields and one red");
+  s = mk(); buy(s, 0, 0, 0, 0, { neighbor: 2 });
+  assert.deepEqual([s.players[0].gold, s.players[0].keys], [15 - 4, 2 + 2], "no green shields and two red");
 });
 
 test("ability: neighbour must be left or right, and is required beyond two players", () => {
   const s = table(4);
-  s.messenger = "castle";
-  display(s, "castle", ["Pilgrim Wendell", "King Barnaby", "Crown Prince Tobin"]);
+  display(s, "village", ["Blacksmith", "Squire", "Spice Merchant"]);
   assert.throws(() => buy(s, 0, 0, 0, 0), err(/Choose which neighbour/));
   assert.throws(() => buy(s, 0, 0, 0, 0, { neighbor: 2 }), err(/left or right/));
   assert.throws(() => buy(s, 0, 0, 0, 0, { neighbor: 0 }), err(/left or right/));
   assert.equal(s.players[0].tableau.length, 0);
   buy(s, 0, 0, 0, 0, { neighbor: 3 });
   s.turn = 0; s.players[0].tableau = [];
-  display(s, "castle", ["Pilgrim Wendell", "King Barnaby", "Crown Prince Tobin"]);
+  display(s, "village", ["Blacksmith", "Squire", "Spice Merchant"]);
   buy(s, 0, 0, 0, 0, { neighbor: 1 });
 });
 
 test("ability: neighbour is implied in a two player game, and unneeded elsewhere", () => {
   const s = table(2);
-  s.messenger = "castle";
-  give(s, 1, [["Bishop Bramble", 0, 0]]);
-  display(s, "castle", ["Pilgrim Wendell", "King Barnaby", "Crown Prince Tobin"]);
+  give(s, 1, [["Duchess", 0, 0]]);
+  display(s, "village", ["Blacksmith", "Squire", "Spice Merchant"]);
   buy(s, 0, 0);
-  assert.equal(s.players[0].gold, 15 - 3 + 2);
+  assert.equal(s.players[0].gold, 15 - 5 + 2);
   const t = table(4);
-  display(t, "village", ["Farmer Turnip", "Cobbler Tack", "Sheriff Grizzle"]);
+  display(t, "village", ["Spice Merchant", "Squire", "Beekeeper"]);
   buy(t, 0, 0, 0, 0, { neighbor: 2 });
 });
 
-test("ability: per opponents sums every other player's tableau", () => {
-  const s = table(3);
-  s.messenger = "castle";
-  give(s, 0, [["Royal Guard Brick", 0, 0]]);
-  give(s, 1, [["Captain Valor", 0, 0]]);
-  give(s, 2, [["Archer Willa", 0, 0]]);
-  display(s, "castle", ["Knight Errant Lance", "King Barnaby", "Crown Prince Tobin"]);
-  buy(s, 0, 0, 0, 1);
-  assert.equal(s.players[0].gold, 15 - 5 + 3);
+test("alt: Blacksmith takes keys instead, with no neighbour needed", () => {
+  const s = table(4);
+  display(s, "village", ["Blacksmith", "Squire", "Spice Merchant"]);
+  buy(s, 0, 0, 0, 0, { alt: true });
+  assert.deepEqual([s.players[0].gold, s.players[0].keys], [10, 4]);
+  assert.equal(events(s, "buy")[0].alt, true);
 });
 
-test("ability: per keys", () => {
+test("alt: a card without a second option rejects it, and a bad buy mutates nothing", () => {
+  const s = table(3);
+  display(s, "village", ["Squire", "Blacksmith", "Spice Merchant"]);
+  assert.throws(() => buy(s, 0, 0, 0, 0, { alt: true }), err(/second option/));
+  assert.throws(() => buy(s, 0, 1, 0, 0), err(/Choose which neighbour/));
+  assert.equal(s.display.village.length, 3);
+  assert.equal(s.players[0].tableau.length, 0);
+  assert.equal(s.players[0].gold, 15);
+});
+
+test("alt: Banker stores gold on every purse, or takes three keys", () => {
+  const mk = () => {
+    const s = table(2);
+    s.messenger = "castle";
+    give(s, 0, [["Queen Mother", 0, 0, false, 4], ["Potter", 0, 1], ["Beekeeper", 0, 2], ["Gravedigger", 1, 0, true]]);
+    display(s, "castle", ["Banker", "Knight", "Officer"]);
+    return s;
+  };
+  let s = mk(); buy(s, 0, 0, 1, 1);
+  assert.deepEqual([goldAt(s, 0, "Queen Mother"), goldAt(s, 0, "Potter"), goldAt(s, 0, "Beekeeper"), goldAt(s, 0, "Gravedigger")], [5, 2, 2, 0], "capped at 5, face-down purse ignored");
+  assert.equal(s.players[0].gold, 15 - 7, "stored gold comes from the supply");
+  assert.deepEqual(events(s, "purse").map((e) => [e.card, e.gold]), [[id("Queen Mother"), 1], [id("Potter"), 2], [id("Beekeeper"), 2]]);
+  s = mk(); buy(s, 0, 0, 1, 1, { alt: true });
+  assert.equal(s.players[0].keys, 5);
+  assert.equal(goldAt(s, 0, "Queen Mother"), 4);
+  assert.equal(events(s, "purse").length, 0);
+});
+
+test("ability: Innkeeper stores on every purse including itself, and gives rivals gold", () => {
+  const s = table(3);
+  give(s, 0, [["Queen Mother", 0, 0]]);
+  display(s, "village", ["Innkeeper", "Squire", "Spice Merchant"]);
+  buy(s, 0, 0, 0, 1);
+  assert.deepEqual([goldAt(s, 0, "Queen Mother"), goldAt(s, 0, "Innkeeper")], [2, 2]);
+  assert.deepEqual(s.players.map((p) => p.gold), [15, 17, 17]);
+});
+
+test("ability: Steward fills the two purses that gain the most points", () => {
   const s = table(2);
   s.messenger = "castle";
-  give(s, 0, [["Court Alchemist", 0, 0]]);
-  display(s, "castle", ["Librarian Lupin", "King Barnaby", "Crown Prince Tobin"]);
-  buy(s, 0, 0, 0, 1);
-  assert.equal(s.players[0].keys, 2 + 2);
+  give(s, 0, [["Gravedigger", 0, 0], ["Queen Mother", 0, 1], ["Potter", 0, 2]]);
+  display(s, "castle", ["Steward", "Knight", "Officer"]);
+  buy(s, 0, 0, 1, 1);
+  assert.deepEqual([goldAt(s, 0, "Gravedigger"), goldAt(s, 0, "Queen Mother"), goldAt(s, 0, "Potter"), goldAt(s, 0, "Steward")], [8, 5, 0, 0]);
+  assert.equal(s.players[0].gold, 15);
+});
+
+test("ability: Steward ties go to the earlier purse, and it can fill itself", () => {
+  const s = table(2);
+  s.messenger = "castle";
+  give(s, 0, [["Master-at-arms", 0, 0], ["Potter", 0, 1], ["Miraculously cured!", 0, 2]]);
+  display(s, "castle", ["Steward", "Knight", "Officer"]);
+  buy(s, 0, 0, 1, 0);
+  assert.deepEqual([goldAt(s, 0, "Master-at-arms"), goldAt(s, 0, "Potter"), goldAt(s, 0, "Miraculously cured!"), goldAt(s, 0, "Steward")], [4, 4, 0, 0]);
+  const t = table(2);
+  t.messenger = "castle";
+  display(t, "castle", ["Steward", "Knight", "Officer"]);
+  buy(t, 0, 0);
+  assert.equal(goldAt(t, 0, "Steward"), 3);
+});
+
+test("ability: Executioner discards a castle card, gains its printed cost, and it goes to the pile", () => {
+  const s = table(2);
+  give(s, 0, [["Chatelaine", 0, 0]]);
+  display(s, "castle", ["Prince", "Knight", "Steward"]);
+  display(s, "village", ["Executioner", "Squire", "Spice Merchant"]);
+  assert.throws(() => buy(s, 0, 0, 0, 1), err(/Choose a card to discard from the Castle/));
+  assert.throws(() => buy(s, 0, 0, 0, 1, { discard: 3 }), err(/Choose a card to discard/));
+  assert.equal(s.display.village.length, 3);
+  buy(s, 0, 0, 0, 1, { discard: 0 });
+  assert.equal(s.players[0].gold, 15 + 6, "printed cost 6, not the discounted 5");
+  assert.deepEqual(s.discards.castle, [id("Prince")]);
+  assert.equal(s.display.castle.length, 3, "refilled at the end of the turn");
+  assert.ok(!s.display.castle.includes(id("Prince")));
+  assert.deepEqual(events(s, "discard").map(({ player, loc, card, gained }) => ({ player, loc, card, gained })), [{ player: 0, loc: "castle", card: id("Prince"), gained: 6 }]);
+  assert.equal(s.messenger, "castle", "village card icon sends it to the castle");
+});
+
+test("ability: a discard with an empty or closed display does nothing and needs no choice", () => {
+  const s = table(2);
+  s.closed.castle = true; s.display.castle = []; s.decks.castle = []; s.discards.castle = [];
+  display(s, "village", ["Executioner", "Squire", "Spice Merchant"]);
+  buy(s, 0, 0);
+  assert.equal(s.players[0].gold, 15);
+  assert.equal(events(s, "discard").length, 0);
+});
+
+test("ability: Devout counts empty spaces and Beggar counts occupied ones, face-down included", () => {
+  const s = table(2);
+  s.messenger = "castle";
+  give(s, 0, [["Knight", 0, 0], ["Prince", 0, 1]]);
+  display(s, "castle", ["Devout", "Knight", "Officer"]);
+  buy(s, 0, 0, 0, 2);
+  assert.equal(s.players[0].gold, 15 - 4 + 6, "nine spaces, three occupied");
+  const t = table(2);
+  give(t, 0, [["Knight", 0, 0], ["Prince", 0, 1], ["Duchess", 0, 2, true]]);
+  display(t, "village", ["Beggar", "Squire", "Spice Merchant"]);
+  buy(t, 0, 0, 1, 0);
+  assert.equal(t.players[0].gold, 15 + 4);
+});
+
+test("ability: cost counts (Traveler counts cost-0 cards, Pawnbroker cost-4 cards)", () => {
+  const s = table(2);
+  give(s, 0, [["Squire", 0, 0], ["Spice Merchant", 0, 1], ["Beggar", 0, 2, true], ["Mercenary", 1, 0]]);
+  display(s, "village", ["Traveler", "Squire", "Spice Merchant"]);
+  buy(s, 0, 0, 1, 1);
+  assert.equal(s.players[0].gold, 15 + 9, "Squire, Spice Merchant and Traveler itself; the face-down one is ignored");
+  const t = table(2);
+  t.messenger = "castle";
+  give(t, 0, [["Devout", 0, 0], ["Goldsmith", 0, 1], ["Knight", 0, 2]]);
+  display(t, "castle", ["Pawnbroker", "Squire", "Officer"]);
+  buy(t, 0, 0, 1, 1);
+  assert.equal(t.players[0].gold, 15 - 4 + 3, "Devout, Goldsmith and Pawnbroker all cost 4");
+});
+
+test("ability: Goldsmith counts two-shield cards, Chaplain (single) counts one-shield cards", () => {
+  const s = table(2);
+  s.messenger = "castle";
+  give(s, 0, [["Duchess", 0, 0], ["Queen Mother", 0, 1], ["Knight", 0, 2]]);
+  s.players[0].tableau.push({ id: CHAPLAIN_DOUBLE.id, faceDown: true, r: 1, c: 0, gold: 0 });
+  display(s, "castle", ["Goldsmith", "Squire", "Officer"]);
+  buy(s, 0, 0, 1, 1);
+  assert.equal(s.players[0].keys, 2 + 3, "Duchess, Queen Mother and Goldsmith; the face-down Chaplain is ignored");
+  const t = table(2);
+  t.messenger = "castle";
+  give(t, 0, [["Knight", 0, 0], ["Duchess", 0, 1]]);
+  t.display.castle = [CHAPLAIN_SINGLE.id, id("Prince"), id("Officer")];
+  buy(t, 0, 0, 0, 2);
+  assert.equal(t.players[0].gold, 15 - 5 + 2, "Knight and the single-shield Chaplain");
+});
+
+test("ability: Miraculously cured counts purses including itself", () => {
+  const s = table(2);
+  give(s, 0, [["Queen Mother", 0, 0], ["Potter", 0, 1], ["Beekeeper", 0, 2, true]]);
+  display(s, "village", ["Miraculously cured!", "Squire", "Spice Merchant"]);
+  buy(s, 0, 0, 1, 0);
+  assert.equal(s.players[0].keys, 2 + 3);
+  assert.equal(s.players[0].gold, 13);
 });
 
 test("ability: discount is permanent and per location", () => {
   const s = table(2);
   s.messenger = "castle";
-  display(s, "castle", ["Lady Fennimore", "Queen Marigold", "Crown Prince Tobin"]);
+  display(s, "castle", ["Chatelaine", "Duchess", "Prince"]);
   buy(s, 0, 0);
   assert.deepEqual(discounts(s.players[0]), { castle: 1, village: 0 });
-  assert.equal(view(s, "id0").prices.castle[0], 6);
+  assert.equal(view(s, "id0").prices.castle[0], 4);
   assert.equal(view(s, "id0").prices.village[0], view(s, "id0").display.village[0].cost);
 });
 
-test("messenger: a face-up move icon moves it, and a same-location icon does nothing", () => {
+test("messenger: a face-up icon sends it to the other location, a card without one leaves it", () => {
   const s = table(2);
-  display(s, "village", ["Retired Knight Rusty", "Farmer Turnip", "Cobbler Tack"]);
+  display(s, "village", ["Doctor", "Squire", "Spice Merchant"]);
   buy(s, 0, 0);
   assert.equal(s.messenger, "castle");
-  assert.ok(s.events.some((e) => e.t === "messenger" && e.to === "castle"));
+  assert.equal(s.players[0].gold, 15 - 5 + 1);
+  assert.ok(events(s, "messenger").some((e) => e.to === "castle"));
+  assert.equal(BY_NAME["Doctor"].move, "castle");
+  assert.equal(BY_NAME["Duchess"].move, null);
+  assert.equal(BY_NAME["Jester"].move, "village");
   s.turn = 0;
-  display(s, "castle", ["Baron Bumbleby", "Queen Marigold", "Crown Prince Tobin"]);
+  display(s, "castle", ["Duchess", "Knight", "Officer"]);
   buy(s, 0, 0, 0, 1);
   assert.equal(s.messenger, "castle");
 });
 
 test("refill: an empty deck reshuffles that location's discard pile", () => {
   const s = table(2);
-  display(s, "village", ["Sheriff Grizzle", "Farmer Turnip", "Cobbler Tack"]);
+  display(s, "village", ["Mercenary", "Squire", "Spice Merchant"]);
   const pile = CARDS.filter((c) => c.loc === "village" && !s.display.village.includes(c.id)).slice(0, 5).map((c) => c.id);
   s.decks.village = []; s.discards.village = [...pile];
   buy(s, 0, 0);
@@ -334,18 +511,18 @@ test("refill: an empty deck reshuffles that location's discard pile", () => {
 test("closing: a location that cannot be refilled is removed and the messenger moves", () => {
   const s = table(2);
   s.messenger = "castle";
-  display(s, "castle", ["Queen Marigold", "King Barnaby", "Crown Prince Tobin"]);
-  s.decks.castle = []; s.discards.castle = [id("Baron Bumbleby")];
+  display(s, "castle", ["Duchess", "Knight", "Officer"]);
+  s.decks.castle = []; s.discards.castle = [id("Baron")];
   buy(s, 0, 0);
   assert.equal(s.display.castle.length, 3, "the discard pile still completes it");
   s.turn = 1;
   s.decks.castle = []; s.discards.castle = [];
-  s.display.castle = [id("Earl of Pudding"), id("Count Crumpet"), id("Lady Fennimore")];
+  s.display.castle = [id("Prince"), id("Cardinal"), id("Nun")];
   buy(s, 1, 0);
   assert.equal(s.closed.castle, true);
   assert.deepEqual([s.display.castle, s.decks.castle, s.discards.castle], [[], [], []]);
   assert.equal(s.messenger, "village");
-  assert.ok(s.events.some((e) => e.t === "close" && e.loc === "castle"));
+  assert.ok(events(s, "close").some((e) => e.loc === "castle"));
   assert.ok(view(s, "id0").closed.castle);
 });
 
@@ -356,10 +533,10 @@ test("closing: the messenger cannot move to a closed location, but refresh still
   const keys = s.players[0].keys;
   act(s, "id0", { type: "key", mode: "refresh" });
   assert.equal(s.players[0].keys, keys - 1);
-  display(s, "village", ["Retired Knight Rusty", "Farmer Turnip", "Cobbler Tack"]);
+  display(s, "village", ["Doctor", "Squire", "Spice Merchant"]);
   buy(s, 0, 0);
-  assert.equal(s.messenger, "village", "move icons no longer move it");
-  assert.equal(s.players[0].gold, 15 - 3 + 3);
+  assert.equal(s.messenger, "village", "icons no longer move it");
+  assert.equal(s.players[0].gold, 15 - 5 + 1);
 });
 
 test("game ends after every player has nine cards", () => {
@@ -375,7 +552,7 @@ test("game ends after every player has nine cards", () => {
   assert.ok(s.results && s.winners.length >= 1);
   assert.equal(waitingOn(s), null);
   assert.throws(() => down(s, 0, 0), err(/over/));
-  assert.ok(s.events.some((e) => e.t === "end"));
+  assert.ok(events(s, "end").length);
 });
 
 test("end: a player who starts later still plays exactly nine turns", () => {
@@ -386,66 +563,138 @@ test("end: a player who starts later still plays exactly nine turns", () => {
   assert.equal(turns, 27);
 });
 
+// ---------- scoring ----------
+const grid = (cards) => cards.map(([name, r, c, faceDown, gold]) => ({ id: id(name), faceDown: !!faceDown, r, c, gold: gold ?? 0 }));
+const sc = (cards, keys = 0) => scoreTableau(grid(cards), keys);
+const pts = (cards, name, keys = 0) => sc(cards, keys).cards.find((x) => x.id === id(name)).pts;
+// Points of one card standing at (r, c) of a full-width grid (face-down fillers fix the corners).
+const spotPts = (name, r, c) => pts([[name, r, c], ...[[0, 0], [0, 2], [2, 0], [2, 2]].filter(([a, b]) => a !== r || b !== c).map(([a, b]) => ["Squire", a, b, true])], name);
+
 test("scoring: per with every scope", () => {
-  const grid = (cards) => cards.map(([name, r, c, faceDown]) => ({ id: id(name), faceDown: !!faceDown, r, c }));
-  const pts = (cards, name) => scoreTableau(grid(cards), 0, 0).cards.find((x) => x.id === id(name)).pts;
-  assert.equal(pts([["Queen Marigold", 0, 0]], "Queen Marigold"), 4, "all");
-  assert.equal(pts([["Crown Prince Tobin", 0, 0], ["Queen Marigold", 0, 1], ["Baron Bumbleby", 1, 0]], "Crown Prince Tobin"), 9, "row counts itself and its row only");
-  assert.equal(pts([["High Priestess Ivy", 0, 0], ["Brother Barley", 1, 0], ["Sister Clementine", 0, 1]], "High Priestess Ivy"), 3 * 3, "col");
-  const adj = [["Marquis Muffle", 1, 1], ["Scribe Inkwell", 1, 2], ["Tutor Wimbley", 0, 1], ["Librarian Lupin", 0, 0], ["Royal Cartographer", 2, 2]];
-  assert.equal(pts(adj, "Marquis Muffle"), 3 * 2, "adj: only orthogonal scholars, diagonals ignored");
-  assert.equal(pts([["Abbess Honeydew", 0, 0], ["Queen Marigold", 0, 1]], "Abbess Honeydew"), 4, "adj counts every shield icon on the neighbour");
+  assert.equal(pts([["Chancellor", 0, 0], ["Knight", 0, 1], ["Mercenary", 1, 0]], "Chancellor"), 2 * 2, "all: two castle banners");
+  assert.equal(pts([["Prince", 0, 0], ["Duchess", 0, 1], ["Spy", 1, 0], ["Jester", 1, 1]], "Prince"), 4 * 3, "row: only blue shields in its own row");
+  assert.equal(pts([["Nun", 0, 0], ["Cardinal", 1, 0], ["Monk", 0, 1]], "Nun"), 3 * 2, "col: faith shields in its column");
+  assert.equal(pts([["Jester", 1, 1], ["Duchess", 1, 0], ["Prince", 0, 1], ["Queen Mother", 2, 2]], "Jester"), 2 * 4, "line: row and column, the card once, the diagonal ignored");
+  assert.equal(pts([["Lookout", 0, 0], ["Duchess", 1, 0], ["Spy", 2, 0], ["Nun", 0, 1]], "Lookout"), 4 * 3, "col distinct: red, blue and green in column 0");
 });
 
-test("scoring: set, flat, counts and facedown", () => {
-  const sc = (cards, gold = 0, keys = 0) => scoreTableau(cards.map(([n, r, c, f]) => ({ id: id(n), faceDown: !!f, r, c })), gold, keys);
-  const of = (r, name) => r.cards.find((x) => x.id === id(name)).pts;
-  assert.equal(of(sc([["King Barnaby", 0, 0], ["Cobbler Tack", 0, 1], ["Farmer Turnip", 0, 2]]), "King Barnaby"), 4 * 1);
-  assert.equal(of(sc([["King Barnaby", 0, 0]]), "King Barnaby"), 0, "set needs both");
-  assert.equal(of(sc([["Pilgrim Wendell", 0, 0]]), "Pilgrim Wendell"), 3);
-  assert.equal(of(sc([["Jester Jinglepot", 0, 0]]), "Jester Jinglepot"), 4 * 5, "missing = 6 - distinct");
-  assert.equal(of(sc([["Duchess Pomme", 0, 0], ["Queen Marigold", 0, 1], ["Captain Valor", 0, 2]]), "Duchess Pomme"), 2 * 2, "distinct: noble and military");
-  assert.equal(of(sc([["Choir Boy Pip", 0, 0], ["Farmer Turnip", 0, 1, true], ["Cobbler Tack", 1, 0, true]]), "Choir Boy Pip"), 4);
-  assert.equal(of(sc([["Town Crier Holler", 0, 0], ["Jester Jinglepot", 0, 1], ["Farmer Turnip", 0, 2]]), "Town Crier Holler"), 2, "moves");
-  assert.equal(of(sc([["Lady Fennimore", 0, 0], ["Queen Marigold", 0, 1], ["Farmer Turnip", 0, 2]]), "Lady Fennimore"), 2, "banner castle");
-  const withDown = sc([["Queen Marigold", 0, 0], ["Queen Marigold", 0, 1, true]]);
+test("scoring: set of two, set of three, group, and if", () => {
+  assert.equal(pts([["Officer", 0, 0], ["Duchess", 0, 1]], "Officer"), 4 * 1, "min of one red and two blue");
+  assert.equal(pts([["Officer", 0, 0]], "Officer"), 0, "set needs both");
+  const trio = [["Her Majesty the Queen", 0, 0], ["Astronomer", 0, 1], ["Chatelaine", 0, 2], ["Spice Merchant", 1, 0]];
+  assert.equal(pts(trio, "Her Majesty the Queen"), 10 * 2, "blue 2, green 2, orange 2");
+  assert.equal(pts(trio.slice(0, 3), "Her Majesty the Queen"), 10 * 1, "one orange limits the set");
+  assert.equal(pts(trio.slice(0, 2), "Her Majesty the Queen"), 0);
+  const village = [["Brigand", 0, 0], ["Squire", 0, 1], ["Spice Merchant", 0, 2]];
+  assert.equal(pts(village, "Brigand"), 7, "three village banners make one group");
+  assert.equal(pts([...village, ["Beekeeper", 1, 0], ["Traveler", 1, 1]], "Brigand"), 7, "five is still one group");
+  assert.equal(pts([...village, ["Beekeeper", 1, 0], ["Traveler", 1, 1], ["Farmer", 1, 2]], "Brigand"), 14);
+  assert.equal(pts([["Baron", 0, 0], ["Duchess", 0, 1]], "Baron"), 10, "if none: no peasants");
+  assert.equal(pts([["Baron", 0, 0], ["Beekeeper", 0, 1]], "Baron"), 0);
+  assert.equal(pts([["Baron", 0, 0], ["Beekeeper", 0, 1, true]], "Baron"), 10, "a face-down peasant does not count");
+  assert.equal(pts([["Carpenter", 0, 0], ["Squire", 0, 1]], "Carpenter"), 0, "if some: needs a face-down card");
+  assert.equal(pts([["Carpenter", 0, 0], ["Squire", 0, 1, true]], "Carpenter"), 8);
+  assert.equal(pts([["Witch", 0, 0], ["Nun", 0, 1]], "Witch"), 0);
+});
+
+test("scoring: General counts sets of three matching shields", () => {
+  const cards = [["General", 0, 0], ["Knight", 0, 1], ["Lookout", 0, 2], ["Duchess", 1, 0], ["Prince", 1, 1]];
+  assert.equal(pts(cards, "General"), 6 * 2, "three red and three blue");
+  assert.equal(pts(cards.slice(0, 4), "General"), 6, "blue only has two");
+  assert.equal(pts([...cards, ["Royal Guard", 2, 0]], "General"), 6 * 2, "four of each is still one set of each");
+});
+
+test("scoring: other counts and spots", () => {
+  assert.equal(pts([["His Holiness", 0, 0]], "His Holiness"), 6 * 5, "missing shield types");
+  assert.equal(pts([["Locksmith", 0, 0]], "Locksmith", 3), 3, "one per key, and the keys score again on top");
+  assert.equal(sc([["Locksmith", 0, 0]], 3).total, 3 + 3);
+  assert.equal(sc([["Duchess", 0, 0]], 40).total, 8 + 40, "keys only; nothing here counts loose gold");
+  const withDown = sc([["Prince", 0, 0], ["Prince", 0, 1, true]]);
   assert.equal(withDown.cards.length, 1, "face-down cards score nothing and count no shields");
   assert.equal(withDown.total, 4);
-  assert.equal(sc([["Farmer Turnip", 0, 0]], 40, 3).total, 1 + 3, "each key is one point; loose gold is worth nothing");
+  assert.equal(scoreTableau([], 1).total, 1);
+  assert.equal(pts([["Alchemist", 0, 0], ["Squire", 0, 1], ["Chatelaine", 0, 2], ["Duchess", 1, 0]], "Alchemist"), 4 * 3, "cards with a discount");
+  assert.equal(pts([["Pawnbroker", 0, 0], ["Devout", 0, 1], ["Knight", 0, 2]], "Pawnbroker"), 3 * 2);
+  assert.equal(pts([["Traveler", 0, 0], ["Squire", 0, 1], ["Knight", 0, 2]], "Traveler"), 2 * 2);
 });
 
-test("scoring: spot positions on a full grid", () => {
-  const layout = [
-    ["Brother Barley", 0, 0, 4], ["Royal Cartographer", 0, 1, 3], ["Wandering Nun Maud", 0, 2, 3],
-    ["Knight Errant Lance", 1, 0, 5], ["Count Crumpet", 1, 1, 6], ["Map Seller Fen", 1, 2, 3],
-    ["Gardener Bloom", 2, 0, 3], ["Goose Girl Gertie", 2, 1, 0], ["Pikeman Pike", 2, 2, 2],
-  ];
-  const r = scoreTableau(layout.map(([n, rr, c]) => ({ id: id(n), faceDown: false, r: rr, c })), 0, 0);
-  for (const [n, , , want] of layout) assert.equal(r.cards.find((x) => x.id === id(n)).pts, want, n);
-  const shifted = scoreTableau(layout.map(([n, rr, c]) => ({ id: id(n), faceDown: false, r: rr - 7, c: c + 4 })), 0, 0);
-  assert.equal(shifted.total, r.total, "coordinates are normalised");
+test("scoring: spot positions on a full grid, including the middle column and edges", () => {
+  assert.equal(spotPts("Spy", 0, 1), 6); assert.equal(spotPts("Spy", 1, 1), 6); assert.equal(spotPts("Spy", 2, 1), 6);
+  assert.equal(spotPts("Spy", 1, 0), 0); assert.equal(spotPts("Spy", 0, 2), 0);
+  assert.equal(spotPts("Baker", 0, 1), 3); assert.equal(spotPts("Baker", 1, 0), 3); assert.equal(spotPts("Baker", 2, 1), 3);
+  assert.equal(spotPts("Baker", 1, 1), 0); assert.equal(spotPts("Baker", 0, 0), 0);
+  assert.equal(spotPts("Fisherman", 2, 2), 4); assert.equal(spotPts("Fisherman", 0, 1), 0);
+  assert.equal(spotPts("Spice Merchant", 1, 0), 5); assert.equal(spotPts("Spice Merchant", 0, 0), 0);
+  assert.equal(spotPts("Duchess", 0, 1), 8, "top row");
+  assert.equal(spotPts("Astronomer", 2, 0), 8, "left column");
+  const shifted = scoreTableau(grid([["Spy", 4, 8], ["Squire", 3, 7, true], ["Squire", 5, 9, true]]), 0);
+  assert.equal(shifted.cards[0].pts, 6, "coordinates are normalised");
 });
 
-test("scoring: purse stores leftover gold, highest value first", () => {
-  const cards = [["Baron Bumbleby", 0, 0], ["Earl of Pudding", 0, 1], ["Court Alchemist", 0, 2]].map(([n, r, c]) => ({ id: id(n), faceDown: false, r, c }));
-  const full = scoreTableau(cards, 10, 2);
-  const stored = (r, n) => r.cards.find((x) => x.id === id(n)).stored;
-  assert.deepEqual([stored(full, "Earl of Pudding"), stored(full, "Court Alchemist"), stored(full, "Baron Bumbleby")], [3, 4, 3]);
-  assert.equal(full.total, 6 + 8 + 3 + 2, "17 from stored gold plus 2 keys");
-  assert.deepEqual(full.purse, { stored: 10, wasted: 0 });
-  const lots = scoreTableau(cards, 30, 0);
-  assert.deepEqual(lots.purse, { stored: 13, wasted: 17 });
-  assert.equal(lots.total, 6 + 8 + 6);
-  const few = scoreTableau(cards, 2, 0);
-  assert.equal(few.total, 4);
-  assert.equal(scoreTableau([], 5, 1).total, 1);
+test("scoring: a purse scores per gold stored on it, up to its limit", () => {
+  assert.equal(pts([["Queen Mother", 0, 0, false, 3]], "Queen Mother"), 6);
+  assert.equal(pts([["Queen Mother", 0, 0, false, 9]], "Queen Mother"), 10, "capped at 5");
+  const r = sc([["Banker", 0, 0], ["Queen Mother", 0, 1, false, 5], ["Potter", 0, 2, false, 4], ["Gravedigger", 1, 0, true, 0]]);
+  assert.equal(r.cards.find((x) => x.id === id("Banker")).pts, 9, "one point per gold stored on all purses");
+  assert.equal(r.stored, 9);
+  assert.equal(pts([["Patron", 0, 0], ["Queen Mother", 0, 1, false, 5], ["Potter", 0, 2, false, 4], ["Beekeeper", 1, 0, false, 5]], "Patron"), 5 * 2, "purses holding at least five");
+});
+
+// ---------- the end of the game ----------
+function ending(specs, golds, keys) {
+  const s = table(specs.length);
+  s.players.forEach((p, i) => {
+    p.gold = golds[i]; p.keys = keys[i];
+    SNAKE.slice(0, 8).forEach(([r, c], k) => {
+      const [name, faceDown = false, gold = 0] = specs[i][k] ?? ["Squire", true];
+      p.tableau.push({ id: id(name), faceDown, r, c, gold });
+    });
+  });
+  for (let p = 0; p < specs.length; p++) down(s, p, 0, 2, 2);
+  return s;
+}
+const idle = [];
+
+test("end: leftover gold is stored on purses in placement order, and Patron counts rich purses", () => {
+  const s = ending([[["Patron"], ["Queen Mother"], ["Gravedigger"]], idle], [4, 0], [0, 0]);
+  assert.equal(s.phase, "over");
+  assert.equal(goldAt(s, 0, "Queen Mother"), 5);
+  assert.equal(goldAt(s, 0, "Gravedigger"), 5);
+  assert.equal(s.players[0].gold, 0);
+  assert.deepEqual(events(s, "purse").map((e) => [e.player, e.gold]), [[0, 5], [0, 5]]);
+  assert.equal(s.results[0].total, 10 + 10 + 10 + 2, "Queen Mother, Gravedigger, Patron for two rich purses, and two keys");
+  assert.equal(s.results[0].stored, 10);
+  const t = ending([[["Patron"], ["Queen Mother"], ["Gravedigger"]], idle], [0, 0], [0, 0]);
+  assert.deepEqual([goldAt(t, 0, "Queen Mother"), goldAt(t, 0, "Gravedigger")], [5, 1], "the first purse fills before the next");
+  assert.equal(t.results[0].total, 10 + 2 + 5 + 2, "only one purse holds five");
+});
+
+test("end: Banker scores all stored gold, and gold beyond the purses stays loose", () => {
+  const s = ending([[["Banker"], ["Queen Mother"], ["Potter"]], idle], [4, 0], [0, 0]);
+  assert.deepEqual([goldAt(s, 0, "Queen Mother"), goldAt(s, 0, "Potter"), s.players[0].gold], [5, 4, 1]);
+  assert.equal(s.results[0].total, 10 + 8 + 9 + 2);
+  assert.equal(s.results[0].gold, 1);
+  assert.equal(view(s, "id0").players[0].tableau[1].gold, 5, "the view shows stored gold");
+});
+
+test("end: a face-down purse holds nothing", () => {
+  const s = ending([[["Queen Mother", true]], idle], [4, 0], [0, 0]);
+  assert.equal(s.players[0].gold, 10);
+  assert.equal(events(s, "purse").length, 0);
+});
+
+test("tiebreak: equal points go to the most gold that is not stored on a purse", () => {
+  const s = ending([[["Queen Mother"]], idle], [9, 6], [0, 10]);
+  assert.deepEqual(s.results.map((r) => r.total), [12, 12]);
+  assert.deepEqual(s.results.map((r) => r.gold), [10, 12]);
+  assert.deepEqual(s.winners, [1], "player 0 held 15 gold in all, but only 10 is loose");
 });
 
 function finalTurn(golds, keys) {
   const s = table(golds.length);
   s.players.forEach((p, i) => {
     p.gold = golds[i]; p.keys = keys[i];
-    SNAKE.slice(0, 8).forEach(([r, c], k) => p.tableau.push({ id: CARDS[i * 8 + k].id, faceDown: true, r, c }));
+    SNAKE.slice(0, 8).forEach(([r, c], k) => p.tableau.push({ id: CARDS[i * 8 + k].id, faceDown: true, r, c, gold: 0 }));
   });
   for (let p = 0; p < golds.length; p++) down(s, p, 0, 2, 2);
   return s;
@@ -476,18 +725,19 @@ test("rematch: host returns everyone to the lobby and can start again", () => {
   assert.equal(s.display.village.length, 3);
 });
 
-test("view: hides deck order, shows displays, tableaux and scores", () => {
+test("view: hides deck order, shows displays, tableaux, stored gold and scores", () => {
   const s = table(3);
-  give(s, 1, [["Queen Marigold", 0, 0], ["Farmer Turnip", 0, 1, true]]);
+  give(s, 1, [["Duchess", 0, 0], ["Queen Mother", 0, 1, false, 4], ["Squire", 0, 2, true]]);
   const v = view(s, "id2", ["id0"]);
   assert.equal(v.you, 2);
   assert.deepEqual(v.decks, { castle: 36, village: 36 });
   assert.ok(!JSON.stringify(v).includes(`"decks":{"castle":[`));
   assert.equal(v.display.village.length, 3);
   assert.equal(v.display.village[0].name, CARD[s.display.village[0]].name);
-  assert.equal(v.players[1].tableau[0].card.name, "Queen Marigold");
-  assert.equal(v.players[1].tableau[1].faceDown, true);
-  assert.equal(v.players[1].score.total, 4 + 2, "four from the queen, two from keys");
+  assert.equal(v.players[1].tableau[0].card.name, "Duchess");
+  assert.equal(v.players[1].tableau[1].gold, 4);
+  assert.equal(v.players[1].tableau[2].faceDown, true);
+  assert.equal(v.players[1].score.total, 8 + 8 + 2, "Duchess on the top row, Queen Mother with 4 gold, two keys");
   assert.equal(v.players[0].online, true);
   assert.equal(v.players[2].online, false);
   assert.equal(v.isHost, false);
@@ -508,16 +758,18 @@ test("view: final results carry a per-player breakdown", () => {
 test("events: buy, gain and refill are logged with increasing sequence numbers", () => {
   const s = table(2);
   s.messenger = "castle";
-  display(s, "castle", ["Queen Marigold", "King Barnaby", "Crown Prince Tobin"]);
+  display(s, "castle", ["Duchess", "Knight", "Officer"]);
   buy(s, 0, 0);
   const types = s.events.map((e) => e.t);
   assert.ok(["start", "buy", "gain", "refill"].every((t) => types.includes(t)));
   assert.deepEqual(s.events.map((e) => e.seq), s.events.map((_, i) => i + 1));
   const b = s.events.find((e) => e.t === "buy");
-  assert.deepEqual([b.player, b.card, b.faceDown, b.r, b.c, b.paid], [0, id("Queen Marigold"), false, 0, 0, 7]);
-  assert.deepEqual(s.events.find((e) => e.t === "gain"), { seq: s.events.find((e) => e.t === "gain").seq, t: "gain", player: 0, gold: 0, keys: 2, reason: "Queen Marigold" });
+  assert.deepEqual([b.player, b.card, b.faceDown, b.r, b.c, b.paid], [0, id("Duchess"), false, 0, 0, 5]);
+  const g = s.events.find((e) => e.t === "gain");
+  assert.deepEqual({ ...g, seq: 0 }, { seq: 0, t: "gain", player: 0, gold: 0, keys: 2, reason: "Duchess" });
 });
 
+// ---------- random play ----------
 function simulate(n, seed) {
   const rng = mulberry32(seed), pick = (xs) => xs[Math.floor(rng() * xs.length)];
   const s = createRoom("SIM", "P0", "id0");
@@ -532,14 +784,27 @@ function simulate(n, seed) {
     const v = view(s, who), shown = v.display[v.messenger];
     const afford = shown.map((c, i) => i).filter((i) => v.prices[v.messenger][i] <= p.gold);
     const faceDown = !afford.length || rng() < 0.25, slot = pick(faceDown ? shown.map((c, i) => i) : afford), cell = pick(v.legal);
-    const card = shown[slot], needs = !faceDown && card.ability.k === "per" && card.ability.from === "neighbor";
-    const neighbor = needs && n > 2 ? pick([(pi + 1) % n, (pi + n - 1) % n]) : undefined;
-    act(s, who, { type: "buy", slot, faceDown, r: cell.r, c: cell.c, neighbor }, rng);
+    const card = shown[slot], a = { type: "buy", slot, faceDown, r: cell.r, c: cell.c };
+    if (!faceDown) {
+      if (card.alt && rng() < 0.5) a.alt = true;
+      const effects = a.alt ? card.alt : card.ability;
+      if (n > 2 && effects.some((ef) => ef.k === "per" && ef.from === "neighbor")) a.neighbor = pick([(pi + 1) % n, (pi + n - 1) % n]);
+      const dc = effects.find((ef) => ef.k === "discard");
+      if (dc) {
+        const left = v.display[dc.loc].length - (dc.loc === v.messenger ? 1 : 0);
+        if (left > 0) a.discard = Math.floor(rng() * left);
+      }
+    }
+    act(s, who, a, rng);
     const ids = [...s.decks.castle, ...s.decks.village, ...s.display.castle, ...s.display.village, ...s.discards.castle, ...s.discards.village, ...s.players.flatMap((q) => q.tableau.map((e) => e.id))];
     assert.equal(new Set(ids).size, ids.length, "no card is duplicated");
     if (!s.closed.castle && !s.closed.village) assert.equal(ids.length, 78, "no card is lost");
     assert.ok(s.players.every((q) => q.gold >= 0 && q.keys >= 0));
     assert.ok(s.players.every((q) => q.tableau.length <= 9));
+    for (const q of s.players) for (const e of q.tableau) {
+      const purse = CARD[e.id].score.k === "purse" && !e.faceDown;
+      assert.ok(purse ? e.gold >= 0 && e.gold <= CARD[e.id].score.cap : e.gold === 0, "gold only sits on face-up purses, within their limit");
+    }
   }
   return s;
 }
@@ -554,6 +819,10 @@ for (const n of [2, 3, 4, 5]) {
       assert.ok(s.winners.length >= 1);
       const top = Math.max(...s.results.map((r) => r.total));
       assert.ok(s.winners.every((w) => s.results[w].total === top));
+      for (const r of s.results) {
+        const room = s.players[r.player].tableau.filter((e) => !e.faceDown && CARD[e.id].score.k === "purse").reduce((a, e) => a + CARD[e.id].score.cap - e.gold, 0);
+        assert.ok(r.gold === 0 || room === 0, "leftover gold remains only when every purse is full");
+      }
     }
   });
 }

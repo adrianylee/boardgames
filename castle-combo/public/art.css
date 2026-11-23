@@ -32,3 +32,12 @@
 .cc-back[data-facedown] { filter: saturate(.55) }
 .cc-comp { position: absolute; inset: 6cqw 0 auto; display: flex; justify-content: center; align-items: center; gap: 1cqw; color: #fff; font: 400 13cqw/1 "Bangers", Impact, sans-serif; -webkit-text-stroke: 1px #14121c }
 .cc-comp .ic { width: 15cqw; height: 15cqw }
+.cc-card .lbl.nb { font-family: "Nunito", sans-serif; font-weight: 800; font-size: 5.6cqw; letter-spacing: 0; opacity: .85 }
+.cc-abil .ef, .cc-abil .opt, .cc-scroll .grp { display: inline-flex; align-items: center; justify-content: center; gap: 0 1.2cqw; flex-wrap: nowrap }
+.cc-abil .opt { gap: 0 1.6cqw }
+.cc-card .per.and { font-size: 6cqw }
+.cc-abil .or { font-family: "Bangers", Impact, sans-serif; font-size: 9cqw; letter-spacing: .04em; text-transform: uppercase; color: #e2402f }
+.cc-abil.alt { padding-top: 1.2cqw; padding-bottom: 1.2cqw }
+.cc-stored { position: absolute; left: 3.5cqw; top: 48cqw; z-index: 3; display: flex; align-items: center; gap: .5cqw; background: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: 0 2.6cqw 0 .8cqw; font: 400 11cqw/1.25 "Bangers", Impact, sans-serif; box-shadow: 1px 1px 0 var(--ink) }
+.cc-stored .ic { width: 10cqw; height: 10cqw }
+.cc-stored.none { opacity: .55 }

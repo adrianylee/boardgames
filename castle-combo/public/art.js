@@ -26,55 +26,91 @@
   const distinct = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="different shield"><title>Each different shield</title><clipPath id="dsc"><path d="${SHIELD_PATH}"/></clipPath><g clip-path="url(#dsc)">${Object.values(SH).map((c, i) => `<rect x="${4 + i * 4}" y="0" width="4.2" height="32" fill="${c}"/>`).join("")}</g><path d="${SHIELD_PATH}" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
   const missing = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="missing shield"><title>Each missing shield type</title><path d="${SHIELD_PATH}" fill="#fff" stroke="${INK}" stroke-width="2.4" stroke-dasharray="3 2.4" stroke-linejoin="round"/><text x="16" y="21" text-anchor="middle" font-size="14" font-weight="900" fill="${INK}" font-family="Bangers, Impact, sans-serif">?</text></svg>`;
   const facedown = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="face-down card"><title>Face-down card</title><rect x="7" y="3" width="18" height="26" rx="3" fill="#7d8aa6" stroke="${INK}" stroke-width="2.4"/><path d="M11 9h10M11 13h10" stroke="#fff" stroke-width="2"/></svg>`;
-  const moves = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="card with a messenger icon"><title>Card with a messenger icon</title><path d="M16 3l13 24H3z" fill="#c9a06a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><circle cx="16" cy="18" r="3.4" fill="#fff"/></svg>`;
-  const countIcon = (c) => ({ shield: () => shield(c.s), banner: () => banner(c.loc), distinct, missing, facedown, moves })[c.t]();
-  const countWord = (c) => ({ shield: () => SHIELD_NAME[c.s] + " shield", banner: () => LOC[c.loc].name + " banner", distinct: () => "different shield", missing: () => "missing shield type", facedown: () => "face-down card", moves: () => "card with a messenger icon" })[c.t]();
+  const POUCH = `<path d="M11 5h10l-2.4 6h-5.2z" fill="#b8793e" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M13.4 11C6 14 4 19 5 24c1 4 5 5 11 5s10-1 11-5c1-5-1-10-8.4-13z" fill="#d9954f" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M12.5 11.6h7" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`;
+  const pouchSvg = (label, mark) => `<svg viewBox="0 0 32 32" class="ic" aria-label="${label}"><title>${label}</title>${POUCH}${mark}</svg>`;
+  const purse = () => pouchSvg("Purse", `<path d="M16 17.5v7M13 19.5h6M13 22.5h6" stroke="${INK}" stroke-width="2" stroke-linecap="round" opacity=".65"/>`);
+  const storedGold = () => pouchSvg("Gold stored on purses", `<circle cx="22" cy="22" r="7.5" fill="#ffc83a" stroke="${INK}" stroke-width="2.4"/><circle cx="22" cy="22" r="3.2" fill="none" stroke="#e59a12" stroke-width="1.6"/>`);
+  const richPurse = (min) => pouchSvg(`Purse holding ${min} or more gold`, `<circle cx="21.5" cy="22.5" r="8" fill="#fff" stroke="${INK}" stroke-width="2.4"/><text x="21.5" y="27" text-anchor="middle" font-size="12" font-weight="900" fill="${INK}" font-family="Bangers, Impact, sans-serif">${min}+</text>`);
+  const discardIcon = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="discard a card"><title>Discard a card</title><rect x="7" y="3" width="18" height="26" rx="3" fill="#fff" stroke="${INK}" stroke-width="2.4"/><path d="M11 11l10 10M21 11l-10 10" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M11 11l10 10M21 11l-10 10" stroke="#e2402f" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const costCoin = (n) => `<svg viewBox="0 0 32 32" class="ic" aria-label="cost ${n}"><title>Card costing ${n}</title><circle cx="16" cy="16" r="13" fill="#ffc83a" stroke="${INK}" stroke-width="3"/><text x="16" y="22" text-anchor="middle" font-size="18" font-weight="900" fill="${INK}" font-family="Bangers, Impact, sans-serif">${n}</text></svg>`;
+  const tinyShield = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="${SHIELD_PATH}" fill="#fff" stroke="${INK}" stroke-width="${(3.4 / k).toFixed(1)}" stroke-linejoin="round"/>`;
+  const shieldsN = (n) => `<svg viewBox="0 0 32 32" class="ic" aria-label="${n} shield${n > 1 ? "s" : ""}"><title>Card with ${n} shield${n > 1 ? "s" : ""}</title>${n === 1 ? tinyShield(7, 5, 0.6) : tinyShield(0, 8, 0.5) + tinyShield(16, 8, 0.5)}</svg>`;
+  const triples = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="three matching shields"><title>Each set of three matching shields</title>${tinyShield(8, 2, 0.45)}${tinyShield(2, 16, 0.45)}${tinyShield(16, 16, 0.45)}</svg>`;
+  const space = (filled) => `<svg viewBox="0 0 32 32" class="ic" aria-label="${filled ? "occupied" : "empty"} space"><title>${filled ? "Occupied space of your 3 by 3 grid" : "Empty space of your 3 by 3 grid"}</title><rect x="5" y="4" width="22" height="24" rx="3.5" fill="${filled ? "#8aa0c4" : "#fff"}" stroke="${INK}" stroke-width="2.6"${filled ? "" : ' stroke-dasharray="4 3"'}/>${filled ? `<path d="M10 11h12M10 16h12M10 21h7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>` : ""}</svg>`;
+  const discCard = () => `<svg viewBox="0 0 32 32" class="ic" aria-label="card with a discount"><title>Card with a discount</title><rect x="5" y="3" width="22" height="26" rx="3" fill="#fff" stroke="${INK}" stroke-width="2.4"/><circle cx="16" cy="16" r="7.5" fill="#ffc83a" stroke="${INK}" stroke-width="2.2"/><text x="16" y="20" text-anchor="middle" font-size="10" font-weight="900" fill="${INK}" font-family="Bangers, Impact, sans-serif">−1</text></svg>`;
+  const plus = '<span class="per">+</span>';
+  const COUNT_ICON = {
+    shield: (c) => c.s.map(shield).join(plus), banner: (c) => banner(c.loc), distinct, missing, triples, facedown, full: () => space(true), empty: () => space(false),
+    cost: (c) => costCoin(c.n), nshields: (c) => shieldsN(c.n), discounts: discCard, purses: purse, keys: key, stored: storedGold, richPurses: (c) => richPurse(c.min),
+  };
+  const COUNT_WORD = {
+    shield: (c) => c.s.map((x) => SHIELD_NAME[x]).join(" or ") + " shield", banner: (c) => LOC[c.loc].name + " banner", distinct: () => "different shield", missing: () => "missing shield type",
+    triples: () => "set of 3 matching shields", facedown: () => "face-down card", full: () => "occupied space", empty: () => "empty space",
+    cost: (c) => `card costing ${c.n}`, nshields: (c) => `card with ${c.n} shield${c.n > 1 ? "s" : ""}`, discounts: () => "card with a discount", purses: () => "purse card",
+    keys: () => "key you hold", stored: () => "gold stored on your purses", richPurses: (c) => `purse holding ${c.min} or more gold`,
+  };
+  const OWN = new Set(["keys", "stored", "richPurses"]);
+  const countIcon = (c) => COUNT_ICON[c.t](c);
+  const countWord = (c) => COUNT_WORD[c.t](c);
 
   // ---------- card text ----------
   const res = (r) => (r === "gold" ? coin() : key());
   const amt = (g, k) => [g ? `<b>+${g}</b>${coin()}` : "", k ? `<b>+${k}</b>${key()}` : ""].join(" ") || "—";
-  const FROM = { neighbor: "a neighbour's", opponents: "rivals'" };
-  function abilityHTML(a) {
+  const loc2 = (l) => (l === "both" ? banner("castle") + banner("village") : banner(l));
+  function effectHTML(a) {
     switch (a.k) {
       case "gain": return a.gold || a.keys ? amt(a.gold, a.keys) : `<span class="dim">no effect</span>`;
       case "all": return `<span class="lbl">All</span>${amt(a.gold, a.keys)}`;
       case "opp": return `<span class="lbl">Rivals</span>${amt(a.gold, a.keys)}`;
-      case "per": return `<b>+${a.n}</b>${res(a.res)}<span class="per">per</span>${countIcon(a.per)}${FROM[a.from] ? `<span class="lbl sm">${FROM[a.from]}</span>` : ""}`;
-      case "discount": return `${a.loc === "both" ? banner("castle") + banner("village") : banner(a.loc)}<b>−1</b>${coin()}`;
+      case "per": return `<b>+${a.n}</b>${res(a.res)}<span class="per">per</span>${countIcon(a.per)}${a.from === "neighbor" ? `<span class="lbl nb">neighbour</span>` : ""}`;
+      case "discount": return `${loc2(a.loc)}<b>−1</b>${coin()}`;
+      case "purses": return `<span class="lbl">Each</span>${purse()}<b>+${a.n}</b>${coin()}`;
+      case "fill": return `<span class="lbl">Fill</span>${a.count > 1 ? `<b>${a.count}</b>` : ""}${purse()}`;
+      case "discard": return `${discardIcon()}${banner(a.loc)}<span class="per">gain its cost</span>${coin()}`;
     }
     return "";
   }
-  function abilityText(a) {
-    const g = (x, k) => [x ? `${x} gold` : "", k ? `${k} key${k > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and ");
+  const effectsHTML = (list) => list.map((a) => `<span class="ef">${effectHTML(a)}</span>`).join('<span class="per and">and</span>');
+  const abilityHTML = (c) => (c.alt ? `<span class="opt">${effectsHTML(c.ability)}</span><span class="or">or</span><span class="opt">${effectsHTML(c.alt)}</span>` : effectsHTML(c.ability));
+  const give = (x, k) => [x ? `${x} gold` : "", k ? `${k} key${k > 1 ? "s" : ""}` : ""].filter(Boolean).join(" and ");
+  function effectText(a) {
     switch (a.k) {
-      case "gain": return a.gold || a.keys ? `Gain ${g(a.gold, a.keys)}.` : "No immediate effect.";
-      case "all": return `Every player gains ${g(a.gold, a.keys)}.`;
-      case "opp": return `Each other player gains ${g(a.gold, a.keys)}.`;
-      case "per": return `Gain ${a.n} ${a.res === "gold" ? "gold" : a.n > 1 ? "keys" : "key"} for each ${countWord(a.per)} in ${a.from === "you" ? "your tableau" : a.from === "neighbor" ? "the tableau of a neighbour you choose" : "all other tableaus"}.`;
+      case "gain": return a.gold || a.keys ? `Gain ${give(a.gold, a.keys)}.` : "No immediate effect.";
+      case "all": return `Every player gains ${give(a.gold, a.keys)}.`;
+      case "opp": return `Each other player gains ${give(a.gold, a.keys)}.`;
+      case "per": return `Gain ${a.n} ${a.res === "gold" ? "gold" : a.n > 1 ? "keys" : "key"} for each ${countWord(a.per)} in ${a.from === "neighbor" ? "the castle of a neighbour you choose" : "your castle"}.`;
       case "discount": return `From now on, ${a.loc === "both" ? "every card" : LOC[a.loc].name + " cards"} cost${a.loc === "both" ? "s" : ""} you 1 gold less.`;
+      case "purses": return `Put ${a.n} gold from the supply on each of your purse cards, up to its limit.`;
+      case "fill": return `Fill ${a.count === 1 ? "one" : a.count} of your purse cards to its limit with gold from the supply.`;
+      case "discard": return `Discard a card from the ${LOC[a.loc].name} row and gain its cost in gold.`;
     }
     return "";
   }
-  const SCOPE = { row: "in its row", col: "in its column", adj: "next to it" };
-  const SPOT = { corner: "in a corner", center: "in the centre", edge: "on an edge", top: "in the top row", bottom: "in the bottom row", left: "in the left column", right: "in the right column", mid: "in the middle row" };
+  const effectsText = (list) => list.map(effectText).join(" ");
+  const abilityText = (c) => (c.alt ? `Choose one: ${effectsText(c.ability)} Or: ${effectsText(c.alt)}` : effectsText(c.ability));
+  const SCOPE = { row: "in its row", col: "in its column", line: "in its row and column" };
+  const SPOT = { corner: "in a corner", center: "in the centre", edge: "in the middle of an edge", top: "in the top row", bottom: "in the bottom row", left: "in the left column", right: "in the right column", mid: "in the middle row", midcol: "in the middle column" };
   const P = (n) => `<span class="pts">${n}</span>`;
   function scoreHTML(s) {
     switch (s.k) {
       case "per": return `${P(s.n)}<span class="per">per</span>${countIcon(s.per)}${SCOPE[s.scope] ? `<span class="lbl sm">${SCOPE[s.scope]}</span>` : ""}`;
-      case "set": return `${P(s.n)}<span class="per">per set</span>${countIcon(s.of[0])}${countIcon(s.of[1])}`;
-      case "purse": return `${P(s.n)}<span class="per">per</span>${coin()}<span class="lbl sm">stored, max ${s.cap}</span>`;
+      case "set": return `${P(s.n)}<span class="per">per set</span><span class="grp">${s.of.map(countIcon).join(plus)}</span>`;
+      case "group": return `${P(s.n)}<span class="per">per ${s.size}</span>${countIcon(s.per)}`;
+      case "if": return `${P(s.n)}<span class="per">${s.test === "none" ? "if no" : "if any"}</span>${countIcon(s.when)}`;
+      case "purse": return `${P(s.n)}<span class="per">per</span>${coin()}<span class="lbl sm">stored here, max ${s.cap}</span>`;
       case "spot": return `${P(s.n)}<span class="lbl sm">${SPOT[s.where]}</span>`;
-      case "flat": return P(s.n);
     }
     return "";
   }
+  const pl = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   function scoreText(s) {
     switch (s.k) {
-      case "per": return `${s.n} points for each ${countWord(s.per)}${SCOPE[s.scope] ? " " + SCOPE[s.scope] : " in your tableau"}.`;
-      case "set": return `${s.n} points for each set of one ${countWord(s.of[0])} and one ${countWord(s.of[1])}.`;
-      case "purse": return `At the end, store up to ${s.cap} leftover gold here. ${s.n} point${s.n > 1 ? "s" : ""} per gold stored.`;
-      case "spot": return `${s.n} points if this card ends ${SPOT[s.where]} of your 3×3 grid.`;
-      case "flat": return `${s.n} points.`;
+      case "per": return `${pl(s.n, "point")} for each ${countWord(s.per)}${OWN.has(s.per.t) ? "" : SCOPE[s.scope] ? " " + SCOPE[s.scope] : " in your castle"}.`;
+      case "set": return `${pl(s.n, "point")} for each set of ${s.of.map(countWord).join(", ")}.`;
+      case "group": return `${pl(s.n, "point")} for each ${s.size} ${countWord(s.per)}s in your castle.`;
+      case "if": return `${pl(s.n, "point")} ${s.test === "none" ? "if you have no" : "if you have at least one"} ${countWord(s.when)}.`;
+      case "purse": return `At the end, leftover gold is stored here, up to ${s.cap}. ${pl(s.n, "point")} per gold stored.`;
+      case "spot": return `${pl(s.n, "point")} if this card ends ${SPOT[s.where]} of your 3×3 grid.`;
     }
     return "";
   }
@@ -84,13 +120,22 @@
   const rnd = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const SKIN = ["#ffd9b8", "#f6c49a", "#e8a777", "#c98557", "#9a6340", "#ffe3cc"];
   const HAIR = ["#5b3a1e", "#2b2b3a", "#e8c25a", "#b8462c", "#d9d9e3", "#7a4b2a"];
-  const WOMAN = /\b(Queen|Princess|Duchess|Lady|Girl|Maid|Nun|Sister|Gertie|Abbess|Priestess|Willa|Bessie|Gran|Pomme|Ivy|Nell|Fleece|Maud|Dot|Marigold|Schoolmarm|Milkmaid|Shepherdess|Goose)\b/;
+  const WOMAN = /\b(Queen|Her Majesty|Princess|Duchess|Chatelaine|Nun|Mother|Witch|Devout|Farmhand|Spice Merchant)\b/;
   const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
   const shade = (hex, k) => mix(hex, "#000000", 1 - k);
 
   // Geometry: parts in draw order, { d, fill } shapes and { d, line, w } strokes, coloured by role.
+  const HAT_BY_NAME = [[/Queen Mother|Her Majesty|Princess|Duchess|Chatelaine/, "tiara"], [/Jester/, "jester"], [/His Majesty|Prince|Baron/, "crown"], [/His Holiness|Cardinal/, "mitre"],
+    [/Astronomer|Alchemist|Apothecary|Inventor|Doctor|Philosopher/, "wizard"], [/Witch/, "witch"], [/Monk|Pilgrim|Vicar|Chaplain/, "hood"]];
+  const HAT_BY_ROLE = { noble: "beret", faith: "hood", scholar: "mortar", military: "helm", craft: "cap" };
+  function hatKind(card, woman, role) {
+    const named = HAT_BY_NAME.find(([re]) => re.test(card.name));
+    if (named) return named[1];
+    if (woman && role === "faith") return null;
+    return role === "peasant" ? (woman ? "kerchief" : "straw") : HAT_BY_ROLE[role];
+  }
   function caricature(card) {
-    const r = rnd(hashStr(card.name) ^ 4242), pick = (a) => a[Math.floor(r() * a.length)];
+    const r = rnd(hashStr(card.name + "#" + card.id) ^ 4242), pick = (a) => a[Math.floor(r() * a.length)];
     const woman = WOMAN.test(card.name), role = card.shields[0];
     const h = 52 + r() * 16, T = 20 + (68 - h) * 0.5, chin = T + h;
     const tw = 10 + r() * 8, jw = woman ? 9 + r() * 6 : 8 + r() * 17, cw = woman ? 2 + r() * 3 : 3 + r() * 10;
@@ -148,25 +193,22 @@
     if (fh === 3) add("hair", `M${f(cx - jw * 0.7)} ${f(T + h * 0.8)}C${f(cx - 4)} ${f(chin + 2)} ${f(cx + dir * 3)} ${f(chin + 12)} ${f(cx + dir * 4)} ${f(chin + 14)}C${f(cx + 6)} ${f(chin + 2)} ${f(cx + jw * 0.7)} ${f(T + h * 0.8)} ${f(cx + jw * 0.7)} ${f(T + h * 0.8)}z`);
     add("blush", `M${f(cx - esp - 7)} ${f(ey + 9)}a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0zM${f(cx + esp - 1)} ${f(ey + 9)}a4 2.6 0 1 0 8 0a4 2.6 0 1 0 -8 0z`);
     const W = tw + 2;
-    const hat = {
-      noble: () => /Queen|Princess|Duchess|Lady|Marigold|Pomme/.test(card.name)
-        ? (add("hair", `M${f(cx - 8)} ${f(T + 2)}c-2 -14 18 -14 16 0z`), add("gold", `M${f(cx - tw + 3)} ${f(T + 4)}l2 -9 4 5 4 -9 4 9 4 -5 2 9z`))
-        : /Jester/.test(card.name)
-          ? (add("cloth", `M${f(cx - W)} ${f(T + 6)}C${f(cx - W - 10)} ${f(T - 10)} ${f(cx - W - 16)} ${f(T - 8)} ${f(cx - W - 18)} ${f(T + 4)}C${f(cx - 6)} ${f(T - 16)} ${f(cx + 6)} ${f(T - 16)} ${f(cx + W + 18)} ${f(T + 4)}C${f(cx + W + 16)} ${f(T - 8)} ${f(cx + W + 10)} ${f(T - 10)} ${f(cx + W)} ${f(T + 6)}z`), add("gold", `M${f(cx - W - 21)} ${f(T + 4)}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM${f(cx + W + 15)} ${f(T + 4)}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z`))
-          : (add("gold", `M${f(cx - W)} ${f(T + 6)}l-2 -22 ${f(W * 0.45)} 11 ${f(W * 0.55)} -18 ${f(W * 0.55)} 18 ${f(W * 0.45)} -11 -2 22z`), add("cloth2", `M${f(cx - W + 1)} ${f(T + 2)}h${f(W * 2 - 2)}v5h-${f(W * 2 - 2)}z`), add("gem", `M${f(cx - 2.6)} ${f(T - 6)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z`)),
-      faith: () => woman ? null : /Friar|Brother|Hermit|Pilgrim|Priest|Choir/.test(card.name)
-        ? add("cloth", `M${f(cx - tw - 6)} ${f(T + h * 0.5)}C${f(cx - tw - 6)} ${f(T - 14)} ${f(cx + tw + 6)} ${f(T - 14)} ${f(cx + tw + 6)} ${f(T + h * 0.5)}l-4 0C${f(cx + tw)} ${f(T - 2)} ${f(cx - tw)} ${f(T - 2)} ${f(cx - tw - 2)} ${f(T + h * 0.5)}z`)
-        : (add("cloth", `M${f(cx - W + 2)} ${f(T + 6)}C${f(cx - W)} ${f(T - 16)} ${f(cx - 4)} ${f(T - 28)} ${f(cx)} ${f(T - 32)}C${f(cx + 4)} ${f(T - 28)} ${f(cx + W)} ${f(T - 16)} ${f(cx + W - 2)} ${f(T + 6)}z`), line("gold", `M${f(cx)} ${f(T - 22)}v20M${f(cx - 6)} ${f(T - 14)}h12`, 3)),
-      scholar: () => /Astronomer|Alchemist|Inventor|Herbalist|Apothecary|Clockmaker/.test(card.name)
-        ? (add("cloth", `M${f(cx - W - 8)} ${f(T + 6)}q${f(W + 8)} -6 ${f(W * 2 + 16)} 0l-${f(W + 2)} -6C${f(cx + 8)} ${f(T - 16)} ${f(cx + 2 + dir * 14)} ${f(T - 30)} ${f(cx + dir * 22)} ${f(T - 26)}C${f(cx + dir * 4)} ${f(T - 18)} ${f(cx - 4)} ${f(T - 8)} ${f(cx - W + 2)} ${f(T)}z`), add("gold", `M${f(cx - 4)} ${f(T - 8)}l1.5 3 3.2.4-2.4 2.2.7 3.2-3-1.6-3 1.6.7-3.2-2.4-2.2 3.2-.4z`))
-        : (add("ink", `M${f(cx - W - 6)} ${f(T - 2)}l${f(W + 6)} -9 ${f(W + 6)} 9 -${f(W + 6)} 8z`), add("ink", `M${f(cx - W + 3)} ${f(T + 1)}v6h${f(W * 2 - 6)}v-6z`), line("cloth", `M${f(cx + W + 4)} ${f(T - 2)}v12`, 2)),
-      military: () => (add("metal", `M${f(cx - W - 1)} ${f(T + 10)}C${f(cx - W - 1)} ${f(T - 14)} ${f(cx + W + 1)} ${f(T - 14)} ${f(cx + W + 1)} ${f(T + 10)}z`), add("metalDark", `M${f(cx - W - 7)} ${f(T + 8)}h${f(W * 2 + 14)}l-3 5h-${f(W * 2 + 8)}z`), add("cloth", `M${f(cx)} ${f(T - 8)}c${dir * 6} -14 ${dir * 18} -16 ${dir * 22} -10c${-dir * 8} 0 ${-dir * 14} 4 ${-dir * 18} 12z`)),
-      craft: () => (add("cloth", `M${f(cx - W - 3)} ${f(T + 8)}C${f(cx - W - 6)} ${f(T - 12)} ${f(cx + W + 14)} ${f(T - 16)} ${f(cx + dir * (W + 10))} ${f(T + 2)}C${f(cx + W)} ${f(T + 4)} ${f(cx - W)} ${f(T + 4)} ${f(cx - W - 3)} ${f(T + 8)}z`), add("cloth2", `M${f(cx - W - 3)} ${f(T + 5)}h${f(W * 2 + 6)}v4h-${f(W * 2 + 6)}z`)),
-      peasant: () => woman
-        ? add("cloth", `M${f(cx - tw - 2)} ${f(T + 10)}C${f(cx - tw)} ${f(T - 8)} ${f(cx + tw)} ${f(T - 8)} ${f(cx + tw + 2)} ${f(T + 10)}l${dir * 6} 6c-6 -4 -10 -6 -${f(tw)} -10c-6 2 -12 6 -${f(tw + 4)} 4z`)
-        : (add("straw", `M${f(cx)} ${f(T - 14)}C${f(cx + 10)} ${f(T - 14)} ${f(cx + W)} ${f(T - 4)} ${f(cx + W)} ${f(T + 4)}h-${f(W * 2)}C${f(cx - W)} ${f(T - 4)} ${f(cx - 10)} ${f(T - 14)} ${f(cx)} ${f(T - 14)}z`), add("straw", `M${f(cx - W - 12)} ${f(T + 6)}q${f(W + 12)} -8 ${f(W * 2 + 24)} 0q-${f(W + 12)} 5 -${f(W * 2 + 24)} 0z`), add("cloth", `M${f(cx - W)} ${f(T)}h${f(W * 2)}v4h-${f(W * 2)}z`)),
+    const hats = {
+      tiara: () => (add("hair", `M${f(cx - 8)} ${f(T + 2)}c-2 -14 18 -14 16 0z`), add("gold", `M${f(cx - tw + 3)} ${f(T + 4)}l2 -9 4 5 4 -9 4 9 4 -5 2 9z`)),
+      beret: () => (add("cloth", `M${f(cx - W - 2)} ${f(T + 8)}C${f(cx - W - 6)} ${f(T - 12)} ${f(cx + W + 6)} ${f(T - 12)} ${f(cx + W + 2)} ${f(T + 8)}C${f(cx + W - 4)} ${f(T + 2)} ${f(cx - W + 4)} ${f(T + 2)} ${f(cx - W - 2)} ${f(T + 8)}z`), add("gold", `M${f(cx + dir * 4)} ${f(T - 4)}c${dir * 6} -12 ${dir * 16} -14 ${dir * 22} -10c${-dir * 8} 0 ${-dir * 14} 6 ${-dir * 20} 14z`)),
+      jester: () => (add("cloth", `M${f(cx - W)} ${f(T + 6)}C${f(cx - W - 10)} ${f(T - 10)} ${f(cx - W - 16)} ${f(T - 8)} ${f(cx - W - 18)} ${f(T + 4)}C${f(cx - 6)} ${f(T - 16)} ${f(cx + 6)} ${f(T - 16)} ${f(cx + W + 18)} ${f(T + 4)}C${f(cx + W + 16)} ${f(T - 8)} ${f(cx + W + 10)} ${f(T - 10)} ${f(cx + W)} ${f(T + 6)}z`), add("gold", `M${f(cx - W - 21)} ${f(T + 4)}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0zM${f(cx + W + 15)} ${f(T + 4)}a3 3 0 1 0 6 0a3 3 0 1 0 -6 0z`)),
+      crown: () => (add("gold", `M${f(cx - W)} ${f(T + 6)}l-2 -22 ${f(W * 0.45)} 11 ${f(W * 0.55)} -18 ${f(W * 0.55)} 18 ${f(W * 0.45)} -11 -2 22z`), add("cloth2", `M${f(cx - W + 1)} ${f(T + 2)}h${f(W * 2 - 2)}v5h-${f(W * 2 - 2)}z`), add("gem", `M${f(cx - 2.6)} ${f(T - 6)}a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z`)),
+      hood: () => add("cloth", `M${f(cx - tw - 6)} ${f(T + h * 0.5)}C${f(cx - tw - 6)} ${f(T - 14)} ${f(cx + tw + 6)} ${f(T - 14)} ${f(cx + tw + 6)} ${f(T + h * 0.5)}l-4 0C${f(cx + tw)} ${f(T - 2)} ${f(cx - tw)} ${f(T - 2)} ${f(cx - tw - 2)} ${f(T + h * 0.5)}z`),
+      mitre: () => (add("cloth", `M${f(cx - W + 2)} ${f(T + 6)}C${f(cx - W)} ${f(T - 16)} ${f(cx - 4)} ${f(T - 28)} ${f(cx)} ${f(T - 32)}C${f(cx + 4)} ${f(T - 28)} ${f(cx + W)} ${f(T - 16)} ${f(cx + W - 2)} ${f(T + 6)}z`), line("gold", `M${f(cx)} ${f(T - 22)}v20M${f(cx - 6)} ${f(T - 14)}h12`, 3)),
+      wizard: () => (add("cloth", `M${f(cx - W - 8)} ${f(T + 6)}q${f(W + 8)} -6 ${f(W * 2 + 16)} 0l-${f(W + 2)} -6C${f(cx + 8)} ${f(T - 16)} ${f(cx + 2 + dir * 14)} ${f(T - 30)} ${f(cx + dir * 22)} ${f(T - 26)}C${f(cx + dir * 4)} ${f(T - 18)} ${f(cx - 4)} ${f(T - 8)} ${f(cx - W + 2)} ${f(T)}z`), add("gold", `M${f(cx - 4)} ${f(T - 8)}l1.5 3 3.2.4-2.4 2.2.7 3.2-3-1.6-3 1.6.7-3.2-2.4-2.2 3.2-.4z`)),
+      witch: () => (add("veil", `M${f(cx - W - 8)} ${f(T + 6)}q${f(W + 8)} -6 ${f(W * 2 + 16)} 0l-${f(W + 2)} -6C${f(cx + 8)} ${f(T - 16)} ${f(cx + 2 + dir * 14)} ${f(T - 30)} ${f(cx + dir * 22)} ${f(T - 26)}C${f(cx + dir * 4)} ${f(T - 18)} ${f(cx - 4)} ${f(T - 8)} ${f(cx - W + 2)} ${f(T)}z`), add("gold", `M${f(cx - W + 2)} ${f(T)}h${f(W * 2 - 4)}v4h-${f(W * 2 - 4)}z`)),
+      mortar: () => (add("ink", `M${f(cx - W - 6)} ${f(T - 2)}l${f(W + 6)} -9 ${f(W + 6)} 9 -${f(W + 6)} 8z`), add("ink", `M${f(cx - W + 3)} ${f(T + 1)}v6h${f(W * 2 - 6)}v-6z`), line("cloth", `M${f(cx + W + 4)} ${f(T - 2)}v12`, 2)),
+      helm: () => (add("metal", `M${f(cx - W - 1)} ${f(T + 10)}C${f(cx - W - 1)} ${f(T - 14)} ${f(cx + W + 1)} ${f(T - 14)} ${f(cx + W + 1)} ${f(T + 10)}z`), add("metalDark", `M${f(cx - W - 7)} ${f(T + 8)}h${f(W * 2 + 14)}l-3 5h-${f(W * 2 + 8)}z`), add("cloth", `M${f(cx)} ${f(T - 8)}c${dir * 6} -14 ${dir * 18} -16 ${dir * 22} -10c${-dir * 8} 0 ${-dir * 14} 4 ${-dir * 18} 12z`)),
+      cap: () => (add("cloth", `M${f(cx - W - 3)} ${f(T + 8)}C${f(cx - W - 6)} ${f(T - 12)} ${f(cx + W + 14)} ${f(T - 16)} ${f(cx + dir * (W + 10))} ${f(T + 2)}C${f(cx + W)} ${f(T + 4)} ${f(cx - W)} ${f(T + 4)} ${f(cx - W - 3)} ${f(T + 8)}z`), add("cloth2", `M${f(cx - W - 3)} ${f(T + 5)}h${f(W * 2 + 6)}v4h-${f(W * 2 + 6)}z`)),
+      kerchief: () => add("cloth", `M${f(cx - tw - 2)} ${f(T + 10)}C${f(cx - tw)} ${f(T - 8)} ${f(cx + tw)} ${f(T - 8)} ${f(cx + tw + 2)} ${f(T + 10)}l${dir * 6} 6c-6 -4 -10 -6 -${f(tw)} -10c-6 2 -12 6 -${f(tw + 4)} 4z`),
+      straw: () => (add("straw", `M${f(cx)} ${f(T - 14)}C${f(cx + 10)} ${f(T - 14)} ${f(cx + W)} ${f(T - 4)} ${f(cx + W)} ${f(T + 4)}h-${f(W * 2)}C${f(cx - W)} ${f(T - 4)} ${f(cx - 10)} ${f(T - 14)} ${f(cx)} ${f(T - 14)}z`), add("straw", `M${f(cx - W - 12)} ${f(T + 6)}q${f(W + 12)} -8 ${f(W * 2 + 24)} 0q-${f(W + 12)} 5 -${f(W * 2 + 24)} 0z`), add("cloth", `M${f(cx - W)} ${f(T)}h${f(W * 2)}v4h-${f(W * 2)}z`)),
     };
-    hat[role]?.();
+    hats[hatKind(card, woman, role)]?.();
     return { parts, skin: SKIN[Math.floor(r() * 6)], hair: HAIR[Math.floor(r() * 6)], role, dir };
   }
 
@@ -192,16 +234,19 @@
 
   // ---------- cards ----------
   // opts: { price } shows a discounted price when it differs from the printed cost.
+  // Long names shrink so they stay inside the caption box.
+  const nameSize = (n) => (n.length <= 11 ? 10.5 : n.length <= 14 ? 8.8 : n.length <= 17 ? 7.6 : 6.6);
   function card(c, opts = {}) {
-    const price = opts.price ?? c.cost, cheaper = price < c.cost;
-    return `<div class="cc-card ${c.loc}" data-id="${c.id}" title="${esc(c.name)}: ${esc(abilityText(c.ability))} ${esc(scoreText(c.score))}">
+    const price = opts.price ?? c.cost, cheaper = price < c.cost, purse = c.score.k === "purse" && opts.stored != null;
+    return `<div class="cc-card ${c.loc}" data-id="${c.id}" title="${esc(c.name)}: ${esc(abilityText(c))} ${esc(scoreText(c.score))}">
       <div class="cc-top"><div class="cc-cost${cheaper ? " cheaper" : ""}">${coin()}<b>${price}</b>${cheaper ? `<s>${c.cost}</s>` : ""}</div>
         <div class="cc-shields">${c.shields.map(shield).join("")}</div></div>
       <div class="cc-art">${portrait(c)}</div>
       <div class="cc-flag">${banner(c.loc)}</div>
       ${c.move ? `<div class="cc-mv">${move(c.move)}</div>` : ""}
-      <div class="cc-name">${esc(c.name)}</div>
-      <div class="cc-abil">${abilityHTML(c.ability)}</div>
+      ${purse ? `<div class="cc-stored${opts.stored ? "" : " none"}" title="Gold stored here">${coin()}<b>${opts.stored}</b></div>` : ""}
+      <div class="cc-name" style="font-size:${nameSize(c.name)}cqw">${esc(c.name)}</div>
+      <div class="cc-abil${c.alt ? " alt" : ""}">${abilityHTML(c)}</div>
       <div class="cc-scroll">${scoreHTML(c.score)}</div>
     </div>`;
   }
@@ -240,5 +285,5 @@
     <rect y="640" width="1200" height="120" fill="#c48a44"/>
   </svg>`;
 
-  window.Art = { SH, SHIELD_NAME, card, back, faceDownCard, pawn, backdrop, portrait, shield, coin, key, banner, move, abilityText, scoreText, abilityHTML, scoreHTML };
+  window.Art = { SH, SHIELD_NAME, card, back, faceDownCard, pawn, backdrop, portrait, shield, coin, key, banner, move, purse, discardIcon, abilityText, scoreText, abilityHTML, scoreHTML, effectsHTML, effectsText };
 })();
