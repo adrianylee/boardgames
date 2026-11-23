@@ -1,0 +1,17 @@
+[
+  {
+    "id": "rules",
+    "filename": "ArchitectsRulebook_4web.pdf",
+    "sha256": "3dd566a9dba0558b9778c5ad11ea8b9521e6e7ed4969b4b5fa5a8810b586baa7"
+  },
+  {
+    "id": "powers",
+    "filename": "Architects_Building_and_Player_Powers_v3.pdf",
+    "sha256": "039523841912a437f6faf1d6d6be6a61febc90f30a2b760416cf3c4bfc859fed"
+  },
+  {
+    "id": "apprentices",
+    "filename": "architectsFullApprenticeAppendix.pdf",
+    "sha256": "474ae656245da1f60bfea9c4df0176273e3d695ec62979c82224930ff0ea8a3d"
+  }
+]

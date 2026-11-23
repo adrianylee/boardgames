@@ -1,0 +1,452 @@
+[
+  {
+    "id": "abbot",
+    "sourceName": "Abbot",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain the indicated reward when placing a Worker at the King’s Storehouse. This is not an action.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "gatekeeper",
+    "sourceName": "Gatekeeper",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Release up to 2 of your Workers from Prison during each Black Market Reset.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "clergyman",
+    "sourceName": "Clergyman",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Make a number of Donations when using the Guildhall, equal to your level on the Cathedral.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "artist",
+    "sourceName": "Artist",
+    "source": "apprentices",
+    "page": 1,
+    "description": "For each Marble you gain, also gain 1 Silver.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "diplomat",
+    "sourceName": "Diplomat",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain 1 Influence when placing a Worker at the Town Centre.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "antagonist",
+    "sourceName": "Antagonist",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Treat the Town Centre as if you have an extra Worker there.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "jeweller",
+    "sourceName": "Jeweller",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain 1 additional Silver when placing a Worker at the Silversmith.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "debt-collector",
+    "sourceName": "Debt Collector",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain the resources shown on the right when paying off a Debt.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "charlatan",
+    "sourceName": "Charlatan",
+    "source": "apprentices",
+    "page": 1,
+    "description": "You may always lose 1 Influence to ignore spending 1 of the indicated resource for any purposes. This can be done multiple times.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "financer",
+    "sourceName": "Financer",
+    "source": "apprentices",
+    "page": 1,
+    "description": "As an action at the King’s Storehouse you may lose the resources on the left to gain those on the right.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "acolyte",
+    "sourceName": "Acolyte",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain the reward shown on the right when advancing work on the Cathedral.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "illusionist",
+    "sourceName": "Illusionist",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Do not lose 1 Virtue when placing a Worker at the Black Market.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "conspirator",
+    "sourceName": "Conspirator",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Spend 1 less Silver (not Tax) than required when making captures at the Town Centre.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "benefactor",
+    "sourceName": "Benefactor",
+    "source": "apprentices",
+    "page": 1,
+    "description": "As an action at the King’s Storehouse you may lose 1 Stone, Wood or Clay to gain 1 Influence.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "enforcer",
+    "sourceName": "Enforcer",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain the indicated reward when sending Workers to Prison.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "aristocrat",
+    "sourceName": "Aristocrat",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain the indicated resources if you have at least 1 Worker at the Princess’s location during each Black Market Reset.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "journeyman",
+    "sourceName": "Journeyman",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain the indicated reward when constructing a Building.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "defender",
+    "sourceName": "Defender",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Release up to 2 Workers from Prison when placing a Worker at the Town Centre.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "chevalier",
+    "sourceName": "Chevalier",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain 1 Influence when placing a Worker at the Guardhouse.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "foreman",
+    "sourceName": "Foreman",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Treat the Workshop as if you have 2 extra Workers there.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "jugador",
+    "sourceName": "Jugador",
+    "source": "apprentices",
+    "page": 1,
+    "description": "For each Debt you gain, also gain 1 Silver.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "king-dan",
+    "sourceName": "King Dan",
+    "source": "apprentices",
+    "page": 1,
+    "description": "As an action at the King’s Storehouse you may discard 1 Building Card to destroy 1 Debt.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "merchant",
+    "sourceName": "Merchant",
+    "source": "apprentices",
+    "page": 1,
+    "description": "As an action at the King’s Storehouse, you may spend the Silver on the left to gain the resources shown on the right.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "overseer",
+    "sourceName": "Overseer",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Treat the King’s Storehouse as if you have an extra Worker there.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "labourer",
+    "sourceName": "Labourer",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Has all 3 skill types.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "miner",
+    "sourceName": "Miner",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Gain 1 additional Clay when placing a Worker at the Mines, even if you use your action to collect Gold.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "patron",
+    "sourceName": "Patron",
+    "source": "apprentices",
+    "page": 1,
+    "description": "As an action at the King’s Storehouse, you may spend the resources on the left to gain the Virtue shown on the right.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "lookout",
+    "sourceName": "Lookout",
+    "source": "apprentices",
+    "page": 1,
+    "description": "Treat the Guardhouse as if you have an extra Worker there.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "squire",
+    "sourceName": "Squire",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain the reward shown on the right if you have no Workers in Prison during each Black Market Reset.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "trader",
+    "sourceName": "Trader",
+    "source": "apprentices",
+    "page": 2,
+    "description": "As an action at the King’s Storehouse, you may spend the resources on the left to gain those shown on the right.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "suzerain",
+    "sourceName": "Suzerain",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain 1 Gold when losing 1 or 2 Virtue at the Guildhall or Workshop.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "street-urchin",
+    "sourceName": "Street Urchin",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain the indicated resources if you have at least 1 Worker at the Profiteer’s location during each Black Market Reset.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "watchman",
+    "sourceName": "Watchman",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Pay 1 fewer Silver at the Guardhouse when paying to release your Workers or pay off Debts.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "thief",
+    "sourceName": "Thief",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Lose 1 less Virtue when stealing from the Tax Stand.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "stonecutter",
+    "sourceName": "Stonecutter",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain 1 additional Stone when placing a Worker at the Quarry.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "traveller",
+    "sourceName": "Traveller",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain 1 Influence and 1 Silver when gaining either of the Card types shown on the left.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "trickster",
+    "sourceName": "Trickster",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Pay 1 fewer Silver than required when placing a Worker at the Black Market.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "swindler",
+    "sourceName": "Swindler",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain the indicated resources when placing a Worker at the Black Market.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "strongman",
+    "sourceName": "Strongman",
+    "source": "apprentices",
+    "page": 2,
+    "description": "These upgrade the abilities of your Artisan (see next column). They also have 2 Skills, rather than just 1.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "woodcutter",
+    "sourceName": "Woodcutter",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain 1 additional Wood when placing a Worker at the Forest.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "tinker",
+    "sourceName": "Tinker",
+    "source": "apprentices",
+    "page": 2,
+    "description": "As an action at the King’s Storehouse, you may spend the resources on the left to gain those shown on the right.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "scoundrel",
+    "sourceName": "Scoundrel",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Make up to 2 Donations when using the Black Market.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "peddler",
+    "sourceName": "Peddler",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain the indicated reward during each Black Market Reset.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "racketeer",
+    "sourceName": "Racketeer",
+    "source": "apprentices",
+    "page": 2,
+    "description": "For each Debt you gain, also gain the indicated reward.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  },
+  {
+    "id": "pickpocket",
+    "sourceName": "Pickpocket",
+    "source": "apprentices",
+    "page": 2,
+    "description": "Gain 1 Gold when stealing from the Tax Stand.",
+    "skills": null,
+    "immediateVirtue": null,
+    "status": "missing-card-face"
+  }
+]

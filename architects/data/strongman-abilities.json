@@ -1,0 +1,44 @@
+[
+  {
+    "id": "strongman-1",
+    "description": "Release your Artisan from Prison during each Black Market Reset.",
+    "source": "apprentices",
+    "page": 2,
+    "status": "reference-only-missing-expansion-rules"
+  },
+  {
+    "id": "strongman-2",
+    "description": "You may make a Contribution when placing your Artisan at the Profiteer's location.",
+    "source": "apprentices",
+    "page": 2,
+    "status": "reference-only-missing-expansion-rules"
+  },
+  {
+    "id": "strongman-3",
+    "description": "Gain a free Adornment if your Artisan is at the Princess's location during each Black Market Reset.",
+    "source": "apprentices",
+    "page": 2,
+    "status": "reference-only-missing-expansion-rules"
+  },
+  {
+    "id": "strongman-4",
+    "description": "Gain 1 Stone and 1 Wood when placing your Artisan at either the Profiteer or Princess's location.",
+    "source": "apprentices",
+    "page": 2,
+    "status": "reference-only-missing-expansion-rules"
+  },
+  {
+    "id": "strongman-5",
+    "description": "Pay 2 fewer Silver for your action when placing your Artisan.",
+    "source": "apprentices",
+    "page": 2,
+    "status": "reference-only-missing-expansion-rules"
+  },
+  {
+    "id": "strongman-6",
+    "description": "Capture all Workers of a single colour from the location where you place your Artisan. You may capture your own Workers, but cannot capture your own Artisan.",
+    "source": "apprentices",
+    "page": 2,
+    "status": "reference-only-missing-expansion-rules"
+  }
+]

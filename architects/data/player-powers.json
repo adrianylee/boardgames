@@ -1,0 +1,178 @@
+[
+  {
+    "id": "ada",
+    "sourceName": "Ada",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, no Silver, 11 Virtue, 1 Gold and 1 additional Building Card (after the initial draft). She may also ignore 1 Tax on all actions throughout the game.",
+    "status": "reference-only"
+  },
+  {
+    "id": "arnulf",
+    "sourceName": "Arnulf",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 3 Workers in Prison, 4 Silver, 6 Virtue, 0 Influence and 3 Clay. He also counts the Princess like 1 of his Workers when placing Workers at her location.",
+    "status": "reference-only"
+  },
+  {
+    "id": "bertha",
+    "sourceName": "Bertha",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 3 Silver, 8 Virtue and 1 addi tional Building Card (after the initial draft). She also gains 2 additional Silver when sending all captured Workers to prison.",
+    "status": "reference-only"
+  },
+  {
+    "id": "caroline",
+    "sourceName": "Caroline",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 8 Workers in Prison, 10 Silver, 3 Virtue, 1 unpaid Debt and 1 Marble. She also gains 1 Building Card each time she takes an action at the Black Market.",
+    "status": "reference-only"
+  },
+  {
+    "id": "charles",
+    "sourceName": "Charles",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 3 Silver, 8 Virtue, 3 Influence and 2 Wood. He also gains 1 Silver each time he places a Worker at the Profiteer’s location.",
+    "status": "reference-only"
+  },
+  {
+    "id": "clotilde",
+    "sourceName": "Clotilde",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 0 Silver, 13 Virtue, 1 Influence and 1 Debt. She also gains 1 Clay any time she loses a Virtue.",
+    "status": "reference-only"
+  },
+  {
+    "id": "clovis",
+    "sourceName": "Clovis",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 1 Silver, 10 Virtue, 1 Marble and 1 Clay. He also gains 1 Building card anytime he constructs a Building.",
+    "status": "reference-only"
+  },
+  {
+    "id": "emma",
+    "sourceName": "Emma",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 14 Workers in Prison, 11 Silver, no Virtue, 1 Gold and 1 Marble. Each time she gains a Debt, she also gains 1 Silver and 1 Clay.",
+    "status": "reference-only"
+  },
+  {
+    "id": "fara",
+    "sourceName": "Fara",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 2 Workers in Prison, 5 Silver, 6 Virtue , 1 Stone and 1 Wood. She may also release 1 of her imprisoned Workers during each Black Market Reset.",
+    "status": "reference-only"
+  },
+  {
+    "id": "frederick",
+    "sourceName": "Frederick",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 4 Silver, 7 Virtue and 1 Stone. He also does not need to discard a Building Card when advancing wo rk on the Cathedral",
+    "status": "reference-only"
+  },
+  {
+    "id": "gisela",
+    "sourceName": "Gisela",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 2 Silver and 13 Virtue. Any time she crafts a Tool, she also gains the immediate benefit printed on the Adornment section of that Craft Card, before attaching it to an Apprentice.",
+    "status": "reference-only"
+  },
+  {
+    "id": "guntram",
+    "sourceName": "Guntram",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 12 Workers in Prison, 9 Silver, no Virtue, 1 Debt and 2 Gold. He also gains 1 Silver each time he gains 1 Virtue.",
+    "status": "reference-only"
+  },
+  {
+    "id": "hugo",
+    "sourceName": "Hugo",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 10 Workers in Prison, 12 Silver, 2 Virtue and 2 additional Building Cards (after the in itial draft). He may also spend 2 Silver at any time to avoid taking a Debt.",
+    "status": "reference-only"
+  },
+  {
+    "id": "isabette",
+    "sourceName": "Isabette",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 5 Workers in Prison, 7 Silver, 4 Virtue, 2 Influence and 1 Building Card. She also gains 1 Marble each time she gains an Apprentice (including dur ing the initial draft).",
+    "status": "reference-only"
+  },
+  {
+    "id": "judith",
+    "sourceName": "Judith",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 10 Workers in Prison, 8 Silver, 1 Virtue and 3 Building Cards (after the initial draft). She may always choose to discard Building Cards in place of resources whenever they are required. Note: You canno t use Judith’s ability in the co - op scenario to Donate Building Cards in place of resources.",
+    "status": "reference-only"
+  },
+  {
+    "id": "lothaire",
+    "sourceName": "Lothaire",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 6 Workers in Prison, 6 Silver, 4 Virtue and 2 Clay. He also pays 1 less Wood or Stone when advancing work on the Cathedral or constr ucting a Building.",
+    "status": "reference-only"
+  },
+  {
+    "id": "louis",
+    "sourceName": "Louis",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 13 Workers in Prison, 11 Silver, 2 Virtue, 2 Influence and 1 Gold. He may always spend 2 Silver to ignore losing Influence. In addition to this, he can always work on the Cathedral, regardless of his Virtue .",
+    "status": "reference-only"
+  },
+  {
+    "id": "merovech",
+    "sourceName": "Merovech",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 12 Workers in Prison, 10 Silver, 1 Virtue, 1 Stone, 1 Wood and 1 Clay. He may also discard Building Cards in place of losing Virtue at any time. His hand limit is also increased to 8.",
+    "status": "reference-only"
+  },
+  {
+    "id": "rudolf",
+    "sourceName": "Rudolf",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with no Workers in Prison, 3 Silver, 9 Virtue and 1 Wood. He also pays 1 less Silver (not tax) when hiring Apprentices in the Workshop and may hire up to 6 Apprentices.",
+    "status": "reference-only"
+  },
+  {
+    "id": "therese",
+    "sourceName": "Therese",
+    "source": "powers",
+    "page": 1,
+    "description": "Begins the game with 4 Workers in Prison, 5 Silver, 5 Virtue and 1 additional Buildin g Card (after the initial draft). For all intents and purposes, she treats Marble and Gold as the same resource.",
+    "status": "reference-only"
+  },
+  {
+    "id": "walaric",
+    "sourceName": "Walaric",
+    "source": "powers",
+    "page": 2,
+    "description": "Begins the game with no Workers in Prison, no Silver, 12 Virtue, 1 Tool (chosen from those available after the Building Card draft) a nd 1 Debt. His Artisan also counts as 3 Workers when being placed.",
+    "status": "reference-only"
+  },
+  {
+    "id": "zesiro",
+    "sourceName": "Zesiro",
+    "source": "powers",
+    "page": 2,
+    "description": "Begins the game with no Workers in Prison, 2 Silver, 10 Virtue, 1 Influence and 2 Stone. He gains 1 Influence when constructing a Building or working on the Cathedral. In addition to this, he can always access the Black Market, regardless of his Virtue.",
+    "status": "reference-only"
+  }
+]
