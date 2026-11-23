@@ -1,13 +1,23 @@
 <!doctype html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Scrabble</title>
+<meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"></head>
-<body><div class="app">
-<header><a href="/" class="brand">Scrabble</a><div id="hdr"></div></header>
+<body>
+<header class="topbar" id="topbar"></header>
 <main id="app"></main>
-<footer>Not affiliated with Hasbro. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://scrabble.hasbro.com/" target="_blank" rel="noopener">scrabble.hasbro.com</a></footer>
-</div>
+<footer class="legal">Not affiliated with Hasbro. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://scrabble.hasbro.com/" target="_blank" rel="noopener">scrabble.hasbro.com</a></footer>
+<dialog id="rules" aria-labelledby="rules-title">
+<h2 id="rules-title">Rules</h2>
+<p>Play two or more tiles in one row or column. The first word covers the centre star. Later words join tiles already on the board.</p>
+<p>Premium squares count only when a tile is first placed on them. Every word formed scores. Playing all seven tiles adds 50.</p>
+<p>Instead of playing, you may pass, or exchange any number of tiles while the bag has tiles.</p>
+<p>The game ends when the bag is empty and a player uses their last tile, or after two scoreless rounds. Unplayed tiles are deducted.</p>
+<h3>Dictionary</h3>
+<p><b>OSPD</b> checks every word with <a href="https://scrabble.merriam.com/finder/" target="_blank" rel="noopener">Merriam-Webster</a> before it counts. <b>Challenge</b> lets opponents accept or challenge, and the host records the verdict. An invalid play is taken back; a failed challenger loses their next turn. <b>House</b> accepts every word.</p>
+<form method="dialog"><button class="btn secondary">Close</button></form>
+</dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script type="module" src="app.js"></script></body></html>

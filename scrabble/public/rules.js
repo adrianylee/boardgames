@@ -18,3 +18,4 @@ export function scoreMove(board,placements){
  for(const p of placements)for(const [dr,dc]of [[0,1],[1,0]]){let r=p.row,c=p.col;while(r-dr>=0&&c-dc>=0&&next[(r-dr)*15+c-dc]){r-=dr;c-=dc;}const key=r+','+c+','+dr;let coords=[],text='',sum=0,mult=1;while(r<15&&c<15&&next[r*15+c]){const i=r*15+c,t=next[i],premium=fresh.has(i)?PREMIUM[i]:null;text+=t.letter;sum+=t.value*(premium==='DL'?2:premium==='TL'?3:1);if(premium==='DW')mult*=2;if(premium==='TW')mult*=3;coords.push(i);r+=dr;c+=dc;}if(coords.length>1&&!seen.has(key)){seen.add(key);words.push({text,score:sum*mult,coords});}}
  check(words.length>0,'A word must have at least two letters.');return {board:next,words,score:words.reduce((n,w)=>n+w.score,0)+(placements.length===7?50:0),bingo:placements.length===7,placed:[...fresh]};
 }
+export const PLAYER_COLORS=['#ff3d8b','#ff7a1a','#ffc400','#2fc95a','#1fb6ff','#8a5cff','#ff4d4d','#00d1c1','#c04dff','#a3d900','#ff9f1c','#3d7bff','#ff66c4','#00c46a','#ffd60a','#6b5bff'];

@@ -16,7 +16,7 @@ Optional table challenge mode lets opponents accept or challenge, then the host 
 
 ## Presentation
 
-The landing has the game title, letter artwork, room controls, Settings, and Legal notice. Settings only toggles animations. A separate sample table allows placement and score previews without another player. The table is Candy Pop: Fredoka type, a pink-to-orange board frame, lemon tiles and bright premium squares, with the rack, review, players and ledger/chat/rules tabs in the sidebar (stacked under the board on phones).
+The landing has the title, room controls, a sample table and the legal pill. In a room, the top bar holds the room code with a connection dot, the animations toggle, rules, a host gear menu (dictionary mode, new game), Copy invite and Exit. The main column has the turn banner (whose turn, score preview, word review and verdict buttons), the board and the rack with Play, Recall, Shuffle, Exchange and Pass. The sidebar holds players and a Chat and Log panel; on phones it follows the board. Each player picks a bright colour in the lobby; it marks their row, chat lines and the outline of their last move. The table is Candy Pop: Fredoka type, a pink-to-orange board frame, lemon tiles and bright premium squares on white surfaces.
 
 ## Rules and scope
 
