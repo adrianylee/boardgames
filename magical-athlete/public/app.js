@@ -259,7 +259,8 @@ function renderStage(fresh) {
     if (replay) { clearTimeout(partyT); partyT = setTimeout(() => { if (stageKey === "final") { sfx("finish"); MAParty.confetti(0, true); } }, firstAt * 1000); }
     return;
   }
-  const race = S.race, key = `${race.no}:${race.board}:${JSON.stringify(race.specials)}`;
+  // Not the special spaces: U-Haul moves them mid-race, and a remount would replay the race from the Start.
+  const race = S.race, key = `${race.no}:${race.board}`;
   document.body.dataset.board = race.board;
   if (key !== stageKey) { stageKey = key; mountBoard(fresh.length > 0); }
   queue.push(...fresh);
