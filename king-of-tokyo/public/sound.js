@@ -29,11 +29,19 @@ const SFX = {
   buy: () => seq([659, 784, 988, 1318], 55),
   enter: () => seq([392, 523, 659, 784, 1046], 80),
   turn: () => seq([440, 660], 80),
-  win: () => seq([523, 659, 784, 1046, 784, 1046, 1318], 110)
+  win: () => seq([523, 659, 784, 1046, 784, 1046, 1318], 110),
+  dash: () => { noise(.09, .05); tone(260, .12, 'square', .03, 720); },
+  blast: () => { noise(.35, .2); tone(120, .35, 'sawtooth', .07, 40); },
+  star: () => tone(1320 + Math.random() * 300, .05, 'square', .03, 1900),
+  cube: () => tone(1700 + Math.random() * 300, .04, 'triangle', .04, 2400),
+  wicked: () => seq([196, 185, 175, 330], 90, 'sawtooth'),
+  sweep: () => { noise(.22, .07); seq([880, 660, 440], 45); },
+  flip: () => tone(900, .03, 'square', .03, 500),
+  leave: () => seq([659, 523, 392], 70)
 };
 export const sound = {
   get on() { return on; },
   set(v) { on = v; try { localStorage.setItem('kom-sfx', v ? 'on' : 'off'); } catch {} if (v) SFX.buy(); }
 };
-export const sfx = name => { if (on) SFX[name]?.(); };
+export const sfx = (name, delay = 0) => { if (!on) return; if (delay > 0) setTimeout(() => SFX[name]?.(), delay); else SFX[name]?.(); };
 export function bell() { tone(1568, .5, 'triangle', .09); setTimeout(() => tone(2093, .7, 'triangle', .07), 140); }

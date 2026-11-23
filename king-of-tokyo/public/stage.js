@@ -1,4 +1,5 @@
 import { frames } from './sprites.js';
+import { sfx } from './sound.js';
 
 // The pixel city. setModel() says who stands where; the rest are one-shot effects.
 // Seats split into a left and a right rooftop row, Tokyo City and Tokyo Bay sit in the middle.
@@ -8,12 +9,17 @@ function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = 
 const MINI = { T: ['###', '.#.', '.#.', '.#.', '.#.'], O: ['###', '#.#', '#.#', '#.#', '###'], K: ['#.#', '#.#', '##.', '#.#', '#.#'], Y: ['#.#', '#.#', '.#.', '.#.', '.#.'], B: ['##.', '#.#', '##.', '#.#', '##.'], A: ['.#.', '#.#', '###', '#.#', '#.#'] };
 const SKY = ['#07041a', '#0c0726', '#120a33', '#1b0e40', '#27124d', '#3a1658', '#561b60', '#7a2465', '#a93366', '#d9506a', '#ff7d5e'];
 const ROOF = [26, 18, 22];
+const PCOL = { plus: ['#4cff7a', '#c8ffd0'], star: ['#ffd23f', '#fff6a8'], spark: ['#ffffff', '#ffd23f'], dust: ['#8a7ad0', '#4b3a8a'], boom: ['#ff2e4d', '#ff9a4a', '#ffd23f'], bolt: ['#3ff0ff', '#c8ffff'], wick: ['#ff4fd8', '#ffb3f0'] };
+const CROSS = [[0, -1], [-1, 0], [0, 0], [1, 0], [0, 1]];
+const LEG = { go: 300, strike: 230, back: 360 };
+const ease = k => k < .5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
 
 export function createStage(wrap) {
   const inner = wrap.querySelector('.stage-inner'), cv = inner.querySelector('canvas'), overlay = inner.querySelector('.overlay'), ctx = cv.getContext('2d');
   let W = 320, H = 120, SC = 4, layers = [], stars = [], vt = 0, last = performance.now(), freezeUntil = 0, shakeUntil = 0;
   let model = { monsters: [], bay: false }, views = new Map(), labels = new Map();
   const floatOff = new Map();
+  let parts = [];
 
   function resize() {
     const r = wrap.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -48,13 +54,16 @@ export function createStage(wrap) {
   const big = () => H >= 100 ? 2 : 1;
   function slot(i) {
     const n = model.monsters.length, L = Math.ceil(n / 2), left = i < L, k = left ? i : i - L, m = left ? L : n - L;
-    const [lo, hi] = left ? [.06, model.bay ? .27 : .3] : [model.bay ? .73 : .7, .94];
+    const [lo, hi] = left ? [.05, model.bay ? .3 : .31] : [model.bay ? .7 : .69, .95];
     const x = Math.round(W * (m === 1 ? (lo + hi) / 2 : lo + (hi - lo) * k / (m - 1)));
     return { x, y: H - ROOF[i % 3], w: Math.max(18, Math.min(34, Math.floor(W * .26 / Math.max(1, Math.max(L, n - L))) - 3)), left };
   }
+  // Sprites run 16 to 30 pixels wide. With City and Bay both open, a monster drawn wider than the gap
+  // between them would overlap its neighbour, so it stays at 1x on a narrow stage.
+  const tokyoScale = m => model.bay && frames(m.key).idle[0].n.width * big() > bayX() - cityX() ? 1 : big();
   function target(m) {
-    if (m.loc === 'city') return { x: cityX(), y: cityTop(), s: big() };
-    if (m.loc === 'bay') return { x: bayX(), y: bayTop(), s: big() };
+    if (m.loc === 'city') return { x: cityX(), y: cityTop(), s: tokyoScale(m) };
+    if (m.loc === 'bay') return { x: bayX(), y: bayTop(), s: tokyoScale(m) };
     const s = slot(m.i); return { x: s.x, y: s.y, s: 1 };
   }
 
@@ -164,12 +173,13 @@ export function createStage(wrap) {
   }
   function drawMonster(m) {
     const v = view(m.i), lb = labels.get(m.i); if (!v) return;
-    const f = frames(m.key), t = vt - v.a0, facing = m.loc ? (v.x <= W / 2 ? 1 : -1) : (slot(m.i).left ? 1 : -1);
+    const f = frames(m.key), t = vt - v.a0, facing = v.script ? v.face : m.loc ? (v.x <= W / 2 ? 1 : -1) : (slot(m.i).left ? 1 : -1);
     let fr = f.idle[Math.floor(vt / 420 + m.i * .5) % 2], white = false, dx = 0, dy = 0, hide = v.gone;
-    if (v.anim === 'attack' && t < 380) { fr = f.attack; const k = Math.sin(Math.PI * Math.min(1, t / 380)); if (m.loc) dy = -Math.round(5 * k); else dx = Math.round(8 * k) * facing; }
+    if (v.script) { const leg = v.script.leg; if (leg?.kind === 'strike') { const k = (vt - leg.t0) / leg.dur; fr = f.attack; dx = Math.round(Math.sin(Math.PI * Math.min(1, k * 2)) * 5) * facing; } else fr = f.idle[1]; }
+    else if (v.anim === 'attack' && t < 380) { fr = f.attack; const k = Math.sin(Math.PI * Math.min(1, t / 380)); if (m.loc) dy = -Math.round(5 * k); else dx = Math.round(8 * k) * facing; }
     else if (v.anim === 'hurt' && t < 520) { fr = f.hurt; white = t < 110 || (t > 220 && t < 280); dx = -facing * (t < 300 ? 3 : 1); }
     else if (v.anim === 'ko') { fr = f.hurt; if (t > 1100) { v.gone = true; hide = true; } else { if (t > 300 && Math.floor(t / 70) % 2) hide = true; dy = Math.round(t / 1100 * 10); white = t < 100; } }
-    else if (!m.alive) { v.gone = true; hide = true; }
+    else if (!m.alive && !v.hold) { v.gone = true; hide = true; }
     if (lb) lb.style.display = hide || !m.alive ? 'none' : '';
     if (hide) return;
     const img = white ? (facing > 0 ? fr.w : fr.wf) : (facing > 0 ? fr.n : fr.nf);
@@ -187,15 +197,95 @@ export function createStage(wrap) {
     const hop = reduced() ? 1 : 560;
     for (const m of model.monsters) {
       const v = view(m.i), tg = target(m);
+      if (v.script && runScript(v, tg)) continue;
+      if (v.hold || (!m.alive && v.anim === 'ko')) { v.loc = m.loc; continue; }
       if (m.loc !== v.loc) { v.hop = { fx: v.x, fy: v.y, fs: v.s, t0: vt }; v.loc = m.loc; }
       if (v.hop) {
         const t = (vt - v.hop.t0) / hop;
-        if (t >= 1) v.hop = null;
+        if (t >= 1) { v.hop = null; burst(m.i, 'dust', 8, tg); }
         else { v.x = v.hop.fx + (tg.x - v.hop.fx) * t; v.y = v.hop.fy + (tg.y - v.hop.fy) * t - Math.sin(Math.PI * t) * 24; v.s = t < .5 ? v.hop.fs : tg.s; continue; }
       }
       v.x = tg.x; v.y = tg.y; v.s = tg.s;
     }
   }
+  // A scripted attack: hop beside each victim, strike (onHit fires once per strike), hop home.
+  // Leg times run on vt, so the hit-stop freeze pauses the whole trip.
+  function runScript(v, home) {
+    const S = v.script;
+    for (const l of S.legs) if (!l.fired && vt >= l.t0) {
+      l.fired = true;
+      if (l.kind === 'strike') { const tv = view(l.hit.i); if (tv) tv.hold = false; S.onHit(l.hit); }
+      else { sfx('dash'); burst(S.i, 'dust', 6, { x: v.x, y: v.y, s: v.s }); }
+    }
+    const leg = S.legs.find(l => vt < l.t0 + l.dur);
+    S.leg = leg;
+    if (!leg) { v.script = null; v.x = home.x; v.y = home.y; v.s = home.s; return false; }
+    const k = Math.max(0, Math.min(1, (vt - leg.t0) / leg.dur));
+    if (leg.kind === 'strike') { v.x = leg.x; v.y = leg.y; v.face = leg.face; return true; }
+    const to = leg.kind === 'back' ? home : leg, e = ease(k);
+    v.x = leg.fx + (to.x - leg.fx) * e; v.y = leg.fy + (to.y - leg.fy) * e - Math.sin(Math.PI * k) * leg.arc;
+    v.face = to.x >= leg.fx ? 1 : -1;
+    if (leg.kind === 'back' && k > .5) v.s = home.s;
+    return true;
+  }
+  function assault(a, hits, onHit) {
+    const v = view(a);
+    if (!v || reduced()) { hits.forEach(onHit); return 0; }
+    if (v.script) v.script.legs.forEach(l => { if (l.kind === 'strike' && !l.fired) { l.fired = true; const tv = view(l.hit.i); if (tv) tv.hold = false; v.script.onHit(l.hit); } });
+    const legs = []; let t = vt, px = v.x, py = v.y;
+    for (const h of hits) {
+      const tv = view(h.i); if (!tv) { onHit(h); continue; }
+      tv.hold = true;
+      const side = px >= tv.x ? 1 : -1, x = Math.round(tv.x + side * (9 * v.s + 7 * tv.s)), y = tv.y;
+      legs.push({ kind: 'go', t0: t, dur: LEG.go, fx: px, fy: py, x, y, arc: 16 + Math.abs(x - px) * .12 });
+      t += LEG.go;
+      legs.push({ kind: 'strike', t0: t, dur: LEG.strike, x, y, face: -side, hit: h });
+      t += LEG.strike; px = x; py = y;
+    }
+    if (!legs.length) return 0;
+    legs.push({ kind: 'back', t0: t, dur: LEG.back, fx: px, fy: py, arc: 18 });
+    v.script = { i: a, legs, onHit, leg: null }; v.hop = null;
+    return t + LEG.back - vt + hits.length * 100;
+  }
+
+  // Pixel particles. Positions are a pure function of age, so freezes pause them too.
+  function burst(i, kind, n = 10, at = view(i)) {
+    if (reduced() || !at) return;
+    const s = at.s || 1, cx = at.x, cy = kind === 'dust' ? at.y : at.y - 11 * s, cols = PCOL[kind];
+    for (let k = 0; k < n; k++) {
+      const a = Math.random() * Math.PI * 2, p = { x: cx, y: cy, vx: 0, vy: 0, g: 0, t0: vt, life: 700, c: cols[k % cols.length], cross: false };
+      if (kind === 'plus') Object.assign(p, { x: cx + (Math.random() - .5) * 18 * s, y: cy + Math.random() * 10 * s, vx: (Math.random() - .5) * .006, vy: -.025 - Math.random() * .025, life: 900 + Math.random() * 500, cross: true });
+      else if (kind === 'star' || kind === 'bolt') Object.assign(p, { vx: Math.cos(a) * (.05 + Math.random() * .05), vy: Math.sin(a) * (.05 + Math.random() * .05) - .03, g: .00008, life: 750, cross: true });
+      else if (kind === 'spark') Object.assign(p, { vx: Math.cos(a) * (.08 + Math.random() * .08), vy: Math.sin(a) * (.08 + Math.random() * .08), g: .0002, life: 380 });
+      else if (kind === 'dust') Object.assign(p, { x: cx + (Math.random() - .5) * 12 * s, vx: (Math.random() - .5) * .05, vy: -.01 - Math.random() * .015, life: 450 + Math.random() * 200 });
+      else if (kind === 'boom') Object.assign(p, { vx: Math.cos(a) * (.02 + Math.random() * .07), vy: Math.sin(a) * (.02 + Math.random() * .07) - .02, g: .00005, life: 900 + Math.random() * 300, big: true });
+      else if (kind === 'wick') Object.assign(p, { x: cx + (Math.random() - .5) * 16 * s, vx: 0, vy: -.03 - Math.random() * .02, life: 800 });
+      parts.push(p);
+    }
+  }
+  function ring(i, color) { const v = view(i); if (v && !reduced()) parts.push({ ring: true, x: v.x, y: v.y - 11 * v.s, t0: vt, life: 560, c: color, r1: Math.max(W, H) * .7 }); }
+  function drawParts() {
+    parts = parts.filter(p => vt - p.t0 < p.life);
+    for (const p of parts) {
+      const age = vt - p.t0, left = 1 - age / p.life;
+      ctx.fillStyle = p.c;
+      if (p.ring) {
+        const r = 4 + (p.r1 - 4) * ease(age / p.life), n = Math.max(24, Math.floor(r * 1.6));
+        for (let k = 0; k < n; k++) if (k % 3 || left > .5) { const a = k / n * Math.PI * 2; ctx.fillRect(Math.round(p.x + Math.cos(a) * r), Math.round(p.y + Math.sin(a) * r * .6), 2, 2); }
+        continue;
+      }
+      if (left < .3 && Math.floor(age / 60) % 2) continue;
+      const x = Math.round(p.x + p.vx * age), y = Math.round(p.y + p.vy * age + p.g * age * age);
+      if (p.cross) CROSS.forEach(([dx, dy]) => ctx.fillRect(x + dx, y + dy, 1, 1));
+      else ctx.fillRect(x, y, p.big ? 2 : 1, p.big ? 2 : 1);
+    }
+  }
+  function client(i) {
+    const v = view(i); if (!v) return null;
+    const r = cv.getBoundingClientRect();
+    return { x: r.left + v.x * SC, y: r.top + (v.y - 11 * v.s) * SC };
+  }
+
   function draw(now) {
     const dt = Math.max(0, Math.min(50, now - last)); last = now;
     if (now >= freezeUntil) vt += dt;
@@ -204,8 +294,11 @@ export function createStage(wrap) {
     if (model.bay) drawBay();
     model.monsters.forEach(m => drawSide(m.i));
     drawStreet(); updateViews();
-    model.monsters.filter(m => !m.loc).forEach(drawMonster);
-    model.monsters.filter(m => m.loc).forEach(drawMonster);
+    const moving = m => !!view(m.i)?.script;
+    model.monsters.filter(m => !m.loc && !moving(m)).forEach(drawMonster);
+    model.monsters.filter(m => m.loc && !moving(m)).forEach(drawMonster);
+    model.monsters.filter(moving).forEach(drawMonster);
+    drawParts();
     inner.style.transform = now < shakeUntil ? `translate(${(rnd(3) - 1) * SC}px,${(rnd(3) - 1) * SC}px)` : '';
   }
 
@@ -220,7 +313,7 @@ export function createStage(wrap) {
 
   const ro = new ResizeObserver(resize); ro.observe(wrap); resize();
   return {
-    setModel, draw, pop, float,
+    setModel, draw, pop, float, assault, burst, ring, client,
     attack: i => anim(i, 'attack'), hurt: i => anim(i, 'hurt'), ko: i => anim(i, 'ko'),
     freeze: ms => { if (!reduced()) freezeUntil = performance.now() + ms; },
     shake: () => { if (!reduced()) shakeUntil = performance.now() + 280; },

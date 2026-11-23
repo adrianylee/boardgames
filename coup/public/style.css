@@ -476,3 +476,22 @@ body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{an
   .fan{height:150px}
   .fan .dossier{margin:0 -22px}
 }
+
+/* Card fronts carry one palette per role so players can track roles by colour; backs stay manila. */
+[data-role="assassin"]{--rc:#1d2c4c;--rt:#b3261e}
+[data-role="duke"]{--rc:#4b2a7a;--rt:#c62a2f}
+[data-role="captain"]{--rc:#16181d;--rt:#1f78b4;--rb:#f2c230}
+[data-role="ambassador"]{--rc:#a84a0c;--rt:#6e3006}
+[data-role="contessa"]{--rc:#1d5a46;--rt:#9a7210;--rb:#d9a21b}
+.dossier[data-role] .d-paper{border-top:6px solid var(--rc);box-shadow:inset 0 3px 0 var(--rb,var(--rc)),2px 4px 8px rgba(0,0,0,.35)}
+.dossier[data-role] .d-role{color:var(--rc)}
+.dossier[data-role] .d-abil{color:var(--rt)}
+.file-in[data-role]{border-bottom:4px solid var(--rc)}
+.file-in[data-role] .f-role{color:var(--rc)}
+.entry-tabs{display:flex;gap:0;border-bottom:2.5px solid var(--navy);margin-top:6px}
+.etab{flex:1;font-family:'Stardos Stencil';font-weight:700;font-size:14px;letter-spacing:.06em;padding:8px 6px;background:rgba(29,44,76,.08);color:#6b5d4a;border:2.5px solid transparent;border-bottom:0;cursor:pointer;margin-bottom:-2.5px}
+.etab.on{background:var(--paper);color:var(--navy);border-color:var(--navy)}
+.etab:not(.on):hover{color:var(--navy)}
+.entry-pane{padding-top:10px;display:flex;flex-direction:column;gap:10px}
+.entry-pane[hidden]{display:none}
+.pane-note{font-family:'Special Elite';font-size:12.5px;color:#5a4d3e;margin:0}

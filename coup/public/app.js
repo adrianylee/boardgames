@@ -186,7 +186,7 @@ function smallFile(pid, c, i) {
   if (c.revealed) cls.push('up');
   if (a) cls.push('anim-' + a.kind);
   const show = role && (c.revealed || a?.kind === 'verify');
-  return `<div class="${cls.join(' ')}"><div class="file-in">${show ? por(role) + `<div class="f-role">${R(role)}</div>` : ''}<div class="stamp exposed">EXPOSED</div><div class="stamp verified">VERIFIED</div></div>`
+  return `<div class="${cls.join(' ')}"><div class="file-in"${show ? ` data-role="${role.toLowerCase()}"` : ''}>${show ? por(role) + `<div class="f-role">${R(role)}</div>` : ''}<div class="stamp exposed">EXPOSED</div><div class="stamp verified">VERIFIED</div></div>`
     + `<div class="file-cover"><div class="fc-tab">No.${(i + 1) * 17 + 300}</div><div class="fc-cls">CLASSIFIED</div><div class="fc-tie"></div></div></div>`;
 }
 function dossier(role, o = {}) {
@@ -196,7 +196,7 @@ function dossier(role, o = {}) {
   if (o.pick) cls.push('pickable');
   if (o.sel) cls.push('sel');
   const tag = o.cmd ? 'button' : 'div';
-  return `<${tag} class="${cls.join(' ')}"${o.cmd ? ` type="button" data-cmd="${o.cmd}" aria-label="${esc(o.label || role)}"` : ''}>
+  return `<${tag} class="${cls.join(' ')}" data-role="${role.toLowerCase()}"${o.cmd ? ` type="button" data-cmd="${o.cmd}" aria-label="${esc(o.label || role)}"` : ''}>
     <div class="d-tab">FILE 0${i + 1}</div>
     <div class="d-paper"><div class="d-photo"><span class="clip"></span>${por(role)}</div>
       <div class="d-role">${R(role)}</div><div class="d-code">CODENAME ${r.code} · ${r.title}</div>
@@ -251,13 +251,18 @@ function renderHome() {
       <div class="fan" aria-hidden="true">${dossier('Captain', { i: 0 })}${dossier('Duke', { i: 1 })}${dossier('Contessa', { i: 2 })}</div></div>
     <div class="enlist paper"><span class="paperclip"></span><h2>AGENT ENLISTMENT</h2>
       <div class="stackrow"><label class="field" for="name">CODENAME</label><input id="name" class="typed" maxlength="20" placeholder="Your name" autocomplete="nickname"></div>
-      <button class="pbtn solid" data-cmd="create">OPEN A NEW CASE</button>
-      <div class="or">or join a case in progress</div>
-      <div class="row"><div><label class="field" for="code">CASE NUMBER</label><input id="code" class="typed" maxlength="4" placeholder="ABCD" value="${esc((params.get('room') || '').toUpperCase())}"></div><button class="pbtn red" data-cmd="join">JOIN</button></div>
+      <div class="entry-tabs" role="tablist"><button type="button" role="tab" class="etab" data-cmd="tab:create">NEW CASE</button><button type="button" role="tab" class="etab" data-cmd="tab:join">JOIN A CASE</button></div>
+      <div class="entry-pane" data-pane="create" role="tabpanel"><p class="pane-note">Open a fresh case and send the invite to your rivals.</p><button class="pbtn solid" data-cmd="create">OPEN A NEW CASE</button></div>
+      <div class="entry-pane" data-pane="join" role="tabpanel"><div class="row"><div><label class="field" for="code">CASE NUMBER</label><input id="code" class="typed" maxlength="4" placeholder="ABCD" value="${esc((params.get('room') || '').toUpperCase())}"></div><button class="pbtn red" data-cmd="join">JOIN</button></div></div>
       ${seat ? `<button class="pbtn" data-cmd="resume">RETURN TO CASE ${esc(seat.code)}</button>` : ''}
       <div class="links"><button class="sbtn" data-cmd="rules">FIELD MANUAL</button><button class="sbtn" data-cmd="settings">SETTINGS</button><button class="sbtn" data-cmd="legal">LEGAL NOTICE</button></div></div>
     </div></section><footer class="site-foot">${FOOTER}</footer></div>`);
+  showEntryTab(params.get('room') ? 'join' : 'create');
   if (params.get('room')) $('#name').focus();
+}
+function showEntryTab(tab) {
+  $$('.etab').forEach((b) => { const on = b.dataset.cmd === 'tab:' + tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $$('.entry-pane').forEach((p) => { p.hidden = p.dataset.pane !== tab; });
 }
 
 const wireHTML = () => `<div class="cables paper"><h3>INTERCEPTED CABLES</h3><div class="chatlog" id="chatlog"></div></div>
@@ -613,6 +618,7 @@ function command(c) {
   switch (k) {
     case 'create': return enter(false);
     case 'join': return enter(true);
+    case 'tab': return showEntryTab(v);
     case 'resume': return connect(seat);
     case 'rules': case 'settings': case 'legal': return $('#' + k).showModal();
     case 'copy': return copyInvite();
@@ -664,7 +670,7 @@ document.addEventListener('submit', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter') return;
-  if (e.target.id === 'name') enter(!!$('#code').value.trim());
+  if (e.target.id === 'name') enter($('.etab.on')?.dataset.cmd === 'tab:join');
   if (e.target.id === 'code') enter(true);
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && targeting) { targeting = null; render(); } });
