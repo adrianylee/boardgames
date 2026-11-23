@@ -1,0 +1,1622 @@
+[
+  {
+    "id": "dev-black-01",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 1,
+      "red": 1,
+      "blue": 1,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 1
+    }
+  },
+  {
+    "id": "dev-black-02",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 1,
+      "blue": 0,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 2
+    }
+  },
+  {
+    "id": "dev-black-03",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 2,
+      "red": 0,
+      "blue": 0,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 3
+    }
+  },
+  {
+    "id": "dev-black-04",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 0,
+      "red": 3,
+      "blue": 0,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 4
+    }
+  },
+  {
+    "id": "dev-black-05",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 5
+    }
+  },
+  {
+    "id": "dev-black-06",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 1,
+      "red": 1,
+      "blue": 2,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 6
+    }
+  },
+  {
+    "id": "dev-black-07",
+    "tier": 1,
+    "bonus": "black",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 2,
+      "red": 1,
+      "blue": 2,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 7
+    }
+  },
+  {
+    "id": "dev-black-08",
+    "tier": 1,
+    "bonus": "black",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 4,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 8
+    }
+  },
+  {
+    "id": "dev-black-09",
+    "tier": 2,
+    "bonus": "black",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 3,
+      "red": 0,
+      "blue": 2,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 9
+    }
+  },
+  {
+    "id": "dev-black-10",
+    "tier": 2,
+    "bonus": "black",
+    "points": 1,
+    "cost": {
+      "black": 2,
+      "white": 3,
+      "red": 0,
+      "blue": 0,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 10
+    }
+  },
+  {
+    "id": "dev-black-11",
+    "tier": 2,
+    "bonus": "black",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 2,
+      "blue": 1,
+      "green": 4
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 11
+    }
+  },
+  {
+    "id": "dev-black-12",
+    "tier": 2,
+    "bonus": "black",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 5,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 12
+    }
+  },
+  {
+    "id": "dev-black-13",
+    "tier": 2,
+    "bonus": "black",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 3,
+      "blue": 0,
+      "green": 5
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 13
+    }
+  },
+  {
+    "id": "dev-black-14",
+    "tier": 2,
+    "bonus": "black",
+    "points": 3,
+    "cost": {
+      "black": 6,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 14
+    }
+  },
+  {
+    "id": "dev-black-15",
+    "tier": 3,
+    "bonus": "black",
+    "points": 3,
+    "cost": {
+      "black": 0,
+      "white": 3,
+      "red": 3,
+      "blue": 3,
+      "green": 5
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 15
+    }
+  },
+  {
+    "id": "dev-black-16",
+    "tier": 3,
+    "bonus": "black",
+    "points": 4,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 7,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 16
+    }
+  },
+  {
+    "id": "dev-black-17",
+    "tier": 3,
+    "bonus": "black",
+    "points": 4,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 6,
+      "blue": 0,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 17
+    }
+  },
+  {
+    "id": "dev-black-18",
+    "tier": 3,
+    "bonus": "black",
+    "points": 5,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 7,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 1,
+      "row": 18
+    }
+  },
+  {
+    "id": "dev-blue-01",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 2,
+      "white": 1,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 1
+    }
+  },
+  {
+    "id": "dev-blue-02",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 1,
+      "red": 2,
+      "blue": 0,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 2
+    }
+  },
+  {
+    "id": "dev-blue-03",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 1,
+      "red": 1,
+      "blue": 0,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 3
+    }
+  },
+  {
+    "id": "dev-blue-04",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 1,
+      "blue": 1,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 4
+    }
+  },
+  {
+    "id": "dev-blue-05",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 5
+    }
+  },
+  {
+    "id": "dev-blue-06",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 1,
+      "red": 2,
+      "blue": 0,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 6
+    }
+  },
+  {
+    "id": "dev-blue-07",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 0,
+    "cost": {
+      "black": 2,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 7
+    }
+  },
+  {
+    "id": "dev-blue-08",
+    "tier": 1,
+    "bonus": "blue",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 4,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 8
+    }
+  },
+  {
+    "id": "dev-blue-09",
+    "tier": 2,
+    "bonus": "blue",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 3,
+      "blue": 2,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 9
+    }
+  },
+  {
+    "id": "dev-blue-10",
+    "tier": 2,
+    "bonus": "blue",
+    "points": 1,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 0,
+      "blue": 2,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 10
+    }
+  },
+  {
+    "id": "dev-blue-11",
+    "tier": 2,
+    "bonus": "blue",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 5,
+      "red": 0,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 11
+    }
+  },
+  {
+    "id": "dev-blue-12",
+    "tier": 2,
+    "bonus": "blue",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 5,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 12
+    }
+  },
+  {
+    "id": "dev-blue-13",
+    "tier": 2,
+    "bonus": "blue",
+    "points": 2,
+    "cost": {
+      "black": 4,
+      "white": 2,
+      "red": 1,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 13
+    }
+  },
+  {
+    "id": "dev-blue-14",
+    "tier": 2,
+    "bonus": "blue",
+    "points": 3,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 6,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 14
+    }
+  },
+  {
+    "id": "dev-blue-15",
+    "tier": 3,
+    "bonus": "blue",
+    "points": 3,
+    "cost": {
+      "black": 5,
+      "white": 3,
+      "red": 3,
+      "blue": 0,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 15
+    }
+  },
+  {
+    "id": "dev-blue-16",
+    "tier": 3,
+    "bonus": "blue",
+    "points": 4,
+    "cost": {
+      "black": 0,
+      "white": 7,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 16
+    }
+  },
+  {
+    "id": "dev-blue-17",
+    "tier": 3,
+    "bonus": "blue",
+    "points": 4,
+    "cost": {
+      "black": 3,
+      "white": 6,
+      "red": 0,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 17
+    }
+  },
+  {
+    "id": "dev-blue-18",
+    "tier": 3,
+    "bonus": "blue",
+    "points": 5,
+    "cost": {
+      "black": 0,
+      "white": 7,
+      "red": 0,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 2,
+      "row": 18
+    }
+  },
+  {
+    "id": "dev-green-01",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 2,
+      "red": 0,
+      "blue": 1,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 1
+    }
+  },
+  {
+    "id": "dev-green-02",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 2,
+      "blue": 2,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 2
+    }
+  },
+  {
+    "id": "dev-green-03",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 1,
+      "red": 0,
+      "blue": 3,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 3
+    }
+  },
+  {
+    "id": "dev-green-04",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 1,
+      "red": 1,
+      "blue": 1,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 4
+    }
+  },
+  {
+    "id": "dev-green-05",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 2,
+      "white": 1,
+      "red": 1,
+      "blue": 1,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 5
+    }
+  },
+  {
+    "id": "dev-green-06",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 2,
+      "white": 0,
+      "red": 2,
+      "blue": 1,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 6
+    }
+  },
+  {
+    "id": "dev-green-07",
+    "tier": 1,
+    "bonus": "green",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 3,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 7
+    }
+  },
+  {
+    "id": "dev-green-08",
+    "tier": 1,
+    "bonus": "green",
+    "points": 1,
+    "cost": {
+      "black": 4,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 8
+    }
+  },
+  {
+    "id": "dev-green-09",
+    "tier": 2,
+    "bonus": "green",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 3,
+      "red": 3,
+      "blue": 0,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 9
+    }
+  },
+  {
+    "id": "dev-green-10",
+    "tier": 2,
+    "bonus": "green",
+    "points": 1,
+    "cost": {
+      "black": 2,
+      "white": 2,
+      "red": 0,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 10
+    }
+  },
+  {
+    "id": "dev-green-11",
+    "tier": 2,
+    "bonus": "green",
+    "points": 2,
+    "cost": {
+      "black": 1,
+      "white": 4,
+      "red": 0,
+      "blue": 2,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 11
+    }
+  },
+  {
+    "id": "dev-green-12",
+    "tier": 2,
+    "bonus": "green",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 5
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 12
+    }
+  },
+  {
+    "id": "dev-green-13",
+    "tier": 2,
+    "bonus": "green",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 5,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 13
+    }
+  },
+  {
+    "id": "dev-green-14",
+    "tier": 2,
+    "bonus": "green",
+    "points": 3,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 6
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 14
+    }
+  },
+  {
+    "id": "dev-green-15",
+    "tier": 3,
+    "bonus": "green",
+    "points": 3,
+    "cost": {
+      "black": 3,
+      "white": 5,
+      "red": 3,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 15
+    }
+  },
+  {
+    "id": "dev-green-16",
+    "tier": 3,
+    "bonus": "green",
+    "points": 4,
+    "cost": {
+      "black": 0,
+      "white": 3,
+      "red": 0,
+      "blue": 6,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 16
+    }
+  },
+  {
+    "id": "dev-green-17",
+    "tier": 3,
+    "bonus": "green",
+    "points": 4,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 7,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 17
+    }
+  },
+  {
+    "id": "dev-green-18",
+    "tier": 3,
+    "bonus": "green",
+    "points": 5,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 7,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 3,
+      "row": 18
+    }
+  },
+  {
+    "id": "dev-red-01",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 3,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 1
+    }
+  },
+  {
+    "id": "dev-red-02",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 3,
+      "white": 1,
+      "red": 1,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 2
+    }
+  },
+  {
+    "id": "dev-red-03",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 2,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 3
+    }
+  },
+  {
+    "id": "dev-red-04",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 2,
+      "white": 2,
+      "red": 0,
+      "blue": 0,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 4
+    }
+  },
+  {
+    "id": "dev-red-05",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 2,
+      "red": 0,
+      "blue": 1,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 5
+    }
+  },
+  {
+    "id": "dev-red-06",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 1,
+      "red": 0,
+      "blue": 1,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 6
+    }
+  },
+  {
+    "id": "dev-red-07",
+    "tier": 1,
+    "bonus": "red",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 2,
+      "red": 2,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 7
+    }
+  },
+  {
+    "id": "dev-red-08",
+    "tier": 1,
+    "bonus": "red",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 4,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 8
+    }
+  },
+  {
+    "id": "dev-red-09",
+    "tier": 2,
+    "bonus": "red",
+    "points": 1,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 2,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 9
+    }
+  },
+  {
+    "id": "dev-red-10",
+    "tier": 2,
+    "bonus": "red",
+    "points": 1,
+    "cost": {
+      "black": 3,
+      "white": 2,
+      "red": 2,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 10
+    }
+  },
+  {
+    "id": "dev-red-11",
+    "tier": 2,
+    "bonus": "red",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 1,
+      "red": 0,
+      "blue": 4,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 11
+    }
+  },
+  {
+    "id": "dev-red-12",
+    "tier": 2,
+    "bonus": "red",
+    "points": 2,
+    "cost": {
+      "black": 5,
+      "white": 3,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 12
+    }
+  },
+  {
+    "id": "dev-red-13",
+    "tier": 2,
+    "bonus": "red",
+    "points": 2,
+    "cost": {
+      "black": 5,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 13
+    }
+  },
+  {
+    "id": "dev-red-14",
+    "tier": 2,
+    "bonus": "red",
+    "points": 3,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 6,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 14
+    }
+  },
+  {
+    "id": "dev-red-15",
+    "tier": 3,
+    "bonus": "red",
+    "points": 3,
+    "cost": {
+      "black": 3,
+      "white": 3,
+      "red": 0,
+      "blue": 5,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 15
+    }
+  },
+  {
+    "id": "dev-red-16",
+    "tier": 3,
+    "bonus": "red",
+    "points": 4,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 7
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 16
+    }
+  },
+  {
+    "id": "dev-red-17",
+    "tier": 3,
+    "bonus": "red",
+    "points": 4,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 3,
+      "blue": 3,
+      "green": 6
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 17
+    }
+  },
+  {
+    "id": "dev-red-18",
+    "tier": 3,
+    "bonus": "red",
+    "points": 5,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 3,
+      "blue": 0,
+      "green": 7
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 4,
+      "row": 18
+    }
+  },
+  {
+    "id": "dev-white-01",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 0,
+      "red": 0,
+      "blue": 2,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 1
+    }
+  },
+  {
+    "id": "dev-white-02",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 0,
+      "red": 2,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 2
+    }
+  },
+  {
+    "id": "dev-white-03",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 0,
+      "red": 1,
+      "blue": 1,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 3
+    }
+  },
+  {
+    "id": "dev-white-04",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 4
+    }
+  },
+  {
+    "id": "dev-white-05",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 2,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 5
+    }
+  },
+  {
+    "id": "dev-white-06",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 0,
+      "red": 1,
+      "blue": 1,
+      "green": 2
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 6
+    }
+  },
+  {
+    "id": "dev-white-07",
+    "tier": 1,
+    "bonus": "white",
+    "points": 0,
+    "cost": {
+      "black": 1,
+      "white": 3,
+      "red": 0,
+      "blue": 1,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 7
+    }
+  },
+  {
+    "id": "dev-white-08",
+    "tier": 1,
+    "bonus": "white",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 4
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 8
+    }
+  },
+  {
+    "id": "dev-white-09",
+    "tier": 2,
+    "bonus": "white",
+    "points": 1,
+    "cost": {
+      "black": 2,
+      "white": 0,
+      "red": 2,
+      "blue": 0,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 9
+    }
+  },
+  {
+    "id": "dev-white-10",
+    "tier": 2,
+    "bonus": "white",
+    "points": 1,
+    "cost": {
+      "black": 0,
+      "white": 2,
+      "red": 3,
+      "blue": 3,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 10
+    }
+  },
+  {
+    "id": "dev-white-11",
+    "tier": 2,
+    "bonus": "white",
+    "points": 2,
+    "cost": {
+      "black": 2,
+      "white": 0,
+      "red": 4,
+      "blue": 0,
+      "green": 1
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 11
+    }
+  },
+  {
+    "id": "dev-white-12",
+    "tier": 2,
+    "bonus": "white",
+    "points": 2,
+    "cost": {
+      "black": 0,
+      "white": 0,
+      "red": 5,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 12
+    }
+  },
+  {
+    "id": "dev-white-13",
+    "tier": 2,
+    "bonus": "white",
+    "points": 2,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 5,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 13
+    }
+  },
+  {
+    "id": "dev-white-14",
+    "tier": 2,
+    "bonus": "white",
+    "points": 3,
+    "cost": {
+      "black": 0,
+      "white": 6,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 14
+    }
+  },
+  {
+    "id": "dev-white-15",
+    "tier": 3,
+    "bonus": "white",
+    "points": 3,
+    "cost": {
+      "black": 3,
+      "white": 0,
+      "red": 5,
+      "blue": 3,
+      "green": 3
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 15
+    }
+  },
+  {
+    "id": "dev-white-16",
+    "tier": 3,
+    "bonus": "white",
+    "points": 4,
+    "cost": {
+      "black": 7,
+      "white": 0,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 16
+    }
+  },
+  {
+    "id": "dev-white-17",
+    "tier": 3,
+    "bonus": "white",
+    "points": 4,
+    "cost": {
+      "black": 6,
+      "white": 3,
+      "red": 3,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 17
+    }
+  },
+  {
+    "id": "dev-white-18",
+    "tier": 3,
+    "bonus": "white",
+    "points": 5,
+    "cost": {
+      "black": 7,
+      "white": 3,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "Splendor_Card_List_with_Pics.pdf",
+      "page": 5,
+      "row": 18
+    }
+  }
+]
