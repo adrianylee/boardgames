@@ -8,7 +8,7 @@
     "time": "45 min",
     "url": "https://bean-table.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f6efdc,#e3d6b4)",
-    "cover": { "type": "image", "src": "covers/beananza.webp" }
+    "cover": { "type": "image", "src": "covers/beananza.webp?v=2" }
   },
   {
     "id": "decrypto",
