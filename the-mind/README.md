@@ -1,10 +1,6 @@
-# The Mind prototypes
+# The Mind
 
-Three original art studies share one real-time cooperative game.
-
-- Sand & silence: http://localhost:8948/?theme=zen
-- Lunar relay: http://localhost:8948/?theme=lunar
-- Paper cranes: http://localhost:8948/?theme=origami
+A real-time cooperative card game for 2 to 4 players: http://localhost:8948/
 
 ## Run
 

@@ -1,1 +1,33 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The Mind · A quiet connection</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"></head><body data-theme="lunar"><script>(function(){var t=new URLSearchParams(location.search).get('theme');document.body.dataset.theme=t==='zen'||t==='origami'?t:'lunar';})();</script><header><a href="/" class="brand">THE MIND<span>an experiment in togetherness</span></a><nav aria-label="Theme"><button data-theme="zen">01 Sand & silence</button><button data-theme="lunar">02 Lunar relay</button><button data-theme="origami">03 Paper cranes</button></nav><span id="connection">OFFLINE</span></header><main id="app"></main><div id="toast" role="status" aria-live="polite"></div><footer>2–4 people · 100 cards · one shared mind <span>Original art / multiplayer prototype</span></footer><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>The Mind</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar" class="topbar"></header>
+<main id="app"></main>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="rules" aria-labelledby="rules-title">
+<h2 id="rules-title">Rules</h2>
+<ul>
+<li>Each level deals that many cards to every player (level 3, three cards each).</li>
+<li>Everyone presses Ready. Then there are no turns: play your lowest card when you think it is the lowest card anyone holds.</li>
+<li>No talking, hints or signals about your numbers.</li>
+<li>A card played too early costs one life. Every lower card still held is discarded and the group readies up again.</li>
+<li>Anyone can Pause to make the group ready up again.</li>
+<li>A throwing star needs everyone to agree. Each player then discards their lowest card.</li>
+<li>Rewards: a star after levels 2, 5 and 8, a life after levels 3, 6 and 9. At most 5 lives and 3 stars.</li>
+<li>2 players play 12 levels, 3 play 10, 4 play 8. You start with 1 star and 1 life per player.</li>
+</ul>
+<form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
