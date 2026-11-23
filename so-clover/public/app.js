@@ -2,48 +2,67 @@ import {mountLanding} from './landing.js';
 import {renderView} from './view.js';
 const $=s=>document.querySelector(s),app=$('#app'),params=new URLSearchParams(location.search);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const NUM=['I','II','III','IV'];
+const NUM=['1','2','3','4'];
 const BUY_NOTICE='Not affiliated with Repos Production. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.rprod.com/en/games/so-clover" target="_blank" rel="noopener">www.rprod.com/en/games/so-clover</a>';
-const themes={herbarium:{edition:'HERBARIUM / 01',headline:'Good words.\nBetter connections.',desc:'Grow a little garden of shared ideas. Write four secret clues, then see how your friends put the pieces together.'},candy:{edition:'CANDY CLUB / 02',headline:'Sweet words.\nWild connections.',desc:'A bright little puzzle for big imaginations. Mix four word cards, sprinkle in a decoy, and find what belongs together.'},midnight:{edition:'MIDNIGHT GARDEN / 03',headline:'Let your\nideas bloom.',desc:'In a garden after dark, every word has a hidden connection. Leave four clues for the minds wandering beside you.'}};
-let theme=themes[params.get('theme')]?params.get('theme'):'herbarium',state=null,seat=null,ws=null,leaving=false,retry=0,reconnectTimer=null,toastTimer=null,selected=null,selectedRot=0,dragging=false,dragUid=null,dragRot=0,draft=['','','',''],boardTurns=0,motion=true,demo=false;
+const ICONS={
+ clover:'<path d="M12 12C8 11 6 8 8 6s5 0 4 6zM12 12c1-4 4-6 6-4s0 5-6 4zM12 12c4 1 6 4 4 6s-5 0-4-6zM12 12c-1 4-4 6-6 4s0-5 6-4zM12 12l3 9"/>',
+ soundOn:'<path d="M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
+ soundOff:'<path d="M4 9h4l5-4v14l-5-4H4zM17 9.5l5 5M22 9.5l-5 5"/>',
+ motionOn:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+ motionOff:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M4 4l16 16"/>',
+ help:'<path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7v.5M12 17.5v.01"/>',
+ gear:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ exit:'<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/>',
+ close:'<path d="M6 6l12 12M18 6 6 18"/>',
+ rotL:'<path d="M4 4v5h5M4.6 9A8 8 0 1 1 6 17"/>',
+ rotR:'<path d="M20 4v5h-5M19.4 9A8 8 0 1 0 18 17"/>',
+ bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/>',
+};
+const icon=n=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n]+'</svg>';
+document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
+
+let state=null,seat=null,ws=null,leaving=false,retry=0,reconnectTimer=null,toastTimer=null,selected=null,selectedRot=0,dragging=false,dragUid=null,dragRot=0,draft=['','','',''],boardTurns=0,motion=true,sound=true,demo=false,practiceNote='',tab='chat',seenChat=null;
 let lastSeen={phase:null,attempt:null,round:null},nudgeSeen,nudgeCount=0,nudgeTimer=null,actx=null;
 const countShown=new Map();
 const reduced=()=>!motion||matchMedia('(prefers-reduced-motion: reduce)').matches||!Element.prototype.animate;
 
-function applyTheme(){document.body.dataset.theme=theme;$('#edition').textContent=themes[theme].edition;document.querySelectorAll('nav [data-theme]').forEach(b=>b.classList.toggle('selected',b.dataset.theme===theme));}
-applyTheme();
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('[data-theme]');if(!b)return;theme=b.dataset.theme;const u=new URL(location);u.searchParams.set('theme',theme);history.replaceState(null,'',u);applyTheme();render();};
+function inkOn(hex){const l=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=.03928?c/12.92:((c+.055)/1.055)**2.4),L=.2126*l[0]+.7152*l[1]+.0722*l[2];return (L+.05)/.0568>1.05/(L+.05)?'#10131a':'#ffffff';}
+const tint=c=>'--pc:'+c+';--pc-ink:'+inkOn(c);
+const dot=p=>'<span class="dot" style="'+tint(p.color)+'">'+esc(p.name.slice(0,1).toUpperCase())+'</span>';
 
-function toast(t){clearTimeout(toastTimer);const el=$('#toast');el.style.display='none';void el.offsetWidth;el.textContent=t;el.style.display='block';toastTimer=setTimeout(()=>el.style.display='none',4500);}
-function send(a){if(demo)return demoAct(a);if(ws?.readyState===1)ws.send(JSON.stringify(a));else toast('Reconnecting to the garden.');}
+function toast(t){clearTimeout(toastTimer);const el=$('#toast');el.hidden=true;void el.offsetWidth;el.textContent=t;el.hidden=false;toastTimer=setTimeout(()=>el.hidden=true,4500);}
+function send(a){if(demo)return demoAct(a);if(ws?.readyState===1)ws.send(JSON.stringify(a));else toast('Reconnecting.');}
 async function post(p,b){const r=await fetch(p,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),v=await r.json();if(!r.ok)throw Error(v.error||'Unable to connect.');return v;}
+function setConn(text,on){const el=$('#conn');el.title=text;el.setAttribute('aria-label',text);el.classList.toggle('on',on);}
 
 async function connect(s){
- demo=false;seat=s;nudgeSeen=undefined;nudgeCount=0;sessionStorage.setItem('soclover-seat',JSON.stringify(s));leaving=false;clearTimeout(reconnectTimer);
+ demo=false;seat=s;nudgeSeen=undefined;nudgeCount=0;seenChat=null;sessionStorage.setItem('soclover-seat',JSON.stringify(s));leaving=false;clearTimeout(reconnectTimer);
  if(ws){ws.onclose=null;ws.close();}
  ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/'+s.code+'/socket?token='+encodeURIComponent(s.token));
- $('#connection').textContent='Connecting';
- ws.onopen=()=>{retry=0;$('#connection').textContent='Connected to friends';};
+ setConn('Connecting',false);
+ ws.onopen=()=>{retry=0;setConn('Connected',true);};
  ws.onmessage=e=>{
   if(e.data==='pong')return;
   const m=JSON.parse(e.data);
   if(m.type==='error')toast(m.message);
   if(m.type==='state'){
    if(m.state.phase==='clues'&&state?.phase!=='clues')draft=['','','',''];
-   state=m.state;onNudge(state.nudge);
+   state=m.state;seenChat??=state.chat.length;onNudge(state.nudge);
    if(!dragging)render();
   }
  };
- ws.onclose=e=>{$('#connection').textContent='Disconnected';if(leaving)return;if(e.code===4001){toast('This seat is open in another tab.');return;}reconnectTimer=setTimeout(()=>connect(seat),Math.min(1000*2**retry++,15000));};
+ ws.onclose=e=>{setConn('Disconnected',false);if(leaving)return;if(e.code===4001){toast('This seat is open in another tab.');return;}reconnectTimer=setTimeout(()=>connect(seat),Math.min(1000*2**retry++,15000));};
  ws.onerror=()=>{};
 }
 setInterval(()=>{if(ws?.readyState===1)ws.send('ping');},25000);
 
-/* Nudges: the nudged player's screen shakes and a bell plays. The notice sits bottom-right. */
+/* Nudges: the nudged player's screen shakes and a bell plays. */
+function captain(){return (state.spectator+1)%state.players.length;}
 function nudgeTarget(){
  const p=state.players;let i=-1;
  if(state.phase==='clues')i=p.findIndex(x=>!x.ready);
- else if(state.phase==='resolve')i=(state.spectator+1)%p.length;
+ else if(state.phase==='resolve')i=captain();
  else if(state.phase==='lobby'||state.phase==='result')i=p.findIndex(x=>x.id===state.host);
  return i===state.you?-1:i;
 }
@@ -51,9 +70,10 @@ function onNudge(n){
  if(nudgeSeen===undefined){nudgeSeen=n?.id??0;return;}
  if(!n||n.id<=nudgeSeen)return;
  nudgeSeen=n.id;
- if(n.to===state.you&&n.from!==state.you){bell();shake();toast((state.players[n.from]?.name||'Someone')+' nudged you'+(n.count>1?' ×'+n.count:'')+'.');}
+ if(n.to===state.you&&n.from!==state.you){bell();shake();toast((state.players[n.from]?.name||'Someone')+' nudged you'+(n.count>1?' ×'+n.count:''));}
 }
 function bell(){
+ if(!sound)return;
  try{
   actx??=new (window.AudioContext||window.webkitAudioContext)();actx.resume?.();const t=actx.currentTime;
   [880,1318,1760].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.22/(i+1),t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+1.3);o.connect(g).connect(actx.destination);o.start(t);o.stop(t+1.4);});
@@ -61,114 +81,178 @@ function bell(){
 }
 function shake(){
  if(reduced())return;
- for(const el of [$('header'),app,$('footer')])el?.animate([{translate:'0'},{translate:'-12px'},{translate:'11px'},{translate:'-9px'},{translate:'7px'},{translate:'-4px'},{translate:'0'}],{duration:560,easing:'ease-out'});
+ for(const el of [$('.masthead'),app])el.animate([{translate:'0'},{translate:'-12px'},{translate:'11px'},{translate:'-9px'},{translate:'7px'},{translate:'-4px'},{translate:'0'}],{duration:560,easing:'ease-out'});
 }
-function nudgeLabel(){const name=state.players[nudgeTarget()]?.name||'';return 'Nudge '+esc(name)+(nudgeCount>1?'<span class="x">×'+nudgeCount+'</span>':'');}
+function nudgeLabel(){return icon('bell')+'<span>Nudge '+esc(state.players[nudgeTarget()]?.name||'')+'</span>'+(nudgeCount>1?'<span class="count-pill">×'+nudgeCount+'</span>':'');}
 
 function landing(){
  let saved;try{saved=JSON.parse(sessionStorage.getItem('soclover-seat'));}catch{}
- mountLanding({root:app,title:'So Clover!',image:sampleArt(),room:new URLSearchParams(location.search).get('room'),resume:saved?.code,themes:[['herbarium','Herbarium'],['candy','Candy club'],['midnight','Midnight garden']],theme,motion,onCreate:()=>enter(false),onJoin:()=>enter(true),onPreview:startDemo,onResume:()=>post('/api/'+saved.code+'/resume',{token:saved.token}).then(connect).catch(e=>toast(e.message)),onTheme:t=>{theme=t;const u=new URL(location);u.searchParams.set('theme',t);history.replaceState(null,'',u);applyTheme();render();},onMotion:enabled=>{motion=enabled;saveView();}});
- app.insertAdjacentHTML('beforeend','<p class="buy-notice">'+BUY_NOTICE+'</p>');
+ mountLanding({root:app,title:'So Clover!',image:sampleArt(),room:params.get('room'),resume:saved?.code,notice:BUY_NOTICE,onCreate:()=>enter(false),onJoin:()=>enter(true),onPreview:startDemo,onResume:()=>post('/api/'+saved.code+'/resume',{token:saved.token}).then(connect).catch(e=>toast(e.message))});
 }
 async function enter(joining){
- try{
-  const name=$('#name').value.trim(),code=$('#code').value.trim().toUpperCase();
-  if(!name)throw Error('Enter your name.');
-  if(joining&&!/^[A-Z]{4}$/.test(code))throw Error('Enter a four-letter room code.');
-  draft=['','','',''];selected=null;
-  connect(await post(joining?'/api/'+code+'/join':'/api/create',{name}));
- }catch(e){toast(e.message);}
+ const name=$('#name').value.trim(),code=$('#code').value.trim().toUpperCase();
+ if(!name)throw Error('Enter your name.');
+ if(joining&&!/^[A-Z]{4}$/.test(code))throw Error('Enter a four-letter room code.');
+ draft=['','','',''];selected=null;
+ connect(await post(joining?'/api/'+code+'/join':'/api/create',{name}));
 }
 
-function players(){
- const cap=(state.spectator+1)%state.players.length;
- return '<div class="players">'+state.players.map((p,i)=>{
-  let badge='',cls='';
-  if(state.phase==='resolve'&&i===state.spectator){badge='SPECTATOR';cls=' spec';}
-  else if(p.score!==null){badge=p.score+' PT';cls=' done';}
-  else if(state.phase==='clues'){badge=p.ready?'SEALED':'THINKING';cls=p.ready?' done':'';}
-  else if(state.phase==='resolve'&&i===cap){badge='SUBMITS';cls=' sub';}
-  else if(state.phase==='result'&&i===state.spectator){badge='SPECTATOR';cls=' spec';}
-  return '<div class="player '+(p.online?'':'offline')+'"><span class="avatar">'+esc(p.name.slice(0,1))+'</span><span>'+esc(p.name)+(i===state.you?' <small>(you)</small>':'')+'</span><span class="badge'+cls+'">'+badge+'</span></div>';
- }).join('')+'</div>';
+/* Sidebar: players, then Chat and Log. */
+function status(p,i){
+ const ph=state.phase;
+ if(ph==='lobby')return p.id===state.host?'Host':'';
+ if(ph==='clues')return p.ready?'Ready':'Writing';
+ if((ph==='resolve'||ph==='result')&&i===state.spectator)return ph==='result'?'+'+state.result.score:'Spectator';
+ if(ph==='resolve'&&i===captain())return 'Checks';
+ return p.score===null?'':p.score+' pts';
 }
-function guide(){
- return '<details class="rules-guide"><summary>How to play</summary><p>Everyone gets four keyword cards on a clover board. The eight outside words form four pairs. For each pair write one single-word clue that ties both words together. A name, number, acronym or sound is fine, and a compound word is allowed. Never use a keyword, its translation, a word from its family, or a made-up word.</p><p>Seal your clues. Your four cards are mixed with a decoy card and everyone but you works together to put them back on your clover, turning cards until the outside words fit. You are the silent Spectator. If the table disagrees, the player to your left makes the final decision and submits.</p><p>All four cards right on the first attempt scores 6 points. Otherwise the correct cards stay, the wrong ones return to the pool, and the team gets one final attempt that scores 1 point per correct card. Every player is the Spectator once, then the game ends.</p></details>';
+function playersPanel(){
+ const playing=state.phase!=='lobby',current=state.phase==='resolve'||state.phase==='result'?state.spectator:-1;
+ return '<section class="panel players-panel"><div class="panel-head"><h2>Players</h2>'+(playing?'<span class="score"><b class="count" data-count="'+state.total+'" data-count-key="total">'+state.total+'</b> / '+state.players.length*6+'</span>':'<span class="muted">'+state.players.length+' / 6</span>')+'</div><ol class="roster">'+state.players.map((p,i)=>'<li class="player'+(i===current?' current':'')+(p.online?'':' offline')+'" style="'+tint(p.color)+'">'+dot(p)+'<span class="pname">'+esc(p.name)+(i===state.you?' <small class="you">you</small>':'')+'</span><span class="status">'+status(p,i)+'</span><span class="online" title="'+(p.online?'Online':'Offline')+'" aria-label="'+(p.online?'Online':'Offline')+'"></span></li>').join('')+'</ol></section>';
 }
-function top(){
- const phase=state.phase,t=phase!=='over'?nudgeTarget():-1;
- return '<div class="topbar"><div><div class="eyebrow">Table <span class="code">'+state.code+'</span> / '+(phase==='lobby'?'Gathering good minds':phase==='clues'?'Secret cluewriting':'Clover '+state.round+' of '+state.players.length)+'</div><h1>'+(phase==='lobby'?'A place for your people.':phase==='clues'?'Four little connections.':phase==='over'?'Look what grew together.':esc(state.players[state.spectator]?.name)+'’s clover')+'</h1></div><div class="row">'
-  +(t>=0?'<button id="nudge" class="nudge-btn" title="Remind the player we are waiting on">'+nudgeLabel()+'</button>':'')
-  +(phase==='resolve'||phase==='result'?'<button class="side-toggle" data-side-toggle aria-label="Show scores and chat">Scores · Chat</button>':'')
-  +'<button id="copy">Copy invite</button><button id="leave">Exit table</button>'+(seat.id===state.host&&phase!=='lobby'?'<button data-action="restart">New game</button>':'')+'</div></div>';
+function activity(){
+ const chat=state.chat||[],mute=state.phase==='resolve'&&state.you===state.spectator,unread=tab!=='chat'&&chat.length>seenChat;
+ const feed=chat.slice(-60).map(m=>{const p=state.players[m.p];return '<p class="msg" style="'+tint(p?.color||'#9aa7a0')+'"><b>'+esc(p?.name||'Gone')+'</b> '+esc(m.text)+'</p>';}).join('')||'<p class="empty">No messages</p>';
+ const log=state.history.map(h=>{const p=state.players[h.player];return '<p class="msg" style="'+tint(p.color)+'"><b>'+esc(p.name)+'</b> +'+h.score+' · '+h.correct+'/4 · '+(h.attempt===1?'first try':'second try')+'</p>';}).join('')||'<p class="empty">No clovers yet</p>';
+ return '<section class="panel activity"><div class="segmented" role="tablist" aria-label="Activity"><button role="tab" data-tab="chat" aria-selected="'+(tab==='chat')+'">Chat'+(unread?'<i class="unread" aria-label="New messages"></i>':'')+'</button><button role="tab" data-tab="log" aria-selected="'+(tab==='log')+'">Log</button></div>'
+  +'<div class="tab-body"'+(tab==='chat'?'':' hidden')+'><div class="feed" id="messages">'+feed+'</div><form id="chat" class="chat-form"><input id="chatinput" maxlength="300" autocomplete="off" aria-label="Message" placeholder="'+(mute?'Spectator stays silent':'Message')+'" '+(mute?'disabled':'')+'><button class="primary" '+(mute?'disabled':'')+'>Send</button></form></div>'
+  +'<div class="tab-body"'+(tab==='log'?'':' hidden')+'><div class="feed">'+log+'</div></div></section>';
 }
+
+/* Turn banner: who is up, the one thing to do, and the action buttons. */
+function banner(){
+ const ph=state.phase,n=state.players.length,host=seat.id===state.host,me=state.you,t=ph!=='over'&&!demo?nudgeTarget():-1;
+ const nudge=t>=0?'<button id="nudge" class="secondary">'+nudgeLabel()+'</button>':'';
+ let title,sub='',actions='';
+ const owner=state.players[state.spectator];
+ const whose=()=>dot(owner)+'<span>'+(demo?'Practice clover':state.spectator===me?'Your clover':esc(owner.name)+'’s clover')+'</span>';
+ if(ph==='lobby'){title='Lobby';sub=n<3?'Need 3 to 6 players':host?'Ready to start':'Waiting for the host';if(host)actions='<button class="primary" data-action="start" '+(n<3?'disabled':'')+'>Start</button>';}
+ else if(ph==='clues'){
+  const ready=state.players.filter(p=>p.ready).length;
+  if(state.players[me].ready){title='Clues sealed';sub='Waiting for '+state.players.filter(p=>!p.ready).map(p=>esc(p.name)).join(', ');}
+  else{title='Write your clues';sub=ready+' of '+n+' ready';actions='<button class="primary" type="submit" form="cluesform">Seal clues</button>';}
+ }
+ else if(ph==='resolve'){
+  title=whose();
+  const fixed=state.fixed.filter(Boolean).length,full=state.placements.every(Boolean),cap=state.players[captain()];
+  sub=demo?practiceNote||'Rebuild the clover':state.you===state.spectator?'You are the Spectator. Stay silent.':selected?'Pick a space':state.attempt===2?'Last try · '+fixed+' right':cap&&captain()!==me?esc(cap.name)+' checks':'Attempt 1 of 2';
+  if(demo)actions='<button id="demo-reset" class="secondary">Shuffle</button><button id="demo-solve" class="secondary">Solution</button>';
+  if(captain()===me)actions+='<button class="primary" data-action="submit" '+(full?'':'disabled')+'>Check</button>';
+ }
+ else if(ph==='result'){
+  const r=state.result;title=whose()+'<span class="gain">+<span class="count" data-count="'+r.score+'" data-count-key="result-'+state.round+'" data-from="0">'+r.score+'</span></span>';
+  sub=r.correct+'/4 correct · '+(r.attempt===1?'first try':'second try');
+  if(host||me===state.spectator)actions='<button class="primary" data-action="next">'+(state.round===n?'Final score':'Next clover')+'</button>';
+ }
+ else{title='Final score <span class="count" data-count="'+state.total+'" data-count-key="final" data-from="0">'+state.total+'</span> / '+n*6;if(host)actions='<button class="primary" data-action="restart">New game</button>';}
+ return '<div class="turn-banner"><div class="turn-text"><h1>'+title+'</h1>'+(sub?'<p>'+sub+'</p>':'')+'</div><div class="turn-actions">'+nudge+actions+'</div></div>';
+}
+
 function lobby(){
- const host=seat.id===state.host;
- return '<div class="lobby"><section class="panel"><div class="eyebrow">The garden party</div><h2>Room for six good minds.</h2>'+players()+'</section><section class="panel"><div class="eyebrow">A little preparation</div><h2>Make connections together.</h2><p>Everyone writes secret clues at the same time. Then you take turns being the silent Spectator while the group rebuilds your word cards.</p><label>Decoy cards per clover <select id="extras" '+(!host?'disabled':'')+'>'+[1,2,3].map(n=>'<option '+(n===state.extras?'selected':'')+' value="'+n+'">'+n+(n===1?' · original game':' · extra challenge')+'</option>').join('')+'</select></label><p class="hint">All four edge words and their card groupings come from your supplied workbook. Clue meaning is judged by the table.</p>'+(host?'<button class="primary" data-action="start" '+(state.players.length<3?'disabled':'')+'>Begin the clover game</button>':'<p>Waiting for the host to begin.</p>')+'<p class="hint">Need at least three players.</p>'+guide()+'</section></div>';
+ const mine=state.players[state.you];
+ return '<section class="panel lobby-panel"><h2>Your colour</h2><div class="swatches" role="radiogroup" aria-label="Your colour">'+state.palette.map((c,i)=>{
+  const owner=state.players.find(p=>p.color===c),own=owner===mine,taken=owner&&!own;
+  return '<button class="swatch'+(own?' mine':'')+'" data-color="'+c+'" style="'+tint(c)+'" role="radio" aria-checked="'+own+'" aria-label="'+(taken?'Taken by '+esc(owner.name):'Colour '+(i+1))+'" title="'+(taken?esc(owner.name):'')+'" '+(taken?'disabled':'')+'>'+(taken?esc(owner.name.slice(0,1).toUpperCase()):'')+'</button>';
+ }).join('')+'</div><p class="muted">3 to 6 players · '+state.extras+' decoy card'+(state.extras===1?'':'s')+'</p></section>';
 }
-function leafMark(){return '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 30C5 29 8 5 23 11Q34 15 30 30C31 5 56 8 49 23Q45 34 30 30C55 31 52 56 37 49Q26 45 30 30C29 55 4 52 11 37Q15 26 30 30Z" fill="currentColor"/><path d="M30 30Q38 44 31 56" fill="none" stroke="currentColor" stroke-width="3"/></svg>';}
+function leafMark(){return '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 30C5 29 8 5 23 11Q34 15 30 30C31 5 56 8 49 23Q45 34 30 30C55 31 52 56 37 49Q26 45 30 30C29 55 4 52 11 37Q15 26 30 30Z" fill="currentColor"/></svg>';}
 function wordcard(c,rot=0){return '<div class="wordcard" data-card="'+esc(c.uid)+'" data-card-rot="'+rot+'" style="--rot:'+rot+'">'+c.words.map((w,i)=>'<span class="word e'+i+'" style="--letters:'+Math.max(4,w.length)+'">'+esc(w)+'</span>').join('')+'<span class="card-center" aria-hidden="true">'+leafMark()+'</span></div>';}
 
-function board(cards,clues,interactive=false,marks=null){
+function board(cards,clues,writer,interactive=false,marks=null){
  const edit=interactive&&(demo||state.you!==state.spectator);
- return '<div class="board-shell"><div class="board-tools"><button data-board-turn="-1" aria-label="Turn whole clover left" title="Turn your view left">⟲</button><button data-board-turn="1" aria-label="Turn whole clover right" title="Turn your view right">⟳</button></div>'
+ return '<div class="board-shell" style="--writer:'+writer+'"><div class="board-tools"><button class="icon-button" data-board-turn="-1" aria-label="Turn view left" title="Turn view left">'+icon('rotL')+'</button><button class="icon-button" data-board-turn="1" aria-label="Turn view right" title="Turn view right">'+icon('rotR')+'</button></div>'
  +'<div class="board-wrap" style="--board-angle:'+boardTurns*90+'deg"><svg class="clover-shape" viewBox="0 0 600 600" aria-hidden="true"><path d="M300 300C-25 292 65 15 232 83Q329 120 300 300C308-25 585 65 517 232Q480 329 300 300C625 308 535 585 368 517Q271 480 300 300C292 625 15 535 83 368Q120 271 300 300Z"/><path d="M300 300Q390 430 330 580" class="stem"/></svg>'
  +['north','east','south','west'].map((d,i)=>'<div class="clue-label '+d+'"><small>'+NUM[i]+'</small><strong>'+esc(clues?.[i]||'')+'</strong></div>').join('')
  +'<div class="clover-grid">'+cards.map((c,i)=>{
    const fixed=interactive&&state.fixed?.[i],cls=(fixed?' fixed':'')+(marks?(marks[i]?' ok':' miss'):'')+(c&&selected===c.uid?' selected-slot':'');
-   return '<div class="slot'+cls+'" data-slot="'+i+'" style="--i:'+i+'"'+(edit&&!fixed?' tabindex="0" role="group" aria-label="Clover space '+(i+1)+(c?', '+esc(c.words.join(', ')):', empty')+'"':'')+'>'
-    +(c?wordcard(c,c.rot):'<button class="empty" data-place="'+i+'" '+(edit?'':'disabled')+'>'+(edit?(selected?'Place here':'Place card'):'Empty')+'</button>')
-    +(edit&&c&&!fixed?'<div class="slot-actions"><button data-rotate="'+i+'" data-direction="-1" aria-label="Turn card '+(i+1)+' left" title="Turn left">↺</button><button data-rotate="'+i+'" data-direction="1" aria-label="Turn card '+(i+1)+' right" title="Turn right">↻</button><button data-remove="'+i+'" aria-label="Return card '+(i+1)+' to the pool" title="Back to the pool">✕</button></div>':'')+'</div>';
+   return '<div class="slot'+cls+'" data-slot="'+i+'" style="--i:'+i+'"'+(edit&&!fixed?' tabindex="0" role="group" aria-label="Space '+(i+1)+(c?', '+esc(c.words.join(', ')):', empty')+'"':'')+'>'
+    +(c?wordcard(c,c.rot):'<button class="empty" data-place="'+i+'" aria-label="Place in space '+(i+1)+'" '+(edit?'':'disabled')+'>'+(edit&&selected?'Place':'')+'</button>')
+    +(edit&&c&&!fixed?'<div class="slot-actions"><button data-rotate="'+i+'" data-direction="-1" aria-label="Turn card '+(i+1)+' left" title="Turn left">'+icon('rotL')+'</button><button data-rotate="'+i+'" data-direction="1" aria-label="Turn card '+(i+1)+' right" title="Turn right">'+icon('rotR')+'</button><button data-remove="'+i+'" aria-label="Return card '+(i+1)+'" title="Return">'+icon('close')+'</button></div>':'')+'</div>';
   }).join('')+'</div></div></div>';
 }
 
 function cluewriting(){
- if(state.players[state.you].ready){
-  const n=state.players.filter(p=>p.ready).length;
-  return '<div class="layout"><section class="panel sealed"><div class="seal-stamp">Sealed</div><div class="sealed-clues">'+draft.map((c,i)=>c?'<span style="animation-delay:'+(.45+i*.14)+'s">'+esc(c)+'</span>':'').join('')+'</div><h2>Your clues are sealed.</h2><p>Let your connections rest while the others finish.</p><div class="ready-dots">'+state.players.map(p=>'<span class="avatar'+(p.ready?' on':'')+'" title="'+esc(p.name)+(p.ready?' is ready':' is still writing')+'">'+esc(p.name.slice(0,1))+'</span>').join('')+'</div><p class="hint">'+n+' of '+state.players.length+' clovers ready</p></section><aside class="side"><section class="panel">'+players()+'</section><section class="panel guide-panel">'+guide()+'</section></aside></div>';
- }
- return '<div class="clue-private"><section><div class="eyebrow">Private clover / only you can see these cards</div>'+board(state.privateBoard,draft)+'</section><section class="panel"><div class="eyebrow">The outside edges make four pairs</div><h2>What do they share?</h2><form id="cluesform" class="clueform" novalidate>'+state.pairs.map((p,i)=>'<div class="clue-entry"><span class="number">'+NUM[i]+'</span><label>'+esc(p[0])+' + '+esc(p[1])+'<input id="clue-'+i+'" data-clue="'+i+'" maxlength="40" autocomplete="off" spellcheck="false" placeholder="One-word connection" value="'+esc(draft[i])+'"></label></div>').join('')+'<p id="clue-err" class="err" role="alert"></p><button class="primary">Seal my four clues</button></form><p class="hint">One word per clue. Do not use either keyword, a word from its family, a translation, or a made-up word. Compound words are welcome. Join them or use a hyphen.</p>'+guide()+'</section></div>';
+ const mine=state.players[state.you];
+ if(mine.ready)return '<section class="panel sealed"><h2>Your clues</h2><div class="chips" style="--writer:'+mine.color+'">'+(draft.some(Boolean)?draft.map(c=>'<span>'+esc(c)+'</span>').join(''):'<span>Sealed</span>')+'</div></section>';
+ return board(state.privateBoard,draft,mine.color)+'<form id="cluesform" class="panel clue-form" novalidate>'+state.pairs.map((p,i)=>'<label class="clue-entry"><span class="clue-num">'+NUM[i]+'</span><span class="pair">'+esc(p[0])+' + '+esc(p[1])+'</span><input id="clue-'+i+'" data-clue="'+i+'" maxlength="40" autocomplete="off" spellcheck="false" placeholder="One word" value="'+esc(draft[i])+'"></label>').join('')+'<p id="clue-err" class="form-error" role="alert"></p></form>';
 }
 function validateClues(){
  for(let i=0;i<4;i++){
   const c=draft[i].trim(),keys=state.pairs[i].map(w=>w.toLocaleLowerCase());
   if(!c)return {i,msg:'Clue '+NUM[i]+' is empty.'};
-  if(/\s/.test(c))return {i,msg:'Clue '+NUM[i]+' must be a single word. Join compound words or use a hyphen.'};
-  if(keys.includes(c.toLocaleLowerCase()))return {i,msg:'Clue '+NUM[i]+' repeats one of its keywords.'};
+  if(/\s/.test(c))return {i,msg:'Clue '+NUM[i]+': one word only.'};
+  if(keys.includes(c.toLocaleLowerCase()))return {i,msg:'Clue '+NUM[i]+' is a keyword.'};
  }
  return null;
 }
-function chat(){
- const mute=state.you===state.spectator&&state.phase==='resolve'&&!demo;
- return '<section class="panel chatbox"><div class="eyebrow">Garden talk</div><div class="messages" id="messages">'+(state.chat||[]).slice(-30).map(m=>'<p><b>'+esc(state.players[m.p]?.name)+':</b> '+esc(m.text)+'</p>').join('')+'</div><form id="chat" class="chat"><input id="chatinput" maxlength="300" autocomplete="off" aria-label="Table chat" placeholder="'+(mute?'You are the silent Spectator':'A connection?')+'" '+(mute?'disabled':'')+'><button '+(mute?'disabled':'')+'>Send</button></form><p class="hint">The Spectator stays silent.</p></section>';
-}
-function scorePanel(){
- return '<section class="panel"><div class="eyebrow">Our growing score</div><div class="bigscore"><span class="count" data-count="'+state.total+'" data-count-key="total">'+state.total+'</span><small>/ '+state.players.length*6+'</small></div>'+players()+'</section>';
-}
 function reconstruction(){
- const spectator=!demo&&state.you===state.spectator,captain=(state.spectator+1)%state.players.length,resolving=state.phase==='resolve';
+ const resolving=state.phase==='resolve',spectator=!demo&&state.you===state.spectator,writer=state.players[state.spectator].color;
  const placed=state.placements.map(p=>{const c=p&&state.candidates.find(c=>c.uid===p.uid);return c?{...c,rot:p.rot}:null;});
- const left=demo?'':'<aside class="col-left" id="side"><div class="drawer-head"><span>Scores and chat</span><button data-side-toggle aria-label="Close scores and chat">Close</button></div>'+scorePanel()+chat()+'<section class="panel guide-panel">'+guide()+'</section></aside><div class="scrim" data-side-toggle></div>';
- const status='<div class="status"><span class="step">'+(resolving?'Attempt '+state.attempt+' of 2':'Clover revealed')+'</span><span class="hint">'+(spectator?'You are the silent Spectator.':esc(state.players[captain].name)+' submits the team’s decision.')+'</span></div>';
- const marks=resolving?null:state.fixed;
- const center='<section class="col-center">'+(demo?'<div class="practice-label">Practice clover <button id="demo-reset">Shuffle again</button><button id="demo-solve">Show solution</button></div>':'')+status+board(resolving?placed:state.solution,state.clues,resolving,marks)+'</section>';
- let right;
+ let out=board(resolving?placed:state.solution,state.clues,writer,resolving,resolving?null:state.fixed);
  if(resolving){
-  const inPool=state.candidates.filter(c=>!state.placements.some(p=>p?.uid===c.uid)).length,decoys=state.candidates.length-4;
-  right='<aside class="col-right"><section class="panel pool-wrap"><div class="pool-head"><span>Card pool</span><small>'+inPool+' in pool · '+decoys+' decoy'+(decoys===1?'':'s')+'</small></div><div class="pool" id="pool">'+state.candidates.map(c=>{
-    const used=state.placements.some(p=>p?.uid===c.uid);
-    return used?'<div class="pool-card used" aria-hidden="true"></div>':'<button class="pool-card '+(selected===c.uid?'selected':'')+'" data-pool="'+esc(c.uid)+'" draggable="'+(!spectator)+'" '+(spectator?'disabled':'')+' aria-label="Select card '+esc(c.words.join(', '))+'">'+wordcard(c,selected===c.uid?selectedRot:0)+'</button>';
-  }).join('')+'</div></section><div class="actionbar"><div class="turns">'+(selected&&!spectator?'<button id="rotate-selection-left" aria-label="Turn selected card left">↺ Turn left</button><button id="rotate-selection" aria-label="Turn selected card right">Turn right ↻</button>':'')+'</div><p class="hint">'+(state.feedback?esc(state.feedback):selected?'Now choose a space on the clover.':spectator?'Watch your friends make connections. No hints.':'Select or drag a card into a space. Turn it until its outside words connect to the clues.')+'</p>'+(state.you===captain?'<button class="primary" data-action="submit" '+(!state.placements.every(Boolean)?'disabled':'')+'>Check our clover</button>':spectator?'':'<p class="hint">Everyone can arrange cards. '+esc(state.players[captain].name)+' makes the final decision.</p>')+'</div></aside>';
- }else{
-  const score=state.result.score,perfect=score===6;
-  right='<aside class="col-right"><section class="panel resultbox'+(perfect?' perfect':'')+'"><div class="eyebrow">'+(perfect?'Perfect on the first try':'The clover is complete')+'</div><h2>+<span class="count" data-count="'+score+'" data-count-key="result-'+state.round+'" data-from="0">'+score+'</span> points together.</h2><p class="hint">'+state.result.correct+' correct card'+(state.result.correct===1?'':'s')+' · '+(state.result.attempt===1?'first':'second')+' attempt</p>'+((seat.id===state.host||spectator)?'<button class="primary" data-action="next">'+(state.round===state.players.length?'See our garden score':'Next clover')+'</button>':'<p class="hint">Waiting for the next clover.</p>')+'</section></aside>';
+  const inPool=state.candidates.filter(c=>!state.placements.some(p=>p?.uid===c.uid)).length;
+  const turns=selected&&!spectator?'<div class="turns"><button class="icon-button" id="rotate-selection-left" aria-label="Turn selected card left" title="Turn left">'+icon('rotL')+'</button><button class="icon-button" id="rotate-selection" aria-label="Turn selected card right" title="Turn right">'+icon('rotR')+'</button></div>':'';
+  out+='<section class="panel pool-panel"><div class="panel-head"><h2>Cards</h2><span class="muted">'+inPool+' left</span>'+turns+'</div><div class="pool" id="pool">'+state.candidates.map(c=>{
+   const used=state.placements.some(p=>p?.uid===c.uid);
+   return used?'<div class="pool-card used" aria-hidden="true"></div>':'<button class="pool-card '+(selected===c.uid?'selected':'')+'" data-pool="'+esc(c.uid)+'" draggable="'+(!spectator)+'" '+(spectator?'disabled':'')+' aria-label="Card '+esc(c.words.join(', '))+'">'+wordcard(c,selected===c.uid?selectedRot:0)+'</button>';
+  }).join('')+'</div></section>';
  }
- return '<div class="layout play3'+(demo?' demo':'')+'">'+left+center+right+'</div>';
+ return out;
 }
 function ending(){
- return '<section class="ready result"><div class="eyebrow">Record of legends / a garden of shared ideas</div><h1><span class="count ending-total" data-count="'+state.total+'" data-count-key="final" data-from="0">'+state.total+'</span> <span style="font-size:.4em">/ '+state.players.length*6+'</span></h1><p>Every clover tells a little story about how you think together.</p><div class="scorecards">'+state.players.map((p,i)=>'<div class="scorecard" style="animation-delay:'+(.2+i*.1)+'s">'+esc(p.name)+'<strong>'+p.score+'</strong>points</div>').join('')+'</div>'+(seat.id===state.host?'<button class="primary" data-action="restart">Grow another garden</button>':'<p>The host can start another game.</p>')+'</section>';
+ return '<section class="panel final"><h2>Scores</h2><ol class="roster">'+state.players.map((p,i)=>'<li class="player" style="'+tint(p.color)+'">'+dot(p)+'<span class="pname">'+esc(p.name)+(i===state.you?' <small class="you">you</small>':'')+'</span><span class="status">'+p.score+' pts</span></li>').join('')+'</ol></section>';
+}
+function stage(){
+ const ph=state.phase;
+ return ph==='lobby'?lobby():ph==='clues'?cluewriting():ph==='over'?ending():reconstruction();
 }
 
+/* Top bar: room code, connection, settings, Copy invite and Exit. */
+function gearMenu(){
+ if(state.phase==='lobby')return '<label class="field">Decoy cards<select id="extras">'+[1,2,3].map(n=>'<option '+(n===state.extras?'selected':'')+' value="'+n+'">'+n+'</option>').join('')+'</select></label>';
+ return '<button class="secondary danger" data-menu-action="restart">New game</button>';
+}
+function closeMenu(){$('#gear-pop').hidden=true;$('#gear-btn').setAttribute('aria-expanded','false');}
+function chrome(){
+ const inRoom=!!state&&!demo;
+ document.body.classList.toggle('landing',!state);
+ $('#room').hidden=!inRoom;if(inRoom)$('#room-code').textContent=state.code;
+ $('#copy').hidden=!inRoom;$('#leave').hidden=!state;
+ const host=inRoom&&seat.id===state.host;$('#host-menu').hidden=!host;
+ if(!host)closeMenu();else if(!$('#gear-pop').hidden)$('#gear-pop').innerHTML=gearMenu();
+ $('#sound-btn').innerHTML=icon(sound?'soundOn':'soundOff');$('#sound-btn').setAttribute('aria-pressed',String(sound));$('#sound-btn').title=sound?'Sound on':'Sound off';
+ $('#motion-btn').innerHTML=icon(motion?'motionOn':'motionOff');$('#motion-btn').setAttribute('aria-pressed',String(motion));$('#motion-btn').title=motion?'Animations on':'Animations off';
+}
+$('#sound-btn').onclick=()=>{sound=!sound;saveView();chrome();};
+$('#motion-btn').onclick=()=>{motion=!motion;saveView();chrome();};
+$('#rules-btn').onclick=()=>$('#rules-dialog').showModal();
+document.querySelectorAll('[data-close-dialog]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('#gear-btn').onclick=e=>{e.stopPropagation();const pop=$('#gear-pop');if(!pop.hidden)return closeMenu();pop.innerHTML=gearMenu();pop.hidden=false;$('#gear-btn').setAttribute('aria-expanded','true');};
+$('#gear-pop').onclick=e=>{e.stopPropagation();if(e.target.closest('[data-menu-action=restart]')){closeMenu();if(confirm('Return everyone to the lobby?'))send({type:'restart'});}};
+$('#gear-pop').onchange=e=>{if(e.target.id==='extras')send({type:'options',extras:Number(e.target.value)});};
+document.addEventListener('click',()=>{if(!$('#gear-pop').hidden)closeMenu();});
+$('#copy').onclick=async()=>{const u=new URL(location);u.search='';u.searchParams.set('room',state.code);u.searchParams.set('mode','join');try{await navigator.clipboard.writeText(u.href);toast('Invite copied');}catch{toast(u.href);}};
+$('#leave').onclick=()=>{leaving=true;clearTimeout(reconnectTimer);ws?.close();demo=false;state=null;lastSeen={phase:null,attempt:null,round:null};countShown.clear();setConn('Not connected',false);render();};
+
+function bind(){
+ app.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='restart'&&!confirm('Return everyone to the lobby?'))return;send({type:b.dataset.action});});
+ app.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>send({type:'color',color:b.dataset.color}));
+ app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();});
+ if($('#nudge'))$('#nudge').onclick=()=>{send({type:'nudge'});nudgeCount++;$('#nudge').innerHTML=nudgeLabel();clearTimeout(nudgeTimer);nudgeTimer=setTimeout(()=>{nudgeCount=0;const b=$('#nudge');if(b&&state)b.innerHTML=nudgeLabel();},1500);};
+ if($('#cluesform')){
+  $('#cluesform').oninput=e=>{if(e.target.dataset.clue!==undefined){const edge=Number(e.target.dataset.clue);draft[edge]=e.target.value;const leaf=app.querySelectorAll('.clue-label strong')[edge];if(leaf)leaf.textContent=e.target.value;e.target.closest('.clue-entry').classList.remove('bad');$('#clue-err').textContent='';}};
+  $('#cluesform').onsubmit=e=>{e.preventDefault();const bad=validateClues();if(bad){$('#clue-err').textContent=bad.msg;const entry=$('#clue-'+bad.i).closest('.clue-entry');entry.classList.remove('bad');void entry.offsetWidth;entry.classList.add('bad');$('#clue-'+bad.i).focus();return;}send({type:'clues',clues:draft.map(c=>c.trim())});};
+ }
+ if($('#chat'))$('#chat').onsubmit=e=>{e.preventDefault();const t=$('#chatinput').value;if(!t.trim())return;send({type:'chat',text:t});$('#chatinput').value='';};
+ app.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{if(selected===b.dataset.pool){selected=null;}else{selected=b.dataset.pool;selectedRot=0;}render();});
+ if($('#rotate-selection'))$('#rotate-selection').onclick=()=>turnSelected(1);
+ if($('#rotate-selection-left'))$('#rotate-selection-left').onclick=()=>turnSelected(-1);
+ app.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{if(!selected)return toast('Pick a card first.');const uid=selected,placedAt=state.placements.findIndex(p=>p?.uid===uid);placeCard(uid,Number(b.dataset.place),placedAt>=0?state.placements[placedAt].rot:selectedRot);});
+ app.querySelectorAll('[data-rotate]').forEach(b=>b.onclick=()=>send({type:'rotate',slot:Number(b.dataset.rotate),direction:Number(b.dataset.direction)}));
+ app.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{selected=null;send({type:'remove',slot:Number(b.dataset.remove)});});
+ if($('#demo-reset'))$('#demo-reset').onclick=startDemo;
+ if($('#demo-solve'))$('#demo-solve').onclick=()=>{state.placements=[0,1,2,3].map(i=>({uid:'practice'+i,rot:0}));practiceNote='Solved';render();};
+}
 function placeCard(uid,slot,rot){send({type:'place',uid,slot,rot});selected=null;selectedRot=0;}
 function turnSelected(d){
  const slot=state.placements.findIndex(p=>p?.uid===selected);
@@ -180,25 +264,6 @@ function activateSlot(i){
  if(selected){const uid=selected,placedAt=state.placements.findIndex(p=>p?.uid===uid),rot=placedAt>=0?state.placements[placedAt].rot:selectedRot;if(placedAt===i){selected=null;render();return;}placeCard(uid,i,rot);}
  else if(state.placements[i]){selected=state.placements[i].uid;selectedRot=state.placements[i].rot;render();}
 }
-function bind(){
- app.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='restart'&&!confirm('Return everyone to setup?'))return;send({type:b.dataset.action});});
- if($('#copy'))$('#copy').onclick=async()=>{const u=new URL(location);u.searchParams.set('room',state.code);u.searchParams.set('mode','join');try{await navigator.clipboard.writeText(u.href);toast('Invite copied. Room '+state.code);}catch{toast(u.href);}};
- if($('#leave'))$('#leave').onclick=()=>{leaving=true;clearTimeout(reconnectTimer);ws?.close();demo=false;state=null;lastSeen={phase:null,attempt:null,round:null};countShown.clear();document.body.classList.remove('side-open');$('#connection').textContent='Not connected';render();};
- if($('#extras'))$('#extras').onchange=e=>send({type:'options',extras:Number(e.target.value)});
- if($('#nudge'))$('#nudge').onclick=()=>{send({type:'nudge'});nudgeCount++;$('#nudge').innerHTML=nudgeLabel();clearTimeout(nudgeTimer);nudgeTimer=setTimeout(()=>{nudgeCount=0;const b=$('#nudge');if(b&&state)b.innerHTML=nudgeLabel();},1500);};
- app.querySelectorAll('[data-side-toggle]').forEach(b=>b.onclick=()=>document.body.classList.toggle('side-open'));
- if($('#cluesform')){
-  $('#cluesform').oninput=e=>{if(e.target.dataset.clue!==undefined){const edge=Number(e.target.dataset.clue);draft[edge]=e.target.value;const leaf=app.querySelectorAll('.clue-label strong')[edge];if(leaf)leaf.textContent=e.target.value;e.target.closest('.clue-entry').classList.remove('bad');$('#clue-err').textContent='';}};
-  $('#cluesform').onsubmit=e=>{e.preventDefault();const bad=validateClues();if(bad){$('#clue-err').textContent=bad.msg;const entry=$('#clue-'+bad.i).closest('.clue-entry');entry.classList.remove('bad');void entry.offsetWidth;entry.classList.add('bad');$('#clue-'+bad.i).focus();return;}send({type:'clues',clues:draft.map(c=>c.trim())});};
- }
- if($('#chat'))$('#chat').onsubmit=e=>{e.preventDefault();const t=$('#chatinput').value;if(!t.trim())return;send({type:'chat',text:t});$('#chatinput').value='';};
- app.querySelectorAll('[data-pool]').forEach(b=>b.onclick=()=>{if(selected===b.dataset.pool){selected=null;}else{selected=b.dataset.pool;selectedRot=0;}render();});
- if($('#rotate-selection'))$('#rotate-selection').onclick=()=>turnSelected(1);
- if($('#rotate-selection-left'))$('#rotate-selection-left').onclick=()=>turnSelected(-1);
- app.querySelectorAll('[data-place]').forEach(b=>b.onclick=()=>{if(!selected)return toast('Choose a card from the pool first.');const uid=selected,placedAt=state.placements.findIndex(p=>p?.uid===uid);placeCard(uid,Number(b.dataset.place),placedAt>=0?state.placements[placedAt].rot:selectedRot);});
- app.querySelectorAll('[data-rotate]').forEach(b=>b.onclick=()=>send({type:'rotate',slot:Number(b.dataset.rotate),direction:Number(b.dataset.direction)}));
- app.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{selected=null;send({type:'remove',slot:Number(b.dataset.remove)});});
-}
 
 /* Drag and drop: pool to space, space to space (swap), space back to the pool. Click-to-place still works. */
 function clearOver(){app.querySelectorAll('.drag-over').forEach(x=>x.classList.remove('drag-over'));}
@@ -206,8 +271,6 @@ function startDrag(e,uid,rot,el){dragging=true;dragUid=uid;dragRot=rot;selected=
 function endDrag(){dragging=false;dragUid=null;clearOver();render();}
 function bindBoard(){
  app.querySelectorAll('[data-board-turn]').forEach(b=>b.onclick=()=>{boardTurns+=Number(b.dataset.boardTurn);saveView();const board=$('.board-wrap');if(board)board.style.setProperty('--board-angle',boardTurns*90+'deg');});
- if($('#demo-reset'))$('#demo-reset').onclick=startDemo;
- if($('#demo-solve'))$('#demo-solve').onclick=()=>{state.placements=[0,1,2,3].map(i=>({uid:'practice'+i,rot:0}));state.feedback='The four edge pairs connect to SKY, OCEAN, TRAVEL, and HOME.';render();};
  if(state.phase!=='resolve'||(!demo&&state.you===state.spectator))return;
  app.querySelectorAll('[data-pool]').forEach(b=>{b.ondragstart=e=>startDrag(e,b.dataset.pool,0,b);b.ondragend=endDrag;});
  app.querySelectorAll('.slot .wordcard').forEach(el=>{
@@ -257,9 +320,9 @@ function animateCards(before){
 }
 function burst(n=30){
  if(reduced())return;
- const b=($('.board-wrap')||app).getBoundingClientRect();
+ const b=($('.board-wrap')||app).getBoundingClientRect(),colors=state?.players?.map(p=>p.color)||['#2fc95a'];
  for(let i=0;i<n;i++){
-  const d=document.createElement('i');d.className='spark';d.style.left=b.left+b.width/2+'px';d.style.top=b.top+b.height/2+'px';document.body.append(d);
+  const d=document.createElement('i');d.className='spark';d.style.left=b.left+b.width/2+'px';d.style.top=b.top+b.height/2+'px';d.style.background=colors[i%colors.length];document.body.append(d);
   const a=Math.random()*6.28,r=120+Math.random()*200;
   d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+Math.cos(a)*r+'px,'+Math.sin(a)*r+'px) scale(.3) rotate(240deg)',opacity:0}],{duration:900+Math.random()*500,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>d.remove();
  }
@@ -287,12 +350,12 @@ function fx(prev){
 }
 
 function render(){
- document.body.classList.remove('is-landing');
- const before=cardPositions();
- document.body.classList.toggle('landing-mode',!state);document.body.classList.toggle('practice-mode',demo);
+ chrome();
  if(!state){landing();return;}
+ const before=cardPositions();
  const prev=lastSeen,focus=document.activeElement?.id,old=focus&&$('#'+focus)?.value,selection=focus&&$('#'+focus)?.selectionStart;
- renderView(app,(demo?'<div class="topbar"><div><h1>So Clover!</h1></div><button id="leave">Back to start</button></div>':top())+(state.phase==='lobby'?lobby():state.phase==='clues'?cluewriting():state.phase==='over'?ending():reconstruction()));
+ if(tab==='chat'&&state.chat)seenChat=state.chat.length;
+ renderView(app,'<div class="table'+(demo?' practice':'')+'"><section class="stage">'+banner()+stage()+'</section>'+(demo?'':'<aside class="sidebar">'+playersPanel()+activity()+'</aside>')+'</div>');
  bind();bindBoard();animateCards(before);
  if(focus&&$('#'+focus)&&(focus==='chatinput'||focus.startsWith('clue-'))){if(focus==='chatinput')$('#'+focus).value=old;$('#'+focus).focus();if(typeof selection==='number')$('#'+focus).setSelectionRange(selection,selection);}
  const log=$('#messages');if(log)log.scrollTop=log.scrollHeight;
@@ -300,30 +363,24 @@ function render(){
  tickCounts();fx(prev);
 }
 
-function sampleArt(){return '<div class="sample-clover-art"><svg viewBox="0 0 600 600" aria-hidden="true"><path d="M300 300C-25 292 65 15 232 83Q329 120 300 300C308-25 585 65 517 232Q480 329 300 300C625 308 535 585 368 517Q271 480 300 300C292 625 15 535 83 368Q120 271 300 300Z" fill="var(--green)"/><path d="M300 300Q390 430 330 580" stroke="var(--green)" stroke-width="18" fill="none"/></svg><span class="art-leaf art-north">SKY</span><span class="art-leaf art-east">OCEAN</span><span class="art-leaf art-south">TRAVEL</span><span class="art-leaf art-west">HOME</span><div class="art-card a0">'+wordcard({uid:'art0',words:['MOON','CAT','COFFEE','BIRD']},0)+'</div><div class="art-card a1">'+wordcard({uid:'art1',words:['SUN','FISH','SAND','DOG']},0)+'</div><div class="art-card a2">'+wordcard({uid:'art2',words:['BOOK','TREE','TRAIN','NEST']},0)+'</div><div class="art-card a3">'+wordcard({uid:'art3',words:['CAR','SHARK','PLANE','LEAF']},0)+'</div></div>';}
+function sampleArt(){return '<div class="sample-clover-art"><svg viewBox="0 0 600 600" aria-hidden="true"><path class="leaf" d="M300 300C-25 292 65 15 232 83Q329 120 300 300C308-25 585 65 517 232Q480 329 300 300C625 308 535 585 368 517Q271 480 300 300C292 625 15 535 83 368Q120 271 300 300Z"/><path class="stem" d="M300 300Q390 430 330 580"/></svg><span class="art-leaf art-north">SKY</span><span class="art-leaf art-east">OCEAN</span><span class="art-leaf art-south">TRAVEL</span><span class="art-leaf art-west">HOME</span><div class="art-card a0">'+wordcard({uid:'art0',words:['MOON','CAT','COFFEE','BIRD']},0)+'</div><div class="art-card a1">'+wordcard({uid:'art1',words:['SUN','FISH','SAND','DOG']},0)+'</div><div class="art-card a2">'+wordcard({uid:'art2',words:['BOOK','TREE','TRAIN','NEST']},0)+'</div><div class="art-card a3">'+wordcard({uid:'art3',words:['CAR','SHARK','PLANE','LEAF']},0)+'</div></div>';}
 const practiceCards=[{uid:'practice0',words:['MOON','CAT','COFFEE','BIRD']},{uid:'practice1',words:['SUN','FISH','SAND','DOG']},{uid:'practice2',words:['BOOK','TREE','TRAIN','NEST']},{uid:'practice3',words:['CAR','SHARK','PLANE','LEAF']},{uid:'practice4',words:['HAT','BEAR','GLASS','RAIN']}];
 function startDemo(){
- demo=true;selected=null;selectedRot=0;seat={id:'practice-you'};
- state={code:'PRACTICE',host:'practice-you',you:1,phase:'resolve',players:[{id:'practice-author',name:'Clue writer',ready:true,score:null,online:true},{id:'practice-you',name:'You',ready:true,score:null,online:true},{id:'practice-friend',name:'Practice seat',ready:true,score:null,online:true}],extras:1,total:0,history:[],spectator:0,round:1,attempt:1,fixed:[false,false,false,false],placements:[{uid:'practice2',rot:1},{uid:'practice0',rot:3},{uid:'practice3',rot:2},{uid:'practice1',rot:1}],candidates:practiceCards,clues:['SKY','OCEAN','TRAVEL','HOME'],feedback:'Practice puzzle. Drag cards to swap them, or select a card and choose a space. Turn cards until the edge words match the clues.',chat:[]};
+ demo=true;selected=null;selectedRot=0;practiceNote='';seat={id:'practice-you'};
+ state={code:'PRACTICE',host:'practice-you',you:1,phase:'resolve',players:[{id:'practice-author',name:'Clue writer',color:'#2fc95a',ready:true,score:null,online:true},{id:'practice-you',name:'You',color:'#ff3d8b',ready:true,score:null,online:true},{id:'practice-friend',name:'Friend',color:'#1fb6ff',ready:true,score:null,online:true}],extras:1,total:0,history:[],spectator:0,round:1,attempt:1,fixed:[false,false,false,false],placements:[{uid:'practice2',rot:1},{uid:'practice0',rot:3},{uid:'practice3',rot:2},{uid:'practice1',rot:1}],candidates:practiceCards,clues:['SKY','OCEAN','TRAVEL','HOME'],chat:[]};
  render();
 }
 function demoAct(a){
  if(a.type==='place'){const prev=state.placements.findIndex(p=>p?.uid===a.uid);if(prev>=0)state.placements[prev]=prev===a.slot?null:state.placements[a.slot];state.placements[a.slot]={uid:a.uid,rot:a.rot};}
  else if(a.type==='rotate'){const p=state.placements[a.slot];if(p)p.rot=(p.rot+(a.direction??1)+4)%4;}
  else if(a.type==='remove')state.placements[a.slot]=null;
- else if(a.type==='submit'){const correct=state.placements.filter((p,i)=>p?.uid==='practice'+i&&p.rot===0).length;state.feedback=correct===4?'Solved. All four cards connect to their leaf clues.':correct+' of four cards are in the right place and orientation.';if(correct===4)setTimeout(()=>burst(30),200);}
- else if(a.type==='chat')return toast('This practice clover runs only in your browser.');
+ else if(a.type==='submit'){const correct=state.placements.filter((p,i)=>p?.uid==='practice'+i&&p.rot===0).length;practiceNote=correct===4?'Solved':correct+' of 4 right';if(correct===4)setTimeout(()=>burst(30),200);}
  queueMicrotask(render);
 }
-function saveView(){localStorage.setItem('soclover-view-prefs',JSON.stringify({boardTurns,motion}));document.body.dataset.motion=motion?'on':'off';}
-try{const p=JSON.parse(localStorage.getItem('soclover-view-prefs'));if(p){boardTurns=Number.isInteger(p.boardTurns)?p.boardTurns:0;motion=p.motion!==false;}}catch{}
-if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)motion=false;saveView();
-$('#settings-btn').onclick=()=>{$('#theme-setting').value=theme;$('#motion-setting').checked=motion;$('#settings-dialog').showModal();};
-$('#theme-setting').onchange=e=>{theme=e.target.value;const u=new URL(location);u.searchParams.set('theme',theme);history.replaceState(null,'',u);applyTheme();render();};
-$('#motion-setting').onchange=e=>{motion=e.target.checked;saveView();};
-$('#legal-btn').onclick=()=>$('#legal-dialog').showModal();
-document.querySelectorAll('[data-close-dialog]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.body.classList.contains('side-open'))document.body.classList.remove('side-open');else if(selected&&state?.phase==='resolve'){selected=null;render();}}});
+function saveView(){try{localStorage.setItem('soclover-view-prefs',JSON.stringify({boardTurns,motion,sound}));}catch{}document.body.dataset.motion=motion?'on':'off';}
+try{const p=JSON.parse(localStorage.getItem('soclover-view-prefs'));if(p){boardTurns=Number.isInteger(p.boardTurns)?p.boardTurns:0;motion=p.motion!==false;sound=p.sound!==false;}}catch{}
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)motion=false;saveView();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#gear-pop').hidden)closeMenu();else if(selected&&state?.phase==='resolve'){selected=null;render();}}});
 
 if(params.get('demo')==='1')startDemo();else render();
-try{const s=!demo&&JSON.parse(sessionStorage.getItem('soclover-seat'));if(s&&!new URLSearchParams(location.search).has('room'))post('/api/'+s.code+'/resume',{token:s.token}).then(connect).catch(()=>sessionStorage.removeItem('soclover-seat'));}catch{}
+try{const s=!demo&&JSON.parse(sessionStorage.getItem('soclover-seat'));if(s&&!params.has('room'))post('/api/'+s.code+'/resume',{token:s.token}).then(connect).catch(()=>sessionStorage.removeItem('soclover-seat'));}catch{}

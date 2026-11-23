@@ -1,1 +1,38 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>So Clover! · Online</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"><link rel="stylesheet" href="bright.css"></head><body><header><a class="logo" href="/">✣ <span>so clover!</span></a><span id="edition">HERBARIUM / 01</span><nav aria-label="Theme"><button data-theme="herbarium">01 Herbarium</button><button data-theme="candy">02 Candy club</button><button data-theme="midnight">03 Midnight garden</button></nav><button id="settings-btn" class="settings-tool">Settings</button></header><main id="app"></main><footer><span class="foot-notice">Not affiliated with Repos Production. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.rprod.com/en/games/so-clover" target="_blank" rel="noopener">www.rprod.com/en/games/so-clover</a></span><button id="legal-btn" class="legal-link">Legal notice</button><span id="connection">Not connected</span></footer><div id="toast" role="status" aria-live="polite"></div><dialog id="settings-dialog"><div class="dialog-head"><h2>Settings</h2><button data-close-dialog aria-label="Close settings">Close</button></div><label>Visual style<select id="theme-setting"><option value="herbarium">Herbarium</option><option value="candy">Candy club</option><option value="midnight">Midnight garden</option></select></label><label class="check"><input type="checkbox" id="motion-setting">Animate cards and clovers</label><p>Turning the whole clover changes your view only. Card turns and placements are shared with your room.</p></dialog><dialog id="legal-dialog"><div class="dialog-head"><h2>Legal notice</h2><button data-close-dialog aria-label="Close legal notice">Close</button></div><p>Unofficial fan-made implementation of So Clover! for private testing. Not affiliated with or endorsed by the game's creators or publisher. Game names and rules belong to their respective owners.</p><p>The live game uses the 220 card groupings supplied in your workbook. The practice puzzle uses a small original word set for demonstrating movement and rotation. Visual artwork is original.</p></dialog><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>So Clover!</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="masthead">
+ <div class="brand"><span class="brand-tile" data-icon="clover"></span><b>So Clover!</b><span id="room" class="room-tag" hidden><span id="conn" class="conn" title="Not connected"></span><span id="room-code"></span></span></div>
+ <div class="tools">
+  <button class="icon-button" id="sound-btn" aria-label="Sound" title="Sound"></button>
+  <button class="icon-button" id="motion-btn" aria-label="Animations" title="Animations"></button>
+  <button class="icon-button" id="rules-btn" aria-label="Rules" title="Rules" data-icon="help"></button>
+  <div class="menu" id="host-menu" hidden>
+   <button class="icon-button" id="gear-btn" aria-label="Host settings" title="Host settings" aria-haspopup="true" aria-expanded="false" data-icon="gear"></button>
+   <div class="menu-pop panel" id="gear-pop" hidden></div>
+  </div>
+  <button class="secondary" id="copy" hidden><span data-icon="link"></span><span class="label">Copy invite</span></button>
+  <button class="icon-button" id="leave" aria-label="Exit" title="Exit" data-icon="exit" hidden></button>
+ </div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="rules-dialog" class="panel" aria-labelledby="rules-title">
+ <div class="dialog-head"><h2 id="rules-title">Rules</h2><button class="icon-button" data-close-dialog aria-label="Close" title="Close" data-icon="close"></button></div>
+ <h3>Clues</h3>
+ <p>Everyone gets four keyword cards on a clover. The outside words make four pairs. For each pair, write one word that links both. Names, numbers, acronyms and sounds are fine. Join or hyphenate compound words. Never use a keyword, its translation, a word from its family, or a made-up word.</p>
+ <h3>Solving</h3>
+ <p>Each clover's cards are mixed with decoys. The others rebuild it, turning cards until the words fit the clues. Its writer is the Spectator and stays silent. The player on the Spectator's left makes the final call.</p>
+ <h3>Scoring</h3>
+ <p>All four right on the first try scores 6. Otherwise correct cards stay, the rest go back, and one last try scores 1 per correct card. Everyone is the Spectator once.</p>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>

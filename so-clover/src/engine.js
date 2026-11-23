@@ -4,14 +4,19 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 const card=id=>CARDS.find(c=>c.id===id);
 export function wordAt(c,rotation,edge){return c.words[(edge-rotation+4)%4];}
 export function pairs(board){const c=board.original.map(p=>card(p.card));const r=board.original.map(p=>p.rot);return [[wordAt(c[0],r[0],0),wordAt(c[1],r[1],0)],[wordAt(c[1],r[1],1),wordAt(c[3],r[3],1)],[wordAt(c[2],r[2],2),wordAt(c[3],r[3],2)],[wordAt(c[0],r[0],3),wordAt(c[2],r[2],3)]];}
-export function createRoom(code,name,id){return {code,host:id,players:[{id,name,ready:false,score:null}],phase:'lobby',extras:1,total:0,history:[],spectator:0,round:0};}
-export function join(s,name,id){need(s.phase==='lobby','This game has already started.');need(s.players.length<6,'A clover table holds six players.');s.players.push({id,name,ready:false,score:null});}
+export const COLORS=['#ff3d8b','#ff7a1a','#ffc400','#2fc95a','#1fb6ff','#8a5cff','#ff4d4d','#00d1c1','#c04dff','#a3d900','#ff9f1c','#3d7bff','#ff66c4','#00c46a','#ffd60a','#6b5bff'];
+const freeColor=s=>COLORS.find(c=>!s.players.some(p=>p.color===c));
+// Rooms saved before player colours existed get one on their next load.
+function ensureColors(s){const seen=new Set();for(const p of s.players){if(!COLORS.includes(p.color)||seen.has(p.color))p.color=null;else seen.add(p.color);}for(const p of s.players)p.color??=freeColor(s);}
+export function createRoom(code,name,id){return {code,host:id,players:[{id,name,color:COLORS[0],ready:false,score:null}],phase:'lobby',extras:1,total:0,history:[],spectator:0,round:0};}
+export function join(s,name,id){ensureColors(s);need(s.phase==='lobby','This game has already started.');need(s.players.length<6,'A clover table holds six players.');s.players.push({id,name,color:freeColor(s),ready:false,score:null});}
 function resolution(s){s.phase='resolve';s.attempt=1;s.placements=[null,null,null,null];s.fixed=[false,false,false,false];s.round=s.spectator+1;s.feedback=null;}
 function getCurrent(s){return s.boards[s.spectator];}
 function correct(board,p,slot){return !!p&&board.original[slot].uid===p.uid&&board.original[slot].rot===p.rot;}
 export function act(s,id,a){
- const me=s.players.findIndex(p=>p.id===id);need(me>=0,'Seat not found.');
- if(a.type==='restart'){need(id===s.host,'Only the host can reset the game.');const fresh=createRoom(s.code,s.players[0].name,s.host);fresh.players=s.players.map(p=>({id:p.id,name:p.name,ready:false,score:null}));for(const k of Object.keys(s))delete s[k];Object.assign(s,fresh);return;}
+ const me=s.players.findIndex(p=>p.id===id);need(me>=0,'Seat not found.');ensureColors(s);
+ if(a.type==='color'){need(s.phase==='lobby','Colours are chosen in the lobby.');need(COLORS.includes(a.color),'Choose a colour from the palette.');need(!s.players.some((p,i)=>i!==me&&p.color===a.color),'That colour is taken.');s.players[me].color=a.color;return;}
+ if(a.type==='restart'){need(id===s.host,'Only the host can reset the game.');const fresh=createRoom(s.code,s.players[0].name,s.host);fresh.players=s.players.map(p=>({id:p.id,name:p.name,color:p.color,ready:false,score:null}));for(const k of Object.keys(s))delete s[k];Object.assign(s,fresh);return;}
  if(a.type==='options'){need(s.phase==='lobby'&&id===s.host,'Only the host can change the setup.');need(Number.isInteger(a.extras)&&a.extras>=1&&a.extras<=3,'Choose one to three extra cards.');s.extras=a.extras;return;}
  if(a.type==='start'){
  need(s.phase==='lobby'&&id===s.host,'Only the host can start the table.');need(s.players.length>=3,'So Clover needs three to six players.');const deck=shuffle(CARDS);
@@ -44,7 +49,9 @@ export function act(s,id,a){
 }
 function showCard(c){return {uid:c.uid,words:card(c.card).words};}
 export function view(s,id,online=[]){
+ ensureColors(s);
  const me=s.players.findIndex(p=>p.id===id),out={code:s.code,host:s.host,you:me,players:s.players.map(p=>({...p,online:online.includes(p.id)})),phase:s.phase,extras:s.extras,total:s.total,history:s.history,spectator:s.spectator,round:s.round,attempt:s.attempt,fixed:s.fixed,placements:s.placements,feedback:s.feedback,result:s.phase==='result'?s.result:null};
+ if(s.phase==='lobby')out.palette=COLORS;
  if(s.phase==='clues'&&!s.players[me]?.ready){const b=s.boards[me];out.privateBoard=b.original.map(p=>({...showCard(p),rot:p.rot}));out.pairs=pairs(b);}
  if(['resolve','result'].includes(s.phase)){const b=getCurrent(s);out.clues=b.clues;out.candidates=b.candidates.map(showCard);if(s.phase==='result')out.solution=b.original.map(p=>({...showCard(p),rot:p.rot}));}
  return out;

@@ -1,10 +1,6 @@
 # So Clover! prototypes
 
-Three original art and layout studies share one cooperative online game.
-
-- Herbarium: http://localhost:8947/?theme=herbarium
-- Candy club: http://localhost:8947/?theme=candy
-- Midnight garden: http://localhost:8947/?theme=midnight
+One cooperative online game with a bright Herbarium look: white page, lime clover, one stylesheet (`public/style.css`).
 
 ## Run locally
 
@@ -56,15 +52,15 @@ The transport test expects the local server at port 8947. It creates three clien
 
 ## Clover interaction revision
 
-Open /?demo=1 to try a clover without a room. The practice puzzle uses a separate original five-card word set. It never connects to a multiplayer room or reveals any live puzzle. Choose Herbarium, Candy club, or Midnight garden in Settings.
+Open /?demo=1 to try a clover without a room. The practice puzzle uses a separate original five-card word set. It never connects to a multiplayer room or reveals any live puzzle.
 
 Each keyword card displays all four edge words. Four clue words sit directly on the clover's leaves. Card faces can turn clockwise or counterclockwise, and moving a placed card onto another placed card swaps their positions. Either drag a card or select it and click a destination. Fixed correct cards remain locked after the first submitted attempt.
 
 Turn clover left/right rotates the whole clover in your own view. The cards and leaf clues turn together. This viewing preference never changes the logical solution, moves another player's screen, or grants the Spectator editing rights. Actual card placements and rotations still synchronize through the authoritative room engine.
 
-Card movement and quarter-turn animation use the previous card's keyed position and orientation across room redraws. The reduced-motion system setting and the Settings animation switch disable these effects. Typing a private clue writes it onto the matching leaf immediately.
+Card movement and quarter-turn animation use the previous card's keyed position and orientation across room redraws. The reduced-motion system setting and the animations button in the top bar disable these effects. Typing a private clue writes it onto the matching leaf immediately.
 
-The landing page contains the game name, a relevant clover illustration, room controls, Practice, Settings, and Legal notice. The full 220 workbook card groupings remain unchanged.
+The landing page contains the game name, a relevant clover illustration, room controls, Practice, and the legal pill at the bottom. In a room, the top bar holds sound, animations, rules, the host menu (decoy cards, new game), Copy invite and Exit. Players, Chat and Log sit in the right sidebar. Each player picks a colour in the lobby. The full 220 workbook card groupings remain unchanged.
 
 Verification after this revision passed 20 deterministic engine tests and JavaScript syntax checks. Parent host/browser verification is separate; no screenshot claim is made here.
 
