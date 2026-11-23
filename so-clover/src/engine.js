@@ -19,7 +19,7 @@ export function act(s,id,a){
  s.players.forEach(p=>{p.ready=false;p.score=null;});s.phase='clues';s.total=0;s.history=[];s.spectator=0;s.round=0;return;
  }
  if(a.type==='clues'){
- need(s.phase==='clues'&&!s.players[me].ready,'Your clues are already sealed.');need(Array.isArray(a.clues)&&a.clues.length===4,'Write all four clues.');const clues=a.clues.map(c=>String(c??'').trim());need(clues.every(c=>c.length>0&&c.length<=40&&!/[\r\n]/.test(c)),'Each clue must contain one thought, up to 40 characters.');
+ need(s.phase==='clues'&&!s.players[me].ready,'Your clues are already sealed.');need(Array.isArray(a.clues)&&a.clues.length===4,'Write all four clues.');const clues=a.clues.map(c=>String(c??'').trim());need(clues.every(c=>c.length>0&&c.length<=40),'Each clue must be 1 to 40 characters.');need(clues.every(c=>!/\s/.test(c)),'A clue must be a single word. Join compound words or use a hyphen.');
  const ps=pairs(s.boards[me]);clues.forEach((c,i)=>need(!ps[i].some(w=>w.toLocaleLowerCase()===c.toLocaleLowerCase()),'A clue cannot be one of its keywords.'));
  s.boards[me].clues=clues;s.players[me].ready=true;if(s.players.every(p=>p.ready))resolution(s);return;
  }
@@ -49,4 +49,5 @@ export function view(s,id,online=[]){
  if(['resolve','result'].includes(s.phase)){const b=getCurrent(s);out.clues=b.clues;out.candidates=b.candidates.map(showCard);if(s.phase==='result')out.solution=b.original.map(p=>({...showCard(p),rot:p.rot}));}
  return out;
 }
+export function canChat(s,id){const me=s.players.findIndex(p=>p.id===id);return me>=0&&!(s.phase==='resolve'&&me===s.spectator);}
 export function waitingOn(s){if(s.phase==='clues')return s.players.find(p=>!p.ready)?.id;if(s.phase==='resolve')return s.players[(s.spectator+1)%s.players.length].id;return s.host;}

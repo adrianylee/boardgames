@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {resolve,dirname,extname,sep,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID,randomInt,createHash} from 'node:crypto';
-import {createRoom,join,act,view,waitingOn} from './src/engine.js';
+import {createRoom,join,act,view,waitingOn,canChat} from './src/engine.js';
 const root=dirname(fileURLToPath(import.meta.url)), args=process.argv.slice(2);
 const port=Number(args[args.indexOf('--port')+1])||8943;
 const rooms=new Map(), sockets=new Set();
@@ -53,7 +53,7 @@ server.on('upgrade',(req,socket,head)=>{
  const now=Date.now();if(now-c.rateAt>10000){c.rate=0;c.rateAt=now;}if(++c.rate>100)throw Error('Please slow down.');
  const a=JSON.parse(text);room.last=now;if(!a||typeof a.type!=='string')throw Error('Invalid action.');
  if(a.type==='sync')return send(c,stateFor(room,id));
- if(a.type==='chat'){const text=clean(a.text).slice(0,300);if(text){room.chat.push({id:randomUUID(),from:id,text});room.chat=room.chat.slice(-120);}return broadcast(room);}
+ if(a.type==='chat'){const text=clean(a.text).slice(0,300);if(text&&!canChat(room.state,id))throw Error('The Spectator stays silent.');if(text){room.chat.push({id:randomUUID(),from:id,text});room.chat=room.chat.slice(-120);}return broadcast(room);}
  if(a.type==='nudge'){const to=waitingOn(room.state);room.nudge={id:randomUUID(),from:room.state.players.findIndex(p=>p.id===id),to:room.state.players.findIndex(p=>p.id===to),count:1};return broadcast(room);}
  if(a.type==='congrats')return;
  const next=structuredClone(room.state);act(next,id,a);room.state=next;for(const other of room.clients)if(!next.players.some(p=>p.id===other.id))other.socket.end(frame(Buffer.from([15,162]),8));broadcast(room);

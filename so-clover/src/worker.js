@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see love-letter/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, canChat } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -137,6 +137,7 @@ export class Room {
       if (a?.type === "chat") {
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
         if (!text) return;
+        if (!canChat(this.s, id)) throw Error("The Spectator stays silent.");
         const chat = (this.record.chat ??= []);
         chat.push({ id: (chat.at(-1)?.id ?? 0) + 1, from: id, text });
         if (chat.length > 120) chat.splice(0, chat.length - 120);
