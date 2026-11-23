@@ -260,8 +260,8 @@
     "players": "2–7",
     "time": "30 min",
     "url": "https://faraway.beancryptomogul.workers.dev/",
-    "bg": "linear-gradient(160deg,#3a3466,#262a44)",
-    "cover": { "type": "fan", "card": "#fff", "images": ["faraway-8.jpg", "faraway-33.jpg", "faraway-57.jpg"] }
+    "bg": "#f3f0ea",
+    "cover": { "type": "image", "src": "covers/faraway.webp" }
   },
   {
     "id": "gobblet",
@@ -299,7 +299,7 @@
     "bg": "#ede7d8",
     "cover": {
       "type": "image",
-      "src": "wavelength.svg"
+      "src": "covers/wavelength.webp"
     }
   },
   {
@@ -313,7 +313,7 @@
     "bg": "#d7c6a9",
     "cover": {
       "type": "image",
-      "src": "scrabble.svg"
+      "src": "covers/scrabble.webp"
     }
   },
   {
@@ -327,7 +327,7 @@
     "bg": "#e4e9cf",
     "cover": {
       "type": "image",
-      "src": "so-clover.svg"
+      "src": "covers/so-clover.webp"
     }
   },
   {
@@ -341,7 +341,7 @@
     "bg": "#e7e1d2",
     "cover": {
       "type": "image",
-      "src": "the-mind.svg"
+      "src": "covers/the-mind.webp"
     }
   },
   {
@@ -353,7 +353,7 @@
     "time": "25 min",
     "url": "https://long-shot.beancryptomogul.workers.dev/",
     "bg": "#bfe3f2",
-    "cover": { "type": "image", "src": "long-shot.svg" }
+    "cover": { "type": "image", "src": "covers/long-shot.webp" }
   },
   {
     "id": "the-estates",
@@ -364,6 +364,6 @@
     "time": "45 min",
     "url": "https://the-estates.beancryptomogul.workers.dev/",
     "bg": "#fbd98f",
-    "cover": { "type": "image", "src": "the-estates.svg" }
+    "cover": { "type": "image", "src": "covers/the-estates.webp" }
   }
 ]
