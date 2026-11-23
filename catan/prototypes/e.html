@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Catan · Papercraft Isometric</title>
+<meta name="viewport" content="width=1440">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Patrick+Hand&family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --table:#c9a777; --ink:#3a2c1c; --paper:#fbf5e6; --paper2:#f4ead2; --kraft:#b98f5f;
+  --accent:#2f8f8a; --accent2:#e2634a; --muted:rgba(58,44,28,.66);
+  --tape1:rgba(47,143,138,.5); --tape2:rgba(226,99,74,.5); --tape3:rgba(215,154,43,.55);
+  --noise:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .25  0 0 0 0 .16  0 0 0 0 .06  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;}
+body{background:#a98454;font-family:Nunito,system-ui,sans-serif;color:var(--ink);font-size:13px;overflow:hidden}
+#stage{position:relative;width:1440px;height:900px;overflow:hidden;
+  background:var(--noise),repeating-linear-gradient(12deg,rgba(90,60,20,.06) 0 1px,transparent 1px 7px),radial-gradient(ellipse at 45% 40%,rgba(255,255,255,.2),transparent 70%),var(--table);}
+button{font-family:inherit;color:inherit;cursor:pointer}
+.hand{font-family:Gaegu,'Patrick Hand',cursive;font-weight:700}
+.note{position:relative;background:var(--paper);border-radius:4px 7px 5px 3px;
+  box-shadow:1px 2px 0 rgba(80,52,22,.12),3px 5px 0 rgba(80,52,22,.16),0 12px 18px -12px rgba(60,35,10,.55);padding:10px 12px}
+.note::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--noise);opacity:.35;mix-blend-mode:multiply;pointer-events:none}
+.tape::before{content:"";position:absolute;top:-9px;left:calc(50% - 34px);width:68px;height:18px;background:var(--tape1);transform:rotate(-3deg);z-index:2;
+  clip-path:polygon(3% 0,97% 0,100% 22%,96% 42%,100% 62%,96% 82%,98% 100%,2% 100%,0 80%,4% 60%,0 40%,4% 20%);}
+.tape.t2::before{background:var(--tape2);transform:rotate(2.5deg);left:auto;right:18px}
+.tape.t3::before{background:var(--tape3);transform:rotate(-1.5deg);left:16px}
+.h{font-family:Gaegu,cursive;font-weight:700;font-size:23px;line-height:1;margin:0}
+.sub{font-size:11px;color:var(--muted);font-weight:700}
+.pbtn{background:var(--paper);border:2px solid var(--ink);border-radius:10px 14px 10px 16px;box-shadow:3px 3px 0 var(--ink);font-weight:900;padding:6px 12px;transition:transform .12s,box-shadow .12s}
+.pbtn:hover:not(:disabled){transform:translate(-1px,-2px);box-shadow:4px 5px 0 var(--ink)}
+.pbtn:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.pbtn.primary{background:var(--accent2);color:#fff}
+.pbtn.teal{background:var(--accent);color:#fff}
+.pbtn:disabled{opacity:.42;cursor:not-allowed;box-shadow:2px 2px 0 rgba(58,44,28,.5)}
+
+/* top bar */
+#top{position:absolute;left:12px;top:8px;width:1416px;height:56px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:baseline;gap:10px;width:240px}
+.brand h1{font-family:Gaegu;font-weight:700;font-size:44px;margin:0;line-height:.9;letter-spacing:.5px;color:var(--ink);text-shadow:2px 2px 0 rgba(255,250,235,.55)}
+.brand span{font-family:'Patrick Hand';font-size:15px;color:rgba(58,44,28,.75)}
+#ribbon{position:relative;flex:1;display:flex;justify-content:center}
+.rib{position:relative;background:var(--paper);padding:6px 26px 7px;font-family:Gaegu;font-weight:700;font-size:23px;line-height:1;box-shadow:3px 4px 0 rgba(80,52,22,.2);transform:rotate(-.6deg);display:flex;align-items:center;gap:10px;
+  clip-path:polygon(0 0,100% 0,97% 50%,100% 100%,0 100%,3% 50%)}
+.rib .dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
+.rib small{font-family:Nunito;font-weight:800;font-size:12px;color:var(--muted)}
+.demo{display:flex;align-items:center;gap:7px;padding:6px 10px;background:rgba(251,245,230,.55);border:2px dashed rgba(58,44,28,.45);border-radius:12px 9px 14px 10px}
+.demo b{font-family:Gaegu;font-size:17px;margin-right:2px}
+.demo button{font-size:11.5px;font-weight:900;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px 11px 8px 12px;box-shadow:2px 2px 0 var(--ink);padding:4px 8px}
+.demo button:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.demo button:disabled{opacity:.4}
+
+/* columns */
+#left{position:absolute;left:12px;top:74px;width:240px;height:814px;display:flex;flex-direction:column;gap:13px}
+#players{display:flex;flex-direction:column;gap:13px;flex:1;min-height:0}
+#center{position:absolute;left:266px;top:74px;width:860px;height:814px}
+#right{position:absolute;left:1140px;top:74px;width:288px;height:814px;display:flex;flex-direction:column;gap:13px}
+
+/* player notes */
+.pnote{flex:1;min-height:0;padding:9px 12px 7px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;border:2px solid transparent;transition:transform .3s, box-shadow .3s}
+.pnote:nth-child(odd){transform:rotate(-.7deg)} .pnote:nth-child(even){transform:rotate(.6deg)}
+.pnote.turn{border-color:var(--accent2);box-shadow:4px 5px 0 var(--accent2),0 12px 18px -10px rgba(60,35,10,.5)}
+.pnote .row1{display:flex;align-items:center;gap:8px}
+.pnote .pname{font-family:Gaegu;font-weight:700;font-size:25px;line-height:.9}
+.pnote .nudge + .vp{margin-left:8px}
+.pnote .vp{margin-left:auto;text-align:right;font-family:Gaegu;font-weight:700;font-size:30px;line-height:.8}
+.pnote .vp small{font-size:14px;color:var(--muted);margin-left:2px}
+.pnote .status{font-family:'Patrick Hand';font-size:13.5px;color:var(--accent2);height:16px;line-height:16px;margin-top:-3px}
+.stats{display:flex;gap:5px}
+.stat{display:flex;align-items:center;gap:3px;background:var(--paper2);border-radius:7px 9px 6px 8px;padding:2px 6px 2px 4px;font-family:Gaegu;font-weight:700;font-size:18px;line-height:1;border:1px solid rgba(58,44,28,.18)}
+.stat svg{flex:none}
+.prow{display:flex;align-items:center;gap:6px;min-height:22px}
+.badge{font-family:'Patrick Hand';font-size:13px;padding:1px 8px 1px 6px;background:#f1d38a;border-radius:2px;box-shadow:1px 2px 0 rgba(80,52,22,.25);display:flex;align-items:center;gap:4px;clip-path:polygon(0 0,100% 0,94% 50%,100% 100%,0 100%)}
+.badge.army{background:#e9a38f}
+.nudge{margin-left:auto;font-size:11px;font-weight:900;padding:3px 9px;background:var(--paper);border:1.5px solid var(--ink);border-radius:8px 11px 8px 12px;box-shadow:2px 2px 0 var(--ink)}
+.nudge:hover{transform:translate(-1px,-1px)}
+.nudge b{color:var(--accent2);margin-left:3px}
+.bubble{position:absolute;right:-14px;top:30px;background:#fff;border:2px solid var(--ink);border-radius:12px 14px 12px 4px;padding:2px 9px;font-family:Gaegu;font-weight:700;font-size:18px;box-shadow:2px 3px 0 rgba(58,44,28,.35);animation:bubIn .35s cubic-bezier(.3,1.5,.5,1) both;z-index:5}
+.bubble.yes{background:#d8f0dc}.bubble.no{background:#eee6d7;color:rgba(58,44,28,.7)}
+@keyframes bubIn{from{transform:scale(.2) rotate(-12deg);opacity:0}}
+.pawn{flex:none}
+
+/* lobby */
+#lobby{flex:none;padding:12px 14px 10px;transform:rotate(.4deg);background:#f7efd9}
+.lob-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pill{font-size:10.5px;font-weight:900;padding:1px 7px;border:1.5px solid var(--ink);border-radius:9px;background:#fff8ea;text-transform:uppercase;letter-spacing:.05em}
+.tog{display:flex;align-items:center;gap:9px;padding:3px 0;cursor:pointer;user-select:none}
+.tog .sw{width:40px;height:22px;border:2px solid var(--ink);border-radius:12px 13px 12px 11px;background:#e6dcc4;position:relative;flex:none;transition:background .25s}
+.tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--paper);border:2px solid var(--ink);transition:left .25s cubic-bezier(.3,1.4,.5,1)}
+.tog.on .sw{background:var(--accent)} .tog.on .sw::after{left:20px}
+.tog b{font-family:Gaegu;font-size:19px;display:block;line-height:1}
+.tog span{font-size:11px;color:var(--muted);font-weight:700}
+.foot{margin-top:7px;padding-top:7px;border-top:1.5px dashed rgba(58,44,28,.35);font-size:10.5px;line-height:1.35;color:var(--muted)}
+.foot a{color:var(--accent);font-weight:800}
+
+/* board */
+#boardWrap{position:absolute;left:0;top:0;width:860px;height:540px}
+#boardWrap::before{content:"";position:absolute;inset:3px 2px 2px 3px;border-radius:10px;
+  background:repeating-linear-gradient(0deg,rgba(120,92,55,.07) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(120,92,55,.06) 0 1px,transparent 1px 3px),#ebe1c9;
+  filter:url(#deckle) drop-shadow(3px 5px 0 rgba(80,52,22,.22));}
+#board{position:absolute;left:0;top:0;will-change:transform;clip-path:inset(11px 10px 10px 11px round 9px)}
+#board .spot,#board .hexhl{cursor:pointer}
+#grain{position:absolute;inset:0;background:var(--noise);opacity:.22;mix-blend-mode:multiply;pointer-events:none;will-change:transform}
+.wave{transform-box:fill-box;transform-origin:50% 100%;animation:sway 3.6s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:translateX(-1.6px) rotate(-4deg)}50%{transform:translateX(1.6px) rotate(4deg)}}
+.twinkle{transform-box:fill-box;transform-origin:center;animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.1)}}
+.bob{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.6s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-1.5px) rotate(3deg)}}
+.pop{transform-box:fill-box;transform-origin:50% 100%;animation:unfold .7s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes unfold{0%{transform:translateY(-34px) scale(.9,0);opacity:0}45%{opacity:1;transform:translateY(0) scale(1.05,.4)}75%{transform:scale(.97,1.12)}100%{transform:none}}
+.flag{transform-box:fill-box;transform-origin:0% 50%;animation:flap 1.4s ease-in-out infinite}
+@keyframes flap{0%,100%{transform:scaleX(1) skewY(0)}50%{transform:scaleX(.82) skewY(6deg)}}
+.spot{animation:pulse 1.1s ease-in-out infinite}
+.spot .spot-ring{fill:rgba(255,236,200,.85);stroke:var(--accent2);stroke-width:2.2;stroke-dasharray:4 2.5}
+.spot .spot-dot{fill:var(--accent2);stroke:#fff;stroke-width:1.2}
+.spot:hover .spot-ring{fill:#fff;stroke:var(--accent2);stroke-width:2.2}
+.spot.edge path,.spot.edge polygon.vis{fill:rgba(255,251,240,.9);stroke:var(--ink);stroke-width:1.2;stroke-dasharray:3 2}
+.spot.edge:hover polygon.vis{fill:var(--accent2);stroke:#fff}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+.arrow{transform-box:fill-box;animation:arr .9s ease-in-out infinite}
+@keyframes arr{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.hexhl{fill:rgba(255,246,220,.28);stroke:#fff8ea;stroke-width:2;stroke-dasharray:5 3;animation:pulse 1.2s infinite}
+.hexhl:hover{fill:rgba(226,99,74,.45);stroke:var(--accent2);stroke-width:3}
+.hexhl.sea{fill:rgba(20,40,60,.18)}
+.glow{animation:glowp 1s ease-out forwards}
+@keyframes glowp{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+
+#banner{position:absolute;left:18px;bottom:20px;width:270px;pointer-events:auto;transform:rotate(-1.2deg);display:none}
+#banner.show{display:block;animation:drop .5s cubic-bezier(.3,1.3,.5,1) both}
+#banner .note{background:#fff7e2;padding:10px 12px 11px}
+#banner .h{font-size:24px;color:var(--accent2)}
+#banner p{margin:4px 0 8px;font-weight:700;font-size:12.5px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;font-weight:900;font-size:12px;padding:5px;background:var(--paper);border:2px solid var(--ink);border-radius:9px 12px 9px 13px;box-shadow:2px 2px 0 var(--ink)}
+.seg button.on{background:var(--ink);color:var(--paper)}
+@keyframes drop{from{transform:translateY(-30px) rotate(-6deg);opacity:0}}
+#boardTag{position:absolute;right:22px;top:18px;text-align:right;transform:rotate(1.5deg);pointer-events:none}
+#boardTag .note{padding:7px 12px 8px;background:#fdf8ea}
+#boardTag .h{font-size:20px}
+#compass{position:absolute;left:22px;top:20px;pointer-events:none;opacity:.85}
+
+/* attack */
+#attack{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .3s}
+#attack.show{opacity:1;pointer-events:auto;background:radial-gradient(ellipse at center,rgba(40,25,10,.38),rgba(40,25,10,.12) 70%)}
+.atk{width:470px;padding:16px 22px 18px;background:var(--paper);transform:rotate(-1deg);animation:drop .55s cubic-bezier(.3,1.3,.5,1) both;text-align:center}
+.atk .h{font-size:38px}
+.atk .row{display:flex;align-items:stretch;justify-content:center;gap:16px;margin-top:10px}
+.atk .side{flex:1;padding:8px 6px;border:2px dashed rgba(58,44,28,.4);border-radius:14px 10px 16px 12px}
+.atk .side.b{background:rgba(58,44,28,.06)}
+.atk .num{font-family:Gaegu;font-weight:700;font-size:62px;line-height:.9}
+.atk .lbl{font-family:Gaegu;font-weight:700;font-size:21px}
+.atk .vs{align-self:center;font-family:Gaegu;font-weight:700;font-size:30px;color:var(--muted)}
+.atk .icons{display:flex;justify-content:center;flex-wrap:wrap;gap:3px;min-height:30px}
+.atk .icons > *{animation:popIn .3s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes popIn{from{transform:scale(0) translateY(10px)}}
+.stamp{margin:14px auto 0;display:inline-block;padding:4px 18px 6px;border:4px solid var(--ink);border-radius:10px 14px 10px 16px;font-family:Gaegu;font-weight:700;font-size:34px;color:#fff;box-shadow:6px 6px 0 var(--ink);animation:stamp .5s cubic-bezier(.3,1.4,.5,1) both}
+.stamp.win{background:var(--accent)} .stamp.lose{background:var(--accent2)}
+.stamp + .sub{display:block;margin-top:9px;font-size:14px}
+@keyframes stamp{from{transform:scale(2.4) rotate(-14deg);opacity:0}to{transform:rotate(-3deg)}}
+
+/* build bar */
+#buildbar{position:absolute;left:0;top:552px;width:860px;height:74px;display:flex;gap:7px}
+.bb{flex:1;min-width:0;position:relative;background:var(--paper);border:2px solid var(--ink);border-radius:9px 12px 8px 13px;box-shadow:3px 3px 0 var(--ink);padding:3px 4px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;transition:transform .12s,box-shadow .12s,background .2s}
+.bb:nth-child(odd){transform:rotate(-.6deg)} .bb:nth-child(even){transform:rotate(.5deg)}
+.bb:hover:not(:disabled){transform:translate(-1px,-3px);box-shadow:4px 6px 0 var(--ink)}
+.bb.on{background:#ffe2c9;border-color:var(--accent2);box-shadow:3px 3px 0 var(--accent2);transform:translateY(-4px)}
+.bb:disabled{opacity:.45;cursor:not-allowed}
+.bb .nm{font-family:Gaegu;font-weight:700;font-size:17px;line-height:.85;white-space:nowrap}
+.bb .mini{height:34px;display:block;margin-top:-2px}
+.board-row{display:flex;gap:9px;font-family:Gaegu;font-weight:700;font-size:16px;color:rgba(58,44,28,.8);align-items:center}
+.board-row span{display:flex;align-items:center;gap:2px}
+.costs{display:flex;gap:1.5px;flex-wrap:nowrap;justify-content:center;min-height:14px}
+.cc{width:13px;height:14px;display:inline-flex;align-items:center;justify-content:center;border-radius:2px 3px 2px 3px;background:var(--c);border:1px solid rgba(58,44,28,.55)}
+.cc svg{width:11px;height:11px}
+.costtxt{font-size:10.5px;font-weight:800;color:var(--muted);line-height:14px}
+
+/* hand row */
+#handrow{position:absolute;left:0;top:640px;width:860px;height:174px;display:flex;gap:14px}
+#hand{width:540px;padding:8px 12px 10px;background:rgba(251,245,230,.55);border:2px solid var(--ink);border-radius:18px 14px 20px 12px;position:relative}
+#hand .hd{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+.limit{font-family:'Patrick Hand';font-size:15px;color:var(--muted)}
+.limit.over{color:var(--accent2);font-weight:700}
+.cards{display:flex;gap:6px;align-items:flex-end}
+.sep{width:2px;align-self:stretch;margin:6px 4px 0;background:repeating-linear-gradient(180deg,rgba(58,44,28,.4) 0 4px,transparent 4px 8px)}
+.rc{position:relative;width:58px;height:84px;border-radius:7px 9px 6px 8px;background:var(--paper);border:2px solid var(--ink);box-shadow:2px 3px 0 rgba(58,44,28,.85);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3px;transition:transform .2s}
+.rc::before{content:"";position:absolute;inset:4px 4px 18px;border-radius:4px 6px 4px 5px;background:color-mix(in srgb,var(--c) 55%,#fff)}
+.rc svg{position:absolute;top:12px;left:9px;width:36px;height:36px}
+.rc .cn{position:absolute;top:-9px;left:-9px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:Gaegu;font-weight:700;font-size:19px;display:flex;align-items:center;justify-content:center;border:2px solid var(--paper)}
+.rc .lb{position:relative;font-size:10.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+.rc.zero{opacity:.5}
+.rc.zero .cn{background:#a89a83}
+.rc.bump{animation:bump .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{40%{transform:translateY(-8px) rotate(-4deg) scale(1.06)}}
+#cards{flex:1;position:relative;padding:8px 10px 0}
+#cards .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:5px}
+.fan{display:flex;padding-left:4px;height:136px;align-items:flex-start}
+.pc{position:relative;width:96px;height:132px;flex:none;border-radius:8px 10px 7px 9px;background:var(--paper);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:0 0 6px;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.4,.5,1);text-align:left;overflow:hidden}
+.pc + .pc{margin-left:-24px}
+.pc:hover{transform:translateY(-14px) rotate(0deg)!important;z-index:5}
+.pc .band{height:22px;white-space:nowrap;background:var(--c);display:flex;align-items:center;justify-content:space-between;padding:0 7px;color:#fff;font-size:10px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;border-bottom:2px solid var(--ink)}
+.pc .nm{font-family:Gaegu;font-weight:700;font-size:18px;line-height:.95;padding:5px 7px 2px}
+.pc .tx{font-size:9.8px;line-height:1.22;padding:0 7px;color:rgba(58,44,28,.8);font-weight:700}
+.pc .art{position:absolute;right:4px;bottom:4px;opacity:.85}
+.pc.deal{animation:deal .7s cubic-bezier(.3,1.3,.5,1) both}
+@keyframes deal{from{transform:translate(-40px,-160px) rotate(-25deg) scale(.6) rotateY(180deg);opacity:0}}
+.pc.dev{--c:#7b5536}
+.emptyc{width:96px;height:132px;border:2px dashed rgba(58,44,28,.35);border-radius:9px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:'Patrick Hand';color:var(--muted);font-size:14px;padding:8px}
+
+/* right notes */
+#diceNote{padding:10px 12px 12px;transform:rotate(.6deg)}
+.dice{display:flex;gap:10px;align-items:center;margin:4px 0 9px}
+.die{width:46px;height:46px;border-radius:9px 11px 8px 10px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);position:relative;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px}
+.die.red{background:#d9493c}.die.yel{background:#f0c34a}.die.ev{background:#fbf5e6;display:flex;align-items:center;justify-content:center;padding:2px}
+.die i{width:8px;height:8px;border-radius:50%;align-self:center;justify-self:center}
+.die.red i{background:#fff4e0}.die.yel i{background:var(--ink)}
+.die::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(135deg,rgba(255,255,255,.25),transparent 50%,rgba(0,0,0,.12));pointer-events:none}
+.die.tumble{animation:tumble .75s cubic-bezier(.3,.7,.4,1)}
+.die.tumble:nth-child(2){animation-delay:.05s}.die.tumble:nth-child(3){animation-delay:.1s}
+@keyframes tumble{0%{transform:translate(-30px,-30px) rotate(-200deg) scale(.7)}35%{transform:translate(8px,6px) rotate(40deg) scale(1.1)}60%{transform:translate(-3px,-6px) rotate(-14deg)}80%{transform:translate(1px,1px) rotate(5deg)}100%{transform:none}}
+.die.blank{opacity:.5}
+.dicebtns{display:flex;gap:8px}
+.dicebtns .pbtn{flex:1;font-size:14px;padding:7px 8px}
+.rolltxt{font-family:'Patrick Hand';font-size:14px;color:var(--muted);margin-left:auto;text-align:right;line-height:1.05;max-width:84px}
+#barbNote{padding:9px 12px 8px;transform:rotate(-.5deg);background:#f6efe0}
+.bhd{display:flex;align-items:center;gap:6px}
+.vsr{margin-left:auto;display:flex;align-items:center;gap:5px;font-family:Gaegu;font-weight:700;font-size:20px}
+.vsr .tag{display:flex;align-items:center;gap:3px;padding:0 6px;border-radius:7px 9px 6px 8px;border:1.5px solid var(--ink);background:#fff8ea;line-height:20px}
+.vsr .tag.bad{background:#f3c2b5}.vsr .tag.good{background:#c7e6d9}
+#btrack{position:relative;height:58px;margin-top:2px}
+#btrack svg.route{position:absolute;inset:0}
+#bboat{position:absolute;left:0;top:0;width:34px;height:34px;transition:left .95s cubic-bezier(.45,0,.3,1),top .95s cubic-bezier(.45,0,.3,1),opacity .4s}
+#bboat svg{animation:bob 1.8s ease-in-out infinite;transform-origin:50% 100%}
+#tracksNote{padding:9px 12px 8px;transform:rotate(.4deg)}
+.trow{display:flex;align-items:center;gap:5px;margin-top:5px}
+.trow .tl{width:62px;line-height:1}
+.trow .tl b{font-family:Gaegu;font-size:18px;display:block}
+.trow .tl span{font-size:10px;font-weight:800;color:var(--muted)}
+.tboxes{display:flex;gap:3px}
+.tbox{position:relative;width:26px;height:24px;border:1.5px solid var(--ink);border-radius:4px 6px 4px 5px;background:#fff8ea;font-family:Gaegu;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;color:rgba(58,44,28,.55)}
+.tbox.on{background:var(--c);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.tbox .mt{position:absolute;top:-9px;right:-5px}
+.tbox .rv{position:absolute;bottom:-4px;left:2px;display:flex;gap:1px}
+.tbox .rv i{width:6px;height:6px;border-radius:50%;border:1px solid var(--ink)}
+.tbtn{margin-left:auto;display:flex;align-items:center;gap:2px;font-size:12px;font-weight:900;padding:2px 6px;background:var(--paper);border:1.5px solid var(--ink);border-radius:7px 10px 7px 10px;box-shadow:2px 2px 0 var(--ink);white-space:nowrap}
+.tbtn:disabled{opacity:.4;cursor:not-allowed}
+.tbtn:hover:not(:disabled){transform:translate(-1px,-1px)}
+.tracks-flash{animation:wig .6s}
+@keyframes wig{20%{transform:rotate(-2deg) scale(1.02)}50%{transform:rotate(1.5deg)}80%{transform:rotate(-1deg)}}
+#tradeNote{padding:9px 12px 10px;transform:rotate(-.4deg)}
+.trl{font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:5px 0 3px}
+.chips{display:flex;gap:3px}
+.chip{flex:1;min-width:0;position:relative;height:36px;border:1.5px solid var(--ink);border-radius:6px 8px 5px 7px;background:color-mix(in srgb,var(--c) 40%,#fff);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0;font-family:Gaegu;font-weight:700;font-size:14px;line-height:.9}
+.chip svg{width:18px;height:18px}
+.chip .rt{position:absolute;top:-7px;right:-4px;font-family:Nunito;font-size:8.5px;font-weight:900;background:var(--ink);color:var(--paper);padding:0 3px;border-radius:5px}
+.chip.on{outline:2.5px solid var(--accent2);outline-offset:1px;transform:translateY(-2px)}
+.trbtns{display:flex;gap:7px;margin-top:9px}
+.trbtns .pbtn{flex:1;font-size:12.5px;padding:5px 6px}
+.resp{display:flex;gap:5px;margin-top:7px;min-height:20px;font-family:'Patrick Hand';font-size:13px;align-items:center}
+.resp .r{display:flex;align-items:center;gap:3px;padding:0 6px;border-radius:8px;border:1.5px dashed rgba(58,44,28,.4)}
+.resp .r.y{background:#d8f0dc;border-style:solid}
+#logNote{flex:1;min-height:0;padding:9px 12px 8px;transform:rotate(.3deg);display:flex;flex-direction:column}
+#log{flex:1;min-height:0;overflow:hidden;margin:4px 0 0;padding:0;list-style:none;font-size:12px;line-height:1.3;font-weight:700;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+#log li{display:flex;gap:6px;padding:2px 0;border-bottom:1px dashed rgba(58,44,28,.14)}
+#log li i{flex:none;width:9px;height:9px;border-radius:50%;margin-top:3px;border:1.5px solid var(--ink)}
+#log li:first-child{animation:drop .4s both}
+#devNote{padding:10px 12px;transform:rotate(-.5deg)}
+.deckrow{display:flex;gap:12px;align-items:center;margin-top:6px}
+.deck{position:relative;width:62px;height:84px}
+.deck i{position:absolute;inset:0;border-radius:7px;border:2px solid var(--ink);background:repeating-linear-gradient(45deg,#7b5536 0 6px,#8f6847 6px 12px)}
+
+/* fly + toasts */
+#fly{position:absolute;inset:0;pointer-events:none;z-index:50;perspective:600px}
+.ft{position:absolute;left:0;top:0;width:28px;height:34px;border-radius:4px 5px 3px 5px;background:color-mix(in srgb,var(--c) 60%,#fff);border:1.5px solid var(--ink);box-shadow:2px 3px 0 rgba(58,44,28,.4);display:flex;align-items:center;justify-content:center;will-change:transform}
+.ft svg{width:22px;height:22px}
+.ft.back{background:repeating-linear-gradient(45deg,#2f8f8a 0 4px,#3fa49e 4px 8px)}
+.ft.prog{width:40px;height:56px;background:var(--c)}
+.flyc{position:absolute;left:0;top:0;z-index:60}
+#toasts{position:absolute;right:16px;bottom:14px;display:flex;flex-direction:column-reverse;gap:8px;z-index:70;pointer-events:none;width:250px;align-items:flex-end}
+.toast{padding:8px 12px 9px;background:#fffaf0;font-weight:800;font-size:13px;display:flex;align-items:center;gap:8px;animation:tin .45s cubic-bezier(.3,1.4,.5,1) both;transform:rotate(-1.5deg)}
+.toast b{font-family:Gaegu;font-size:19px}
+.toast.out{animation:tout .4s ease-in forwards}
+@keyframes tin{from{transform:translateX(120%) rotate(8deg)}}
+@keyframes tout{to{transform:translateY(30px) rotate(6deg);opacity:0}}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="deckle" x="-3%" y="-3%" width="106%" height="106%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4" result="t"/>
+      <feDisplacementMap in="SourceGraphic" in2="t" scale="9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
+<div id="stage">
+  <header id="top">
+    <div class="brand"><h1>Catan</h1><span>papercraft table</span></div>
+    <div id="ribbon"></div>
+    <div class="demo" id="demo">
+      <b>demo</b>
+      <button data-demo="seven">Roll 7</button>
+      <button data-demo="ship">Barbarian ship</button>
+      <button data-demo="gate">Gate roll</button>
+      <button data-demo="cheat">+Resources</button>
+    </div>
+  </header>
+
+  <aside id="left">
+    <div id="players"></div>
+    <div id="lobby" class="note tape t3"></div>
+  </aside>
+
+  <main id="center">
+    <section id="boardWrap">
+      <svg id="board" width="860" height="540" viewBox="0 0 860 540">
+        <g id="gHex"></g><g id="gHarb"></g><g id="gRoads"></g><g id="gPieces"></g>
+        <g id="gRobber"></g><g id="gPirate"></g><g id="gHl"></g><g id="gFx"></g>
+      </svg>
+      <div id="grain"></div>
+      <div id="compass"></div>
+      <div id="boardTag"></div>
+      <div id="banner"></div>
+      <div id="attack"></div>
+    </section>
+    <section id="buildbar"></section>
+    <section id="handrow">
+      <div id="hand"></div>
+      <div id="cards"></div>
+    </section>
+  </main>
+
+  <aside id="right">
+    <div id="diceNote" class="note tape">
+      <div class="bhd"><h2 class="h">Dice tray</h2><span class="rolltxt" id="rolltxt"></span></div>
+      <div class="dice"><div class="die red" id="dR"></div><div class="die yel" id="dY"></div><div class="die ev" id="dE"></div></div>
+      <div class="dicebtns"><button class="pbtn primary" id="rollBtn">Roll dice</button><button class="pbtn teal" id="endBtn">End turn</button></div>
+    </div>
+    <div id="barbNote" class="note tape t2">
+      <div class="bhd"><h2 class="h">Barbarians</h2><div class="vsr" id="bvs"></div></div>
+      <div id="btrack"><div id="bboat"></div></div>
+    </div>
+    <div id="tracksNote" class="note tape t3"></div>
+    <div id="devNote" class="note tape t3"></div>
+    <div id="tradeNote" class="note tape"></div>
+    <div id="logNote" class="note tape t2"><h2 class="h">Table log</h2><ul id="log"></ul></div>
+  </aside>
+
+  <div id="fly"></div>
+  <div id="toasts"></div>
+</div>
+
+<script src="mock.js"></script>
+<script>
+(() => {
+const game = CatanMock.createGame({ seafarers: true, citiesKnights: true });
+window.game = game;
+game.botDelay = 1300;
+const st = () => game.state, G = () => game.geo, me = () => game.state.players[0];
+const $ = (s) => document.querySelector(s);
+const RES = game.RES, COMM = game.COMM;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const BW = 860, BH = 540;
+
+/* ---------- colour ---------- */
+const rgb = (h) => { h = h.replace('#', ''); return [0, 2, 4].map((i) => parseInt(h.substr(i, 2), 16)); };
+const mix = (a, b, t) => { const A = rgb(a), B = rgb(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+const lt = (c, t) => mix(c, '#ffffff', t), dk = (c, t) => mix(c, '#1d140b', t);
+const pcol = (pid) => st().players[pid].color;
+
+const ITEM = {
+  brick: { c: '#c65a34', n: 'Brick' }, lumber: { c: '#3f7d45', n: 'Lumber' }, wool: { c: '#a3cc66', n: 'Wool' },
+  grain: { c: '#ebbd3f', n: 'Grain' }, ore: { c: '#8590a0', n: 'Ore' },
+  paper: { c: '#eadcb8', n: 'Paper' }, cloth: { c: '#b784c9', n: 'Cloth' }, coin: { c: '#e0b13c', n: 'Coin' },
+};
+const TRACK = { trade: { c: '#e0a823', comm: 'cloth', n: 'Trade' }, politics: { c: '#3f74c9', comm: 'coin', n: 'Politics' }, science: { c: '#3f9a52', comm: 'paper', n: 'Science' } };
+const TER = {
+  forest: { top: '#4f8d4f', side: '#2f5e35', layers: 2 }, pasture: { top: '#a9d070', side: '#6f9a43', layers: 1 },
+  fields: { top: '#ebc552', side: '#b88c25', layers: 1 }, hills: { top: '#d27a4b', side: '#94482a', layers: 2 },
+  mountains: { top: '#9ba3ae', side: '#5f6774', layers: 4 }, desert: { top: '#ecd9a8', side: '#bfa56c', layers: 1 },
+  gold: { top: '#f3cd47', side: '#b88f17', layers: 2 }, sea: { top: '#5aaec0', side: '#3a8597' },
+};
+
+/* ---------- icons (40x40 faceted paper) ---------- */
+const ib = (cx, cy, a, b, h, c) => `<polygon points="${cx - a},${cy - h} ${cx},${cy + b - h} ${cx},${cy + b} ${cx - a},${cy}" fill="${lt(c, .12)}"/><polygon points="${cx},${cy + b - h} ${cx + a},${cy - h} ${cx + a},${cy} ${cx},${cy + b}" fill="${dk(c, .25)}"/><polygon points="${cx - a},${cy - h} ${cx},${cy - b - h} ${cx + a},${cy - h} ${cx},${cy + b - h}" fill="${lt(c, .35)}"/>`;
+const ICON = {
+  brick: (c) => ib(20, 31, 14, 6, 7, c) + ib(14, 22, 9, 4.5, 6, c) + ib(26, 22, 9, 4.5, 6, lt(c, .05)) + ib(20, 14, 9, 4.5, 6, c),
+  lumber: (c) => `<polygon points="20,3 9,21 20,21" fill="${lt(c, .25)}"/><polygon points="20,3 31,21 20,21" fill="${c}"/><polygon points="20,12 6,32 20,32" fill="${lt(c, .15)}"/><polygon points="20,12 34,32 20,32" fill="${dk(c, .15)}"/><rect x="17.5" y="32" width="5" height="6" fill="#7a5130"/>`,
+  wool: (c) => `<ellipse cx="18" cy="23" rx="13" ry="9" fill="#fffaf0"/><circle cx="10" cy="19" r="5" fill="#fff"/><circle cx="17" cy="15" r="6" fill="#fff"/><circle cx="25" cy="17" r="5.5" fill="#f4efe2"/><ellipse cx="32" cy="21" rx="5" ry="4" fill="#3a2c1c"/><circle cx="33" cy="20" r="1" fill="#fff"/><rect x="11" y="30" width="3" height="7" fill="#3a2c1c"/><rect x="21" y="30" width="3" height="7" fill="#3a2c1c"/>`,
+  grain: (c) => `<path d="M20 38 L20 8" stroke="${dk(c, .35)}" stroke-width="2"/>` + [10, 16, 22].map((y) => `<ellipse cx="15.5" cy="${y}" rx="4.5" ry="2.6" transform="rotate(-35 15.5 ${y})" fill="${lt(c, .2)}"/><ellipse cx="24.5" cy="${y}" rx="4.5" ry="2.6" transform="rotate(35 24.5 ${y})" fill="${c}"/>`).join('') + `<ellipse cx="20" cy="6" rx="2.6" ry="4" fill="${lt(c, .3)}"/><path d="M20 30 Q11 27 9 22" stroke="${dk(c, .2)}" stroke-width="2" fill="none"/>`,
+  ore: (c) => `<polygon points="5,32 11,16 20,9 20,32" fill="${lt(c, .2)}"/><polygon points="20,9 30,14 35,32 20,32" fill="${dk(c, .2)}"/><polygon points="11,16 20,9 30,14 21,20" fill="${lt(c, .45)}"/><polygon points="14,32 21,20 27,32" fill="${c}"/>`,
+  paper: (c) => `<rect x="9" y="8" width="22" height="25" fill="#fffaf0"/><polygon points="9,8 31,8 31,12 9,12" fill="${dk(c, .1)}"/><ellipse cx="9" cy="10" rx="3" ry="3" fill="${dk(c, .2)}"/><ellipse cx="9" cy="31" rx="3" ry="3" fill="${dk(c, .2)}"/><rect x="6" y="30" width="25" height="4" fill="${c}"/><path d="M13 17h14M13 21h14M13 25h9" stroke="#8a7a5a" stroke-width="1.6"/>`,
+  cloth: (c) => `<polygon points="5,14 25,8 35,14 15,20" fill="${lt(c, .3)}"/><polygon points="5,14 15,20 15,32 5,26" fill="${c}"/><polygon points="15,20 35,14 35,26 15,32" fill="${dk(c, .2)}"/><path d="M15 26 L35 20" stroke="${lt(c, .5)}" stroke-width="1.5"/>`,
+  coin: (c) => `<ellipse cx="20" cy="22" rx="14" ry="13" fill="${dk(c, .25)}"/><ellipse cx="20" cy="20" rx="14" ry="13" fill="${c}"/><ellipse cx="20" cy="20" rx="9" ry="8.5" fill="${lt(c, .3)}"/><path d="M20 14v12M16.5 17h7" stroke="${dk(c, .35)}" stroke-width="2.2"/>`,
+};
+const icon = (item, sz = 24) => `<svg viewBox="0 0 40 40" width="${sz}" height="${sz}" stroke="rgba(58,44,28,.7)" stroke-width="1" stroke-linejoin="round">${ICON[item](ITEM[item].c)}</svg>`;
+const ico = {
+  cards: `<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="3" width="8" height="11" rx="1.5" fill="#fff8ea" stroke="#3a2c1c" stroke-width="1.3" transform="rotate(-10 5 8)"/><rect x="6" y="2" width="8" height="11" rx="1.5" fill="#e9dcc0" stroke="#3a2c1c" stroke-width="1.3" transform="rotate(8 10 8)"/></svg>`,
+  prog: `<svg width="18" height="16" viewBox="0 0 18 16"><rect x="1" y="3" width="7" height="10" rx="1.3" fill="#3f9a52" stroke="#3a2c1c" transform="rotate(-12 4 8)"/><rect x="5.5" y="2" width="7" height="10" rx="1.3" fill="#e0a823" stroke="#3a2c1c"/><rect x="10" y="3" width="7" height="10" rx="1.3" fill="#3f74c9" stroke="#3a2c1c" transform="rotate(12 13 8)"/></svg>`,
+  dev: `<svg width="16" height="16" viewBox="0 0 16 16"><rect x="3" y="1.5" width="10" height="13" rx="1.6" fill="#8f6847" stroke="#3a2c1c" stroke-width="1.3"/><path d="M5 5l6 6M11 5l-6 6" stroke="#f3e3c6" stroke-width="1.2"/></svg>`,
+  shield: `<svg width="15" height="16" viewBox="0 0 15 16"><path d="M1.5 2.5 L7.5 1 L13.5 2.5 L13 8.5 Q12 13 7.5 15 Q3 13 2 8.5Z" fill="#c9d8e8" stroke="#3a2c1c" stroke-width="1.3"/><path d="M7.5 1v14" stroke="#3a2c1c" stroke-width=".8"/></svg>`,
+  laurel: `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 14 Q2 11 3 4M8 14 Q14 11 13 4" fill="none" stroke="#5a7d3a" stroke-width="1.6"/><g fill="#8fb35a" stroke="#3a2c1c" stroke-width=".6"><ellipse cx="3.3" cy="7" rx="1.6" ry="2.6"/><ellipse cx="12.7" cy="7" rx="1.6" ry="2.6"/><ellipse cx="5" cy="11" rx="1.6" ry="2.4" transform="rotate(-40 5 11)"/><ellipse cx="11" cy="11" rx="1.6" ry="2.4" transform="rotate(40 11 11)"/></g><circle cx="8" cy="6" r="2.3" fill="#e0b13c" stroke="#3a2c1c" stroke-width=".8"/></svg>`,
+  sword: `<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 13 L12 3 L13.5 2.5 L13 4 L4 13Z" fill="#d6dde6" stroke="#3a2c1c" stroke-width="1.1"/><path d="M2.5 10.5 L5.5 13.5M2 14l1.6-1.6" stroke="#3a2c1c" stroke-width="1.6"/></svg>`,
+  city: (c) => `<svg width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="7" width="8" height="7" fill="${c}" stroke="#3a2c1c"/><rect x="9" y="3" width="5" height="11" fill="${dk(c, .2)}" stroke="#3a2c1c"/><path d="M2 7 L6 3.5 L10 7Z" fill="${dk(c, .3)}" stroke="#3a2c1c"/></svg>`,
+  road: `<svg width="16" height="12" viewBox="0 0 16 12"><path d="M1 10 L6 6 L10 7 L15 2" stroke="#3a2c1c" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M1 10 L6 6 L10 7 L15 2" stroke="#f1d38a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+};
+
+/* ---------- projection (2:1 isometric) ---------- */
+let C = 25, S = 35, OX = 0, OY = 0;
+const proj = (x, y, z = 0) => [(x - y) * C + OX, (x + y) * C * 0.5 - z + OY];
+const f1 = (n) => Math.round(n * 10) / 10;
+const pts = (a) => a.map((p) => f1(p[0]) + ',' + f1(p[1])).join(' ');
+const BASE = () => S * 0.2, LT = () => S * 0.13;
+const zTop = (h) => (h.land ? BASE() + (TER[h.terrain].layers - 1) * LT() : 0);
+function hull(points) {
+  const p = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo = [], up = [];
+  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
+  up.pop(); lo.pop(); return lo.concat(up);
+}
+function slab(poly, z0, z1, top, side, o = {}) {
+  const T = poly.map((p) => proj(p[0], p[1], z1)), B = poly.map((p) => proj(p[0], p[1], z0));
+  const H = hull(T.concat(B));
+  let s = '';
+  if (o.shadow) {
+    s += `<polygon points="${pts(H.map((q) => [q[0] + o.shadow * 1.6, q[1] + o.shadow * 1.1]))}" fill="rgba(50,30,10,.08)"/>`;
+    s += `<polygon points="${pts(H.map((q) => [q[0] + o.shadow * .8, q[1] + o.shadow * .6]))}" fill="rgba(50,30,10,.12)"/>`;
+  }
+  s += `<polygon points="${pts(H)}" fill="${side}" stroke="${o.edge || 'rgba(40,25,10,.25)'}" stroke-width=".6" stroke-linejoin="round"/>`;
+  s += `<polygon points="${pts(T)}" fill="${top}" stroke="${o.hi || 'rgba(255,255,255,.35)'}" stroke-width=".9" stroke-linejoin="round" ${o.attr || ''}/>`;
+  return s;
+}
+const face = (p3, fill, sw = .6) => `<polygon points="${pts(p3.map((p) => proj(p[0], p[1], p[2])))}" fill="${fill}" stroke="rgba(45,28,12,.62)" stroke-width="${sw}" stroke-linejoin="round"/>`;
+function isoBox(x0, x1, y0, y1, z0, z1, c) {
+  return face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], lt(c, .1)) +
+    face([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], dk(c, .22)) +
+    face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], lt(c, .3));
+}
+const Rng = (seed) => { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
+
+/* ---------- pieces ---------- */
+const wallsOf = (c) => mix(c, '#fff8ea', .32);
+const roofOf = (c) => (c.toLowerCase() === '#f3efe4' ? '#d6cfbd' : c);
+function shadowE(x, y, rx) { return `<ellipse cx="${f1(x + 2)}" cy="${f1(y + 1.5)}" rx="${f1(rx)}" ry="${f1(rx * .5)}" fill="rgba(40,25,10,.28)"/>`; }
+function house(bx, by, z0, a, hw, hr, c) {
+  const W = wallsOf(c), Rf = roofOf(c);
+  const x0 = bx - a, x1 = bx + a, y0 = by - a, y1 = by + a, zw = z0 + hw, zr = zw + hr;
+  return face([[x0, y0, zw], [x1, y0, zw], [x1, by, zr], [x0, by, zr]], dk(Rf, .12)) +
+    face([[x0, y1, z0], [x1, y1, z0], [x1, y1, zw], [x0, y1, zw]], lt(W, .2)) +
+    face([[bx - a * .28, y1, z0], [bx + a * .22, y1, z0], [bx + a * .22, y1, z0 + hw * .62], [bx - a * .28, y1, z0 + hw * .62]], dk(c, .45), .3) +
+    face([[x1, y0, z0], [x1, y1, z0], [x1, y1, zw], [x1, by, zr], [x1, y0, zw]], dk(W, .2)) +
+    face([[x1, by - a * .25, z0 + hw * .45], [x1, by + a * .25, z0 + hw * .45], [x1, by + a * .25, z0 + hw * .8], [x1, by - a * .25, z0 + hw * .8]], '#fbe9a6', .3) +
+    face([[x0, by, zr], [x1, by, zr], [x1, y1, zw], [x0, y1, zw]], lt(Rf, .12));
+}
+function pyramid(tx, ty, a, zb, hp, c) {
+  const ap = [tx, ty, zb + hp];
+  return face([[tx - a, ty - a, zb], [tx + a, ty - a, zb], ap], dk(c, .15)) + face([[tx - a, ty + a, zb], [tx - a, ty - a, zb], ap], dk(c, .05)) +
+    face([[tx + a, ty - a, zb], [tx + a, ty + a, zb], ap], dk(c, .3)) + face([[tx + a, ty + a, zb], [tx - a, ty + a, zb], ap], lt(c, .15));
+}
+function flagAt(x, y, c, h) {
+  return `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x)}" y2="${f1(y - h)}" stroke="#3a2c1c" stroke-width="1.2"/><polygon class="flag" points="${f1(x)},${f1(y - h)} ${f1(x + h * .62)},${f1(y - h * .82)} ${f1(x)},${f1(y - h * .62)}" fill="${c}" stroke="#3a2c1c" stroke-width=".6"/>`;
+}
+function settlementSvg(bx, by, z0, c) {
+  const [x, y] = proj(bx, by, z0);
+  return shadowE(x, y + S * .05, S * .36) + house(bx, by, z0, .19, S * .28, S * .22, c);
+}
+function citySvg(bx, by, z0, c, b) {
+  let s = '';
+  const [x, y] = proj(bx, by, z0);
+  if (b && b.wall) {
+    const a = .34, zz = z0 + S * .11, stone = '#b9b1a0';
+    s += shadowE(x, y + S * .08, S * .62);
+    s += slab([[bx - a, by - a], [bx + a, by - a], [bx + a, by + a], [bx - a, by + a]], z0, zz, lt(stone, .25), dk(stone, .15), { edge: 'rgba(45,28,12,.6)', hi: c });
+    for (const t of [-.26, -.02, .22]) { s += isoBox(bx + a - .07, bx + a, by + t, by + t + .09, zz, zz + S * .06, stone); s += isoBox(bx + t, bx + t + .09, by + a - .07, by + a, zz, zz + S * .06, stone); }
+    z0 = zz;
+  } else s += shadowE(x, y + S * .06, S * .48);
+  const W = wallsOf(c);
+  const tx = bx - .1, ty = by - .12, ta = .085, th = S * (b && b.metropolis ? .95 : .55);
+  s += isoBox(tx - ta, tx + ta, ty - ta, ty + ta, z0, z0 + th, W);
+  s += pyramid(tx, ty, ta + .015, z0 + th, S * (b && b.metropolis ? .3 : .22), roofOf(c));
+  if (b && b.metropolis) {
+    const [fx, fy] = proj(tx, ty, z0 + th + S * .3);
+    s += flagAt(fx, fy, TRACK[b.metropolis].c, S * .42);
+    s += isoBox(tx - ta - .01, tx + ta + .01, ty - ta - .01, ty + ta + .01, z0 + th * .55, z0 + th * .62, TRACK[b.metropolis].c);
+  }
+  s += house(bx + .06, by + .05, z0, .2, S * .3, S * .2, c);
+  return s;
+}
+function boat(x, y, w, hullC, sailC) {
+  const h = w * .2;
+  return `<ellipse cx="${f1(x + 1)}" cy="${f1(y + h * .55)}" rx="${f1(w * .5)}" ry="${f1(w * .1)}" fill="rgba(20,40,50,.28)"/>` +
+    `<polygon points="${f1(x - w * .5)},${f1(y - h)} ${f1(x)},${f1(y - h)} ${f1(x)},${f1(y + h * .35)} ${f1(x - w * .3)},${f1(y + h * .35)}" fill="${lt(hullC, .12)}"/>` +
+    `<polygon points="${f1(x)},${f1(y - h)} ${f1(x + w * .5)},${f1(y - h)} ${f1(x + w * .3)},${f1(y + h * .35)} ${f1(x)},${f1(y + h * .35)}" fill="${dk(hullC, .2)}"/>` +
+    `<polygon points="${f1(x - w * .26)},${f1(y - h)} ${f1(x + w * .26)},${f1(y - h)} ${f1(x)},${f1(y + h * .3)}" fill="${dk(hullC, .05)}"/>` +
+    `<polygon points="${f1(x)},${f1(y - h - w * .66)} ${f1(x)},${f1(y - h * 1.1)} ${f1(x - w * .32)},${f1(y - h * 1.1)}" fill="${lt(sailC, .1)}"/>` +
+    `<polygon points="${f1(x)},${f1(y - h - w * .66)} ${f1(x + w * .3)},${f1(y - h * 1.1)} ${f1(x)},${f1(y - h * 1.1)}" fill="${dk(sailC, .12)}"/>`;
+}
+function knightSvg(x, y, k, c) {
+  const w = S * .4, h = S * .56;
+  const col = k.active ? c : mix(c, '#a59d90', .55);
+  const L = lt(col, .12), Rr = dk(col, .18);
+  const top = y - h, mid = x;
+  const shapeL = `M${f1(mid)},${f1(top)} L${f1(x - w / 2)},${f1(top + h * .08)} L${f1(x - w / 2)},${f1(top + h * .55)} Q${f1(x - w / 2)},${f1(y - h * .12)} ${f1(mid)},${f1(y - 2)} Z`;
+  const shapeR = `M${f1(mid)},${f1(top)} L${f1(x + w / 2)},${f1(top + h * .08)} L${f1(x + w / 2)},${f1(top + h * .55)} Q${f1(x + w / 2)},${f1(y - h * .12)} ${f1(mid)},${f1(y - 2)} Z`;
+  let s = '';
+  if (k.active) s += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(w * .95)}" ry="${f1(w * .42)}" fill="rgba(255,236,150,.75)" stroke="#e0a823" stroke-width="1"/>`;
+  s += `<ellipse cx="${f1(x + 1.5)}" cy="${f1(y + 1)}" rx="${f1(w * .55)}" ry="${f1(w * .24)}" fill="rgba(40,25,10,.3)"/>`;
+  s += `<ellipse cx="${f1(x)}" cy="${f1(y - 1)}" rx="${f1(w * .42)}" ry="${f1(w * .18)}" fill="${dk(col, .3)}" stroke="rgba(45,28,12,.7)" stroke-width=".6"/>`;
+  const dash = k.active ? '' : 'stroke-dasharray="2.5 1.8"';
+  s += `<g ${k.active ? '' : `transform="translate(${f1(x)},${f1(y)}) scale(1,.72) translate(${f1(-x)},${f1(-y)})"`}>`;
+  s += `<path d="${shapeL}" fill="${L}" stroke="rgba(45,28,12,.8)" stroke-width=".8" ${dash}/><path d="${shapeR}" fill="${Rr}" stroke="rgba(45,28,12,.8)" stroke-width=".8" ${dash}/>`;
+  for (let i = 0; i < k.level; i++) {
+    const yy = top + h * (.36 + i * .17);
+    s += `<path d="M${f1(x - w * .36)},${f1(yy)} L${f1(x)},${f1(yy + h * .09)} L${f1(x + w * .36)},${f1(yy)}" fill="none" stroke="${k.active ? '#fff8ea' : '#e8e2d6'}" stroke-width="${f1(Math.max(1.6, S * .055))}" stroke-linejoin="round"/>`;
+  }
+  s += `<rect x="${f1(x - w * .2)}" y="${f1(top + h * .14)}" width="${f1(w * .4)}" height="${f1(h * .09)}" rx="1" fill="#3a2c1c" opacity=".75"/>`;
+  s += `</g>`;
+  if (k.active) s += `<g class="kflag">${flagAt(x + w * .46, top + h * .1, lt(c, .05), S * .5)}</g>`;
+  return s;
+}
+function robberSvg() {
+  const w = S * .5, h = S * .78;
+  return `<ellipse cx="2" cy="1.5" rx="${f1(w * .55)}" ry="${f1(w * .24)}" fill="rgba(30,20,10,.35)"/>` +
+    `<ellipse cx="0" cy="0" rx="${f1(w * .45)}" ry="${f1(w * .2)}" fill="#3b3a40" stroke="#1d1a18" stroke-width=".6"/>` +
+    `<polygon points="${f1(-w * .36)},0 0,${f1(-h * .72)} 0,${f1(w * .06)}" fill="#6c6b74" stroke="#1d1a18" stroke-width=".6"/>` +
+    `<polygon points="0,${f1(-h * .72)} ${f1(w * .36)},0 0,${f1(w * .06)}" fill="#46454d" stroke="#1d1a18" stroke-width=".6"/>` +
+    `<circle cx="0" cy="${f1(-h * .8)}" r="${f1(w * .24)}" fill="#55545c" stroke="#1d1a18" stroke-width=".6"/>` +
+    `<path d="M0 ${f1(-h * .8 - w * .24)} A${f1(w * .24)} ${f1(w * .24)} 0 0 1 0 ${f1(-h * .8 + w * .24)}Z" fill="#3a3940"/>`;
+}
+function pirateSvg() { return `<g class="bob">${boat(0, 0, S * .95, '#34323a', '#1f1d24')}<path d="M${f1(-S * .1)},${f1(-S * .5)} l${f1(S * .07)},${f1(S * .07)} m0,${f1(-S * .07)} l${f1(-S * .07)},${f1(S * .07)}" stroke="#f3efe4" stroke-width="1.3"/></g>`; }
+function roadSvg(e, c, z) { const g = G(); return roadPts(g.vmap[e.a], g.vmap[e.b], c, z); }
+function roadPts(a, b, c, z) {
+  const L = (t) => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t];
+  const p0 = L(.17), p1 = L(.83), dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy), w = .075;
+  const nx = -dy / len * w, ny = dx / len * w;
+  return slab([[p0[0] + nx, p0[1] + ny], [p1[0] + nx, p1[1] + ny], [p1[0] - nx, p1[1] - ny], [p0[0] - nx, p0[1] - ny]], z, z + S * .1, lt(c, .05), dk(c, .3), { edge: 'rgba(45,28,12,.7)', hi: 'rgba(255,255,255,.5)', shadow: 1.2 });
+}
+
+/* ---------- static board ---------- */
+function fitBoard() {
+  const g = G(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+  g.vertices.filter((v) => v.land).forEach((v) => { const u = v.x - v.y, w = (v.x + v.y) / 2; a = Math.min(a, u); b = Math.max(b, u); c = Math.min(c, w); d = Math.max(d, w); });
+  const m = st().opts.seafarers ? 1.05 : 1.6; a -= m * 1.1; b += m * 1.1; c -= m * .45; d += m * .55;
+  const top = 1.05;
+  C = Math.min((BW - 36) / (b - a), (BH - 34) / ((d - c) + top * 1.414)); S = C * 1.414;
+  OX = (BW - (a + b) * C) / 2;
+  const hh = (d - c) * C + top * S; OY = (BH - hh) / 2 + top * S - c * C;
+}
+const hexPts = (h, sc) => h.corners.map((k) => { const v = G().vmap[k]; return [h.x + (v.x - h.x) * sc, h.y + (v.y - h.y) * sc]; });
+function cutPts(h, sc, r) {
+  const c = hexPts(h, sc), out = [];
+  for (let i = 0; i < 6; i++) { const a = c[i], b = c[(i + 1) % 6]; out.push(a); for (const t of [.33, .66]) { const j = (r() - .5) * .05, nx = -(b[1] - a[1]), ny = b[0] - a[0]; out.push([a[0] + (b[0] - a[0]) * t + nx * j, a[1] + (b[1] - a[1]) * t + ny * j]); } }
+  return out;
+}
+function blob(h, sc, r, i) {
+  const out = [], cx = h.x - .035 * i, cy = h.y - .05 * i, n = 15;
+  for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2 + .3; const rr = sc * (.9 + r() * .1); out.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * .98]); }
+  return out;
+}
+function tree(x, y, s, c) {
+  return `<ellipse cx="${f1(x + 2)}" cy="${f1(y + 1)}" rx="${f1(s * .16)}" ry="${f1(s * .07)}" fill="rgba(20,30,10,.3)"/><rect x="${f1(x - s * .025)}" y="${f1(y - s * .1)}" width="${f1(s * .05)}" height="${f1(s * .1)}" fill="#6d4a2b"/>` +
+    `<polygon points="${f1(x)},${f1(y - s * .62)} ${f1(x - s * .15)},${f1(y - s * .08)} ${f1(x)},${f1(y - s * .08)}" fill="${lt(c, .2)}" stroke="rgba(25,40,20,.45)" stroke-width=".5"/>` +
+    `<polygon points="${f1(x)},${f1(y - s * .62)} ${f1(x + s * .15)},${f1(y - s * .08)} ${f1(x)},${f1(y - s * .08)}" fill="${dk(c, .15)}" stroke="rgba(25,40,20,.45)" stroke-width=".5"/>`;
+}
+function sheep(x, y, s) {
+  return `<ellipse cx="${f1(x + 1.5)}" cy="${f1(y + 1)}" rx="${f1(s * .13)}" ry="${f1(s * .05)}" fill="rgba(30,40,10,.25)"/><path d="M${f1(x - s * .07)} ${f1(y)}v${f1(-s * .07)}M${f1(x + s * .06)} ${f1(y)}v${f1(-s * .07)}" stroke="#3a2c1c" stroke-width="1.2"/>` +
+    `<ellipse cx="${f1(x)}" cy="${f1(y - s * .11)}" rx="${f1(s * .13)}" ry="${f1(s * .08)}" fill="#fffaf0" stroke="rgba(58,44,28,.6)" stroke-width=".6"/><circle cx="${f1(x - s * .04)}" cy="${f1(y - s * .17)}" r="${f1(s * .055)}" fill="#fff" stroke="rgba(58,44,28,.4)" stroke-width=".5"/>` +
+    `<ellipse cx="${f1(x + s * .13)}" cy="${f1(y - s * .13)}" rx="${f1(s * .05)}" ry="${f1(s * .04)}" fill="#3a2c1c"/>`;
+}
+function sheaf(x, y, s, c) {
+  return `<polygon points="${f1(x - s * .07)},${f1(y)} ${f1(x)},${f1(y - s * .3)} ${f1(x)},${f1(y)}" fill="${lt(c, .2)}" stroke="rgba(110,80,20,.5)" stroke-width=".5"/><polygon points="${f1(x)},${f1(y - s * .3)} ${f1(x + s * .07)},${f1(y)} ${f1(x)},${f1(y)}" fill="${dk(c, .12)}" stroke="rgba(110,80,20,.5)" stroke-width=".5"/>`;
+}
+function peak(x, y, s, big) {
+  const hh = s * (big ? .62 : .45), ww = s * (big ? .3 : .22);
+  return `<polygon points="${f1(x - ww)},${f1(y)} ${f1(x)},${f1(y - hh)} ${f1(x)},${f1(y)}" fill="#b7bec8" stroke="rgba(45,50,60,.5)" stroke-width=".6"/><polygon points="${f1(x)},${f1(y - hh)} ${f1(x + ww)},${f1(y)} ${f1(x)},${f1(y)}" fill="#737c8a" stroke="rgba(45,50,60,.5)" stroke-width=".6"/>` +
+    `<polygon points="${f1(x - ww * .35)},${f1(y - hh * .65)} ${f1(x)},${f1(y - hh)} ${f1(x + ww * .35)},${f1(y - hh * .65)} ${f1(x + ww * .1)},${f1(y - hh * .58)} ${f1(x - ww * .1)},${f1(y - hh * .7)}" fill="#fffaf0" stroke="rgba(45,50,60,.4)" stroke-width=".5"/>`;
+}
+function sparkle(x, y, s, d) { const r = s * .09; return `<path class="twinkle" style="animation-delay:${d}s" d="M${f1(x)} ${f1(y - r)} L${f1(x + r * .25)} ${f1(y - r * .25)} L${f1(x + r)} ${f1(y)} L${f1(x + r * .25)} ${f1(y + r * .25)} L${f1(x)} ${f1(y + r)} L${f1(x - r * .25)} ${f1(y + r * .25)} L${f1(x - r)} ${f1(y)} L${f1(x - r * .25)} ${f1(y - r * .25)}Z" fill="#fffbe6"/>`; }
+function wave(x, y, s) {
+  const w = s * .34;
+  return `<path d="M${f1(x - w)} ${f1(y)} Q${f1(x - w * .5)} ${f1(y - s * .17)} ${f1(x)} ${f1(y - s * .07)} Q${f1(x - w * .25)} ${f1(y - s * .05)} ${f1(x - w * .1)} ${f1(y)}Z" fill="#cfeef0" stroke="rgba(30,80,90,.45)" stroke-width=".6"/>` +
+    `<path d="M${f1(x - w * .1)} ${f1(y)} Q${f1(x + w * .4)} ${f1(y - s * .13)} ${f1(x + w)} ${f1(y - s * .02)} Q${f1(x + w * .55)} ${f1(y - s * .03)} ${f1(x + w * .45)} ${f1(y)}Z" fill="#9fd6dc" stroke="rgba(30,80,90,.4)" stroke-width=".6"/>`;
+}
+function token(h) {
+  const [x, y] = proj(h.x, h.y, zTop(h));
+  const r = S * .33, cy = y - r * .95, red = h.number === 6 || h.number === 8, n = game.pips(h.number);
+  let s = `<ellipse cx="${f1(x + 2)}" cy="${f1(y + 1)}" rx="${f1(r * .8)}" ry="${f1(r * .3)}" fill="rgba(40,25,10,.3)"/>`;
+  s += `<circle cx="${f1(x + 1.4)}" cy="${f1(cy + 1)}" r="${f1(r)}" fill="#cbbb92" stroke="rgba(58,44,28,.55)" stroke-width=".7"/>`;
+  s += `<circle cx="${f1(x)}" cy="${f1(cy)}" r="${f1(r)}" fill="#fcf5df" stroke="rgba(58,44,28,.7)" stroke-width=".8"/>`;
+  s += `<text x="${f1(x)}" y="${f1(cy + r * .3)}" text-anchor="middle" font-family="Gaegu" font-weight="700" font-size="${f1(S * .42)}" fill="${red ? '#c8372d' : '#3a2c1c'}">${h.number}</text>`;
+  for (let i = 0; i < n; i++) s += `<circle cx="${f1(x + (i - (n - 1) / 2) * S * .065)}" cy="${f1(cy + r * .62)}" r="${f1(Math.max(1, S * .025))}" fill="${red ? '#c8372d' : '#3a2c1c'}"/>`;
+  return s;
+}
+function hexArt(h) {
+  const T = TER[h.terrain], r = Rng(h.id * 13 + 5);
+  let s = '';
+  if (!h.land) {
+    s += slab(hexPts(h, 1), -S * .1, 0, h.id % 3 ? T.top : lt(T.top, .07), T.side, { hi: 'rgba(255,255,255,.18)', edge: 'rgba(20,60,70,.25)' });
+    for (let k = 0; k < 2; k++) {
+      const a = r() * 6.28, d = .25 + r() * .35, [x, y] = proj(h.x + Math.cos(a) * d, h.y + Math.sin(a) * d, 0);
+      s += `<g class="wave" style="animation-delay:${(-r() * 3.6).toFixed(2)}s">${wave(x, y, S)}</g>`;
+    }
+    return s;
+  }
+  s += slab(cutPts(h, 1, r), -S * .08, S * .04, '#8d6b45', '#6a4f31', { hi: 'rgba(255,240,210,.2)' });
+  s += slab(cutPts(h, .93, r), S * .04, BASE(), T.top, T.side, { shadow: 2.4 });
+  for (let i = 1; i < T.layers; i++) {
+    const sc = .93 - i * (h.terrain === 'mountains' ? .16 : .19);
+    s += slab(blob(h, sc, r, i), BASE() + (i - 1) * LT(), BASE() + i * LT(), lt(T.top, i * .06), dk(T.side, i * .04), { shadow: 2 });
+  }
+  const zt = zTop(h), items = [];
+  const at = (ox, oy, fn) => { const [x, y] = proj(h.x + ox, h.y + oy, zt); items.push({ d: ox + oy, s: fn(x, y) }); };
+  const RING = [[-.45, -.05], [-.08, -.46], [.3, -.32], [-.36, .3], [.4, .16], [.1, .46]];
+  if (h.terrain === 'forest') { RING.forEach(([ox, oy], i) => at(ox * .95, oy * .95, (x, y) => tree(x, y, S * (.8 + r() * .35), i % 2 ? '#3d7a3f' : '#4e8f45'))); at(-.2, -.22, (x, y) => tree(x, y, S * 1.05, '#356e3a')); }
+  if (h.terrain === 'pasture') { [[-.42, -.08], [.28, -.34], [.2, .38], [-.3, .3]].forEach(([ox, oy]) => at(ox, oy, (x, y) => sheep(x, y, S))); }
+  if (h.terrain === 'fields') { for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + .3, d = .48 + (i % 2) * .08; at(Math.cos(a) * d, Math.sin(a) * d, (x, y) => sheaf(x, y, S, i % 2 ? '#e0a92e' : '#f0c94e')); } }
+  if (h.terrain === 'hills') { [[-.4, -.12], [.26, -.34], [.32, .26], [-.28, .32]].forEach(([ox, oy]) => { const bx = h.x + ox, by = h.y + oy; items.push({ d: ox + oy, s: isoBox(bx - .07, bx + .07, by - .045, by + .045, zt, zt + S * .07, '#b3522c') + isoBox(bx - .055, bx + .055, by - .035, by + .035, zt + S * .07, zt + S * .14, '#c4623a') }); }); }
+  if (h.terrain === 'mountains') { at(-.12, -.2, (x, y) => peak(x, y, S, true)); at(.16, -.12, (x, y) => peak(x, y, S, false)); at(-.22, .08, (x, y) => peak(x, y, S * .8, false)); }
+  if (h.terrain === 'desert') { at(.3, -.25, (x, y) => `<path d="M${f1(x)} ${f1(y)}v${f1(-S * .32)}M${f1(x)} ${f1(y - S * .18)}h${f1(-S * .08)}v${f1(-S * .08)}M${f1(x)} ${f1(y - S * .14)}h${f1(S * .07)}v${f1(-S * .1)}" stroke="#5f8f4a" stroke-width="${f1(S * .06)}" stroke-linecap="round" fill="none"/>`); [[-.35, .1], [.05, .4]].forEach(([ox, oy]) => at(ox, oy, (x, y) => `<path d="M${f1(x - S * .2)} ${f1(y)} Q${f1(x)} ${f1(y - S * .09)} ${f1(x + S * .2)} ${f1(y)}" fill="#dcc48d" stroke="rgba(120,90,40,.4)" stroke-width=".6"/>`)); }
+  if (h.terrain === 'gold') { [[-.38, -.1], [.3, -.26], [.12, .4]].forEach(([ox, oy], i) => { const bx = h.x + ox, by = h.y + oy; items.push({ d: ox + oy, s: isoBox(bx - .05, bx + .05, by - .05, by + .05, zt, zt + S * .08, '#f6d35a') + sparkle(...proj(bx, by, zt + S * .3), S * 1.2, i * .5) }); }); at(-.1, -.4, (x, y) => sparkle(x, y - S * .3, S * 1.5, 1.1)); }
+  if (h.number) items.push({ d: 0.001, s: token(h) });
+  items.sort((p, q) => p.d - q.d).forEach((it) => { s += it.s; });
+  return s;
+}
+function harborSvg(hb) {
+  const g = G(), e = g.emap[hb.edge], sea = g.hexes[hb.sea];
+  const T = [e.x + (sea.x - e.x) * .6, e.y + (sea.y - e.y) * .6];
+  let s = '';
+  [e.a, e.b].forEach((vid) => {
+    const v = g.vmap[vid], A = [v.x + (T[0] - v.x) * .1, v.y + (T[1] - v.y) * .1], B = [v.x + (T[0] - v.x) * .82, v.y + (T[1] - v.y) * .82];
+    const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.hypot(dx, dy), w = .04, nx = -dy / l * w, ny = dx / l * w;
+    s += slab([[A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]], S * .02, S * .07, '#c99a62', '#8a6236', { edge: 'rgba(45,28,12,.5)' });
+  });
+  const [x, y] = proj(T[0], T[1], 0), res = hb.type !== '3:1', hs = Math.min(S, 40);
+  const fw = hs * (res ? 1.25 : .95), fh = hs * .46, py = y - hs * .62;
+  s += `<line x1="${f1(x)}" y1="${f1(y)}" x2="${f1(x)}" y2="${f1(py)}" stroke="#6a4f31" stroke-width="1.6"/>`;
+  s += `<g transform="rotate(-4 ${f1(x)} ${f1(py)})"><rect x="${f1(x - fw / 2 + 1.5)}" y="${f1(py - fh + 1.5)}" width="${f1(fw)}" height="${f1(fh)}" rx="2" fill="rgba(40,25,10,.3)"/>`;
+  s += `<rect x="${f1(x - fw / 2)}" y="${f1(py - fh)}" width="${f1(fw)}" height="${f1(fh)}" rx="2" fill="#fffaf0" stroke="#3a2c1c" stroke-width=".9"/>`;
+  if (res) s += `<g transform="translate(${f1(x - fw / 2 + 1)},${f1(py - fh + 0.5)}) scale(${f1(fh / 42 * 10) / 10})">${ICON[hb.type](ITEM[hb.type].c).replace(/<polygon/g, '<polygon stroke="rgba(58,44,28,.6)" stroke-width="1"')}</g>`;
+  s += `<text x="${f1(res ? x + fw * .16 : x)}" y="${f1(py - fh * .22)}" text-anchor="middle" font-family="Gaegu" font-weight="700" font-size="${f1(hs * .36)}" fill="#3a2c1c">${res ? '2:1' : '3:1'}</text></g>`;
+  return s;
+}
+function buildBoard() {
+  fitBoard();
+  const hs = G().hexes.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y));
+  const sea = hs.filter((h) => !h.land), land = hs.filter((h) => h.land);
+  $('#gHex').innerHTML = sea.map(hexArt).join('') + land.map(hexArt).join('');
+  $('#gHarb').innerHTML = G().harbors.map(harborSvg).join('');
+  $('#gRobber').innerHTML = `<g id="robberEl">${robberSvg()}</g>`;
+  $('#gPirate').innerHTML = st().opts.seafarers ? `<g id="pirateEl">${pirateSvg()}</g>` : '';
+  placeRobber(); placePirate();
+  const o = st().opts;
+  $('#boardTag').innerHTML = `<div class="note tape t2"><div class="h">${o.seafarers ? 'Seafarers' : 'Classic island'}${o.citiesKnights ? ' · Cities & Knights' : ''}</div><div class="sub">${o.seafarers ? 'three islands · gold field · pirate' : 'base board · 19 hexes'}</div></div>`;
+}
+const robberPos = (hid) => { const h = G().hexes[hid]; return proj(h.x + .3, h.y - .05, zTop(h)); };
+const piratePos = (hid) => { const h = G().hexes[hid]; return proj(h.x + .1, h.y + .1, 0); };
+function placeRobber() { const el = $('#robberEl'); if (!el) return; const [x, y] = robberPos(shown.robber); el.style.transform = `translate(${x}px,${y}px)`; }
+function placePirate() { const el = $('#pirateEl'); if (!el || shown.pirate == null) return; const [x, y] = piratePos(shown.pirate); el.style.transform = `translate(${x}px,${y}px)`; }
+
+/* ---------- ui state ---------- */
+let mode = null, robberTarget = 'robber', give = 'grain', get = 'ore', epoch = 0, tumbling = false, dealNext = false;
+let held = {}, heldProg = 0, defenders = {}, bubbles = {}, nudgeN = {}, nudgeT = {}, born = {}, lastResp = null;
+const shown = { robber: 0, pirate: null, barb: 4, dice: null, dicePid: 0 };
+const hold = (pid, item, n) => { held[pid] = held[pid] || {}; held[pid][item] = (held[pid][item] || 0) + n; };
+const cnt = (pid, item) => { const p = st().players[pid]; const v = RES.includes(item) ? p.res[item] : p.comm[item]; return v - ((held[pid] && held[pid][item]) || 0); };
+const items = () => (st().opts.citiesKnights ? RES.concat(COMM) : RES);
+const shownHand = (pid) => items().reduce((s, it) => s + cnt(pid, it), 0);
+const myMain = () => st().turn === 0 && st().phase === 'main';
+
+/* ---------- fx queue ---------- */
+const Q = []; let pumping = false;
+function fx(fn) { Q.push(fn); if (!pumping) pump(); }
+async function pump() { pumping = true; await wait(16); while (Q.length) { const e = epoch; try { await Q.shift()(); } catch (err) { console.error(err); } if (e !== epoch) break; } pumping = false; }
+
+/* ---------- geometry -> screen ---------- */
+const stageRect = () => $('#stage').getBoundingClientRect();
+function boardToStage(p) { const r = $('#board').getBoundingClientRect(), s = stageRect(); return [p[0] + r.left - s.left, p[1] + r.top - s.top]; }
+function elCenter(el) { const r = el.getBoundingClientRect(), s = stageRect(); return [r.left + r.width / 2 - s.left, r.top + r.height / 2 - s.top]; }
+const hexXY = (hid) => { const h = G().hexes[hid]; return boardToStage(proj(h.x, h.y, zTop(h) + S * .3)); };
+function targetFor(pid, item) {
+  if (pid === 0) { const el = document.querySelector(`#hand .rc[data-item="${item}"]`); if (el) return el; }
+  return document.querySelector(`.pnote[data-pid="${pid}"] .st-hand`) || document.querySelector(`.pnote[data-pid="${pid}"]`);
+}
+function spotXY(type, id) {
+  const g = G();
+  if (type === 'road' || type === 'ship') { const e = g.emap[id]; return boardToStage(proj(e.x, e.y, type === 'road' ? BASE() : 0)); }
+  const v = g.vmap[id]; return boardToStage(proj(v.x, v.y, BASE() + S * .2));
+}
+function bump(el) { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+function flyTile(item, a, b, o = {}) {
+  const el = document.createElement('div');
+  el.className = 'ft' + (o.back ? ' back' : '') + (o.prog ? ' prog' : '');
+  if (item && !o.back) { el.style.setProperty('--c', o.color || ITEM[item].c); if (!o.prog) el.innerHTML = icon(item, 22); }
+  if (o.prog) { el.style.setProperty('--c', o.color); }
+  $('#fly').appendChild(el);
+  const w = o.prog ? 40 : 28, hh = o.prog ? 56 : 34;
+  const mx = (a[0] + b[0]) / 2 + (Math.random() - .5) * 80, my = Math.min(a[1], b[1]) - 70 - Math.random() * 50;
+  const fr = [], N = 18, spin = (Math.random() < .5 ? -1 : 1);
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const x = (1 - e) * (1 - e) * a[0] + 2 * (1 - e) * e * mx + e * e * b[0], y = (1 - e) * (1 - e) * a[1] + 2 * (1 - e) * e * my + e * e * b[1];
+    const rot = Math.sin(t * Math.PI * 2.5) * 28 * (1 - t) * spin, ry = o.flip ? t * 180 : Math.sin(t * Math.PI * 2) * 50, sc = (o.scale || 1) * (.55 + .55 * Math.sin(t * Math.PI) + .2 * t);
+    fr.push({ transform: `translate(${x - w / 2}px,${y - hh / 2}px) rotate(${rot}deg) rotateY(${ry}deg) scale(${sc})`, opacity: i === 0 ? 0 : (o.fade && i === N ? 0 : 1) });
+  }
+  const anim = el.animate(fr, { duration: o.dur || 820, delay: o.delay || 0, easing: 'linear', fill: 'both' });
+  return anim.finished.then(() => el.remove());
+}
+
+/* ---------- event handlers ---------- */
+game.on('reset', () => {
+  epoch++; Q.length = 0; held = {}; heldProg = 0; defenders = {}; bubbles = {}; mode = null; lastResp = null;
+  const s = st(); shown.robber = s.robber; shown.pirate = s.pirate; shown.barb = s.barbarian.pos; shown.dice = null;
+  born = {}; knownInit = false;
+  if (!items().includes(give)) give = 'grain'; if (!items().includes(get)) get = 'ore';
+  $('#fly').innerHTML = ''; $('#attack').classList.remove('show');
+  buildBoard(); buildBarbTrack(); renderAll();
+});
+game.on('roll', (d) => { fx(() => tumble(d)); });
+game.on('produce', ({ gains }) => { gains.forEach((g) => hold(g.player, g.item, g.n)); fx(() => flyGains(gains)); });
+game.on('barbarian', ({ pos }) => fx(async () => { shown.barb = pos; renderBarb(); await wait(1000); }));
+game.on('attack', (r) => fx(() => attackSeq(r)));
+game.on('progress', ({ drew, track }) => {
+  const mine = drew.filter((d) => d.player === 0 && !['Printer', 'Constitution'].includes(d.card.name));
+  heldProg += mine.length;
+  fx(() => flyProgress(drew, track));
+});
+game.on('robber', ({ hex }) => fx(() => movePiece('robber', hex)));
+game.on('pirate', ({ hex }) => fx(() => movePiece('pirate', hex)));
+game.on('steal', (s) => { hold(s.to, s.item, 1); hold(s.from, s.item, -1); fx(() => stealFx(s)); });
+game.on('discard', (d) => { Object.entries(d.lost).forEach(([it, n]) => hold(d.player, it, -n)); fx(() => discardFx(d)); });
+game.on('offer', (o) => fx(() => offerFx(o)));
+game.on('trade', (t) => {
+  const tgt = t.player;
+  Object.entries(t.get).forEach(([it, n]) => hold(tgt, it, n));
+  if (t.kind === 'player') Object.entries(t.give).forEach(([it, n]) => hold(t.partner, it, n));
+  fx(() => tradeFx(t));
+});
+game.on('build', (b) => { if (b.player === 0) costFx(b); });
+game.on('nudge', ({ from, to }) => { if (from === 0) toastNudge(to); });
+game.on('attack', (r) => { if (r.defenders.length === 1) defenders[r.defenders[0]] = (defenders[r.defenders[0]] || 0) + 1; });
+game.on('change', () => requestRender());
+
+let rq = false;
+function requestRender() { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; renderAll(); }); }
+
+/* ---------- fx implementations ---------- */
+const FACES = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const pipsHtml = (n) => Array.from({ length: 9 }, (_, i) => `<i style="${FACES[n].includes(i) ? '' : 'visibility:hidden'}"></i>`).join('');
+function evFace(ev) {
+  if (ev === 'ship') return `<svg width="38" height="38" viewBox="-20 -26 40 40">${boat(0, 4, 30, '#34323a', '#5a2c22')}</svg>`;
+  const c = TRACK[ev].c;
+  return `<svg width="38" height="38" viewBox="0 0 38 38"><path d="M6 33 V15 Q6 5 19 5 Q32 5 32 15 V33 H24 V21 Q24 15 19 15 Q14 15 14 21 V33Z" fill="${c}" stroke="#3a2c1c" stroke-width="1.6"/><path d="M6 15 h26" stroke="${dk(c, .25)}" stroke-width="1.2"/><rect x="4" y="31" width="30" height="4" fill="${dk(c, .3)}" stroke="#3a2c1c" stroke-width="1"/></svg>`;
+}
+function renderDice() {
+  if (tumbling) return;
+  const d = shown.dice, ck = st().opts.citiesKnights;
+  $('#dE').classList.toggle('hidden', !ck);
+  $('#dR').innerHTML = pipsHtml(d ? d.red : 6); $('#dY').innerHTML = pipsHtml(d ? d.yellow : 6);
+  $('#dE').innerHTML = evFace(d && d.event ? d.event : 'ship');
+  ['#dR', '#dY', '#dE'].forEach((s) => $(s).classList.toggle('blank', !d));
+  const p = st().players[shown.dicePid];
+  $('#rolltxt').innerHTML = d ? `${p.name} rolled <b class="hand" style="font-size:20px;color:var(--ink)">${d.total}</b>` : 'awaiting roll';
+}
+async function tumble(d) {
+  tumbling = true; shown.dicePid = d.player;
+  const els = ['#dR', '#dY', '#dE'].map($);
+  els.forEach((e) => { e.classList.remove('tumble', 'blank'); void e.offsetWidth; e.classList.add('tumble'); });
+  const evs = ['ship', 'trade', 'politics', 'science'];
+  const iv = setInterval(() => { els[0].innerHTML = pipsHtml(1 + (Math.random() * 6 | 0)); els[1].innerHTML = pipsHtml(1 + (Math.random() * 6 | 0)); els[2].innerHTML = evFace(evs[Math.random() * 4 | 0]); }, 85);
+  await wait(760);
+  clearInterval(iv); tumbling = false; shown.dice = d; renderDice();
+  await wait(180);
+}
+async function flyGains(gains) {
+  const e = epoch, glow = new Set();
+  gains.forEach((g) => glow.add(g.hex));
+  $('#gFx').innerHTML = [...glow].map((hid) => { const h = G().hexes[hid]; return `<polygon class="glow" points="${pts(hexPts(h, .9).map((p) => proj(p[0], p[1], zTop(h) + 1)))}" fill="rgba(255,248,200,.55)" stroke="#fff" stroke-width="2.5"/>`; }).join('');
+  const jobs = []; let k = 0;
+  gains.forEach((g) => {
+    for (let i = 0; i < g.n; i++) {
+      const a = hexXY(g.hex); a[0] += (Math.random() - .5) * 16;
+      const tEl = targetFor(g.player, g.item), b = elCenter(tEl);
+      jobs.push(flyTile(g.item, a, b, { delay: k++ * 110, scale: g.player === 0 ? 1.1 : .8 }).then(() => { if (e !== epoch) return; hold(g.player, g.item, -1); requestRender(); setTimeout(() => bump(targetFor(g.player, g.item)), 20); }));
+    }
+  });
+  await Promise.all(jobs);
+  $('#gFx').innerHTML = '';
+}
+async function movePiece(kind, hex) {
+  const el = $(kind === 'robber' ? '#robberEl' : '#pirateEl'); const posFn = kind === 'robber' ? robberPos : piratePos;
+  const from = posFn(shown[kind]), to = posFn(hex);
+  shown[kind] = hex;
+  if (el) {
+    const mx = (from[0] + to[0]) / 2, my = Math.min(from[1], to[1]) - 70;
+    await el.animate([{ transform: `translate(${from[0]}px,${from[1]}px)` }, { transform: `translate(${mx}px,${my}px) rotate(${kind === 'robber' ? 12 : -8}deg) scale(1.15)`, offset: .5 }, { transform: `translate(${to[0]}px,${to[1] + 4}px) scale(1.1,.88)`, offset: .85 }, { transform: `translate(${to[0]}px,${to[1]}px)` }], { duration: 820, easing: 'cubic-bezier(.4,0,.3,1)' }).finished;
+    el.style.transform = `translate(${to[0]}px,${to[1]}px)`;
+  }
+  puff(boardToStage(to), '#7a7480');
+  await wait(150);
+}
+async function stealFx(s) {
+  const e = epoch;
+  const a = elCenter(targetFor(s.from, s.item)), b = elCenter(targetFor(s.to, s.item));
+  const mine = s.from === 0 || s.to === 0;
+  await flyTile(s.item, a, b, { back: !mine, dur: 1000, scale: 1.3 });
+  if (e !== epoch) return;
+  hold(s.to, s.item, -1); hold(s.from, s.item, 1); requestRender();
+  toast(`<b>${st().players[s.to].name}</b> stole ${mine ? `1 ${ITEM[s.item].n.toLowerCase()}` : 'a card'} from ${st().players[s.from].name}`, pcol(s.to));
+}
+async function discardFx(d) {
+  const e = epoch; const jobs = []; let k = 0;
+  Object.entries(d.lost).forEach(([it, n]) => { for (let i = 0; i < n; i++) { const a = elCenter(targetFor(d.player, it)); jobs.push(flyTile(it, a, [a[0] + (Math.random() - .5) * 160, a[1] + 140], { delay: k++ * 70, dur: 900, fade: true, back: d.player !== 0 })); } });
+  setTimeout(() => { if (e !== epoch) return; Object.entries(d.lost).forEach(([it, n]) => hold(d.player, it, n)); requestRender(); }, 120);
+  await Promise.all(jobs);
+}
+async function flyProgress(drew, track) {
+  const e = epoch, a = elCenter($('#dE'));
+  const jobs = drew.map((d, i) => {
+    const vp = ['Printer', 'Constitution'].includes(d.card.name);
+    const b = d.player === 0 && !vp ? elCenter($('#cards')) : elCenter(document.querySelector(`.pnote[data-pid="${d.player}"]`));
+    return flyTile(null, a, b, { prog: true, color: TRACK[d.card.track].c, delay: i * 180, dur: 950, flip: true, scale: d.player === 0 ? 1.3 : .8 }).then(() => {
+      if (e !== epoch) return;
+      if (d.player === 0 && !vp) { heldProg--; dealNext = true; }
+      if (vp) toast(`<b>${st().players[d.player].name}</b> reveals ${d.card.name} (+1 VP)`, TRACK[d.card.track].c);
+      requestRender();
+    });
+  });
+  if (!drew.length) toast(`<b>${TRACK[track].n} gate</b> · no one draws`, TRACK[track].c);
+  await Promise.all(jobs);
+}
+async function offerFx(o) {
+  const e = epoch; lastResp = o.responses;
+  for (const r of o.responses) { if (e !== epoch) return; bubbles[r.player] = r.accept ? 'yes' : 'no'; requestRender(); await wait(260); }
+  setTimeout(() => { if (e !== epoch) return; bubbles = {}; requestRender(); }, 1900);
+  await wait(300);
+}
+async function tradeFx(t) {
+  const e = epoch, jobs = []; let k = 0;
+  const bank = $('#tradeNote');
+  const giveTo = t.kind === 'bank' ? elCenter(bank) : elCenter(targetFor(t.partner, 'x'));
+  Object.entries(t.give).forEach(([it, n]) => { const a = elCenter(targetFor(t.player, it)); for (let i = 0; i < n; i++) jobs.push(flyTile(it, a, giveTo, { delay: k++ * 90, dur: 700, fade: t.kind === 'bank' })); });
+  await Promise.all(jobs);
+  if (e !== epoch) return;
+  if (t.kind === 'player') { Object.entries(t.give).forEach(([it, n]) => hold(t.partner, it, -n)); requestRender(); }
+  const back = [];
+  Object.entries(t.get).forEach(([it, n]) => { const from = t.kind === 'bank' ? elCenter(bank) : elCenter(targetFor(t.partner, 'x')); for (let i = 0; i < n; i++) back.push(flyTile(it, from, elCenter(targetFor(t.player, it)), { dur: 760, scale: 1.15 }).then(() => { if (e !== epoch) return; hold(t.player, it, -1); requestRender(); setTimeout(() => bump(targetFor(t.player, it)), 20); })); });
+  await Promise.all(back);
+}
+function costFx(b) {
+  const cost = b.type === 'improve' ? null : game.COST[b.type]; if (!cost) return;
+  const to = spotXY(b.type, b.id); let k = 0;
+  Object.entries(cost).forEach(([it, n]) => { const a = elCenter(targetFor(0, it)); for (let i = 0; i < n; i++) flyTile(it, a, to, { delay: k++ * 70, dur: 650, fade: true, scale: .9 }); });
+  setTimeout(() => puff(to, pcol(b.player)), 520);
+}
+function puff(p, c) {
+  for (let i = 0; i < 9; i++) {
+    const el = document.createElement('div'); el.className = 'ft'; el.style.cssText = `width:${6 + Math.random() * 6}px;height:${5 + Math.random() * 5}px;border-radius:1px;box-shadow:none;border-width:1px;--c:${c}`;
+    $('#fly').appendChild(el);
+    const a = Math.random() * 6.28, d = 18 + Math.random() * 26;
+    el.animate([{ transform: `translate(${p[0]}px,${p[1]}px) rotate(0)`, opacity: 1 }, { transform: `translate(${p[0] + Math.cos(a) * d}px,${p[1] + Math.sin(a) * d * .6 - 14}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.7,.3,1)' }).finished.then(() => el.remove());
+  }
+}
+async function attackSeq(r) {
+  const e = epoch, P = st().players, el = $('#attack');
+  shown.barb = st().barbarian.length; renderBarb();
+  const contrib = P.map((p, i) => `<span class="stat" style="font-size:16px"><svg width="12" height="12"><circle cx="6" cy="6" r="5" fill="${p.color}" stroke="#3a2c1c" stroke-width="1.3"/></svg>${r.contrib[i]}</span>`).join('');
+  el.innerHTML = `<div class="atk note tape t2"><div class="h">The barbarians land!</div><div class="sub">Every city on Catan draws them in. Only active knights defend.</div>
+    <div class="row"><div class="side b"><div class="lbl">Barbarians</div><div class="num" id="aS">0</div><div class="icons" id="aSi"></div><div class="sub">1 per city</div></div>
+    <div class="vs">vs</div>
+    <div class="side"><div class="lbl">Knights of Catan</div><div class="num" id="aD">0</div><div class="icons" id="aDi"></div><div class="sub">active knight strength</div></div></div>
+    <div id="aRes"></div></div>`;
+  el.classList.add('show');
+  await wait(600);
+  for (let i = 1; i <= Math.max(r.strength, r.defense); i++) {
+    if (e !== epoch) return;
+    if (i <= r.strength) { $('#aS').textContent = i; $('#aSi').insertAdjacentHTML('beforeend', `<span>${ico.city('#5a2c22')}</span>`); }
+    if (i <= r.defense) { $('#aD').textContent = i; $('#aDi').insertAdjacentHTML('beforeend', `<span>${ico.shield}</span>`); }
+    await wait(230);
+  }
+  $('#aDi').insertAdjacentHTML('afterend', `<div style="display:flex;gap:4px;justify-content:center;margin-top:5px">${contrib}</div>`);
+  await wait(450);
+  const names = (ids) => ids.map((id) => P[id].name).join(' & ');
+  $('#aRes').innerHTML = r.success
+    ? `<div class="stamp win">Catan holds!</div><span class="sub">${r.defenders.length === 1 ? `${names(r.defenders)} is Defender of Catan, +1 VP` : r.defenders.length ? `${names(r.defenders)} tie and each draw a progress card` : 'No knights, no glory'}</span>`
+    : `<div class="stamp lose">Pillaged!</div><span class="sub">${r.losers.length ? `${names(r.losers.map((l) => l.player))} lose${r.losers.length === 1 && r.losers[0].player !== 0 ? 's' : ''} a city` : 'No city to pillage'}. Knights stand down.</span>`;
+  await wait(2000);
+  if (e !== epoch) return;
+  el.classList.remove('show');
+  r.losers.forEach((l) => puff(spotXY('city', l.vertex), '#8a7a6a'));
+  r.losers.forEach((l) => setTimeout(() => puff(spotXY('city', l.vertex), pcol(l.player)), 200));
+  await wait(350);
+  shown.barb = 0; renderBarb(); await wait(500);
+}
+function toast(html, c) {
+  const el = document.createElement('div'); el.className = 'toast note tape';
+  el.innerHTML = `<svg width="14" height="14"><circle cx="7" cy="7" r="6" fill="${c || '#2f8f8a'}" stroke="#3a2c1c" stroke-width="1.5"/></svg><span>${html}</span>`;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, 2600);
+  return el;
+}
+const nudgeToasts = {};
+function toastNudge(to) {
+  const P = st().players[to], n = nudgeN[to];
+  const txt = `You nudged <b>${P.name}</b>${n > 1 ? ` ×${n}` : ''}`;
+  let t = nudgeToasts[to];
+  if (t && t.isConnected && !t.classList.contains('out')) { t.querySelector('span').innerHTML = txt; clearTimeout(t._tm); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = ''; }
+  else { t = toast(txt, P.color); nudgeToasts[to] = t; }
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, 2400);
+}
+
+/* ---------- render: board dynamic ---------- */
+let knownInit = false;
+function pieceCls(key, now) {
+  if (!knownInit) { born[key] = -1e9; return ''; }
+  if (born[key] == null) born[key] = now;
+  const age = now - born[key];
+  return age < 700 ? ` class="pop" style="animation-delay:-${Math.round(age)}ms"` : '';
+}
+function renderPieces() {
+  const s = st(), g = G(), now = performance.now(), roads = [], list = [];
+  for (const [eid, r] of Object.entries(s.roads)) {
+    const e = g.emap[eid], c = pcol(r.owner), cls = pieceCls('r' + eid + r.kind, now);
+    if (r.kind === 'road') roads.push({ d: e.x + e.y, s: `<g${cls}>${roadSvg(e, c, BASE())}</g>` });
+    else { const [x, y] = proj(e.x, e.y, 0); list.push({ d: e.x + e.y, s: `<g${cls}><g class="bob" style="animation-delay:-${(e.x * 7 % 2.6).toFixed(2)}s">${boat(x, y + S * .05, S * .62, c, '#fffaf0')}</g></g>` }); }
+  }
+  for (const [vid, b] of Object.entries(s.buildings)) {
+    const v = g.vmap[vid], c = pcol(b.owner), cls = pieceCls(`b${vid}${b.type}${b.wall}${b.metropolis}`, now);
+    list.push({ d: v.x + v.y, s: `<g${cls}>${b.type === 'city' ? citySvg(v.x, v.y, BASE(), c, b) : settlementSvg(v.x, v.y, BASE(), c)}</g>` });
+  }
+  for (const [vid, k] of Object.entries(s.knights)) {
+    const v = g.vmap[vid], [x, y] = proj(v.x, v.y, BASE()), cls = pieceCls(`k${vid}${k.level}${k.active}`, now);
+    list.push({ d: v.x + v.y, s: `<g${cls}>${knightSvg(x, y, k, pcol(k.owner))}</g>` });
+  }
+  knownInit = true;
+  roads.sort((a, b) => a.d - b.d); list.sort((a, b) => a.d - b.d);
+  $('#gRoads').innerHTML = roads.map((r) => r.s).join('');
+  $('#gPieces').innerHTML = list.map((r) => r.s).join('');
+}
+function renderHighlights() {
+  const s = st(), g = G(); let out = '';
+  const ring = (x, y, rr) => `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(rr)}" ry="${f1(rr * .5)}" class="spot-ring"/>`;
+  const arrow = (x, y) => `<g class="arrow"><path d="M${f1(x - 6)} ${f1(y - 10)} h12 l-6 8z" fill="#e2634a" stroke="#fff" stroke-width="1.2"/></g>`;
+  if (s.turn === 0 && s.phase === 'robber') {
+    const kind = s.opts.seafarers ? robberTarget : 'robber';
+    out += game.legal(kind).map((hid) => { const h = g.hexes[hid]; return `<polygon class="hexhl${h.land ? '' : ' sea'}" data-id="${hid}" data-kind="${kind}" points="${pts(hexPts(h, .92).map((p) => proj(p[0], p[1], h.land ? BASE() : 0)))}"/>`; }).join('');
+  } else if (mode && myMain()) {
+    const ids = game.legal(mode);
+    if (mode === 'road' || mode === 'ship') {
+      out += ids.map((id) => {
+        const e = g.emap[id], a = g.vmap[e.a], b = g.vmap[e.b], z = mode === 'road' ? BASE() + 1 : 1;
+        const A = proj(a.x + (b.x - a.x) * .18, a.y + (b.y - a.y) * .18, z), B = proj(a.x + (b.x - a.x) * .82, a.y + (b.y - a.y) * .82, z);
+        return `<g class="spot edge" data-id="${id}"><line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="transparent" stroke-width="${f1(S * .45)}"/><line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="#3a2c1c" stroke-width="${f1(S * .2)}" stroke-linecap="round"/><line x1="${f1(A[0])}" y1="${f1(A[1])}" x2="${f1(B[0])}" y2="${f1(B[1])}" stroke="#fffaf0" stroke-width="${f1(S * .14)}" stroke-linecap="round" stroke-dasharray="4 3"/></g>`;
+      }).join('');
+    } else if (mode === 'settlement' || mode === 'knight') {
+      out += ids.map((id) => { const v = g.vmap[id], [x, y] = proj(v.x, v.y, BASE()); return `<g class="spot" data-id="${id}">${ring(x, y, S * .36)}<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(S * .12)}" class="spot-dot"/>${arrow(x, y - S * .3)}</g>`; }).join('');
+    } else {
+      out += ids.map((id) => { const v = g.vmap[id], [x, y] = proj(v.x, v.y, BASE()); return `<g class="spot" data-id="${id}">${ring(x, y, S * .5)}${arrow(x, y - S * (mode === 'city' || mode === 'wall' ? 1.05 : .8))}</g>`; }).join('');
+    }
+  }
+  $('#gHl').innerHTML = out;
+}
+function renderBanner() {
+  const s = st(), b = $('#banner');
+  const on = s.turn === 0 && s.phase === 'robber';
+  if (on) {
+    const sea = s.opts.seafarers;
+    const html = `<div class="note tape t2"><div class="h">${s.dice && s.dice.total === 7 ? 'A seven!' : 'Bishop!'}</div><p>${sea ? (robberTarget === 'robber' ? 'Pick a land hex for the robber, or switch to the pirate.' : 'Pick a sea hex for the pirate ship. It robs ships beside it.') : 'Pick a land hex for the robber. You steal one card from a player there.'}</p>${sea ? `<div class="seg"><button data-rt="robber" class="${robberTarget === 'robber' ? 'on' : ''}">Robber</button><button data-rt="pirate" class="${robberTarget === 'pirate' ? 'on' : ''}">Pirate</button></div>` : ''}</div>`;
+    if (!b.classList.contains('show') || b._k !== robberTarget + sea) { b.innerHTML = html; b._k = robberTarget + sea; }
+    b.classList.add('show');
+  } else if (mode && myMain()) {
+    const n = game.legal(mode).length;
+    const html = `<div class="note tape"><div class="h" style="color:var(--ink)">Place a ${BUILD_NAMES[mode].toLowerCase()}</div><p>${n ? `${n} glowing spot${n > 1 ? 's' : ''} on the board. Esc or click the button again to cancel.` : 'No legal spot right now.'}</p></div>`;
+    if (b._k !== mode) { b.innerHTML = html; b._k = mode; b.classList.remove('show'); void b.offsetWidth; }
+    b.classList.add('show');
+  } else { b.classList.remove('show'); b._k = null; }
+}
+
+/* ---------- render: panels ---------- */
+function pawn(c, sz = 26) {
+  return `<svg class="pawn" width="${sz}" height="${sz}" viewBox="0 0 26 26"><polygon points="4,12 13,5 13,22 4,22" fill="${lt(c, .1)}" stroke="#3a2c1c" stroke-width="1.1" stroke-linejoin="round"/><polygon points="13,5 22,12 22,22 13,22" fill="${dk(c, .2)}" stroke="#3a2c1c" stroke-width="1.1" stroke-linejoin="round"/><polygon points="2,13 13,3 24,13 13,7" fill="${roofOf(c)}" stroke="#3a2c1c" stroke-width="1.1" stroke-linejoin="round"/></svg>`;
+}
+function onBoard(pid) {
+  const s = st(), c = pcol(pid), B = Object.values(s.buildings).filter((b) => b.owner === pid), R = Object.values(s.roads).filter((r) => r.owner === pid);
+  const K = Object.values(s.knights).filter((k) => k.owner === pid);
+  const g = (svg, n, t) => `<span title="${t}">${svg}${n}</span>`;
+  const house = `<svg width="13" height="13" viewBox="0 0 13 13"><path d="M2 6 L6.5 2 L11 6 V12 H2Z" fill="${c}" stroke="#3a2c1c" stroke-width="1.1"/></svg>`;
+  const road = `<svg width="14" height="8" viewBox="0 0 14 8"><rect x="1" y="2" width="12" height="4" rx="1" fill="${c}" stroke="#3a2c1c" transform="rotate(-15 7 4)"/></svg>`;
+  const shipI = `<svg width="14" height="12" viewBox="0 0 14 12"><path d="M1 7 H13 L10 11 H4Z" fill="${c}" stroke="#3a2c1c"/><path d="M7 7 V1 L11 6Z" fill="#fffaf0" stroke="#3a2c1c" stroke-width=".8"/></svg>`;
+  const kn = `<svg width="11" height="13" viewBox="0 0 11 13"><path d="M1 1.5 L5.5 .5 L10 1.5 V6 Q10 10 5.5 12.5 Q1 10 1 6Z" fill="${c}" stroke="#3a2c1c"/></svg>`;
+  return g(house, B.filter((b) => b.type === 'settlement').length, 'settlements') + g(ico.city(c), B.filter((b) => b.type === 'city').length, 'cities') +
+    g(road, R.filter((r) => r.kind === 'road').length, 'roads') + (s.opts.seafarers ? g(shipI, R.filter((r) => r.kind === 'ship').length, 'ships') : '') +
+    (s.opts.citiesKnights ? g(kn, `${K.filter((k) => k.active).length}/${K.length}`, 'active / total knights') : '');
+}
+function renderPlayers() {
+  const s = st(), ck = s.opts.citiesKnights;
+  $('#players').innerHTML = s.players.map((p) => {
+    const turn = s.turn === p.id && s.phase !== 'bots';
+    const status = turn ? (p.id === 0 ? ({ roll: 'your move: roll the dice', main: 'your move: build & trade', robber: 'moving the robber' }[s.phase] || '') : (s.phase === 'roll' ? 'rolling the dice...' : 'thinking...')) : '';
+    const progN = ck ? p.progress.length - (p.id === 0 ? heldProg : 0) : p.dev.length;
+    const st1 = `<span class="stat st-hand" title="cards in hand">${ico.cards}${shownHand(p.id)}</span>`;
+    const st2 = `<span class="stat" title="${ck ? 'progress cards' : 'development cards'}">${ck ? ico.prog : ico.dev}${progN}</span>`;
+    const st3 = ck ? `<span class="stat" title="active knight strength">${ico.shield}${game.knightStrength(p.id)}</span>` : `<span class="stat" title="knights played">${ico.sword}${p.army}</span>`;
+    const st4 = ck ? `<span class="stat" title="defender of Catan points">${ico.laurel}${defenders[p.id] || 0}</span>` : '';
+    const badges = (s.longestRoad === p.id ? `<span class="badge">${ico.road}Longest road</span>` : '') + (!ck && s.largestArmy === p.id ? `<span class="badge army">${ico.sword}Largest army</span>` : '');
+    const nb = p.id !== 0 ? `<button class="nudge" data-nudge="${p.id}">Nudge${nudgeN[p.id] ? `<b>×${nudgeN[p.id]}</b>` : ''}</button>` : '';
+    const bub = bubbles[p.id] ? `<div class="bubble ${bubbles[p.id]}">${bubbles[p.id] === 'yes' ? 'Deal!' : 'No thanks'}</div>` : '';
+    return `<div class="note pnote${turn ? ' turn' : ''}${p.id % 2 ? ' tape t2' : ' tape'}" data-pid="${p.id}">${bub}
+      <div class="row1">${pawn(p.color)}<div class="pname">${p.name}</div>${nb}<div class="vp">${game.vp(p.id)}<small>VP</small></div></div>
+      <div class="prow">${status ? `<span class="status">${status}</span>` : badges}</div>
+      <div class="stats">${st1}${st2}${st3}${st4}</div>
+      <div class="board-row">${onBoard(p.id)}</div></div>`;
+  }).join('');
+}
+function renderLobby() {
+  const o = st().opts;
+  $('#lobby').innerHTML = `<div class="lob-h"><h2 class="h">Table options</h2><span class="pill">host</span></div>
+    <div class="tog${o.seafarers ? ' on' : ''}" data-opt="seafarers"><div class="sw"></div><div><b>Seafarers</b><span>islands, ships, gold, pirate</span></div></div>
+    <div class="tog${o.citiesKnights ? ' on' : ''}" data-opt="citiesKnights"><div class="sw"></div><div><b>Cities &amp; Knights</b><span>knights, barbarians, commodities</span></div></div>
+    <div class="foot">Not affiliated with CATAN GmbH. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.catan.com/" target="_blank" rel="noopener">catan.com</a></div>`;
+}
+function renderRibbon() {
+  const s = st(), p = s.players[s.turn];
+  let txt;
+  if (s.phase === 'bots' || s.turn !== 0) txt = `${p.name}'s turn <small>bots play automatically</small>`;
+  else txt = { roll: 'Your turn <small>roll the dice</small>', main: 'Your turn <small>build, trade, play cards, then end turn</small>', robber: 'Your turn <small>move the robber</small>' }[s.phase] || 'Your turn';
+  $('#ribbon').innerHTML = `<div class="rib"><span class="dot" style="background:${p.color}"></span><span>Round ${s.round}</span><span style="opacity:.4">·</span>${txt}</div>`;
+  const busy = s.turn !== 0 || s.phase === 'bots' || s.phase === 'robber';
+  document.querySelectorAll('#demo button').forEach((b) => { b.disabled = busy && b.dataset.demo !== 'cheat'; if (b.dataset.demo === 'ship' || b.dataset.demo === 'gate') b.classList.toggle('hidden', !s.opts.citiesKnights); });
+  $('#rollBtn').disabled = !(s.turn === 0 && s.phase === 'roll');
+  $('#endBtn').disabled = !myMain();
+}
+const BUILD_NAMES = { road: 'Road', ship: 'Ship', settlement: 'Settlement', city: 'City', wall: 'City wall', knight: 'Knight', activate: 'Activate', promote: 'Promote', improve: 'Improve', dev: 'Dev card' };
+function miniSvg(type) {
+  const save = [C, S, OX, OY]; C = 14; S = C * 1.414; OX = 30; OY = 25;
+  const c = pcol(0); let s = '';
+  if (type === 'road') s = roadPts({ x: -.9, y: .1 }, { x: .9, y: -.1 }, c, 0);
+  else if (type === 'ship') { s = `<path d="M6 26 q6 -4 12 0 t12 0 t12 0 t12 0" stroke="#5aaec0" stroke-width="2.2" fill="none"/>` + boat(30, 24, 26, c, '#fffaf0'); }
+  else if (type === 'settlement') s = settlementSvg(0, 0, 0, c);
+  else if (type === 'city') s = citySvg(.1, .1, 0, c, null);
+  else if (type === 'wall') s = citySvg(.1, .1, 0, c, { wall: true });
+  else if (type === 'knight' || type === 'activate' || type === 'promote') { OY = 27; s = knightSvg(30, 29, { level: type === 'promote' ? 2 : 1, active: type === 'activate' }, c) + (type === 'promote' ? `<path d="M46 20 l5 -7 l5 7 h-3 v6 h-4 v-6z" fill="#e2634a" stroke="#3a2c1c" stroke-width=".8"/>` : type === 'knight' ? `<path d="M47 12 v10 M42 17 h10" stroke="#3a2c1c" stroke-width="2.4"/>` : ''); }
+  else if (type === 'improve') s = ['science', 'politics', 'trade'].map((t, i) => isoBox(-.5 + i * .35, -.25 + i * .35, -.2, .2, 0, 6 + i * 6, TRACK[t].c)).join('');
+  else if (type === 'dev') s = `<rect x="18" y="3" width="20" height="26" rx="3" fill="#8f6847" stroke="#3a2c1c" stroke-width="1.2" transform="rotate(-8 28 16)"/><rect x="24" y="3" width="20" height="26" rx="3" fill="#fbf5e6" stroke="#3a2c1c" stroke-width="1.2" transform="rotate(7 34 16)"/><path d="M30 12 l4 6 l4 -6" stroke="#c8372d" stroke-width="2" fill="none" transform="rotate(7 34 16)"/>`;
+  [C, S, OX, OY] = save;
+  return `<svg class="mini" viewBox="0 0 60 32" width="64" height="34">${s}</svg>`;
+}
+const MINI = {};
+function renderBuildBar() {
+  const s = st(), o = s.opts;
+  const types = ['road'].concat(o.seafarers ? ['ship'] : [], ['settlement', 'city'], o.citiesKnights ? ['wall', 'knight', 'activate', 'promote', 'improve'] : ['dev']);
+  const key = types.join() + pcol(0);
+  if (!MINI[key]) MINI[key] = Object.fromEntries(types.map((t) => [t, miniSvg(t)]));
+  // the mini road needs a fake edge: patch vmap lookups
+  $('#buildbar').innerHTML = types.map((t) => {
+    let can = false, costs;
+    if (t === 'improve') { costs = `<span class="costtxt">1-5 commodities</span>`; can = myMain(); }
+    else {
+      const cost = game.COST[t];
+      costs = Object.entries(cost).map(([r, n]) => Array.from({ length: n }, () => `<i class="cc" style="--c:${ITEM[r].c}" title="${ITEM[r].n}">${icon(r, 11)}</i>`).join('')).join('');
+      can = myMain() && game.canAfford(t, 0) && (t === 'dev' || game.legal(t, 0).length > 0);
+    }
+    return `<button class="bb${mode === t ? ' on' : ''}" data-build="${t}" ${can || mode === t ? '' : 'disabled'} title="${BUILD_NAMES[t]}">${MINI[key][t]}<span class="nm">${BUILD_NAMES[t]}</span><span class="costs">${costs}</span></button>`;
+  }).join('');
+}
+function renderHand() {
+  const s = st(), ck = s.opts.citiesKnights, hs = shownHand(0), lim = game.handLimit(0);
+  const card = (it) => { const n = cnt(0, it); return `<div class="rc${n ? '' : ' zero'}" data-item="${it}" style="--c:${ITEM[it].c}">${icon(it, 36)}<span class="cn">${n}</span><span class="lb">${ITEM[it].n}</span></div>`; };
+  $('#hand').innerHTML = `<div class="hd"><h2 class="h">Your hand</h2><span class="limit${hs > lim ? ' over' : ''}">${hs} cards · limit ${lim}${hs > lim ? ' · a 7 makes you discard half' : ''}</span></div>
+    <div class="cards">${RES.map(card).join('')}${ck ? `<div class="sep"></div>${COMM.map(card).join('')}` : ''}</div>`;
+  $('#hand').style.width = ck ? '540px' : '400px';
+  const p = me();
+  let fan;
+  if (ck) {
+    const list = p.progress.slice(0, p.progress.length - heldProg);
+    fan = list.map((c, i) => `<button class="pc${dealNext && i === list.length - 1 ? ' deal' : ''}" data-prog="${i}" style="--c:${TRACK[c.track].c};transform:rotate(${(i - (list.length - 1) / 2) * 4}deg)" title="Click to play"><div class="band"><span>${TRACK[c.track].n}</span>${icon(TRACK[c.track].comm, 15)}</div><div class="nm">${c.name}</div><div class="tx">${c.text}</div></button>`).join('');
+    if (!list.length) fan = `<div class="emptyc">No progress cards. Roll a city gate to draw.</div>`;
+  } else {
+    const DEVTXT = { Knight: 'Move the robber and steal a card.', 'Victory Point': 'Worth 1 VP.', 'Road Building': 'Gain materials for 2 roads.', 'Year of Plenty': 'Take any 2 resources.', Monopoly: 'Claim one resource from everyone.' };
+    fan = p.dev.map((c, i) => `<button class="pc dev${dealNext && i === p.dev.length - 1 ? ' deal' : ''}" data-dev="${i}" style="transform:rotate(${(i - (p.dev.length - 1) / 2) * 4}deg)"><div class="band"><span>Development</span></div><div class="nm">${c}</div><div class="tx">${DEVTXT[c] || ''}</div></button>`).join('') || `<div class="emptyc">No development cards. Buy one for ore, wool and grain.</div>`;
+  }
+  dealNext = false;
+  $('#cards').innerHTML = `<div class="hd"><h2 class="h">${ck ? 'Progress cards' : 'Development cards'}</h2><span class="sub">${ck ? `${p.progress.length - heldProg}/4 · click to play` : 'click to play'}</span></div><div class="fan">${fan}</div>`;
+}
+function buildBarbTrack() {
+  const n = st().barbarian.length, W = 262, Hh = 58;
+  const P = Array.from({ length: n + 1 }, (_, i) => [16 + i * (W - 44) / n, 34 + Math.sin(i * 1.05) * 9]);
+  barbPts = P;
+  let d = `M${P[0][0]} ${P[0][1]}`; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i]; d += ` Q${(a[0] + b[0]) / 2} ${(a[1] + b[1]) / 2 + (i % 2 ? -10 : 10)} ${b[0]} ${b[1]}`; }
+  const stops = P.map((p, i) => i === 0 ? `<g><path d="M${p[0] - 12} ${p[1] + 8} q4 -12 12 -12 q8 0 10 12z" fill="#6b5a4c" stroke="#3a2c1c" stroke-width="1"/></g>` : `<circle cx="${p[0]}" cy="${p[1]}" r="${i === n ? 0 : 6.5}" fill="#fffaf0" stroke="#3a2c1c" stroke-width="1.3"/><text x="${p[0]}" y="${p[1] + 3.5}" text-anchor="middle" font-family="Gaegu" font-weight="700" font-size="11" fill="#3a2c1c">${i === n ? '' : i}</text>`).join('');
+  const L = P[n];
+  const castle = `<g transform="translate(${L[0] - 2},${L[1] - 4})"><rect x="0" y="-10" width="18" height="18" fill="#e9dcc0" stroke="#3a2c1c"/><path d="M0 -10 v-4 h4 v4 h3 v-4 h4 v4 h3 v-4 h4 v4" fill="#e9dcc0" stroke="#3a2c1c"/><path d="M6 8 v-7 q3 -3 6 0 v7" fill="#3a2c1c"/></g>`;
+  const waves = Array.from({ length: 9 }, (_, i) => `<path d="M${10 + i * 28} ${52 - (i % 2) * 3} q4 -4 8 0 q4 -4 8 0" stroke="rgba(47,143,138,.55)" stroke-width="1.3" fill="none"/>`).join('');
+  $('#btrack').innerHTML = `<svg class="route" width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">${waves}<path d="${d}" fill="none" stroke="#3a2c1c" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>${stops}${castle}</svg><div id="bboat"><svg width="34" height="34" viewBox="-17 -28 34 34">${boat(0, 2, 28, '#3d3540', '#7a3324')}</svg></div>`;
+  renderBarb(true);
+}
+let barbPts = [];
+function renderBarb(instant) {
+  const ck = st().opts.citiesKnights;
+  $('#barbNote').classList.toggle('hidden', !ck);
+  if (!ck) return;
+  const b = $('#bboat'); if (!b) return;
+  const p = barbPts[Math.min(shown.barb, barbPts.length - 1)];
+  if (instant) { b.style.transition = 'none'; requestAnimationFrame(() => { b.style.transition = ''; }); }
+  b.style.left = (p[0] - 17) + 'px'; b.style.top = (p[1] - 30) + 'px';
+  const str = game.barbarianStrength(), def = game.knightStrength();
+  $('#bvs').innerHTML = `<span class="tag bad" title="barbarian strength: cities on the board">${ico.city('#5a2c22')}${str}</span><span style="font-size:15px;color:var(--muted)">vs</span><span class="tag ${def >= str ? 'good' : ''}" title="active knights">${ico.shield}${def}</span>`;
+}
+function renderTracks() {
+  const s = st(), ck = s.opts.citiesKnights, el = $('#tracksNote');
+  el.classList.toggle('hidden', !ck); if (!ck) return;
+  const p = me(), hasCity = Object.values(s.buildings).some((b) => b.owner === 0 && b.type === 'city');
+  const rows = ['trade', 'politics', 'science'].map((tr) => {
+    const lvl = p.improvements[tr], comm = TRACK[tr].comm, metro = Object.values(s.buildings).find((b) => b.metropolis === tr);
+    const boxes = [1, 2, 3, 4, 5].map((i) => {
+      const rv = s.players.slice(1).filter((o) => o.improvements[tr] === i).map((o) => `<i style="background:${o.color}"></i>`).join('');
+      const mt = i === 4 ? `<span class="mt" title="${metro ? 'metropolis: ' + s.players[metro.owner].name : 'first to level 4 raises a metropolis'}"><svg width="13" height="15" viewBox="0 0 13 15"><rect x="3" y="4" width="7" height="10" fill="${metro ? s.players[metro.owner].color : '#fffaf0'}" stroke="#3a2c1c" stroke-width="1.1"/><path d="M2 4.5 L6.5 0.5 L11 4.5Z" fill="${TRACK[tr].c}" stroke="#3a2c1c" stroke-width="1"/></svg></span>` : '';
+      return `<div class="tbox${i <= lvl ? ' on' : ''}" style="--c:${TRACK[tr].c}" title="${game.TRACK_NAMES[tr][i - 1]}">${i}${mt}<span class="rv">${rv}</span></div>`;
+    }).join('');
+    const can = myMain() && hasCity && lvl < 5 && p.comm[comm] >= lvl + 1;
+    const btn = lvl < 5 ? `<button class="tbtn" data-track="${tr}" ${can ? '' : 'disabled'} title="Build the ${game.TRACK_NAMES[tr][lvl]}">+ ${lvl + 1}${icon(comm, 16)}</button>` : `<span class="tbtn" style="opacity:.6">max</span>`;
+    return `<div class="trow"><div class="tl"><b style="color:${dk(TRACK[tr].c, .2)}">${TRACK[tr].n}</b><span>${lvl ? game.TRACK_NAMES[tr][lvl - 1] : 'not started'}</span></div><div class="tboxes">${boxes}</div>${btn}</div>`;
+  }).join('');
+  el.innerHTML = `<div class="bhd"><h2 class="h">Improvements</h2><span class="sub" style="margin-left:auto">pay commodities</span></div>${rows}`;
+}
+function renderDevNote() {
+  const s = st(), ck = s.opts.citiesKnights, el = $('#devNote');
+  el.classList.toggle('hidden', ck); if (ck) return;
+  const la = s.largestArmy;
+  el.innerHTML = `<h2 class="h">Development deck</h2><div class="deckrow"><div class="deck"><i style="transform:rotate(-5deg)"></i><i style="transform:rotate(3deg) translate(2px,-2px)"></i><i></i></div><div><div class="sub">Costs</div><div class="costs" style="justify-content:flex-start;margin:3px 0 7px">${['ore', 'wool', 'grain'].map((r) => `<i class="cc" style="--c:${ITEM[r].c}">${icon(r, 11)}</i>`).join('')}</div><button class="pbtn" data-build="dev" ${myMain() && game.canAfford('dev', 0) ? '' : 'disabled'}>Buy a card</button></div></div>
+  <div class="sub" style="margin-top:8px">Largest army: ${la != null ? `<b style="color:var(--ink)">${s.players[la].name}</b> (${s.players[la].army} knights)` : 'nobody yet, needs 3 knights'}</div>`;
+}
+function renderTrade() {
+  const s = st(), its = items(), canAct = myMain();
+  const chip = (it, sel, kind) => `<button class="chip${sel === it ? ' on' : ''}" data-${kind}="${it}" style="--c:${ITEM[it].c}" title="${ITEM[it].n}">${icon(it, 18)}${kind === 'give' ? `<span>${cnt(0, it)}</span><span class="rt">${game.bankRate(it, 0)}:1</span>` : ''}</button>`;
+  const rate = game.bankRate(give, 0), haveG = cnt(0, give);
+  const resp = lastResp ? lastResp.map((r) => `<span class="r${r.accept ? ' y' : ''}"><svg width="10" height="10"><circle cx="5" cy="5" r="4" fill="${pcol(r.player)}" stroke="#3a2c1c"/></svg>${s.players[r.player].name} ${r.accept ? 'yes' : 'no'}</span>`).join('') : '<span class="sub">Offer 1 for 1. Rivals answer on their notes.</span>';
+  $('#tradeNote').innerHTML = `<div class="bhd"><h2 class="h">Trade</h2><span class="sub" style="margin-left:auto">your bank rates on chips</span></div>
+    <div class="trl">You give</div><div class="chips">${its.map((it) => chip(it, give, 'give')).join('')}</div>
+    <div class="trl">You get</div><div class="chips">${its.map((it) => chip(it, get, 'get')).join('')}</div>
+    <div class="trbtns"><button class="pbtn" id="bankBtn" ${canAct && haveG >= rate && give !== get ? '' : 'disabled'}>Bank ${rate}:1</button><button class="pbtn teal" id="offerBtn" ${canAct && haveG >= 1 && give !== get ? '' : 'disabled'}>Offer to players</button></div>
+    <div class="resp">${resp}</div>`;
+}
+function renderLog() {
+  const s = st();
+  $('#log').innerHTML = s.log.slice(-22).reverse().map((l) => `<li><i style="background:${l.pid != null ? pcol(l.pid) : '#e9dcc0'}"></i><span>${l.text}</span></li>`).join('');
+}
+function renderCompass() {
+  $('#compass').innerHTML = `<svg width="64" height="44" viewBox="0 0 64 44"><ellipse cx="32" cy="24" rx="28" ry="14" fill="#fffaf0" stroke="#3a2c1c" stroke-width="1.2" opacity=".8"/><polygon points="32,10 36,24 32,38 28,24" fill="#e2634a" stroke="#3a2c1c" stroke-width=".8" transform="rotate(-63 32 24) scale(1 1)"/><text x="54" y="12" font-family="Gaegu" font-weight="700" font-size="13" fill="#3a2c1c">N</text></svg>`;
+}
+function renderAll() {
+  renderPieces(); renderHighlights(); renderBanner(); placeRobberIfIdle();
+  renderPlayers(); renderLobby(); renderRibbon(); renderBuildBar(); renderHand(); renderDice(); renderBarb(); renderTracks(); renderDevNote(); renderTrade(); renderLog();
+}
+function placeRobberIfIdle() { /* robber/pirate move only through movePiece animations */ }
+
+/* ---------- input ---------- */
+document.addEventListener('click', (ev) => {
+  const t = ev.target;
+  const opt = t.closest('[data-opt]');
+  if (opt) { const o = { ...st().opts }; o[opt.dataset.opt] = !o[opt.dataset.opt]; game.reset(o); return; }
+  const demo = t.closest('[data-demo]');
+  if (demo && !demo.disabled) {
+    const s = st(), d = demo.dataset.demo;
+    if (d === 'cheat') { game.cheat(); toast('<b>+2</b> of everything', '#2f8f8a'); return; }
+    if (s.turn !== 0 || s.phase === 'bots' || s.phase === 'robber') return;
+    mode = null; s.phase = 'roll';
+    if (d === 'seven') { robberTarget = 'robber'; game.roll({ total: 7 }); }
+    if (d === 'ship') game.roll({ event: 'ship', total: [5, 6, 8, 9, 10][Math.random() * 5 | 0] });
+    if (d === 'gate') { const opts = ['science', 'trade', 'politics'].filter((tr) => me().improvements[tr] >= 1); game.roll({ event: opts[Math.random() * opts.length | 0] || 'science', red: 1, yellow: 2 + (Math.random() * 4 | 0) }); }
+    return;
+  }
+  if (t.closest('#rollBtn')) { if (st().turn === 0 && st().phase === 'roll') game.roll(); return; }
+  if (t.closest('#endBtn')) { mode = null; game.endTurn(); return; }
+  const bb = t.closest('[data-build]');
+  if (bb && !bb.disabled) {
+    const ty = bb.dataset.build;
+    if (ty === 'improve') { const n = $('#tracksNote'); n.classList.remove('tracks-flash'); void n.offsetWidth; n.classList.add('tracks-flash'); return; }
+    if (ty === 'dev') { const r = game.buyDev(); if (r.ok) { dealNext = true; const a = elCenter(bb); flyTile(null, a, elCenter($('#cards')), { prog: true, color: '#8f6847', flip: true, dur: 800 }); toast(`You bought a <b>${r.card}</b>`, '#8f6847'); } return; }
+    mode = mode === ty ? null : ty; requestRender(); return;
+  }
+  const tb = t.closest('[data-track]');
+  if (tb && !tb.disabled) { const r = game.improve(tb.dataset.track); if (r.ok) { const a = elCenter(targetFor(0, TRACK[tb.dataset.track].comm)); for (let i = 0; i < me().improvements[tb.dataset.track]; i++) flyTile(TRACK[tb.dataset.track].comm, a, elCenter(tb), { delay: i * 80, dur: 600, fade: true }); } else toast(r.reason); return; }
+  const rt = t.closest('[data-rt]'); if (rt) { robberTarget = rt.dataset.rt; requestRender(); return; }
+  const gv = t.closest('[data-give]'); if (gv) { give = gv.dataset.give; if (give === get) get = items().find((i) => i !== give); renderTrade(); return; }
+  const gt = t.closest('[data-get]'); if (gt) { get = gt.dataset.get; if (give === get) give = items().find((i) => i !== get); renderTrade(); return; }
+  if (t.closest('#bankBtn')) { const r = game.bankTrade(give, get); if (!r.ok) toast(r.reason); return; }
+  if (t.closest('#offerBtn')) { game.offerTrade({ [give]: 1 }, { [get]: 1 }); return; }
+  const nb = t.closest('[data-nudge]');
+  if (nb) { const pid = +nb.dataset.nudge; nudgeN[pid] = (nudgeN[pid] || 0) + 1; clearTimeout(nudgeT[pid]); nudgeT[pid] = setTimeout(() => { nudgeN[pid] = 0; renderPlayers(); }, 1500); game.nudge(0, pid); renderPlayers(); return; }
+  const pc = t.closest('[data-prog]');
+  if (pc) { playCardFx(pc, () => game.playProgress(+pc.dataset.prog)); return; }
+  const dv = t.closest('[data-dev]');
+  if (dv) { playCardFx(dv, () => game.playDev(+dv.dataset.dev)); return; }
+  const spot = t.closest('#board [data-id]');
+  if (spot) {
+    const s = st(), id = spot.dataset.id;
+    if (spot.dataset.kind === 'robber') { game.moveRobber(+id); return; }
+    if (spot.dataset.kind === 'pirate') { game.movePirate(+id); return; }
+    if (mode) { const ty = mode; const r = game.build(ty, id); if (r.ok) { mode = null; requestRender(); } else toast(r.reason); }
+  }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode) { mode = null; requestRender(); } });
+function playCardFx(el, act) {
+  const s = st();
+  if (s.turn !== 0 || s.phase === 'bots') { toast('Wait for your turn'); return; }
+  const r = el.getBoundingClientRect(), sr = stageRect();
+  const clone = el.cloneNode(true); clone.classList.remove('deal'); clone.classList.add('flyc');
+  clone.style.width = r.width + 'px'; clone.style.height = r.height + 'px'; clone.style.margin = '0';
+  $('#fly').appendChild(clone);
+  const x0 = r.left - sr.left, y0 = r.top - sr.top, bw = $('#boardWrap').getBoundingClientRect();
+  const cx = bw.left - sr.left + bw.width / 2 - r.width / 2, cy = bw.top - sr.top + bw.height / 2 - r.height / 2;
+  const before = { ...me().res };
+  const res = act();
+  if (!res || !res.ok) { clone.remove(); return; }
+  const gains = RES.filter((it) => me().res[it] > before[it]).map((it) => ({ it, n: me().res[it] - before[it] }));
+  gains.forEach((g) => hold(0, g.it, g.n));
+  requestRender();
+  clone.animate([
+    { transform: `translate(${x0}px,${y0}px) rotate(0)`, opacity: 1 },
+    { transform: `translate(${cx}px,${cy - 30}px) scale(1.7) rotateY(360deg) rotate(-3deg)`, offset: .35, opacity: 1 },
+    { transform: `translate(${cx}px,${cy - 30}px) scale(1.75) rotateY(360deg) rotate(2deg)`, offset: .7, opacity: 1 },
+    { transform: `translate(${cx + 260}px,${cy - 260}px) scale(.6) rotate(40deg)`, opacity: 0 },
+  ], { duration: 1700, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }).finished.then(() => clone.remove());
+  const e = epoch;
+  setTimeout(() => {
+    gains.forEach((g) => { for (let i = 0; i < g.n; i++) flyTile(g.it, [cx + r.width / 2, cy + r.height / 2], elCenter(targetFor(0, g.it)), { delay: i * 90 }).then(() => { if (e !== epoch) return; hold(0, g.it, -1); requestRender(); }); });
+    toast(`You played <b>${res.card.name || res.card}</b>`, res.card.track ? TRACK[res.card.track].c : '#8f6847');
+  }, 1100);
+}
+
+renderCompass();
+game.reset({ seafarers: true, citiesKnights: true });
+})();
+</script>
+</body>
+</html>

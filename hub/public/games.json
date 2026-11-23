@@ -409,5 +409,16 @@
     "url": "https://kaiten-party.beancryptomogul.workers.dev/",
     "bg": "#24345a",
     "cover": { "type": "image", "src": "kaiten-party.svg" }
+  },
+  {
+    "id": "catan",
+    "name": "Catan",
+    "kind": "Trading & building",
+    "blurb": "Settle a 3D archipelago, with Seafarers, Cities & Knights and 5-6 players as options.",
+    "players": "2–6",
+    "time": "90 min",
+    "url": "https://catan.beancryptomogul.workers.dev/",
+    "bg": "#4bb5d1",
+    "cover": { "type": "image", "src": "covers/catan.webp" }
   }
 ]

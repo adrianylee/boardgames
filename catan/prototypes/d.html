@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Catan · Night Harbor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a13; --ink:#0a1120; --line:rgba(140,190,255,.13); --line2:rgba(140,190,255,.26);
+  --text:#e6eefc; --dim:#8a9ab8; --faint:#56647f; --cyan:#5fe1ff; --red:#ff4d5e; --amber:#ffc24a; --green:#5be38f; --blue:#6aa2ff;
+  --spring:cubic-bezier(.34,1.56,.64,1); --snap:cubic-bezier(.2,.9,.25,1);
+  --mono:'JetBrains Mono',ui-monospace,monospace; --head:'Space Grotesk',sans-serif; --sans:'Inter',system-ui,sans-serif;
+  --brick:#e0603d; --lumber:#2fa565; --wool:#93d35a; --grain:#f0c43c; --ore:#8d9bb4; --paper:#b9f0c6; --cloth:#ffd98a; --coin:#9ec0ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden;background:var(--bg)}
+body{font-family:var(--sans);color:var(--text);font-size:12px;position:relative;
+  background:radial-gradient(1200px 600px at 50% -10%,#10203c 0%,transparent 60%),radial-gradient(800px 500px at 100% 100%,#0d1a30 0%,transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* top bar */
+#top{position:absolute;left:16px;right:16px;top:0;height:48px;display:flex;align-items:center;gap:18px}
+.brand{display:flex;align-items:baseline;gap:10px}
+.brand b{font-family:var(--head);font-size:19px;letter-spacing:.22em;font-weight:700}
+.brand span{font-family:var(--mono);font-size:10px;color:var(--cyan);letter-spacing:.2em;text-shadow:0 0 10px rgba(95,225,255,.6)}
+.chip{font-family:var(--mono);font-size:10px;letter-spacing:.12em;padding:4px 8px;border:1px solid var(--line2);border-radius:4px;color:var(--dim)}
+.chip.on{color:var(--cyan);border-color:rgba(95,225,255,.45);box-shadow:0 0 12px rgba(95,225,255,.15) inset}
+#turnchip{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;letter-spacing:.1em;padding:5px 12px;border-radius:20px;border:1px solid var(--line2);background:rgba(10,18,34,.7)}
+#turnchip i{width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px currentColor;background:currentColor}
+.spacer{flex:1}
+#demo{display:flex;align-items:center;gap:4px;padding:3px;border:1px dashed rgba(140,190,255,.2);border-radius:7px}
+#demo em{font-style:normal;font-family:var(--mono);font-size:9px;letter-spacing:.16em;color:var(--faint);padding:0 6px}
+#demo button{font-family:var(--mono);font-size:10px;padding:5px 9px;border-radius:5px;color:var(--dim);letter-spacing:.04em;transition:all .15s}
+#demo button:hover{background:rgba(95,225,255,.1);color:var(--cyan)}
+
+/* grid */
+#app{position:absolute;left:16px;right:16px;top:52px;bottom:16px;display:grid;grid-template-columns:268px 1fr 312px;gap:12px}
+.col{display:flex;flex-direction:column;gap:8px;min-height:0}
+.panel{position:relative;background:linear-gradient(180deg,rgba(20,31,54,.74),rgba(10,16,31,.78));border:1px solid var(--line);border-radius:10px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.045),0 12px 30px rgba(0,0,0,.35);backdrop-filter:blur(10px)}
+.ph{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.ph:before{content:"";width:6px;height:6px;border:1px solid var(--cyan);transform:rotate(45deg);box-shadow:0 0 6px var(--cyan)}
+.ph .r{margin-left:auto;color:var(--faint);letter-spacing:.08em}
+
+/* players */
+.pp{height:146px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;transition:border-color .3s,box-shadow .3s;overflow:hidden}
+.pp .bar{position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;box-shadow:0 0 10px currentColor;background:currentColor}
+.pp.turn{border-color:var(--pc);box-shadow:0 0 0 1px var(--pc),0 0 26px -4px var(--pc),inset 0 1px 0 rgba(255,255,255,.06)}
+.pp.turn .timer{position:absolute;left:0;bottom:0;height:2px;background:var(--pc);box-shadow:0 0 8px var(--pc);animation:timer 30s linear forwards}
+@keyframes timer{from{width:100%}to{width:0}}
+.pp .hd{display:flex;align-items:center;gap:8px}
+.pp .nm{font-family:var(--head);font-size:15px;font-weight:600;letter-spacing:.02em}
+.pp .st{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--faint)}
+.pp.turn .st{color:var(--pc)}
+.pp .vp{margin-left:auto;text-align:right;line-height:1}
+.pp .vp b{font-family:var(--mono);font-size:26px;font-weight:800;display:block}
+.pp .vp small{font-family:var(--mono);font-size:8.5px;color:var(--faint);letter-spacing:.14em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.stat{background:rgba(5,10,20,.5);border:1px solid rgba(140,190,255,.08);border-radius:5px;padding:4px 6px}
+.stat small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:.12em;color:var(--faint)}
+.stat b{font-family:var(--mono);font-size:14px;font-weight:700}
+.stat b.warn{color:var(--red)}
+.pp .ft{display:flex;align-items:center;gap:5px;margin-top:auto}
+.badge{font-family:var(--mono);font-size:8.5px;letter-spacing:.1em;padding:3px 6px;border-radius:3px;border:1px solid var(--line2);color:var(--faint)}
+.badge.lit{color:var(--amber);border-color:rgba(255,194,74,.5);box-shadow:0 0 10px rgba(255,194,74,.18) inset}
+.nudge{margin-left:auto;font-family:var(--mono);font-size:9.5px;letter-spacing:.08em;padding:4px 8px;border-radius:4px;border:1px solid var(--line2);color:var(--dim);transition:all .15s}
+.nudge:hover{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px rgba(95,225,255,.25)}
+.nudge b{color:var(--cyan);margin-left:4px}
+.bump{animation:bump .45s var(--spring)}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.35);color:#fff;text-shadow:0 0 12px currentColor}100%{transform:scale(1)}}
+.shake{animation:shake .5s}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+
+/* lobby */
+#lobby{flex:1;padding:12px;display:flex;flex-direction:column;gap:9px}
+.tog{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:6px;border:1px solid rgba(140,190,255,.08);background:rgba(5,10,20,.45);cursor:pointer}
+.tog .sw{width:30px;height:16px;border-radius:9px;background:#1b2740;position:relative;transition:background .2s}
+.tog .sw:after{content:"";position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#7b8aa8;transition:all .25s var(--spring)}
+.tog.on .sw{background:rgba(95,225,255,.3)}
+.tog.on .sw:after{left:16px;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+.tog b{font-family:var(--head);font-size:12.5px;font-weight:600}
+.tog small{display:block;font-size:10px;color:var(--faint)}
+.legal{margin-top:auto;font-size:9.5px;line-height:1.45;color:var(--faint)}
+.legal a{color:var(--cyan);text-decoration:none}
+
+/* board */
+#boardp{height:488px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#0d2846 0%,#081830 55%,#050d1c 100%)}
+#boardp:before{content:"";position:absolute;inset:0;border-radius:10px;opacity:.9;
+  background-image:linear-gradient(rgba(95,225,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(95,225,255,.055) 1px,transparent 1px);
+  background-size:28px 28px;animation:grid 14s linear infinite}
+@keyframes grid{to{background-position:28px 28px}}
+#board{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+#hint{position:absolute;left:50%;top:10px;transform:translateX(-50%) translateY(-40px);opacity:0;transition:all .3s var(--spring);
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;padding:6px 14px;border-radius:16px;background:rgba(6,12,24,.85);border:1px solid rgba(95,225,255,.45);color:var(--cyan);box-shadow:0 0 20px rgba(95,225,255,.2);white-space:nowrap;pointer-events:none}
+#hint.show{transform:translateX(-50%);opacity:1}
+#boardp .corner{position:absolute;font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:rgba(140,190,255,.35)}
+.hex-land{transition:filter .2s}
+.tok text{font-family:var(--mono);font-weight:800}
+.hot{cursor:pointer}
+.hotv{fill:rgba(95,225,255,.18);stroke:var(--cyan);stroke-width:1.6;animation:hotp 1s ease-in-out infinite alternate}
+.hote{stroke:var(--cyan);stroke-width:7;stroke-linecap:round;opacity:.55;animation:hotp2 .9s ease-in-out infinite alternate}
+.hoth{fill:rgba(95,225,255,.16);stroke:var(--cyan);stroke-width:3;animation:hotp2 .9s ease-in-out infinite alternate;filter:drop-shadow(0 0 6px var(--cyan))}
+.hoth.sea{fill:rgba(255,77,94,.12);stroke:var(--red);stroke-width:2;filter:none}
+.hot:hover .hotv,.hot:hover.hotv{fill:rgba(95,225,255,.55)}
+.hot:hover .hote,.hote.hot:hover{opacity:1}
+.hot:hover .hoth{fill:rgba(95,225,255,.25)}
+@keyframes hotp{from{stroke-opacity:.4}to{stroke-opacity:1}}
+@keyframes hotp2{from{opacity:.35}to{opacity:1}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .6s var(--spring)}
+@keyframes pop{0%{transform:scale(0) translateY(-10px);opacity:0}60%{opacity:1}100%{transform:scale(1)}}
+.draw{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .45s var(--snap) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.kring{transform-box:fill-box;transform-origin:center;animation:kring 1.8s ease-in-out infinite}
+@keyframes kring{0%,100%{stroke-opacity:.9;transform:scale(1)}50%{stroke-opacity:.35;transform:scale(1.12)}}
+.shimmer{animation:shim 2.6s ease-in-out infinite}
+@keyframes shim{0%,100%{opacity:.08}50%{opacity:.35}}
+#robber,#pirate{transition:transform .8s var(--spring)}
+.lost{animation:lost 1s ease-out 3}
+@keyframes lost{0%{stroke-opacity:1;r:8}100%{stroke-opacity:0;r:26}}
+
+/* hand */
+#handp{height:128px;padding:10px 12px;display:flex;gap:10px;align-items:stretch}
+#hand{display:flex;gap:7px;flex:1}
+.card{flex:1;position:relative;border-radius:8px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.15)),#0b1426;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s var(--spring),box-shadow .2s}
+.card .top{height:44px;background:var(--c);display:flex;align-items:center;justify-content:center;position:relative}
+.card .top svg{width:28px;height:28px}
+.card.comm .top{clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%)}
+.card .n{font-family:var(--mono);font-size:24px;font-weight:800;text-align:center;line-height:1;margin-top:6px;display:block}
+.card .lb{font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;text-align:center;color:var(--dim);text-transform:uppercase;margin-top:3px}
+.card.zero{opacity:.38}
+.card.zero .top{filter:saturate(.3)}
+.card:not(.zero){box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent),0 6px 18px -8px var(--c)}
+.sep{width:1px;background:var(--line2);margin:6px 2px}
+#limit{width:120px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding-left:8px;border-left:1px solid var(--line)}
+#limit .big{font-family:var(--mono);font-size:30px;font-weight:800;line-height:1}
+#limit .big small{font-size:13px;color:var(--faint);font-weight:500}
+.meter{height:5px;border-radius:3px;background:#16213a;overflow:hidden;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;transition:width .5s var(--snap)}
+#limit .note{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--faint)}
+#limit .note.warn{color:var(--red);animation:hotp2 .7s infinite alternate}
+
+/* row2 */
+#row2{height:112px;display:flex;gap:8px}
+#progp{width:318px;padding:10px 12px;display:flex;flex-direction:column;gap:7px}
+#progs{display:flex;gap:6px;flex:1}
+.pc{width:68px;border-radius:7px;padding:6px 6px;position:relative;text-align:left;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 28%,#0b1426),#0b1426 80%);transition:transform .2s var(--spring),box-shadow .2s;display:flex;flex-direction:column}
+.pc:hover:not(:disabled){transform:translateY(-6px);box-shadow:0 0 18px -2px var(--c)}
+.pc .k{font-family:var(--mono);font-size:7.5px;letter-spacing:.14em;color:var(--c);text-transform:uppercase}
+.pc .t{font-family:var(--head);font-size:11px;font-weight:600;line-height:1.1;margin-top:3px}
+.pc .gl{margin-top:auto;align-self:flex-end;width:14px;height:14px;border-radius:50%;border:1.5px solid var(--c);box-shadow:0 0 8px var(--c)}
+.pc.empty{border-style:dashed;border-color:var(--line2);background:none;opacity:.5;cursor:default}
+#tracksp{flex:1;padding:9px 12px;display:flex;flex-direction:column;gap:5px}
+.trk{display:grid;grid-template-columns:68px 1fr 150px 50px;align-items:center;gap:8px;height:22px}
+.trk .tn{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--c);font-weight:700}
+.segs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;position:relative}
+.seg{height:14px;border-radius:2px;background:#131d33;border:1px solid rgba(140,190,255,.08);position:relative}
+.seg.on{background:var(--c);box-shadow:0 0 8px -1px var(--c);border-color:transparent}
+.seg.metro:after{content:"M";position:absolute;right:2px;top:0;font-family:var(--mono);font-size:8px;font-weight:800;line-height:12px;color:rgba(255,255,255,.35)}
+.seg.on.metro:after{color:rgba(0,0,0,.55)}
+.seg .rv{position:absolute;bottom:-5px;width:5px;height:5px;border-radius:50%;border:1px solid #050a14}
+.seg .mo{position:absolute;left:2px;top:2px;width:8px;height:8px;transform:rotate(45deg);border:1px solid #050a14}
+.trk .nx{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trk .nx b{font-family:var(--mono);color:var(--text)}
+.up{font-family:var(--mono);font-size:10px;padding:3px 0;border-radius:4px;border:1px solid var(--c);color:var(--c);transition:all .15s}
+.up:hover:not(:disabled){background:var(--c);color:#06101e;box-shadow:0 0 12px var(--c)}
+.up:disabled{opacity:.3;border-color:var(--line2);color:var(--faint)}
+.flash{animation:flash .8s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--cyan),0 0 30px var(--cyan)}100%{box-shadow:0 0 0 0 transparent}}
+
+/* build bar */
+#buildp{height:76px;padding:8px;display:flex;gap:6px}
+.bb{flex:1;border-radius:7px;border:1px solid rgba(140,190,255,.1);background:rgba(5,10,20,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all .15s var(--snap);position:relative}
+.bb svg{width:22px;height:18px}
+.bb .l{font-family:var(--head);font-size:11px;font-weight:600}
+.cost{display:flex;gap:2px}
+.cost i{width:9px;height:9px;border-radius:2px;background:var(--c);box-shadow:0 0 4px -1px var(--c)}
+.cost.txt{font-family:var(--mono);font-size:9px;color:var(--dim)}
+.bb:hover:not(:disabled){border-color:var(--cyan);background:rgba(95,225,255,.07);transform:translateY(-2px)}
+.bb.sel{border-color:var(--cyan);background:rgba(95,225,255,.14);box-shadow:0 0 18px -4px var(--cyan)}
+.bb:disabled{opacity:.32}
+.bb .cnt{position:absolute;right:5px;top:4px;font-family:var(--mono);font-size:8.5px;color:var(--faint)}
+
+/* right */
+#dicep{height:150px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#dice{display:flex;align-items:center;gap:10px}
+.die{width:46px;height:46px;border-radius:9px;position:relative;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;transition:transform .5s var(--spring)}
+.die.red{background:linear-gradient(145deg,#ff6170,#c8233a);box-shadow:0 0 16px -3px #ff4d5e,inset 0 1px 0 rgba(255,255,255,.35)}
+.die.yel{background:linear-gradient(145deg,#ffe07a,#e3a51d);box-shadow:0 0 16px -3px #ffc24a,inset 0 1px 0 rgba(255,255,255,.45)}
+.die .p{width:7px;height:7px;border-radius:50%;place-self:center;background:#fff}
+.die.yel .p{background:#3a2604}
+.die.ev{background:linear-gradient(145deg,#f4f7ff,#b5c2dc);display:flex;align-items:center;justify-content:center;padding:4px}
+.die.ev svg{width:34px;height:34px}
+.die.roll{animation:tumble .12s linear infinite}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}50%{transform:rotate(12deg) translateY(-4px)}100%{transform:rotate(-8deg)}}
+#total{margin-left:auto;text-align:right;line-height:1}
+#total b{font-family:var(--mono);font-size:40px;font-weight:800;display:block}
+#total small{font-family:var(--mono);font-size:9px;letter-spacing:.14em;color:var(--faint)}
+#total b.seven{color:var(--red);text-shadow:0 0 18px var(--red)}
+.acts{display:flex;gap:6px;margin-top:auto}
+.btn{flex:1;font-family:var(--head);font-weight:700;font-size:13px;letter-spacing:.06em;padding:9px 0;border-radius:7px;border:1px solid var(--line2);transition:all .15s var(--snap)}
+.btn.pri{background:linear-gradient(180deg,#68e6ff,#22b5e0);color:#03121e;border-color:transparent;box-shadow:0 0 22px -4px var(--cyan)}
+.btn.pri:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 0 30px -2px var(--cyan)}
+.btn:hover:not(:disabled){border-color:var(--cyan)}
+.btn:disabled{opacity:.35;box-shadow:none}
+.btn.pri:disabled{background:rgba(95,225,255,.06);color:var(--dim);border-color:var(--line2)}
+#tradep .btn{flex:none}
+#barbp{height:136px;padding:10px 12px;display:flex;flex-direction:column;gap:9px}
+#track{position:relative;height:26px;display:grid;grid-template-columns:repeat(8,1fr);align-items:center}
+#track .node{justify-self:center;width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,77,94,.4);background:#0b1426;z-index:1}
+#track .node.past{background:rgba(255,77,94,.55);border-color:var(--red)}
+#track .node.end{width:16px;height:16px;border-radius:3px;transform:rotate(45deg);border-color:var(--red);box-shadow:0 0 10px rgba(255,77,94,.5)}
+#track .line{position:absolute;left:6%;right:6%;top:50%;height:2px;background:linear-gradient(90deg,rgba(255,77,94,.15),rgba(255,77,94,.6))}
+#track .fill{position:absolute;left:6%;top:50%;height:2px;background:var(--red);box-shadow:0 0 8px var(--red);transition:width .9s var(--snap)}
+#bship{position:absolute;top:-6px;width:30px;height:24px;margin-left:-15px;transition:left .9s var(--spring);z-index:2;filter:drop-shadow(0 0 6px rgba(255,77,94,.8))}
+.gauge{display:grid;grid-template-columns:62px 1fr 26px;align-items:center;gap:8px}
+.gauge small{font-family:var(--mono);font-size:8.5px;letter-spacing:.12em;color:var(--dim)}
+.gauge b{font-family:var(--mono);font-size:14px;font-weight:800;text-align:right}
+#threat{font-family:var(--mono);font-size:9px;letter-spacing:.14em;display:flex;justify-content:space-between}
+#threat .lvl{padding:2px 6px;border-radius:3px}
+#threat .lvl.hi{color:#fff;background:rgba(255,77,94,.25);border:1px solid var(--red);animation:pulse 1s ease-in-out infinite}
+#threat .lvl.ok{color:var(--cyan);border:1px solid rgba(95,225,255,.4)}
+@keyframes pulse{50%{box-shadow:0 0 16px rgba(255,77,94,.7)}}
+#tradep{height:252px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;gap:4px;margin-left:auto}
+.tabs button{font-family:var(--mono);font-size:9px;letter-spacing:.12em;padding:3px 8px;border-radius:4px;color:var(--faint);border:1px solid transparent}
+.tabs button.on{color:var(--cyan);border-color:rgba(95,225,255,.4);background:rgba(95,225,255,.08)}
+.trow small{display:block;font-family:var(--mono);font-size:8.5px;letter-spacing:.14em;color:var(--faint);margin-bottom:4px}
+.chips{display:flex;gap:4px}
+.tc{flex:1;height:38px;border-radius:6px;border:1px solid rgba(140,190,255,.1);background:rgba(5,10,20,.5);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all .15s var(--snap)}
+.tc i{width:14px;height:14px;border-radius:3px;background:var(--c);box-shadow:0 0 6px -1px var(--c)}
+.tc.comm i{border-radius:50%}
+.tc span{font-family:var(--mono);font-size:9px;color:var(--dim)}
+.tc.sel{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);box-shadow:0 0 12px -3px var(--c)}
+.tc:disabled{opacity:.3}
+.tc .q{position:absolute;right:2px;top:1px;font-family:var(--mono);font-size:9px;font-weight:800;color:var(--c)}
+.resp{display:flex;gap:4px}
+.rs{flex:1;display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:5px;background:rgba(5,10,20,.5);border:1px solid rgba(140,190,255,.08);font-size:10.5px}
+.rs i{width:7px;height:7px;border-radius:50%}
+.rs b{margin-left:auto;font-family:var(--mono);font-size:8.5px;letter-spacing:.06em}
+.rs b.y{color:var(--green)} .rs b.n{color:var(--red)} .rs b.w{color:var(--faint)}
+.rs.in{animation:pop .4s var(--spring)}
+#logp{flex:1;min-height:0;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#log{flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;mask-image:linear-gradient(transparent,#000 30%)}
+#log div{display:flex;gap:7px;font-size:10.5px;line-height:1.35;color:var(--dim);animation:logIn .3s var(--snap)}
+#log div i{flex:none;width:6px;height:6px;border-radius:50%;margin-top:4px}
+#log div .tm{font-family:var(--mono);font-size:9px;color:var(--faint);flex:none}
+#log div:last-child{color:var(--text)}
+@keyframes logIn{from{opacity:0;transform:translateX(8px)}}
+
+/* fx */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:50}
+.ftok{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:5px;background:var(--c);box-shadow:0 0 14px var(--c),inset 0 1px 0 rgba(255,255,255,.5);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:9px;font-weight:800;color:rgba(0,0,0,.6)}
+.ftok.comm{border-radius:50%}
+.ftok.back{background:linear-gradient(145deg,#2a3b63,#141e36);border:1px solid var(--c);color:var(--c)}
+.trail{position:absolute;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);animation:trail .5s ease-out forwards}
+@keyframes trail{to{opacity:0;transform:scale(.2)}}
+.floater{position:absolute;font-family:var(--mono);font-weight:800;font-size:14px;animation:floatUp 1.2s var(--snap) forwards;text-shadow:0 0 10px currentColor}
+@keyframes floatUp{from{opacity:1;transform:translate(-50%,0)}to{opacity:0;transform:translate(-50%,-34px)}}
+#overlay{position:absolute;z-index:40;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s}
+#overlay.show{opacity:1;pointer-events:auto}
+.atk{width:460px;padding:20px 24px;border-radius:12px;background:rgba(6,10,20,.92);border:1px solid rgba(255,77,94,.55);box-shadow:0 0 60px -10px rgba(255,77,94,.6);text-align:center;animation:pop .5s var(--spring)}
+.atk h2{font-family:var(--head);font-size:13px;letter-spacing:.3em;color:var(--red)}
+.atk .vs{display:flex;align-items:center;justify-content:center;gap:28px;margin:14px 0}
+.atk .side b{font-family:var(--mono);font-size:56px;font-weight:800;line-height:1;display:block}
+.atk .side small{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--dim)}
+.atk .x{font-family:var(--head);font-size:16px;color:var(--faint)}
+.atk .contrib{display:flex;gap:6px;justify-content:center;margin-bottom:12px}
+.atk .contrib div{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid var(--line2)}
+.atk .res{font-family:var(--head);font-size:20px;font-weight:700;letter-spacing:.08em;opacity:0;transform:scale(.7);transition:all .4s var(--spring)}
+.atk .res.show{opacity:1;transform:none}
+.atk .res small{display:block;font-family:var(--sans);font-size:12px;font-weight:500;color:var(--dim);letter-spacing:0;margin-top:4px}
+.played{width:200px;height:250px;border-radius:14px;padding:18px;border:1px solid var(--c);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 35%,#0b1426),#0b1426 75%);box-shadow:0 0 60px -6px var(--c);animation:playIn 1.6s var(--spring) forwards;text-align:left;display:flex;flex-direction:column}
+.played .k{font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--c)}
+.played h3{font-family:var(--head);font-size:24px;margin-top:10px;line-height:1.05}
+.played p{margin-top:12px;font-size:12.5px;color:var(--dim);line-height:1.45}
+.played .gl{margin-top:auto;width:36px;height:36px;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 16px var(--c)}
+@keyframes playIn{0%{transform:translateY(240px) scale(.4) rotate(-8deg);opacity:0}25%{transform:none;opacity:1}80%{transform:none;opacity:1}100%{transform:translateY(-30px) scale(.9);opacity:0}}
+#toasts{position:absolute;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.toast{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:9px;background:rgba(8,14,28,.95);border:1px solid var(--pc);box-shadow:0 0 24px -6px var(--pc);font-size:12px;animation:toastIn .45s var(--spring)}
+.toast i{width:9px;height:9px;border-radius:50%;background:var(--pc);box-shadow:0 0 8px var(--pc)}
+.toast b{font-family:var(--head)}
+.toast.out{transition:all .3s;opacity:0;transform:translateX(30px)}
+@keyframes toastIn{from{opacity:0;transform:translateX(40px)}}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="brand"><b>CATAN</b><span>NIGHT HARBOR</span></div>
+  <div class="chip mono" id="round">R4</div>
+  <div class="chip" id="chipSea">SEAFARERS</div>
+  <div class="chip" id="chipCk">CITIES &amp; KNIGHTS</div>
+  <div class="spacer"></div>
+  <div id="turnchip"><i></i><span></span></div>
+  <div class="spacer"></div>
+  <div id="demo"><em>DEMO</em>
+    <button id="d7">Roll 7</button><button id="dShip">Barbarian ship</button><button id="dGate">Gate roll</button><button id="dRes">+Resources</button>
+  </div>
+</div>
+<div id="app">
+  <div class="col" id="left">
+    <div id="players" style="display:flex;flex-direction:column;gap:8px"></div>
+    <div class="panel" id="lobby">
+      <div class="ph">Lobby · host options<span class="r">ROOM 7Q4K</span></div>
+      <div class="tog" id="tSea"><div class="sw"></div><div><b>Seafarers</b><small>Islands, ships, pirate, gold</small></div></div>
+      <div class="tog" id="tCk"><div class="sw"></div><div><b>Cities &amp; Knights</b><small>Commodities, knights, barbarians</small></div></div>
+      <div class="legal">Not affiliated with CATAN GmbH. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.catan.com/" target="_blank" rel="noopener">catan.com</a></div>
+    </div>
+  </div>
+  <div class="col" id="center">
+    <div class="panel" id="boardp">
+      <svg id="board"></svg>
+      <div id="hint"></div>
+      <div class="corner" style="left:12px;top:9px" id="cTL">SECTOR · ARCHIPELAGO</div>
+      <div class="corner" style="right:12px;bottom:8px" id="cBR"></div>
+    </div>
+    <div class="panel" id="handp">
+      <div id="hand"></div>
+      <div id="limit"></div>
+    </div>
+    <div id="row2">
+      <div class="panel" id="progp"><div class="ph" id="progH">Progress cards</div><div id="progs"></div></div>
+      <div class="panel" id="tracksp"></div>
+    </div>
+    <div class="panel" id="buildp"></div>
+  </div>
+  <div class="col" id="right">
+    <div class="panel" id="dicep">
+      <div class="ph" id="diceH">Dice</div>
+      <div id="dice">
+        <div class="die red" id="dR"></div><div class="die yel" id="dY"></div><div class="die ev" id="dE"></div>
+        <div id="total"><b class="mono" id="tot">–</b><small id="totL">TOTAL</small></div>
+      </div>
+      <div class="acts"><button class="btn pri" id="rollBtn">ROLL</button><button class="btn" id="endBtn">END TURN</button></div>
+    </div>
+    <div class="panel" id="barbp"></div>
+    <div class="panel" id="tradep"></div>
+    <div class="panel" id="logp"><div class="ph">Event log<span class="r" id="logN"></span></div><div id="log"></div></div>
+  </div>
+</div>
+<div id="overlay"></div>
+<div id="fx"></div>
+<div id="toasts"></div>
+
+<script src="mock.js"></script>
+<script>
+const game = CatanMock.createGame({ seafarers: true, citiesKnights: true });
+game.botDelay = 1100;
+const { RES, COMM } = CatanMock;
+const S = 40;
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s) => document.querySelector(s);
+const COL = { brick: "#e0603d", lumber: "#2fa565", wool: "#93d35a", grain: "#f0c43c", ore: "#8d9bb4", paper: "#b9f0c6", cloth: "#ffd98a", coin: "#9ec0ff" };
+const TERR = { forest: "#1e8a55", pasture: "#79c24c", fields: "#e2b236", hills: "#d0573a", mountains: "#6c7a95", desert: "#b8996a", gold: "#f2c331" };
+const TERR_HI = { forest: "#5fe7a0", pasture: "#c8ff8a", fields: "#ffe38a", hills: "#ff9a7a", mountains: "#c3d0ec", desert: "#ecd3a6", gold: "#fff1a8" };
+const TRK = { trade: "#ffc24a", politics: "#6aa2ff", science: "#5be38f" };
+const PCOL = (pid) => ({ 0: "#ff4d5e", 1: "#4f8dff", 2: "#ff9d2e", 3: "#f3efe4" })[pid];
+const P = (pid) => game.state.players[pid];
+const ck = () => game.state.opts.citiesKnights, sea = () => game.state.opts.seafarers;
+
+// ---------- glyphs ----------
+const GLYPH = {
+  forest: '<path d="M-9 7 L-3.5 -7 L2 7 Z M-1 7 L4.5 -3 L10 7 Z"/>',
+  pasture: '<circle cx="-4" cy="0" r="4"/><circle cx="1" cy="-2" r="4.5"/><circle cx="5" cy="1" r="3.8"/><rect x="-6" y="1" width="12" height="4" rx="2"/><rect x="-5" y="4" width="2" height="4"/><rect x="3" y="4" width="2" height="4"/>',
+  fields: '<g fill="none" stroke-width="1.8" stroke-linecap="round"><path d="M-4 8 V-7 M-4 -3 l-3 -3 M-4 -3 l3 -3 M-4 1 l-3 -3 M-4 1 l3 -3 M-4 5 l-3 -3 M-4 5 l3 -3"/><path d="M4 8 V-7 M4 -3 l-3 -3 M4 -3 l3 -3 M4 1 l-3 -3 M4 1 l3 -3 M4 5 l-3 -3 M4 5 l3 -3"/></g>',
+  hills: '<rect x="-9" y="-6" width="8" height="5" rx=".8"/><rect x="1" y="-6" width="8" height="5" rx=".8"/><rect x="-4" y="0" width="8" height="5" rx=".8"/><rect x="-13" y="0" width="8" height="5" rx=".8" opacity=".6"/><rect x="5" y="0" width="8" height="5" rx=".8" opacity=".6"/>',
+  mountains: '<path d="M-11 7 L-4 -7 L1 1 L4 -3 L11 7 Z"/>',
+  desert: '<circle cx="4" cy="-3" r="3.5"/><path d="M-11 6 Q-4 0 2 5 Q7 2 11 6 Z"/>',
+  gold: '<path d="M0 -8 L8 -1 L0 8 L-8 -1 Z"/><path d="M-8 -1 H8 M0 -8 L-3 -1 L0 8 L3 -1 Z" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1"/>',
+};
+const ICON = {
+  brick: GLYPH.hills, lumber: GLYPH.forest, wool: GLYPH.pasture, grain: GLYPH.fields, ore: GLYPH.mountains,
+  paper: '<path d="M-6 -8 H4 L7 -5 V8 H-6 Z"/><path d="M-3 -3 H4 M-3 0 H4 M-3 3 H2" stroke="rgba(255,255,255,.7)" stroke-width="1.2"/>',
+  cloth: '<path d="M-8 -6 Q0 -9 8 -6 V6 Q0 3 -8 6 Z"/><path d="M-4 -7 V5 M0 -7.5 V4 M4 -7 V5" stroke="rgba(255,255,255,.6)" stroke-width="1"/>',
+  coin: '<circle r="7.5"/><circle r="4.5" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.2"/>',
+};
+const svgIcon = (item, fill = "rgba(0,0,0,.55)") => `<svg viewBox="-12 -10 24 20"><g fill="${fill}" stroke="${fill}">${ICON[item]}</g></svg>`;
+const SHIP_ICON = '<path d="M-11 3 L11 3 L7 9 L-7 9 Z"/><path d="M-1 2 V-10 L8 1 Z"/><path d="M-3 1 L-3 -7 L-9 1 Z" opacity=".7"/>';
+const GATE_ICON = '<path d="M-9 9 V-3 Q-9 -10 0 -10 Q9 -10 9 -3 V9 H4 V-1 Q4 -5 0 -5 Q-4 -5 -4 -1 V9 Z"/>';
+
+// ---------- view state ----------
+let mode = null; // {kind:'build', type} | {kind:'robber'}
+let held = {}; let heldProg = {};
+let lastVp = {}, lastShown = {};
+let lastBuilt = null;
+let dispBarb = 4;
+let defenders = {};
+let nudgeCount = {};
+let tradeTab = "bank", bankGive = null, bankGet = null, offerGive = {}, offerGet = {}, offerResp = null;
+let busyAnim = 0, lastRollTxt = "";
+let chain = Promise.resolve();
+const q = (fn) => (chain = chain.then(() => { busyAnim++; return fn(); }).catch((e) => console.error(e)).finally(() => { busyAnim--; render(); }));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const hold = (pid, item, n = 1) => { held[pid] = held[pid] || {}; held[pid][item] = (held[pid][item] || 0) + n; };
+const release = (pid, item, n = 1) => { if (held[pid] && held[pid][item]) held[pid][item] = Math.max(0, held[pid][item] - n); };
+const shown = (pid, item) => { const p = P(pid); const v = (RES.includes(item) ? p.res[item] : p.comm[item]) - ((held[pid] || {})[item] || 0); return Math.max(0, v); };
+const shownHand = (pid) => Math.max(0, game.handSize(pid) - Object.values(held[pid] || {}).reduce((a, b) => a + b, 0));
+const shownProg = (pid) => P(pid).progress.slice(0, Math.max(0, P(pid).progress.length - (heldProg[pid] || 0)));
+
+// ---------- board ----------
+const svg = $("#board");
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const hexPts = (h, r = 1) => [0, 1, 2, 3, 4, 5].map((i) => { const a = (Math.PI / 180) * (60 * i - 30); return `${(h.x + r * Math.cos(a)) * S},${(h.y + r * Math.sin(a)) * S}`; }).join(" ");
+let L = {};
+function buildBoard() {
+  const g = game.geo, b = g.bounds;
+  svg.innerHTML = "";
+  const lv = g.vertices.filter((v) => v.land), m = 1.05;
+  const x0 = Math.min(...lv.map((v) => v.x)) - m, x1 = Math.max(...lv.map((v) => v.x)) + m, y0 = Math.min(...lv.map((v) => v.y)) - m * 0.8, y1 = Math.max(...lv.map((v) => v.y)) + m * 0.8;
+  svg.setAttribute("viewBox", `${x0 * S} ${y0 * S} ${(x1 - x0) * S} ${(y1 - y0) * S}`);
+  const defs = el("defs", {}, svg);
+  defs.innerHTML = `<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <linearGradient id="goldsheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+  L.sea = el("g", {}, svg); L.halo = el("g", { filter: "url(#glow)", opacity: ".55" }, svg); L.land = el("g", {}, svg);
+  L.harb = el("g", {}, svg); L.roads = el("g", {}, svg); L.pieces = el("g", {}, svg); L.tokens = el("g", {}, svg); L.hot = el("g", {}, svg); L.movers = el("g", {}, svg);
+  g.hexes.forEach((h) => {
+    if (!h.land) { el("polygon", { points: hexPts(h, 0.97), fill: "rgba(95,225,255,.018)", stroke: "rgba(95,225,255,.09)", "stroke-width": 1 }, L.sea); return; }
+    el("polygon", { points: hexPts(h, 1), fill: TERR_HI[h.terrain] }, L.halo);
+    el("polygon", { points: hexPts(h, 0.955), fill: TERR[h.terrain], stroke: TERR_HI[h.terrain], "stroke-opacity": ".75", "stroke-width": 1.3, class: "hex-land" }, L.land);
+    el("polygon", { points: hexPts(h, 0.8), fill: "none", stroke: "rgba(255,255,255,.08)", "stroke-width": 1 }, L.land);
+    if (h.terrain === "gold") el("polygon", { points: hexPts(h, 0.955), fill: "url(#goldsheen)", class: "shimmer" }, L.land);
+    const gy = h.number ? -0.47 : -0.05;
+    const gl = el("g", { transform: `translate(${h.x * S},${(h.y + gy) * S}) scale(${h.number ? 1 : 1.5})`, fill: "rgba(4,10,22,.38)", stroke: "rgba(4,10,22,.38)" }, L.land);
+    gl.innerHTML = GLYPH[h.terrain];
+    if (h.number) {
+      const hot = h.number === 6 || h.number === 8;
+      const t = el("g", { class: "tok", transform: `translate(${h.x * S},${(h.y + 0.2) * S})` }, L.tokens);
+      el("circle", { r: 13.5, fill: "#08101f", stroke: hot ? "#ff4d5e" : "rgba(230,238,252,.35)", "stroke-width": hot ? 1.6 : 1 }, t);
+      const tx = el("text", { "text-anchor": "middle", y: 3, "font-size": 13.5, fill: hot ? "#ff5f6e" : "#e6eefc" }, t);
+      tx.textContent = h.number;
+      if (hot) tx.setAttribute("style", "filter:drop-shadow(0 0 3px #ff4d5e)");
+      const n = game.pips(h.number);
+      for (let i = 0; i < n; i++) el("circle", { cx: (i - (n - 1) / 2) * 3.4, cy: 8.5, r: 1.15, fill: hot ? "#ff5f6e" : "#8a9ab8" }, t);
+    }
+  });
+  g.harbors.forEach((hb) => {
+    const sh = g.hexes[hb.sea], va = g.vmap[hb.vertices[0]], vb = g.vmap[hb.vertices[1]];
+    const px = hb.x + (sh.x - hb.x) * 0.5, py = hb.y + (sh.y - hb.y) * 0.5;
+    [va, vb].forEach((v) => el("line", { x1: px * S, y1: py * S, x2: v.x * S, y2: v.y * S, stroke: "rgba(95,225,255,.45)", "stroke-width": 1.2, "stroke-dasharray": "2 3" }, L.harb));
+    const gg = el("g", { transform: `translate(${px * S},${py * S})` }, L.harb);
+    const two = hb.type !== "3:1";
+    el("rect", { x: -15, y: -8, width: 30, height: 16, rx: 8, fill: "#06101f", stroke: two ? COL[hb.type] : "rgba(95,225,255,.6)", "stroke-width": 1.2 }, gg);
+    if (two) el("circle", { cx: -8, cy: 0, r: 3.5, fill: COL[hb.type] }, gg);
+    const t = el("text", { x: two ? 3 : 0, y: 3.5, "text-anchor": "middle", "font-size": 9.5, "font-family": "JetBrains Mono", "font-weight": 800, fill: two ? COL[hb.type] : "#5fe1ff" }, gg);
+    t.textContent = two ? "2:1" : "3:1";
+  });
+  // movers
+  L.robber = el("g", { id: "robber" }, L.movers);
+  L.robber.innerHTML = `<g style="filter:drop-shadow(0 0 5px rgba(255,77,94,.9))"><ellipse cx="0" cy="11" rx="9" ry="3" fill="rgba(0,0,0,.5)"/><path d="M-7 10 Q-8 0 -4 -2 Q-6 -5 -6 -8 A6 6 0 0 1 6 -8 Q6 -5 4 -2 Q8 0 7 10 Z" fill="#0b0f1a" stroke="#ff4d5e" stroke-width="1.4"/><circle cx="-2" cy="-8" r="1" fill="#ff4d5e"/><circle cx="2" cy="-8" r="1" fill="#ff4d5e"/></g>`;
+  L.pirate = el("g", { id: "pirate" }, L.movers);
+  L.pirate.innerHTML = `<g style="filter:drop-shadow(0 0 6px rgba(255,77,94,.9))" transform="scale(1.35)"><g fill="#0b0f1a" stroke="#ff4d5e" stroke-width="1.1" stroke-linejoin="round">${SHIP_ICON}</g><circle cx="3" cy="-4" r="1.6" fill="#ff4d5e"/></g>`;
+  placeMovers(true);
+}
+function placeMovers(instant) {
+  const st = game.state, g = game.geo;
+  [[L.robber, st.robber, -0.52, 0.12], [L.pirate, st.pirate, 0, 0]].forEach(([node, hid, ox, oy]) => {
+    if (hid == null) { node.style.display = "none"; return; }
+    node.style.display = "";
+    const h = g.hexes[hid];
+    if (instant) node.style.transition = "none";
+    node.style.transform = `translate(${(h.x + ox) * S}px,${(h.y + oy) * S}px)`;
+    if (instant) { node.getBoundingClientRect(); node.style.transition = ""; }
+  });
+}
+const SHAPES = {
+  settlement: '<path d="M-7 6 V-2 L0 -8.5 L7 -2 V6 Z"/>',
+  city: '<path d="M-11 7 V-3 L-6 -8.5 L-1 -3 V-1 H11 V7 Z"/>',
+  knight: '<path d="M-7 -8 H7 V-1 Q7 6 0 9.5 Q-7 6 -7 -1 Z"/>',
+};
+function renderPieces() {
+  const st = game.state, g = game.geo;
+  L.roads.innerHTML = ""; L.pieces.innerHTML = "";
+  Object.entries(st.roads).forEach(([id, r]) => {
+    const e = g.emap[id], a = g.vmap[e.a], b = g.vmap[e.b], c = PCOL(r.owner);
+    const k = 0.2, x1 = (a.x + (b.x - a.x) * k) * S, y1 = (a.y + (b.y - a.y) * k) * S, x2 = (b.x + (a.x - b.x) * k) * S, y2 = (b.y + (a.y - b.y) * k) * S;
+    const fresh = lastBuilt && lastBuilt.id === id;
+    if (r.kind === "road") {
+      el("line", { x1, y1, x2, y2, stroke: "#050a14", "stroke-width": 9, "stroke-linecap": "round" }, L.roads);
+      el("line", { x1, y1, x2, y2, stroke: c, "stroke-width": 5.5, "stroke-linecap": "round", pathLength: 1, class: fresh ? "draw" : "", style: `filter:drop-shadow(0 0 4px ${c})` }, L.roads);
+    } else {
+      el("line", { x1, y1, x2, y2, stroke: c, "stroke-width": 2, "stroke-dasharray": "3 3", opacity: .8 }, L.roads);
+      const gg = el("g", { transform: `translate(${e.x * S},${e.y * S})` }, L.roads);
+      const inner = el("g", { class: fresh ? "pop" : "", style: `filter:drop-shadow(0 0 4px ${c})` }, gg);
+      inner.innerHTML = `<g fill="${c}" stroke="#050a14" stroke-width="1.2" stroke-linejoin="round" transform="scale(.85)">${SHIP_ICON}</g>`;
+    }
+  });
+  Object.entries(st.knights).forEach(([vid, k]) => {
+    const v = g.vmap[vid], c = PCOL(k.owner);
+    const gg = el("g", { transform: `translate(${v.x * S},${v.y * S})` }, L.pieces);
+    const fresh = lastBuilt && lastBuilt.id === vid;
+    const inner = el("g", { class: fresh ? "pop" : "" }, gg);
+    let h = "";
+    if (k.active) h += `<circle r="13" fill="none" stroke="${c}" stroke-width="1.6" class="kring" style="filter:drop-shadow(0 0 4px ${c})"/>`;
+    h += `<g style="filter:drop-shadow(0 0 ${k.active ? 6 : 0}px ${c})"><path d="${SHAPES.knight.match(/d="([^"]+)"/)[1]}" fill="${k.active ? c : "#0d1526"}" stroke="${k.active ? "#050a14" : c}" stroke-width="${k.active ? 1.3 : 1.6}" ${k.active ? "" : 'stroke-dasharray="3 1.6"'}/></g>`;
+    for (let i = 0; i < k.level; i++) h += `<circle cx="${(i - (k.level - 1) / 2) * 4.2}" cy="0" r="1.6" fill="${k.active ? "#050a14" : c}"/>`;
+    inner.innerHTML = h;
+  });
+  Object.entries(st.buildings).forEach(([vid, b]) => {
+    const v = g.vmap[vid], c = PCOL(b.owner);
+    const gg = el("g", { transform: `translate(${v.x * S},${v.y * S})` }, L.pieces);
+    const fresh = lastBuilt && lastBuilt.id === vid;
+    const inner = el("g", { class: fresh ? "pop" : "" }, gg);
+    let h = "";
+    if (b.wall) h += `<rect x="-14.5" y="-12" width="29" height="23" rx="3" fill="rgba(5,10,20,.75)" stroke="${c}" stroke-width="2.2" stroke-dasharray="4 2"/>`;
+    h += `<g style="filter:drop-shadow(0 0 5px ${c})" fill="${c}" stroke="#050a14" stroke-width="1.4" stroke-linejoin="round">${SHAPES[b.type]}</g>`;
+    if (b.type === "city") h += `<rect x="2" y="1.5" width="3" height="3" fill="#050a14"/><rect x="6.5" y="1.5" width="3" height="3" fill="#050a14"/>`;
+    if (b.metropolis) h += `<g transform="translate(0,-15)"><path d="M-6 4 V-4 L-3 -1 L0 -6 L3 -1 L6 -4 V4 Z" fill="${TRK[b.metropolis]}" stroke="#050a14" stroke-width="1" style="filter:drop-shadow(0 0 5px ${TRK[b.metropolis]})"/></g>`;
+    inner.innerHTML = h;
+  });
+}
+function renderHot() {
+  L.hot.innerHTML = "";
+  if (!mode) return;
+  const g = game.geo;
+  const addHex = (hid, cls, fn) => { const h = g.hexes[hid]; const p = el("polygon", { points: hexPts(h, 0.9), class: "hoth hot " + cls }, L.hot); p.onclick = fn; };
+  if (mode.kind === "robber") {
+    game.legal("robber").forEach((hid) => addHex(hid, "", () => { game.moveRobber(hid); }));
+    if (sea()) game.legal("pirate").forEach((hid) => addHex(hid, "sea", () => { game.movePirate(hid); }));
+    return;
+  }
+  const t = mode.type;
+  const spots = game.legal(t, 0);
+  if (t === "road" || t === "ship") spots.forEach((id) => {
+    const e = g.emap[id], a = g.vmap[e.a], b = g.vmap[e.b], k = 0.22;
+    const ln = el("line", { x1: (a.x + (b.x - a.x) * k) * S, y1: (a.y + (b.y - a.y) * k) * S, x2: (b.x + (a.x - b.x) * k) * S, y2: (b.y + (a.y - b.y) * k) * S, class: "hote hot" }, L.hot);
+    ln.onclick = () => place(t, id);
+  });
+  else spots.forEach((id) => {
+    const v = g.vmap[id];
+    const gg = el("g", { class: "hot", transform: `translate(${v.x * S},${v.y * S})` }, L.hot);
+    el("circle", { r: t === "settlement" || t === "knight" ? 8 : 15, class: "hotv" }, gg);
+    gg.onclick = () => place(t, id);
+  });
+}
+function place(type, id) {
+  const r = game.build(type, id);
+  if (!r.ok) { flashHint(r.reason); return; }
+  setMode(null);
+}
+function setMode(m) {
+  mode = m; renderHot();
+  const hint = $("#hint");
+  if (!m) hint.classList.remove("show");
+  else {
+    hint.textContent = m.kind === "robber" ? (sea() ? "MOVE THE ROBBER (LAND) OR PIRATE (SEA)" : "MOVE THE ROBBER · PICK A HEX") : `PLACE ${m.type.toUpperCase()} · ${game.legal(m.type, 0).length} LEGAL SPOTS · ESC TO CANCEL`;
+    hint.classList.add("show");
+  }
+  render();
+}
+function flashHint(t) { const h = $("#hint"); h.textContent = t.toUpperCase(); h.classList.add("show"); setTimeout(() => { if (!mode) h.classList.remove("show"); else setMode(mode); }, 1400); }
+
+// ---------- coordinates ----------
+function boardPt(x, y) { const m = svg.getScreenCTM(); const p = svg.createSVGPoint(); p.x = x * S; p.y = y * S; const r = p.matrixTransform(m); return [r.x, r.y]; }
+function center(node) { const r = node.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
+function targetFor(pid, item) {
+  if (pid === 0) { const c = document.querySelector(`[data-card="${item}"]`); if (c) return c; }
+  return document.querySelector(`#pp-${pid} .hand-stat`) || document.querySelector(`#pp-${pid}`);
+}
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function fly({ from, to, color, kind = "res", label = "", back = false, dur = 820, delay = 0, arc = 110 }) {
+  return new Promise((res) => setTimeout(() => {
+    const fx = $("#fx");
+    const tk = document.createElement("div");
+    tk.className = "ftok" + (kind === "comm" ? " comm" : "") + (back ? " back" : "");
+    tk.style.setProperty("--c", color); tk.textContent = label;
+    fx.appendChild(tk);
+    const [x0, y0] = from, [x1, y1] = to;
+    const cx = (x0 + x1) / 2 + (Math.random() - 0.5) * 80, cy = Math.min(y0, y1) - arc;
+    const t0 = performance.now(); let lastTrail = 0;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / dur), e = ease(t);
+      const x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * cx + e * e * x1, y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * cy + e * e * y1;
+      tk.style.left = x + "px"; tk.style.top = y + "px";
+      tk.style.transform = `scale(${1 + Math.sin(t * Math.PI) * 0.35}) rotate(${t * 220}deg)`;
+      if (now - lastTrail > 16) { lastTrail = now; const d = document.createElement("div"); d.className = "trail"; d.style.setProperty("--c", color); d.style.left = x + "px"; d.style.top = y + "px"; fx.appendChild(d); setTimeout(() => d.remove(), 520); }
+      if (t < 1) requestAnimationFrame(step); else { tk.remove(); res(); }
+    };
+    requestAnimationFrame(step);
+  }, delay));
+}
+function floater(node, text, color) {
+  const [x, y] = center(node); const f = document.createElement("div");
+  f.className = "floater"; f.textContent = text; f.style.color = color; f.style.left = x + "px"; f.style.top = y - 10 + "px";
+  $("#fx").appendChild(f); setTimeout(() => f.remove(), 1300);
+}
+function bumpEl(node) { if (!node) return; node.classList.remove("bump"); void node.offsetWidth; node.classList.add("bump"); }
+function countUp(node, from, to, dur = 500) {
+  const t0 = performance.now();
+  const step = (now) => { const t = Math.min(1, (now - t0) / dur); node.textContent = Math.round(from + (to - from) * ease(t)); if (t < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+// ---------- dice ----------
+const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+function dieFace(node, n) { node.innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<span class="p" style="${PIPS[n].includes(i) ? "" : "visibility:hidden"}"></span>`).join(""); }
+function eventFace(ev) {
+  const c = ev === "ship" ? "#0b0f1a" : TRK[ev];
+  $("#dE").style.background = ev === "ship" ? "" : `linear-gradient(145deg, #f4f7ff, ${TRK[ev]})`;
+  $("#dE").innerHTML = `<svg viewBox="-12 -12 24 24"><g fill="${ev === "ship" ? "#0b0f1a" : "#0b1426"}">${ev === "ship" ? SHIP_ICON : GATE_ICON}</g>${ev === "ship" ? "" : `<circle cx="0" cy="-10" r="0" />`}</svg>`;
+  $("#dE").title = ev === "ship" ? "Barbarian ship" : ev + " gate";
+}
+async function animDice(d) {
+  const dice = [$("#dR"), $("#dY"), $("#dE")];
+  dice.forEach((x) => x.classList.add("roll"));
+  const tot = $("#tot"); tot.classList.remove("seven");
+  $("#diceH .r").textContent = `${P(d.player).name.toUpperCase()} ROLLING…`;
+  const t0 = performance.now(); const evs = ["ship", "trade", "politics", "science"];
+  while (performance.now() - t0 < 620) {
+    dieFace($("#dR"), 1 + ((Math.random() * 6) | 0)); dieFace($("#dY"), 1 + ((Math.random() * 6) | 0));
+    if (ck()) eventFace(evs[(Math.random() * 4) | 0]);
+    tot.textContent = 2 + ((Math.random() * 11) | 0);
+    await wait(70);
+  }
+  dice.forEach((x) => x.classList.remove("roll"));
+  dieFace($("#dR"), d.red); dieFace($("#dY"), d.yellow); if (d.event) eventFace(d.event);
+  dice.forEach((x) => { x.style.transform = "scale(1.18)"; setTimeout(() => (x.style.transform = ""), 160); });
+  tot.textContent = d.total; if (d.total === 7) tot.classList.add("seven");
+  lastRollTxt = `${P(d.player).name.toUpperCase()} ROLLED${d.event ? " · " + (d.event === "ship" ? "BARBARIAN SHIP" : d.event.toUpperCase() + " GATE") : ""}`;
+  $("#diceH .r").textContent = lastRollTxt;
+  bumpEl(tot);
+  await wait(260);
+}
+
+// ---------- overlays ----------
+function overlayOverBoard(html) {
+  const ov = $("#overlay"), r = $("#boardp").getBoundingClientRect();
+  Object.assign(ov.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+  ov.innerHTML = html; ov.classList.add("show"); return ov;
+}
+const hideOverlay = () => $("#overlay").classList.remove("show");
+async function animAttack(res) {
+  const ov = overlayOverBoard(`<div class="atk"><h2>BARBARIAN ATTACK</h2>
+    <div class="vs"><div class="side"><b class="mono" id="aS" style="color:var(--red);text-shadow:0 0 20px var(--red)">0</b><small>BARBARIANS · CITIES</small></div><div class="x">VS</div>
+    <div class="side"><b class="mono" id="aD" style="color:var(--cyan);text-shadow:0 0 20px var(--cyan)">0</b><small>KNIGHTS · ACTIVE</small></div></div>
+    <div class="contrib">${res.contrib.map((c, i) => `<div style="color:${PCOL(i)};border-color:${PCOL(i)}55">${P(i).name} ${c}</div>`).join("")}</div>
+    <div class="res" id="aR"></div></div>`);
+  ov.onclick = hideOverlay;
+  await wait(250);
+  countUp($("#aS"), 0, res.strength, 700); countUp($("#aD"), 0, res.defense, 700);
+  await wait(900);
+  const r = $("#aR");
+  if (res.success) r.innerHTML = `<span style="color:var(--cyan)">CATAN HOLDS</span><small>${res.defenders.length === 1 ? `${P(res.defenders[0]).name} is Defender of Catan · +1 VP` : res.defenders.length ? "Tied defenders each draw a progress card" : "No defenders"}</small>`;
+  else r.innerHTML = `<span style="color:var(--red)">CITIES PILLAGED</span><small>${res.losers.map((l) => P(l.player).name).join(", ")} ${res.losers.length === 1 ? "loses" : "lose"} a city</small>`;
+  r.classList.add("show");
+  if (res.success && res.defenders.length === 1) defenders[res.defenders[0]] = (defenders[res.defenders[0]] || 0) + 1;
+  res.losers.forEach((l) => { const v = game.geo.vmap[l.vertex]; el("circle", { cx: v.x * S, cy: v.y * S, r: 8, fill: "none", stroke: "#ff4d5e", "stroke-width": 3, class: "lost" }, L.hot); });
+  if (!res.success) $("#boardp").classList.add("shake");
+  await wait(1700);
+  $("#boardp").classList.remove("shake");
+  hideOverlay();
+  dispBarb = game.state.barbarian.pos;
+  renderPieces();
+}
+async function animPlayed(c, track, sub) {
+  overlayOverBoard(`<div class="played" style="--c:${track ? TRK[track] : "#5fe1ff"}"><div class="k">${sub}</div><h3>${c.name || c}</h3><p>${c.text || ""}</p><div class="gl"></div></div>`);
+  await wait(1600); hideOverlay();
+}
+function toast(html, color, key) {
+  let t = key && document.querySelector(`#toasts [data-key="${key}"]`);
+  if (t) { t.innerHTML = html; clearTimeout(t._t); t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump"); }
+  else { t = document.createElement("div"); t.className = "toast"; if (key) t.dataset.key = key; t.innerHTML = html; $("#toasts").appendChild(t); }
+  t.style.setProperty("--pc", color);
+  t._t = setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 320); }, 2600);
+}
+
+// ---------- events ----------
+game.on("reset", () => { held = {}; heldProg = {}; lastVp = {}; mode = null; lastBuilt = null; defenders = {}; offerResp = null; bankGive = bankGet = null; offerGive = {}; offerGet = {}; dispBarb = game.state.barbarian.pos; buildBoard(); renderPieces(); renderHot(); $("#hint").classList.remove("show"); initDice(); });
+game.on("roll", (d) => q(() => animDice(d)));
+game.on("produce", ({ gains }) => {
+  gains.forEach((gn) => hold(gn.player, gn.item, gn.n));
+  q(async () => {
+    const hexIds = [...new Set(gains.map((g) => g.hex))];
+    hexIds.forEach((hid) => { const h = game.geo.hexes[hid]; const poly = [...L.land.children].find((p) => p.getAttribute("points") === hexPts(h, 0.955)); if (poly) { poly.style.filter = "brightness(1.5) drop-shadow(0 0 8px #fff)"; setTimeout(() => (poly.style.filter = ""), 900); } });
+    const flights = [];
+    let i = 0;
+    gains.forEach((gn) => {
+      const h = game.geo.hexes[gn.hex];
+      for (let k = 0; k < gn.n; k++) {
+        const from = boardPt(h.x, h.y);
+        const delay = i++ * 90;
+        flights.push(fly({ from, to: center(targetFor(gn.player, gn.item)), color: COL[gn.item], kind: gn.kind, delay }).then(() => {
+          release(gn.player, gn.item); render(); bumpEl(gn.player === 0 ? document.querySelector(`[data-card="${gn.item}"] .n`) : document.querySelector(`#pp-${gn.player} .hand-stat b`));
+        }));
+      }
+    });
+    await Promise.all(flights);
+  });
+});
+game.on("discard", ({ player, lost }) => q(async () => {
+  const n = Object.values(lost).reduce((a, b) => a + b, 0);
+  if (player === 0) {
+    const fl = []; let i = 0;
+    Object.entries(lost).forEach(([item, k]) => { for (let j = 0; j < k; j++) { const c = document.querySelector(`[data-card="${item}"]`); if (c) fl.push(fly({ from: center(c), to: center($("#dicep")), color: COL[item], kind: COMM.includes(item) ? "comm" : "res", delay: i++ * 60, dur: 600, arc: 40 })); } });
+    floater($("#limit"), `−${n} DISCARD`, "#ff4d5e");
+    await Promise.all(fl);
+  } else floater($(`#pp-${player} .hand-stat`), `−${n}`, "#ff4d5e");
+}));
+game.on("phase", ({ phase, player }) => { if (phase === "robber" && player === 0) q(async () => setMode({ kind: "robber" })); });
+game.on("robber", () => { placeMovers(false); renderHot(); });
+game.on("pirate", () => { placeMovers(false); renderHot(); });
+game.on("steal", ({ from, to, item }) => {
+  hold(to, item);
+  q(async () => {
+    await wait(600);
+    const src = from === 0 ? document.querySelector(`[data-card="${item}"]`) : $(`#pp-${from} .hand-stat`);
+    await fly({ from: center(src), to: center(targetFor(to, item)), color: from === 0 || to === 0 ? COL[item] : "#8a9ab8", back: !(from === 0 || to === 0), label: from === 0 || to === 0 ? "" : "?", dur: 900 });
+    release(to, item); render();
+    floater($(`#pp-${from} .hand-stat`), "−1 STOLEN", "#ff4d5e");
+  });
+});
+game.on("build", (b) => { lastBuilt = b; renderPieces(); if (b.player !== 0) { const v = game.geo.vmap[b.id] || game.geo.emap[b.id]; } setTimeout(() => { if (lastBuilt === b) lastBuilt = null; }, 900); });
+game.on("barbarian", ({ pos }) => q(async () => { dispBarb = pos; render(); await wait(950); }));
+game.on("attack", (res) => q(() => animAttack(res)));
+game.on("progress", ({ drew }) => {
+  drew.forEach((d) => { if (P(d.player).progress.includes(d.card)) heldProg[d.player] = (heldProg[d.player] || 0) + 1; });
+  q(async () => {
+    await Promise.all(drew.map((d, i) => fly({ from: center($("#dE")), to: center(d.player === 0 ? $("#progs") : $(`#pp-${d.player}`)), color: TRK[d.card.track], back: d.player !== 0, label: d.player === 0 ? "" : "P", delay: i * 150, dur: 900 }).then(() => {
+      if (heldProg[d.player]) heldProg[d.player]--; render();
+      if (d.player === 0) { const cards = document.querySelectorAll("#progs .pc:not(.empty)"); const last = cards[cards.length - 1]; if (last) last.classList.add("pop"); }
+    })));
+  });
+});
+game.on("progress-play", ({ card }) => q(() => animPlayed(card, card.track, card.track.toUpperCase() + " PROGRESS")));
+game.on("dev-play", ({ card }) => q(() => animPlayed({ name: card, text: { Knight: "Move the robber and steal a card.", "Year of Plenty": "Take 1 grain and 1 ore.", "Victory Point": "+1 victory point.", "Road Building": "Take 2 brick and 2 lumber.", Monopoly: "Take every grain." }[card] || "" }, null, "DEVELOPMENT")));
+game.on("dev", () => q(async () => { await fly({ from: center($("#buildp")), to: center($("#progs")), color: "#5fe1ff", back: true, label: "D", dur: 700 }); }));
+game.on("improve", ({ track }) => { const r = document.querySelector(`[data-track="${track}"]`); if (r) { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); } });
+game.on("offer", ({ responses }) => {
+  offerResp = responses.map((r) => ({ ...r, shown: false }));
+  q(async () => { for (const r of offerResp) { await wait(380); r.shown = true; render(); } await wait(300); });
+});
+game.on("trade", (t) => {
+  Object.entries(t.get).forEach(([item, n]) => hold(0, item, n));
+  q(async () => {
+    const other = t.kind === "bank" ? $("#tradep") : $(`#pp-${t.partner}`);
+    const fl = [];
+    Object.entries(t.give).forEach(([item, n]) => { for (let i = 0; i < n; i++) { const c = document.querySelector(`[data-card="${item}"]`); fl.push(fly({ from: center(c || $("#hand")), to: center(other), color: COL[item], kind: COMM.includes(item) ? "comm" : "res", delay: i * 80, dur: 650 })); } });
+    Object.entries(t.get).forEach(([item, n]) => { for (let i = 0; i < n; i++) fl.push(fly({ from: center(other), to: center(targetFor(0, item)), color: COL[item], kind: COMM.includes(item) ? "comm" : "res", delay: 350 + i * 80, dur: 700 }).then(() => { release(0, item); render(); bumpEl(document.querySelector(`[data-card="${item}"] .n`)); })); });
+    await Promise.all(fl);
+  });
+});
+let turnStart = performance.now();
+game.on("turn", ({ player }) => { turnStart = performance.now(); if (player !== 0) setMode(null); });
+game.on("nudge", ({ from, to }) => {
+  toast(`<i></i><div><b>${P(from).name}</b> nudged ${to === 0 ? "you" : P(to).name}${to === 0 ? "" : " · ×" + (nudgeCount[to] || 1)}</div>`, PCOL(to === 0 ? from : to), "n" + from + "-" + to);
+});
+game.on("change", () => render());
+
+// ---------- UI render ----------
+function stat(label, val, cls = "", extra = "") { return `<div class="stat ${extra}"><small>${label}</small><b class="${cls}">${val}</b></div>`; }
+function render() {
+  const st = game.state, me = P(0);
+  $("#round").textContent = "R" + st.round;
+  $("#chipSea").classList.toggle("on", sea()); $("#chipCk").classList.toggle("on", ck());
+  $("#tSea").classList.toggle("on", sea()); $("#tCk").classList.toggle("on", ck());
+  const tp = P(st.turn);
+  $("#turnchip").style.color = PCOL(st.turn);
+  const phaseTxt = st.turn === 0 ? ({ roll: "ROLL THE DICE", main: "BUILD · TRADE · PLAY", robber: "MOVE THE ROBBER", bots: "WAITING" })[st.phase] || "" : "THINKING";
+  $("#turnchip span").innerHTML = `<b style="color:var(--text)">${st.turn === 0 ? "YOUR TURN" : tp.name.toUpperCase() + "'S TURN"}</b> <span style="color:var(--faint)">· ${phaseTxt}</span>`;
+  $("#cTL").textContent = sea() ? "SECTOR · ARCHIPELAGO · 3 ISLANDS" : "SECTOR · MAINLAND";
+  $("#cBR").textContent = `ROBBER ${st.robber}${sea() ? " · PIRATE " + st.pirate : ""} · ${Object.keys(st.buildings).length} BLDG`;
+
+  // players
+  const roadsOf = (pid) => Object.values(st.roads).filter((r) => r.owner === pid).length;
+  $("#players").innerHTML = st.players.map((p) => {
+    const vp = game.vp(p.id), hs = shownHand(p.id), lim = game.handLimit(p.id), on = st.turn === p.id;
+    const status = on ? (st.phase === "roll" ? "ROLLING" : st.phase === "robber" ? "ROBBER" : "BUILDING") : p.id === 0 ? "YOU" : "WAITING";
+    const stats = ck()
+      ? stat("HAND", `${hs}<span style="color:var(--faint);font-size:10px">/${lim}</span>`, hs > lim ? "warn" : "", "hand-stat") + stat("PROG", shownProg(p.id).length) + stat("KNIGHT", game.knightStrength(p.id)) + stat("DEF", defenders[p.id] || 0)
+      : stat("HAND", `${hs}<span style="color:var(--faint);font-size:10px">/7</span>`, hs > 7 ? "warn" : "", "hand-stat") + stat("DEV", p.dev.length) + stat("ARMY", p.army) + stat("ROADS", roadsOf(p.id));
+    const badges = `<span class="badge ${st.longestRoad === p.id ? "lit" : ""}">LONGEST ROAD${ck() ? " " + roadsOf(p.id) : ""}</span>` + (!ck() ? `<span class="badge ${st.largestArmy === p.id ? "lit" : ""}">LARGEST ARMY</span>` : `<span class="badge">${Object.values(st.buildings).filter((b) => b.owner === p.id && b.type === "city").length} CITY</span>`);
+    const ng = p.id !== 0 ? `<button class="nudge" data-nudge="${p.id}">NUDGE${nudgeCount[p.id] ? `<b>×${nudgeCount[p.id]}</b>` : ""}</button>` : "";
+    return `<div class="panel pp ${on ? "turn" : ""}" id="pp-${p.id}" style="--pc:${PCOL(p.id)}"><div class="bar" style="color:${PCOL(p.id)}"></div>${on ? `<div class="timer" style="animation-delay:-${performance.now() - turnStart}ms"></div>` : ""}
+      <div class="hd"><div><div class="nm">${p.name}</div><div class="st">${status}</div></div><div class="vp"><b class="mono" data-vp="${p.id}">${vp}</b><small>VP / 13</small></div></div>
+      <div class="stats">${stats}</div><div class="ft">${badges}${ng}</div></div>`;
+  }).join("");
+  st.players.forEach((p) => { const v = game.vp(p.id); const n = document.querySelector(`[data-vp="${p.id}"]`); if (lastVp[p.id] != null && lastVp[p.id] !== v) { countUp(n, lastVp[p.id], v); bumpEl(n); } lastVp[p.id] = v; });
+  // keep timer animation from restarting: only restart on turn change
+  document.querySelectorAll("[data-nudge]").forEach((b) => (b.onclick = () => doNudge(+b.dataset.nudge, b)));
+
+  // hand
+  const items = ck() ? [...RES, "|", ...COMM] : RES;
+  $("#hand").innerHTML = items.map((it) => {
+    if (it === "|") return '<div class="sep"></div>';
+    const n = shown(0, it), comm = COMM.includes(it);
+    return `<div class="card ${comm ? "comm" : ""} ${n ? "" : "zero"}" data-card="${it}" style="--c:${COL[it]}"><div class="top">${svgIcon(it)}</div><b class="n">${n}</b><div class="lb">${it}</div></div>`;
+  }).join("");
+  const hs = shownHand(0), lim = game.handLimit(0);
+  $("#limit").innerHTML = `<div class="ph" style="font-size:8.5px">Hand</div><div class="big">${hs}<small> / ${lim}</small></div>
+    <div class="meter"><i style="width:${Math.min(100, (hs / lim) * 100)}%;background:${hs > lim ? "var(--red)" : "var(--cyan)"};box-shadow:0 0 8px ${hs > lim ? "var(--red)" : "var(--cyan)"}"></i></div>
+    <div class="note ${hs > lim ? "warn" : ""}">${hs > lim ? `ON A 7 YOU DISCARD ${Math.floor(hs / 2)}` : `SAFE · LIMIT ${lim}${ck() ? " (+2/WALL)" : ""}`}</div>`;
+
+  const myTurn = st.turn === 0, canAct = myTurn && st.phase === "main" && !busyAnim;
+  // row2
+  if (ck()) {
+    $("#progH").innerHTML = `Progress cards<span class="r">${shownProg(0).length}/4 · CLICK TO PLAY</span>`;
+    const pcs = shownProg(0);
+    $("#progs").innerHTML = pcs.map((c, i) => `<button class="pc" data-prog="${i}" style="--c:${TRK[c.track]}" title="${c.text}" ${canAct || (myTurn && st.phase === "roll" && c.name === "Alchemist") ? "" : "disabled"}><span class="k">${c.track}</span><span class="t">${c.name}</span><span class="gl"></span></button>`).join("")
+      + Array.from({ length: Math.max(0, 4 - pcs.length) }, () => '<div class="pc empty"></div>').join("");
+    document.querySelectorAll("[data-prog]").forEach((b) => (b.onclick = () => game.playProgress(+b.dataset.prog)));
+    $("#tracksp").innerHTML = `<div class="ph">City improvements<span class="r">METROPOLIS AT LV4</span></div>` + Object.keys(game.TRACKS).map((t) => {
+      const lvl = me.improvements[t], comm = game.TRACKS[t], cost = lvl + 1;
+      const metroOwner = Object.entries(st.buildings).find(([, b]) => b.metropolis === t);
+      const segs = [0, 1, 2, 3, 4].map((i) => {
+        const rivals = st.players.filter((p) => p.id !== 0 && p.improvements[t] === i + 1).map((p, j) => `<span class="rv" style="left:${2 + j * 6}px;background:${PCOL(p.id)}"></span>`).join("");
+        const mo = i === 3 && metroOwner ? `<span class="mo" style="background:${PCOL(metroOwner[1].owner)}"></span>` : "";
+        return `<div class="seg ${i < lvl ? "on" : ""} ${i >= 3 ? "metro" : ""}">${rivals}${mo}</div>`;
+      }).join("");
+      const can = canAct && lvl < 5 && me.comm[comm] >= cost && Object.values(st.buildings).some((b) => b.owner === 0 && b.type === "city");
+      return `<div class="trk" data-track="${t}" style="--c:${TRK[t]}"><span class="tn">${t.toUpperCase()}</span><div class="segs">${segs}</div>
+        <span class="nx">${lvl >= 5 ? "<b>MAX</b>" : `${game.TRACK_NAMES[t][lvl]} · <b>${cost}</b> ${comm}`}</span><button class="up" data-imp="${t}" ${can ? "" : "disabled"}>+LV${Math.min(5, lvl + 1)}</button></div>`;
+    }).join("");
+    document.querySelectorAll("[data-imp]").forEach((b) => (b.onclick = () => game.improve(b.dataset.imp)));
+  } else {
+    $("#progH").innerHTML = `Development cards<span class="r">${me.dev.length} HELD</span>`;
+    $("#progs").innerHTML = me.dev.map((c, i) => `<button class="pc" data-dev="${i}" style="--c:${c === "Knight" ? "#ff4d5e" : "#5fe1ff"}" ${canAct ? "" : "disabled"}><span class="k">DEV</span><span class="t">${c}</span><span class="gl"></span></button>`).join("")
+      + Array.from({ length: Math.max(0, 4 - me.dev.length) }, () => '<div class="pc empty"></div>').join("");
+    document.querySelectorAll("[data-dev]").forEach((b) => (b.onclick = () => game.playDev(+b.dataset.dev)));
+    const armies = st.players.map((p) => p.army), maxA = Math.max(3, ...armies);
+    $("#tracksp").innerHTML = `<div class="ph">Largest army · longest road<span class="r">+2 VP EACH</span></div>` + st.players.map((p) => `
+      <div class="trk" style="--c:${PCOL(p.id)};grid-template-columns:68px 1fr 110px 90px"><span class="tn">${p.name.toUpperCase()}</span>
+      <div class="meter" style="height:8px"><i style="width:${(p.army / maxA) * 100}%;background:${PCOL(p.id)};box-shadow:0 0 8px ${PCOL(p.id)}"></i></div>
+      <span class="nx"><b>${p.army}</b> knights · <b>${roadsOf(p.id)}</b> roads</span><span class="nx" style="color:var(--amber)">${st.largestArmy === p.id ? "ARMY " : ""}${st.longestRoad === p.id ? "ROAD" : ""}</span></div>`).join("").replace(/<div class="trk"/g, '<div class="trk" style="height:16px"');
+  }
+
+  // build bar
+  const B = [
+    ["road", "Road", '<rect x="-10" y="-2.5" width="20" height="5" rx="2.5"/>'],
+    sea() && ["ship", "Ship", SHIP_ICON],
+    ["settlement", "Settlement", SHAPES.settlement],
+    ["city", "City", SHAPES.city],
+    ck() && ["wall", "Wall", '<rect x="-10" y="-7" width="20" height="14" rx="2" fill="none" stroke-width="2.4" stroke-dasharray="4 2"/>'],
+    ck() && ["knight", "Knight", SHAPES.knight],
+    ck() && ["activate", "Activate", '<circle r="8" fill="none" stroke-width="2"/><circle r="3.5"/>'],
+    ck() && ["promote", "Promote", '<path d="M-7 3 L0 -5 L7 3 M-7 8 L0 0 L7 8" fill="none" stroke-width="2.4"/>'],
+    ck() && ["improve", "Improve", '<path d="M-8 8 V-2 H-3 V8 Z M-2 8 V-6 H3 V8 Z M4 8 V-9 H9 V8 Z"/>'],
+    !ck() && ["dev", "Dev card", '<rect x="-6" y="-8" width="12" height="16" rx="2"/>'],
+  ].filter(Boolean);
+  $("#buildp").innerHTML = B.map(([t, label, icon]) => {
+    let cost, ok;
+    if (t === "improve") { cost = `<span class="cost txt">1–5 ◆</span>`; ok = canAct; }
+    else { cost = `<span class="cost">${Object.entries(game.COST[t]).flatMap(([r, n]) => Array(n).fill(`<i style="--c:${COL[r]}" title="${r}"></i>`)).join("")}</span>`;
+      ok = canAct && game.canAfford(t, 0) && (t === "dev" || game.legal(t, 0).length > 0); }
+    const n = t !== "improve" && t !== "dev" && canAct ? game.legal(t, 0).length : "";
+    return `<button class="bb ${mode && mode.type === t ? "sel" : ""}" data-build="${t}" ${ok ? "" : "disabled"}><span class="cnt">${n}</span><svg viewBox="-12 -10 24 20"><g fill="${PCOL(0)}" stroke="${PCOL(0)}" style="filter:drop-shadow(0 0 3px ${PCOL(0)})">${icon}</g></svg><span class="l">${label}</span>${cost}</button>`;
+  }).join("");
+  document.querySelectorAll("[data-build]").forEach((b) => (b.onclick = () => {
+    const t = b.dataset.build;
+    if (t === "improve") { $("#tracksp").classList.remove("flash"); void $("#tracksp").offsetWidth; $("#tracksp").classList.add("flash"); return; }
+    if (t === "dev") { game.buyDev(); return; }
+    setMode(mode && mode.type === t ? null : { kind: "build", type: t });
+  }));
+
+  // dice panel
+  $("#dE").style.display = ck() ? "" : "none";
+  $("#rollBtn").disabled = !(myTurn && st.phase === "roll") || busyAnim > 0;
+  $("#endBtn").disabled = !(myTurn && st.phase === "main") || busyAnim > 0;
+  if (!busyAnim) $("#diceH").innerHTML = `Dice<span class="r" style="color:var(--dim)">${lastRollTxt || (ck() ? "RED · YELLOW · EVENT" : "2D6")}</span>`;
+  ["d7", "dShip", "dGate"].forEach((id) => ($("#" + id).style.display = id === "d7" || ck() ? "" : "none"));
+
+  // barbarians
+  $("#barbp").style.display = ck() ? "" : "none";
+  if (ck()) {
+    const len = st.barbarian.length, cities = game.barbarianStrength(), kn = game.knightStrength(), mx = Math.max(cities, kn, 6);
+    const pct = (dispBarb / len) * 88;
+    $("#barbp").innerHTML = `<div class="ph">Barbarians<span class="r">${dispBarb}/${len} · ${len - dispBarb} TO LANDFALL</span></div>
+      <div id="track"><div class="line"></div><div class="fill" style="width:${pct}%"></div>${Array.from({ length: len + 1 }, (_, i) => `<div class="node ${i <= dispBarb ? "past" : ""} ${i === len ? "end" : ""}"></div>`).join("")}
+      <svg id="bship" viewBox="-12 -11 24 21" style="left:${6 + pct}%"><g fill="#0b0f1a" stroke="#ff4d5e" stroke-width="1.2" stroke-linejoin="round">${SHIP_ICON}</g></svg></div>
+      <div class="gauge"><small>CITIES</small><div class="meter"><i style="width:${(cities / mx) * 100}%;background:var(--red);box-shadow:0 0 8px var(--red)"></i></div><b style="color:var(--red)">${cities}</b></div>
+      <div class="gauge"><small>KNIGHTS</small><div class="meter"><i style="width:${(kn / mx) * 100}%;background:var(--cyan);box-shadow:0 0 8px var(--cyan)"></i></div><b style="color:var(--cyan)">${kn}</b></div>
+      <div id="threat"><span style="color:var(--faint)">YOU · ${game.knightStrength(0)} KNIGHT STR</span><span class="lvl ${cities > kn ? "hi" : "ok"}">${cities > kn ? "THREAT HIGH" : "DEFENDED"}</span></div>`;
+  }
+
+  // trade
+  renderTrade(canAct);
+
+  // log
+  const lg = st.log.slice(-18);
+  $("#logN").textContent = st.log.length + " EVENTS";
+  const logEl = $("#log");
+  const sig = lg.map((e) => e.t + e.text).join("|");
+  if (logEl.dataset.sig !== sig) {
+    logEl.dataset.sig = sig;
+    logEl.innerHTML = lg.map((e) => { const d = new Date(e.t); return `<div><span class="tm">${String(d.getMinutes()).padStart(2, "0")}:${String(d.getSeconds()).padStart(2, "0")}</span><i style="background:${e.pid == null ? "#56647f" : PCOL(e.pid)};box-shadow:0 0 6px ${e.pid == null ? "transparent" : PCOL(e.pid)}"></i><span>${e.text}</span></div>`; }).join("");
+  }
+}
+function renderTrade(canAct) {
+  const me = P(0), items = ck() ? [...RES, ...COMM] : RES;
+  const chip = (it, extra, cls, attrs) => `<button class="tc ${COMM.includes(it) ? "comm" : ""} ${cls}" style="--c:${COL[it]}" ${attrs}><i></i><span>${extra}</span></button>`;
+  let body;
+  if (tradeTab === "bank") {
+    const rate = bankGive ? game.bankRate(bankGive, 0) : null;
+    body = `<div class="trow"><small>GIVE · YOUR RATES</small><div class="chips">${items.map((it) => { const r = game.bankRate(it, 0), have = shown(0, it); return chip(it, `${r}:1`, bankGive === it ? "sel" : "", `data-bg="${it}" ${have >= r && canAct ? "" : "disabled"}`); }).join("")}</div></div>
+      <div class="trow"><small>GET 1</small><div class="chips">${items.map((it) => chip(it, it.slice(0, 3).toUpperCase(), bankGet === it ? "sel" : "", `data-bt="${it}" ${canAct && it !== bankGive ? "" : "disabled"}`)).join("")}</div></div>
+      <button class="btn pri" id="bankGo" style="margin-top:auto" ${canAct && bankGive && bankGet ? "" : "disabled"}>${bankGive && bankGet ? `TRADE ${rate} ${bankGive.toUpperCase()} → 1 ${bankGet.toUpperCase()}` : "PICK GIVE + GET"}</button>`;
+  } else {
+    const sum = (o) => Object.values(o).reduce((a, b) => a + b, 0);
+    body = `<div class="trow"><small>YOU GIVE · CLICK + / RIGHT-CLICK −</small><div class="chips">${RES.map((it) => chip(it, shown(0, it), offerGive[it] ? "sel" : "", `data-og="${it}" ${canAct ? "" : "disabled"}`).replace("</button>", offerGive[it] ? `<b class="q">${offerGive[it]}</b></button>` : "</button>")).join("")}</div></div>
+      <div class="trow"><small>YOU WANT</small><div class="chips">${RES.map((it) => chip(it, it.slice(0, 3).toUpperCase(), offerGet[it] ? "sel" : "", `data-ow="${it}" ${canAct ? "" : "disabled"}`).replace("</button>", offerGet[it] ? `<b class="q">${offerGet[it]}</b></button>` : "</button>")).join("")}</div></div>
+      <div class="resp">${[1, 2, 3].map((pid) => { const r = offerResp && offerResp.find((x) => x.player === pid); const s = !r ? ["w", "—"] : !r.shown ? ["w", "…"] : r.accept ? ["y", "ACCEPT"] : ["n", "DECLINE"]; return `<div class="rs ${r && r.shown ? "in" : ""}"><i style="background:${PCOL(pid)}"></i>${P(pid).name}<b class="${s[0]}">${s[1]}</b></div>`; }).join("")}</div>
+      <button class="btn pri" id="offerGo" style="margin-top:auto" ${canAct && sum(offerGive) && sum(offerGet) ? "" : "disabled"}>OFFER ${sum(offerGive)} FOR ${sum(offerGet)}</button>`;
+  }
+  const tp = $("#tradep");
+  const sig = tradeTab + body;
+  if (tp.dataset.sig === sig) return;
+  tp.dataset.sig = sig;
+  tp.innerHTML = `<div class="ph">Trade<div class="tabs"><button data-tab="bank" class="${tradeTab === "bank" ? "on" : ""}">BANK</button><button data-tab="players" class="${tradeTab === "players" ? "on" : ""}">PLAYERS</button></div></div>${body}`;
+  tp.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tradeTab = b.dataset.tab; render(); }));
+  tp.querySelectorAll("[data-bg]").forEach((b) => (b.onclick = () => { bankGive = b.dataset.bg; if (bankGet === bankGive) bankGet = null; render(); }));
+  tp.querySelectorAll("[data-bt]").forEach((b) => (b.onclick = () => { bankGet = b.dataset.bt; render(); }));
+  tp.querySelectorAll("[data-og]").forEach((b) => { const it = b.dataset.og; b.onclick = () => { if ((offerGive[it] || 0) < shown(0, it)) offerGive[it] = (offerGive[it] || 0) + 1; offerResp = null; render(); }; b.oncontextmenu = (e) => { e.preventDefault(); offerGive[it] = Math.max(0, (offerGive[it] || 0) - 1); render(); }; });
+  tp.querySelectorAll("[data-ow]").forEach((b) => { const it = b.dataset.ow; b.onclick = () => { offerGet[it] = (offerGet[it] || 0) + 1; offerResp = null; render(); }; b.oncontextmenu = (e) => { e.preventDefault(); offerGet[it] = Math.max(0, (offerGet[it] || 0) - 1); render(); }; });
+  const bg = $("#bankGo"); if (bg) bg.onclick = () => { const r = game.bankTrade(bankGive, bankGet); if (!r.ok) flashHint(r.reason); bankGive = bankGet = null; render(); };
+  const og = $("#offerGo"); if (og) og.onclick = () => { const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, n]) => n > 0)); game.offerTrade(clean(offerGive), clean(offerGet)); offerGive = {}; offerGet = {}; render(); };
+}
+function doNudge(pid, btn) {
+  nudgeCount[pid] = (nudgeCount[pid] || 0) + 1;
+  clearTimeout(doNudge.t[pid]);
+  doNudge.t[pid] = setTimeout(() => { nudgeCount[pid] = 0; render(); }, 1500);
+  game.nudge(0, pid);
+  const panel = $(`#pp-${pid}`); if (panel) { panel.classList.remove("shake"); void panel.offsetWidth; panel.classList.add("shake"); }
+}
+doNudge.t = {};
+function initDice() { dieFace($("#dR"), 3); dieFace($("#dY"), 4); eventFace("ship"); $("#tot").textContent = "–"; $("#tot").classList.remove("seven"); $("#totL").textContent = "TOTAL"; lastRollTxt = ""; }
+
+// ---------- controls ----------
+function forceRoll(f) {
+  const st = game.state;
+  if (st.turn !== 0 || st.phase === "bots" || busyAnim) return;
+  if (st.phase !== "roll") st.phase = "roll"; // demo shortcut: allow a re-roll mid-turn
+  setMode(null); game.roll(f);
+}
+$("#rollBtn").onclick = () => { setMode(null); game.roll(); };
+$("#endBtn").onclick = () => { setMode(null); game.endTurn(); };
+$("#d7").onclick = () => forceRoll({ total: 7 });
+$("#dShip").onclick = () => forceRoll({ event: "ship" });
+let gateI = 0;
+$("#dGate").onclick = () => forceRoll({ event: ["science", "trade"][gateI++ % 2], red: 1 });
+$("#dRes").onclick = () => { game.cheat(); document.querySelectorAll("#hand .card .n").forEach(bumpEl); };
+$("#tSea").onclick = () => game.reset({ seafarers: !sea(), citiesKnights: ck() });
+$("#tCk").onclick = () => game.reset({ seafarers: sea(), citiesKnights: !ck() });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && mode && mode.kind === "build") setMode(null); });
+svg.addEventListener("contextmenu", (e) => { e.preventDefault(); if (mode && mode.kind === "build") setMode(null); });
+game.on("phase", ({ phase }) => { if (phase === "main" && mode && mode.kind === "robber") setMode(null); });
+
+buildBoard(); renderPieces(); initDice(); render();
+window.game = game;
+</script>
+</body>
+</html>

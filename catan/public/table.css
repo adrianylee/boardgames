@@ -1,0 +1,184 @@
+/* The real table on top of style.css (the prototype's look): home, lobby, chat, prompts, trade offers and the steal fan. */
+[hidden]{display:none!important}
+.screen{position:absolute;inset:0}
+input,select{font:inherit;color:inherit}
+.field{display:flex;flex-direction:column;gap:5px;margin-top:12px}
+.field label{font:700 10.5px/1 "DM Sans";letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.inp{height:42px;border-radius:11px;border:1.5px solid var(--line);background:#fff;padding:0 13px;font-size:15px;font-weight:600;outline:none;transition:border-color .15s,box-shadow .15s;pointer-events:auto}
+.inp:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,111,209,.15)}
+.inp.code{text-transform:uppercase;letter-spacing:.3em;font:600 18px Fredoka}
+.err{min-height:18px;margin-top:8px;color:var(--bad);font-size:12.5px;font-weight:700}
+.btn.big{height:44px;font-size:14.5px;border-radius:12px;padding:0 18px}
+
+/* home */
+#homeCard{left:72px;top:150px;width:420px;padding:26px 28px 24px}
+.bigbrand{display:flex;align-items:center;gap:14px}
+.bigbrand .logo{width:54px;height:54px;border-radius:16px;background:var(--accent);display:grid;place-items:center;color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.bigbrand .logo svg{width:32px;height:32px}
+.bigbrand b{display:block;font:700 34px/1 Fredoka}
+.bigbrand small{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:4px}
+.lead{font-size:13.5px;line-height:1.5;color:var(--muted);margin:16px 0 4px;font-weight:500}
+.home-row{display:flex;gap:10px;margin-top:18px}
+.home-row .btn{flex:1}
+.or{display:flex;align-items:center;gap:10px;margin:16px 0 0;color:var(--faint);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.joinrow{display:flex;gap:10px;margin-top:12px}
+.joinrow .inp{flex:1;min-width:0}
+
+/* lobby */
+#lobbyCard{left:16px;top:16px;width:468px;height:820px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.lob-head{display:flex;align-items:center;gap:12px}
+.roomcode{margin-left:auto;text-align:right}
+.roomcode b{display:block;font:700 30px/1 Fredoka;letter-spacing:.14em}
+.roomcode small{font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.lob-sec{border-top:1px solid var(--line);padding-top:12px}
+.lob-sec .hdr{margin-bottom:8px}
+.seats{display:flex;flex-direction:column;gap:6px}
+.seat{display:flex;align-items:center;gap:10px;height:42px;padding:0 12px 0 8px;border-radius:12px;background:var(--soft)}
+.seat .av{width:30px;height:30px}
+.seat b{font-size:14px;font-weight:800}
+.seat small{font-size:11px;font-weight:700;color:var(--muted);margin-left:6px}
+.seat .on{margin-left:auto;width:8px;height:8px;border-radius:50%;background:#b8c7d4}
+.seat .on.yes{background:var(--ok);box-shadow:0 0 0 3px rgba(47,143,78,.18)}
+.seat.empty{background:transparent;border:1.5px dashed var(--line);color:var(--faint);font-size:12px;font-weight:700;justify-content:center}
+.swatches{display:flex;gap:8px}
+.swatch{width:40px;height:40px;border-radius:12px;background:var(--pc);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 1px rgba(17,46,78,.14);display:grid;place-items:center;color:var(--avi,#fff)}
+.swatch.mine{box-shadow:inset 0 -3px 0 rgba(0,0,0,.18),0 0 0 2.5px #fff,0 0 0 5px var(--ink)}
+.swatch:disabled{opacity:.25;cursor:not-allowed}
+.opt{display:flex;align-items:center;justify-content:space-between;min-height:36px;font-size:13.5px;font-weight:700;gap:10px}
+.opt small{display:block;font-weight:500;color:var(--muted);font-size:11px;margin-top:1px}
+.sw:disabled{opacity:.45;cursor:not-allowed}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:30px;height:30px;border-radius:9px;background:#fff;border:1.5px solid var(--line);font:700 16px/1 Fredoka}
+.stepper button:disabled{opacity:.4}
+.stepper b{min-width:30px;text-align:center;font:700 18px Fredoka}
+.lob-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.lob-foot .note{font-size:12px;color:var(--muted);font-weight:600;text-align:center}
+.lob-foot .row{display:flex;gap:8px}
+.lob-foot .row .btn{flex:1}
+#lobbyTag{position:absolute;left:500px;top:16px;padding:10px 16px;display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--muted)}
+#lobbyTag b{color:var(--ink);font:600 15px Fredoka}
+
+/* chat (the prototype's options slot) */
+#chat{left:16px;top:692px;width:272px;height:192px;padding:10px 12px 10px;display:flex;flex-direction:column}
+#chatList{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:3px;margin:6px 0;font-size:12px;line-height:1.3;scrollbar-width:thin}
+#chatList .cm b{font-weight:800;color:var(--pc,var(--ink))}
+#chatList .empty{color:var(--faint);font-size:11.5px;font-weight:600;margin:auto 0 0}
+#chatForm{display:flex;gap:6px}
+#chatForm .inp{flex:1;min-width:0;height:32px;font-size:12.5px;border-radius:9px;padding:0 10px}
+#chatForm .btn{height:32px;padding:0 10px}
+
+/* table tools (where the prototype's demo strip sat) */
+#tools{right:304px;top:16px;height:56px;display:flex;align-items:center;gap:6px;padding:0 10px 0 14px}
+#tools .code{font:600 15px Fredoka;letter-spacing:.12em;margin-right:4px}
+#tools .btn{height:34px;padding:0 10px;font-size:12px}
+#tools .btn svg{width:15px;height:15px}
+
+/* prompts */
+#dlgWrap,#stealWrap{position:absolute;left:296px;top:72px;width:848px;height:600px;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#dlgWrap{z-index:42}
+#stealWrap{z-index:44}
+#dlg{position:relative;width:500px;max-height:560px;overflow:auto;padding:18px 22px 18px;text-align:center;display:none}
+#dlg.show{display:block;animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+#dlg h2{margin:0;font:700 22px/1.1 Fredoka}
+#dlg .sub{font-size:12.5px;color:var(--muted);margin-top:6px;font-weight:600;line-height:1.4}
+#dlg .acts{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+#dlg .acts .btn{height:38px;padding:0 16px}
+.pickgrid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+.pk{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px}
+.pk .chip{opacity:1}
+.pk .chip:disabled{opacity:.25}
+.pk .ctl{display:flex;align-items:center;gap:4px}
+.pk .ctl button{width:22px;height:22px;border-radius:7px;background:var(--soft);font:700 14px/1 Fredoka;color:var(--ink)}
+.pk .ctl button:disabled{opacity:.35}
+.pk .ctl b{min-width:16px;font:700 14px Fredoka}
+.pk small{font-size:10px;font-weight:700;color:var(--muted)}
+.choice{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.choice .btn{height:auto;min-height:40px;padding:6px 14px;flex-direction:column;gap:1px;white-space:normal}
+.choice .btn small{font-size:10.5px;font-weight:600;color:var(--muted)}
+.choice .btn.primary small{color:inherit;opacity:.85}
+.choice .btn.seatbtn{border-left:5px solid var(--pc)}
+.dieRow{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.dieRow .mini-die{--die-size:34px;width:34px;height:34px;cursor:pointer;opacity:.45;transition:opacity .15s,transform .15s}
+.dieRow .mini-die.on{opacity:1;transform:translateY(-3px)}
+.dieRow .mini-die .die-flat{opacity:1;transform:none;transition:none}
+.wait-note{display:inline-flex;align-items:center;gap:8px;margin-top:10px;padding:6px 12px;border-radius:999px;background:var(--soft);font-size:12px;font-weight:700;color:var(--muted)}
+.wait-note i{width:9px;height:9px;border-radius:50%;background:var(--pc)}
+.cardtext{font-size:12px;line-height:1.45;color:var(--ink);font-weight:500;margin-top:10px}
+
+/* domestic trade */
+.offer{margin-top:8px;padding:9px 10px;border-radius:12px;background:var(--soft);font-size:12px;font-weight:700}
+.offer .who{display:flex;align-items:center;gap:6px;margin-bottom:6px}
+.offer .who i{width:9px;height:9px;border-radius:50%;background:var(--pc)}
+.bagline{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:3px}
+.bagline .mi{width:18px;height:18px;border-radius:5px}
+.bagline .mi svg{width:12px;height:12px}
+.bagline em{font-style:normal;color:var(--muted);font-size:11px;margin-right:2px}
+.offer .tgo{margin-top:8px}
+.offer .tgo{gap:5px}
+.offer .tgo .btn{height:30px;font-size:11.5px;padding:0 6px;min-width:0;gap:3px}
+.offer .tgo .btn svg{width:12px;height:12px}
+.rp.ctr{background:#fff3c4;color:#7a5a00}
+.rp.pick{cursor:pointer}
+.rp.pick:hover{filter:brightness(.95)}
+.resp{flex-wrap:wrap}
+.resp .rp{flex:1 1 30%}
+
+/* dev cards grouped */
+.pc .n{position:absolute;right:5px;top:5px;min-width:18px;height:18px;border-radius:9px;background:rgba(255,255,255,.92);color:var(--ink);font:600 11px/18px Fredoka;text-align:center}
+.pc.locked{filter:saturate(.5);opacity:.75}
+
+/* card backs: the hand's white card with an Archipelago sea pattern and the island mark */
+.cback{position:relative;display:block;border-radius:11px;background:#fff;box-shadow:0 0 0 1px var(--line),0 6px 14px rgba(17,46,78,.16)}
+.cback::before{content:"";position:absolute;inset:5px;border-radius:8px;background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.16) 0 26%,transparent 27%),repeating-linear-gradient(45deg,#2b5b8a 0 6px,#33689b 6px 12px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.cback::after{content:"";position:absolute;left:50%;top:42%;width:42%;aspect-ratio:1;transform:translate(-50%,-50%);background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z'/%3E%3Cpath d='M8 14l2.5-4 2 3 1.5-2 2 3'/%3E%3C/svg%3E")}
+.fly.back{background:#fff;border-color:#fff}
+.fly.back::before{content:"";position:absolute;inset:3px;border-radius:5px;background:repeating-linear-gradient(45deg,#2b5b8a 0 4px,#33689b 4px 8px)}
+.mi.back{background:repeating-linear-gradient(45deg,#2b5b8a 0 3px,#33689b 3px 6px)}
+
+/* steal fan (sea-salt-and-paper/public/app.js stealPickHTML and style.css .fan, restyled) */
+#steal{position:relative;width:660px;padding:18px 22px 16px;text-align:center;display:none}
+#steal.show{display:block;animation:pop .32s cubic-bezier(.3,1.4,.5,1)}
+#steal.hide{display:block;animation:fade .35s ease-in forwards}
+#steal h2{margin:0;font:700 22px/1.1 Fredoka}
+#steal .sub{font-size:12.5px;color:var(--muted);margin-top:6px;font-weight:600}
+#steal .cause{display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:4px 10px;border-radius:999px;background:var(--soft);font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+#steal .cause svg{width:13px;height:13px}
+.fan{display:flex;justify-content:center;align-items:flex-end;min-height:210px;padding:40px 30px 6px;margin:4px 0}
+.fancard{--w:96px;position:relative;flex:none;width:var(--w);height:142px;margin:0 calc(var(--w) * -.34);padding:0;border:0;background:none;cursor:pointer;transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% 120%;transition:transform .2s cubic-bezier(.3,1.5,.5,1),margin .2s}
+.fancard .cback{position:absolute;inset:0}
+.fancard:not(:disabled):hover,.fancard:focus-visible{transform:translateY(calc(var(--y) - 30px)) rotate(var(--r)) scale(1.1);z-index:5;margin:0 -4px;outline:none}
+.fancard:not(:disabled):hover .cback,.fancard:focus-visible .cback{box-shadow:0 0 0 3px var(--hl),0 12px 22px rgba(17,46,78,.28)}
+.fancard:disabled{cursor:default;opacity:1}
+.fancard.taken{transform:translateY(-150px) rotate(0) scale(1.15);opacity:0;transition:.45s}
+.fan.shuffling .fancard{animation:shuf .6s cubic-bezier(.4,0,.2,1);animation-delay:calc(var(--k) * 25ms)}
+@keyframes shuf{30%{transform:translate(calc((var(--k) - var(--mid)) * -22px),-40px) rotate(calc(var(--r) * -2))}60%{transform:translate(calc((var(--k) - var(--mid)) * 18px),-10px) rotate(var(--r))}}
+.shufct{display:inline-flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;font-weight:700;color:var(--muted)}
+#steal .acts{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#steal .acts .btn{flex-direction:column;height:auto;padding:7px 18px;gap:1px}
+#steal .acts .btn small{font-size:10.5px;font-weight:600;opacity:.85}
+.stealcard{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:96px;height:142px;perspective:600px}
+.stealcard .flip{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.3,1)}
+.stealcard .flip>*{position:absolute;inset:0;backface-visibility:hidden}
+.stealcard .face{transform:rotateY(180deg);border-radius:11px;background:#fff;box-shadow:0 0 0 1px var(--line),0 10px 24px rgba(17,46,78,.3);display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.stealcard .face .tp{width:100%;height:58%;background:var(--c);display:grid;place-items:center;color:#fff}
+.stealcard .face .tp svg{width:40px;height:40px}
+.stealcard .face b{font:700 15px Fredoka;margin-top:10px;text-transform:capitalize}
+.stealcard .face.comm .tp{background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--c)}
+.stealcard.open .flip{transform:rotateY(180deg)}
+
+.hud-shake{animation:shake .32s}
+.le b{font-weight:800}
+.st.isl{background:#fff3c4;color:#7a5a00}
+.bb .free{font-size:10px;font-weight:800;color:var(--ok)}
+.pl.off .av{filter:grayscale(.8);opacity:.6}
+#hint{z-index:41}
+#round{white-space:nowrap}
+#build .bb{min-width:0;padding:0 2px}
+#build .bb .l{white-space:nowrap}
+#build .bb .cost{max-width:100%;overflow:hidden}
+#build .bb .cost em{white-space:nowrap}
+#build .bb.mv{flex:.75}
+#build.crowd .bb .l{font-size:10.5px;gap:3px}
+#build.crowd .bb .l svg{width:12px;height:12px}
+#build.crowd .bb .cost .mi{width:11px;height:11px}

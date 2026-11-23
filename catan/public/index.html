@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catan · Low-Poly Archipelago</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/table.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script src="/sound.js"></script>
+<script src="/legal.js" data-publisher="CATAN GmbH" data-buy="https://www.catan.com/"></script>
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<canvas id="scene" tabindex="0"></canvas>
+<div id="hud">
+  <div id="diceTray"></div>
+
+  <section id="home" class="screen" hidden>
+    <form id="homeCard" class="panel" autocomplete="off">
+      <div class="bigbrand"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M8 14l2.5-4 2 3 1.5-2 2 3"/></svg></div><div><b>Catan</b><small>Low-Poly Archipelago · a private table for friends</small></div></div>
+      <p class="lead">Open a table, send the four-letter code to your friends, and settle the islands together. Seafarers, Cities &amp; Knights and 5–6 players are a toggle away.</p>
+      <div class="field"><label for="nameInput">Your name</label><input id="nameInput" class="inp" maxlength="20" placeholder="Name at the table" required></div>
+      <div class="home-row"><button class="btn primary big" id="createBtn" type="submit">Create a table</button></div>
+      <div class="or">or join one</div>
+      <div class="joinrow"><input id="codeInput" class="inp code" maxlength="4" placeholder="CODE" aria-label="Room code"><button class="btn big" id="joinBtn" type="button">Join</button></div>
+      <div class="err" id="homeErr"></div>
+    </form>
+  </section>
+
+  <section id="lobby" class="screen" hidden>
+    <div id="lobbyCard" class="panel"></div>
+    <div id="lobbyTag" class="panel"></div>
+  </section>
+
+  <section id="game" class="screen" hidden>
+    <header id="brand" class="panel"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M8 14l2.5-4 2 3 1.5-2 2 3"/></svg></div><div><b>Catan</b><small>Low-Poly Archipelago</small></div><span class="round" id="round"></span></header>
+    <div id="players"></div>
+    <section id="dicePanel" class="panel"><div class="lbl"><span class="eyebrow">Dice</span><span class="eyebrow" id="diceWho"></span></div><div id="diceFaces" class="idle"></div><div id="diceResult"></div><div class="row"><button class="btn primary" id="rollBtn"></button><button class="btn" id="endBtn">End turn</button></div></section>
+    <section id="chat" class="panel"><div class="hdr" style="margin:0"><span class="eyebrow">Table talk</span></div><div id="chatList"></div><form id="chatForm" autocomplete="off"><input class="inp" id="chatInput" maxlength="300" placeholder="Say something…" aria-label="Chat message"><button class="btn" type="submit">Send</button></form></section>
+    <div id="turn" class="panel"></div>
+    <div id="tools" class="panel"></div>
+    <aside id="right">
+      <section id="barb" class="panel ck"></section>
+      <section id="impr" class="panel ck"></section>
+      <section id="awards" class="panel"></section>
+      <section id="trade" class="panel"></section>
+      <section id="log" class="panel"><div class="hdr" style="margin:0"><span class="eyebrow">Log</span></div><div id="logList"></div></section>
+    </aside>
+    <div id="build" class="panel"></div>
+    <div id="hand" class="panel"></div>
+    <div id="hint"></div>
+    <div id="specialWrap"><section id="special" class="panel"></section></div>
+    <div id="dlgWrap"><section id="dlg" class="panel"></section></div>
+    <div id="stealWrap"><section id="steal" class="panel"></section></div>
+    <div id="attack" class="panel"></div>
+    <div id="gameover" class="panel"></div>
+  </section>
+  <div id="toasts"></div>
+</div>
+</body>
+</html>
