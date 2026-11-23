@@ -1,6 +1,6 @@
 # Scrabble reading room
 
-The reading room is the approved default. Two to four players can create online rooms with private racks, reconnect, stage tiles by click or drag, assign blanks, score crosswords and premiums, exchange, pass, and finish games with rack deductions.
+Scrabble uses a single Candy Pop theme. Two to four players can create online rooms with private racks, reconnect, stage tiles by click or drag, assign blanks, score crosswords and premiums, exchange, pass, and finish games with rack deductions.
 
 ## Run locally
 
@@ -16,7 +16,7 @@ Optional table challenge mode lets opponents accept or challenge, then the host 
 
 ## Presentation
 
-The landing has the game title, letter artwork, room controls, Settings, and Legal notice. Settings changes appearance and motion. A separate sample table allows placement and score previews without another player. Earlier neon and garden studies remain available.
+The landing has the game title, letter artwork, room controls, Settings, and Legal notice. Settings only toggles animations. A separate sample table allows placement and score previews without another player. The table is Candy Pop: Fredoka type, a pink-to-orange board frame, lemon tiles and bright premium squares, with the rack, review, players and ledger/chat/rules tabs in the sidebar (stacked under the board on phones).
 
 ## Rules and scope
 
@@ -32,4 +32,4 @@ The hosted Cloudflare Worker uses the same authoritative rules engine with persi
 
 Live game: https://scrabble.beancryptomogul.workers.dev/
 
-This version uses the approved default presentation and one persistent Durable Object per room. `npm run deploy` publishes this game independently. Root release checks passed all 87 selected rules tests and real remote room flows. Local-only server room persistence differs from the hosted Durable Object adapter.
+This version uses the Candy Pop presentation and one persistent Durable Object per room. `npm run deploy` publishes this game independently. Root release checks passed all 87 selected rules tests and real remote room flows. Local-only server room persistence differs from the hosted Durable Object adapter.

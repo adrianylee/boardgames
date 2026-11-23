@@ -1,1 +1,13 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scrabble · The Letterpress Club</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"></head><body><header><a href="/" class="brand">S C R A B B L E <span>THE LETTERPRESS CLUB</span></a><nav aria-label="Visual prototype"><button data-theme="library">01 Library</button><button data-theme="neon">02 Night shift</button><button data-theme="garden">03 Garden</button></nav></header><main id="app"></main><footer><span>Original visual prototypes · English rules · 2–4 players</span><span id="connection">Not connected</span></footer><div id="toast" role="status" aria-live="polite"></div><dialog id="blankdialog"><form method="dialog"><h2>A blank has possibilities.</h2><label>Choose a letter <input id="blankletter" maxlength="1" pattern="[a-zA-Z]" required autofocus></label><button class="primary" value="assign">Assign letter</button><button value="cancel" formnovalidate>Cancel</button></form></dialog><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scrabble</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="landing.css"></head>
+<body><div class="app">
+<header><a href="/" class="brand">Scrabble</a><div id="hdr"></div></header>
+<main id="app"></main>
+<footer>Not affiliated with Hasbro. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://scrabble.hasbro.com/" target="_blank" rel="noopener">scrabble.hasbro.com</a></footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script></body></html>
