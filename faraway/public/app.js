@@ -341,7 +341,7 @@ function peek(card) {
   c.classList.remove("flip-in", "deal-in", "pick", "chosen", "kept", "claimable", "now", "vtop", "tucked");
   for (const a of ["title", "role", "tabindex", "data-hand", "data-take", "data-keep", "data-spirit"]) c.removeAttribute(a);
   c.classList.add("peek");
-  c.style.cssText = `--cw:${getComputedStyle(card).getPropertyValue("--cw")};left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
+  c.style.cssText += `;--cw:${getComputedStyle(card).getPropertyValue("--cw")};left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
   document.body.append(c);
   peekEl = c; peekSrc = card;
 }

@@ -341,8 +341,14 @@ function renderResults() {
     <button class="btn cheer" data-act="congratulate" type="button">Congratulate</button>
     ${S.isHost ? '<button class="btn primary" data-act="rematch" type="button">New meal</button>' : '<span class="wait">The host can start a new meal.</span>'}`;
 }
+// One readable row per dish on tonight's menu; hovering a row shows the full card.
 function renderMenuStrip() {
-  $("#menuStrip").innerHTML = S.opts.menu.map((k) => cardHTML(firstOf(k), "tiny")).join("");
+  const chip = (top, v) => `<span class="st"><u>${top}</u><b>${v}</b></span>`;
+  $("#menuStrip").innerHTML = S.opts.menu.map((k) => {
+    const id = firstOf(k), t = TYPES[k];
+    const f = k === "nigiri" ? chip("egg", 1) + chip("salmon", 2) + chip("squid", 3) + chip("wasabi", "×3") : formula(CARDS[id]);
+    return `<div class="mrow" data-peek="${id}" data-type="${k}" style="--bg-c:${COLORS[t.color]}"><span class="sw">${svg(ART[art(id) ?? "fruit-watermelon"])}</span><b>${t.name}<small>${FACES[k].tag}</small></b><span class="f">${f}</span></div>`;
+  }).join("");
 }
 // Size every card so the whole belt and the hand fit the screen without scrolling.
 function fit() {
@@ -577,18 +583,21 @@ function peek(card) {
   if (card === peekSrc) return;
   peekEl?.remove(); peekEl = peekSrc = null;
   if (!card || card.closest(".slot.down")) return;
-  const r = card.getBoundingClientRect(); if (!r.width) return;
+  // A menu row stands in for its dish: draw that card fresh and pop it out to the left of the row.
+  const dish = card.dataset.peek, rr = card.getBoundingClientRect();
+  const r = dish ? { left: rr.left - 140, top: rr.top + rr.height / 2 - 63, width: 90, height: 126 } : rr;
+  if (!r.width) return;
   const m = 8, left = Math.min(Math.max(m, r.left - r.width / 2), innerWidth - r.width * 2 - m), top = Math.min(Math.max(m, r.top - r.height / 2), innerHeight - r.height * 2 - m);
-  const c = card.cloneNode(true);
+  const c = dish ? Object.assign(document.createElement("div"), { innerHTML: cardHTML(dish) }).firstElementChild : card.cloneNode(true);
   c.classList.remove("flip-in", "deal-in", "pick", "chosen", "kept", "claimable", "now", "vtop", "tucked");
   for (const a of ["title", "role", "tabindex", "data-hand", "data-take", "data-keep", "data-spirit"]) c.removeAttribute(a);
   c.classList.add("peek");
-  c.style.cssText = `--cw:${getComputedStyle(card).getPropertyValue("--cw")};left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
+  c.style.cssText += `;--cw:${dish ? "90px" : getComputedStyle(card).getPropertyValue("--cw")};left:${left}px;top:${top}px;width:${r.width}px;height:${r.height}px`;
   document.body.append(c);
   peekEl = c; peekSrc = card;
 }
-const hovered = () => $$(".card[data-id]:hover").filter((c) => !c.classList.contains("peek")).at(-1) ?? null;
-document.addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") peek(e.target.closest?.(".card[data-id]:not(.peek)") ?? null); });
+const hovered = () => $$(".card[data-id]:hover, [data-peek]:hover").filter((c) => !c.classList.contains("peek")).at(-1) ?? null;
+document.addEventListener("pointerover", (e) => { if (e.pointerType !== "touch") peek(e.target.closest?.(".card[data-id]:not(.peek), [data-peek]") ?? null); });
 document.documentElement.addEventListener("pointerleave", () => peek(null));
 addEventListener("scroll", () => peek(null), true);
 

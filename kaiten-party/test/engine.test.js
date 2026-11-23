@@ -228,3 +228,23 @@ test("rematch returns to the lobby with the same menu", () => {
   assert.equal(s.phase, "lobby");
   assert.equal(s.opts.preset, "classic");
 });
+
+test("every player count is dealt its full hand each round: 2-3 get 10, 4-5 get 9, 6-7 get 8, 8 get 7", () => {
+  const expected = { 2: 10, 3: 10, 4: 9, 5: 9, 6: 8, 7: 8, 8: 7 };
+  for (const [n, size] of Object.entries(expected).map(([k, v]) => [+k, v])) {
+    const s = room(n, { preset: "banquet", anyCount: true }, n * 3);
+    const rng = seeded(n);
+    for (let round = 1; round <= 3; round++) {
+      assert.equal(s.round, round);
+      assert.deepEqual(s.players.map((p) => p.hand.length), Array(n).fill(size), `${n} diners, round ${round}`);
+      const dealt = s.players.flatMap((p) => p.hand);
+      assert.equal(new Set(dealt).size, dealt.length, "no card dealt twice");
+      while (s.phase === "choose" || s.phase === "menu") {
+        if (s.phase === "menu") { act(s, s.players[s.menu.pi].id, { type: "menuPick", card: s.menu.drawn.find((c) => CARDS[c].type !== "menu") }, rng); continue; }
+        for (const p of s.players) if (s.phase === "choose" && !p.choice) act(s, p.id, { type: "choose", card: p.hand[0], copy: p.tray[0]?.id }, rng);
+      }
+      if (s.phase === "scored") act(s, "id0", { type: "next" }, rng);
+    }
+    assert.equal(s.phase, "over");
+  }
+});
