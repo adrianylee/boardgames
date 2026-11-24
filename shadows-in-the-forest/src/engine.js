@@ -36,7 +36,7 @@ export function join(s, name, id) {
 export const waitingOn = (s) => (between(s) ? s.host : null);
 
 const shuffle = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const body = (k, who, p, score = 0) => ({ id: k, owner: who.owner, bot: who.bot ?? null, x: p.x, z: p.z, ix: 0, iz: 0, frozen: false, thaw: 0, cd: 0, slide: null, moved: false, score, safe: 0 });
+const body = (k, who, p, score = 0) => ({ id: k, owner: who.owner, bot: who.bot ?? null, x: p.x, z: p.z, ix: 0, iz: 0, frozen: false, thaw: 0, cd: 0, slide: null, moved: false, score, safe: 0, boostAt: 0, fx: 1, fz: 0 });
 // Who plays: every human but `skipPlayer`, the bots players added but `skipBot`, then normal bots
 // until there are enough. Each entry is { owner } for a human, { owner: -1, bot } for a bot.
 function roster(s, skipPlayer = -1, skipBot = null) {
@@ -102,6 +102,26 @@ const rivalInReach = (s, by) => {
   for (const o of s.sh) if (o !== by && !isLamp(s, o) && !(solo(s) && o.frozen)) { const d = gap(o, by); if (d <= best) { best = d; target = o; } }
   return target;
 };
+
+// Space: a dash of boostDist in the way you face. A boosting Shadowling cannot be frozen or
+// caught, but the lantern still sees it. Team mode: every Shadowling, every teamBoostCd seconds.
+// Solo mode: the lantern after carrying the light lampBoostAfter seconds, and any Shadowling in
+// the bottom half of the scores (rounded up), every soloBoostCd seconds.
+const bottomHalf = (s, x) => { const order = [...s.sh].sort((a, b) => b.score - a.score); return order.indexOf(x) >= order.length - Math.ceil(order.length / 2); };
+export function boostReady(s, who) {
+  const R = s.rules, e = who === "lamp" ? s.lamp : who;
+  if (s.phase !== "play" || s.t < (e.boostAt ?? 0)) return false;
+  if (who === "lamp") return solo(s) && s.t - s.lampSince >= R.lampBoostAfter;
+  return !who.frozen && !isLamp(s, who) && (!solo(s) || bottomHalf(s, who));
+}
+export function boost(s, who) {
+  const R = s.rules, e = who === "lamp" ? s.lamp : who;
+  if (!boostReady(s, who)) fail(who !== "lamp" && solo(s) && !bottomHalf(s, who) ? "Only the bottom half of the scores can boost." : "Your boost isn't ready yet.");
+  const dx = e.ix || e.iz ? e.ix : e.fx ?? 1, dz = e.ix || e.iz ? e.iz : e.fz ?? 0, d = Math.hypot(dx, dz) || 1;
+  e.slide = { dx: dx / d, dz: dz / d, left: R.boostDist, speed: R.boostSpeed, boost: true };
+  e.boostAt = s.t + (solo(s) ? R.soloBoostCd : R.teamBoostCd);
+  ev(s, { t: "boost", id: who === "lamp" ? "lamp" : who.id });
+}
 
 export function shove(s, by) {
   const R = s.rules;
@@ -169,7 +189,13 @@ export function act(s, id, a, rng = Math.random) {
       const m = Math.hypot(x, z);
       if (m > 1) { x /= m; z /= m; }
       e.ix = x; e.iz = z;
+      if (x || z) { e.fx = x; e.fz = z; }
       return;
+    }
+    case "boost": {
+      const me = holdsLamp() ? "lamp" : mine();
+      if (!me) fail("Nothing to boost.");
+      return boost(s, me);
     }
     case "shove": {
       const me = mine();
@@ -183,12 +209,17 @@ export function act(s, id, a, rng = Math.random) {
 function move(s, dt) {
   const R = s.rules, map = s.map, L = s.lamp;
   L.speed = solo(s) ? lampSpeed(R, s.t - s.lampSince) : lampSpeed(R);
-  if (L.ix || L.iz) Object.assign(L, moveBody(map, L, L.ix * L.speed * dt, L.iz * L.speed * dt, LAMP_R));
+  if (L.slide) {
+    const step = Math.min(L.slide.left, L.slide.speed * dt), px = L.x, pz = L.z;
+    Object.assign(L, moveBody(map, L, L.slide.dx * step, L.slide.dz * step, LAMP_R));
+    L.slide.left -= step;
+    if (L.slide.left <= 1e-6 || gap(L, { x: px, z: pz }) < step * 0.4) L.slide = null;
+  } else if (L.ix || L.iz) Object.assign(L, moveBody(map, L, L.ix * L.speed * dt, L.iz * L.speed * dt, LAMP_R));
   for (const x of s.sh) {
     const px = x.x, pz = x.z;
     if (isLamp(s, x)) { x.x = L.x; x.z = L.z; x.slide = null; }
     else if (x.slide) {
-      const step = Math.min(x.slide.left, R.shoveSpeed * dt);
+      const step = Math.min(x.slide.left, (x.slide.speed ?? R.shoveSpeed) * dt);
       Object.assign(x, moveBody(map, x, x.slide.dx * step, x.slide.dz * step, SH_R));
       x.slide.left -= step;
       if (x.slide.left <= 1e-6 || gap(x, { x: px, z: pz }) < step * 0.4) x.slide = null;
@@ -225,10 +256,11 @@ function tickTeam(s, dt) {
     if (f.thaw >= R.thaw) { f.frozen = false; f.thaw = 0; ev(s, { t: "thaw", id: f.id, by: helper.id }); }
   }
   const hit = [];
-  for (const x of s.sh) if (!x.frozen && bodyLit(map, L, x.x, x.z)) { x.frozen = true; x.thaw = 0; hit.push(x.id); }
+  for (const x of s.sh) if (!x.frozen && !x.slide?.boost && bodyLit(map, L, x.x, x.z)) { x.frozen = true; x.thaw = 0; x.slide = null; hit.push(x.id); }
   if (hit.length) ev(s, { t: "freeze", ids: hit });
   if (s.sh.every((x) => x.frozen)) return win(s, "seeker");
-  if (R.timeLimit && s.t >= R.timeLimit) return win(s, "shadows", "time");
+  // At the end of the night the lantern wins if it holds at least half the Shadowlings (rounded down) frozen.
+  if (R.timeLimit && s.t >= R.timeLimit) return s.sh.filter((x) => x.frozen).length >= Math.max(1, Math.floor(s.sh.length / 2)) ? win(s, "seeker", "time") : win(s, "shadows", "time");
 
   let spread = 0;
   for (const a of s.sh) for (const b of s.sh) spread = Math.max(spread, gap(a, b));
@@ -247,7 +279,7 @@ function tickSolo(s, dt) {
   } else {
     // The light catches one Shadowling at a time: the nearest one it touches.
     let caught = null, best = Infinity;
-    for (const x of shadows(s)) if (!x.frozen && s.t >= x.safe && bodyLit(map, L, x.x, x.z)) { const d = gap(x, L); if (d < best) { best = d; caught = x; } }
+    for (const x of shadows(s)) if (!x.frozen && !x.slide?.boost && s.t >= x.safe && bodyLit(map, L, x.x, x.z)) { const d = gap(x, L); if (d < best) { best = d; caught = x; } }
     if (caught) {
       caught.frozen = true; caught.slide = null; caught.ix = 0; caught.iz = 0;
       s.handover = { id: caught.id, at: s.t + R.catchFreeze };
@@ -262,7 +294,7 @@ function tickSolo(s, dt) {
 function handOver(s) {
   const R = s.rules, next = s.sh[s.handover.id], prev = s.sh[s.lampBy];
   next.frozen = false;
-  s.lamp.x = next.x; s.lamp.z = next.z; s.lamp.ix = 0; s.lamp.iz = 0;
+  s.lamp.x = next.x; s.lamp.z = next.z; s.lamp.ix = 0; s.lamp.iz = 0; s.lamp.slide = null; s.lamp.boostAt = 0;
   s.lampBy = next.id; s.seeker = next.owner; s.handover = null; s.lampSince = s.t;
   const spot = s.map.spawns.reduce((a, p) => (gap(p, next) > gap(a, next) ? p : a), s.map.spawns[0]);
   prev.x = spot.x; prev.z = spot.z; prev.ix = 0; prev.iz = 0; prev.safe = s.t + R.grace; prev.cd = 0;
@@ -275,12 +307,17 @@ const youIndex = (s, id) => s.players.findIndex((p) => p.id === id);
 const holder = (s, you) => (s.phase === "lobby" ? false : solo(s) ? s.sh[s.lampBy]?.owner === you : you === s.seeker);
 export function snap(s, id, since = 0) {
   const you = youIndex(s, id), isSeeker = holder(s, you), blind = isSeeker && running(s);
+  // Solo: the lantern always sees the leader, every Shadowling tied for the lead, unless it leads itself.
+  const lampScore = solo(s) && s.lampBy != null ? s.sh[s.lampBy].score : -Infinity, top = Math.max(...s.sh.map((x) => x.score));
+  const leader = (x) => solo(s) && !isLamp(s, x) && x.score === top && top > lampScore;
+  const mine = s.sh.find((x) => x.owner === you && !isLamp(s, x));
   return {
     phase: s.phase, t: r3(s.t), ready: r3(s.ready), gather: r3(s.gather), seq: s.seq, isSeeker, lampBy: s.lampBy,
     handover: s.handover && { id: s.handover.id, left: r3(Math.max(0, s.handover.at - s.t)) },
-    lamp: s.lamp && { x: r3(s.lamp.x), z: r3(s.lamp.z), speed: r3(s.lamp.speed ?? 0) },
+    lamp: s.lamp && { x: r3(s.lamp.x), z: r3(s.lamp.z), speed: r3(s.lamp.speed ?? 0), sliding: !!s.lamp.slide },
+    boost: s.phase === "play" ? (isSeeker ? (solo(s) ? { ready: boostReady(s, "lamp"), wait: r3(Math.max(0, s.lampSince + s.rules.lampBoostAfter - s.t, (s.lamp.boostAt ?? 0) - s.t)) } : null) : mine ? { ready: boostReady(s, mine), wait: r3(Math.max(0, mine.boostAt - s.t)), allowed: !solo(s) || bottomHalf(s, mine) } : null) : null,
     pings: (s.pings ?? []).filter((p) => p.until > s.t).map((p) => ({ id: p.id, left: r3(p.until - s.t) })),
-    sh: s.sh.filter((x) => !blind || x.frozen || isLamp(s, x)).map((x) => ({ id: x.id, owner: x.owner, x: r3(x.x), z: r3(x.z), frozen: x.frozen, thaw: r3(x.thaw), cd: r3(Math.max(0, x.cd - s.t)), sliding: !!x.slide, lamp: isLamp(s, x), bot: x.bot, score: r3(x.score), safe: r3(Math.max(0, x.safe - s.t)) })),
+    sh: s.sh.filter((x) => !blind || x.frozen || isLamp(s, x) || x.slide?.boost || leader(x)).map((x) => ({ leader: leader(x), id: x.id, owner: x.owner, x: r3(x.x), z: r3(x.z), frozen: x.frozen, thaw: r3(x.thaw), cd: r3(Math.max(0, x.cd - s.t)), sliding: !!x.slide, lamp: isLamp(s, x), bot: x.bot, score: r3(x.score), safe: r3(Math.max(0, x.safe - s.t)) })),
     total: s.sh.length, frozenCount: s.sh.filter((x) => x.frozen).length,
     // Scores and roles are public in solo mode; positions are not.
     board: solo(s) ? s.sh.map((x) => ({ id: x.id, owner: x.owner, bot: x.bot, score: Math.round(x.score * 10) / 10, lamp: isLamp(s, x), frozen: x.frozen })) : null,

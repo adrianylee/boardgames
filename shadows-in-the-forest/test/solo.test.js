@@ -131,19 +131,42 @@ test("solo: an offline lantern is walked by a bot", () => {
   assert.ok(Math.hypot(s.lamp.x, s.lamp.z) > 1, "the bot moved the lantern");
 });
 
-test("solo: each new lantern speeds up from 80% to 100% over 15 seconds, then to 200% by 30", () => {
-  const s = soloTable(5), lamp = lampBody(s);
+test("solo: each new lantern speeds up from 110% to 150% over 20 seconds", () => {
+  const s = soloTable(5);
   hideAll(s);
   tick(s, 0.05);
-  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 0.8) < 0.02, `starts at ${s.lamp.speed}`);
-  run(s, 7.5);
-  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 0.9) < 0.02, `halfway at ${s.lamp.speed}`);
-  run(s, 7.5);
-  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed) < 0.06, `full speed at 15 s: ${s.lamp.speed}`);
-  run(s, 7.5);
-  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 1.5) < 0.06, `150% at 22.5 s: ${s.lamp.speed}`);
+  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 1.1) < 0.02, `starts at ${s.lamp.speed}`);
   run(s, 10);
-  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 2) < 1e-9, "200% from 30 s on");
+  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 1.3) < 0.03, `halfway at ${s.lamp.speed}`);
+  run(s, 15);
+  assert.ok(Math.abs(s.lamp.speed - s.rules.shadowSpeed * 1.5) < 1e-9, "150% from 20 s on");
+});
+
+test("solo: the lantern boosts after 10 s; only the bottom half of the scores can boost", () => {
+  const s = soloTable(5), lamp = lampBody(s);
+  hideAll(s);
+  assert.throws(() => act(s, ownerId(s, lamp), { type: "boost" }), /isn't ready/);
+  run(s, s.rules.lampBoostAfter + 0.1);
+  act(s, ownerId(s, lamp), { type: "boost" });
+  assert.ok(s.lamp.slide);
+  const others = s.sh.filter((x) => x !== lamp);
+  others.forEach((x, k) => (x.score = 10 * k));
+  assert.throws(() => act(s, ownerId(s, others[3]), { type: "boost" }), /bottom half/);
+  act(s, ownerId(s, others[0]), { type: "boost" });
+  assert.ok(others[0].slide?.boost);
+});
+
+test("solo: the lantern always sees the leader, all tied leaders, and no one while it leads", () => {
+  const s = soloTable(5), lamp = lampBody(s), others = s.sh.filter((x) => x !== lamp);
+  hideAll(s);
+  const seen = () => view(s, ownerId(s, lamp)).sh.filter((x) => x.leader).map((x) => x.id).sort();
+  others.forEach((x, k) => (x.score = k));
+  lamp.score = 0;
+  assert.deepEqual(seen(), [others[3].id]);
+  others[2].score = 3;
+  assert.deepEqual(seen(), [others[2].id, others[3].id].sort(), "every tied leader");
+  lamp.score = 5;
+  assert.deepEqual(seen(), [], "nobody while the lantern leads");
 });
 
 test("solo: Shadowlings still shove each other", () => {

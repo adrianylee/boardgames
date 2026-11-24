@@ -114,9 +114,9 @@ test("team: punching rings the nearest obstacle for everyone, and never moves a 
   assert.equal(view(s, id(0)).pings.length, 0, "the ring fades");
 });
 
-test("team: the host sets the lantern's speed in the lobby, 80% by default", () => {
+test("team: the host sets the lantern's speed in the lobby, 65% by default", () => {
   const s = createRoom("ABCD", "P0", id(0)); join(s, "P1", id(1));
-  assert.equal(s.rules.lampRatio, 0.8);
+  assert.equal(s.rules.lampRatio, 0.65);
   assert.throws(() => act(s, id(1), { type: "settings", lampRatio: 0.6 }), /host/);
   act(s, id(0), { type: "settings", lampRatio: 0.63 });
   assert.equal(s.rules.lampRatio, 0.65, "snaps to 5% steps");
@@ -201,4 +201,34 @@ test("the Shadowlings win when the night runs out", () => {
   run(s, 0.2);
   assert.equal(s.winner, "shadows");
   assert.equal(s.events.at(-1).why, "time");
+});
+
+test("team: Space boosts two obstacles' length every 15 s; a boosting Shadowling can't be frozen but is seen", () => {
+  const s = table(5);
+  clearing(s, []);
+  const [a, ...rest] = s.sh;
+  rest.forEach((x, k) => place(x, { x: 20, z: -12 + k }));
+  place(a, { x: -14, z: 0 }); s.lamp.x = -20; s.lamp.reach = 4;
+  act(s, id(a.owner), { type: "input", x: 1, z: 0 });
+  act(s, id(a.owner), { type: "boost" });
+  s.lamp.reach = 1000;
+  tick(s, 0.05);
+  assert.equal(a.frozen, false, "not frozen mid-boost");
+  assert.ok(view(s, id(0)).sh.some((x) => x.id === a.id), "the lantern sees it boosting");
+  run(s, 0.4);
+  assert.ok(Math.abs(a.x + 14 - s.rules.boostDist - s.rules.shadowSpeed * 0.1) < 1.5, `went ${(a.x + 14).toFixed(2)}`);
+  assert.throws(() => act(s, id(a.owner), { type: "boost" }), /isn't ready/);
+});
+
+test("team: at the end of the night the lantern wins with half the Shadowlings frozen (rounded down)", () => {
+  for (const [frozen, winner] of [[2, "seeker"], [1, "shadows"]]) {
+    const s = table(5);
+    clearing(s);
+    s.sh.forEach((x, k) => place(x, { x: 9 + (k % 2) * 3, z: -3 + k * 2 }));
+    s.lamp.reach = 4;
+    s.sh.slice(0, frozen).forEach((x) => (x.frozen = true));
+    s.t = s.rules.timeLimit - 0.02;
+    tick(s, 0.05);
+    assert.equal(s.winner, winner, `${frozen} of 4 frozen`);
+  }
 });

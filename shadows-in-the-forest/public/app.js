@@ -9,6 +9,11 @@ const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 const seatKey = (c) => "sf-seat-" + c;
 async function post(path, body) { const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Error(j.error || "Something went wrong."); return j; }
+let homeMode = ["team", "solo"].includes(params.get("mode")) ? params.get("mode") : localStorage.getItem("sf-mode") === "solo" ? "solo" : "team";
+function syncTabs() { document.querySelectorAll("[data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === homeMode)); }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { homeMode = b.dataset.tab; localStorage.setItem("sf-mode", homeMode); syncTabs(); } });
+syncTabs();
+let pickedMode = false;
 function enter(j) { seat = j; room = j.code; localStorage.setItem(seatKey(j.code), j.token); history.replaceState(null, "", "/?room=" + j.code); connect(); }
 function connect() {
   clearTimeout(retryT); if (ws) { ws.onclose = ws.onmessage = null; try { ws.close(); } catch {} }
@@ -222,7 +227,7 @@ function syncShadowlings() {
     seen.add(sh.id);
     let m = shMesh.get(sh.id); if (!m) { m = makeShadowling(sh); shMesh.set(sh.id, m); }
     if (m.frozen !== sh.frozen) setFrozen(m, sh.frozen);
-    m.ring.material.color.set(ownerColor(sh));
+    m.ring.material.color.set(sh.leader && S.isSeeker ? "#ffd23f" : ownerColor(sh));
     m.g.visible = !sh.lamp;
     m.safe = sh.safe > 0;
     m.you.visible = sh.owner === S.you && !S.isSeeker;
@@ -277,10 +282,12 @@ function pushInput(force = false) {
   sentDir = q; sentAt = now; send({ type: "input", x: +x.toFixed(2), z: +z.toFixed(2) });
 }
 const shoveNow = () => { if (S?.phase === "play" && !S.isSeeker) send({ type: "shove" }); };
+const boostNow = () => { if (S?.phase === "play") send({ type: "boost" }); };
 addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
   const k = e.key.toLowerCase();
-  if (k === " " || k === "f") { e.preventDefault(); if (!e.repeat) shoveNow(); return; }
+  if (k === " ") { e.preventDefault(); if (!e.repeat) boostNow(); return; }
+  if (k === "f") { e.preventDefault(); if (!e.repeat) shoveNow(); return; }
   if (k === "q") rot -= 0.35; if (k === "e") rot += 0.35;
   if (KEYMAP[k]) { e.preventDefault(); keys.add(k); pushInput(); }
 });
@@ -291,13 +298,17 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 canvas.addEventListener("pointerdown", (e) => {
   AC(); canvas.setPointerCapture(e.pointerId);
   if (e.button === 0) { hold = { x: e.clientX, y: e.clientY, id: e.pointerId }; pushInput(); }
-  else drag = { x: e.clientX, rot };
+  else drag = { x: e.clientX, y: e.clientY, rot };
 });
 canvas.addEventListener("pointermove", (e) => {
   if (drag) rot = drag.rot + (e.clientX - drag.x) * 0.006;
   if (hold && hold.id === e.pointerId) { hold.x = e.clientX; hold.y = e.clientY; }
 });
-const release = (e) => { if (hold && hold.id === e.pointerId) { hold = null; pushInput(); } drag = null; };
+const release = (e) => {
+  if (hold && hold.id === e.pointerId) { hold = null; pushInput(); }
+  if (drag && e.type === "pointerup" && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) shoveNow();
+  drag = null;
+};
 canvas.addEventListener("pointerup", release); canvas.addEventListener("pointercancel", release);
 canvas.addEventListener("wheel", (e) => { camera.zoom = Math.max(0.55, Math.min(3, camera.zoom * (e.deltaY > 0 ? 0.9 : 1.1))); camera.updateProjectionMatrix(); }, { passive: true });
 
@@ -312,6 +323,7 @@ const bodyOf = (id) => S.board?.find((x) => x.id === id) ?? S.sh?.find((x) => x.
 const lampOwner = () => (solo() ? bodyOf(S.lampBy)?.owner : S.seeker);
 function onState(next) {
   const prev = S; S = next;
+  if (!pickedMode && S.phase === "lobby" && S.isHost) { pickedMode = true; if (S.mode !== homeMode) send({ type: "mode", mode: homeMode }); }
   $("#home").hidden = true; $("#game").hidden = false;
   if (S.map && S.map.seed !== forestSeed) { buildForest(S.map); for (const [, m] of shMesh) scene.remove(m.g); shMesh.clear(); }
   if (!prev || prev.phase !== S.phase) { if (S.lamp) Object.assign(lampPos, S.lamp); for (const sh of S.sh ?? []) { const m = shMesh.get(sh.id); if (m) m.pos = { x: sh.x, z: sh.z }; } }
@@ -362,7 +374,7 @@ function handle(e) {
     case "gather": sfx.gather(); break;
     case "ping": sfx.thump(); if (S.isSeeker) toast("Something thumped in the forest. Look for the ring!"); break;
     case "win": if (e.side === "solo") { sfx.win(); setTimeout(() => modal(soloResults(e)), 700); break; }
-      sfx.win(); setTimeout(() => modal(`<h2>${e.side === "seeker" ? "The lantern wins!" : "The Shadowlings win!"}</h2><p>${e.side === "seeker" ? "Every Shadowling was caught in the light." : e.why === "time" ? "The Shadowlings lasted the night. The lantern ran out of time." : `The Shadowlings gathered in the dark and held still for ${S.rules.hold} seconds.`}</p><div class="foot">${S.isHost ? '<button class="btn primary" data-act="start">Play again (next lantern)</button>' : ""}<button class="btn" data-act="close">Close</button></div>`), 700); break;
+      sfx.win(); setTimeout(() => modal(`<h2>${e.side === "seeker" ? "The lantern wins!" : "The Shadowlings win!"}</h2><p>${e.side === "seeker" ? (e.why === "time" ? "At least half the Shadowlings were frozen when the night ran out." : "Every Shadowling was caught in the light.") : e.why === "time" ? "Fewer than half the Shadowlings were frozen when the night ran out." : `The Shadowlings gathered in the dark and held still for ${S.rules.hold} seconds.`}</p><div class="foot">${S.isHost ? '<button class="btn primary" data-act="start">Play again (next lantern)</button>' : ""}<button class="btn" data-act="close">Close</button></div>`), 700); break;
   }
 }
 
@@ -412,25 +424,31 @@ function renderLive() {
   } else { g.hidden = true; gatherTick = -1; }
   const mineSh = !S.isSeeker && S.sh?.find((x) => x.owner === S.you), sb = $("#shoveBtn");
   if (sb) { const cdLeft = mineSh?.cd ?? 0; sb.disabled = !mineSh || mineSh.frozen || cdLeft > 0; }
+  const bb = $("#boostBtn"), bo = S.boost;
+  if (bb) {
+    const txt = !bo ? "Boost (Space)" : bo.allowed === false ? "Boost: bottom half only" : bo.ready ? "Boost (Space)" : `Boost in ${Math.ceil(bo.wait)}s`;
+    if (bb.textContent !== txt) bb.textContent = txt;
+    bb.disabled = !bo?.ready;
+  }
   const st = $("#myStatus");
   if (st) { const v = statusLine(); if (st.dataset.v !== v) { st.dataset.v = v; st.innerHTML = v; } }
   renderPanelBody();
 }
 function statusLine() {
   if (solo()) {
-    if (S.isSeeker) return "You carry the lantern. Walk with <b>WASD</b> or hold the mouse, and catch anyone in your light to pass it on. You score nothing while you carry it.";
+    if (S.isSeeker) return `You carry the lantern. Catch anyone in your light to pass it on; you score nothing while you carry it. The current leader always shows (gold ring) unless you lead. <b>Space</b> boosts after ${S.rules.lampBoostAfter}s with the lantern.`;
     const x = S.sh?.find((s) => s.owner === S.you);
     if (!x) return "";
     if (x.frozen) return "Caught! You take the lantern in a moment.";
     if (x.safe > 0) return `Safe for ${x.safe.toFixed(1)}s. Get into the dark!`;
-    return "Every second as a free Shadowling scores. Stay in the dark. <b>Space</b> shoves a rival in reach into the light, or punches a tree to ring it for the lantern.";
+    return `Every second as a free Shadowling scores. <b>Right-click</b> shoves a rival in reach into the light, or punches a tree to ring it. ${S.boost?.allowed === false ? "You're in the top half: no boost." : "You're in the bottom half: <b>Space</b> boosts."}`;
   }
   if (S.isSeeker) return `Walk the lantern with <b>WASD</b>, the arrow keys, or hold the mouse. You only see Shadowlings once the light freezes them.`;
   const x = S.sh?.find((s) => s.owner === S.you);
   if (!x) return "";
   if (x.frozen) return x.thaw > 0 ? `Frozen! A friend is thawing you… ${(S.rules.thaw - x.thaw).toFixed(1)}s` : `Frozen! A friend must touch you for ${S.rules.thaw} seconds. You can still be shoved.`;
   const frozen = S.sh.filter((s) => s.frozen && s.id !== x.id);
-  return frozen.length ? `${frozen.length} friend${frozen.length > 1 ? "s are" : " is"} frozen. Touch them for ${S.rules.thaw}s to thaw them. If they are in the light, wait for it to move on.` : `Gather with every Shadowling and hold still for ${S.rules.hold}s. Stay out of the light! <b>Space</b> by a tree punches it: the lantern sees a ring there.`;
+  return frozen.length ? `${frozen.length} friend${frozen.length > 1 ? "s are" : " is"} frozen. Touch them for ${S.rules.thaw}s to thaw them. If they are in the light, wait for it to move on.` : `Gather with every Shadowling and hold still for ${S.rules.hold}s. Stay out of the light! <b>Space</b> boosts you two obstacles' length every ${S.rules.teamBoostCd}s: you can't be frozen mid-boost, but the lantern sees you. <b>Right-click</b> by a tree punches it to ring it for the lantern.`;
 }
 let panelKey = "";
 function renderPanelBody() {
@@ -460,8 +478,8 @@ function renderHud() {
     const botRows = added.map((b) => `<div class="pl"><i style="background:#d6dde0"></i>${esc(b.name)}<span class="seg mini">${["normal", "hard"].map((l) => `<button data-bot="${b.id}" data-level="${l}" class="${b.level === l ? "on" : ""}">${l === "normal" ? "Normal" : "Hard"}</button>`).join("")}</span>${!isSolo && lanternPick === "b:" + b.id ? '<span class="role seeker">Lantern</span>' : ""}<button class="xbtn" data-unbot="${b.id}" title="Remove ${esc(b.name)}">✕</button></div>`).join("");
     const lanternRow = isSolo ? "" : `<div class="row"><b>Lantern</b><select id="seekerPick" ${S.isHost ? "" : "disabled"} style="width:auto;margin:0"><option value="">Random player</option>${S.players.map((p, i) => `<option value="${i}" ${lanternPick === String(i) ? "selected" : ""}>${esc(p.name)}</option>`).join("")}${added.map((b) => `<option value="b:${b.id}" ${lanternPick === "b:" + b.id ? "selected" : ""}>${esc(b.name)} (${b.level} bot)</option>`).join("")}</select></div>`;
     const rules = isSolo
-      ? `<p class="note">Everyone plays for themselves. A random player starts with the lantern, and it reaches the whole forest. Whoever it catches freezes for ${S.rules.catchFreeze} seconds, then carries the lantern. Shove rivals into the light, or punch a tree to ring it for the lantern. Most seconds as a free Shadowling after ${Math.round(S.rules.timeLimit / 60)} minutes wins; everyone but the first lantern starts ${penaltyFor(n + added.length + auto)}s behind.</p>`
-      : `<p class="note">Shadowlings win by gathering together and holding still for ${S.rules.hold} seconds, or by lasting ${Math.round(S.rules.timeLimit / 60)} minutes. The lantern freezes anyone its light touches. Touch a frozen friend for ${S.rules.thaw} seconds to thaw them. Punch a tree, rock or log to make a ring the lantern can see.</p>`;
+      ? `<p class="note">Everyone plays for themselves. A random player starts with the lantern, and it reaches the whole forest. Whoever it catches freezes for ${S.rules.catchFreeze} seconds, then carries the lantern. Right-click shoves a rival into the light, or punches a tree to ring it for the lantern. The lantern starts at ${Math.round(S.rules.soloRatio * 100)}% of a Shadowling's speed and reaches ${Math.round(S.rules.rampTo * 100)}% after ${S.rules.rampTime}s; after ${S.rules.lampBoostAfter}s it can boost with Space every ${S.rules.soloBoostCd}s, and it always sees where the leader is (every tied leader, nobody while it leads). Shadowlings in the bottom half of the scores (rounded up) can boost every ${S.rules.soloBoostCd}s until they reach the top half. Nobody can be caught mid-boost. Most seconds as a free Shadowling after ${Math.round(S.rules.timeLimit / 60)} minutes wins; everyone but the first lantern starts ${penaltyFor(n + added.length + auto)}s behind.</p>`
+      : `<p class="note">Shadowlings win by gathering together and holding still for ${S.rules.hold} seconds. The lantern freezes anyone its light touches; when the ${Math.round(S.rules.timeLimit / 60)}-minute night ends, the lantern wins if at least half the Shadowlings (rounded down) are frozen, otherwise the Shadowlings win. Touch a frozen friend for ${S.rules.thaw} seconds to thaw them. <b>Space</b> boosts a Shadowling two obstacles' length every ${S.rules.teamBoostCd} seconds: nobody can be frozen mid-boost, but the lantern sees them. <b>Right-click</b> punches a tree, rock or log to ring it for the lantern.</p>`;
     lob.innerHTML = `<h2>The forest gathers</h2>${modes}<p class="note">2 to 5 players, plus bots. ${isSolo ? "One lantern, passed to whoever it catches." : "One carries the lantern; everyone else is a Shadowling."}</p>
       ${S.players.map((p, i) => `<div class="pl ${p.online ? "" : "off"}" style="--c:${p.color}"><i></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.host ? "<small>host</small>" : ""}</div>`).join("")}
       ${botRows}
@@ -477,7 +495,7 @@ function renderHud() {
   const players = S.players.map((p, i) => ({ ...p, role: p.role && (i === holderNow ? "seeker" : "shadow") })).map((p, i) => `<div class="pl ${p.online ? "" : "off"}" style="--c:${p.color}"><i></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.role ? `<span class="role ${p.role}">${p.role === "seeker" ? "Lantern" : "Shadow"}</span>` : ""}${!p.online && p.role === "shadow" ? "<small>bot minding</small>" : ""}</div>`).join("");
   $("#panel").innerHTML = `<h3>Players</h3>${players}${botLamp}<div id="panelBody"></div>`; panelKey = "";
   let bar = "";
-  if (ph === "ready" || ph === "play") bar = `<span class="msg" id="myStatus"></span>${S.isSeeker ? "" : `<button class="btn warm" id="shoveBtn" data-act="shove">${solo() ? "Shove / punch" : "Punch"} <small>(Space)</small></button>`}`;
+  if (ph === "ready" || ph === "play") bar = `<span class="msg" id="myStatus"></span>${S.isSeeker && !solo() ? "" : '<button class="btn warm" id="boostBtn" data-act="boost">Boost</button>'}${S.isSeeker ? "" : `<button class="btn" id="shoveBtn" data-act="shove">${solo() ? "Shove / punch" : "Punch"} <small>(right-click)</small></button>`}`;
   else if (ph === "over") bar = `<span class="msg">${S.winner === "solo" ? soloWinner() : S.winner === "seeker" ? "The lantern wins!" : "The Shadowlings win!"}</span>${S.isHost ? '<button class="btn primary" data-act="start">Play again (next lantern)</button>' : ""}`;
   $("#actionbar").innerHTML = bar;
 }
@@ -501,6 +519,7 @@ document.addEventListener("click", (e) => {
   else if (a === "copy") { navigator.clipboard?.writeText(`${location.origin}/?room=${S.code}`); b.textContent = "Copied!"; }
   else if (a === "retake") { $("#modal").hidden = true; connect(); }
   else if (a === "shove") shoveNow();
+  else if (a === "boost") boostNow();
 });
 
 // ---------- frame loop ----------

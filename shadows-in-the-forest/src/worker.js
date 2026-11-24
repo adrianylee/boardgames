@@ -1,7 +1,9 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 // While a game runs the room ticks the world 20 times a second and streams a small snapshot to every seat.
-import { createRoom, join, act, tick, snap, view, waitingOn } from "./engine.js";
+// The original turn-based board game lives at /board/ with its own rooms (BoardRoom, /api/b/...).
+import * as REALTIME from "./engine.js";
+import * as BOARD from "./board/engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -18,17 +20,18 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin) return json({ error: "Origin rejected" }, 403);
     try {
-      if (url.pathname === "/api/create" && req.method === "POST") {
+      const board = url.pathname.startsWith("/api/b/"), rooms = board ? env.BOARDS : env.ROOMS, path = board ? "/api" + url.pathname.slice(6) : url.pathname;
+      if (path === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join("");
-          const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(`${url.origin}/api/${code}/create`, req.clone()));
+          const res = await rooms.get(rooms.idFromName(code)).fetch(new Request(`${url.origin}/api/${code}/create`, req.clone()));
           if (res.status !== 409) return res;
         }
         return json({ error: "Please try again." }, 503);
       }
-      const m = url.pathname.match(/^\/api\/([A-Z]{4})\/(join|resume|socket)$/);
+      const m = path.match(/^\/api\/([A-Z]{4})\/(join|resume|socket)$/);
       if (!m) return json({ error: "Not found" }, 404);
-      return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
+      return rooms.get(rooms.idFromName(m[1])).fetch(board ? new Request(`${url.origin}${path}${url.search}`, req) : req);
     } catch {
       return json({ error: "Unable to open the table. Please retry." }, 500);
     }
@@ -36,6 +39,7 @@ export default {
 };
 
 export class Room {
+  get E() { return REALTIME; }
   constructor(ctx) {
     this.ctx = ctx;
     this.rate = new Map();
@@ -62,12 +66,12 @@ export class Room {
   frame(id, online = this.online()) {
     const idx = (pid) => this.s.players.findIndex((p) => p.id === pid), n = this.record.nudge;
     return JSON.stringify({ type: "state", state: {
-      ...view(this.s, id, online),
+      ...this.E.view(this.s, id, online),
       chat: (this.record.chat ?? []).map((m) => ({ id: m.id, p: idx(m.from), text: m.text })),
       nudge: n ? { id: n.id, from: idx(n.from), to: idx(n.to), count: n.count } : null,
     } });
   }
-  waitingOn() { return waitingOn(this.s); }
+  waitingOn() { return this.E.waitingOn(this.s); }
   syncLoop() {
     if (running(this.s) && !this.loop) { this.last = Date.now(); this.savedAt = this.last; this.loop = setInterval(() => this.step(), TICK_MS); }
     else if (!running(this.s) && this.loop) { clearInterval(this.loop); this.loop = null; }
@@ -76,10 +80,10 @@ export class Room {
     const s = this.s; if (!s) return this.syncLoop();
     const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000), online = this.online(), phase = s.phase;
     this.last = now;
-    tick(s, dt, s.players.filter((p) => !online.includes(p.id)).map((p) => p.id));
+    this.E.tick(s, dt, s.players.filter((p) => !online.includes(p.id)).map((p) => p.id));
     if (s.phase !== phase) { this.broadcast(); this.persist(); this.syncLoop(); return; }
     for (const w of this.ctx.getWebSockets()) {
-      try { const a = w.deserializeAttachment(); w.send(JSON.stringify({ type: "tick", state: snap(s, a.id, s.seq - 12) })); } catch {}
+      try { const a = w.deserializeAttachment(); w.send(JSON.stringify({ type: "tick", state: this.E.snap(s, a.id, s.seq - 12) })); } catch {}
     }
     if (now - this.savedAt > SAVE_MS) { this.savedAt = now; this.persist(); }
   }
@@ -92,7 +96,7 @@ export class Room {
         const name = cleanName((await req.json()).name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now() };
+        this.record = { state: this.E.createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now() };
         await this.persist();
         return this.seat(id, token);
       }
@@ -108,7 +112,7 @@ export class Room {
         const name = cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        join(this.s, name, id);
+        this.E.join(this.s, name, id);
         this.record.sessions[await hash(token)] = id;
         await this.persist();
         this.broadcast();
@@ -162,7 +166,7 @@ export class Room {
       }
       // act() validates before it changes anything, so it runs on the live state the loop is ticking.
       const phase = this.s.phase;
-      act(this.s, id, a);
+      this.E.act(this.s, id, a);
       if (a?.type === "input") return;
       this.syncLoop();
       if (this.s.phase !== phase || a?.type !== "shove") { await this.persist(); this.broadcast(); }
@@ -191,4 +195,9 @@ export class Room {
     }
     await this.persist();
   }
+}
+
+// The original board game: same room plumbing, its own rules, no tick loop (its phases never run it).
+export class BoardRoom extends Room {
+  get E() { return BOARD; }
 }

@@ -60,3 +60,6 @@ input:focus, select:focus { outline:none; border-color:var(--leaf); }
 .seg.mini { margin-left:auto; padding:2px; } .seg.mini button { padding:3px 8px; font-size:12px; }
 .xbtn { border:0; background:none; color:var(--muted); font-weight:800; padding:2px 6px; border-radius:8px; } .xbtn:hover { background:#0001; color:var(--ink); }
 #speedSlider { accent-color:var(--ink); }
+.tabs { display:flex; gap:4px; background:#eef4f2; border-radius:14px; padding:4px; margin:4px 0 14px; }
+.tab { flex:1; border:0; background:none; border-radius:11px; padding:8px 6px; font:inherit; font-weight:800; font-size:13px; color:var(--ink); text-align:center; text-decoration:none; cursor:pointer; }
+.tab.on { background:var(--ink); color:#fff; }

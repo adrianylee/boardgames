@@ -22,7 +22,11 @@ export function lampSpeed(R, held = null) {
 export const soloPenalty = (R, n) => (typeof R.soloPenalty === "number" ? R.soloPenalty : R.soloPenalty[n] ?? R.soloPenalty[4]);
 export const RULES = {
   shadowSpeed: 4.4,   // units per second
-  lampRatio: 0.8,     // team mode: the lantern's speed as a share of a Shadowling's (the host's slider)
+  lampRatio: 0.65,    // team mode: the lantern's speed as a share of a Shadowling's (the host's slider)
+  boostSpeed: 16,     // a boost dashes this fast for boostDist, set below from the obstacle sizes
+  teamBoostCd: 15,    // team mode: seconds between a Shadowling's boosts
+  soloBoostCd: 10,    // solo mode: seconds between boosts, for the lantern and the bottom half
+  lampBoostAfter: 10, // solo mode: seconds a lantern carries the light before it can boost
   pingTime: 4,        // team mode: seconds a punched obstacle stays ringed for everyone, the lantern too
   maxContestants: 8,  // players and bots together
   reach: 28,          // how far the lantern's light carries; past it the forest is dark
@@ -39,11 +43,9 @@ export const RULES = {
   shoveCd: 1.2,
   // Every shadow for itself: one lantern that reaches the whole forest, passed on to whoever it catches.
   soloReach: 1000,
-  soloRatio: 0.8,
-  rampTo: 1,
-  rampTime: 15,
-  rampMax: 2,
-  rampMaxTime: 30,
+  soloRatio: 1.1,
+  rampTo: 1.5,
+  rampTime: 20,
   // Seconds every player but the first lantern starts behind, by number of contestants, set from
   // normal-bot games with the speed ramp, so the first lantern wins as often as anyone else
   // (scripts/penalty.mjs). 4 and 5 were measured with the ramp to 200%; 6 to 8 still date from the
@@ -114,6 +116,8 @@ const BASE_KINDS = {
   B: { name: "small bush", r: 0.6, h: 1.25 },
 };
 export const KINDS = Object.fromEntries(Object.entries(BASE_KINDS).map(([k, v]) => [k, { ...v, r: v.r * GROW, h: v.h * GROW, ...(v.half ? { half: v.half * GROW } : {}) }]));
+// A boost covers the length of two average obstacles.
+RULES.boostDist = Math.round(2 * (Object.values(KINDS).reduce((a, k) => a + 2 * (k.r + (k.half ?? 0)), 0) / Object.keys(KINDS).length) * 100) / 100;
 const CYCLE = "LMGUBRSLMGUBRTLM";
 const MIN_GAP = 1.7;             // room for a Shadowling or the lantern to pass between any two obstacles
 

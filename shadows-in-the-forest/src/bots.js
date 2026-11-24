@@ -4,7 +4,7 @@
 // mode it is the shade farthest from the light, and it shoves rivals into the light when it can.
 // The lantern bot (./lampbot.js) sweeps the forest on a patrol.
 import { SH_R, EXTENT, castLight, shaded, walkable, bodyLit, blocks, nearestOnSpine } from "../public/shared/map.js";
-import { shove, punch } from "./engine.js";
+import { shove, punch, boost, boostReady } from "./engine.js";
 import { makeLampBot } from "./lampbot.js";
 
 const CELL = 0.5;
@@ -185,7 +185,9 @@ function think(s, B, b, bots) {
     }
     const o = nook ? null : shadeOf(s, b);
     m.planAt = 0; m.holding = false;
-    return nook ? head(nook) : o ? head(behind(o, soon, b)) : pace();
+    nook ? head(nook) : o ? head(behind(o, soon, b)) : pace();
+    if ((b.ix || b.iz) && boostReady(s, b)) boost(s, b);
+    return;
   }
   if (s.mode !== "solo" && skill.lure && s.t >= b.cd && s.t >= m.lureAt) {
     // Lure: thump an obstacle far from the lantern while it closes in on a teammate.
@@ -219,6 +221,7 @@ export function steerLamp(s, dt, level = "normal") {
   const B = brainFor(s), pings = (s.pings ?? []).map((p) => s.map.obstacles[p.id]).filter(Boolean);
   const dir = B.lampSteer(s.map, s.lamp, s.mode === "solo" ? [] : s.sh.filter((x) => x.frozen), s.t, dt, { level, pings });
   s.lamp.ix = dir.x; s.lamp.iz = dir.z;
+  if (boostReady(s, "lamp")) boost(s, "lamp");
 }
 export function thinkBots(s, bots) {
   if (!bots.length) return;
