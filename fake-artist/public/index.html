@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3efe7">
+<meta name="description" content="A Fake Artist Goes to New York: a private online drawing table for 5 to 10 players. One of you has no idea what you are all drawing.">
+<title>A Fake Artist Goes to New York</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <header class="site-bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="brand-name">Fake Artist</span></a>
+    <span class="grow"></span>
+    <button class="ib" type="button" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="true"></button>
+    <button class="ib" type="button" data-act="rules" aria-label="Rules" title="Rules">?</button>
+  </header>
+  <div class="home-grid">
+    <section class="home-copy">
+      <p class="eyebrow" id="homeEyebrow">A private gallery for 5 to 10 artists</p>
+      <h1 class="logo">A Fake Artist<br><em>Goes to New York</em></h1>
+      <p class="lede">Everyone draws one line at a time on the same canvas. Everyone knows the title, except the Fake Artist, who has to bluff. Can you spot the fraud before they guess the title?</p>
+      <figure class="hero" aria-hidden="true">
+        <div class="hero-frame"><canvas id="heroCanvas" width="500" height="375"></canvas></div>
+        <figcaption class="wall-label"><b>Untitled (Animals)</b><span>Five artists and one fake, 2026</span><span>Felt pen on paper</span></figcaption>
+      </figure>
+    </section>
+    <section class="card entry" id="entry">
+      <div class="seg" role="tablist" aria-label="Create or join">
+        <button type="button" role="tab" data-tab="create" aria-selected="true">Create room</button>
+        <button type="button" role="tab" data-tab="join" aria-selected="false">Join room</button>
+      </div>
+      <form id="entryForm" autocomplete="off">
+        <h2 id="entryTitle" class="entry-title" hidden>Join the gallery</h2>
+        <label id="codeRow" hidden>Room code<input id="codeInput" maxlength="60" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+        <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Basquiat"></label>
+        <button class="btn primary" id="entryBtn" type="submit">Create room</button>
+        <p class="err" id="homeErr" role="alert"></p>
+        <a class="quiet" id="resume" href="#" hidden></a>
+        <a class="quiet" id="newRoom" href="/" hidden>Start a new room instead</a>
+      </form>
+    </section>
+  </div>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <header class="site-bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="brand-name">Fake Artist</span></a>
+    <span class="dotsep" aria-hidden="true">&middot;</span><span class="room-pill"><i class="conn" data-conn></i><b data-room></b></span>
+    <span class="grow"></span>
+    <button class="btn small ghost copy" type="button" data-act="copy"><span class="ic" data-icon="link"></span><span class="lbl">Copy invite link</span></button>
+    <button class="ib" type="button" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="true"></button>
+    <button class="ib" type="button" data-act="rules" aria-label="Rules" title="Rules">?</button>
+    <button class="ib" type="button" data-act="leave" aria-label="Leave room" title="Leave room"></button>
+  </header>
+  <div class="lobby-card card">
+    <p class="eyebrow">Private view</p>
+    <h1 class="logo sm">Room <span class="code" id="lobbyCode"></span></h1>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn" type="button" data-act="copy">Copy invite</button></div>
+    <div class="lobby-cols">
+      <div>
+        <h2 class="label">At the gallery</h2>
+        <ul id="lobbyPlayers" class="seats"></ul>
+      </div>
+      <div>
+        <h2 class="label">House rules</h2>
+        <div id="lobbyOpts" class="opts"></div>
+      </div>
+    </div>
+    <p class="note" id="lobbyNote"></p>
+    <button class="btn primary big" id="startBtn" type="button" data-act="start">Open the exhibition</button>
+  </div>
+</main>
+
+<main id="game" hidden>
+  <header class="site-bar">
+    <a class="brand" href="/" title="Back to the start"><span class="mark" aria-hidden="true"></span><span class="brand-name">Fake Artist</span></a>
+    <span class="dotsep" aria-hidden="true">&middot;</span><span class="room-pill"><i class="conn" data-conn></i><b data-room></b></span>
+    <span class="chips" id="chips"></span>
+    <span class="grow"></span>
+    <button class="btn small ghost copy" type="button" data-act="copy"><span class="ic" data-icon="link"></span><span class="lbl">Copy invite link</span></button>
+    <button class="ib" type="button" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="true"></button>
+    <button class="ib" type="button" data-act="rules" aria-label="Rules" title="Rules">?</button>
+    <button class="ib" type="button" data-act="leave" aria-label="Leave room" title="Leave room"></button>
+  </header>
+  <div class="gallery">
+    <section class="stage">
+      <div class="turnbar" id="turnbar" aria-live="polite"></div>
+      <div class="wall">
+        <div class="spot" aria-hidden="true"></div>
+        <div class="frame" id="frame">
+          <div class="mat">
+            <div class="paper" id="paper">
+              <canvas id="base"></canvas>
+              <canvas id="ink"></canvas>
+              <div class="confirm" id="confirm" hidden>
+                <button class="btn" type="button" data-act="undo"><span class="ic" data-icon="undo"></span>Undo</button>
+                <button class="btn primary" type="button" data-act="submit"><span class="ic" data-icon="check"></span>Submit line</button>
+              </div>
+              <div class="reveal" id="reveal" hidden></div>
+            </div>
+          </div>
+        </div>
+        <div class="wall-label placard" id="placard"></div>
+      </div>
+      <div class="panel" id="panel"></div>
+    </section>
+    <aside class="side">
+      <section class="side-card">
+        <h2 class="label">The artists <span class="target" id="targetTag"></span></h2>
+        <ol class="artists" id="artists"></ol>
+      </section>
+      <section class="side-card log">
+        <h2 class="label">Past exhibitions</h2>
+        <ol class="history" id="history"></ol>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="A Fake Artist Goes to New York" data-publisher="Oink Games" data-buy="https://oinkgames.com/en/games/analog/a-fake-artist-goes-to-new-york/" defer></script>
+</body>
+</html>
