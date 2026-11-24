@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2a0f1a">
+<meta name="description" content="The Great Dalmuti: sit by class, shed your cards and climb the court. A private online table for 4 to 8 players.">
+<title>The Great Dalmuti</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almendra:ital,wght@0,400;0,700;1,400&family=Almendra+SC&family=Alegreya:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="boot">
+<header class="masthead">
+  <div class="header-brand">
+    <a class="brand" href="/" title="The Great Dalmuti"><span class="mark" id="brandMark"></span><b class="brand-name">The Great Dalmuti</b></a>
+    <span class="room-only" aria-hidden="true">·</span>
+    <span class="room-code room-only" id="roomCode"><i class="conn" id="conn" aria-label="Connecting"></i><span id="roomCodeText"></span></span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <nav aria-label="Game settings">
+    <button class="secondary copy-room room-only" id="copyBtn" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copy invite link</span></button>
+    <button class="icon-button" id="themeBtn" type="button" aria-label="Switch to light mode" title="Theme" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    <button class="icon-button" id="soundBtn" type="button" aria-label="Mute game sounds" title="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button class="icon-button" id="rulesBtn" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg></button>
+    <a class="icon-button room-only" href="/" id="leaveBtn" aria-label="Leave room" title="Leave room"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg></a>
+  </nav>
+</header>
+
+<main id="home" class="screen home" hidden>
+  <section class="home-copy">
+    <span class="eyebrow">A private table for 4 to 8 players</span>
+    <h1 class="display">The Great Dalmuti</h1>
+    <p class="lede">Sit by class, shed your cards and climb the court. The first to go out is crowned Greater Dalmuti. The last to go out wears the straw hat and pays the tax.</p>
+    <div class="hero" id="hero" aria-hidden="true"></div>
+  </section>
+  <section class="panel entry" id="entry">
+    <div class="segmented tabs" role="tablist" aria-label="Create or join" id="entryTabs">
+      <button type="button" role="tab" id="tabCreate" aria-selected="true" aria-pressed="true" data-tab="create">Create room</button>
+      <button type="button" role="tab" id="tabJoin" aria-selected="false" aria-pressed="false" data-tab="join">Join room</button>
+    </div>
+    <h2 class="invite-title" id="inviteTitle" hidden>Join the court</h2>
+    <form id="entryForm" autocomplete="off" novalidate>
+      <label class="field join-only" id="codeField">Room code<input id="codeInput" maxlength="60" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+      <div class="field locked-code" id="lockedCode" hidden>Room<span class="code-chip" id="lockedCodeText"></span></div>
+      <label class="field">Your name<input id="nameInput" maxlength="20" placeholder="e.g. Isolde" required></label>
+      <button class="primary big" id="entryBtn" type="submit">Create room</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+    <a class="quiet-link" id="newRoomLink" href="/" hidden>Start a new room instead</a>
+    <a class="quiet-link" id="resumeLink" href="/" hidden></a>
+  </section>
+</main>
+
+<main id="lobby" class="screen lobby" hidden>
+  <section class="panel lobby-card">
+    <div class="lobby-head">
+      <div><span class="eyebrow">The antechamber</span><h1 class="display small">The Great Dalmuti</h1></div>
+      <div class="lobby-code"><small>Room</small><b id="lobbyCode"></b></div>
+    </div>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="secondary" id="shareCopy" type="button">Copy invite</button></div>
+    <div class="lobby-grid">
+      <div>
+        <h2 class="label">At the table <span id="seatCount"></span></h2>
+        <ul class="seats" id="seatList"></ul>
+      </div>
+      <div>
+        <h2 class="label">House rules</h2>
+        <div id="ruleList"></div>
+      </div>
+    </div>
+    <p class="lobby-note" id="lobbyNote"></p>
+    <p class="err" id="lobbyErr" role="alert"></p>
+    <div class="lobby-actions"><button class="primary big" id="startBtn" type="button">Take your seats</button></div>
+  </section>
+</main>
+
+<main id="table" class="table" hidden>
+  <div class="stage">
+    <section class="court" id="court" aria-label="The court table">
+      <div class="cloth" id="cloth"></div>
+      <div class="seats-ring" id="ring"></div>
+      <div class="centre" id="centre"></div>
+      <div class="fx" id="fx" aria-hidden="true"></div>
+    </section>
+    <aside class="side">
+      <section class="panel ladder" id="ladder"></section>
+      <section class="panel chronicle"><h2 class="label">The chronicle</h2><ol class="log" id="log" aria-live="polite"></ol></section>
+    </aside>
+  </div>
+  <section class="dock" id="dock">
+    <div class="dock-top"><p class="status" id="status" aria-live="polite"></p><div class="actions" id="actions"></div></div>
+    <div class="hand-wrap"><div class="hand" id="hand" aria-label="Your hand"></div></div>
+  </section>
+</main>
+
+<div class="banner-pop" id="bannerPop" hidden></div>
+<div class="notices" id="notices" aria-live="polite"></div>
+<dialog class="panel rules" id="rules">
+  <h2>How to play</h2>
+  <p>Get rid of your cards before everyone else. Where you finish decides where you sit, and what you pay, next hand.</p>
+  <h3>The cards</h3>
+  <p>80 cards. A card's rank is also how many copies exist: one Dalmuti (1), two Archbishops (2), up to twelve Peasants (12), plus two Jesters. <b>Lower is better.</b></p>
+  <h3>A hand</h3>
+  <ul>
+    <li><b>Seating.</b> Seats run in class order: Greater Dalmuti, Lesser Dalmuti, Merchants, Lesser Peon, Greater Peon. Play passes to the left (clockwise).</li>
+    <li><b>The deal.</b> The Greater Peon shuffles and deals everything out, starting with the Greater Dalmuti.</li>
+    <li><b>Revolution.</b> A player dealt both Jesters may call a revolution: no taxes. If it is the Greater Peon, every seat swaps with its opposite.</li>
+    <li><b>Taxes.</b> The Greater Peon hands the Greater Dalmuti their two best cards, and the Dalmuti gives back any two. The Lesser Peon and Lesser Dalmuti swap one card the same way.</li>
+    <li><b>Playing.</b> The Greater Dalmuti leads a set of one or more cards of the same rank. Each player in turn tops it with the same number of better-ranked cards, or passes. When everyone passes, the last player to play leads. If that player went out, the lead passes left to the next player with cards.</li>
+    <li><b>Jesters.</b> A Jester in a set takes the rank of the other cards. Alone it is rank 13, the worst card. Two Jesters alone make a pair of 13.</li>
+    <li><b>Going out.</b> First out is next hand's Greater Dalmuti, second is Lesser Dalmuti, and so on. The last player holding cards is the Greater Peon.</li>
+    <li><b>Joining late.</b> Someone who arrives mid-game waits for the next deal and sits among the Merchants. The Greater Dalmuti picks the gap.</li>
+  </ul>
+  <h3>Room settings</h3>
+  <ul>
+    <li><b>Stripped deck.</b> 4 players drop the Peasants and Stonecutters (57 cards). 5 players drop the Peasants (68 cards).</li>
+    <li><b>First deal revolution.</b> No taxes on the first hand. A Greater Peon with both Jesters can still call a greater revolution.</li>
+    <li><b>Scoring.</b> After each hand, 1 point for every player you beat. The highest total after the chosen hands wins.</li>
+    <li><b>Merchant exchange.</b> With 6 or more players, the highest Merchant may swap one card blindly with another Merchant during taxes.</li>
+  </ul>
+  <div class="dialog-actions"><button class="primary" id="rulesClose" type="button">Back to the court</button></div>
+</dialog>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="The Great Dalmuti" data-publisher="Wizards of the Coast and Amigo" data-buy="https://www.amazon.com/AMIGO-6920-great-Dalmuti-Cardgame/dp/B00006YYXV" defer></script>
+</body>
+</html>
