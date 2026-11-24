@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffc72c">
+<title>Dutch Blitz</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="home">
+<div id="sprite"></div>
+
+<header class="top" id="top">
+  <a class="brand" href="/" title="Dutch Blitz home"><svg class="mark" viewBox="-46 -100 92 104" aria-hidden="true" style="color:#ec3b2f"><use href="#boy" x="-46" y="-100" width="92" height="104"/></svg><span class="bname">Dutch Blitz</span></a>
+  <span class="room" id="roomPill" hidden><i class="conn" id="conn" title="Connected"></i><span id="roomCode"></span></span>
+  <div class="chips" id="chips"></div>
+  <div class="tools">
+    <button class="icon-btn copy" id="copyTop" type="button" hidden title="Copy invite link" aria-label="Copy invite link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Copy invite link</span></button>
+    <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button class="icon-btn" id="rulesBtn" type="button" aria-label="How to play" title="How to play"><b>?</b></button>
+    <a class="icon-btn" id="leaveBtn" href="/" hidden aria-label="Leave room" title="Leave room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</header>
+
+<main id="home" class="screen" hidden>
+  <div class="landing">
+    <section class="welcome">
+      <p class="eyebrow">A real-time card race for 2 to 8 players</p>
+      <h1 class="logo"><span>Dutch</span><span>Blitz</span></h1>
+      <p class="lede">Everyone plays at once. Race your Blitz pile onto the shared piles in the middle, and shout Blitz before anyone else.</p>
+      <div class="hero" id="hero" aria-hidden="true"></div>
+    </section>
+    <section class="card entry" aria-label="Play a private game">
+      <div class="seg" id="seg" role="tablist" aria-label="Room action">
+        <button type="button" role="tab" id="tabCreate" aria-selected="true">Create room</button>
+        <button type="button" role="tab" id="tabJoin" aria-selected="false">Join room</button>
+      </div>
+      <h2 class="entry-title" id="entryTitle" hidden>Join the table</h2>
+      <form id="seatForm" autocomplete="off" novalidate>
+        <label id="codeRow" hidden>Room code<input id="codeInput" maxlength="80" placeholder="ABCD or an invite link" autocapitalize="characters" spellcheck="false"></label>
+        <div class="code-chip" id="codeChip" hidden></div>
+        <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Hettie" autocomplete="nickname"></label>
+        <button class="btn primary big" id="seatBtn" type="submit">Create room</button>
+        <p class="err" id="homeErr" role="alert"></p>
+      </form>
+      <a class="quiet" id="newInstead" href="/" hidden>Start a new room instead</a>
+      <a class="quiet" id="resumeLink" href="/" hidden></a>
+    </section>
+  </div>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <div class="card lobby-card">
+    <div class="lobby-head">
+      <h1 class="logo small"><span>Dutch</span><span>Blitz</span></h1>
+      <p class="sub">Room <b id="lobbyCode" class="code"></b></p>
+    </div>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn" id="copyBtn" type="button">Copy invite</button></div>
+    <div class="lobby-grid">
+      <section>
+        <h2 class="label">At the table</h2>
+        <ul id="lobbyPlayers" class="seats"></ul>
+      </section>
+      <section>
+        <h2 class="label">Room settings</h2>
+        <div class="rule"><div><b>Play to</b><small>The first round that takes anyone to this score ends the game.</small></div><span id="targetCtl"></span></div>
+        <div class="rule"><div><b>Decks</b><small id="setsNote"></small></div><span class="decks" id="deckRow"></span></div>
+      </section>
+    </div>
+    <p class="note" id="lobbyNote"></p>
+    <div class="lobby-actions">
+      <button class="btn primary big" id="readyBtn" type="button">I'm ready</button>
+      <button class="btn" id="startBtn" type="button" hidden>Start now</button>
+    </div>
+  </div>
+</main>
+
+<div id="game" hidden>
+  <div class="layout">
+    <section class="tablewrap">
+      <div class="opps" id="opps"></div>
+      <div class="dutch" id="dutch" data-drop="dutch">
+        <div class="piles" id="piles"></div>
+        <div class="stamp" id="stamp" aria-live="assertive"></div>
+      </div>
+      <div class="mine" id="mine"></div>
+    </section>
+    <aside class="side">
+      <div class="panel now" id="now"></div>
+      <div class="panel"><h2 class="label">Scores</h2><table class="score" id="scores"></table></div>
+      <div class="panel"><h2 class="label">Rounds</h2><div id="history" class="history"></div></div>
+    </aside>
+  </div>
+  <div class="overlay" id="roundOverlay" hidden><div class="card results" id="results"></div></div>
+</div>
+
+<div class="parade" id="parade" aria-hidden="true"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="card modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="Dutch Blitz" data-publisher="the Dutch Blitz Game Company" data-buy="https://dutchblitz.com/products/dutch-blitz-original-deck-a-vonderful-goot-game" defer></script>
+</body>
+</html>
