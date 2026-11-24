@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Architects: send workers across a terraced island, hire apprentices and raise the Cathedral. A private online table for 2 to 5 players, with bots for empty seats.">
+<title>Architects</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,700;9..40,800&family=DM+Serif+Text&family=Nunito:wght@700;800;900&family=Rubik+Mono+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/shell.css">
+</head>
+<body data-screen="boot">
+<header class="masthead">
+  <div class="header-brand">
+    <a class="brand" href="/" title="Architects"><span><svg viewBox="0 0 24 24"><path d="M12 2v4M10 4h4M5 21V11l7-5 7 5v10M10 21v-5a2 2 0 0 1 4 0v5M3 21h18"/></svg></span><b class="brand-name">Architects</b></a>
+    <span class="room-only" aria-hidden="true">·</span>
+    <span class="room-code room-only" id="roomCode" title="Room"><i class="conn" id="conn" aria-label="Connecting"></i><span id="roomCodeText"></span></span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <nav aria-label="Game settings">
+    <button class="secondary copy-room room-only" id="copyBtn" type="button"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg><span>Copy invite link</span></button>
+    <button class="icon-button" id="themeBtn" type="button" aria-label="Switch to dark mode" title="Theme" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></button>
+    <button class="icon-button" id="soundBtn" type="button" aria-label="Mute game sounds" title="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+    <button class="icon-button" id="rulesBtn" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 1-1 1.7M12 17h.01"/></svg></button>
+    <a class="icon-button room-only" href="/" id="leaveBtn" aria-label="Leave room" title="Leave room"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg></a>
+  </nav>
+</header>
+
+<main id="home" class="screen home" hidden>
+  <section class="home-copy">
+    <span class="eyebrow">A private table for 2 to 5 players</span>
+    <h1 class="display">Architects</h1>
+    <p class="lede">Send workers across a terraced island. Hire apprentices, build from your plans and raise the Cathedral before the Guildhall fills.</p>
+    <p class="sample-note"><b>Sample deck.</b> The table plays the engine's scenario pack: 40 sample buildings and 24 sample apprentices, not the printed cards. Bots take any empty seats.</p>
+    <div class="hero" id="hero" aria-hidden="true"></div>
+  </section>
+  <section class="panel entry" id="entry">
+    <div class="segmented tabs" role="tablist" aria-label="Create or join" id="entryTabs">
+      <button type="button" role="tab" id="tabCreate" aria-selected="true" aria-pressed="true" data-tab="create">Create room</button>
+      <button type="button" role="tab" id="tabJoin" aria-selected="false" aria-pressed="false" data-tab="join">Join room</button>
+    </div>
+    <h2 class="invite-title" id="inviteTitle" hidden>Join the table</h2>
+    <form id="entryForm" autocomplete="off" novalidate>
+      <label class="field join-only" id="codeField">Room code<input id="codeInput" maxlength="60" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+      <div class="field locked-code" id="lockedCode" hidden>Room<span class="code-chip" id="lockedCodeText"></span></div>
+      <label class="field">Your name<input id="nameInput" maxlength="20" placeholder="e.g. Hildegard" required></label>
+      <button class="primary big" id="entryBtn" type="submit">Create room</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+    <a class="quiet-link" id="newRoomLink" href="/" hidden>Start a new room instead</a>
+    <a class="quiet-link" id="resumeLink" href="/" hidden></a>
+  </section>
+</main>
+
+<main id="lobby" class="screen lobby" hidden>
+  <section class="panel lobby-card">
+    <div class="lobby-head">
+      <div><span class="eyebrow">Lobby</span><h1 class="display small">Architects</h1></div>
+      <div class="lobby-code"><small>Room</small><b id="lobbyCode"></b></div>
+    </div>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="secondary" id="shareCopy" type="button">Copy invite</button></div>
+    <div class="lobby-grid">
+      <div>
+        <h2 class="label">At the table</h2>
+        <ul class="seats" id="seatList"></ul>
+      </div>
+      <div>
+        <h2 class="label">Room settings</h2>
+        <div class="rule">
+          <div><b>Table size</b><small>Seats nobody takes are played by bots.</small></div>
+          <div class="segmented" role="group" aria-label="Table size" id="seatsSeg"></div>
+        </div>
+        <div class="rule">
+          <div><b>Sample deck</b><small>The printed card faces are not in the source files, so every game uses the scenario pack. Costs, points and effects are sample values.</small></div>
+          <span class="chip">Scenario</span>
+        </div>
+      </div>
+    </div>
+    <p class="lobby-note" id="lobbyNote"></p>
+    <p class="err" id="lobbyErr" role="alert"></p>
+    <div class="lobby-actions"><button class="primary big" id="startBtn" type="button">Start the game</button></div>
+  </section>
+</main>
+
+<main id="table" class="table" hidden>
+  <aside class="rail rail-left" id="players" aria-label="Players"></aside>
+
+  <section class="stage">
+    <div class="turn panel" id="turn"></div>
+    <div class="board panel" id="board">
+      <canvas id="scene" aria-label="The terraced island board. Click a white dotted box to send a worker there."></canvas>
+      <div class="overlay" id="overlay"></div>
+      <div class="board-hint" id="boardHint">Drag to turn · scroll to zoom</div>
+      <div class="pick" id="pick" hidden></div>
+    </div>
+    <div class="hand panel" id="hand"></div>
+  </section>
+
+  <aside class="rail rail-right">
+    <section class="panel workshop" id="workshop"></section>
+    <section class="panel activity" id="activity"></section>
+  </aside>
+</main>
+
+<footer class="legal" id="legal">Not affiliated with Garphill Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://garphill.com/" target="_blank" rel="noopener">https://garphill.com/</a></footer>
+
+<div class="tip" id="tip" hidden></div>
+<div class="preview panel" id="preview" hidden></div>
+<div class="notices" id="notices" aria-live="polite"></div>
+<div class="flights" id="flights" aria-hidden="true"></div>
+<dialog class="panel rules" id="rules">
+  <h2>How to play</h2>
+  <p>You are a royal architect. On your turn, send one worker to a white dotted box on the island. The more of your workers already stand in a box, the stronger the action.</p>
+  <ul>
+    <li><b>Forest, Quarry, Mines, Silversmith.</b> Gather wood, stone, clay or gold, or earn silver.</li>
+    <li><b>Workshop.</b> Hire an apprentice or draw building plans.</li>
+    <li><b>Storehouse.</b> Trade resources for virtue or marble.</li>
+    <li><b>Guildhall.</b> Build a plan from your hand, or raise the Cathedral. Workers stay here for good.</li>
+    <li><b>Town Centre.</b> Pay to capture a crowd of workers, then jail them at the <b>Watch Keep</b> for silver.</li>
+    <li><b>Tax Stand and Black Market.</b> Quick gains that cost virtue. A full Black Market sends its workers to Prison.</li>
+  </ul>
+  <p>When you run out of workers, take a group back from one box. The game ends when the Guildhall is full. Most points wins.</p>
+  <p class="sample-note"><b>Sample deck.</b> Buildings, apprentices, market bundles and rewards come from the engine's scenario pack, not the printed game.</p>
+  <form method="dialog"><button class="primary">Got it</button></form>
+</dialog>
+<dialog class="panel rules confirm" id="confirm">
+  <p id="confirmText"></p>
+  <form method="dialog" class="confirm-actions"><button class="secondary" value="no">Cancel</button><button class="primary" value="yes">Remove</button></form>
+</dialog>
+
+<script src="/art/apprentices.js"></script>
+<script src="/art/buildings3d.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

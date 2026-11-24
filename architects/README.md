@@ -1,15 +1,26 @@
-# Architects rules framework
+# Architects
 
-A headless JavaScript game engine, behavior tests, and a source-linked rule set. No theme, UI, server, hosting configuration, or deployment is included.
+A source-linked rules engine and the online table built on it. The table is the V2 Terrace Cliffs design, served by a Cloudflare Worker with one Durable Object per room.
+
+The server holds the engine state and sends each seat only `getPlayerView` output plus its own legal moves. The live game runs the engine's scenario pack (`public/scenario.js`), shown to players as a sample deck, because the sources lack the printed card faces that standard mode needs. Tables seat 2 to 5. Empty seats are bots that pick from the legal moves.
+
+## Layout
+
+- `src/engine.js`, `src/content.js`, `src/presentation.js` are the rules engine. The server adds `src/legal.js` (legal moves and the bot), `src/table.js` (seats, log and automatic moves for one game) and `src/worker.js` (rooms and sockets).
+- `public/` is the client. `public/art/` is a copy of `prototypes/board3/shared/`; refresh it with `npm run sync-art`.
+- `tools/play-check.mjs` plays a three-seat game through the browser against `wrangler dev`. `tools/cover-art.mjs` renders the hub cover inputs.
 
 ## Run
 
-Use Node 22 or newer. No third-party JavaScript dependencies are required.
+Use Node 22 or newer.
 
 ```sh
 cd architects
 npm test
+npx wrangler dev
 ```
+
+On Windows over the WSL share, copy the folder to a local directory first, because `wrangler dev` cannot watch UNC paths.
 
 See [ENGINE.md](ENGINE.md) for setup, commands, state phases, player views, and executable test scenarios. Scenario mode is explicit. It does not claim to contain every original game component.
 

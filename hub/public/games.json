@@ -420,5 +420,16 @@
     "url": "https://catan.beancryptomogul.workers.dev/",
     "bg": "#4bb5d1",
     "cover": { "type": "image", "src": "covers/catan.webp" }
+  },
+  {
+    "id": "architects",
+    "name": "Architects",
+    "kind": "Worker placement",
+    "blurb": "Send workers across a terraced island, hire apprentices and raise the Cathedral.",
+    "players": "2–5",
+    "time": "60 min",
+    "url": "https://architects.beancryptomogul.workers.dev",
+    "bg": "#f3eee2",
+    "cover": { "type": "image", "src": "covers/architects.webp" }
   }
 ]

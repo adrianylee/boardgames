@@ -1,1 +1,17 @@
-{"name":"architects-rules","private":true,"type":"module","scripts":{"test":"node --test"},"engines":{"node":">=22"}}
+{
+  "name": "architects",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "check": "node --check src/engine.js && node --check src/legal.js && node --check src/table.js && node --check src/worker.js && node --check public/scenario.js && node --check public/app.js && node --check public/scene.js",
+    "test": "node --test test/*.test.js",
+    "sync-art": "node tools/sync-art.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}
