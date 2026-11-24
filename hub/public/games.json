@@ -431,5 +431,16 @@
     "url": "https://architects.beancryptomogul.workers.dev",
     "bg": "#f3eee2",
     "cover": { "type": "image", "src": "covers/architects.webp" }
+  },
+  {
+    "id": "tiny-towns",
+    "name": "Tiny Towns",
+    "kind": "Town building",
+    "blurb": "Name a resource, stack cubes into buildings and raise a lantern-lit forest town, with Fortune and monuments as options.",
+    "players": "1–6",
+    "time": "45 min",
+    "url": "https://tiny-towns.beancryptomogul.workers.dev/",
+    "bg": "#0a1317",
+    "cover": { "type": "image", "src": "covers/tiny-towns.webp" }
   }
 ]

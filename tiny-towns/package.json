@@ -1,0 +1,20 @@
+{
+  "name": "tiny-towns-rules",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "verify": "node tools/verify.mjs",
+    "dev": "wrangler dev --port 8941",
+    "build:cards": "node tools/build-cards.mjs",
+    "predeploy": "node tools/build-cards.mjs",
+    "deploy": "wrangler deploy",
+    "e2e": "node test/e2e.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}

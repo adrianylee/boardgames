@@ -1,0 +1,16 @@
+[
+  {
+    "id": "base",
+    "filename": "TinyTowns_BaseGame_Rulebook_Optimized.pdf",
+    "sha256": "f3574e51cd1d4a3ce4d628f5f41d175586a34fa55991a7a8fdc5feabda6b4a22",
+    "pages": 8,
+    "note": "Every page is one raster image with no text layer. Card patterns were read from the page images."
+  },
+  {
+    "id": "fortune",
+    "filename": "tiny towns fortune rules.pdf",
+    "sha256": "3c4d74d208cf70e33f9c3458f0f721bffad45be2f20de7c9c6cf1034e608bcd1",
+    "pages": 4,
+    "note": "Pages are vector composites of small images. Card thumbnails are low resolution."
+  }
+]

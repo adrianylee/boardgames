@@ -1,0 +1,16 @@
+{
+  "skillLevels": [
+    { "min": 38, "name": "Master Architect" },
+    { "min": 32, "name": "Town Planner" },
+    { "min": 25, "name": "Engineer" },
+    { "min": 18, "name": "Carpenter" },
+    { "min": 10, "name": "Builder's Apprentice" },
+    { "min": -999, "name": "Aspiring Architect" }
+  ],
+  "soloRemoved": ["inn", "bank", "fort_ironweed", "opaleyes_watch"],
+  "townHallRemoved": ["oddity_shop"],
+  "soloFortuneRemoved": ["oddity_shop", "schoolhouse", "southern_semaphore"],
+  "resourceDeck": { "cardsPerResource": 3, "discardAtStart": 5, "soloRevealed": 3 },
+  "source": "base p6 (Town Hall rules, Solo variant, skill chart), fortune p3 (Town Hall and Solo with Fortune)",
+  "cardsPerResourceNote": "15 Resource cards (base p1 contents, 5 resources). The split of 3 per resource is an assumption recorded in SOURCE_NOTES.md."
+}

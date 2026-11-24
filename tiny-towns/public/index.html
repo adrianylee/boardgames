@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1a1f">
+<meta name="description" content="Tiny Towns, a private online table for 1 to 6 builders, with the Fortune expansion and monuments.">
+<title>Tiny Towns</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Lora:ital,wght@0,500;0,700;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="home" class="screen" hidden>
+  <header class="site-bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="brand-name">Tiny Towns</span></a>
+    <span class="grow"></span>
+    <button class="ib" type="button" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="true"></button>
+    <button class="ib" type="button" data-act="rules" aria-label="Rules" title="Rules">?</button>
+  </header>
+  <div class="home-grid">
+    <section class="home-copy">
+      <p class="eyebrow" id="homeEyebrow">A private table for 1 to 6 builders</p>
+      <h1 class="logo">Tiny Towns</h1>
+      <p class="lede">Name a resource, stack your cubes, and raise a lantern-lit town on your own stump. The forest folk move in as you build.</p>
+      <div class="hero" aria-hidden="true"><img id="heroImg" alt="" src="/hero.webp" onerror="this.parentNode.hidden=true"></div>
+    </section>
+    <section class="card entry" id="entry">
+      <div class="seg" role="tablist" aria-label="Create or join">
+        <button type="button" role="tab" data-tab="create" aria-selected="true">Create room</button>
+        <button type="button" role="tab" data-tab="join" aria-selected="false">Join room</button>
+      </div>
+      <form id="entryForm" autocomplete="off">
+        <h2 id="entryTitle" class="entry-title" hidden>Join the table</h2>
+        <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Bramble"></label>
+        <label id="codeRow" hidden>Room code<input id="codeInput" maxlength="4" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+        <button class="btn primary" id="entryBtn" type="submit">Create room</button>
+        <p class="err" id="homeErr" role="alert"></p>
+        <a class="quiet" id="resume" href="#" hidden></a>
+        <a class="quiet" id="newRoom" href="/" hidden>Start a new room instead</a>
+      </form>
+    </section>
+  </div>
+  <footer class="tt-foot">Not affiliated with AEG. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.alderac.com/tiny-towns/" target="_blank" rel="noopener noreferrer">https://www.alderac.com/tiny-towns/</a></footer>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <header class="site-bar">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><span class="brand-name">Tiny Towns</span></a>
+    <span class="dotsep">&middot;</span><span class="room-pill"><i class="conn" data-conn></i><b data-room></b></span>
+    <span class="grow"></span>
+    <button class="btn small" type="button" data-act="copy">Copy invite link</button>
+    <button class="ib" type="button" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="true"></button>
+    <button class="ib" type="button" data-act="rules" aria-label="Rules" title="Rules">?</button>
+    <button class="ib" type="button" data-act="leave" aria-label="Leave room" title="Leave room"></button>
+  </header>
+  <div class="lobby-card card">
+    <h1 class="logo sm">Tiny Towns</h1>
+    <p class="sub">Room <b class="code" id="lobbyCode"></b></p>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn" id="copyBtn" type="button" data-act="copy">Copy invite</button></div>
+    <div class="lobby-cols">
+      <div>
+        <h2 class="label">At the table</h2>
+        <ul id="lobbyPlayers" class="seats"></ul>
+      </div>
+      <div>
+        <h2 class="label">House rules</h2>
+        <div id="lobbyOpts" class="opts"></div>
+      </div>
+    </div>
+    <p class="sub" id="lobbyNote"></p>
+    <button class="btn primary" id="startBtn" type="button">Start the game</button>
+  </div>
+  <footer class="tt-foot">Not affiliated with AEG. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.alderac.com/tiny-towns/" target="_blank" rel="noopener noreferrer">https://www.alderac.com/tiny-towns/</a></footer>
+</main>
+
+<div id="game" class="tt-app" hidden>
+  <header class="tt-head">
+    <a class="brand" href="/" title="Back to the hub"><span class="mark" aria-hidden="true"></span><span class="brand-name">Tiny Towns</span></a>
+    <span class="room-pill"><i class="conn" data-conn></i><b data-room></b></span>
+    <div class="tt-round">Round <b data-k="round">1</b></div>
+    <div class="tt-hammer">Hammer <b data-k="mb">-</b></div>
+    <div class="tt-named"><span data-k="namedCube" class="tt-named-cube"></span><span data-k="namedText">Nothing named</span></div>
+    <div class="tt-controls">
+      <button class="btn small" type="button" data-act="copy">Copy invite link</button>
+      <button class="ib" type="button" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="true"></button>
+      <button class="ib" type="button" data-act="rules" aria-label="Rules" title="Rules">?</button>
+      <button class="ib" type="button" data-act="leave" aria-label="Leave room" title="Leave room"></button>
+    </div>
+  </header>
+  <section class="tt-supply d-charter"><h3>Town charter</h3><div class="tt-cards" data-k="cards"></div></section>
+  <main class="tt-main">
+    <section class="tt-seats" id="stage"></section>
+    <aside class="tt-side">
+      <div class="tt-panel d-stand" data-k="stand"></div>
+      <div class="tt-panel tt-actions" data-k="actions"></div>
+      <div class="tt-panel tt-log">
+        <div class="tabs" role="tablist" aria-label="Gazette and chat">
+          <button type="button" role="tab" data-tab="log" aria-selected="true">Gazette</button>
+          <button type="button" role="tab" data-tab="chat" aria-selected="false">Chat<span class="tbadge" id="chatBadge" hidden></span></button>
+        </div>
+        <ol data-k="log" role="tabpanel" aria-label="Gazette"></ol>
+        <div class="chatbox" id="chat" role="tabpanel" aria-label="Chat" hidden>
+          <ul id="chatList"></ul>
+          <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="300" placeholder="Message the table" aria-label="Chat message"><button class="btn small primary" type="submit">Send</button></form>
+        </div>
+      </div>
+      <div class="tt-panel d-towns" data-k="towns" role="group" aria-label="Choose a town to view"></div>
+    </aside>
+  </main>
+  <footer class="tt-foot">Not affiliated with AEG. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.alderac.com/tiny-towns/" target="_blank" rel="noopener noreferrer">https://www.alderac.com/tiny-towns/</a></footer>
+  <div class="tt-banner" aria-live="polite"></div>
+  <div class="tt-modal" hidden></div>
+</div>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="/sound.js"></script>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
