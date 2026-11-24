@@ -57,7 +57,7 @@ const givenAll = (i) => Array.from({ length: per() }, (_, k) => S.clues[keyOf(i,
 function waitingIdx() {
   const ph = S.phase;
   if (ph === "pick" || ph === "guess") return S.guesser;
-  if (ph === "clues") return S.players.findIndex((_, i) => i !== S.guesser && !givenAll(i));
+  if (ph === "clues") return S.players.findIndex((p, i) => i !== S.guesser && !p.late && !givenAll(i));
   if (ph === "verify" || ph === "judge") return S.verifier;
   return -1;
 }
@@ -75,6 +75,7 @@ function onState(next) {
   const nid = S.nudge?.id ?? 0;
   if (!first && nid > lastNudge) { nudgeAt = Date.now(); setTimeout(() => S && render(), NUDGE_WINDOW + 50); if (S.nudge.to === S.you) { sfx.bell(); toast(`${pname(S.nudge.from)} nudged you${S.nudge.count > 1 ? ` ×${S.nudge.count}` : ""}. It's your move!`); const g = $("#game"); g.classList.remove("shake"); void g.offsetWidth; g.classList.add("shake"); } }
   lastNudge = nid;
+  if (prev && S.players.length > prev.players.length) for (const p of S.players.slice(prev.players.length)) toast(S.phase === "lobby" || S.phase === "over" ? `${esc(p.name)} joined the table.` : `${esc(p.name)} joined. They are in from the next card.`);
   if (prev && (prev.phase !== S.phase || prev.guesser !== S.guesser) && S.phase === "clues") draft = {};
   if (S.phase !== "guess") sentTimeout = false;
   first = false;
@@ -83,14 +84,17 @@ function onState(next) {
 }
 function render() {
   $("#roomTag").textContent = `Room ${S.code}`;
-  $("#scoreTag").textContent = S.phase === "lobby" ? `${S.players.length} players` : `Card ${Math.min(S.total, S.total - S.left + 1)} of ${S.total} · ✔ ${S.score} · ✘ ${S.lost}`;
+  $("#scoreTag").textContent = S.phase === "lobby" ? `${S.players.length} players` : `Card ${Math.min(S.total, S.total - S.left + 1)} of ${S.total} · ✔ ${S.score} · ✘ ${S.lost} · ${S.players.length} players`;
   const w = waitingIdx(), nd = S.nudge, mine = nd && nd.from === S.you && Date.now() - nudgeAt < NUDGE_WINDOW;
   $("#nudge").innerHTML = w >= 0 && w !== S.you ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
   renderBanner(); renderBoard();
 }
+// Names for the lobby banner: all of them up to a dozen, then a count so a big table does not fill the screen.
+const roster = () => (S.players.length <= 12 ? S.players.map((p) => esc(p.name)).join(", ") : `${S.players.slice(0, 10).map((p) => esc(p.name)).join(", ")} and ${S.players.length - 10} more`);
 function renderBanner() {
   const ph = S.phase, g = isGuesser(), el = $("#banner");
-  if (ph === "lobby") { el.innerHTML = `<span>${S.players.map((p) => esc(p.name)).join(", ")} ${S.players.length < 3 ? "(need at least 3 players)" : S.players.length === 3 ? "· 3 players: everyone writes two clues" : ""}</span>${S.isHost ? `<button class="btn primary" data-act="start" ${S.players.length < 3 ? "disabled" : ""}>Start the game</button>` : "<span>Waiting for the host…</span>"}<button class="btn" data-act="copy">Copy invite</button>`; return; }
+  if (S.players[S.you]?.late && ph !== "lobby" && ph !== "over") { el.innerHTML = `<span class="hand">You're in! Watch this card. You start playing on the next one.</span>`; return; }
+  if (ph === "lobby") { el.innerHTML = `<span>${roster()} ${S.players.length < 3 ? "(need at least 3 players)" : S.players.length === 3 ? "· 3 players: everyone writes two clues" : ""}</span>${S.isHost ? `<button class="btn primary" data-act="start" ${S.players.length < 3 ? "disabled" : ""}>Start the game</button>` : "<span>Waiting for the host…</span>"}<button class="btn" data-act="copy">Copy invite</button>`; return; }
   if (ph === "pick") { el.innerHTML = g ? `<span class="hand">You're guessing! Pick a number 1–5 on the card.</span>` : `<span>${pname(S.guesser)} is picking a number…</span>`; return; }
   if (ph === "clues") {
     if (g) { el.innerHTML = `<span class="hand">Close your eyes… the others are writing clues.</span>`; return; }
@@ -127,6 +131,8 @@ function scribble(seed, animate) {
 }
 const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const clueSize = (t) => { const n = [...t].length; return n <= 5 ? 104 : n <= 8 ? 84 : n <= 11 ? 66 : n <= 15 ? 52 : 40; };
+// Notes shrink as the table grows so a whole card of clues stays on a few screens, from 3 players up to hundreds.
+const noteScale = (n) => (n <= 6 ? 1 : n <= 10 ? 0.8 : n <= 16 ? 0.64 : n <= 28 ? 0.5 : n <= 50 ? 0.4 : n <= 100 ? 0.32 : 0.26);
 function renderBoard() {
   const ph = S.phase, g = isGuesser();
   if (ph === "lobby") { $("#board").innerHTML = `<div class="index card"><h2><span>How to play</span></h2><p>1. The guesser picks a number.</p><p>2. Everyone else writes one clue.</p><p>3. Matching clues cancel out!</p><p>4. The guesser gets one try.</p></div>`; return; }
@@ -139,11 +145,11 @@ function renderBoard() {
   }
   const notes = [];
   S.players.forEach((p, i) => {
-    if (i === S.guesser) return;
+    if (i === S.guesser || p.late) return;
     for (let k = 0; k < per(); k++) {
       const key = keyOf(i, k), c = S.clues[key], color = NOTE[(i + k * 3) % NOTE.length], tilt = [-3, 2, -1, 3, -2, 1][(i + k) % 6], label = `${esc(p.name)}${per() > 1 ? ` · note ${k + 1}` : ""}`;
       if (ph === "clues" && i === S.you && !c) {
-        notes.push(`<div class="note edit" style="background:${color};transform:rotate(${tilt}deg)"><div class="clue"><input class="clueIn" data-slot="${k}" maxlength="24" placeholder="your clue" value="${esc(draft[k] ?? "")}" autocomplete="off" aria-label="Clue ${k + 1}"></div>
+        notes.push(`<div class="note edit" style="--k:1;background:${color};transform:rotate(${tilt}deg)"><div class="clue"><input class="clueIn" data-slot="${k}" maxlength="24" placeholder="your clue" value="${esc(draft[k] ?? "")}" autocomplete="off" aria-label="Clue ${k + 1}"></div>
           <div class="who"><span>${label} (you)</span><button class="btn sm primary" data-pin="${k}">Pin it</button></div></div>`);
         continue;
       }
@@ -151,12 +157,13 @@ function renderBoard() {
       const hidden = !c || c.hidden, bad = c && !c.hidden && c.invalid && ph !== "clues";
       const markable = ph === "verify" && S.you === S.verifier && c && !c.hidden;
       const mineBack = ph === "clues" && i === S.you && c && !c.hidden ? `<button class="btn sm" data-unpin="${k}">Take back</button>` : "";
-      notes.push(`<div class="note ${hidden ? "hidden" : ""} ${bad ? "bad" : ""} ${c && hidden && ph === "clues" ? "done" : ""}" style="background:${color};transform:rotate(${tilt}deg);${markable ? "cursor:pointer" : ""}" ${markable ? `data-mark="${key}" role="button" title="Tap to cross out / restore"` : ""}>
-        <div class="clue" style="font-size:${c && !c.hidden ? clueSize(c.text) : 60}px">${c && !c.hidden ? esc(c.text) : c ? "✓" : "…"}</div>
+      notes.push(`<div class="note ${hidden ? "hidden" : ""} ${bad ? "bad" : ""} ${c && hidden && ph === "clues" ? "done" : ""}" style="background:${color};transform:rotate(${tilt}deg);${markable ? "cursor:pointer" : ""}" ${markable ? `data-mark="${key}" role="button" title="${esc(p.name)}: tap to cross out / restore"` : `title="${esc(p.name)}"`}>
+        <div class="clue" style="font-size:max(10px,calc(${c && !c.hidden ? clueSize(c.text) : 60}px * var(--k,1)))">${c && !c.hidden ? esc(c.text) : c ? "✓" : "…"}</div>
         <div class="who"><span>${label}${i === S.verifier && ["verify", "judge"].includes(ph) ? " · verifier" : ""}</span>${c?.dup && !c.hidden && ph !== "clues" ? "<span>duplicate</span>" : ""}${mineBack}</div></div>`);
     }
   });
   const focused = document.activeElement?.classList.contains("clueIn") ? document.activeElement.dataset.slot : null;
+  $("#board").style.setProperty("--k", noteScale(notes.length));
   $("#board").innerHTML = card + notes.join("");
   document.querySelectorAll(".clueIn").forEach((inp) => { inp.oninput = () => { const v = inp.value.replace(/\s+/g, ""); if (v !== inp.value) inp.value = v; draft[inp.dataset.slot] = v; }; });
   if (focused != null) { const el = document.querySelector(`.clueIn[data-slot="${focused}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }

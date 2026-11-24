@@ -136,11 +136,11 @@
     "name": "Just One",
     "kind": "Co-op words",
     "blurb": "Pin one-word clues to the board, but matching clues cancel out.",
-    "players": "3–7",
+    "players": "3+",
     "time": "20 min",
     "url": "https://just-one.beancryptomogul.workers.dev/",
     "bg": "#b98a56",
-    "cover": { "type": "image", "src": "just-one.svg" }
+    "cover": { "type": "image", "src": "covers/just-one.webp" }
   },
   {
     "id": "hot-streak",

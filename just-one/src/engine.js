@@ -5,7 +5,10 @@ export const SEATS = ["#e8590c", "#2f6df6", "#2e9b4f", "#c2255c", "#8b5cf6", "#0
 const CARDS = 13, HURRY_MS = 30000;
 function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 80) s.events.splice(0, s.events.length - 80); };
-const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k % SEATS.length] });
+// The first seven seats have fixed colours; every seat after that gets its own hue so the table never runs out.
+const seatColor = (k) => SEATS[k] ?? `hsl(${Math.round((k * 137.508) % 360)} 62% 42%)`;
+// `late` marks someone who joined while a card was in play. They sit out until the next card starts.
+const newPlayer = (id, name, k, late = false) => ({ id, name, color: seatColor(k), late });
 // Loose match for duplicates and guesses: case, spaces, punctuation, accents and a plural "s"/"es" are ignored.
 export function norm(t) {
   let w = String(t ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -16,14 +19,16 @@ export function norm(t) {
 export function createRoom(code, name, id) {
   return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], deck: [], card: null, guesser: 0, verifier: null, pick: null, clues: {}, guess: null, hurry: { votes: [], until: null }, score: 0, lost: 0, results: [], seq: 0, events: [] };
 }
+// There is no seat limit. Joining is open in every phase; a card already in play keeps the players it started with.
 export function join(s, name, id) {
-  if (s.players.length >= 7) fail("The table is full (7 players).");
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken.");
-  s.players.push(newPlayer(id, name, s.players.length));
+  s.players.push(newPlayer(id, name, s.players.length, !["lobby", "over"].includes(s.phase)));
 }
-const givers = (s) => s.players.map((_, i) => i).filter((i) => i !== s.guesser);
+// Players in the current card, by seat index. New seats are appended, so joining never renumbers anyone.
+const seated = (s) => s.players.flatMap((p, i) => (p.late ? [] : [i]));
+const givers = (s) => seated(s).filter((i) => i !== s.guesser);
 // With exactly 3 players each clue giver writes two clues (two stands). Clues are keyed "player:slot".
-export const per = (s) => (s.players.length === 3 ? 2 : 1);
+export const per = (s) => (seated(s).length === 3 ? 2 : 1);
 const done = (s, i) => Array.from({ length: per(s) }, (_, k) => s.clues[`${i}:${k}`]).every(Boolean);
 export const waitingOn = (s) => {
   const id = (i) => s.players[i]?.id ?? null;
@@ -35,6 +40,7 @@ export const waitingOn = (s) => {
 };
 
 function newRound(s, rng) {
+  for (const p of s.players) p.late = false;
   if (!s.deck.length) { s.phase = "over"; ev(s, { t: "over", score: s.score }); return; }
   s.card = s.deck.shift(); s.pick = null; s.clues = {}; s.guess = null; s.hurry = { votes: [], until: null };
   // The verifier rotates: always the player one seat after the guesser.
@@ -78,6 +84,7 @@ export function act(s, id, a, rng = Math.random) {
         s.pick = n; s.phase = "clues"; ev(s, { t: "picked", n }); return;
       }
       case "clue": {
+        if (s.players[pi].late) fail("You joined during this card. You're in from the next one.");
         if (s.phase !== "clues" || pi === s.guesser) fail("You cannot write a clue now.");
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 24);
         if (!text) fail("Write a one-word clue.");
@@ -104,7 +111,7 @@ export function act(s, id, a, rng = Math.random) {
         s.phase = "guess"; ev(s, { t: "guessing", valid: Object.values(s.clues).filter((c) => !c.invalid).length }); return;
       }
       case "hurry": {
-        if (s.phase !== "guess" || pi === s.guesser) fail("Only clue givers can vote to hurry.");
+        if (s.phase !== "guess" || pi === s.guesser || s.players[pi].late) fail("Only clue givers can vote to hurry.");
         if (s.hurry.until) fail("The timer is already running.");
         if (!s.hurry.votes.includes(pi)) s.hurry.votes.push(pi);
         if (s.hurry.votes.length > givers(s).length / 2) { s.hurry.until = now + HURRY_MS; ev(s, { t: "hurry" }); }
@@ -151,6 +158,6 @@ export function view(s, id, online = []) {
     card: g && !["result", "over"].includes(ph) ? null : s.card, pick: s.pick, word: g && !["result", "over"].includes(ph) ? null : word,
     clues, per: per(s), guess: s.guess, hurry: { votes: s.hurry.votes.length, need: Math.floor(givers(s).length / 2) + 1, until: s.hurry.until, mine: s.hurry.votes.includes(you) },
     score: s.score, lost: s.lost, left: s.deck.length + (["lobby", "over"].includes(ph) ? 0 : 1), total: CARDS, results: s.results, now: Date.now(), seq: s.seq, events: s.events,
-    players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host })),
+    players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, late: !!p.late })),
   };
 }
