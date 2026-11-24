@@ -23,6 +23,17 @@ The landing site that links to every game. Static assets only, served by the
    `"cover": { "type": "fan", "card": "#fff", "images": ["a.jpg", "b.jpg", "c.jpg"] }`.
 3. Deploy: `npx wrangler deploy` from this folder.
 
+## Extras page
+
+The dice button at the top left (labelled "Extras") switches the grid to a second page of links to sites other
+people made. The view lives in the URL hash: `/#extras` is the Extras page, no hash is the games, so the browser
+Back button and shared links work. The page title and heading follow the view. Search works on both pages. The
+player-count menu only applies to games, so it is disabled on Extras (those sites have no seat count here).
+
+Extras come from `public/extras.json`, not `games.json`. Each entry has `id`, `name`, `kind`, `blurb`, `url`,
+`bg` and `cover`, with no `players` or `time`. Cards show an "External site" tag and a "Visit" hover label, and open
+in a new tab. Covers are 16:10 WebP in `public/art/covers/` (hanabi, carcassonne, bga, yucata).
+
 ## Screenshots of the live games
 
 A card shows a screenshot of the real table when its entry has a `"shot"` field;

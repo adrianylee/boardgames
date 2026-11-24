@@ -15,6 +15,8 @@
     try { m = localStorage.getItem("hub-mode"); } catch (e) {}
     if (m !== "dark" && m !== "light") m = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     document.documentElement.dataset.mode = m;
+    // The Extras page is the #extras hash; set the view now so it never flashes the games.
+    if (location.hash === "#extras") { document.documentElement.dataset.view = "extras"; document.title = "Extras | Board Games"; }
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -26,7 +28,10 @@
 <div class="wrap">
   <header>
     <div class="tools">
-      <img class="mark" src="/favicon.svg" alt="Board Games" width="40" height="40">
+      <button class="dice" id="dice" type="button" aria-pressed="false" aria-label="Extras: links to other board game sites" title="Extras: links to other board game sites. Click again to go back to the games.">
+        <img class="mark" src="/favicon.svg" alt="" width="30" height="30">
+        <span class="dice-label">Extras</span>
+      </button>
       <div class="search" role="search">
         <svg class="glass" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4"/></svg>
         <input id="q" type="search" placeholder="Search games" aria-label="Search games by name or description" autocomplete="off" spellcheck="false">
@@ -44,8 +49,10 @@
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
     </button>
   </header>
-  <h1 class="sr-only">Board Games</h1>
+  <h1 class="sr-only" id="title">Board Games</h1>
+  <p class="note" id="note">Extras are other sites, made by other people. They are not part of this hub, and each one opens in a new tab.</p>
   <main class="grid" id="grid" aria-label="Games"></main>
+  <section class="grid" id="extras-grid" aria-label="Extras"></section>
   <p class="none" id="none" role="status" hidden>No games match.</p>
 </div>
 <script src="/app.js" defer></script>

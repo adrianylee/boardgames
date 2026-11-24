@@ -1,4 +1,4 @@
-// Renders the shelf from games.json. To add a game, add an entry there.
+// Renders the shelf from games.json and the Extras page from extras.json. To add a game, add an entry to games.json.
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg>';
 const PEOPLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c0-2.6 2-4.2 4.5-4.2s4.5 1.6 4.5 4.2M10.5 3.3a2.3 2.3 0 0 1 0 4.5M12.5 9.9c1.3.6 2 2 2 4.1"/></svg>';
 const CLOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V8l2.3 1.5"/></svg>';
@@ -29,6 +29,8 @@ function seats(p) {
   return [n[0], /\+\s*$/.test(p) ? Infinity : n[1] ?? n[0]];
 }
 
+const EXTERNAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H3.500A1.500 1.500 0 0 0 2 4.500v8A1.500 1.500 0 0 0 3.500 14h8a1.500 1.500 0 0 0 1.500-1.500V9M9.500 2H14v4.500M14 2 7.500 8.500"/></svg>';
+
 function card(g, i) {
   const [min, max] = seats(g.players);
   return `<a class="game" style="--i:${i}" data-q="${esc(`${g.name} ${g.blurb}`.toLowerCase())}" data-min="${min}" data-max="${max}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)} (opens in a new tab)">
@@ -41,33 +43,70 @@ function card(g, i) {
   </a>`;
 }
 
+// An Extras card links to a site made by someone else: no seat count or play time, and a tag says so.
+function extraCard(g, i) {
+  return `<a class="game extra" style="--i:${i}" data-q="${esc(`${g.name} ${g.blurb}`.toLowerCase())}" href="${esc(g.url)}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${esc(g.name)}, an external site made by others (opens in a new tab)">
+    <div class="frame" style="background:${esc(g.bg)}">${media(g, true)}<span class="go" aria-hidden="true">Visit ${ARROW}</span></div>
+    <div class="meta">
+      <div class="title"><h2 class="name">${esc(g.name)}</h2><span class="kind">${esc(g.kind)}</span></div>
+      <p class="tag">${esc(g.blurb)}</p>
+      <div class="facts"><span class="ext">${EXTERNAL}External site</span></div>
+    </div>
+  </a>`;
+}
+
 async function main() {
-  const grid = document.getElementById("grid");
-  try {
-    const games = await (await fetch("/games.json", { cache: "no-cache" })).json();
-    grid.innerHTML = games.map(card).join("") + '<div class="soon">More games<br>coming soon</div>';
-    filter();
-  } catch (err) {
-    grid.innerHTML = '<p class="error">The shelf could not be loaded. Please refresh.</p>';
-  }
+  const grid = document.getElementById("grid"), extras = document.getElementById("extras-grid");
+  const load = async (file) => (await fetch(file, { cache: "no-cache" })).json();
+  const [games, more] = await Promise.allSettled([load("/games.json"), load("/extras.json")]);
+  if (games.status === "fulfilled") grid.innerHTML = games.value.map(card).join("") + '<div class="soon">More games<br>coming soon</div>';
+  else grid.innerHTML = '<p class="error">The shelf could not be loaded. Please refresh.</p>';
+  if (more.status === "fulfilled") extras.innerHTML = more.value.map(extraCard).join("");
+  else extras.innerHTML = '<p class="error">The extras could not be loaded. Please refresh.</p>';
+  filter();
 }
 main();
 
-// Search matches the typed letters anywhere in a game's name or description; the player menu keeps games that seat that many.
+// Search matches the typed letters anywhere in a card's name or description, in either view. The player menu keeps games
+// that seat that many; Extras are other people's sites with no seat count, so the menu is disabled there instead of hiding everything.
 const query = document.getElementById("q"), players = document.getElementById("players"), clear = document.getElementById("clear");
+const dice = document.getElementById("dice"), root = document.documentElement;
+const inExtras = () => root.dataset.view === "extras";
 function filter() {
-  const q = query.value.trim().toLowerCase(), want = Number(players.value);
+  const extras = inExtras();
+  const q = query.value.trim().toLowerCase(), want = extras ? 0 : Number(players.value);
   let shown = 0;
-  for (const el of document.querySelectorAll("#grid .game")) {
+  for (const el of document.querySelectorAll(extras ? "#extras-grid .game" : "#grid .game")) {
     const ok = (!q || el.dataset.q.includes(q)) && (!want || (want >= Number(el.dataset.min) && want <= Number(el.dataset.max)));
     el.hidden = !ok;
     if (ok) shown++;
   }
   const soon = document.querySelector("#grid .soon");
   if (soon) soon.hidden = Boolean(q || want);
-  document.getElementById("none").hidden = shown > 0 || !document.querySelector("#grid .game");
+  const none = document.getElementById("none");
+  none.textContent = extras ? "No extras match." : "No games match.";
+  none.hidden = shown > 0 || !document.querySelector(extras ? "#extras-grid .game" : "#grid .game");
   clear.hidden = !query.value;
 }
+
+// The view lives in the URL hash (#extras), so Back, Forward and shared links work. One function applies it to the page.
+function applyView() {
+  const extras = location.hash === "#extras";
+  if (extras) root.dataset.view = "extras"; else delete root.dataset.view;
+  dice.setAttribute("aria-pressed", String(extras));
+  document.getElementById("title").textContent = extras ? "Extras" : "Board Games";
+  document.title = extras ? "Extras | Board Games" : "Board Games";
+  players.disabled = extras;
+  players.title = extras ? "Extras are other sites, so there is no player count to filter by" : "";
+  filter();
+}
+dice.addEventListener("click", () => {
+  if (!inExtras()) location.hash = "extras";
+  else { history.pushState(null, "", location.pathname + location.search); applyView(); }
+});
+addEventListener("hashchange", applyView);
+addEventListener("popstate", applyView);
+applyView();
 query.addEventListener("input", filter);
 players.addEventListener("change", filter);
 clear.addEventListener("click", () => { query.value = ""; filter(); query.focus(); });

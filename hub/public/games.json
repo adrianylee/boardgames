@@ -442,5 +442,38 @@
     "url": "https://tiny-towns.beancryptomogul.workers.dev/",
     "bg": "#0a1317",
     "cover": { "type": "image", "src": "covers/tiny-towns.webp" }
+  },
+  {
+    "id": "fake-artist",
+    "name": "A Fake Artist Goes to New York",
+    "kind": "Drawing bluff",
+    "blurb": "Draw one line at a time and unmask the artist who has no idea what you're drawing.",
+    "players": "5–10",
+    "time": "20 min",
+    "url": "https://fake-artist.beancryptomogul.workers.dev/",
+    "bg": "linear-gradient(160deg,#f7f4ed,#e4dccd)",
+    "cover": { "type": "image", "src": "covers/fake-artist.webp" }
+  },
+  {
+    "id": "dutch-blitz",
+    "name": "Dutch Blitz",
+    "kind": "Real-time card race",
+    "blurb": "Everyone plays at once. Race your Blitz pile onto the shared piles and call Blitz first.",
+    "players": "2–8",
+    "time": "20 min",
+    "url": "https://dutch-blitz.beancryptomogul.workers.dev/",
+    "bg": "#ffc72c",
+    "cover": { "type": "image", "src": "covers/dutch-blitz.webp" }
+  },
+  {
+    "id": "great-dalmuti",
+    "name": "The Great Dalmuti",
+    "kind": "Card shedding",
+    "blurb": "Sit by class, shed your cards and climb the court. Taxes, revolutions and Jesters, for 4 to 8 players.",
+    "players": "4–8",
+    "time": "30 min",
+    "url": "https://great-dalmuti.beancryptomogul.workers.dev/",
+    "bg": "#26101a",
+    "cover": { "type": "image", "src": "covers/great-dalmuti.webp" }
   }
 ]

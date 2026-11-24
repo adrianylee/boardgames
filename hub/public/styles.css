@@ -1,8 +1,30 @@
 :root { --paper:#f5f0e6; --ink:#1f1b16; --muted:#6f675b; --line:#d9d0bf; --card:#fffdf8; --accent:#a2572f; --mat:#efe7d8; --shadow:60,40,10; }
 :root[data-mode="dark"] { --paper:#15120f; --ink:#f3ece0; --muted:#a79c8b; --line:#3a332b; --card:#201c17; --accent:#e08a4e; --mat:#2a241e; --shadow:0,0,0; color-scheme:dark; }
 * { box-sizing: border-box; }
-.mark { width:40px; height:40px; display:block; }
-:root[data-mode="dark"] .mark { filter: drop-shadow(0 0 0 #000) brightness(1.05); }
+/* The dice button: a labelled chip that switches between the games and the Extras page. */
+.dice { flex:none; display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 15px 0 8px; border-radius:99px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+  box-shadow: 0 2px 0 var(--line); transition: transform .15s, box-shadow .15s, border-color .2s, background .25s, color .25s; }
+.dice:hover { border-color:var(--accent); transform:translateY(-1px); box-shadow: 0 3px 0 var(--accent); }
+.dice:active { transform:translateY(2px); box-shadow: 0 0 0 var(--line); }
+.dice:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.dice[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.dice[aria-pressed="true"]:hover { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+.mark { width:30px; height:30px; display:block; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
+.dice:hover .mark { transform: rotate(-12deg); }
+.dice[aria-pressed="true"] .mark { transform: rotate(90deg); }
+:root[data-mode="dark"] .dice:not([aria-pressed="true"]) .mark { filter: drop-shadow(0 0 0 #000) brightness(1.05); }
+:root[data-mode="dark"] .dice[aria-pressed="true"] { color:#1a120b; }
+.dice-label { line-height:1; }
+
+/* Two pages share the grid slot; the view hash sets data-view on <html>. */
+#extras-grid, .note { display:none; }
+:root[data-view="extras"] #grid { display:none; }
+:root[data-view="extras"] #extras-grid { display:grid; }
+:root[data-view="extras"] .note { display:block; }
+:root[data-view="extras"] #title { position:static; width:auto; height:auto; overflow:visible; clip:auto; white-space:normal; margin:0 0 6px; font-family:Fraunces,serif; font-size:34px; font-weight:600; letter-spacing:-.02em; animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+.note { margin:0 0 22px; color:var(--muted); font-size:14.5px; line-height:1.5; max-width:60ch; animation: rise .5s .05s cubic-bezier(.2,.7,.2,1) both; }
+.facts .ext { background:transparent; border:1px dashed var(--muted); }
+.players select:disabled { opacity:.45; cursor:not-allowed; }
 .mode { position:relative; display:flex; align-items:center; justify-content:space-between; width:68px; height:34px; padding:0 8px; border-radius:99px; border:1px solid var(--line); background:var(--card); color:var(--muted); cursor:pointer; transition:background .3s, border-color .3s; }
 .mode svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; position:relative; z-index:1; transition:color .3s; }
 .mode .knob { position:absolute; top:3px; left:3px; width:26px; height:26px; border-radius:50%; background:var(--ink); transition:transform .3s cubic-bezier(.3,1.3,.5,1); }
@@ -102,4 +124,4 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
   .name { font-size: 22px; }
   .soon { min-height: 140px; }
 }
-@media (prefers-reduced-motion: reduce) { .game, .fan-card, .art, .go { transition: none; animation: none; } .game:hover .art { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .game, .fan-card, .art, .go, .dice, .mark, .note, #title { transition: none; animation: none !important; } .game:hover .art { transform:none; } }

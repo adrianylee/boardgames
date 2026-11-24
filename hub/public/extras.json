@@ -1,0 +1,38 @@
+[
+  {
+    "id": "hanabi",
+    "name": "Hanabi",
+    "kind": "Co-op cards",
+    "blurb": "Build a firework show together while only seeing everyone else's cards.",
+    "url": "https://deckades.net/Hanab/",
+    "bg": "#0b1236",
+    "cover": { "type": "image", "src": "covers/hanabi.webp" }
+  },
+  {
+    "id": "carcassonne",
+    "name": "Carcassonne",
+    "kind": "Tile laying",
+    "blurb": "Lay tiles to grow roads, cities and fields, and place meeples to claim them.",
+    "url": "https://seizer.io/",
+    "bg": "#3b2a1c",
+    "cover": { "type": "image", "src": "covers/carcassonne.webp" }
+  },
+  {
+    "id": "bga",
+    "name": "Board Game Arena",
+    "kind": "Game site",
+    "blurb": "A list of free games to play on BGA, including Innovation, Santorini, Puerto Rico and Through the Ages.",
+    "url": "https://boardgamearena.com/",
+    "bg": "#1c1c1f",
+    "cover": { "type": "image", "src": "covers/bga.webp" }
+  },
+  {
+    "id": "yucata",
+    "name": "Yucata",
+    "kind": "Game site",
+    "blurb": "Five games to play there: Grand Austria Hotel, Underwater Cities, Bruges, Cartographers and Cubirds.",
+    "url": "https://www.yucata.de/en/Games",
+    "bg": "#a8702f",
+    "cover": { "type": "image", "src": "covers/yucata.webp" }
+  }
+]
