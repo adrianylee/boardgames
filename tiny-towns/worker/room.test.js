@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoom, join, act, view, waitingOn, COLORS } from './room.js';
+import { createRoom, join, act, view, waitingOn, COLORS, housekeep, startKick, castVote, kickView, removed, KICK_GRACE_MS, KICK_COOLDOWN_MS } from './room.js';
 
 const table = n => {
   const s = createRoom('TEST', 'P0', 'id0');
@@ -39,4 +39,202 @@ test('the lobby view explains why a start would fail', () => {
   s.opts.monuments = true;
   const ok = view(s, 'id0').startError;
   assert.ok(ok === null || typeof ok === 'string');
+});
+
+// ---------- vote to kick ----------
+const T0 = 1_000_000;
+const ids = n => Array.from({ length: n }, (_, i) => `id${i}`);
+function liveTable(n) {
+  const s = table(n);
+  act(s, 'id0', { type: 'start' });
+  const rec = { state: s, offline: {} };
+  housekeep(rec, ids(n), T0);
+  return rec;
+}
+const without = (n, ...gone) => ids(n).filter(id => !gone.includes(id));
+const message = fn => { try { fn(); } catch (e) { return e.message; } return null; };
+
+test('nobody can be kicked before the grace period, while connected, in the lobby, or by themselves', () => {
+  const lobby = { state: table(3), offline: {} };
+  assert.match(message(() => startKick(lobby, 'id0', 'id1', without(3, 'id1'), T0)), /no game/);
+
+  const rec = liveTable(4);
+  const online = without(4, 'id3');
+  housekeep(rec, online, T0);
+  assert.match(message(() => startKick(rec, 'id0', 'id3', online, T0 + KICK_GRACE_MS - 1)), /not been disconnected long enough/);
+  assert.match(message(() => startKick(rec, 'id0', 'id1', online, T0 + KICK_GRACE_MS)), /not been disconnected long enough/, 'a connected player');
+  assert.match(message(() => startKick(rec, 'id0', 'id0', online, T0 + KICK_GRACE_MS)), /yourself/);
+  assert.match(message(() => startKick(rec, 'id0', 'nobody', online, T0 + KICK_GRACE_MS)), /not in the game/);
+  assert.match(message(() => startKick(rec, 'id3', 'id0', online, T0 + KICK_GRACE_MS)), /not connected/);
+  assert.equal(rec.vote, undefined);
+});
+
+test('a page refresh inside the grace period resets the clock', () => {
+  const rec = liveTable(3);
+  housekeep(rec, without(3, 'id2'), T0 + 1000);
+  housekeep(rec, ids(3), T0 + 5000);
+  assert.deepEqual(rec.offline, {});
+  housekeep(rec, without(3, 'id2'), T0 + 6000);
+  assert.match(message(() => startKick(rec, 'id0', 'id2', without(3, 'id2'), T0 + 6000 + KICK_GRACE_MS - 1)), /long enough/);
+});
+
+test('the first click opens a vote at 1 of a simple majority, and the next yes removes the player', () => {
+  const rec = liveTable(4);
+  const online = without(4, 'id3');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id1', 'id3', online, now);
+  const v = kickView(rec, 'id0', online, now).vote;
+  assert.deepEqual({ yes: v.yes, no: v.no, needed: v.needed, voters: v.voters, mine: v.mine, canVote: v.canVote }, { yes: 1, no: 0, needed: 2, voters: 3, mine: null, canVote: true });
+  assert.equal(kickView(rec, 'id1', online, now).vote.mine, 'kick');
+  assert.equal(kickView(rec, 'id3', online, now).vote.canVote, false, 'the target cannot vote');
+  assert.equal(removed(rec.state, 'id3'), false);
+
+  castVote(rec, 'id2', v.id, 'kick', online, now);
+  assert.equal(removed(rec.state, 'id3'), true);
+  assert.equal(rec.vote, null);
+  assert.deepEqual(kickView(rec, 'id0', online, now).notice, { id: 1, kind: 'removed', target: 3 });
+  assert.equal(rec.state.game.players.id3.status, 'left');
+  assert.equal(view(rec.state, 'id3', online).removed, true);
+  assert.equal(view(rec.state, 'id0', online).removed, false);
+  assert.equal(rec.offline.id3, undefined);
+});
+
+test('more than half is required, so two of four connected voters is not enough', () => {
+  const rec = liveTable(5);
+  const online = without(5, 'id4');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id4', online, now);
+  castVote(rec, 'id1', 1, 'kick', online, now);
+  assert.equal(removed(rec.state, 'id4'), false, '2 of 4 voters');
+  assert.equal(kickView(rec, 'id0', online, now).vote.needed, 3);
+  castVote(rec, 'id2', 1, 'kick', online, now);
+  assert.equal(removed(rec.state, 'id4'), true);
+});
+
+test('a voter cannot vote twice, switch sides, or vote on a closed vote', () => {
+  const rec = liveTable(5);
+  const online = without(5, 'id4');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id4', online, now);
+  assert.match(message(() => castVote(rec, 'id0', 1, 'kick', online, now)), /already voted/);
+  assert.match(message(() => castVote(rec, 'id0', 1, 'keep', online, now)), /already voted/);
+  assert.match(message(() => startKick(rec, 'id0', 'id4', online, now)), /already voted/, 'a second click is the same vote');
+  assert.match(message(() => castVote(rec, 'id4', 1, 'kick', online, now)), /cannot vote/);
+  assert.match(message(() => castVote(rec, 'id1', 99, 'kick', online, now)), /ended/);
+  assert.match(message(() => castVote(rec, 'id1', 1, 'maybe', online, now)), /Kick or Keep/);
+  assert.equal(rec.vote.yes.length, 1);
+});
+
+test('a second seat clicking Vote to kick on the same player adds a yes instead of opening another vote', () => {
+  const rec = liveTable(4);
+  const online = without(4, 'id3');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id3', online, now);
+  startKick(rec, 'id1', 'id3', online, now);
+  assert.equal(removed(rec.state, 'id3'), true);
+});
+
+test('only one vote is open at a time', () => {
+  const rec = liveTable(5);
+  const online = without(5, 'id3', 'id4');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id3', online, now);
+  assert.match(message(() => startKick(rec, 'id1', 'id4', online, now)), /already open/);
+});
+
+test('the vote is cancelled and announced when the player reconnects', () => {
+  const rec = liveTable(4);
+  const online = without(4, 'id3');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id3', online, now);
+  housekeep(rec, ids(4), now + 500);
+  assert.equal(rec.vote, null);
+  assert.equal(removed(rec.state, 'id3'), false);
+  assert.deepEqual(kickView(rec, 'id1', ids(4), now + 500).notice, { id: 1, kind: 'cancelled', target: 3 });
+  assert.equal(rec.offline.id3, undefined);
+});
+
+test('enough Keep votes end the vote as failed, and the same player cannot be put up again for a minute', () => {
+  const rec = liveTable(4);
+  const online = without(4, 'id3');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id3', online, now);
+  castVote(rec, 'id1', 1, 'keep', online, now);
+  assert.ok(rec.vote, 'one Keep is not enough to end it');
+  castVote(rec, 'id2', 1, 'keep', online, now);
+  assert.equal(rec.vote, null);
+  assert.equal(kickView(rec, 'id0', online, now).notice.kind, 'failed');
+  assert.equal(removed(rec.state, 'id3'), false);
+  assert.match(message(() => startKick(rec, 'id0', 'id3', online, now + 1000)), /Try again/);
+  startKick(rec, 'id0', 'id3', online, now + KICK_COOLDOWN_MS);
+  assert.equal(rec.vote.id, 2);
+});
+
+test('the majority follows who is connected right now', () => {
+  const rec = liveTable(5);
+  let online = without(5, 'id4');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id4', online, now);
+  castVote(rec, 'id1', 1, 'kick', online, now);
+  assert.equal(removed(rec.state, 'id4'), false);
+  online = without(5, 'id4', 'id3');
+  housekeep(rec, online, now + 100);
+  assert.equal(removed(rec.state, 'id4'), true, '2 yes of 3 connected voters');
+});
+
+test('a yes from a voter who then disconnects stops counting', () => {
+  const rec = liveTable(5);
+  let online = without(5, 'id4');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id0', 'id4', online, now);
+  online = without(5, 'id4', 'id0');
+  housekeep(rec, online, now + 100);
+  assert.equal(kickView(rec, 'id1', online, now + 100).vote.yes, 0);
+  assert.equal(removed(rec.state, 'id4'), false);
+});
+
+test('the host passes to a connected player when the host is kicked', () => {
+  const rec = liveTable(3);
+  const online = without(3, 'id0');
+  housekeep(rec, online, T0);
+  const now = T0 + KICK_GRACE_MS;
+  startKick(rec, 'id1', 'id0', online, now);
+  castVote(rec, 'id2', 1, 'kick', online, now);
+  assert.equal(removed(rec.state, 'id0'), true);
+  assert.notEqual(rec.state.host, 'id0');
+  assert.ok(online.includes(rec.state.host));
+});
+
+test('a removed seat stops blocking: the game goes on without them', () => {
+  const rec = liveTable(3);
+  const online = without(3, 'id2');
+  housekeep(rec, online, T0);
+  startKick(rec, 'id0', 'id2', online, T0 + KICK_GRACE_MS);
+  assert.equal(removed(rec.state, 'id2'), false, '1 of 2 voters');
+  castVote(rec, 'id1', 1, 'kick', online, T0 + KICK_GRACE_MS);
+  assert.equal(removed(rec.state, 'id2'), true);
+  assert.ok(!waitingOn(rec.state).includes('id2'));
+  assert.ok(waitingOn(rec.state).length > 0);
+  assert.equal(rec.state.game.players.id2.step, 'complete');
+});
+
+test('no vote can be open once the game is over', () => {
+  const rec = liveTable(4);
+  const online = without(4, 'id3');
+  housekeep(rec, online, T0);
+  startKick(rec, 'id0', 'id3', online, T0 + KICK_GRACE_MS);
+  rec.state.game.phase = 'ended';
+  housekeep(rec, online, T0 + KICK_GRACE_MS + 10);
+  assert.equal(rec.vote, null);
+  assert.deepEqual(rec.offline, {});
+  assert.match(message(() => startKick(rec, 'id0', 'id3', online, T0 + 10 * KICK_GRACE_MS)), /no game/);
 });

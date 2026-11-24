@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see no-thanks/src/worker.js).
 // One SQLite Durable Object per room; the lobby and rules live in ./room.js and ../src/engine.js.
-import { createRoom, join, act, view, waitingOn, seated } from "./room.js";
+import { createRoom, join, act, view, waitingOn, seated, removed, housekeep, startKick, castVote, kickView } from "./room.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -57,8 +57,11 @@ export class Room {
   // The game view plus table talk (chat and the latest nudge), which live outside the rules engine.
   frame(id, online = this.online()) {
     const idx = (pid) => this.s.players.findIndex((p) => p.id === pid), n = this.record.nudge;
+    const kick = kickView(this.record, id, online, Date.now()), v = view(this.s, id, online);
+    v.players.forEach((p, i) => { p.awayMs = kick.away[i]; });
     return JSON.stringify({ type: "state", state: {
-      ...view(this.s, id, online),
+      ...v,
+      kick: { vote: kick.vote, notice: kick.notice },
       chat: (this.record.chat ?? []).map((m) => ({ id: m.id, p: idx(m.from), text: m.text })),
       nudge: n ? { id: n.id, from: idx(n.from), to: n.to.map(idx), count: n.count } : null,
     } });
@@ -103,6 +106,7 @@ export class Room {
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        housekeep(this.record, this.online(), Date.now());
         await this.persist();
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
@@ -122,6 +126,14 @@ export class Room {
       this.rate.set(id, rate);
       if (++rate.n > 80) throw Error("Please slow down.");
       if (a?.type === "sync") return ws.send(this.frame(id));
+      if (removed(this.s, id)) throw Error("You were removed from this game.");
+      if (a?.type === "kick" || a?.type === "kickvote") {
+        const online = this.online();
+        if (a.type === "kick") startKick(this.record, id, this.s.players.find((p) => p.id === a.target)?.id, online, now);
+        else castVote(this.record, id, a.vote, a.choice, online, now);
+        await this.persist();
+        return this.broadcast();
+      }
       if (a?.type === "chat") {
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
         if (!text) return;
@@ -142,6 +154,7 @@ export class Room {
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;
+      housekeep(this.record, this.online(), now);
       await this.persist();
       for (const w of this.ctx.getWebSockets()) if (!seated(next, w.deserializeAttachment()?.id)) w.close(4002, "Removed from the table");
       this.broadcast();
@@ -155,6 +168,7 @@ export class Room {
     const online = this.online();
     if (!online.length) this.record.emptyAt ??= Date.now();
     else if (!online.includes(this.s.host) && this.s.phase === "lobby") this.s.host = online[0];
+    housekeep(this.record, online, Date.now());
     await this.persist();
     this.broadcast();
   }

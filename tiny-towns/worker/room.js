@@ -1,5 +1,5 @@
 // Lobby and table logic around the rules engine. Pure functions over plain JSON; the Durable Object persists and broadcasts.
-import { createGame, applyAction, getPlayerView, getLegalActions } from "../src/engine.js";
+import { createGame, applyAction, removePlayer, getPlayerView, getLegalActions } from "../src/engine.js";
 
 export const MAX_PLAYERS = 6;
 export const COLORS = ["#ef5350", "#4da3ff", "#ffe14d", "#b57bee", "#ff7eb6", "#2fd6b0"];
@@ -76,7 +76,7 @@ const LOG_TAIL = 80;
 export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id);
   const players = s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host }));
-  const out = { code: s.code, phase: s.phase, opts: s.opts, you, youId: id, isHost: s.host === id, max: MAX_PLAYERS, players, game: null, legal: [], startError: null };
+  const out = { code: s.code, phase: s.phase, opts: s.opts, you, youId: id, isHost: s.host === id, max: MAX_PLAYERS, players, game: null, legal: [], startError: null, removed: removed(s, id) };
   if (s.phase === "lobby") {
     out.startError = s.players.length < 1 ? "Nobody is seated." : startError(s);
     return out;
@@ -87,5 +87,105 @@ export function view(s, id, online = []) {
   out.game = g;
   out.legal = getLegalActions(s.game, id);
   out.waiting = waitingOn(s);
+  return out;
+}
+
+// ---------- vote to kick ----------
+// A record is { state, offline, vote, notice, cool, voteSeq }. The server owns it: clients only ask to start or join a vote.
+export const KICK_GRACE_MS = 15000;
+export const KICK_COOLDOWN_MS = 60000;
+const inGame = (s) => s.phase === "game" && s.game.phase !== "ended";
+export const removed = (s, id) => s.phase === "game" && s.game.players[id]?.status === "left";
+const nameOf = (s, id) => s.players.find((p) => p.id === id)?.name ?? "That player";
+
+// Connected players who may vote: seated, online, still in the game, and not the target.
+export function voters(rec, online) {
+  const target = rec.vote?.target;
+  return rec.state.players.map((p) => p.id).filter((id) => id !== target && online.includes(id) && !removed(rec.state, id));
+}
+export const majority = (n) => Math.floor(n / 2) + 1;
+const count = (list, eligible) => list.filter((id) => eligible.includes(id)).length;
+
+// Records when each seat dropped off, so the grace period survives hibernation. Returns true when anything changed.
+export function trackOffline(rec, online, now) {
+  const s = rec.state, off = (rec.offline ??= {});
+  let changed = false;
+  for (const p of s.players) {
+    const away = inGame(s) && !online.includes(p.id) && !removed(s, p.id);
+    if (away && off[p.id] === undefined) { off[p.id] = now; changed = true; }
+    else if (!away && off[p.id] !== undefined) { delete off[p.id]; changed = true; }
+  }
+  return changed;
+}
+
+function announce(rec, kind, target) {
+  rec.notice = { id: (rec.notice?.id ?? 0) + 1, kind, target };
+  rec.vote = null;
+  return true;
+}
+
+// Ends the open vote when it can no longer stay open. Returns true when the record changed.
+export function settleVote(rec, online, now) {
+  const v = rec.vote;
+  if (!v) return false;
+  const s = rec.state;
+  if (!inGame(s) || removed(s, v.target)) { rec.vote = null; return true; }
+  if (online.includes(v.target)) return announce(rec, "cancelled", v.target);
+  const list = voters(rec, online), needed = majority(list.length);
+  if (count(v.yes, list) >= needed) {
+    s.game = removePlayer(s.game, v.target);
+    delete rec.offline?.[v.target];
+    if (s.host === v.target) s.host = list.find((id) => id !== v.target) ?? s.host;
+    return announce(rec, "removed", v.target);
+  }
+  if (count(v.no, list) > list.length - needed) {
+    (rec.cool ??= {})[v.target] = now;
+    return announce(rec, "failed", v.target);
+  }
+  return false;
+}
+
+export function housekeep(rec, online, now) {
+  const tracked = trackOffline(rec, online, now);
+  return settleVote(rec, online, now) || tracked;
+}
+
+export function startKick(rec, voterId, targetId, online, now) {
+  const s = rec.state;
+  if (!inGame(s)) fail("There is no game in progress.");
+  if (!seated(s, voterId) || removed(s, voterId)) fail("You are not in this game.");
+  if (!online.includes(voterId)) fail("You are not connected.");
+  if (!seated(s, targetId) || removed(s, targetId)) fail("That player is not in the game.");
+  if (targetId === voterId) fail("You cannot vote to kick yourself.");
+  const since = rec.offline?.[targetId];
+  if (online.includes(targetId) || since === undefined || now - since < KICK_GRACE_MS) fail(`${nameOf(s, targetId)} has not been disconnected long enough.`);
+  if (rec.vote) {
+    if (rec.vote.target !== targetId) fail("Another vote is already open.");
+    return castVote(rec, voterId, rec.vote.id, "kick", online, now);
+  }
+  const wait = KICK_COOLDOWN_MS - (now - (rec.cool?.[targetId] ?? -Infinity));
+  if (wait > 0) fail(`The last vote on ${nameOf(s, targetId)} failed. Try again in ${Math.ceil(wait / 1000)} s.`);
+  rec.vote = { id: (rec.voteSeq = (rec.voteSeq ?? 0) + 1), target: targetId, starter: voterId, yes: [voterId], no: [], at: now };
+  settleVote(rec, online, now);
+}
+
+export function castVote(rec, voterId, voteId, choice, online, now) {
+  const v = rec.vote;
+  if (!v || v.id !== voteId) fail("That vote has ended.");
+  if (choice !== "kick" && choice !== "keep") fail("Choose Kick or Keep.");
+  if (!voters(rec, online).includes(voterId)) fail("You cannot vote on this.");
+  if (v.yes.includes(voterId) || v.no.includes(voterId)) fail("You already voted.");
+  (choice === "kick" ? v.yes : v.no).push(voterId);
+  settleVote(rec, online, now);
+}
+
+// What each client needs: how long each seat has been away, the open vote with its live tally, and the latest outcome.
+export function kickView(rec, id, online, now) {
+  const s = rec.state, idx = (pid) => s.players.findIndex((p) => p.id === pid), v = rec.vote;
+  const out = { away: s.players.map((p) => (rec.offline?.[p.id] === undefined ? null : now - rec.offline[p.id])), vote: null, notice: rec.notice ? { id: rec.notice.id, kind: rec.notice.kind, target: idx(rec.notice.target) } : null };
+  if (v) {
+    const list = voters(rec, online);
+    out.vote = { id: v.id, target: idx(v.target), yes: count(v.yes, list), no: count(v.no, list), needed: majority(list.length), voters: list.length, canVote: list.includes(id), mine: v.yes.includes(id) ? "kick" : v.no.includes(id) ? "keep" : null };
+  }
   return out;
 }

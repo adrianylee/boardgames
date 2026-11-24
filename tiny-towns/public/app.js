@@ -136,7 +136,7 @@ $("#entryForm").addEventListener("submit", async (e) => {
   btn.disabled = false; btn.textContent = label;
 });
 function show(id) {
-  $("#home").hidden = id !== "home"; $("#lobby").hidden = id !== "lobby"; $("#game").hidden = id !== "game";
+  $("#home").hidden = id !== "home"; $("#lobby").hidden = id !== "lobby"; $("#game").hidden = id !== "game"; $("#removed").hidden = id !== "removed";
   document.body.dataset.screen = id;
 }
 
@@ -197,6 +197,9 @@ function onState(next) {
     }
   }
   lastNudge = nid;
+  recvAt = Date.now();
+  if (S.removed) { show("removed"); renderKick(); first = false; return; }
+  onKick();
   const cid = S.chat?.at(-1)?.id ?? 0;
   if (!first && cid > lastChat && S.chat.at(-1).p !== S.you) sfx("chat");
   lastChat = cid;
@@ -231,6 +234,53 @@ function onState(next) {
   first = false;
 }
 const myTurn = () => (S.waiting ?? []).includes(S.youId);
+
+// ---------- vote to kick ----------
+const KICK_GRACE_MS = 15000;
+let recvAt = 0, lastVote = 0, lastKickNotice = null, awayKey = "";
+const gone = (id) => G()?.players[id]?.status === "left";
+const awayFor = (i) => (S.players[i]?.awayMs == null ? null : S.players[i].awayMs + Date.now() - recvAt);
+// A seat the table may put to a vote: in a running game, away past the grace period, not you, and no vote open (an open vote is answered on its card).
+const kickable = (id) => {
+  const i = S.players.findIndex((p) => p.id === id);
+  if (S.phase !== "game" || G().phase === "ended" || id === S.youId || gone(id) || gone(S.youId)) return false;
+  return awayFor(i) >= KICK_GRACE_MS && !S.kick?.vote;
+};
+const awayMark = (id, short = false) => (gone(id) ? `<em class="away left">left</em>` : P(id).online ? "" : `<em class="away" title="Disconnected">${short ? "offline" : "disconnected"}</em>`);
+const kickChip = (id) => (kickable(id) ? `<span class="kickchip" role="button" tabindex="0" data-act="kick" data-id="${esc(id)}" title="Start a vote to remove ${esc(P(id).name)}">Vote to kick</span>` : "");
+function onKick() {
+  const k = S.kick ?? {}, vote = k.vote, note = k.notice;
+  if (lastKickNotice === null) lastKickNotice = note?.id ?? 0;
+  if (note && note.id > lastKickNotice && S.phase === "game") {
+    lastKickNotice = note.id;
+    const name = `<b class="pn" style="--pc:${colorOf(S.players[note.target]?.id)}">${esc(S.players[note.target]?.name ?? "A player")}</b>`;
+    if (note.target === S.you) { /* the removed player sees the removed screen instead */ }
+    else toast(note.kind === "removed" ? `${name} was removed` : note.kind === "cancelled" ? `${name} reconnected. The vote was cancelled.` : `The vote to remove ${name} failed.`, note.kind === "removed" ? "bad" : "");
+  }
+  if (vote && vote.id > lastVote) {
+    if (!first && vote.target !== S.you) {
+      sfx("bell");
+      const side = $(".tt-side"); side.classList.remove("shake"); void side.offsetWidth; side.classList.add("shake");
+    }
+  }
+  lastVote = Math.max(lastVote, vote?.id ?? 0);
+  renderKick();
+}
+function renderKick() {
+  const box = $("#kickbox"), vote = S.removed ? null : S.kick?.vote;
+  if (!vote || S.phase !== "game") { box.innerHTML = ""; return; }
+  const t = S.players[vote.target], name = `<b class="pn" style="--pc:${esc(t.color)}">${esc(t.name)}</b>`;
+  const html = `<div class="kickcard" role="alert"><p>${name} disconnected. Vote to kick? <b class="tally">(${vote.yes}/${vote.needed})</b></p>`
+    + `<small>${vote.needed} of ${vote.voters} connected players must agree.${vote.no ? ` ${vote.no} want to keep.` : ""}</small>`
+    + (vote.canVote ? `<div class="kickbtns"><button type="button" class="btn small${vote.mine === "kick" ? " primary" : ""}" data-act="kickvote" data-vote="${vote.id}" data-choice="kick" ${vote.mine ? "disabled" : ""}>Kick</button><button type="button" class="btn small${vote.mine === "keep" ? " primary" : ""}" data-act="kickvote" data-vote="${vote.id}" data-choice="keep" ${vote.mine ? "disabled" : ""}>Keep</button></div>` : "")
+    + `</div>`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+setInterval(() => {
+  if (!S || S.phase !== "game" || S.removed) return;
+  const key = S.players.map((p) => (kickable(p.id) ? p.id : "")).join();
+  if (key !== awayKey) { awayKey = key; renderStand(); renderTowns(); }
+}, 500);
 
 function narrate(events) {
   for (const ev of events) {
@@ -412,6 +462,7 @@ function renderCharter() {
 }
 function stepLabel(id) {
   const g = G(), p = g.players[id];
+  if (p.status === "left") return "Left the game";
   if (g.phase === "ended") return "Done";
   if (g.phase === "setup") return p.monument ? "Ready" : "Choosing";
   if (p.status === "complete") return "Town complete";
@@ -431,13 +482,13 @@ function renderStand() {
   const nudge = !myTurn() && waiting.length && g.phase !== "ended";
   const n = S.nudge, mineN = n && n.from === S.you && Date.now() - nudgeAt < 2000;
   $('[data-k="stand"]').innerHTML = `<h3>Standings${nudge ? `<button type="button" class="nudgebtn" data-act="nudge" title="Nudge ${waiting.length} slow builder${waiting.length > 1 ? "s" : ""}">${ICON.bell}Nudge${mineN ? `<span class="nudgecount">&times;${n.count}</span>` : ""}</button>` : ""}</h3>`
-    + g.order.map((id) => `<div class="d-stand-row${g.masterBuilder === id ? " mb" : ""}${P(id).online ? "" : " off"}">${dot(id)}<span class="d-stand-name">${esc(nameOf(id))}<small>${esc(stepLabel(id))}</small></span>${g.config.fortune ? coinPips(g.players[id].coins) : ""}${monMark(id)}<b>${proj.scores[id].total}</b><small>VP</small></div>`).join("");
+    + g.order.map((id) => `<div class="d-stand-row${g.masterBuilder === id ? " mb" : ""}${P(id).online && !gone(id) ? "" : " off"}">${dot(id)}<span class="d-stand-name">${esc(nameOf(id))}${awayMark(id) || `<small>${esc(stepLabel(id))}</small>`}</span>${kickChip(id)}${g.config.fortune ? coinPips(g.players[id].coins) : ""}${monMark(id)}<b>${proj.scores[id].total}</b><small>VP</small></div>`).join("");
 }
 function renderTowns() {
   const g = G(), proj = g.result ?? g.projected, order = [S.youId, ...g.order.filter((id) => id !== S.youId)], viewing = glade?.viewing;
   const el = $('[data-k="towns"]');
   el.dataset.n = g.order.length;
-  el.innerHTML = order.map((id) => `<button type="button" class="d-town${id === S.youId ? " mine" : ""}${id === viewing ? " on" : ""}" data-act="town" data-town="${id}" aria-pressed="${id === viewing}">${dot(id)}<span class="d-town-name">${id === S.youId ? "You" : esc(nameOf(id))}<small>${id === viewing ? (id === S.youId ? "viewing" : "read-only") : "view town"}</small></span><span class="d-town-vp"><b>${proj.scores[id].total}</b><small>VP</small></span></button>`).join("");
+  el.innerHTML = order.map((id) => `<button type="button" class="d-town${id === S.youId ? " mine" : ""}${id === viewing ? " on" : ""}${P(id).online && !gone(id) ? "" : " off"}${kickable(id) ? " kickable" : ""}" data-act="town" data-town="${id}" aria-pressed="${id === viewing}">${dot(id)}<span class="d-town-name">${id === S.youId ? "You" : esc(nameOf(id))}${awayMark(id, true) || `<small>${id === viewing ? (id === S.youId ? "viewing" : "read-only") : "view town"}</small>`}</span>${kickChip(id)}<span class="d-town-vp"><b>${proj.scores[id].total}</b><small>VP</small></span></button>`).join("");
 }
 function renderGlade() {
   const f = flow();
@@ -573,6 +624,7 @@ function logLine(e) {
     case "replace": return `${w} ${verb(e.player, "swap", "swaps")} in ${esc(bName(e.building))}`;
     case "complete": return `${w}${e.player === S.youId ? "r" : "'s"} town is complete`;
     case "coin": return `${w} ${verb(e.player, "gain", "gains")} a coin`;
+    case "left": return `${w} ${verb(e.player, "were", "was")} removed from the game`;
     case "end": return "The game ends";
     default: return `${w} ${esc(String(e.type).replace(/_/g, " "))}`.trim();
   }
@@ -618,7 +670,7 @@ function renderEnd() {
     const sc = res.scores[id];
     const lines = sc.rows.filter((r) => r.vp).map((r) => `${esc(bName(r.id))} ${r.vp > 0 ? "+" : ""}${r.vp}`);
     if (sc.coinVp) lines.push(`Coins +${sc.coinVp}`);
-    return `<div class="tt-tally-row${res.winners.includes(id) ? " win" : ""}"><b>${dot(id)}${esc(nameOf(id) === "You" ? `You (${P(id).name})` : nameOf(id))}</b><span class="tt-tally-total">${sc.total} VP</span><small>${lines.join(", ") || "no scoring buildings"}. Bare squares ${sc.emptyPenalty}.</small></div>`;
+    return `<div class="tt-tally-row${res.winners.includes(id) ? " win" : ""}"><b>${dot(id)}${esc(nameOf(id) === "You" ? `You (${P(id).name})` : nameOf(id))}${res.left?.includes(id) ? '<em class="away left">left</em>' : ""}</b><span class="tt-tally-total">${sc.total} VP</span><small>${lines.join(", ") || "no scoring buildings"}. Bare squares ${sc.emptyPenalty}.</small></div>`;
   }).join("")}</div><div class="modal-foot">${S.isHost ? '<button type="button" data-act="rematch" class="tt-primary">Play again</button>' : '<span class="wait">The host can start a new game.</span>'}<button type="button" data-act="closeend">View the towns</button></div></div>`;
   if (!endDismissed) { modal.hidden = false; sfx("fanfare"); }
 }
@@ -628,7 +680,7 @@ document.addEventListener("click", (ev) => {
   const t = ev.target.closest("[data-act]");
   if (!t) return;
   const act = t.dataset.act, pos = ev.detail > 0 ? { x: ev.clientX, y: ev.clientY } : null;
-  if (t.matches("button, a") && t.closest("#game, #lobby, #home, #modal") === null) return;
+  if (t.matches("button, a") && t.closest("#game, #lobby, #home, #modal, #kickbox") === null) return;
   switch (act) {
     case "copy": return copyInvite(t);
     case "sound": window.toggleSound(); return syncSound();
@@ -640,6 +692,8 @@ document.addEventListener("click", (ev) => {
     case "remove": { const p = S.players[+t.dataset.i]; return openModal(`<h2>Remove ${esc(p.name)}?</h2><p>They lose their seat and can rejoin with the invite link.</p><div class="modal-foot"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="removeok" data-i="${t.dataset.i}">Remove</button></div>`); }
     case "removeok": send({ type: "remove", index: +t.dataset.i }); return closeModal();
     case "nudge": return send({ type: "nudge" });
+    case "kick": return send({ type: "kick", target: t.dataset.id });
+    case "kickvote": return send({ type: "kickvote", vote: +t.dataset.vote, choice: t.dataset.choice });
     case "rematch": return send({ type: "rematch" });
     case "tally": endShown = false; endDismissed = false; return renderEnd();
     case "closeend": endDismissed = true; $(".tt-modal").hidden = true; return;
@@ -665,8 +719,10 @@ document.addEventListener("change", (e) => {
   if (o && S?.isHost) send({ type: "opts", opts: { ...S.opts, [o.dataset.opt]: o.checked } });
 });
 $("#startBtn").addEventListener("click", () => send({ type: "start" }));
+$("#removedHome").addEventListener("click", () => store.del(seatKey(room)));
 document.addEventListener("keydown", (e) => {
   if (!S || S.phase !== "game") return;
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[role=button][data-act]")) { e.preventDefault(); e.target.click(); return; }
   if (e.key === "Enter" && pending && !e.target.closest("button, select, input, a, textarea")) { e.preventDefault(); confirmPending(); }
   else if (e.key === "Escape") { if (!$("#modal").hidden) closeModal(); else cancelFlow(); }
   else if (e.key === " " && e.target === document.body && me()?.step === "build" && !pending && G().phase === "turns") { e.preventDefault(); play({ type: "done" }); }
@@ -685,5 +741,5 @@ $("#stage").insertAdjacentHTML("beforeend", `
 {
   const canvas = document.createElement("canvas"); canvas.id = "glade"; $("#stage").prepend(canvas);
 }
-window.__tt = { push: onState, get S() { return S; }, get glade() { return glade; }, get pending() { return pending; }, get ui() { return ui; }, flow: () => flow() };
+window.__tt = { send, push: onState, get S() { return S; }, get glade() { return glade; }, get pending() { return pending; }, get ui() { return ui; }, flow: () => flow() };
 boot();

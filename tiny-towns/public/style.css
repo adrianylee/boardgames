@@ -233,3 +233,26 @@ input[type="checkbox"] { accent-color: var(--amber); width: 20px; height: 20px; 
 @media (max-height: 760px) { .tt-app { padding-top: 4px; gap: 3px; } .tt-panel { padding: 4px 8px; } .tt-foot { padding: 1px 0 3px; font-size: 10.5px; } .tt-head { padding-bottom: 0; } .d-turn { min-height: 30px; } .d-turn-text { font-size: 14px; } .d-turn-text small { font-size: 11px; } .d-stand-row { padding: 1px 4px; } .d-town { padding: 2px 6px; } .d-town-name { font-size: 12px; } .d-town.mine .d-town-name { font-size: 13.5px; } .d-town-vp b { font-size: 14px; } .tt-log { padding-top: 3px; } .ib { width: 30px; height: 30px; } }
 @media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; padding-bottom: 100px; } .entry { order: -1; } .lobby-cols { grid-template-columns: 1fr; } .btn.small { display: none; } .brand-name { font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; animation-iteration-count: 1 !important; transition-duration: .001s !important; scroll-behavior: auto !important; } }
+
+/* Vote to kick */
+.away { margin-left: 7px; font: italic 600 10px 'Lora', serif; letter-spacing: .5px; text-transform: uppercase; color: #ff8a7a; }
+.away.left { color: var(--stone); }
+.d-stand-name .away { display: inline; }
+.d-town-name .away { display: block; margin: 1px 0 0; }
+.d-town.off { opacity: .8; }
+.kickchip { flex: none; cursor: pointer; padding: 1px 7px; border: 1px solid #ff8a7a; border-radius: 10px; background: #3a1a17; color: #ffd2cb; font: 700 10px 'Lora', serif; letter-spacing: .3px; white-space: nowrap; }
+.kickchip:hover, .kickchip:focus-visible { background: #6b2a22; outline: none; box-shadow: 0 0 10px #ff8a7a66; }
+.d-town.mine .kickchip { display: none; }
+.d-town .kickchip { font-size: 10px; padding: 0 7px; }
+.d-towns[data-n="4"] .d-town.kickable:not(.mine) .d-town-vp, .d-towns[data-n="5"] .d-town.kickable:not(.mine) .d-town-vp, .d-towns[data-n="6"] .d-town.kickable:not(.mine) .d-town-vp { display: none; }
+.d-towns[data-n="4"] .d-town:not(.mine) .kickchip, .d-towns[data-n="5"] .d-town:not(.mine) .kickchip, .d-towns[data-n="6"] .d-town:not(.mine) .kickchip { grid-column: 1 / -1; justify-self: stretch; text-align: center; }
+.d-towns[data-n="4"] .d-town-name .away, .d-towns[data-n="5"] .d-town-name .away, .d-towns[data-n="6"] .d-town-name .away { display: inline; margin-left: 4px; font-size: 8.5px; letter-spacing: 0; }
+#kickbox { position: fixed; right: 18px; bottom: 18px; z-index: 91; width: min(340px, calc(100vw - 36px)); }
+#kickbox:not(:empty) + #toasts { bottom: 150px; }
+.kickcard { background: #0e1a1ff7; border: 1px solid #ff8a7a; border-radius: 8px; padding: 10px 14px 12px; box-shadow: 0 6px 22px #000a; animation: d-in .3s both; }
+.kickcard p { margin: 0 0 3px; font-size: 14px; } .kickcard .tally { color: var(--amber); font-family: 'Cinzel'; }
+.kickcard small { display: block; opacity: .75; font-size: 12px; }
+.kickbtns { display: flex; gap: 8px; margin-top: 9px; } .kickbtns .btn { flex: 1; }
+.kickbtns .btn[disabled] { opacity: .55; cursor: default; }
+.removed-card { margin: 8vh auto auto; width: min(520px, 100%); text-align: center; padding: 28px 26px; display: grid; gap: 14px; justify-items: center; }
+.removed-card h1 { margin: 0; }

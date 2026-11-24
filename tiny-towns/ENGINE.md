@@ -34,7 +34,7 @@ const moves = getLegalActions(placed, 'a');
 
 ### Phases and steps
 
-`state.phase` is `setup` (choosing monuments), `name` (Master Builder names), `turns`, or `ended`. In `turns` each player has a `step`: `place`, `build`, `guild` (resolving Architect's Guild), `grove` (placing Grove University's free building), `done`, or `complete`. Players act in any order within a round. The round ends when every active player is `done`.
+`state.phase` is `setup` (choosing monuments), `name` (Master Builder names), `turns`, or `ended`. In `turns` each player has a `step`: `place`, `build`, `guild` (resolving Architect's Guild), `grove` (placing Grove University's free building), `done`, or `complete`. Players act in any order within a round. The round ends when every active player is `done`. A player's `status` is `active`, `complete` (town finished) or `left` (removed with `removePlayer`).
 
 ### Actions
 
@@ -71,6 +71,20 @@ const moves = getLegalActions(placed, 'a');
 ### Views
 
 `getPlayerView` removes the seed and the draw order, replaces other players' dealt monuments with a count and unbuilt kept monuments with `true`, and adds `viewer`, `pending` and `projected`. `projected` is `projectScores(state)`, the scores if every town ended now, with full breakdown per player. Boards, coins and buildings are public.
+
+## Removing a player
+
+`removePlayer(state, playerId)` returns a new state with that seat out of the game. It is a state function, not an action, because a seat can be removed while it has nothing to act on. The rest of the public API is unchanged, and `applyAction` for a removed player throws `PLAYER_LEFT`.
+
+- The player's `status` becomes `left` and their `step` `complete`. A `left` log entry is written.
+- Their board stays exactly as it is and still scores. The cube they placed this round, if any, stays on the board.
+- Any pending decision is dropped: an unmade monument pick, a Guild or Grove step, a build or a Done they had not made. They have no legal actions and `pending` is `null`.
+- They no longer block a round. If they were the last player the round waited for, the round ends at once. Monument setup finishes once the others have chosen.
+- The hammer skips them. If they held it before naming, it passes to the next player and their Master Builder turn is not counted. If they held it after naming, the resource stays and the hammer moves on at round end as usual.
+- One player left means that player keeps playing alone until their town is done. No active player left ends the game now.
+- `result.left` lists the removed seats. They stay in `result.scores` with the score they had and in `result.ranking`, below everyone who stayed. They can only win if every seat left.
+
+`removePlayer` throws `UNKNOWN_PLAYER`, `GAME_OVER` or `PLAYER_LEFT` for a stranger, a finished game, or a seat already removed.
 
 ## Results
 

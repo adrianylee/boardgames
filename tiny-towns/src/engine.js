@@ -254,9 +254,12 @@ function finish(s) {
   });
   const key = id => [-scores[id].total, s.players[id].mbTurns, scores[id].empty, -scores[id].cottageCount];
   const compare = (a, b) => { const ka = key(a), kb = key(b); for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; };
-  const ranking = [...s.order].sort(compare);
-  const winners = ranking.filter(id => compare(id, ranking[0]) === 0);
-  s.result = { scores, ranking, winners };
+  const left = s.order.filter(id => s.players[id].status === 'left');
+  // Seats removed mid-game rank below everyone who stayed, and cannot win unless nobody stayed.
+  const ranking = [...s.order.filter(id => !left.includes(id)).sort(compare), ...left.sort(compare)];
+  const contenders = left.length < s.order.length ? ranking.slice(0, s.order.length - left.length) : ranking;
+  const winners = contenders.filter(id => compare(id, contenders[0]) === 0);
+  s.result = { scores, ranking, winners, left: s.order.filter(id => left.includes(id)) };
   if (s.config.variant === 'solo') {
     const total = scores[s.order[0]].total;
     s.result.skill = SOLO.skillLevels.find(l => total >= l.min).name;
@@ -410,6 +413,31 @@ function doGuild(s, id, a) {
   if (p.guildLeft === 0) { p.step = 'build'; completeIfStuck(s, p); }
 }
 
+// Takes a seat out of the game (a kicked or departed player). Their board stays and scores as it stands. Any pending
+// decision is dropped: a monument choice, a Guild or Grove step, a resource they placed but did not finish building.
+// They no longer block the round, are skipped as Master Builder, and are marked 'left' in the final standings.
+export function removePlayer(state, playerId) {
+  check(state && state.schema === 1, 'INVALID_STATE', 'Not a Tiny Towns state.');
+  const s = cloneState(state);
+  const p = s.players[playerId];
+  check(p, 'UNKNOWN_PLAYER', 'Unknown player.');
+  check(s.phase !== 'ended', 'GAME_OVER', 'The game has ended.');
+  check(p.status !== 'left', 'PLAYER_LEFT', 'That player has already left.');
+  const wasMasterBuilder = s.phase === 'name' && s.masterBuilder === playerId;
+  p.status = 'left'; p.step = 'complete'; p.monumentChoices = null; p.guildLeft = 0;
+  log(s, { type: 'left', player: playerId });
+  if (wasMasterBuilder) {
+    p.mbTurns--;
+    s.masterBuilder = nextMasterBuilder(s, playerId);
+    if (s.masterBuilder === null) { finish(s); return s; }
+    s.players[s.masterBuilder].mbTurns++;
+  }
+  if (!active(s).length) { finish(s); return s; }
+  if (s.phase === 'setup' && s.order.every(id => s.players[id].status === 'left' || s.players[id].monument)) beginRound(s);
+  else if (roundReady(s)) endRound(s);
+  return s;
+}
+
 export function applyAction(state, playerId, action) {
   check(state && state.schema === 1, 'INVALID_STATE', 'Not a Tiny Towns state.');
   check(action && typeof action.type === 'string', 'INVALID_ACTION', 'Actions need a type.');
@@ -417,13 +445,14 @@ export function applyAction(state, playerId, action) {
   const p = s.players[playerId];
   check(p, 'UNKNOWN_PLAYER', 'Unknown player.');
   check(s.phase !== 'ended', 'GAME_OVER', 'The game has ended.');
+  check(p.status !== 'left', 'PLAYER_LEFT', 'This player has left the game.');
   switch (action.type) {
     case 'keepMonument': {
       check(s.phase === 'setup' && p.monumentChoices, 'WRONG_PHASE', 'Monuments are not being chosen.');
       check(!p.monument, 'ALREADY_CHOSEN', 'You already kept a monument.');
       check(p.monumentChoices.includes(action.monument), 'INVALID_MONUMENT', 'Keep one of your two dealt monuments.');
       p.monument = action.monument; p.monumentChoices = null;
-      if (s.order.every(id => s.players[id].monument)) beginRound(s);
+      if (s.order.every(id => s.players[id].status === 'left' || s.players[id].monument)) beginRound(s);
       break;
     }
     case 'name': {
