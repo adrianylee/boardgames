@@ -41,7 +41,7 @@
     "time": "45 min",
     "url": "https://quacks.beancryptomogul.workers.dev/",
     "bg": "#2a1745",
-    "cover": { "type": "image", "src": "quacks.svg" }
+    "cover": { "type": "image", "src": "covers/quacks.webp" }
   },
   {
     "id": "wits-and-wagers",
@@ -51,8 +51,8 @@
     "players": "2–20",
     "time": "25 min",
     "url": "https://wits-and-wagers.beancryptomogul.workers.dev/",
-    "bg": "#15382c",
-    "cover": { "type": "image", "src": "wits.svg" }
+    "bg": "#eadfc6",
+    "cover": { "type": "image", "src": "covers/wits.webp" }
   },
   {
     "id": "ra",
