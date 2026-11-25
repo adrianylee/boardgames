@@ -1,0 +1,60 @@
+<title>Finspan Prototypes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Five Finspan table directions, one live 1440×900 frame scaled to fit, switched by tabs. */
+:root { --bg:#eef3ef; --card:#fbfcfa; --ink:#15262b; --muted:#5b6a6d; --line:#cfdad6; --accent:#1d7f95; --display: Fraunces, Georgia, serif; --body: Figtree, system-ui, sans-serif; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0f1a1d; --card:#17252a; --ink:#e7f0ee; --muted:#9db0b1; --line:#2a3d42; --accent:#5cc3d8; color-scheme: dark; } }
+:root[data-theme="dark"] { --bg:#0f1a1d; --card:#17252a; --ink:#e7f0ee; --muted:#9db0b1; --line:#2a3d42; --accent:#5cc3d8; color-scheme: dark; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-block: 28px 44px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 18px; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 5vw, 48px); margin: 0; letter-spacing: -.01em; }
+.lede { margin: 0; max-width: 72ch; line-height: 1.55; color: var(--muted); } .lede b { color: var(--ink); }
+.tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.tab { text-align: left; cursor: pointer; border: 1.5px solid var(--line); background: var(--card); border-radius: 14px; padding: 12px 14px; color: var(--ink); font: inherit; display: grid; gap: 4px; align-content: start; transition: border-color .15s, transform .15s; }
+.tab:hover { transform: translateY(-2px); } .tab[aria-selected="true"] { border-color: var(--accent); box-shadow: 0 3px 0 var(--accent); }
+.tab b { font-family: var(--display); font-weight: 500; font-size: 19px; } .tab span { font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+.tab i { font-style: normal; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.tab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.stage { position: relative; width: 100%; aspect-ratio: 1440 / 900; max-width: 100%; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 60px -40px rgba(0,0,0,.6); background: var(--card); }
+.stage iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
+.try { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; } .try b { color: var(--ink); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.note { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.5; min-width: 0; }
+.note h2 { font-family: var(--display); font-weight: 500; font-size: 18px; margin: 0 0 6px; } .note p, .note ul { margin: 0; color: var(--muted); } .note ul { padding-left: 18px; } .note b { color: var(--ink); }
+@media (max-width: 900px) { .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .tabs { grid-template-columns: 1fr; } }
+</style>
+<div class="wrap">
+  <h1>Finspan</h1>
+  <p class="lede">Five table designs for the fish and amphibian engine builder. Each frame is a live 1440×900 table in round 2 of a 3-player game, with 14 sample creatures drawn by the same painter in five styles. <b>Pick the one to build</b>, or mix parts (say, B's table with A's cards).</p>
+  <div class="tabs" role="tablist" aria-label="Prototypes">
+    <button class="tab" role="tab" data-src="a.html" aria-selected="true"><i>2D · Watercolour</i><b>A · Field Journal</b><span>A naturalist's sketchbook. Watercolour washes for each habitat, pencil labels, painted creatures.</span></button>
+    <button class="tab" role="tab" data-src="b.html" aria-selected="false"><i>3D</i><b>B · Aquarium Table</b><span>A walnut table with your mat on it. The feeding pool is a lit glass tank where the dice float.</span></button>
+    <button class="tab" role="tab" data-src="c.html" aria-selected="false"><i>3D</i><b>C · Lily Pond</b><span>The mat is the pond: sandy reef, lily-pad marsh, running river. Creatures swim over their spaces.</span></button>
+    <button class="tab" role="tab" data-src="d.html" aria-selected="false"><i>2D · Engraving</i><b>D · Museum Plate</b><span>A Victorian folio of fishes. Copperplate hatching in sepia, numbered plates, everything in frames.</span></button>
+    <button class="tab" role="tab" data-src="e.html" aria-selected="false"><i>2D · Ink print</i><b>E · Gyotaku</b><span>Japanese fish rubbings on washi. Sumi ink creatures, one vermilion seal colour, hand on top.</span></button>
+  </div>
+  <div class="stage" id="stage"><iframe id="frame" title="Finspan prototype" src="a.html"></iframe></div>
+  <p class="try"><b>Try it:</b> click <b>Reef</b> (gain food) and take dice from the pool, <b>Marsh</b> (lay eggs) and click your creatures, or <b>River</b> (draw cards) and take from the tray. Click a hand card, then its lit space, to play it. Brown powers in the row fire after each action. In B and C, drag to turn the table and scroll to zoom.</p>
+  <div class="notes">
+    <div class="note"><h2>The retheme</h2><ul>
+      <li><b>Habitats:</b> Reef gains food, Marsh lays eggs, River draws cards.</li>
+      <li><b>Foods:</b> Insect, Algae, Shrimp, Snail, Fry. Oceania's wild nectar becomes <b>Plankton</b>, and it washes away at round end.</li>
+      <li><b>Nests:</b> Bubble nest, Burrow, Gravel bed, Floating mass, and the star becomes Any spawning site.</li>
+      <li><b>Wingspan</b> becomes body length in cm. Flocking becomes Schooling. The bird tray is the Shallows. Eggs stay eggs.</li>
+    </ul></div>
+    <div class="note"><h2>What carries over</h2><p>Every bird card maps one to one onto a real fish or amphibian with the same cost, points, egg limit, nest type, habitat and power, reworded in my own words. Base, European and Oceania decks, their bonus cards and round goals, and the five power colours (brown, white, pink, teal, yellow) are all host toggles.</p></div>
+    <div class="note"><h2>Same in all five</h2><p>The rules mock is shared, so what differs is the look and layout. The final build adds the lobby with expansion toggles, rooms for 1 to 5 players, round scoring, end-game totals and the hub card.</p></div>
+  </div>
+</div>
+<script>
+const frame = document.getElementById("frame"), stage = document.getElementById("stage");
+const fit = () => { frame.style.transform = `scale(${stage.clientWidth / 1440})`; };
+new ResizeObserver(fit).observe(stage); fit();
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", String(x === t)));
+  frame.src = t.dataset.src;
+}));
+</script>

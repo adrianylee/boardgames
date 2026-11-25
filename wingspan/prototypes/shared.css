@@ -1,0 +1,71 @@
+/* Structural layout shared by the 2D prototypes. Every page sets its own look on top. Frame is 1440×900. */
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h3, h4, p, ol { margin: 0; padding: 0; }
+ol { list-style: none; }
+svg { display: block; }
+.table { position: relative; width: 1440px; height: 900px; display: grid; grid-template-columns: minmax(0,1fr) 260px; grid-template-rows: 56px 196px minmax(0,1fr) 210px; grid-template-areas: "bar bar" "top side" "mat side" "hand side"; gap: 12px; padding: 12px 16px 14px; }
+.bar { grid-area: bar; display: flex; align-items: center; gap: 24px; }
+.bar .you { margin-left: auto; }
+.top { grid-area: top; display: grid; grid-template-columns: 186px 170px minmax(0,1fr) 280px; gap: 12px; min-height: 0; }
+.side { grid-area: side; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+#mat { grid-area: mat; display: grid; grid-template-rows: repeat(3, minmax(0,1fr)); gap: 8px; min-height: 0; }
+#hand { grid-area: hand; min-height: 0; }
+h4 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 6px; display: flex; gap: 8px; align-items: baseline; }
+
+.fd { display: inline-block; width: 18px; height: 18px; vertical-align: middle; }
+.dice { display: flex; flex-wrap: wrap; gap: 8px; }
+.die { width: 50px; height: 50px; display: grid; place-items: center; grid-auto-flow: column; padding: 4px; border-radius: 10px; }
+.die .fd { width: 24px; height: 24px; }
+.die.live { animation: nudge 1.2s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(-3px); } }
+.foods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.food { display: flex; align-items: center; gap: 4px; } .food svg { width: 26px; height: 26px; } .food.zero { opacity: .35; }
+.tray { display: flex; gap: 8px; height: 160px; }
+.deck { width: 72px; border-radius: 10px; display: grid; place-content: center; text-align: center; gap: 2px; }
+.deck small { font-size: 10px; opacity: .7; display: block; }
+.goals { display: grid; gap: 3px; font-size: 12px; } .goals li { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; border-radius: 6px; } .goals em { font-style: normal; opacity: .7; font-variant-numeric: tabular-nums; }
+.bonus { margin-top: 4px; display: grid; font-size: 12px; padding: 6px; border-radius: 6px; } .bonus em { font-style: normal; opacity: .75; }
+
+.row { display: grid; grid-template-columns: 128px 1fr; gap: 8px; min-height: 0; }
+.row-head { display: grid; align-content: center; justify-items: start; gap: 2px; padding: 8px 12px; text-align: left; border-radius: 12px; }
+.row-head b { font-size: 18px; } .row-head span { font-size: 12px; } .row-head em { font-style: normal; display: flex; align-items: center; gap: 4px; font-size: 18px; font-weight: 700; } .row-head em svg { width: 20px; height: 20px; }
+.row-head .cubes { letter-spacing: 3px; }
+.slots { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); grid-template-rows: minmax(0,1fr); gap: 8px; min-height: 0; }
+.slot { position: relative; border-radius: 10px; min-height: 0; display: grid; place-items: center; }
+.slot-cost { position: absolute; top: 6px; left: 8px; display: flex; align-items: center; gap: 2px; font-size: 12px; } .slot-cost svg { width: 14px; height: 14px; }
+.slot-gain { font-size: 13px; opacity: .55; }
+.slot.open { cursor: pointer; animation: glowslot 1.4s ease-in-out infinite; }
+@keyframes glowslot { 50% { filter: brightness(1.12); transform: translateY(-2px); } }
+
+/* Card: a placed card is a landscape strip; in hand and tray it is a portrait card. */
+.card { position: relative; display: grid; overflow: hidden; border-radius: 10px; cursor: pointer; transition: transform .15s; min-width: 0; }
+.card:hover { transform: translateY(-3px); }
+.c-head { display: flex; justify-content: space-between; align-items: center; }
+.c-habs { display: flex; gap: 2px; } .hb { width: 10px; height: 10px; border-radius: 50%; display: block; }
+.hb-reef { background: #d9735a; } .hb-marsh { background: #8a9a3a; } .hb-river { background: #3f7fb5; }
+.c-cost { display: flex; gap: 1px; } .c-cost .fd { width: 16px; height: 16px; }
+.c-name { font-size: 13px; line-height: 1.1; } .c-latin { font-size: 9px; font-style: italic; opacity: .7; }
+.c-art { min-height: 0; overflow: hidden; } .c-art svg { width: 100%; height: 100%; }
+.c-stats { display: flex; align-items: center; gap: 6px; font-size: 10px; flex-wrap: wrap; } .c-pts { font-size: 16px; } .c-nest svg { width: 14px; height: 14px; } .c-eggcap::before { content: "◯ "; font-size: 9px; } .c-tag { padding: 0 4px; border-radius: 3px; border: 1px solid currentColor; }
+.c-power { font-size: 9.5px; line-height: 1.25; padding: 4px 6px; border-radius: 5px; }
+.c-eggs { position: absolute; right: 6px; top: 26px; display: grid; gap: 3px; }
+.egg { width: 11px; height: 14px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; display: block; }
+.c-tuck { position: absolute; right: 22px; bottom: 4px; font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+.tray .card, .hand .card { width: 120px; grid-template-rows: auto auto auto 1fr auto auto; padding: 6px 7px; gap: 2px; }
+.tray .card { height: 160px; } .tray .card .c-power { display: none; }
+.hand { display: flex; gap: 10px; height: 178px; } .hand .card { height: 178px; width: 150px; }
+.hand .card.sel { transform: translateY(-14px); } .hand .card.poor { opacity: .55; }
+.slot.filled { display: block; overflow: visible; height: 100%; } .slot .card { width: 100%; height: 100%; grid-template-columns: 1fr; grid-template-rows: auto auto minmax(0,1fr) auto; padding: 5px 7px; gap: 1px; }
+.slot .card .c-latin, .slot .card .c-power { display: none; }
+.slot .card.live { animation: glowslot 1.4s ease-in-out infinite; }
+.rival { display: grid; gap: 3px; font-size: 12px; padding: 8px 10px; border-radius: 10px; }
+.rboard { display: grid; gap: 2px; } .rrow { display: flex; gap: 2px; height: 22px; } .rrow i { width: 36px; height: 22px; display: block; border-radius: 3px; }
+.rrow i svg { width: 100%; height: 100%; }
+#log { display: grid; gap: 5px; font-size: 12px; line-height: 1.35; overflow: hidden; }
+#toast { position: absolute; left: 50%; bottom: 236px; transform: translateX(-50%); padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 5; pointer-events: none; }
+.btn { padding: 8px 16px; border-radius: 999px; }
+.btn.on { outline: 3px solid currentColor; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #2f7bd6; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
