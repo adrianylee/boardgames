@@ -49,7 +49,7 @@ export function createGame({ players, seed = 1, mode = 'standard', nobles, ...ot
   check(players.every(p => typeof p === 'string' && p.length) && new Set(players).size === players.length, 'INVALID_PLAYERS', 'Use distinct nonempty player IDs in clockwise order, starting with the youngest.');
   check(mode === 'standard' || mode === 'scenario', 'UNSUPPORTED_OPTION', 'Mode must be standard or scenario.');
   check(Number.isSafeInteger(seed) && seed >= 0 && seed <= 0xffffffff, 'INVALID_SEED', 'Seed must be an unsigned 32-bit integer.');
-  const noblePack = nobles ?? (mode === 'scenario' ? SOURCE_NOBLES : undefined);
+  const noblePack = nobles ?? SOURCE_NOBLES;
   validateNobles(noblePack, mode, players.length);
   const random = randomFrom(seed);
   const decks = {}, market = {};

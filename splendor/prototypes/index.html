@@ -1,0 +1,652 @@
+<meta charset="utf-8">
+<title>Splendor Retheme Prototypes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&family=Italiana&family=Jost:wght@300;400;500;600&family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Cormorant+SC:wght@500;700&family=Spectral:wght@400;600&family=Syne:wght@500;700;800&family=Martian+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a fixed switcher strip, then one full-bleed table per prototype. Each prototype commits to its own single look, so colors are set per skin. */
+:root{
+  --frame-bg:#15131a; --frame-fg:#efeaf6; --frame-dim:#a49eb2; --frame-line:#2c2834; --frame-accent:#e7c66b;
+  --ui:'Jost',system-ui,sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{background:var(--frame-bg);color:var(--frame-fg);font-family:var(--ui);display:flex;flex-direction:column;overflow-x:hidden}
+.switch{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--frame-line);background:var(--frame-bg);z-index:5}
+.switch .lbl{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--frame-dim);margin-right:6px}
+.switch a{color:var(--frame-fg);text-decoration:none;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--frame-line);display:flex;gap:6px;align-items:center}
+.switch a small{font-size:10px;color:var(--frame-dim);letter-spacing:.08em}
+.switch a[aria-current="true"]{background:var(--frame-fg);color:var(--frame-bg);border-color:var(--frame-fg)}
+.switch a[aria-current="true"] small{color:#5d5868}
+.switch .sp{flex:1}
+.switch button{font:inherit;font-size:12px;background:none;color:var(--frame-fg);border:1px solid var(--frame-line);border-radius:999px;padding:6px 12px;cursor:pointer}
+.switch a:focus-visible,.switch button:focus-visible,button:focus-visible{outline:2px solid var(--frame-accent);outline-offset:2px}
+.intro{padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:18px;align-items:baseline;flex-wrap:wrap}
+.intro h1{margin:0;font-weight:400;font-size:28px;line-height:1.1}
+.intro p{margin:0;max-width:70ch;font-size:13.5px;line-height:1.5;opacity:.85}
+#stage{flex:1;display:flex;flex-direction:column;min-height:0}
+.table{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;padding-block:12px 16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-height:0}
+@media (max-width:900px){.table{grid-template-columns:minmax(0,1fr)}}
+
+/* ---------- shared board skeleton ---------- */
+.board{display:flex;flex-direction:column;gap:12px;min-width:0}
+.patrons{display:flex;gap:10px;flex-wrap:wrap}
+.rows{display:flex;flex-direction:column;gap:10px}
+.row{display:grid;grid-template-columns:repeat(5,minmax(0,118px));gap:10px}
+@media (max-width:600px){.row{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.card .pip{width:16px;height:16px;font-size:10px}.patron{width:84px}}
+.card,.deck,.patron,.chipbtn{font:inherit;color:inherit;cursor:pointer;border:0;padding:0;background:none;text-align:left}
+.card{position:relative;aspect-ratio:5/7;overflow:hidden;transition:transform .18s ease, box-shadow .18s ease}
+.card:hover{transform:translateY(-3px)}
+.card.focus{transform:translateY(-6px)}
+.card .pts{position:absolute;top:6px;left:8px;font-size:22px;line-height:1;z-index:2}
+.card .bonus{position:absolute;top:7px;right:7px;z-index:2}
+.card .cost{position:absolute;left:6px;bottom:6px;display:flex;flex-direction:column-reverse;gap:3px;z-index:2}
+.pip{display:flex;align-items:center;justify-content:center;width:20px;height:20px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.card.empty{opacity:.15;pointer-events:none}
+.deck{aspect-ratio:5/7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;letter-spacing:.06em}
+.deck b{font-size:22px;font-weight:500}
+.bank{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.chipbtn{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px}
+.chipbtn[disabled]{opacity:.35;cursor:default}
+.chip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:50%;font-weight:600;font-variant-numeric:tabular-nums}
+.chip.sm{width:26px;height:26px;font-size:12px}
+.chip.picked{outline:3px solid currentColor;outline-offset:3px}
+.chipbtn .nm{opacity:.8}
+.patron{display:flex;flex-direction:column;justify-content:space-between;width:96px;aspect-ratio:1;padding:8px;position:relative}
+.patron .req{display:flex;gap:3px;flex-wrap:wrap}
+.patron .pn{font-size:11px;line-height:1.15}
+
+/* ---------- HUD ---------- */
+.hud{display:flex;flex-direction:column;gap:10px;min-width:0}
+.hud .box{padding:12px 14px}
+.prompt{font-size:14px;line-height:1.4}
+.prompt strong{font-weight:600}
+.seat h3{margin:0 0 8px;display:flex;justify-content:space-between;align-items:baseline;font-weight:500;font-size:15px}
+.seat h3 .sc{font-size:26px;font-variant-numeric:tabular-nums}
+.line{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:12px}
+.line .k{width:62px;opacity:.7;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.minicards{display:flex;gap:6px;margin-top:6px}
+.minicards .card{width:58px;flex:none}
+.minicards .card .pts{font-size:15px}
+.minicards .card .pip{width:14px;height:14px;font-size:9px}
+.minicards .card .bonus .chip{width:16px;height:16px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.acts button{font:inherit;font-size:13px;padding:8px 14px;cursor:pointer;border-radius:6px}
+.acts button[disabled]{opacity:.4;cursor:default}
+.log{font-size:12px;line-height:1.5;opacity:.8;max-height:110px;overflow:auto}
+.log div{padding:1px 0}
+.wins{font-size:18px}
+
+/* ---------- 3D stage ---------- */
+.three{position:relative;min-height:420px;border-radius:14px;overflow:hidden}
+.three canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.three .tip{position:absolute;left:12px;bottom:10px;font-size:11px;opacity:.7;pointer-events:none;letter-spacing:.05em}
+@media (max-width:900px){.three{min-height:62vh}}
+
+/* =========================================================
+   LUMEN — stained-glass guild
+   ========================================================= */
+[data-skin=lumen]{--c-black:#3a3f4a;--c-white:#e9eef0;--c-red:#b3182f;--c-blue:#1d43a8;--c-green:#11805a;--c-gold:#d8a836;
+  --lead:#121014;--stone:#1d1a22;--stone2:#2a2530;--candle:#f3d58a;
+  background:radial-gradient(1200px 600px at 50% -10%,#3b2d52 0%,#17131d 55%,#0e0c11 100%);color:#efe6d4;font-family:'EB Garamond',Georgia,serif}
+[data-skin=lumen] .intro h1{font-family:'Cinzel',serif;letter-spacing:.06em;color:var(--candle)}
+[data-skin=lumen] .card{border-radius:999px 999px 6px 6px;background:var(--lead);padding:5px;box-shadow:0 0 0 1px #000,0 8px 24px #0009}
+[data-skin=lumen] .card .glass{position:absolute;inset:5px;border-radius:999px 999px 3px 3px;overflow:hidden;
+  background:
+   linear-gradient(115deg,transparent 0 30%,var(--lead) 30% 31.5%,transparent 31.5% 62%,var(--lead) 62% 63.5%,transparent 63.5%),
+   linear-gradient(25deg,transparent 0 44%,var(--lead) 44% 45.5%,transparent 45.5% 78%,var(--lead) 78% 79.5%,transparent 79.5%),
+   radial-gradient(circle at 50% 30%,color-mix(in oklab,var(--g) 55%,white) 0,var(--g) 45%,color-mix(in oklab,var(--g) 60%,black) 100%)}
+[data-skin=lumen] .card .glass::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 30% 15%,#ffffff55,transparent 50%);mix-blend-mode:screen}
+[data-skin=lumen] .card.t2 .glass::before,[data-skin=lumen] .card.t3 .glass::before{content:"";position:absolute;left:50%;top:22%;width:56%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,var(--lead) 0 3deg,transparent 3deg 30deg),radial-gradient(circle,var(--candle) 0 14%,var(--lead) 14% 18%,transparent 18%);opacity:.85}
+[data-skin=lumen] .card.t3 .glass::before{width:76%;top:16%;background:repeating-conic-gradient(from 0deg,var(--lead) 0 2.5deg,transparent 2.5deg 22.5deg),radial-gradient(circle,var(--candle) 0 10%,var(--lead) 10% 13%,#fff3 13% 34%,var(--lead) 34% 36%,transparent 36%)}
+[data-skin=lumen] .card .pts{top:auto;bottom:8px;left:auto;right:10px;font-family:'Cinzel',serif;font-weight:700;font-size:24px;color:#fff;text-shadow:0 0 8px #000,0 0 2px #000}
+[data-skin=lumen] .card .bonus{top:auto;bottom:38px;right:8px}
+[data-skin=lumen] .card .cost{left:9px;bottom:9px}
+[data-skin=lumen] .pip{border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff8,transparent 45%),var(--p);color:#fff;box-shadow:0 0 0 2px var(--lead);text-shadow:0 1px 2px #000}
+[data-skin=lumen] .pip.c-white{color:#222;text-shadow:none}
+[data-skin=lumen] .chip{background:radial-gradient(circle at 35% 30%,#fff9,transparent 40%),conic-gradient(from 20deg,var(--p),color-mix(in oklab,var(--p) 60%,black),var(--p));box-shadow:0 0 0 3px var(--lead),0 0 18px color-mix(in oklab,var(--p) 60%,transparent);color:#fff;text-shadow:0 1px 2px #000}
+[data-skin=lumen] .chip.c-white{color:#222;text-shadow:none}
+[data-skin=lumen] .chip.picked{outline-color:var(--candle)}
+[data-skin=lumen] .deck{border-radius:999px 999px 6px 6px;background:repeating-linear-gradient(45deg,#231d2b 0 10px,#1b1621 10px 20px);box-shadow:inset 0 0 0 5px var(--lead);color:var(--candle);font-family:'Cinzel',serif}
+[data-skin=lumen] .patron{width:104px;border-radius:50%;background:repeating-conic-gradient(var(--lead) 0 2deg,transparent 2deg 45deg),radial-gradient(circle,#3b2d52 0 30%,#241d2e 31% 100%);box-shadow:0 0 0 4px var(--lead),0 0 30px #f3d58a22;align-items:center;justify-content:center;text-align:center;padding:16px}
+[data-skin=lumen] .patron .pts{font-family:'Cinzel',serif;color:var(--candle);font-size:20px}
+[data-skin=lumen] .patron .pn{font-family:'Cinzel',serif;font-size:9px;letter-spacing:.08em;color:#e7dccb}
+[data-skin=lumen] .patron .req{justify-content:center}
+[data-skin=lumen] .patron .pip{width:16px;height:16px;font-size:10px}
+[data-skin=lumen] .rowlbl{font-family:'Cinzel',serif}
+[data-skin=lumen] .hud .box{background:#17131ccc;border:1px solid #3a3045;border-radius:4px}
+[data-skin=lumen] .seat h3{font-family:'Cinzel',serif;color:var(--candle)}
+[data-skin=lumen] .acts button{background:var(--candle);color:#1a1420;border:0;font-family:'Cinzel',serif;font-weight:700}
+[data-skin=lumen] .acts button.alt{background:none;color:var(--candle);border:1px solid var(--candle)}
+
+/* =========================================================
+   ESSENCE — perfumer's atelier
+   ========================================================= */
+[data-skin=essence]{--c-black:#3b2a24;--c-white:#efe4d0;--c-red:#c24f6a;--c-blue:#6c70b8;--c-green:#7c8f5c;--c-gold:#c89b4a;
+  --ink:#2c2330;--paper:#dfe5dc;--card:#f5f2ea;--rule:#2c233033;
+  background:linear-gradient(180deg,#d7dfd5,#c9d3c8);color:var(--ink);font-family:'Jost',sans-serif}
+[data-skin=essence] .switch,[data-skin=essence] .intro{color:var(--ink)}
+[data-skin=essence] .intro h1{font-family:'Italiana',serif;font-size:36px;letter-spacing:.04em}
+[data-skin=essence] .card{background:none;overflow:visible}
+[data-skin=essence] .card .bottle{position:absolute;inset:0;background:var(--card);clip-path:polygon(38% 0,62% 0,62% 9%,70% 12%,70% 16%,88% 22%,96% 34%,96% 100%,4% 100%,4% 34%,12% 22%,30% 16%,30% 12%,38% 9%);
+  box-shadow:inset 0 0 0 1px var(--rule)}
+[data-skin=essence] .card .liquid{position:absolute;left:0;right:0;bottom:0;height:var(--fill,40%);background:linear-gradient(180deg,color-mix(in oklab,var(--g) 55%,white),var(--g));opacity:.9}
+[data-skin=essence] .card .liquid::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:#fff8}
+[data-skin=essence] .card .label{position:absolute;left:18%;right:18%;top:44%;height:22%;background:var(--card);border:1px solid var(--ink);border-radius:50%/40%;display:flex;align-items:center;justify-content:center;font-family:'Italiana',serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;z-index:1;text-align:center;line-height:1}
+[data-skin=essence] .card.t1{--fill:30%}[data-skin=essence] .card.t2{--fill:55%}[data-skin=essence] .card.t3{--fill:78%}
+[data-skin=essence] .card .pts{top:24%;left:13%;font-family:'Italiana',serif;font-size:26px}
+[data-skin=essence] .card .bonus{top:24%;right:11%}
+[data-skin=essence] .card .cost{left:10%;bottom:6%;flex-direction:row;flex-wrap:wrap;gap:3px;right:10%}
+[data-skin=essence] .pip{border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--p);color:#fff;width:19px;height:19px}
+[data-skin=essence] .pip span{transform:rotate(45deg)}
+[data-skin=essence] .pip.c-white{color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+[data-skin=essence] .chip{border-radius:44% 44% 50% 50%/30% 30% 70% 70%;background:linear-gradient(160deg,#fff6,transparent 40%),var(--p);color:#fff;box-shadow:inset 0 -6px 10px #0003,0 3px 0 #0002}
+[data-skin=essence] .chip.c-white{color:var(--ink)}
+[data-skin=essence] .chip.picked{outline-color:var(--ink)}
+[data-skin=essence] .deck{background:var(--ink);color:var(--card);border-radius:10px;font-family:'Italiana',serif;font-size:14px;letter-spacing:.14em;text-transform:uppercase}
+[data-skin=essence] .patron{width:118px;aspect-ratio:3/2;border:1px solid var(--ink);border-radius:50%;background:var(--card);align-items:center;justify-content:center;text-align:center;gap:4px}
+[data-skin=essence] .patron .pts{font-family:'Italiana',serif;font-size:18px}
+[data-skin=essence] .patron .pn{font-family:'Italiana',serif;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+[data-skin=essence] .patron .pip{width:15px;height:15px;font-size:9px}
+[data-skin=essence] .patron .req{justify-content:center}
+[data-skin=essence] .hud .box{background:var(--card);border-top:2px solid var(--ink)}
+[data-skin=essence] .seat h3{font-family:'Italiana',serif;font-size:20px;letter-spacing:.06em}
+[data-skin=essence] .acts button{background:var(--ink);color:var(--card);border:0;border-radius:999px;letter-spacing:.06em}
+[data-skin=essence] .acts button.alt{background:none;color:var(--ink);border:1px solid var(--ink)}
+
+/* =========================================================
+   KINTSUGI — ceramic workshop, CSS 3D table
+   ========================================================= */
+[data-skin=kintsugi]{--c-black:#2b211c;--c-white:#ece7dc;--c-red:#a8402a;--c-blue:#2f4f8f;--c-green:#8fb59a;--c-gold:#d4a73c;
+  --wood:#3b2a20;--wood2:#2a1d16;--washi:#efe9dc;--sumi:#1b1714;
+  background:radial-gradient(900px 500px at 50% 0,#4a3628,#1d1511 70%);color:var(--washi);font-family:'Zen Kaku Gothic New',sans-serif}
+[data-skin=kintsugi] .intro h1{font-family:'Shippori Mincho',serif;font-weight:700}
+[data-skin=kintsugi] .board{perspective:1400px}
+[data-skin=kintsugi] .tabletop{transform:rotateX(16deg);transform-origin:50% 100%;transform-style:preserve-3d;padding:18px;border-radius:10px;
+  background:repeating-linear-gradient(92deg,#ffffff06 0 2px,transparent 2px 9px),linear-gradient(180deg,var(--wood),var(--wood2));box-shadow:0 40px 60px #0009,inset 0 1px 0 #ffffff1a;display:flex;flex-direction:column;gap:12px}
+[data-skin=kintsugi] .card{background:var(--washi);border-radius:4px;box-shadow:0 6px 0 #0003,0 14px 20px #0006;color:var(--sumi)}
+[data-skin=kintsugi] .card:hover{transform:translateZ(18px) translateY(-4px)}
+[data-skin=kintsugi] .card svg.ware{position:absolute;left:12%;right:12%;bottom:22%;width:76%;height:auto}
+[data-skin=kintsugi] .card .pts{font-family:'Shippori Mincho',serif;font-weight:700;font-size:24px;color:var(--c-gold)}
+[data-skin=kintsugi] .card .pts:empty{display:none}
+[data-skin=kintsugi] .card .cost{flex-direction:row;left:6px;right:6px;bottom:6px;flex-wrap:wrap}
+[data-skin=kintsugi] .pip{border-radius:3px;background:var(--p);color:#fff;font-family:'Shippori Mincho',serif}
+[data-skin=kintsugi] .pip.c-white{color:var(--sumi);box-shadow:inset 0 0 0 1px var(--sumi)}
+[data-skin=kintsugi] .pip.c-green{color:var(--sumi)}
+[data-skin=kintsugi] .card .seal{position:absolute;top:8px;right:8px;writing-mode:vertical-rl;font-family:'Shippori Mincho',serif;font-size:10px;letter-spacing:.2em;opacity:.65;top:32px}
+[data-skin=kintsugi] .chip{border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffffff40,transparent 45%),var(--p);box-shadow:0 4px 0 color-mix(in oklab,var(--p) 50%,black),0 8px 12px #0007;color:#fff}
+[data-skin=kintsugi] .chip.c-white,[data-skin=kintsugi] .chip.c-green{color:var(--sumi)}
+[data-skin=kintsugi] .chip.c-gold{background:radial-gradient(circle at 40% 35%,#fff7,transparent 45%),linear-gradient(135deg,#f3d27a,#a8781e);color:var(--sumi)}
+[data-skin=kintsugi] .chip.picked{outline-color:var(--c-gold)}
+[data-skin=kintsugi] .deck{background:repeating-linear-gradient(0deg,#5a4334 0 3px,#4c382b 3px 6px);border-radius:4px;color:var(--washi);box-shadow:0 6px 0 #0004;font-family:'Shippori Mincho',serif}
+[data-skin=kintsugi] .patron{width:86px;aspect-ratio:auto;height:128px;background:var(--washi);color:var(--sumi);border-top:8px solid #6b4a2e;border-bottom:8px solid #6b4a2e;box-shadow:0 10px 16px #0007;align-items:center;text-align:center}
+[data-skin=kintsugi] .patron .pts{font-family:'Shippori Mincho',serif;font-size:20px;color:#8a1f12}
+[data-skin=kintsugi] .patron .pn{font-family:'Shippori Mincho',serif;font-size:11px}
+[data-skin=kintsugi] .patron .req{justify-content:center}
+[data-skin=kintsugi] .patron .pip{width:16px;height:16px;font-size:10px}
+[data-skin=kintsugi] .hud .box{background:#efe9dc0d;border:1px solid #efe9dc22;border-radius:6px}
+[data-skin=kintsugi] .seat h3{font-family:'Shippori Mincho',serif}
+[data-skin=kintsugi] .acts button{background:var(--c-gold);color:var(--sumi);border:0;font-weight:700}
+[data-skin=kintsugi] .acts button.alt{background:none;color:var(--washi);border:1px solid #efe9dc55}
+
+/* =========================================================
+   NACRE — pearl divers (WebGL)
+   ========================================================= */
+[data-skin=nacre]{--c-black:#2a2d3a;--c-white:#f2efe6;--c-red:#e9776b;--c-blue:#3d8ccf;--c-green:#4fb39b;--c-gold:#e2b44a;
+  background:linear-gradient(180deg,#06303f,#041a24);color:#d9f1ef;font-family:'Syne',sans-serif}
+[data-skin=nacre] .intro h1{font-family:'Syne',sans-serif;font-weight:800;letter-spacing:-.02em}
+[data-skin=nacre] .three{background:#03222d}
+[data-skin=nacre] .chip{background:radial-gradient(circle at 35% 30%,#fff,var(--p) 45%,color-mix(in oklab,var(--p) 60%,black));color:#062a33;font-family:'Martian Mono',monospace;font-size:11px}
+[data-skin=nacre] .chip.c-black{color:#e8f3f3}
+[data-skin=nacre] .chip.picked{outline-color:#9ff3e4}
+[data-skin=nacre] .hud .box{background:#03222dcc;border:1px solid #1c5563;border-radius:16px}
+[data-skin=nacre] .seat h3{font-weight:700}
+[data-skin=nacre] .seat h3 .sc{font-family:'Martian Mono',monospace}
+[data-skin=nacre] .acts button{background:#9ff3e4;color:#03222d;border:0;border-radius:999px;font-weight:700}
+[data-skin=nacre] .acts button.alt{background:none;color:#9ff3e4;border:1px solid #9ff3e4}
+[data-skin=nacre] .minicards .card{background:#0c3b48;border-radius:8px}
+[data-skin=nacre] .pip{border-radius:50%;background:var(--p);color:#062a33}
+[data-skin=nacre] .pip.c-black{color:#fff}
+
+/* =========================================================
+   ORRERY — celestial guild (WebGL)
+   ========================================================= */
+[data-skin=orrery]{--c-black:#5b4e8c;--c-white:#e6ecff;--c-red:#ff7a45;--c-blue:#4f9dff;--c-green:#5fe3a1;--c-gold:#ffd166;
+  background:#05060c;color:#e9e4d4;font-family:'Spectral',serif}
+[data-skin=orrery] .intro h1{font-family:'Cormorant SC',serif;font-weight:700;letter-spacing:.08em;color:#e8c77a}
+[data-skin=orrery] .three{background:#05060c}
+[data-skin=orrery] .chip{background:radial-gradient(circle,#fff 0 12%,var(--p) 40%,transparent 72%);color:#05060c;font-family:'Martian Mono',monospace;font-size:11px;box-shadow:0 0 18px var(--p)}
+[data-skin=orrery] .chip.picked{outline-color:#e8c77a}
+[data-skin=orrery] .hud .box{background:#0b0d17;border:1px solid #b08d4a55}
+[data-skin=orrery] .seat h3{font-family:'Cormorant SC',serif;color:#e8c77a;font-size:18px}
+[data-skin=orrery] .acts button{background:linear-gradient(#e8c77a,#a98234);color:#120e05;border:0;font-family:'Cormorant SC',serif;font-weight:700;font-size:15px}
+[data-skin=orrery] .acts button.alt{background:none;color:#e8c77a;border:1px solid #e8c77a88}
+[data-skin=orrery] .minicards .card{background:#141828;border:1px solid #b08d4a55}
+[data-skin=orrery] .pip{border-radius:50%;background:var(--p);color:#05060c}
+
+/* palette hooks */
+.c-black{--p:var(--c-black);--g:var(--c-black)}.c-white{--p:var(--c-white);--g:var(--c-white)}.c-red{--p:var(--c-red);--g:var(--c-red)}
+.c-blue{--p:var(--c-blue);--g:var(--c-blue)}.c-green{--p:var(--c-green);--g:var(--c-green)}.c-gold{--p:var(--c-gold);--g:var(--c-gold)}
+.rowlbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+@media (prefers-reduced-motion:reduce){.card,.card:hover{transition:none;transform:none}}
+</style>
+
+<nav class="switch" id="switch"><span class="lbl">Prototype</span></nav>
+<div id="stage"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="engine.js"></script>
+<script>
+const E = globalThis.SplendorEngine, K = E.COLORS, T = E.TOKEN_TYPES;
+
+/* ---------------- skins ---------------- */
+const SKINS = [
+ { id:'lumen', title:'Lumen', kind:'2D', tag:'Stained-glass guild',
+   blurb:'Master glaziers trade coloured glass to lead ever finer windows. Cathedrals commission the best workshop. Gilt is the wild piece.',
+   names:{black:'Smoke',white:'Flint',red:'Ruby',blue:'Cobalt',green:'Verdant',gold:'Gilt'},
+   tiers:['Roundels','Lancets','Rose windows'], one:['Roundel','Lancet','Rose window'], patronWord:'Cathedral', you:'Your workshop', rival:'Rival workshop',
+   patrons:['Saint Aubel','Vessane Abbey','Corlay Minster','Mirevaux','Ostrand','Halloran Priory','Saint Ivo','Lorme Chapel','Breccia Dome','Thessane'] },
+ { id:'essence', title:'Essence', kind:'2D', tag:'Perfumer’s atelier',
+   blurb:'Collect raw essences, compose notes into accords, and bottle a signature scent. Fashion houses sign the best nose. Ambergris fixes any formula.',
+   names:{black:'Oud',white:'Jasmine',red:'Rose',blue:'Iris',green:'Vetiver',gold:'Ambergris'},
+   tiers:['Notes','Accords','Signatures'], one:['Note','Accord','Signature'], patronWord:'Maison', you:'Your atelier', rival:'Rival atelier',
+   patrons:['Maison Vey','Orlande','Casa Mirt','Halvard & Fils','Sorel','Lune Noire','Ateliers Brume','Ivresse','Maison Kell','Doré Frères'] },
+ { id:'kintsugi', title:'Kintsugi', kind:'3D table', tag:'Ceramic workshop',
+   blurb:'Gather glazes, fire cups, bowls and vases, and mend the finest pieces with gold. Tea masters visit the potter whose shelves impress them. Gold lacquer stands in for any glaze.',
+   names:{black:'Tenmoku',white:'Porcelain',red:'Iron red',blue:'Cobalt',green:'Celadon',gold:'Gold lacquer'},
+   tiers:['Cups','Bowls','Vases'], one:['Cup','Bowl','Vase'], patronWord:'Tea master', you:'Your kiln', rival:'Rival kiln',
+   patrons:['Master Ikeno','Master Saru','Master Tomoe','Master Hanji','Master Kuro','Master Aoi','Master Renka','Master Shiba','Master Yu','Master Kaede'] },
+ { id:'nacre', title:'Nacre', kind:'WebGL 3D', tag:'Pearl divers’ reef',
+   blurb:'Dive for pearls, outfit boats, and chart the deep trench. Harbour houses back the richest crew. Sunken doubloons spend as any pearl.',
+   names:{black:'Ink',white:'Moon',red:'Coral',blue:'Lagoon',green:'Kelp',gold:'Doubloon'},
+   tiers:['Shallows','Reef','Trench'], one:['Shallows dive','Reef boat','Trench chart'], patronWord:'Harbour house', you:'Your crew', rival:'Rival crew',
+   patrons:['Port Sallow','Ostra','Brineholm','Calder Quay','Wreathe','Salt Mara','Low Tidings','Kessel Bay','Dunmere','Shellcross'] },
+ { id:'orrery', title:'Orrery', kind:'WebGL 3D', tag:'Celestial guild',
+   blurb:'Bottle stardust, grind lenses, raise telescopes and found observatories. Wandering worlds lend their name to the greatest astronomer. Sunfire burns as any dust.',
+   names:{black:'Umbra',white:'Halo',red:'Ember',blue:'Nebula',green:'Aurora',gold:'Sunfire'},
+   tiers:['Lenses','Telescopes','Observatories'], one:['Lens','Telescope','Observatory'], patronWord:'World', you:'Your guild', rival:'Rival guild',
+   patrons:['Vesper','Calyx','Orrin','Tethys Minor','Halcyon','Ixa','Morrow','Sable','Quill','Aster'] },
+];
+
+/* ---------------- game controller ---------------- */
+let skin = SKINS[0], state, sel = [], focus = null, log = [], busy = false, seed = (Date.now() & 0xffff) + 7;
+const NOBLE_IDS = E.SOURCE_NOBLES.map(n => n.id);
+const nm = c => skin.names[c];
+const patronName = id => skin.patrons[NOBLE_IDS.indexOf(id)] ?? id;
+const me = () => state.players.find(p => p.id === 'you');
+const opp = () => state.players.find(p => p.id === 'rival');
+const totalTokens = p => T.reduce((s, c) => s + p.tokens[c], 0);
+
+function describe(pid, a, before) {
+  const who = pid === 'you' ? 'You' : 'Rival';
+  const tierName = id => skin.one[before.cardDefinitions[id].tier - 1].toLowerCase();
+  const cardTxt = id => { const c = before.cardDefinitions[id]; const w = `${nm(c.bonus)} ${tierName(id)}`; return `${/^[AEIOU]/.test(w)?"an":"a"} ${w}${c.points ? ` (${c.points} pt)` : ''}`; };
+  switch (a.type) {
+    case 'take': return `${who} took ${a.colors.map(nm).join(', ')}.`;
+    case 'takeDouble': return `${who} took two ${nm(a.color)}.`;
+    case 'reserve': return a.cardId ? `${who} reserved ${cardTxt(a.cardId)}.` : `${who} reserved a hidden ${skin.one[a.tier-1].toLowerCase()}.`;
+    case 'buy': return `${who} bought ${cardTxt(a.cardId)}.`;
+    case 'returnTokens': return `${who} returned ${T.filter(c=>a.tokens[c]).map(c=>`${a.tokens[c]} ${nm(c)}`).join(', ')}.`;
+    case 'chooseNoble': return `${who} won the favour of ${patronName(a.nobleId)}.`;
+  }
+}
+function act(pid, a) {
+  const before = state, beforeNobles = state.players.find(p=>p.id===pid).nobles.length;
+  state = E.applyAction(state, pid, a);
+  log.unshift(describe(pid, a, before));
+  const p = state.players.find(q=>q.id===pid);
+  if (p.nobles.length > beforeNobles && a.type !== 'chooseNoble') log.unshift(`${pid==='you'?'You':'Rival'} won the favour of ${patronName(p.nobles.at(-1))}.`);
+  log = log.slice(0, 30);
+}
+function botPick() {
+  const pid = state.currentPlayer, acts = E.getLegalActions(state, pid);
+  if (state.phase !== 'turn') {
+    if (state.phase === 'returnTokens') { const p = state.players.find(q=>q.id===pid); return acts.sort((x,y)=>score(y)-score(x))[0]; function score(a){return T.reduce((s,c)=>s+a.tokens[c]*(c==='gold'?-5:p.tokens[c]),0);} }
+    return acts[0];
+  }
+  const buys = acts.filter(a => a.type === 'buy');
+  if (buys.length) return buys.sort((a,b)=>(state.cardDefinitions[b.cardId].points*3+state.cardDefinitions[b.cardId].tier)-(state.cardDefinitions[a.cardId].points*3+state.cardDefinitions[a.cardId].tier))[0];
+  // aim at the cheapest visible card and take what it needs
+  const p = state.players.find(q=>q.id===pid), b = E.bonuses(state, pid);
+  const visible = [1,2,3].flatMap(t => state.market[t].filter(Boolean));
+  const need = id => K.reduce((s,c)=>s+Math.max(0,state.cardDefinitions[id].cost[c]-b[c]-p.tokens[c]),0) - state.cardDefinitions[id].points;
+  const target = visible.sort((x,y)=>need(x)-need(y))[0];
+  const want = c => target ? Math.max(0, state.cardDefinitions[target].cost[c]-b[c]-p.tokens[c]) : 0;
+  const takes = acts.filter(a => a.type === 'take' || a.type === 'takeDouble');
+  if (takes.length && totalTokens(p) <= 8) {
+    const val = a => a.type === 'take' ? a.colors.reduce((s,c)=>s+Math.min(1,want(c))+Math.random()*.4,0) : Math.min(2,want(a.color))+Math.random()*.3;
+    return takes.sort((x,y)=>val(y)-val(x))[0];
+  }
+  const res = acts.filter(a => a.type === 'reserve' && a.cardId);
+  if (res.length && p.reserved.length < 2) return res.sort((x,y)=>state.cardDefinitions[y.cardId].points-state.cardDefinitions[x.cardId].points)[0];
+  return takes[0] ?? acts[0];
+}
+function newGame() {
+  seed = (seed * 48271 + 11) % 2147483647;
+  state = E.createGame({ players:['you','rival'], seed, nobles: E.SOURCE_NOBLES });
+  log = []; sel = []; focus = null;
+  // play a handful of rounds so the table opens mid-game
+  for (let i = 0; i < 18 && state.phase !== 'finished'; i++) { const pid = state.currentPlayer; act(pid, botPick()); while (state.phase !== 'turn' && state.phase !== 'finished') act(state.currentPlayer, botPick()); }
+  while (state.currentPlayer !== 'you' && state.phase !== 'finished') act(state.currentPlayer, botPick());
+  log.unshift('Sample game: both seats were auto-played for 9 rounds. Your move.');
+  render();
+}
+function runBot() {
+  if (state.phase === 'finished' || state.currentPlayer !== 'rival') return;
+  busy = true; render();
+  setTimeout(() => { act('rival', botPick()); busy = false; if (state.currentPlayer === 'rival') runBot(); else render(); }, 650);
+}
+function tryAct(a) {
+  try { act('you', a); sel = []; focus = null; render(); runBot(); }
+  catch (e) { flash(e.message); }
+}
+let flashMsg = '';
+function flash(m) { flashMsg = m; render(); setTimeout(()=>{ if (flashMsg === m) { flashMsg=''; render(); } }, 2600); }
+
+const H = {
+  chip(c) {
+    if (busy || state.currentPlayer !== 'you') return;
+    if (state.phase === 'returnTokens') {
+      const have = me().tokens[c] - sel.filter(x=>x===c).length;
+      if (have > 0 && sel.length < totalTokens(me()) - 10) sel.push(c); else { const i = sel.lastIndexOf(c); if (i>=0) sel.splice(i,1); }
+      return render();
+    }
+    if (state.phase !== 'turn' || c === 'gold') return flash(c==='gold' ? `${nm('gold')} only comes from reserving a card.` : '');
+    focus = null;
+    const i = sel.indexOf(c);
+    if (sel.length === 1 && sel[0] === c) { if (state.bank[c] >= 4) sel.push(c); else { flash(`Two of the same needs 4 ${nm(c)} in the supply.`); } }
+    else if (sel.length === 2 && sel[0] === sel[1]) sel = sel[0] === c ? [] : [c];
+    else if (i >= 0) sel.splice(i, 1);
+    else if (sel.length < 3 && state.bank[c] > 0) sel.push(c);
+    render();
+  },
+  card(id) { if (busy || state.phase !== 'turn' || state.currentPlayer !== 'you') return; sel = []; focus = focus === id ? null : id; render(); },
+  deck(t) { if (busy || state.phase !== 'turn' || state.currentPlayer !== 'you') return; sel = []; focus = focus === 'deck'+t ? null : 'deck'+t; render(); },
+  patron(id) { if (state.phase === 'chooseNoble' && state.currentPlayer === 'you') tryAct({ type:'chooseNoble', nobleId:id }); },
+  take() { if (sel.length === 2 && sel[0] === sel[1]) tryAct({type:'takeDouble', color: sel[0]}); else tryAct({type:'take', colors:[...sel]}); },
+  ret() { const tokens = {}; for (const c of sel) tokens[c] = (tokens[c]??0)+1; tryAct({type:'returnTokens', tokens}); },
+  buy() { tryAct({type:'buy', cardId: focus}); },
+  reserve() { tryAct(focus.startsWith('deck') ? {type:'reserve', tier: +focus.slice(4)} : {type:'reserve', cardId: focus}); },
+  clear() { sel = []; focus = null; render(); },
+};
+
+/* ---------------- HTML pieces ---------------- */
+const chip = (c, n, cls='') => `<span class="chip ${cls} c-${c}">${n ?? ''}</span>`;
+const pip = (c, n) => `<span class="pip c-${c}"><span>${n}</span></span>`;
+function wareSvg(card) {
+  const g = `var(--c-${card.bonus})`, t = card.tier;
+  const shape = t === 1 ? 'M14 18 Q14 50 30 54 L70 54 Q86 50 86 18 Z' : t === 2 ? 'M6 20 Q10 52 34 58 L66 58 Q90 52 94 20 Z' : 'M38 4 L62 4 L60 14 Q86 30 80 62 Q74 82 62 86 L38 86 Q26 82 20 62 Q14 30 40 14 Z';
+  const vb = t === 3 ? '0 0 100 92' : '0 0 100 64';
+  const crack = card.points ? `<path d="${t===3?'M44 10 L52 34 L42 52 L58 70 L50 86':'M30 22 L42 34 L36 44 L52 56'}" fill="none" stroke="var(--c-gold)" stroke-width="2.4" stroke-linecap="round"/>` : '';
+  return `<svg class="ware" viewBox="${vb}" aria-hidden="true"><ellipse cx="50" cy="${t===3?88:58}" rx="34" ry="4" fill="#0002"/><path d="${shape}" fill="${g}"/><path d="${shape}" fill="url(#sheen)" opacity=".35"/>${crack}</svg>`;
+}
+function cardHTML(id, extra='') {
+  if (!id) return `<div class="card empty"></div>`;
+  const c = state.cardDefinitions[id];
+  const cost = K.filter(k => c.cost[k]).map(k => pip(k, c.cost[k])).join('');
+  let art = '';
+  if (skin.id === 'lumen') art = `<div class="glass c-${c.bonus}"></div>`;
+  if (skin.id === 'essence') art = `<div class="bottle"><div class="liquid c-${c.bonus}"></div></div><div class="label">${nm(c.bonus)}</div>`;
+  if (skin.id === 'kintsugi') art = wareSvg(c) + `<span class="seal">${skin.one[c.tier-1]}</span>`;
+  if (skin.id === 'nacre' || skin.id === 'orrery') art = `<div style="position:absolute;inset:0;background:linear-gradient(160deg,var(--c-${c.bonus}),transparent 70%);opacity:.5"></div>`;
+  return `<button class="card t${c.tier} ${focus===id?'focus':''} ${extra}" data-card="${id}" aria-label="${nm(c.bonus)} tier ${c.tier}, ${c.points} points">${art}<span class="pts">${c.points||''}</span><span class="bonus">${chip(c.bonus,'','sm')}</span><span class="cost">${cost}</span></button>`;
+}
+function patronHTML(id, mini=false) {
+  const n = state.nobleDefinitions[id];
+  const req = K.filter(k => n.requirement[k]).map(k => pip(k, n.requirement[k])).join('');
+  return `<button class="patron" data-patron="${id}" aria-label="${patronName(id)}"><span class="pts">${n.points}</span><span class="pn">${patronName(id)}</span><span class="req">${req}</span></button>`;
+}
+function bankHTML() {
+  return `<div class="bank">${T.map(c => `<button class="chipbtn" data-chip="${c}" ${state.bank[c]||c==='gold'?'':'disabled'}>${chip(c, state.bank[c], sel.includes(c)&&state.phase==='turn'?'picked':'')}<span class="nm">${nm(c)}</span></button>`).join('')}</div>`;
+}
+function board2D() {
+  const rows = [3,2,1].map(t => `<div class="row"><button class="deck ${focus==='deck'+t?'focus':''}" data-deck="${t}"><span>${skin.tiers[t-1]}</span><b>${state.decks[t].length}</b></button>${state.market[t].map(id=>cardHTML(id)).join('')}</div>`).join('');
+  const inner = `<div class="rowlbl">${skin.patronWord}s visiting</div><div class="patrons">${state.nobles.map(id=>patronHTML(id)).join('')}</div><div class="rows">${rows}</div><div class="rowlbl">Supply</div>${bankHTML()}`;
+  return `<div class="board">${skin.id==='kintsugi' ? `<div class="tabletop">${inner}</div>` : inner}</div>`;
+}
+function seatHTML(p, label, full) {
+  const b = E.bonuses(state, p.id);
+  const sc = E.score(state, p.id);
+  const turn = state.currentPlayer === p.id ? ' · to play' : '';
+  const tokens = T.map(c => chip(c, p.tokens[c] - (full && state.phase==='returnTokens' ? sel.filter(x=>x===c).length : 0), 'sm')).join('');
+  const bon = K.map(c => chip(c, b[c], 'sm')).join('');
+  const res = full ? p.reserved.map(id => cardHTML(id)).join('') : p.reserved.map(()=>`<div class="card" style="width:40px;opacity:.6;background:#0003"></div>`).join('');
+  return `<div class="box seat"><h3><span>${label}<small style="opacity:.6;font-size:12px">${turn}</small></span><span class="sc">${sc}</span></h3>
+   <div class="line"><span class="k">Held</span>${tokens}<span style="opacity:.6">${totalTokens(p)}/10</span></div>
+   <div class="line"><span class="k">Owned</span>${bon}</div>
+   ${p.reserved.length ? `<div class="line"><span class="k">Reserved</span></div><div class="minicards">${res}</div>` : ''}
+   ${p.nobles.length ? `<div class="line"><span class="k">${skin.patronWord}s</span>${p.nobles.map(patronName).join(', ')}</div>` : ''}</div>`;
+}
+function promptHTML() {
+  if (state.phase === 'finished') { const w = state.result.winners; return `<div class="box prompt wins"><strong>${w.length>1?'Shared victory':w[0]==='you'?'You win':'Rival wins'}</strong> ${E.score(state,'you')} to ${E.score(state,'rival')}.<div class="acts"><button data-h="newgame">Deal again</button></div></div>`; }
+  if (busy || state.currentPlayer !== 'you') return `<div class="box prompt">Rival is thinking…</div>`;
+  let body = '', acts = '';
+  if (state.phase === 'returnTokens') {
+    const need = totalTokens(me()) - 10;
+    body = `You hold more than 10. Tap your held pieces above the supply to return <strong>${need}</strong>. Picked: ${sel.map(nm).join(', ') || 'none'}.`;
+    acts = `<button data-h="ret" ${sel.length===need?'':'disabled'}>Return</button>`;
+  } else if (state.phase === 'chooseNoble') {
+    body = `Two ${skin.patronWord.toLowerCase()}s want you. Tap the one you welcome.`;
+  } else if (focus) {
+    const isDeck = focus.startsWith('deck');
+    const can = !isDeck && E.paymentFor(state, 'you', focus);
+    const pay = can ? T.filter(c=>can[c]).map(c=>`${can[c]} ${nm(c)}`).join(', ') || 'free with your owned bonuses' : '';
+    body = isDeck ? `Reserve the top ${skin.one[+focus.slice(4)-1].toLowerCase()} unseen${state.bank.gold?` and take 1 ${nm('gold')}`:''}.` : can ? `Buy for ${pay}.` : `You can't afford this yet. Reserve it${state.bank.gold?` and take 1 ${nm('gold')}`:''}?`;
+    acts = `${can?`<button data-h="buy">Buy</button>`:''}<button data-h="reserve" class="${can?'alt':''}" ${me().reserved.length>=3?'disabled':''}>Reserve</button><button data-h="clear" class="alt">Cancel</button>`;
+  } else {
+    body = sel.length ? `Taking ${sel.map(nm).join(', ')}.` : `Tap the supply to take 3 different or 2 of a kind, or tap a card to buy or reserve it.`;
+    const ok = (sel.length===2 && sel[0]===sel[1]) || sel.length===3 || (sel.length && sel.length === K.filter(c=>state.bank[c]>0).length);
+    acts = sel.length ? `<button data-h="take" ${ok?'':'disabled'}>Take</button><button data-h="clear" class="alt">Clear</button>` : '';
+  }
+  return `<div class="box prompt">${flashMsg ? `<div style="color:var(--c-red);margin-bottom:6px">${flashMsg}</div>` : ''}${body}${acts?`<div class="acts">${acts}</div>`:''}</div>`;
+}
+function hudHTML() {
+  return `<aside class="hud">${promptHTML()}${seatHTML(me(), skin.you, true)}${seatHTML(opp(), skin.rival, false)}<div class="box log">${log.slice(0,8).map(l=>`<div>${l}</div>`).join('')}</div></aside>`;
+}
+function bindClicks(root) {
+  root.onclick = ev => {
+    const t = ev.target.closest('[data-chip],[data-card],[data-deck],[data-patron],[data-h]'); if (!t) return;
+    if (t.dataset.chip) H.chip(t.dataset.chip);
+    else if (t.dataset.card) H.card(t.dataset.card);
+    else if (t.dataset.deck) H.deck(+t.dataset.deck);
+    else if (t.dataset.patron) H.patron(t.dataset.patron);
+    else if (t.dataset.h === 'newgame') newGame();
+    else H[t.dataset.h]?.();
+  };
+}
+// While returning tokens, clicking your held chips should return them; wire the HUD chips too.
+function wireReturn(root) {
+  if (state.phase !== 'returnTokens' || state.currentPlayer !== 'you') return;
+  root.querySelectorAll('.hud .seat:first-of-type .line:first-of-type .chip').forEach((el, i) => { el.style.cursor='pointer'; el.dataset.chip = T[i]; });
+}
+
+/* ---------------- 3D renderer ---------------- */
+let three = null;
+function cardTexture(id) {
+  const c = state.cardDefinitions[id], cv = document.createElement('canvas'); cv.width = 320; cv.height = 448;
+  const x = cv.getContext('2d'), col = css(`--c-${c.bonus}`);
+  if (skin.id === 'nacre') {
+    const g = x.createLinearGradient(0,0,0,448); g.addColorStop(0,'#0f4d5c'); g.addColorStop(1,'#062a33'); x.fillStyle = g; x.fillRect(0,0,320,448);
+    x.fillStyle = col; x.globalAlpha = .9; x.beginPath(); // shell fan
+    for (let i=0;i<9;i++){ const a = Math.PI*(1.05+i*0.1); x.moveTo(160,330); x.arc(160,330,120+c.tier*14,a,a+0.085); }
+    x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = '#9ff3e4'; x.lineWidth = 6; x.strokeRect(8,8,304,432);
+    x.font = '800 30px Syne'; x.fillStyle='#d9f1ef'; x.textAlign='center'; x.fillText(skin.one[c.tier-1].toUpperCase(),160,410);
+  } else {
+    x.fillStyle = '#0b0d17'; x.fillRect(0,0,320,448);
+    const g = x.createRadialGradient(160,190,10,160,190,170); g.addColorStop(0,col); g.addColorStop(1,'transparent'); x.fillStyle=g; x.fillRect(0,0,320,448);
+    x.strokeStyle = '#e8c77a'; x.lineWidth = 3; x.strokeRect(10,10,300,428); x.beginPath(); x.arc(160,190,60+c.tier*16,0,Math.PI*2); x.stroke();
+    x.beginPath(); x.ellipse(160,190,110,34,-.4,0,Math.PI*2); x.stroke();
+    x.font = '700 28px "Cormorant SC"'; x.fillStyle='#e8c77a'; x.textAlign='center'; x.fillText(skin.one[c.tier-1],160,410);
+  }
+  if (c.points) { x.font = (skin.id==='nacre'?'800 ':'700 ')+'72px '+(skin.id==='nacre'?'Syne':'"Cormorant SC"'); x.fillStyle='#fff'; x.textAlign='left'; x.fillText(c.points,26,84); }
+  x.fillStyle = col; x.beginPath(); x.arc(268,56,28,0,Math.PI*2); x.fill(); x.strokeStyle='#fff8'; x.lineWidth=3; x.stroke();
+  let y = 360; for (const k of K) if (c.cost[k]) {
+    x.fillStyle = css(`--c-${k}`); x.beginPath(); x.arc(44,y,24,0,Math.PI*2); x.fill(); x.strokeStyle='#0008'; x.stroke();
+    x.fillStyle = k==='black'||k==='blue'?'#fff':'#111'; x.font='600 26px "Martian Mono"'; x.textAlign='center'; x.fillText(c.cost[k],44,y+9); y -= 56;
+  }
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+}
+function deckTexture(t) {
+  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 448; const x = cv.getContext('2d'), nacre = skin.id === 'nacre';
+  x.fillStyle = nacre ? '#0f4d5c' : '#141828'; x.fillRect(0,0,320,448);
+  x.strokeStyle = nacre ? '#9ff3e4' : '#e8c77a'; x.lineWidth = 4; for (let i=0;i<5;i++){ x.beginPath(); x.arc(160,200,30+i*26,0,Math.PI*2); x.globalAlpha=.25+i*.1; x.stroke(); } x.globalAlpha=1;
+  x.fillStyle = nacre ? '#d9f1ef' : '#e8c77a'; x.textAlign='center'; x.font = nacre ? '800 34px Syne' : '700 40px "Cormorant SC"'; x.fillText(skin.tiers[t-1], 160, 390);
+  x.font = '600 64px "Martian Mono"'; x.fillText(state.decks[t].length, 160, 222);
+  const tex = new THREE.CanvasTexture(cv); return tex;
+}
+function patronTexture(id) {
+  const n = state.nobleDefinitions[id], cv = document.createElement('canvas'); cv.width = 320; cv.height = 200;
+  const x = cv.getContext('2d');
+  x.fillStyle = skin.id==='nacre' ? '#f2efe6' : '#141828'; x.beginPath(); x.roundRect?.(0,0,320,200,24); x.fill();
+  x.fillStyle = skin.id==='nacre' ? '#062a33' : '#e8c77a'; x.textAlign='center';
+  x.font = skin.id==='nacre' ? '700 30px Syne' : '700 34px "Cormorant SC"'; x.fillText(patronName(id),160,54);
+  x.font = '600 26px "Martian Mono"'; x.fillText('3', 160, 92);
+  const ks = K.filter(k=>n.requirement[k]); ks.forEach((k,i)=>{ const cx = 160 + (i-(ks.length-1)/2)*70; x.fillStyle=css(`--c-${k}`); x.beginPath(); x.arc(cx,148,26,0,Math.PI*2); x.fill(); x.fillStyle=k==='black'||k==='blue'?'#fff':'#111'; x.fillText(n.requirement[k],cx,157); });
+  return new THREE.CanvasTexture(cv);
+}
+function css(v) { return getComputedStyle(document.querySelector('[data-skin]')).getPropertyValue(v).trim() || '#888'; }
+
+function mount3D(host) {
+  const W = () => host.clientWidth, Hh = () => host.clientHeight;
+  const renderer = new THREE.WebGLRenderer({ antialias:true }); renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+  host.prepend(renderer.domElement);
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .1, 200);
+  const dyn = new THREE.Group(); scene.add(dyn);
+  const amb = [], tick = [];
+  if (skin.id === 'nacre') {
+    scene.background = new THREE.Color('#03222d'); scene.fog = new THREE.FogExp2('#04313f', .03);
+    scene.add(new THREE.HemisphereLight('#bff6ff', '#0a2a22', .45));
+    const sun = new THREE.DirectionalLight('#e6fffb', 1.1); sun.position.set(3,12,4); scene.add(sun);
+    const caustic = new THREE.PointLight('#7ff0e0', 1.4, 18); caustic.position.set(0,5,0); scene.add(caustic);
+    tick.push(t => { caustic.position.x = Math.sin(t*.7)*4; caustic.position.z = Math.cos(t*.5)*3; caustic.intensity = 1.1 + Math.sin(t*3.1)*.25; });
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(60,60,60,60), new THREE.MeshStandardMaterial({ color:'#1a4a4a', roughness:1 }));
+    const pos = sand.geometry.attributes.position; for (let i=0;i<pos.count;i++) pos.setZ(i, Math.sin(pos.getX(i)*.6)*.12 + Math.cos(pos.getY(i)*.8)*.1 - (Math.hypot(pos.getX(i),pos.getY(i))>9 ? (Math.hypot(pos.getX(i),pos.getY(i))-9)*-.15 : 0));
+    sand.geometry.computeVertexNormals(); sand.rotation.x = -Math.PI/2; sand.position.y = -.6; scene.add(sand);
+    // kelp and coral
+    for (let i=0;i<26;i++) { const a = Math.random()*Math.PI*2, r = 10 + Math.random()*6;
+      const kelp = new THREE.Mesh(new THREE.CylinderGeometry(.04,.09,2+Math.random()*3,5), new THREE.MeshStandardMaterial({ color: i%3? '#2f7d5c':'#e9776b', roughness:.8 }));
+      kelp.position.set(Math.cos(a)*r, 1, Math.sin(a)*r - 2); scene.add(kelp); const ph = Math.random()*6; tick.push(t => kelp.rotation.z = Math.sin(t+ph)*.15); }
+    const bubbles = new THREE.Group(); scene.add(bubbles);
+    for (let i=0;i<60;i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.03+Math.random()*.05,8,8), new THREE.MeshBasicMaterial({ color:'#bff6ff', transparent:true, opacity:.5 })); b.position.set((Math.random()-.5)*16, Math.random()*8, (Math.random()-.5)*12); bubbles.add(b); }
+    tick.push((t,dt) => bubbles.children.forEach(b => { b.position.y += dt*.6; if (b.position.y > 9) b.position.y = 0; }));
+    cam.position.set(0, 11, 8.6);
+  } else {
+    scene.background = new THREE.Color('#05060c');
+    const stars = new THREE.BufferGeometry(), pts = []; for (let i=0;i<1600;i++){ const v = new THREE.Vector3().randomDirection ? new THREE.Vector3().randomDirection().multiplyScalar(60+Math.random()*40) : new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(80); pts.push(v.x,v.y,v.z); }
+    stars.setAttribute('position', new THREE.Float32BufferAttribute(pts,3)); const sf = new THREE.Points(stars, new THREE.PointsMaterial({ color:'#cfd8ff', size:.25 })); scene.add(sf);
+    tick.push(t => sf.rotation.y = t*.01);
+    scene.add(new THREE.AmbientLight('#8890b0', .45));
+    const sunL = new THREE.PointLight('#ffd9a0', 2.2, 40); sunL.position.set(0, 2.2, -5.6); scene.add(sunL);
+    const key = new THREE.DirectionalLight('#ffffff', .6); key.position.set(-4,8,6); scene.add(key);
+    // the brass orrery behind the market
+    const brass = new THREE.MeshStandardMaterial({ color:'#b08d4a', metalness:.9, roughness:.3 });
+    const sunM = new THREE.Mesh(new THREE.SphereGeometry(.7,32,32), new THREE.MeshBasicMaterial({ color:'#ffd166' })); sunM.position.set(0,2.2,-5.6); scene.add(sunM);
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(1.1,32,32), new THREE.MeshBasicMaterial({ color:'#ff9f45', transparent:true, opacity:.18 })); glow.position.copy(sunM.position); scene.add(glow);
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(.08,.3,2.2,16), brass); stand.position.set(0,1.1,-5.6); scene.add(stand);
+    for (let r=1.6;r<=4;r+=.8) { const ring = new THREE.Mesh(new THREE.TorusGeometry(r,.025,8,96), brass); ring.position.copy(sunM.position); ring.rotation.x = Math.PI/2 - .25; scene.add(ring);
+      const pl = new THREE.Mesh(new THREE.SphereGeometry(.1+r*.04,20,20), new THREE.MeshStandardMaterial({ color: ['#5fe3a1','#4f9dff','#ff7a45','#e6ecff'][Math.round(r/.8)%4], roughness:.5 })); scene.add(pl);
+      const sp = .6/r; tick.push(t => { const a = t*sp + r; pl.position.set(sunM.position.x + Math.cos(a)*r, sunM.position.y + Math.sin(a)*r*Math.sin(.25), sunM.position.z + Math.sin(a)*r*Math.cos(.25)); }); }
+    tick.push(t => glow.scale.setScalar(1 + Math.sin(t*2)*.05));
+    cam.position.set(0, 8.4, 9.6);
+  }
+  const look = new THREE.Vector3(-.4, 0, -.6); cam.lookAt(look);
+  let drag = null, yaw = 0, pitch = 0;
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let hover = null;
+  function pick(ev) {
+    const r = renderer.domElement.getBoundingClientRect(); mouse.set(((ev.clientX-r.left)/r.width)*2-1, -((ev.clientY-r.top)/r.height)*2+1);
+    ray.setFromCamera(mouse, cam); const hit = ray.intersectObjects(dyn.children, true).find(h => h.object.userData.pick || h.object.parent?.userData.pick);
+    return hit ? (hit.object.userData.pick ? hit.object : hit.object.parent) : null;
+  }
+  renderer.domElement.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY, moved:false, yaw, pitch }; });
+  addEventListener('pointerup', e => { if (!drag) return; const d = drag; drag = null; if (d.moved) return; const o = pick(e); if (!o) return; const p = o.userData.pick;
+    if (p.kind==='card') H.card(p.id); else if (p.kind==='chip') H.chip(p.id); else if (p.kind==='deck') H.deck(p.id); else if (p.kind==='patron') H.patron(p.id); });
+  renderer.domElement.addEventListener('pointermove', e => { if (drag) { const dx = e.clientX-drag.x, dy = e.clientY-drag.y; if (Math.abs(dx)+Math.abs(dy) > 5) drag.moved = true; if (drag.moved) { yaw = Math.max(-.6,Math.min(.6,drag.yaw - dx*.004)); pitch = Math.max(-.25,Math.min(.3,drag.pitch + dy*.003)); } return; }
+    const o = pick(e); hover = o; renderer.domElement.style.cursor = o ? 'pointer' : 'grab'; });
+  const base = cam.position.clone().sub(look);
+  const clock = new THREE.Clock(); let alive = true;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function frame() {
+    if (!alive) return; requestAnimationFrame(frame);
+    const dt = Math.min(.05, clock.getDelta()), t = clock.elapsedTime;
+    if (!reduce) tick.forEach(f => f(t, dt));
+    const sway = reduce ? 0 : Math.sin(t*.25)*.03;
+    const off = base.clone().applyAxisAngle(new THREE.Vector3(0,1,0), yaw + sway); off.y += pitch*base.length(); cam.position.copy(look).add(off); cam.lookAt(look);
+    dyn.children.forEach(o => { const u = o.userData; if (!u.home) return; const lift = (o === hover ? .25 : 0) + (u.focus ? .4 : 0) + (u.bob && !reduce ? Math.sin(t*1.3 + u.bob)*.06 : 0); o.position.y += ((u.home.y + lift) - o.position.y) * .18; });
+    renderer.render(scene, cam);
+  }
+  function size() { const w = W(), h = Hh(); renderer.setSize(w, h, false); cam.aspect = w/h; cam.fov = w < 600 ? 58 : 42; cam.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(size); ro.observe(host); size(); frame();
+  return { dyn, scene, stop(){ alive = false; ro.disconnect(); renderer.dispose(); } };
+}
+function sync3D() {
+  const { dyn } = three; while (dyn.children.length) { const o = dyn.children.pop(); o.traverse(m => { m.geometry?.dispose(); [].concat(m.material||[]).forEach(mt => { mt.map?.dispose(); mt.dispose(); }); }); }
+  const nacre = skin.id === 'nacre';
+  const tilt = nacre ? -Math.PI/2 : -1.3;
+  const sideMat = new THREE.MeshStandardMaterial({ color: nacre ? '#0b3a45' : '#b08d4a', metalness: nacre ? .1 : .8, roughness:.5 });
+  const xs = [-3.6, -1.95, -.3, 1.35, 3.0];
+  [3,2,1].forEach((t, ri) => {
+    const z = -3.0 + ri*(nacre ? 2.0 : 2.15);
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.82, .06 + state.decks[t].length*.006), [sideMat,sideMat,sideMat,sideMat,new THREE.MeshStandardMaterial({ map: deckTexture(t), roughness:.6, emissive: focus==='deck'+t ? '#335' : '#000' }),sideMat]);
+    deck.rotation.x = tilt; deck.position.set(xs[0], .3, z); deck.userData = { pick:{kind:'deck', id:t}, home: deck.position.clone(), focus: focus==='deck'+t }; dyn.add(deck);
+    state.market[t].forEach((id, i) => { if (!id) return;
+      const tex = cardTexture(id);
+      const m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.82, .05), [sideMat,sideMat,sideMat,sideMat,new THREE.MeshStandardMaterial({ map:tex, roughness: nacre ? .7 : .4, metalness: nacre ? 0 : .1, emissive: nacre ? '#000' : '#111' }),sideMat]);
+      m.rotation.x = tilt; if (nacre) m.rotation.z = (Math.sin(i*7+t)*.06);
+      m.position.set(xs[i+1], nacre ? .06 : .35, z); m.userData = { pick:{kind:'card', id}, home: m.position.clone(), focus: focus===id, bob: nacre ? 0 : i+t }; dyn.add(m);
+    });
+  });
+  // patrons
+  state.nobles.forEach((id, i) => {
+    const g = new THREE.Group(); const x = -2.6 + i*1.6, z = -5.0;
+    const tex = patronTexture(id);
+    const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.5,.94), new THREE.MeshBasicMaterial({ map:tex, transparent:true }));
+    if (nacre) { const shell = new THREE.Mesh(new THREE.SphereGeometry(.7,32,16,0,Math.PI*2,0,Math.PI/2), new THREE.MeshPhysicalMaterial({ color:'#f6e7dc', roughness:.25, clearcoat:1 })); shell.scale.set(1,.45,.8); g.add(shell); plaque.position.set(0,.5,.4); plaque.rotation.x = -.6; }
+    else { const req = state.nobleDefinitions[id].requirement; const main = K.filter(k=>req[k]).at(-1); const pl = new THREE.Mesh(new THREE.SphereGeometry(.38,32,32), new THREE.MeshStandardMaterial({ color: css(`--c-${main}`), roughness:.6, emissive: css(`--c-${main}`), emissiveIntensity:.15 })); pl.position.y = 1.5; g.add(pl);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.58,.02,6,64), new THREE.MeshBasicMaterial({ color:'#e8c77a' })); ring.position.y = 1.5; ring.rotation.x = 1.3; g.add(ring); plaque.position.set(0,.45,0); plaque.rotation.x = -.35; }
+    g.add(plaque); g.position.set(x, nacre ? 0 : .3, z); g.userData = { pick:{kind:'patron', id}, home: g.position.clone(), bob: nacre ? 0 : i*1.7 }; dyn.add(g);
+  });
+  // supply
+  T.forEach((c, i) => {
+    const g = new THREE.Group(); const x = -3.4 + i*1.35, z = 3.1;
+    const col = new THREE.Color(css(`--c-${c}`)); const n = state.bank[c];
+    for (let k = 0; k < Math.max(n, 0); k++) {
+      let piece;
+      if (nacre) { piece = new THREE.Mesh(new THREE.SphereGeometry(.26,32,24), new THREE.MeshPhysicalMaterial({ color: col, roughness: c==='gold'?.35:.15, metalness: c==='gold'?.9:0, clearcoat:1, clearcoatRoughness:.1 })); piece.position.set(Math.cos(k*2.4)*.28*(k>0), .26 + Math.floor(k/3)*.32, Math.sin(k*2.4)*.22*(k>0)); }
+      else { piece = new THREE.Mesh(new THREE.IcosahedronGeometry(.2, 0), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity:.7, roughness:.2, metalness:.3 })); piece.position.set(Math.cos(k*.9)*.32, .3 + k*.11, Math.sin(k*.9)*.32); piece.rotation.set(k, k*2, 0); }
+      g.add(piece);
+    }
+    const picked = sel.filter(x=>x===c).length && state.phase==='turn';
+    if (picked) { const ring = new THREE.Mesh(new THREE.TorusGeometry(.55,.04,8,48), new THREE.MeshBasicMaterial({ color: nacre ? '#9ff3e4' : '#e8c77a' })); ring.rotation.x = Math.PI/2; ring.position.y = .05; g.add(ring); }
+    const hit = new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,1.4,12), new THREE.MeshBasicMaterial({ visible:false })); hit.position.y = .6; g.add(hit);
+    g.position.set(x, 0, z); g.userData = { pick:{kind:'chip', id:c}, home: g.position.clone(), focus: !!picked }; dyn.add(g);
+  });
+}
+
+/* ---------------- frame ---------------- */
+function render() {
+  const st = document.getElementById('stage');
+  const is3D = skin.kind.startsWith('WebGL');
+  if (st.dataset.skin !== skin.id) {
+    three?.stop(); three = null;
+    st.dataset.skin = skin.id;
+    st.innerHTML = `<div class="intro"><h1>${skin.title}</h1><p><strong>${skin.tag}.</strong> ${skin.blurb} <span style="opacity:.7">Pieces: ${T.map(nm).join(', ')}. Rows: ${skin.tiers.join(', ')}.</span></p></div><div class="table"><div id="boardHost" class="${is3D?'three':''}">${is3D?'<span class="tip">Drag to look around · tap a card, a pile or a patron plaque</span>':''}</div><div id="hudHost"></div></div>
+    <svg width="0" height="0" style="position:absolute"><defs><linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>`;
+    bindClicks(st);
+    if (is3D) three = mount3D(document.getElementById('boardHost'));
+  }
+  if (is3D) sync3D(); else document.getElementById('boardHost').innerHTML = board2D();
+  document.getElementById('hudHost').innerHTML = hudHTML();
+  wireReturn(st);
+  document.querySelectorAll('#switch a').forEach(a => a.setAttribute('aria-current', a.dataset.id === skin.id));
+}
+function choose() {
+  const id = location.hash.slice(1); skin = SKINS.find(s => s.id === id) ?? SKINS[0]; render();
+}
+const sw = document.getElementById('switch');
+sw.insertAdjacentHTML('beforeend', SKINS.map(s => `<a href="#${s.id}" data-id="${s.id}">${s.title} <small>${s.kind}</small></a>`).join('') + `<span class="sp"></span><button id="deal">New sample deal</button>`);
+document.getElementById('deal').onclick = newGame;
+addEventListener('hashchange', choose);
+document.fonts.ready.then(() => { skin = SKINS.find(s => s.id === location.hash.slice(1)) ?? SKINS[0]; newGame(); });
+</script>
