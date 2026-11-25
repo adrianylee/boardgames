@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoom, join, act, view, waitingOn, COLORS, housekeep, startKick, castVote, kickView, removed, KICK_GRACE_MS, KICK_COOLDOWN_MS } from './room.js';
+import { CARDS } from '../src/content.js';
+import { createRoom, join, act, view, waitingOn, builtMonuments, COLORS, housekeep, startKick, castVote, kickView, removed, KICK_GRACE_MS, KICK_COOLDOWN_MS } from './room.js';
 
 const table = n => {
   const s = createRoom('TEST', 'P0', 'id0');
@@ -19,7 +20,40 @@ test('only the host edits house rules, and only in the lobby', () => {
   const s = table(2);
   assert.throws(() => act(s, 'id1', { type: 'opts', opts: { fortune: true } }), /host/);
   act(s, 'id0', { type: 'opts', opts: { fortune: true, monuments: true, bogus: true } });
-  assert.deepEqual(s.opts, { fortune: true, monuments: true });
+  assert.deepEqual(s.opts, { fortune: true, monuments: true, charter: 'base', buildings: ['cottage', 'farm', 'well', 'chapel', 'tavern', 'theater', 'factory'] });
+  assert.throws(() => act(s, 'id1', { type: 'charterRoll' }), /host/);
+  assert.throws(() => act(s, 'id1', { type: 'charterPick', building: 'mine' }), /host/);
+});
+
+test('the host picks the base set, rolls a random charter, or edits one slot at a time, and the game uses it', () => {
+  const s = table(3);
+  assert.equal(view(s, 'id1').opts.charter, 'base');
+  assert.deepEqual(Object.keys(view(s, 'id1').charterChoices), ['feeder', 'civic', 'chapel', 'tavern', 'shop', 'bank']);
+  act(s, 'id0', { type: 'opts', opts: { charter: 'random', fortune: true } });
+  assert.equal(s.opts.charter, 'random');
+  assert.equal(s.opts.buildings.length, 7);
+  assert.equal(s.opts.buildings[0], 'cottage');
+  act(s, 'id0', { type: 'charterPick', building: 'mine' });
+  assert.equal(s.opts.charter, 'custom');
+  assert.equal(s.opts.buildings[2], 'mine', 'the civic slot');
+  assert.throws(() => act(s, 'id0', { type: 'charterPick', building: 'barrett_castle' }), /cannot join/);
+  act(s, 'id0', { type: 'opts', opts: { fortune: false } });
+  assert.ok(!s.opts.buildings.includes('mine'), 'turning Fortune off deals the Fortune slots again');
+  assert.equal(new Set(s.opts.buildings.slice(1).map(id => CARDS[id].type)).size, 6);
+  act(s, 'id0', { type: 'charterPick', building: 'theater' });
+  const charter = [...s.opts.buildings];
+  act(s, 'id0', { type: 'start' });
+  assert.deepEqual(s.game.supply, charter);
+});
+
+test('a charter that stops fitting the table is dealt again, and the base set always fits', () => {
+  const s = table(2);
+  act(s, 'id0', { type: 'charterPick', building: 'inn' });
+  act(s, 'id0', { type: 'remove', index: 1 });
+  assert.ok(!s.opts.buildings.includes('inn'), 'Solo removes the Inn');
+  assert.equal(view(s, 'id0').startError, null);
+  act(s, 'id0', { type: 'opts', opts: { charter: 'base' } });
+  assert.deepEqual(s.opts.buildings, ['cottage', 'farm', 'well', 'chapel', 'tavern', 'theater', 'factory']);
 });
 
 test('start deals a game, views are per seat, and rematch returns to the lobby', () => {
@@ -237,4 +271,22 @@ test('no vote can be open once the game is over', () => {
   assert.equal(rec.vote, null);
   assert.deepEqual(rec.offline, {});
   assert.match(message(() => startKick(rec, 'id0', 'id3', online, T0 + 10 * KICK_GRACE_MS)), /no game/);
+});
+
+test('builtMonuments reports a monument once, for the seat that built it, and nothing else', () => {
+  const s = table(3);
+  s.opts.monuments = true;
+  act(s, 'id0', { type: 'start' });
+  for (const [i, p] of s.players.entries()) act(s, p.id, { type: 'play', action: { type: 'keepMonument', monument: s.game.players[p.id].monumentChoices[0] } });
+  const g = s.game;
+  g.players.id1.monument = 'archive_second_age';
+  const rows = ['HH', 'BG'];
+  rows.forEach((row, r) => [...row].forEach((ch, c) => { g.players.id1.grid[r][c] = { cube: { H: 'wheat', B: 'brick', G: 'glass' }[ch] }; }));
+  g.phase = 'turns'; g.named = 'wood'; g.players.id1.step = 'build';
+  const before = structuredClone(s);
+  assert.deepEqual(builtMonuments(before, s), []);
+  act(s, 'id1', { type: 'play', action: { type: 'build', building: 'archive_second_age', cells: [[0, 0], [0, 1], [1, 0], [1, 1]], at: [0, 0] } });
+  assert.deepEqual(builtMonuments(before, s), [{ kind: 'monument', player: 1, monument: 'archive_second_age' }]);
+  assert.deepEqual(builtMonuments(structuredClone(s), s), [], 'already built, so nothing to announce again');
+  assert.deepEqual(builtMonuments({ phase: 'lobby' }, s), []);
 });

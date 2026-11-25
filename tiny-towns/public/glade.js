@@ -115,7 +115,7 @@ export function createGlade({ host, canvas, CARDS }) {
       const lamp = new THREE.PointLight(0xffb060, 0.8, 11);
       lamp.position.set(0, 3.2 / sp.s, 1.6 / sp.s); g.add(lamp);
       scene.add(g); stumpGroups.push(g);
-      boards[id] = { group: g, tiles: mesh, objs: Array(16).fill(null), sigs: Array(16).fill('null'), crits: Array(16).fill(null), lamp };
+      boards[id] = { group: g, tiles: mesh, objs: Array(16).fill(null), sigs: Array(16).fill('null'), crits: Array(16).fill(null), lamp, coins: new Map() };
     }
     viewing = youId; view = frameOf(youId); flight = null; yawOff = 0; pitchOff = 0;
   }
@@ -317,6 +317,21 @@ export function createGlade({ host, canvas, CARDS }) {
     }
   };
 
+  // A monument has gone up on a town: two gold rings spread over the stump and sparkles rise from the tiles.
+  function celebrate(id) {
+    const b = boards[id];
+    if (!b || still) return;
+    for (let k = 0; k < 2; k++) {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.09, 8, 48), new THREE.MeshBasicMaterial({ color: 0xffd36a, transparent: true, opacity: 0.9 }));
+      m.rotation.x = Math.PI / 2; m.position.y = 0.12; b.group.add(m);
+      tween(1500, t => { m.scale.setScalar(0.8 + 0.8 * t); m.position.y = 0.12 + 1.4 * t; m.material.opacity = 0.9 * (1 - t); }, () => { b.group.remove(m); m.geometry.dispose(); m.material.dispose(); }, k * 450);
+    }
+    for (let i = 0; i < 10; i++) {
+      const tile = b.tiles[Math.floor(Math.random() * 16)];
+      tween(1, () => {}, () => sparkle(b.group, tile.position.clone().setY(0.4), 10, 0.7), i * 160);
+    }
+  }
+
   const GROUND_RIM = 0.07, ENTRY_Z = 3.0;
   function spawnCritter(b, idx, r, c, obj, type, animated) {
     const kind = KIND[type] ?? 'mouse', made = CREATURES[kind](), g = made.g;
@@ -371,6 +386,50 @@ export function createGlade({ host, canvas, CARDS }) {
     silva_forum: (g, [r, w]) => { cyl(g, 0.46, 0.48, 0.08, 0xcfcabd, 0, 0.04, 0, 12); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; cyl(g, 0.05, 0.05, 0.5, w, Math.sin(a) * 0.36, 0.33, Math.cos(a) * 0.36, 8); } cyl(g, 0.48, 0.48, 0.07, w, 0, 0.62, 0, 12); cone(g, 0.5, 0.26, r, 0, 0.8, 0, 12); },
     the_starloom: (g, [r, w]) => { for (const x of [-0.4, 0.4]) box(g, 0.08, 0.9, 0.08, 0x6b4a2f, x, 0.45, 0); box(g, 0.9, 0.08, 0.1, 0x6b4a2f, 0, 0.9, 0); box(g, 0.7, 0.4, 0.04, w, 0, 0.5, 0); ball(g, 0.14, 0xffe28a, 0, 1.08, 0, { emissive: 0xffc030, emissiveIntensity: 1.6 }).castShadow = false; },
   });
+  // ---------- Fortune buildings and the monuments from the card photos ----------
+  const GOLD = 0xf2c230, glow = (c, k = 0.9) => ({ emissive: c, emissiveIntensity: k });
+  const ring = (g, R, tube, c, x, y, z, arc = TAU, e) => add(g, new THREE.TorusGeometry(R, tube, 6, 18, arc), c, x, y, z, e);
+  const gem = (g, rad, c, x, y, z) => add(g, new THREE.OctahedronGeometry(rad), c, x, y, z, { transparent: true, opacity: 0.9, ...glow(c, 0.7) });
+  const coinStack = (g, x, z, n) => { for (let i = 0; i < n; i++) cyl(g, 0.09, 0.09, 0.03, GOLD, x, 0.02 + i * 0.035, z, 12, glow(0xa8801a, 0.4)); };
+  Object.assign(BUILD, {
+    statue: (g, [, w]) => { box(g, 0.44, 0.22, 0.44, 0xcfcabd, 0, 0.11, 0); cyl(g, 0.1, 0.13, 0.4, w, 0, 0.42, 0, 8); ball(g, 0.11, w, 0, 0.7, 0); box(g, 0.34, 0.06, 0.06, w, 0, 0.52, 0); },
+    mine: (g) => { const hill = ball(g, 0.5, 0x6e7a52, 0, 0, -0.08); hill.scale.set(1, 0.85, 0.9); box(g, 0.32, 0.3, 0.06, 0x2a1a10, 0, 0.15, 0.36); for (const x of [-0.18, 0.18]) box(g, 0.05, 0.36, 0.05, 0x8a5530, x, 0.18, 0.4); box(g, 0.42, 0.05, 0.06, 0x8a5530, 0, 0.36, 0.4); box(g, 0.24, 0.12, 0.16, 0x5a5e66, 0.08, 0.1, 0.62); ball(g, 0.05, 0xcfc9bb, 0.04, 0.2, 0.62); },
+    parsonage: (g, [r, w]) => { house(g, r, w, 0.7, 0.56, 0.42); box(g, 0.16, 0.22, 0.16, w, 0.2, 0.86, -0.08); cone(g, 0.15, 0.2, r, 0.2, 1.07, -0.08); ball(g, 0.04, 0xffd36b, 0.2, 0.82, 0.01, glow(0xffa630, 0.6)); },
+    cathedral: (g, [r, w]) => { box(g, 0.56, 0.5, 0.8, w, 0, 0.25, -0.05); const nave = cone(g, 0.5, 0.36, r, 0, 0.68, -0.05); nave.scale.z = 1.5; for (const x of [-0.3, 0.3]) { box(g, 0.22, 0.86, 0.22, w, x, 0.43, 0.34); cone(g, 0.18, 0.4, r, x, 1.06, 0.34); } ball(g, 0.08, 0x8ad6ff, 0, 0.42, 0.36, glow(0x4aa6ff, 0.8)); },
+    schoolhouse: (g, [r, w]) => { house(g, r, w, 0.86, 0.6, 0.44); box(g, 0.16, 0.2, 0.16, 0xe9dfd0, 0, 0.86, 0); cone(g, 0.15, 0.18, r, 0, 1.05, 0); ball(g, 0.045, 0xffd36b, 0, 0.84, 0.06); box(g, 0.3, 0.12, 0.02, 0x2a3a2a, 0.2, 0.3, 0.31); },
+    gamblers_den: (g, [r, w]) => { house(g, r, w, 0.8, 0.6, 0.44); const d1 = box(g, 0.16, 0.16, 0.16, 0xf6f1e6, -0.18, 0.98, 0.05); d1.rotation.set(0.4, 0.5, 0.2); const d2 = box(g, 0.14, 0.14, 0.14, 0xd9472b, 0.12, 0.95, -0.05); d2.rotation.set(0.2, 1.1, 0.5); ball(g, 0.06, 0xffc866, 0.3, 0.3, 0.32, glow(0xffa630, 1)); },
+    teahouse: (g, [r, w]) => { box(g, 0.62, 0.36, 0.5, w, 0, 0.18, 0); const t1 = cone(g, 0.62, 0.22, r, 0, 0.47, 0); t1.scale.z = 0.85; box(g, 0.34, 0.2, 0.3, w, 0, 0.66, 0); cone(g, 0.36, 0.2, r, 0, 0.86, 0); ball(g, 0.06, 0xd9472b, 0.32, 0.3, 0.3, glow(0xd9472b, 0.6)); },
+    jeweler: (g, [r, w]) => { house(g, r, w, 0.74, 0.56, 0.42); gem(g, 0.13, 0x4ae0d0, 0, 1.0, 0); box(g, 0.32, 0.14, 0.03, 0x4f93e0, 0, 0.26, 0.3); },
+    museum: (g, [r, w]) => { box(g, 0.92, 0.08, 0.66, 0xcfcabd, 0, 0.04, 0); box(g, 0.82, 0.38, 0.5, w, 0, 0.27, -0.04); for (const x of [-0.32, -0.11, 0.11, 0.32]) cyl(g, 0.045, 0.045, 0.38, 0xffffff, x, 0.27, 0.27, 8); const ped = cone(g, 0.56, 0.24, r, 0, 0.58, 0.02, 3); ped.scale.x = 1.6; ped.rotation.y = 0; },
+    oddity_shop: (g, [r, w]) => { const body = box(g, 0.62, 0.5, 0.5, w, 0, 0.25, 0); body.rotation.z = 0.06; const roof = cone(g, 0.5, 0.44, r, 0.04, 0.72, 0); roof.rotation.z = -0.18; ring(g, 0.09, 0.025, 0x8a5530, 0, 0.32, 0.26); ball(g, 0.07, 0x8ad6ff, 0, 0.32, 0.25, glow(0x6a5acd, 0.8)); },
+    opaleyes_watch: (g, [r, w]) => { cyl(g, 0.24, 0.3, 0.84, w, 0, 0.42, 0, 10); cone(g, 0.32, 0.34, r, 0, 1.0, 0, 10); ball(g, 0.15, 0xffffff, 0, 0.66, 0.2); ball(g, 0.08, 0x2fb6c4, 0, 0.66, 0.31, glow(0x2fb6c4, 1.4)); },
+    statue_bondmaker: (g, [, w]) => { box(g, 0.5, 0.26, 0.5, 0xcfcabd, 0, 0.13, 0); cyl(g, 0.12, 0.14, 0.46, w, 0, 0.49, 0, 8); ball(g, 0.12, w, 0, 0.82, 0); ring(g, 0.1, 0.025, GOLD, 0.2, 0.55, 0.08); ring(g, 0.1, 0.025, GOLD, 0.3, 0.45, 0.08).rotation.y = 1.2; },
+    sky_baths: (g, [, w]) => { const water = { transparent: true, opacity: 0.85, ...glow(0x2a8aa6, 0.3) }; cyl(g, 0.46, 0.5, 0.18, w, 0, 0.09, 0, 14); cyl(g, 0.4, 0.4, 0.03, 0x58b8d6, 0, 0.19, 0, 14, water); cyl(g, 0.26, 0.3, 0.3, w, 0, 0.35, 0, 12); cyl(g, 0.22, 0.22, 0.03, 0x58b8d6, 0, 0.51, 0, 12, water); ball(g, 0.12, 0xffffff, 0.08, 0.62, 0, { transparent: true, opacity: 0.6 }); ball(g, 0.08, 0xffffff, -0.06, 0.74, 0.04, { transparent: true, opacity: 0.45 }); },
+    obelisk_crescent: (g, [, w]) => { box(g, 0.44, 0.12, 0.44, 0xcfcabd, 0, 0.06, 0); cone(g, 0.18, 1.1, w, 0, 0.67, 0, 4); ring(g, 0.14, 0.035, 0xffe28a, 0, 1.36, 0, Math.PI * 1.3, glow(0xffc030, 1.2)).rotation.z = 0.6; },
+    masons_guild: (g, [r, w]) => { box(g, 0.86, 0.46, 0.56, w, 0, 0.23, 0); const roof = cone(g, 0.64, 0.32, r, 0, 0.62, 0); roof.scale.x = 1.35; box(g, 0.06, 0.4, 0.06, 0x6b4a2f, 0.3, 0.98, 0); box(g, 0.2, 0.1, 0.1, 0x8d95a8, 0.3, 1.18, 0); for (const x of [-0.3, -0.1]) box(g, 0.16, 0.1, 0.1, 0xb4afa0, x, 0.05, 0.36); },
+    hollow_hill: (g) => { const hill = ball(g, 0.52, 0x5f9a45, 0, 0.02, 0); hill.scale.set(1, 0.75, 1); cyl(g, 0.15, 0.15, 0.04, 0x8a5530, 0, 0.17, 0.48, 14).rotation.x = Math.PI / 2; ball(g, 0.025, GOLD, 0.07, 0.17, 0.51); box(g, 0.06, 0.18, 0.06, 0x6b4a2f, 0.24, 0.48, -0.08); ball(g, 0.05, 0xdddddd, 0.24, 0.62, -0.08, { transparent: true, opacity: 0.6 }); },
+    southern_semaphore: (g, [r, w]) => { box(g, 0.4, 0.2, 0.4, 0xcfcabd, 0, 0.1, 0); cyl(g, 0.04, 0.05, 1.1, 0x6b4a2f, 0, 0.75, 0, 6); box(g, 0.44, 0.05, 0.04, 0x6b4a2f, 0, 1.12, 0).rotation.z = 0.5; box(g, 0.18, 0.12, 0.02, r, 0.2, 1.24, 0.02); box(g, 0.18, 0.12, 0.02, w, -0.2, 1.0, 0.02); ball(g, 0.05, 0xffc866, 0, 1.32, 0, glow(0xffa630, 1.4)); },
+    caterinas_grotto: (g) => { for (const [x, z, s] of [[-0.3, -0.1, 0.32], [0.28, -0.12, 0.3], [0, -0.3, 0.34]]) ball(g, s, 0x8d95a8, x, 0.18, z).scale.y = 1.1; ring(g, 0.3, 0.1, 0x7a8294, 0, 0.18, 0.04, Math.PI); cyl(g, 0.24, 0.26, 0.04, 0x58b8d6, 0, 0.03, 0.2, 14, { transparent: true, opacity: 0.85, ...glow(0x2a8aa6, 0.4) }); ball(g, 0.05, 0x8ad6ff, 0, 0.3, 0.02, glow(0x4aa6ff, 1.2)); },
+    treasury_okaver: (g, [, w]) => { box(g, 0.8, 0.48, 0.6, w, 0, 0.24, 0); ball(g, 0.3, GOLD, 0, 0.52, 0, glow(0xa8801a, 0.3)).scale.y = 0.6; box(g, 0.22, 0.28, 0.03, 0x3a2a1a, 0, 0.14, 0.31); coinStack(g, 0.3, 0.42, 4); coinStack(g, -0.3, 0.42, 3); },
+    prism_forge: (g, [r, w]) => { box(g, 0.8, 0.42, 0.56, w, 0, 0.21, 0); box(g, 0.8, 0.07, 0.6, r, 0, 0.45, 0); cyl(g, 0.08, 0.1, 0.5, 0x6b4a2f, -0.26, 0.7, -0.1, 8); ball(g, 0.12, 0xff7a30, 0, 0.18, 0.3, glow(0xff5a10, 1.6)); add(g, new THREE.ConeGeometry(0.16, 0.34, 3), 0xbfefff, 0.16, 0.66, 0.05, { transparent: true, opacity: 0.8, ...glow(0x8a6aff, 0.9) }).rotation.y = 0.5; },
+    eraflage_vineyard: (g, [r, w]) => { house(g, r, w, 0.5, 0.42, 0.34); for (const z of [-0.36, 0.36]) for (const x of [-0.36, -0.12, 0.12, 0.36]) { box(g, 0.03, 0.26, 0.03, 0x6b4a2f, x, 0.13, z); ball(g, 0.07, 0x5b2a6e, x, 0.24, z + 0.04); ball(g, 0.06, 0x4f9a54, x, 0.3, z - 0.02); } },
+    estival_festival: (g, [r, w]) => { cyl(g, 0.04, 0.04, 0.8, 0x6b4a2f, 0, 0.4, 0, 6); cone(g, 0.5, 0.42, r, 0, 0.72, 0, 8).scale.y = 0.9; cyl(g, 0.48, 0.5, 0.06, w, 0, 0.5, 0, 8); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, c = i % 2 ? 0xffc866 : 0xd9472b; ball(g, 0.04, c, Math.sin(a) * 0.48, 0.45, Math.cos(a) * 0.48, glow(c, 0.8)); } },
+    petal_promenade: (g, [r]) => { box(g, 0.24, 0.03, 0.96, 0xcfcabd, 0, 0.015, 0); for (const x of [-0.3, 0.3]) box(g, 0.06, 0.6, 0.06, 0x6b4a2f, x, 0.3, 0); ring(g, 0.3, 0.05, 0x4f9a54, 0, 0.6, 0, Math.PI); for (let i = 0; i <= 6; i++) { const a = i / 6 * Math.PI; ball(g, 0.06, i % 2 ? 0xff9ec4 : r, Math.cos(a) * 0.3, 0.6 + Math.sin(a) * 0.3, 0.04); } for (const z of [-0.36, 0.36]) for (const x of [-0.2, 0.2]) ball(g, 0.06, 0xff9ec4, x, 0.06, z); },
+    shrine_windseed: (g, [r, w]) => { box(g, 0.4, 0.3, 0.4, w, 0, 0.15, 0); cone(g, 0.34, 0.26, r, 0, 0.43, 0); const hub = new THREE.Group(); hub.position.set(0, 0.48, 0.26); g.add(hub); for (let i = 0; i < 4; i++) { const blade = box(hub, 0.08, 0.36, 0.02, i % 2 ? 0xe9dfd0 : 0x8ad6ff, 0, 0, 0); blade.geometry.translate(0, 0.18, 0); blade.rotation.z = i * Math.PI / 2 + 0.3; } ball(hub, 0.04, GOLD, 0, 0, 0.02); },
+  });
+  // Resources stored on a building (Warehouse, Oddity Shop, Museum) or held by a Cottage (Statue of the Bondmaker), as small cubes on top.
+  function addHeld(obj, list) {
+    if (!list.length) return;
+    obj.updateMatrixWorld(true);
+    const top = new THREE.Box3().setFromObject(obj).max.y / obj.scale.y;
+    list.forEach((res, i) => {
+      const m = cubeMesh(res); m.scale.setScalar(0.32);
+      m.position.set((i - (list.length - 1) / 2) * 0.25, top + 0.11, 0.05); m.rotation.y = 0.4 * i;
+      obj.add(m);
+    });
+  }
+  // A coin waiting on a square (The Petal Promenade, Caterina's Grotto): a gold disc in the corner, so a cube can share the square.
+  const coinMesh = () => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 16), mat(GOLD, { emissive: 0xffb830, emissiveIntensity: 0.7, metalness: 0.4, roughness: 0.4 })); m.castShadow = true; return m; };
   const SPIRE = (g, [r, w]) => { cyl(g, 0.4, 0.46, 0.2, 0xcfcabd, 0, 0.1, 0, 10); box(g, 0.3, 0.6, 0.3, w, 0, 0.5, 0); cone(g, 0.3, 0.4, r, 0, 1.0, 0); ball(g, 0.07, 0xffe28a, 0, 1.28, 0, { emissive: 0xffc030, emissiveIntensity: 1.4 }).castShadow = false; };
 
   // ---------- Camera: the Machi Koro 2 city switch, on stumps ----------
@@ -378,7 +437,7 @@ export function createGlade({ host, canvas, CARDS }) {
   const frameOf = id => { const sp = SPOTS[id]; return { x: sp.x + Math.sin(sp.yaw) * 0.3, z: sp.z + Math.cos(sp.yaw) * 0.3, yaw: sp.yaw, reach: 2.05 * sp.s + MARGIN, depth: 2.05 * sp.s + MARGIN * 0.6 }; };
   let viewing = null, view = { x: 0, z: 6, yaw: 0, reach: 3, depth: 3 }, flight = null, yawOff = 0, pitchOff = 0, dist = 12, hover = null;
   const wrapPi = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const api = { onView: null, onTile: null };
+  const api = { onView: null, onTile: null, onHover: null };
   function setView(id) {
     if (!SPOTS[id] || id === viewing) return;
     viewing = id; yawOff = 0; pitchOff = 0; hover = null;
@@ -435,14 +494,15 @@ export function createGlade({ host, canvas, CARDS }) {
         const placeEv = sigSeen && events.find(e => e.type === 'place' && e.player === id && e.cell && e.cell[0] === r && e.cell[1] === c);
         const buildEv = sigSeen && events.find(e => e.type === 'build' && e.player === id && e.cell[0] === r && e.cell[1] === c);
         const obj = cell.cube ? cubeHolder(cell.cube) : buildingGroup(cell.building);
-        obj.position.copy(pos); b.group.add(obj); b.objs[idx] = obj;
+        if (cell.building) addHeld(obj, cell.stored ?? (cell.held ? [cell.held] : []));
+        obj.position.copy(pos); obj.userData = { seat: id, r, c, building: cell.building ?? null }; b.group.add(obj); b.objs[idx] = obj;
         if (cell.building) spawnCritter(b, idx, r, c, obj, CARDS[cell.building]?.type ?? 'cottage', !!buildEv);
         if (placeEv) {
           obj.position.y = pos.y + 7; obj.rotation.y = 2.4;
           tween(720, t => { obj.position.y = pos.y + 7 * (1 - bounce(t)); obj.rotation.y = 2.4 * (1 - t); }, () => { obj.position.y = pos.y; obj.rotation.y = 0; sparkle(b.group, pos); });
         } else if (buildEv) {
           obj.scale.setScalar(0.001);
-          buildEv.consumed.forEach(([cr, cc], i) => {
+          (buildEv.consumed ?? []).forEach(([cr, cc], i) => {
             if (cr === r && cc === c) return;
             const from = cellLocal(cr, cc), flyCube = cubeHolder(buildEv.consumedRes[i]);
             flyCube.position.copy(from); b.group.add(flyCube);
@@ -451,6 +511,20 @@ export function createGlade({ host, canvas, CARDS }) {
           tween(800, t => obj.scale.setScalar(Math.max(0.001, 0.96 * easeOutBack(t))), () => { obj.scale.setScalar(0.96); sparkle(b.group, pos); }, 420);
         }
       }));
+    }
+    for (const id in boards) {
+      const b = boards[id], want = new Set((game.players[id]?.boardCoins ?? []).map(c => `${c.cell[0]},${c.cell[1]},${c.from}`));
+      for (const [key, m] of b.coins) if (!want.has(key)) {
+        b.coins.delete(key);
+        if (still || !sigSeen) { b.group.remove(m); continue; }
+        const y0 = m.position.y;
+        tween(520, t => { m.position.y = y0 + 1.2 * t; m.rotation.y = t * 9; m.scale.setScalar(1 - 0.6 * t); }, () => b.group.remove(m));
+      }
+      for (const key of want) if (!b.coins.has(key)) {
+        const [r, c] = key.split(',').map(Number), m = coinMesh(), pos = cellLocal(r, c);
+        m.position.set(pos.x + 0.3, pos.y + 0.04, pos.z + 0.3);
+        b.group.add(m); b.coins.set(key, m);
+      }
     }
     sigSeen = true;
   }
@@ -489,22 +563,38 @@ export function createGlade({ host, canvas, CARDS }) {
     ray.setFromCamera(mouse, camera);
     return ray.intersectObjects(tiles, false)[0]?.object ?? null;
   };
+  // The building under the pointer on any town, not only the one in view: { seat, r, c, id }.
+  const pickBuilding = ev => {
+    const r = canvas.getBoundingClientRect();
+    mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    const objs = Object.values(boards).flatMap(b => b.objs.filter(o => o?.userData.building));
+    let o = ray.intersectObjects(objs, true)[0]?.object;
+    while (o && !o.userData.building) o = o.parent;
+    return o ? { seat: o.userData.seat, r: o.userData.r, c: o.userData.c, id: o.userData.building } : null;
+  };
   let drag = null;
-  canvas.addEventListener('pointerdown', ev => { drag = { x: ev.clientX, y: ev.clientY, yaw: yawOff, pitch: pitchOff, moved: false }; canvas.setPointerCapture(ev.pointerId); });
+  canvas.addEventListener('pointerdown', ev => {
+    drag = { x: ev.clientX, y: ev.clientY, yaw: yawOff, pitch: pitchOff, moved: false }; canvas.setPointerCapture(ev.pointerId);
+    if (ev.pointerType === 'touch') api.onHover?.(pickBuilding(ev), ev);
+  });
   canvas.addEventListener('pointermove', ev => {
     if (drag) {
       const dx = ev.clientX - drag.x, dy = ev.clientY - drag.y;
       if (Math.abs(dx) + Math.abs(dy) > 6) drag.moved = true;
       if (drag.moved) { yawOff = Math.max(-0.4, Math.min(0.4, drag.yaw - dx * 0.003)); pitchOff = Math.max(-0.2, Math.min(0.25, drag.pitch + dy * 0.002)); }
     }
+    if (ev.pointerType !== 'touch' || drag) api.onHover?.(drag?.moved ? null : pickBuilding(ev), ev);
     hover = pick(ev);
     canvas.style.cursor = hover && legal.has(`${hover.userData.r},${hover.userData.c}`) ? 'pointer' : drag ? 'grabbing' : 'grab';
   });
   canvas.addEventListener('pointerup', ev => {
     const d = drag; drag = null;
+    if (ev.pointerType === 'touch') api.onHover?.(null, ev);
     if (d && !d.moved) { const t = pick(ev); if (t) api.onTile?.(t.userData.r, t.userData.c, { x: ev.clientX, y: ev.clientY }); }
   });
-  canvas.addEventListener('pointerleave', () => { hover = null; });
+  canvas.addEventListener('pointerleave', () => { hover = null; api.onHover?.(null); });
+  canvas.addEventListener('pointercancel', () => { drag = null; api.onHover?.(null); });
 
   let frameNo = 0;
   function frame(t) {
@@ -577,8 +667,8 @@ export function createGlade({ host, canvas, CARDS }) {
     return url;
   }
 
-  function tileXY(r, c) {
-    const p = cellLocal(r, c).clone(); boards[youId].group.localToWorld(p); p.y += 0.1; p.project(camera);
+  function tileXY(r, c, seat = youId) {
+    const p = cellLocal(r, c).clone(); boards[seat].group.localToWorld(p); p.y += 0.1; p.project(camera);
     const rc = canvas.getBoundingClientRect();
     return { x: rc.left + (p.x * 0.5 + 0.5) * rc.width, y: rc.top + (-p.y * 0.5 + 0.5) * rc.height };
   }
@@ -594,7 +684,7 @@ export function createGlade({ host, canvas, CARDS }) {
     }
     return n;
   }
-  Object.assign(api, { setTable, sync, setView, setLegal, setGhost, modelImage, tileXY, visibleCritters });
+  Object.assign(api, { setTable, sync, celebrate, setView, setLegal, setGhost, modelImage, tileXY, visibleCritters });
   Object.defineProperties(api, { viewing: { get: () => viewing }, flying: { get: () => !!flight } });
   return api;
 }

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, getLegalActions, getPlayerView, assertInvariants } from '../src/engine.js';
+import { createGame, applyAction, getLegalActions, getPlayerView, assertInvariants, BASE_CHARTER } from '../src/engine.js';
 import { orientations } from '../src/patterns.js';
-import { CARDS } from '../src/content.js';
+import { CARDS, BUILDINGS, MONUMENTS } from '../src/content.js';
 
 const GAMES = Number(process.env.TT_RANDOM_GAMES ?? 200);
 const MAX_ACTIONS = 5000;
@@ -33,6 +33,11 @@ const stillFits = (p, target) => target?.every(({ r, c, res }) => p.grid[r][c] =
 // large buildings and monuments get built, but still only picks from the legal list.
 function choose(s, id, legal, policy, targets, pick, rnd) {
   if (policy === 'uniform') return pick(legal);
+  // Decisions opened by a card: take the card's offer rather than skip it, so its effect gets played.
+  const offer = legal.filter(a => !/Skip$/.test(a.type) && !['name', 'place', 'build', 'done', 'finishTown'].includes(a.type));
+  if (offer.length && legal.every(a => !['place', 'build', 'name'].includes(a.type)) && rnd() < 0.85) return pick(offer);
+  const takes = legal.filter(a => a.type === 'oddityTake');
+  if (takes.length && rnd() < 0.5) return pick(takes);
   const p = s.players[id];
   if (!stillFits(p, targets.get(id))) targets.set(id, chooseTarget(s, id, pick));
   const target = targets.get(id) ?? [];
@@ -41,7 +46,8 @@ function choose(s, id, legal, policy, targets, pick, rnd) {
   const builds = legal.filter(a => a.type === 'build');
   const onTarget = builds.filter(a => key(a.cells) === key(target.map(({ r, c }) => [r, c])));
   if (onTarget.length) { targets.delete(id); return pick(onTarget); }
-  if (builds.length && rnd() < 0.3) { targets.delete(id); return pick(builds); }
+  // Building more than once a round earns coins, which the coin cards need.
+  if (builds.length && rnd() < (p.built ? 0.6 : 0.3)) { targets.delete(id); return pick(builds); }
   const named = legal.filter(a => a.type === 'name' && needed.some(n => n.res === a.resource));
   if (named.length) return pick(named);
   const places = legal.filter(a => a.type === 'place' && a.cell);
@@ -60,7 +66,8 @@ function record(s, action, legal) {
     tally(`build:${action.building}`);
     if (!action.cells.some(([r, c]) => r === action.at[0] && c === action.at[1])) tally('shed placed away from its cubes');
   }
-  if (action.type === 'name' && legal.length < 5) tally('bank blocks naming');
+  if (action.type === 'name' && legal.filter(a => a.type === 'name').length < 5) tally('bank blocks naming');
+  if (action.type === 'grovePlace' || action.type === 'masonsPlace' || action.type === 'opaleyePlace' || action.type === 'prismBuild') tally(`build:${action.building ?? 'opaleye'}`);
   const fortSkipped = o => o !== s.masterBuilder && s.players[o].status === 'active' && s.players[o].monumentBuilt && s.players[o].monument === 'fort_ironweed';
   if (s.phase === 'name' && s.order.some(fortSkipped)) tally('fort owner skipped');
 }
@@ -80,7 +87,10 @@ function playRandom(options, rnd, policy) {
       assert.equal(getPlayerView(s, viewer).pending !== null, viewerLegal.length > 0, `${viewer} has a pending decision exactly when it has legal actions`);
     }
     const [id, legal] = pick(movers);
-    const action = choose(s, id, legal, policy, targets, pick, rnd);
+    // The hoarder builds like the builder but never spends coins on resources, so the cards that cost coins get played.
+    const kept = policy === 'hoarder' ? legal.filter(a => a.via !== 'coin') : legal;
+    const builds = kept.filter(a => a.type === 'build');
+    const action = policy === 'hoarder' && builds.length && rnd() < 0.8 ? pick(builds) : choose(s, id, kept.length ? kept : legal, policy === 'hoarder' ? 'builder' : policy, targets, pick, rnd);
     s = applyAction(s, id, action);
     assertInvariants(s);
     record(s, action, legal);
@@ -94,18 +104,18 @@ function playRandom(options, rnd, policy) {
   return s;
 }
 
-for (const fortune of [false, true]) {
+for (const charter of ['base', 'random']) for (const fortune of [false, true]) {
   for (const monuments of [false, true]) {
-    test(`${GAMES} random full games with fortune ${fortune ? 'on' : 'off'} and monuments ${monuments ? 'on' : 'off'}`, () => {
-      const rnd = lcg(1000 + (fortune ? 2 : 0) + (monuments ? 1 : 0));
+    test(`${GAMES} random full games, ${charter} charter, fortune ${fortune ? 'on' : 'off'}, monuments ${monuments ? 'on' : 'off'}, 1 to 6 players`, () => {
+      const rnd = lcg(1000 + (charter === 'base' ? 4 : 0) + (fortune ? 2 : 0) + (monuments ? 1 : 0));
       for (let game = 0; game < GAMES; game++) {
         const n = 1 + (game % 6);
         const variant = n === 1 ? 'solo' : rnd() < 0.2 ? 'townHall' : 'standard';
         const options = {
           players: ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n), seed: Math.floor(rnd() * 2 ** 31),
-          variant, fortune, monuments, cavern: rnd() < 0.3,
+          variant, fortune, monuments, cavern: rnd() < 0.3, ...(charter === 'base' ? { buildings: BASE_CHARTER } : {}),
         };
-        const policy = Math.floor(game / 6) % 2 ? 'builder' : 'uniform';
+        const policy = ['uniform', 'builder', 'hoarder'][Math.floor(game / 6) % 3];
         try { playRandom(options, rnd, policy); } catch (e) { e.message += ` (${policy} policy, options ${JSON.stringify(options)})`; throw e; }
       }
     });
@@ -115,11 +125,10 @@ for (const fortune of [false, true]) {
 test('random games exercised every action, placement route and special building', { skip: GAMES < 200 && 'needs the full game count' }, () => {
   const expected = [
     'keepMonument', 'name', 'place', 'build', 'done', 'finishTown', 'guildReplace', 'guildSkip', 'grovePlace',
-    'via:coin', 'via:factory', 'via:warehouse', 'via:cavern',
-    'build:bank', 'build:shed', 'build:trading_post', 'build:root_cellar', 'build:tithe_barn',
-    'build:architects_guild', 'build:cathedral_of_caterina', 'build:archive_second_age', 'build:barrett_castle',
-    'build:fort_ironweed', 'build:grove_university', 'build:mandras_palace', 'build:shrine_elder_tree',
-    'build:silva_forum', 'build:the_starloom',
+    'via:coin', 'via:factory', 'via:warehouse', 'via:cavern', 'via:oddity', 'via:museum', 'via:bondmaker',
+    'oddityTake', 'opaleyePick', 'opaleyePlace', 'petalMark', 'masonsSpend', 'prismBuild', 'cathedralSwap', 'semaphorePlace',
+    // Coins are scarce in random play, so choices that need 2 or more coins are rare here. cards.test.js drives each directly.
+    ...BUILDINGS.map(b => `build:${b.id}`), ...MONUMENTS.filter(m => m.id !== 'estival_festival').map(m => `build:${m.id}`),
     'shed placed away from its cubes', 'bank blocks naming', 'fort owner skipped',
   ];
   const missing = expected.filter(key => !seen.has(key));

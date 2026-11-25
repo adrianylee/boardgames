@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see no-thanks/src/worker.js).
 // One SQLite Durable Object per room; the lobby and rules live in ./room.js and ../src/engine.js.
-import { createRoom, join, act, view, waitingOn, seated, removed, housekeep, startKick, castVote, kickView } from "./room.js";
+import { createRoom, join, act, view, waitingOn, builtMonuments, seated, removed, housekeep, startKick, castVote, kickView } from "./room.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -53,6 +53,11 @@ export class Room {
     for (const w of this.ctx.getWebSockets()) {
       try { w.send(this.frame(w.deserializeAttachment().id, online)); } catch {}
     }
+  }
+  // One-off table events (a monument going up). They are not part of the state frame, so a reconnecting seat never sees them replayed.
+  announce(events) {
+    const text = JSON.stringify({ type: "event", events });
+    for (const w of this.ctx.getWebSockets()) { try { w.send(text); } catch {} }
   }
   // The game view plus table talk (chat and the latest nudge), which live outside the rules engine.
   frame(id, online = this.online()) {
@@ -151,13 +156,15 @@ export class Room {
         await this.persist();
         return this.broadcast();
       }
-      const next = structuredClone(this.s);
+      const prev = this.s, next = structuredClone(prev);
       act(next, id, a);
       this.record.state = next;
       housekeep(this.record, this.online(), now);
       await this.persist();
       for (const w of this.ctx.getWebSockets()) if (!seated(next, w.deserializeAttachment()?.id)) w.close(4002, "Removed from the table");
       this.broadcast();
+      const events = builtMonuments(prev, next);
+      if (events.length) this.announce(events);
     } catch (e) {
       try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
     }

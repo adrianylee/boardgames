@@ -80,4 +80,4 @@ No Master Builder. Remove Inn, Bank, Fort Ironweed and Opaleye's Watch. Shuffle 
 | 10-17 | Builder's Apprentice |
 | 9 or less | Aspiring Architect |
 
-With Fortune, Solo does not use Oddity Shop, Schoolhouse or Southern Semaphore, and a player may spend 1 coin to place a different resource than the chosen card shows. Jeweler can be constructed only when the player can spend 1 coin (fortune p3). All four of these cards are unimplemented, so the engine never deals them.
+With Fortune, Solo does not use Oddity Shop, Schoolhouse or Southern Semaphore, and a player may spend 1 coin to place a different resource than the chosen card shows. Jeweler can be constructed only when the player can spend 1 coin (fortune p3). The engine removes the three and requires the coin for the Jeweler.

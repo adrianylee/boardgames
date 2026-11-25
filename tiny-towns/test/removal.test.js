@@ -112,13 +112,14 @@ test('removing the last undecided player during setup also works when others hav
 test('removing a player in the middle of a Guild or Grove step discards it', () => {
   for (const step of ['guild', 'grove']) {
     let s = name(start(['a', 'b']));
-    s.players.b.step = step; s.players.b.guildLeft = step === 'guild' ? 2 : 0;
+    s.players.b.step = 'build'; s.players.b.tasks = [step === 'guild' ? { kind: 'guild', left: 2 } : { kind: 'grove' }];
     s = turn(s, 'a');
     assert.equal(s.round, 1);
     const after = removePlayer(s, 'b');
     assert.equal(after.round, 2, `${step} no longer blocks the round`);
     assert.equal(after.players.b.step, 'complete');
-    assert.equal(after.players.b.guildLeft, 0);
+    assert.deepEqual(after.players.b.tasks, []);
+    assert.equal(getPlayerView(after, 'b').pending, null);
   }
 });
 

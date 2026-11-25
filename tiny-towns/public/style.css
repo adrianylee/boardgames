@@ -102,11 +102,6 @@ input[type="checkbox"] { accent-color: var(--amber); width: 20px; height: 20px; 
 .d-charter .tt-count { position: absolute; top: -6px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #9be37d; color: #0e1a1f; display: grid; place-items: center; font-size: 11px; font-weight: 700; } .tt-count:empty { display: none !important; }
 .tt-card.ready { border-color: #9be37d; background: #1d3a33; cursor: pointer; } .tt-card.ready:hover, .tt-card.on { background: #4a3a14; border-color: var(--amber); transform: translateY(-2px); box-shadow: 0 0 14px #ffb84d55; }
 .tt-card.mon { border-color: #b8465a; } .tt-card.built { opacity: .55; }
-.d-tip { position: absolute; top: calc(100% + 8px); left: 0; z-index: 30; width: 250px; display: none; flex-direction: column; gap: 5px; padding: 8px 10px; background: #0e1a1f; border: 1px solid var(--amber); border-radius: 6px; box-shadow: 0 0 22px #ffb84d44, 0 12px 28px #000b; font-size: 12px; line-height: 1.35; white-space: normal; pointer-events: none; }
-.d-tip b { font-family: 'Cinzel'; color: var(--amber); font-size: 13px; }
-.d-tip .tt-pat { --pat: 9px; }
-.tt-card:hover .d-tip, .tt-card:focus .d-tip, .tt-card:focus-visible .d-tip { display: flex; }
-.d-charter .tt-card:nth-last-child(-n+3) .d-tip { left: auto; right: 0; }
 .tt-pat { display: inline-grid; grid-template-columns: repeat(var(--pw), var(--pat, 10px)); grid-template-rows: repeat(var(--ph), var(--pat, 10px)); gap: 1px; }
 .tt-pat i { display: block; border-radius: var(--pat-r, 2px); }
 .res-wood { --c: var(--wood); } .res-wheat { --c: var(--wheat); } .res-brick { --c: var(--brick); } .res-glass { --c: var(--glass); } .res-stone { --c: var(--stone); }
@@ -256,3 +251,68 @@ input[type="checkbox"] { accent-color: var(--amber); width: 20px; height: 20px; 
 .kickbtns .btn[disabled] { opacity: .55; cursor: default; }
 .removed-card { margin: 8vh auto auto; width: min(520px, 100%); text-align: center; padding: 28px 26px; display: grid; gap: 14px; justify-items: center; }
 .removed-card h1 { margin: 0; }
+
+/* Hover details: one tooltip for every card, town building and monument mark. It never takes clicks. */
+#tip { position: fixed; left: 0; top: 0; z-index: 95; width: min(330px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: #0e1a1ffa; border: 1px solid var(--amber); border-radius: 8px; box-shadow: 0 0 22px #ffb84d44, 0 12px 28px #000b; font-size: 12px; line-height: 1.35; color: var(--cream); pointer-events: none; }
+#tip[hidden] { display: none; }
+#tip p { margin: 0; }
+.tip-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; } .tip-head b { font-family: 'Cinzel'; color: var(--amber); font-size: 15px; line-height: 1.15; } .tip-head small { opacity: .7; font-size: 11px; }
+.tip-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 10.5px; letter-spacing: .6px; text-transform: uppercase; opacity: .9; } .tip-meta em { font-style: normal; padding: 0 6px; border: 1px solid #ffffff44; border-radius: 3px; }
+.tip-type[data-type="monument"] { color: #e0707f; }
+#tip .tt-pat { --pat: 15px; gap: 2px; --pat-r: 3px; }
+.tip-pat { padding: 2px 0; }
+.tip-score { font-weight: 600; }
+.tip-clar { padding: 6px 8px; background: #ffffff0d; border-left: 3px solid var(--amber); border-radius: 3px; opacity: .95; } .tip-clar b { font: 700 10px 'Cinzel'; letter-spacing: 1px; text-transform: uppercase; color: var(--amber); margin-right: 4px; }
+.tip-note { font-size: 11px; font-style: italic; color: #ffcf8a; }
+.tip-now { padding-top: 5px; border-top: 1px solid #ffffff22; color: #9be37d; font-size: 13px; } .tip-now small { color: var(--cream); opacity: .7; }
+
+/* A monument going up: a bottom-right card like the nudge, with the town's button glowing. */
+.toast.monument { display: flex; align-items: center; gap: 10px; border-color: #ffd36a; background: linear-gradient(135deg, #3a2a0cf5, #0e1a1ff5); box-shadow: 0 0 26px #ffb84d88, 0 6px 22px #000a; animation: d-in .35s both, mon-pop 5s ease-out both; }
+.toast.monument .mon-art { width: 52px; height: 52px; flex: none; } .toast.monument .mon-art .model { width: 100%; height: 100%; }
+.toast.monument .mon-text { display: grid; gap: 2px; min-width: 0; } .toast.monument b { font-family: 'Cinzel'; font-size: 15px; line-height: 1.2; } .toast.monument small { font-size: 12px; opacity: .85; line-height: 1.3; }
+@keyframes mon-pop { 0% { transform: scale(.92); } 8% { transform: scale(1.05); } 16%, 100% { transform: scale(1); } }
+.d-town.celebrate { animation: town-glow 1.1s ease-in-out 4; }
+@keyframes town-glow { 0%, 100% { box-shadow: 0 0 0 #ffd36a00; } 50% { box-shadow: 0 0 18px #ffd36a; border-color: #ffd36a; } }
+.gz-mon { color: #ffcf8a; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .toast.monument, .d-town.celebrate { animation: none; } }
+
+/* ---------- lobby: buildings mode, the charter strip and its editor ---------- */
+.mini-seg { display: inline-flex; flex: none; border: 1px solid #ffb84d88; border-radius: 5px; overflow: hidden; }
+.mini-seg button { background: #14262d; border: 0; padding: 5px 10px; font: 600 12px 'Cinzel'; letter-spacing: .5px; color: var(--cream); }
+.mini-seg button[aria-pressed="true"] { background: #8a5a14; color: #fff; }
+.mini-seg button:disabled { cursor: default; opacity: .85; }
+.charter-strip { margin-top: 16px; } .charter-strip .label small { font: italic 500 12px 'Lora'; color: var(--moss); letter-spacing: 0; text-transform: none; margin-left: 6px; }
+.lc-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.lc-card { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 8px 4px 4px; background: #14262d; border: 1px solid #ffffff22; border-radius: 6px; text-align: left; cursor: default; }
+.lc-card[data-act] { cursor: pointer; } .lc-card[data-act]:hover { background: #26454f; border-color: var(--amber); transform: translateY(-1px); }
+.lc-card.on { border-color: var(--amber); background: #3a2e14; box-shadow: 0 0 10px #ffb84d44; }
+.lc-art { width: 46px; height: 46px; flex: none; }
+.lc-body { display: grid; gap: 2px; min-width: 0; } .lc-body small { font: 600 9.5px 'Cinzel'; letter-spacing: 1px; text-transform: uppercase; color: var(--moss); }
+.lc-body b { font-family: 'Cinzel'; font-size: 12.5px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lc-body .tt-pat { --pat: 8px; }
+.lc-tools { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.modal-card.wide { width: min(980px, 100%); }
+.ce-type { margin: 10px 0; } .ce-type h3 { margin: 0 0 6px; font: 700 12px 'Cinzel'; letter-spacing: 2px; text-transform: uppercase; color: var(--amber); }
+.ce-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
+
+/* ---------- monument pick, over the table ---------- */
+.tt-pick { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 18px; background: radial-gradient(ellipse at 50% 40%, #0e1a1fcc, #050b0ef2); text-align: center; overflow: auto; }
+.tt-pick h2 { margin: 0; font-family: 'Cinzel'; color: var(--amber); letter-spacing: 2px; font-size: clamp(18px, 3vh, 26px); text-shadow: 0 0 18px #ffb84d66; }
+.tt-pick > p { margin: 0; opacity: .85; max-width: 40em; font-size: 14px; }
+.pick-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 16px; max-width: 100%; }
+.pick-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 14px 14px; background: #0e1a1ff2; border: 1px solid #b8465a; border-radius: 10px; box-shadow: 0 12px 34px #000b; min-width: 0; }
+.pick-card:hover { box-shadow: 0 0 26px #b8465a88, 0 12px 34px #000b; }
+.pick-art { width: clamp(90px, 18vh, 150px); height: clamp(90px, 18vh, 150px); }
+.pick-card h3 { margin: 0; font-family: 'Cinzel'; color: var(--amber); font-size: 17px; } .pick-card h3 em { font: italic 500 11px 'Lora'; color: var(--moss); }
+.pick-card .tt-pat { --pat: 13px; gap: 2px; --pat-r: 3px; }
+.pick-score { margin: 0; font-weight: 600; font-size: 13.5px; line-height: 1.35; }
+.pick-clar { margin: 0; font-size: 12px; line-height: 1.35; opacity: .85; text-align: left; padding: 5px 8px; background: #ffffff0d; border-left: 3px solid var(--amber); border-radius: 3px; } .pick-clar b { font: 700 10px 'Cinzel'; letter-spacing: 1px; color: var(--amber); margin-right: 4px; }
+.pick-card .btn { margin-top: auto; }
+.pick-wait { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; min-width: 220px; } .pick-wait li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #14262d; border-radius: 6px; } .pick-wait b { flex: 1; text-align: left; font-family: 'Cinzel'; } .pick-wait small { color: var(--moss); font-style: italic; }
+@media (max-width: 700px) { .pick-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- card decisions in the right column ---------- */
+.task-art .model { width: 34px; height: 34px; }
+.tt-pair { display: inline-flex; gap: 3px; } .tt-pair .tt-cube { --blk: clamp(14px, 2.4vh, 22px); }
+.coins-pick .d-btn { font-size: 12px; padding: 5px 12px; }
+.tt-generic .d-go { font-size: 12px; padding: 6px 14px; text-align: left; }
+.opal { display: inline-flex; gap: 1px; flex: none; } .opal-chip { width: 18px; height: 18px; display: block; cursor: help; }

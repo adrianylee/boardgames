@@ -111,7 +111,7 @@ const read = p => p.evaluate(() => {
   const g = S.game, me = g.players[S.youId], f = t.flow();
   return { phase: g.phase, step: me.step, status: me.status, coins: me.coins, round: g.round, mine: S.waiting.includes(S.youId), pending: !!t.pending, ended: g.phase === 'ended', viewing: t.glade.viewing === S.youId, flying: t.glade.flying,
     types: [...new Set(S.legal.map(a => a.type))], builds: [...new Set(S.legal.filter(a => a.type === 'build').map(a => a.building))], vias: [...new Set(S.legal.filter(a => a.type === 'place').map(a => a.via ?? 'normal'))],
-    flow: f && { kind: f.kind, stage: f.stage, cells: f.cells ? [...f.cells] : [], options: f.options ?? null, route: f.route, routes: f.routes ?? null }, names: S.players.map(p => p.name), mb: g.masterBuilder === S.youId, guildLeft: me.guildLeft, grid: me.grid, named: g.named, supply: g.supply };
+    flow: f && { kind: f.kind, stage: f.stage, cells: f.cells ? [...f.cells] : [], options: f.options ?? null, route: f.route, routes: f.routes ?? null }, names: S.players.map(p => p.name), mb: g.masterBuilder === S.youId, grid: me.grid, named: g.named, supply: g.supply };
 });
 const tileClick = async (p, r, c) => { const xy = await p.evaluate(([r, c]) => window.__tt.glade.tileXY(r, c), [r, c]); await p.mouse.click(xy.x, xy.y); };
 const cornerClicks = [];
@@ -183,21 +183,21 @@ async function step(i, state) {
       await ck(p, '[data-act=done]'); stats.rounds = (stats.rounds ?? 0) + 1; return false;
     }
     if (f.stage === 'cells' || f.stage === 'at') { const [r, c] = pick(f.cells).split(',').map(Number); await tileClick(p, r, c); return false; }
-    if (f.stage === 'choose') { await ck(p, `.tt-actions [data-act=pickchoose][data-val="${pick(f.options)}"]`); return false; }
+    if (f.stage === 'choose') { await ck(p, `.tt-actions [data-act=pickchoose][data-val='${pick(f.options)}']`); return false; }
     return false;
   }
   if (f.kind === 'guild') {
     stats.guild++;
-    if (rnd() < 0.15) { await ck(p, '[data-act=guildskip]'); return false; }
+    if (rnd() < 0.15) { await ck(p, '[data-act=act]:has-text("Done replacing")'); return false; }
     if (f.stage === 'cell') { const [r, c] = pick(f.cells).split(',').map(Number); await tileClick(p, r, c); return false; }
     if (f.stage === 'building') { await ck(p, `.guild-chip[data-b="${pick(f.options)}"]`); return false; }
-    if (f.stage === 'choose') { await ck(p, `.tt-actions [data-act=gsel][data-val="${pick(f.options)}"]`); return false; }
+    if (f.stage === 'choose') { await ck(p, `.tt-actions [data-act=tsel][data-val='${pick(f.options)}']`); return false; }
   }
   if (f.kind === 'grove') {
     stats.grove = (stats.grove ?? 0) + 1;
     if (f.stage === 'cell') { const [r, c] = pick(f.cells).split(',').map(Number); await tileClick(p, r, c); return false; }
     if (f.stage === 'building') { await ck(p, `.guild-chip[data-b="${pick(f.options)}"]`); return false; }
-    if (f.stage === 'choose') { await ck(p, `.tt-actions [data-act=gsel][data-val="${pick(f.options)}"]`); return false; }
+    if (f.stage === 'choose') { await ck(p, `.tt-actions [data-act=tsel][data-val='${pick(f.options)}']`); return false; }
   }
   return false;
 }

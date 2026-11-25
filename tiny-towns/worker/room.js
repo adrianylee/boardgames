@@ -1,5 +1,5 @@
 // Lobby and table logic around the rules engine. Pure functions over plain JSON; the Durable Object persists and broadcasts.
-import { createGame, applyAction, removePlayer, getPlayerView, getLegalActions } from "../src/engine.js";
+import { createGame, applyAction, removePlayer, getPlayerView, getLegalActions, randomCharter, charterChoices, BASE_CHARTER } from "../src/engine.js";
 
 export const MAX_PLAYERS = 6;
 export const COLORS = ["#ef5350", "#4da3ff", "#ffe14d", "#b57bee", "#ff7eb6", "#2fd6b0"];
@@ -11,19 +11,33 @@ const pickColor = (taken) => {
 
 export function createRoom(code, name, id) {
   const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-  return { code, host: id, phase: "lobby", opts: { fortune: false, monuments: false }, players: [{ id, name, color }], game: null };
+  return { code, host: id, phase: "lobby", opts: { fortune: false, monuments: false, charter: "base", buildings: [...BASE_CHARTER] }, players: [{ id, name, color }], game: null };
+}
+
+// ---------- the town charter ----------
+// opts.charter is how the host chose it: "base" (the rulebook's first-game set), "random", or "custom" (edited slot by slot).
+// opts.buildings is the charter itself, the Cottage first and then one building per type, so everyone sees it before the start.
+const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+export const choicesFor = (s) => charterChoices({ players: s.players.length, fortune: s.opts.fortune });
+const roll = (s) => randomCharter({ players: s.players.length, fortune: s.opts.fortune }, seed());
+// Keeps the charter legal for the house rules and the table size. A slot that no longer fits is dealt again at random.
+function fitCharter(s) {
+  if ((s.opts.charter ??= "base") === "base") { s.opts.buildings = [...BASE_CHARTER]; return; }
+  const groups = choicesFor(s), fresh = roll(s);
+  s.opts.buildings = ["cottage", ...Object.keys(groups).map((type, i) => (s.opts.buildings ?? []).find((id) => groups[type].includes(id)) ?? fresh[i + 1])];
 }
 export function join(s, name, id) {
   if (s.phase !== "lobby") fail("This game has already started.");
   if (s.players.length >= MAX_PLAYERS) fail(`This table is full (${MAX_PLAYERS} players).`);
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken at this table.");
   s.players.push({ id, name, color: pickColor(s.players.map((p) => p.color)) });
+  fitCharter(s);
 }
 export const seated = (s, id) => s.players.some((p) => p.id === id);
 
 function tryStart(s) {
   const ids = s.players.map((p) => p.id);
-  return createGame({ players: ids, seed: crypto.getRandomValues(new Uint32Array(1))[0], fortune: s.opts.fortune, monuments: s.opts.monuments });
+  return createGame({ players: ids, seed: seed(), fortune: s.opts.fortune, monuments: s.opts.monuments, buildings: s.opts.buildings });
 }
 const startError = (s) => {
   try { tryStart(s); return null; } catch (e) { return e.message; }
@@ -32,10 +46,30 @@ const startError = (s) => {
 export function act(s, id, a) {
   if (!seated(s, id)) fail("You are not seated at this table.");
   switch (a?.type) {
-    case "opts":
+    case "opts": {
       if (s.host !== id || s.phase !== "lobby") fail("Only the host can change the setup.");
-      for (const k of Object.keys(s.opts)) if (typeof a.opts?.[k] === "boolean") s.opts[k] = a.opts[k];
+      const fortune = s.opts.fortune;
+      for (const k of ["fortune", "monuments"]) if (typeof a.opts?.[k] === "boolean") s.opts[k] = a.opts[k];
+      if (["base", "random"].includes(a.opts?.charter) && a.opts.charter !== s.opts.charter) {
+        s.opts.charter = a.opts.charter;
+        if (a.opts.charter === "random") s.opts.buildings = roll(s);
+      } else if (s.opts.charter === "random" && fortune !== s.opts.fortune) s.opts.buildings = roll(s);
+      fitCharter(s);
       return;
+    }
+    case "charterRoll":
+      if (s.host !== id || s.phase !== "lobby") fail("Only the host can change the setup.");
+      s.opts.charter = "random"; s.opts.buildings = roll(s);
+      return;
+    case "charterPick": {
+      if (s.host !== id || s.phase !== "lobby") fail("Only the host can change the setup.");
+      const type = Object.entries(choicesFor(s)).find(([, ids]) => ids.includes(a.building))?.[0];
+      if (!type) fail("That building cannot join the charter with these house rules.");
+      const groups = choicesFor(s);
+      s.opts.buildings = s.opts.buildings.map((b) => (groups[type].includes(b) ? a.building : b));
+      s.opts.charter = "custom";
+      return;
+    }
     case "start":
       if (s.host !== id) fail("Only the host can start.");
       if (s.phase !== "lobby") fail("The game has already started.");
@@ -52,12 +86,14 @@ export function act(s, id, a) {
       const target = s.players[a.index];
       if (!target || target.id === id) fail("Choose another player.");
       s.players = s.players.filter((p) => p.id !== target.id);
+      fitCharter(s);
       return;
     }
     case "leave":
       if (s.phase !== "lobby") return;
       s.players = s.players.filter((p) => p.id !== id);
       if (s.host === id && s.players.length) s.host = s.players[0].id;
+      if (s.players.length) fitCharter(s);
       return;
     case "play":
       if (s.phase !== "game") fail("The game has not started.");
@@ -65,6 +101,15 @@ export function act(s, id, a) {
       return;
     default: fail("Unknown action.");
   }
+}
+
+// Monuments completed between two room states, as table events. They are sent once to whoever is connected and never stored.
+export function builtMonuments(before, after) {
+  if (before.phase !== "game" || after.phase !== "game") return [];
+  return after.players.flatMap((p, i) => {
+    const was = before.game.players[p.id], now = after.game.players[p.id];
+    return !was?.monumentBuilt && now?.monumentBuilt && typeof now.monument === "string" ? [{ kind: "monument", player: i, monument: now.monument }] : [];
+  });
 }
 
 export function waitingOn(s) {
@@ -79,6 +124,7 @@ export function view(s, id, online = []) {
   const out = { code: s.code, phase: s.phase, opts: s.opts, you, youId: id, isHost: s.host === id, max: MAX_PLAYERS, players, game: null, legal: [], startError: null, removed: removed(s, id) };
   if (s.phase === "lobby") {
     out.startError = s.players.length < 1 ? "Nobody is seated." : startError(s);
+    out.charterChoices = choicesFor(s);
     return out;
   }
   const g = getPlayerView(s.game, id);

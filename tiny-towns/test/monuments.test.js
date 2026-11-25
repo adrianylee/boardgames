@@ -33,27 +33,29 @@ function readyToBuild(s, aCell = [3, 3]) {
   return s;
 }
 
-test('monument dealing: 2 each for 1 to 5 players, 1 each kept at once for 6, never an unimplemented card', () => {
-  const implemented = MONUMENTS.filter(m => m.status === 'complete' && m.pack === 'base').map(m => m.id);
-  assert.equal(implemented.length, 10);
+test('monument dealing: 2 each from the full pool for 1 to 6 players, base plus Fortune with the toggle', () => {
+  const base = MONUMENTS.filter(m => m.pack === 'base').map(m => m.id);
+  assert.equal(base.length, 14, 'the 14 known base monuments');
+  assert.equal(MONUMENTS.length, 24);
+  assert.ok(MONUMENTS.every(m => m.status === 'complete'));
   for (let n = 2; n <= 6; n++) {
     for (let seed = 1; seed <= 20; seed++) {
       const ids = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, n);
-      const s = createGame({ players: ids, seed, monuments: true, fortune: seed % 2 === 0 });
-      const per = n <= 5 ? 2 : 1;
-      assert.deepEqual(s.monumentDeal, { perPlayer: per, pool: 10 });
-      const dealt = ids.flatMap(id => s.players[id].monumentChoices ?? [s.players[id].monument]);
-      assert.equal(dealt.length, n * per);
+      const fortune = seed % 2 === 0;
+      const s = createGame({ players: ids, seed, monuments: true, fortune });
+      assert.deepEqual(s.monumentDeal, { perPlayer: 2, pool: fortune ? 24 : 14 });
+      const dealt = ids.flatMap(id => s.players[id].monumentChoices);
+      assert.equal(dealt.length, n * 2);
       assert.equal(new Set(dealt).size, dealt.length, 'no card is dealt twice');
-      for (const m of dealt) assert.ok(implemented.includes(m), `${m} is implemented`);
-      assert.equal(s.phase, per === 2 ? 'setup' : 'name');
-      if (per === 1) for (const id of ids) assert.ok(s.players[id].monument && !s.players[id].monumentChoices);
+      if (!fortune) for (const m of dealt) assert.ok(base.includes(m), `${m} is a base monument`);
+      assert.equal(s.phase, 'setup');
     }
   }
   for (let seed = 1; seed <= 30; seed++) {
     const solo = createGame({ players: ['solo'], seed, monuments: true });
-    assert.equal(solo.monumentDeal.pool, 9, 'Solo removes Fort Ironweed');
-    assert.ok(!solo.players.solo.monumentChoices.includes('fort_ironweed'));
+    assert.equal(solo.monumentDeal.pool, 12, "Solo removes Fort Ironweed and Opaleye's Watch");
+    assert.ok(!solo.players.solo.monumentChoices.some(m => ['fort_ironweed', 'opaleyes_watch'].includes(m)));
+    assert.equal(createGame({ players: ['solo'], seed, monuments: true, fortune: true }).monumentDeal.pool, 21, 'Solo with Fortune also removes Southern Semaphore');
   }
 });
 
@@ -92,7 +94,7 @@ test('Barrett Castle: 5 VP when fed with 1 feeding, and counts as 2 Cottages for
   const farm = board([['farm', 3, 3], ['barrett_castle', 0, 0], ['cottage', 0, 1], ['cottage', 0, 2], ['cottage', 0, 3], ['cottage', 1, 0]]);
   assert.equal(feeding(farm).fed.size, 4, 'one Farm feeds the Castle and 3 Cottages');
   assert.deepEqual(vpOf([['well', 1, 0], ['barrett_castle', 0, 0]], 'well'), [2]);
-  assert.deepEqual(vpOf([['temple', 1, 0], ['barrett_castle', 0, 0]], 'temple'), [4]);
+  assert.deepEqual(vpOf([['temple', 1, 0], ['barrett_castle', 0, 0], ['farm', 3, 3]], 'temple'), [4], 'a fed Castle is 2 fed Cottages');
   assert.deepEqual(vpOf([['chapel', 2, 2], ['barrett_castle', 0, 0], ['farm', 3, 3]], 'chapel'), [2]);
   assert.deepEqual(vpOf([['theater', 0, 0], ['barrett_castle', 0, 1], ['cottage', 1, 0]], 'theater'), [1], 'Theater sees one Cottage type');
   assert.equal(feeding(board([['greenhouse', 3, 3], ['cottage', 0, 0], ['barrett_castle', 0, 1], ['cottage', 0, 2]])).fed.size, 3, 'the Castle joins a Cottage group');
@@ -129,7 +131,6 @@ test('Grove University: 3 VP and one free charter building on any empty square, 
   s = readyToBuild(s);
   cubes(s, 'a', ['.B..', 'SGS.', '....', '....']);
   s = build(s, 'a', 'grove_university', [[0, 1], [1, 0], [1, 1], [1, 2]], [1, 1]);
-  assert.equal(s.players.a.step, 'grove');
   assert.deepEqual(getPlayerView(s, 'a').pending, { kind: 'grove', empty: 14 });
   const legal = getLegalActions(s, 'a');
   assert.ok(legal.every(a => a.type === 'grovePlace'), 'the placement is mandatory');
@@ -141,7 +142,7 @@ test('Grove University: 3 VP and one free charter building on any empty square, 
   assert.equal(code(() => applyAction(s, 'a', { type: 'grovePlace', building: 'factory', cell: [2, 2] })), 'INVALID_RESOURCE');
   s = applyAction(s, 'a', { type: 'grovePlace', building: 'factory', cell: [2, 2], choose: 'stone' });
   assert.deepEqual(s.players.a.grid[2][2], { building: 'factory', res: 'stone' });
-  assert.equal(s.players.a.step, 'build');
+  assert.equal(getPlayerView(s, 'a').pending.kind, 'build');
   assert.equal(s.players.a.built, 1, 'the free building is not a construction for coins');
   const full = withMonument('grove_university');
   let f = readyToBuild(full, [3, 3]);
@@ -191,13 +192,13 @@ test('The Starloom: 6, 3 or 2 VP by completion order, with same-round ties shari
   assert.deepEqual(['a', 'b', 'c', 'd'].map(id => scores[id].rows[0].vp), [6, 6, 2, 0]);
 });
 
-test('Opaleye\'s Watch and Statue of the Bondmaker stay unimplemented and are never dealt', () => {
-  for (const id of ['opaleyes_watch', 'statue_bondmaker']) assert.equal(CARDS[id].status, 'unimplemented');
-  for (let seed = 1; seed <= 40; seed++) {
-    const s = createGame({ players: ['a', 'b', 'c', 'd', 'e'], seed, monuments: true });
-    const dealt = s.order.flatMap(id => s.players[id].monumentChoices);
-    assert.ok(!dealt.includes('opaleyes_watch') && !dealt.includes('statue_bondmaker'));
+test("every base monument is dealt, Opaleye's Watch and Statue of the Bondmaker included", () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 60; seed++) {
+    const s = createGame({ players: ['a', 'b', 'c', 'd', 'e', 'f'], seed, monuments: true });
+    for (const id of s.order) s.players[id].monumentChoices.forEach(m => seen.add(m));
   }
+  assert.deepEqual([...seen].sort(), MONUMENTS.filter(m => m.pack === 'base').map(m => m.id).sort());
 });
 
 test('Bank: holds a chosen resource, each Bank a different one, and blocks its owner from naming it', () => {
@@ -222,9 +223,24 @@ test('Bank: holds a chosen resource, each Bank a different one, and blocks its o
   assert.equal(code(() => name(s, 'brick')), 'BANK_BLOCKED');
   assert.deepEqual(getLegalActions(s, 'a').map(a => a.resource), ['wood', 'wheat', 'glass', 'stone']);
   assert.deepEqual(getPlayerView(s, 'a').pending, { kind: 'name', resources: ['wood', 'wheat', 'glass', 'stone'] });
-  const all = structuredClone(s);
-  all.players.a.grid = board(['wood', 'wheat', 'brick', 'glass', 'stone'].map((res, i) => ['bank', 3 - Math.floor(i / 4), i % 4, { res }]));
-  assert.equal(getLegalActions(all, 'a').length, 5, 'with every resource blocked the Master Builder may name any');
+});
+
+test('Bank: with 5 Banks every resource is blocked, so that player is skipped as Master Builder', () => {
+  const five = grid => { grid.splice(0, 4, ...board(['wood', 'wheat', 'brick', 'glass', 'stone'].map((res, i) => ['bank', Math.floor(i / 4), i % 4, { res }]))); };
+  let s = createGame({ players: ['a', 'b', 'c'], seed: 2, buildings: ['farm', 'well', 'chapel', 'tavern', 'theater', 'bank'] });
+  assert.equal(s.masterBuilder, 'a');
+  five(s.players.b.grid);
+  s = name(s, 'wood');
+  for (const id of ['a', 'b', 'c']) s = place(s, id, [3, 3]);
+  for (const id of ['a', 'b', 'c']) s = applyAction(s, id, { type: 'done' });
+  assert.equal(s.masterBuilder, 'c', 'b would be next but its 5 Banks block every resource');
+  assert.equal(s.players.b.mbTurns, 0);
+  assert.ok(getLegalActions(s, 'c').some(a => a.type === 'name'));
+  assert.deepEqual(getLegalActions(s, 'b'), [], 'b waits while c names');
+  s = name(s, 'stone');
+  for (const id of ['a', 'b', 'c']) { if (s.players[id].grid.flat().every(Boolean)) continue; const at = [0, 1, 2, 3].flatMap(r => [0, 1, 2, 3].map(c => [r, c])).find(([r, c]) => !s.players[id].grid[r][c]); s = place(s, id, at); }
+  for (const id of ['a', 'b', 'c']) s = applyAction(s, id, { type: 'done' });
+  assert.equal(s.masterBuilder, 'a', 'the hammer goes round again without b');
 });
 
 test('Bank is dealt in random setups now that its effect is implemented', () => {

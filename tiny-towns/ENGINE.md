@@ -2,18 +2,20 @@
 
 The goal is a headless Tiny Towns engine whose presentation can be replaced without changing its rules.
 
-State is plain JSON and the reducer is pure. One state owns every grid, coin, deck and card location. A class hierarchy would make saves depend on executable objects. `applyAction` returns a new state and leaves its input untouched. Log entries are frozen and shared between successive states, because they never change once written. Everything else is copied. A `grovePlace` writes a `grove` log entry.
+State is plain JSON and the reducer is pure. One state owns every grid, coin, deck and card location. A class hierarchy would make saves depend on executable objects. `applyAction` returns a new state and leaves its input untouched. Log entries are frozen and shared between successive states, because they never change once written. Everything else is copied. Every construction writes a `build` entry with `how`: `build`, `prism`, `grove`, `masons`, `opaleye`, `treasury` or `cathedral`. A Guild replacement writes `replace`. Coins write `coin`, `spend` and `lose` entries with `amount` and `why`.
 
 ## Public API
 
 ```js
-import { createGame, applyAction, getPlayerView, getLegalActions, projectScores } from './src/engine.js';
+import { createGame, applyAction, getPlayerView, getLegalActions, projectScores, charterChoices, randomCharter, BASE_CHARTER } from './src/engine.js';
 const state = createGame({ players: ['a', 'b', 'c'], seed: 42 });
 const named = applyAction(state, state.masterBuilder, { type: 'name', resource: 'wood' });
 const placed = applyAction(named, 'a', { type: 'place', cell: [1, 2] });
 const view = getPlayerView(placed, 'a');
 const moves = getLegalActions(placed, 'a');
 ```
+
+`charterChoices({ players, variant, fortune })` lists the buildings each type slot may hold. `randomCharter(options, seed)` deals one charter. `BASE_CHARTER` is the rulebook's first-game set (base p2 and p3): Cottage, Farm, Well, Chapel, Tavern, Theater and Factory.
 
 `applyAction` throws `RuleError` with a stable `code` for invalid commands. Player IDs are opaque unique strings, in clockwise order. The hammer passes to the next seat.
 
@@ -23,10 +25,10 @@ const moves = getLegalActions(placed, 'a');
 | --- | --- |
 | `players` | 1 to 6 unique IDs. One player means Solo. |
 | `variant` | `standard` (default), `townHall` or `solo`. |
-| `fortune` | Host toggle for the Fortune expansion: coins, chest, and the Fortune buildings that are implemented. |
+| `fortune` | Host toggle for the Fortune expansion: coins, the chest, and the 12 Fortune buildings and 10 Fortune monuments. |
 | `cavern` | Host toggle for the Cavern rule. |
-| `monuments` | Host toggle. Deal 2 implemented monuments to each player to keep 1. With too few for 2 each (6 players), each player gets 1 and keeps it at once. `state.monumentDeal` is `{ perPlayer, pool }`. |
-| `buildings` | Optional list of 6 building IDs, one per type. The Cottage is always added. |
+| `monuments` | Host toggle. Every player is dealt 2 monuments and keeps 1 before round 1. The pool is the 14 base monuments, plus the 10 Fortune ones with Fortune, less those the variant removes. `state.monumentDeal` is `{ perPlayer: 2, pool }`. |
+| `buildings` | Optional charter: one building of each of the 6 types, with or without `cottage` (at most once). The Cottage is always in. Each must be usable with these options, or `INVALID_SUPPLY`. Without it the charter is dealt at random, keeping to at most 4 Fortune buildings (fortune p2). |
 | `firstPlayer` | Who starts with the hammer. Default first seat. |
 | `seed` | Integer seed for shuffling. |
 | `allowPartial` | Allow cards with `status: partial`. No card is partial now, so it has no effect. Kept for compatibility. |
@@ -34,12 +36,15 @@ const moves = getLegalActions(placed, 'a');
 
 ### Phases and steps
 
-`state.phase` is `setup` (choosing monuments), `name` (Master Builder names), `turns`, or `ended`. In `turns` each player has a `step`: `place`, `build`, `guild` (resolving Architect's Guild), `grove` (placing Grove University's free building), `done`, or `complete`. Players act in any order within a round. The round ends when every active player is `done`. A player's `status` is `active`, `complete` (town finished) or `left` (removed with `removePlayer`).
+`state.phase` is `setup` (choosing monuments), `name` (Master Builder names), `turns`, or `ended`. In `turns` each player has a `step`: `place`, `build`, `done`, or `complete`. Players act in any order within a round. The round ends when every active player is `done` with no decision waiting.
+
+A player's `tasks` is a queue of decisions opened by cards: a construction's follow-ups (Architect's Guild, Grove University, Opaleye's Watch, Petal Promenade, Masons' Guild, The Prism Forge, Cathedral) and interruptions from outside the turn (a neighbour building something on Opaleye's Watch, the chest filling under The Treasury at Okaver, Southern Semaphore after a placement). The first task must be resolved before anything else that player does, in any phase. A construction's own follow-ups go to the front, so they resolve before the decision that caused them continues. A task that can no longer be made, for want of an empty square, is dropped. A player's `status` is `active`, `complete` (town finished) or `left` (removed with `removePlayer`).
 
 ### Actions
 
 - `keepMonument { monument }`
-- `name { resource }` by the Master Builder. A resource held by one of the Master Builder's Banks is refused with `BANK_BLOCKED`, unless their Banks hold all 5.
+- `oddityTake { from, shop: [r, c], cell }` by the Master Builder before naming, once a turn: takes another player's Oddity Shop resource onto an empty square and gains 1 coin. If it fills the town, the town is complete and the hammer moves on.
+- `name { resource }` by the Master Builder. A resource held by one of the Master Builder's Banks is refused with `BANK_BLOCKED`. A player whose Banks hold all 5 resources is skipped as Master Builder and the hammer goes to the next active player that round.
 - `place { cell: [r, c] }` places the named resource.
   - Town Hall choice rounds add `resource`.
   - Solo adds `card`, the revealed card chosen.
@@ -47,9 +52,22 @@ const moves = getLegalActions(placed, 'a');
   - `via: 'factory'` with `resource` swaps the resource when you hold a Factory with the named resource.
   - `via: 'cavern'` sets the named resource aside (Cavern, not the Master Builder).
   - `via: 'warehouse'` with `warehouse: [r, c]` stores the named resource. Add `swap: { resource, cell }` to move a stored resource onto an empty square.
-- `build { building, cells, at, choose? }`. `cells` are all squares of the matched pattern. `at` is one of the squares whose cubes were removed, or any empty square for a Shed. `choose` is the resource for a Factory or Bank. Each of a player's Banks needs a different resource (`BANK_RESOURCE_USED`). A Trading Post cell in `cells` is wild and stays.
+  - `via: 'oddity'` with `shop: [r, c]` stores the named resource on an empty Oddity Shop.
+  - `via: 'museum'` returns a named resource that one of your Museums holds and gains 1 coin.
+  - `via: 'bondmaker'` with `cell` puts the named resource on one of your Cottages (Statue of the Bondmaker), 1 per Cottage.
+  - Every `via` route except `normal` needs a resource named by another player. In Town Hall and Solo the drawn card counts. While a Petal Promenade coin square is empty, such a resource must go on one (`PETAL`), so only `normal`, `coin` and `factory` remain.
+- `build { building, cells, at, choose? }`. `cells` are all squares of the matched pattern. `at` is one of the squares whose cubes were removed, or any empty square for a Shed or once Obelisk of the Crescent stands. `choose` is the resource for a Factory or Bank, or a sorted pair of resources for a Museum. Each of a player's Banks needs a different resource (`BANK_RESOURCE_USED`). A Trading Post cell in `cells` is wild and stays.
 - `guildReplace { cell, building, choose? }` and `guildSkip`, after constructing Architect's Guild.
 - `grovePlace { building, cell, choose? }`, after constructing Grove University. It puts any charter building on an empty square for free. It is mandatory and has no skip. Monuments are not allowed. It does not count as a construction for Fortune coins.
+- `opaleyePick { building }` three times after constructing Opaleye's Watch, then `opaleyePlace { cell, choose? }` when a neighbour builds one of them.
+- `petalMark { cell }` up to three times after constructing The Petal Promenade.
+- `masonsSpend { coins }`, then `masonsPlace { building, cell, choose? }` once per coin, after constructing Masons' Guild.
+- `prismBuild { building, cells, at, choose? }` or `prismSkip`, offered right after a construction when The Prism Forge stands and another layout shared its cubes.
+- `cathedralPay` or `cathedralSwap { cell, choose? }` after constructing a Cathedral.
+- `treasuryBuild { cell }` or `treasurySkip` when the chest fills to 4 under The Treasury at Okaver.
+- `semaphorePlace { cell }` or `semaphoreSkip` after placing a resource named by another player, under Southern Semaphore.
+
+Every construction, free or not, pays its building's cost and gets its benefit (fortune p3 special note): Mine, Root Cellar, Statue, Gamblers' Den, Teahouse and Shrine of the Windseed coins, the Jeweler's coin, the Parsonage check, Estival Festival's 2 coins, and Caterina's Grotto's coins on the center squares. Only constructions that remove resources (`build`, `prismBuild`) count towards the coin for building twice in a round.
 - `finishTown` for a full town that could still construct.
 - `done` ends a player's round after placing.
 
@@ -67,10 +85,21 @@ const moves = getLegalActions(placed, 'a');
 | `build` | `canFinish`: the town is full | `build`, `finishTown`, `done` |
 | `guild` | `remaining`: replacements left | `guildReplace`, `guildSkip` |
 | `grove` | `empty`: empty squares available | `grovePlace` |
+| `opaleyePick` | `remaining`, `chosen` | `opaleyePick` |
+| `opaleyePlace` | `building` | `opaleyePlace` |
+| `petal` | `remaining` | `petalMark` |
+| `masonsSpend` | `max`: the most coins worth spending | `masonsSpend` |
+| `masons` | `remaining`, `used` | `masonsPlace` |
+| `prism` | `built`, `buildings`: what the second building may be | `prismBuild`, `prismSkip` |
+| `cathedral` | `cell`, `canPay`, `civic`: the charter's civic building | `cathedralPay`, `cathedralSwap` |
+| `treasury` | none | `treasuryBuild`, `treasurySkip` |
+| `semaphore` | `resource` | `semaphorePlace`, `semaphoreSkip` |
+
+The `name` pending adds `oddity`, the offers `{ from, shop, resource }`, when an Oddity Shop holds something to take.
 
 ### Views
 
-`getPlayerView` removes the seed and the draw order, replaces other players' dealt monuments with a count and unbuilt kept monuments with `true`, and adds `viewer`, `pending` and `projected`. `projected` is `projectScores(state)`, the scores if every town ended now, with full breakdown per player. Boards, coins and buildings are public.
+`getPlayerView` removes the seed and the draw order, replaces other players' dealt monuments with a count and unbuilt kept monuments with `true`, adds each player's `coinCap` (4, or 5 once a monument with a coin slot stands), and adds `viewer`, `pending` and `projected`. `projected` is `projectScores(state)`, the scores if every town ended now, with full breakdown per player. Boards, coins and buildings are public.
 
 ## Removing a player
 
@@ -98,6 +127,6 @@ const moves = getLegalActions(placed, 'a');
 
 Run `npm test` and `npm run verify` with Node 22 or newer. `npm run verify -- <folder with the PDFs>` also checks the PDF hashes.
 
-## Unsupported
+## Content status
 
-Oddity Shop, Statue, Cathedral, Parsonage, Gamblers' Den, Schoolhouse, Jeweler, Teahouse, Museum, Mine, Opaleye's Watch, Statue of the Bondmaker and all 8 documented Fortune monuments. None of them is dealt or drawn. Values still waiting on the user are listed under "Pending user confirmation" in SOURCE_NOTES.md.
+Every card is implemented: 25 base buildings, 14 base monuments, 12 Fortune buildings and 10 Fortune monuments. The base box should hold 15 monuments, and one is still unknown. SOURCE_NOTES.md lists the values that are recalled rather than read from a card, and the rule questions waiting on the user.

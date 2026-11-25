@@ -24,9 +24,11 @@ export const BUILDINGS = Object.freeze(all.filter(c => !c.monument));
 export const MONUMENTS = Object.freeze(all.filter(c => c.monument));
 export const SOLO = Object.freeze(solo);
 export const BUILDING_TYPES = Object.freeze(['feeder', 'civic', 'chapel', 'tavern', 'shop', 'bank']);
+// The recommended first-game charter, base p2 and p3: Cottage, Chapel, Farm, Tavern, Well, Theater and Factory.
+export const BASE_CHARTER = Object.freeze(['cottage', 'farm', 'well', 'chapel', 'tavern', 'theater', 'factory']);
 export const CONTENT_STATUS = Object.freeze({
-  baseBuildings: '25 of 25 with patterns and complete',
-  baseMonuments: '12 of 12 with patterns, 10 complete, 2 unimplemented pending the user',
-  fortuneBuildings: '11 of 12 documented, 2 with scoring and effects, 9 unimplemented, Mine absent from the PDF',
-  fortuneMonuments: '8 of 10 documented, none implemented',
+  baseBuildings: '25 of 25 complete. 23 values from card faces, Chapel from base p2, Abbey recalled with no photo',
+  baseMonuments: '14 of 15 known and complete. Fort Ironweed, Grove University and Silva Forum are recalled with no photo',
+  fortuneBuildings: '12 of 12 complete from card faces',
+  fortuneMonuments: '10 of 10 complete from card faces',
 });

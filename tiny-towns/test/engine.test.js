@@ -348,8 +348,13 @@ test('Well, Chapel, Fountain, Millstone and Shed scoring', () => {
   assert.deepEqual(vpOf([['well', 1, 1], ['cottage', 0, 1], ['cottage', 1, 0], ['cottage', 2, 2]], 'well'), [2], 'diagonals do not count and unfed counts');
   assert.deepEqual(vpOf([['chapel', 0, 0], ['cottage', 0, 1], ['cottage', 1, 1], ['farm', 3, 3]], 'chapel'), [2]);
   assert.deepEqual(vpOf([['chapel', 0, 0], ['cottage', 0, 1]], 'chapel'), [0], 'unfed Cottages are 0 for Chapels');
-  assert.deepEqual(vpOf([['fountain', 1, 1], ['well', 0, 1], ['shed', 1, 0], ['millstone', 1, 2], ['well', 2, 1]], 'fountain'), [2], 'capped at 2');
-  assert.deepEqual(vpOf([['millstone', 1, 1], ['farm', 0, 1], ['bakery', 1, 0], ['farm', 1, 2]], 'millstone'), [2], 'capped at 2');
+  assert.deepEqual(vpOf([['fountain', 1, 1], ['well', 0, 1], ['shed', 1, 0], ['millstone', 1, 2], ['well', 2, 1]], 'fountain'), [2], 'a flat 2, not 1 per neighbour');
+  assert.deepEqual(vpOf([['fountain', 1, 1], ['well', 0, 1]], 'fountain'), [2], 'one civic neighbour is enough');
+  assert.deepEqual(vpOf([['fountain', 1, 1], ['farm', 0, 1], ['well', 2, 2]], 'fountain'), [0], 'only orthogonal civic neighbours');
+  assert.deepEqual(vpOf([['millstone', 1, 1], ['farm', 0, 1], ['bakery', 1, 0], ['farm', 1, 2]], 'millstone'), [2], 'a flat 2');
+  assert.deepEqual(vpOf([['millstone', 1, 1], ['farm', 0, 1]], 'millstone'), [2], 'a feeder alone');
+  for (const id of ['market', 'tailor', 'theater', 'bakery']) assert.deepEqual(vpOf([['millstone', 1, 1], [id, 1, 2]], 'millstone'), [2], id + ' is shop type');
+  assert.deepEqual(vpOf([['millstone', 1, 1], ['well', 1, 2], ['bank', 0, 1]], 'millstone'), [0], 'civic and bank types do not count');
   assert.deepEqual(vpOf([['millstone', 1, 1]], 'millstone'), [0]);
   assert.deepEqual(vpOf([['shed', 0, 0]], 'shed'), [1]);
 });
@@ -363,16 +368,21 @@ test('Abbey is isolated from tavern, shop and bank buildings only', () => {
   assert.deepEqual(vpOf([['abbey', 0, 0], ['inn', 1, 1]], 'abbey'), [3], 'diagonal');
 });
 
-test('Cloister scores each other Cloister in a corner, even from a non-corner, up to 4', () => {
+test('Cloister scores 1 for each Cloister in a corner, counting itself, up to 4', () => {
   const corners = [['cloister', 0, 0], ['cloister', 0, 3], ['cloister', 3, 0], ['cloister', 3, 3]];
-  assert.deepEqual(vpOf(corners, 'cloister'), [3, 3, 3, 3]);
-  assert.deepEqual(vpOf([...corners, ['cloister', 1, 1]], 'cloister').sort(), [3, 3, 3, 3, 4]);
+  assert.deepEqual(vpOf(corners, 'cloister'), [4, 4, 4, 4], 'a corner Cloister counts itself');
+  assert.deepEqual(vpOf([...corners, ['cloister', 1, 1]], 'cloister').sort(), [4, 4, 4, 4, 4]);
   assert.deepEqual(vpOf([['cloister', 1, 1]], 'cloister'), [0]);
+  assert.deepEqual(vpOf([['cloister', 0, 0]], 'cloister'), [1]);
+  assert.deepEqual(vpOf([['cloister', 0, 0], ['cloister', 1, 1], ['cloister', 3, 3]], 'cloister').sort(), [2, 2, 2]);
 });
 
-test('Temple needs 2 adjacent Cottages, fed or not', () => {
+test('Temple needs 2 adjacent fed Cottages', () => {
   assert.deepEqual(vpOf([['temple', 1, 1], ['cottage', 0, 1]], 'temple'), [0]);
-  assert.deepEqual(vpOf([['temple', 1, 1], ['cottage', 0, 1], ['cottage', 1, 0]], 'temple'), [4]);
+  assert.deepEqual(vpOf([['temple', 1, 1], ['cottage', 0, 1], ['cottage', 1, 0]], 'temple'), [0], 'unfed Cottages do not count');
+  assert.deepEqual(vpOf([['temple', 1, 1], ['cottage', 0, 1], ['cottage', 1, 0], ['farm', 3, 3]], 'temple'), [4]);
+  assert.deepEqual(vpOf([['temple', 1, 1], ['barrett_castle', 0, 1], ['farm', 3, 3]], 'temple'), [4], 'a fed Castle is 2 Cottages');
+  assert.deepEqual(vpOf([['temple', 1, 1], ['barrett_castle', 0, 1]], 'temple'), [0], 'an unfed Castle is not fed');
 });
 
 test('Almshouse total follows the count table and stays 26 beyond 6', () => {
@@ -418,7 +428,9 @@ test('Tavern group score: 2, 5, 9, 14, 20 and no more after the fifth', () => {
   assert.deepEqual([1, 2, 3, 4, 5, 6, 7].map(totalFor), [2, 5, 9, 14, 20, 20, 20]);
 });
 
-test('Bakery needs an adjacent feeder-type building', () => {
+test('Bakery needs an adjacent feeder-type or bank-type building', () => {
+  for (const id of ['bank', 'factory', 'trading_post', 'warehouse']) assert.deepEqual(vpOf([['bakery', 1, 1], [id, 1, 2]], 'bakery'), [3], id);
+  assert.deepEqual(vpOf([['bakery', 1, 1], ['market', 1, 2]], 'bakery'), [0], 'shops do not feed a Bakery');
   for (const id of ['farm', 'granary', 'greenhouse', 'orchard']) assert.deepEqual(vpOf([['bakery', 1, 1], [id, 1, 2]], 'bakery'), [3], id);
   assert.deepEqual(vpOf([['bakery', 1, 1], ['farm', 2, 2]], 'bakery'), [0], 'diagonal');
   assert.deepEqual(vpOf([['bakery', 1, 1], ['cottage', 1, 2]], 'bakery'), [0]);
@@ -432,11 +444,13 @@ test('Market scores itself plus others in one line, not both lines, up to 4', ()
   assert.deepEqual(vpOf([...row, ['market', 1, 0], ['market', 2, 0]], 'market').sort(), [3, 3, 4, 4, 4, 4]);
 });
 
-test('Tailor scores 1 plus each other Tailor in the 4 center squares, up to 5', () => {
+test('Tailor scores 1 plus each Tailor in the 4 center squares, counting itself, up to 5', () => {
   assert.deepEqual(vpOf([['tailor', 0, 0]], 'tailor'), [1]);
-  assert.deepEqual(vpOf([['tailor', 0, 0], ['tailor', 1, 1]], 'tailor').sort(), [1, 2], 'the outer Tailor gains from the center one, not the reverse');
+  assert.deepEqual(vpOf([['tailor', 1, 1]], 'tailor'), [2], 'a center Tailor counts itself');
+  assert.deepEqual(vpOf([['tailor', 0, 0], ['tailor', 1, 1]], 'tailor').sort(), [2, 2]);
   const centers = [[1, 1], [1, 2], [2, 1], [2, 2]].map(([r, c]) => ['tailor', r, c]);
-  assert.deepEqual(vpOf([...centers, ['tailor', 0, 0]], 'tailor').sort(), [4, 4, 4, 4, 5]);
+  assert.deepEqual(vpOf(centers, 'tailor'), [5, 5, 5, 5]);
+  assert.deepEqual(vpOf([...centers, ['tailor', 0, 0]], 'tailor').sort(), [5, 5, 5, 5, 5], 'the maximum is 5');
 });
 
 test('Theater counts unique other building types in its row and column, capped at 6', () => {
@@ -452,7 +466,7 @@ test('Theater counts unique other building types in its row and column, capped a
 test('Bank, Factory, Trading Post, Warehouse and monuments score as documented', () => {
   assert.deepEqual(vpOf([['bank', 0, 0]], 'bank'), [4]);
   assert.deepEqual(vpOf([['factory', 0, 0, { res: 'wood' }]], 'factory'), [0]);
-  assert.deepEqual(vpOf([['trading_post', 0, 0]], 'trading_post'), [0]);
+  assert.deepEqual(vpOf([['trading_post', 0, 0]], 'trading_post'), [1]);
   assert.deepEqual(vpOf([['warehouse', 0, 0, { stored: [] }]], 'warehouse'), [0]);
   assert.deepEqual(vpOf([['warehouse', 0, 0, { stored: ['wood', 'stone'] }]], 'warehouse'), [-2]);
   assert.deepEqual(vpOf([['architects_guild', 0, 0]], 'architects_guild'), [1]);
@@ -538,16 +552,16 @@ test('Architect\'s Guild replaces up to 2 buildings and then stops', () => {
   cubes(s, 'a', ['..G.', '.HS.', 'WB..', '....']);
   for (const c of [0, 1, 2]) s.players.a.grid[3][c] = { building: 'cottage' };
   s = buildAction(s, 'a', 'architects_guild', [[0, 2], [1, 1], [1, 2], [2, 0], [2, 1]], [2, 1]);
-  assert.equal(s.players.a.step, 'guild');
+  assert.equal(getPlayerView(s, 'a').pending.kind, 'guild');
   assert.ok(s.players.a.monumentBuilt);
   assert.ok(getLegalActions(s, 'a').some(a => a.type === 'guildSkip'));
   assert.equal(code(() => applyAction(s, 'a', { type: 'guildReplace', cell: [3, 0], building: 'cottage' })), 'NOT_AVAILABLE');
   assert.equal(code(() => applyAction(s, 'a', { type: 'guildReplace', cell: [2, 1], building: 'well' })), 'INVALID_CELL', 'the Guild is a monument');
   s = applyAction(s, 'a', { type: 'guildReplace', cell: [3, 0], building: 'well' });
   assert.equal(s.players.a.grid[3][0].building, 'well');
-  assert.equal(s.players.a.step, 'guild');
+  assert.equal(getPlayerView(s, 'a').pending.kind, 'guild');
   s = applyAction(s, 'a', { type: 'guildReplace', cell: [3, 1], building: 'farm' });
-  assert.equal(s.players.a.step, 'build');
+  assert.equal(getPlayerView(s, 'a').pending.kind, 'build');
   assert.equal(s.players.a.built, 1, 'replacements are not constructions for Fortune coins');
   assert.equal(code(() => applyAction(s, 'a', { type: 'guildReplace', cell: [3, 2], building: 'farm' })), 'WRONG_STEP');
   assert.ok(!getLegalActions(s, 'a').some(a => a.type === 'build' && a.building === 'architects_guild'), 'a monument is built only once');
@@ -563,7 +577,7 @@ test('Architect\'s Guild may be declined, and then cannot be used later', () => 
   cubes(s, 'a', ['..G.', '.HS.', 'WB..', '....']);
   s = buildAction(s, 'a', 'architects_guild', [[0, 2], [1, 1], [1, 2], [2, 0], [2, 1]], [2, 1]);
   s = applyAction(s, 'a', { type: 'guildSkip' });
-  assert.equal(s.players.a.step, 'build');
+  assert.equal(getPlayerView(s, 'a').pending.kind, 'build');
   assert.equal(code(() => applyAction(s, 'a', { type: 'guildSkip' })), 'WRONG_STEP');
 });
 test('monuments are dealt in pairs, kept in secret, and the round starts after all choose', () => {
@@ -672,7 +686,7 @@ test('Solo removes the Inn, Bank, Fort Ironweed and Opaleye\'s Watch from the su
   assert.equal(code(() => createGame({ players: ['a', 'b'], variant: 'solo' })), 'INVALID_VARIANT');
 });
 
-test('setup draws one building per type plus the Cottage and never more than 4 Fortune buildings', () => {
+test('a random charter draws one building per type plus the Cottage, and at most 4 Fortune buildings as fortune p2 recommends', () => {
   for (let seed = 1; seed <= 60; seed++) {
     const s = createGame({ players: ['a', 'b'], seed, fortune: true, allowPartial: true });
     assert.equal(s.supply.length, 7);
@@ -748,4 +762,50 @@ test('a failed action leaves the stored state untouched', () => {
   assert.throws(() => applyAction(s, 'zzz', { type: 'done' }));
   assert.throws(() => applyAction(s, 'a', { type: 'bogus' }));
   assert.equal(JSON.stringify(s), before);
+});
+
+test('Feast Hall in a 2-player game: 3 to the player with the most, 2 to the least, 2 each when tied', () => {
+  const run = (a, b) => {
+    const s = start(2);
+    s.players.a.grid = board(Array.from({ length: a }, (_, i) => ['feast_hall', 0, i]));
+    s.players.b.grid = board(Array.from({ length: b }, (_, i) => ['feast_hall', 0, i]));
+    const { scores } = projectScores(s);
+    return [scores.a.rows[0]?.vp, scores.b.rows[0]?.vp];
+  };
+  assert.deepEqual(run(2, 1), [3, 2]);
+  assert.deepEqual(run(1, 2), [2, 3]);
+  assert.deepEqual(run(2, 2), [2, 2]);
+  assert.deepEqual(run(1, 0), [3, undefined]);
+});
+
+test('Theater sees Barrett Castle as a Cottage, not as a monument', () => {
+  assert.deepEqual(vpOf([['theater', 0, 0], ['barrett_castle', 0, 1]], 'theater'), [1]);
+  assert.deepEqual(vpOf([['theater', 0, 0], ['barrett_castle', 0, 1], ['cottage', 0, 2], ['cottage', 1, 0]], 'theater'), [1], 'Castle and Cottages are one type');
+  assert.deepEqual(vpOf([['theater', 0, 0], ['barrett_castle', 0, 1], ['archive_second_age', 1, 0]], 'theater'), [2], 'another monument is its own type');
+});
+
+test('Trading Posts: several can stand in one layout, and at least one real cube is required', () => {
+  const s = start(2);
+  s.players.a.grid = board([['trading_post', 0, 0], ['trading_post', 0, 1]]);
+  assert.equal(findMatches(s.players.a.grid, CARDS.well).length, 0, 'two Posts alone cannot build a Well');
+  s.players.a.grid = board([['trading_post', 0, 0], ['trading_post', 0, 1]]);
+  s.players.a.grid[1][0] = { cube: 'wood' };
+  assert.equal(findMatches(s.players.a.grid, CARDS.farm).length, 0, 'one cube is not enough for the bottom row');
+  s.players.a.grid[1][1] = { cube: 'wood' };
+  assert.ok(findMatches(s.players.a.grid, CARDS.farm).some(m => m.cells.length === 4 && m.consumed.length === 2), 'two Posts and two cubes build a Farm and stay');
+});
+
+test('Architect\'s Guild may place the same building type twice', () => {
+  let s = start(2, { monuments: true, allowUnimplemented: true });
+  s.players.a.monumentChoices = ['architects_guild', 'cathedral_of_caterina'];
+  s = applyAction(s, 'a', { type: 'keepMonument', monument: 'architects_guild' });
+  s = applyAction(s, 'b', { type: 'keepMonument', monument: s.players.b.monumentChoices[0] });
+  s = name(s, 'wood');
+  s = place(s, 'a', [3, 3]);
+  cubes(s, 'a', ['..G.', '.HS.', 'WB..', '....']);
+  for (const c of [0, 1]) s.players.a.grid[3][c] = { building: 'cottage' };
+  s = buildAction(s, 'a', 'architects_guild', [[0, 2], [1, 1], [1, 2], [2, 0], [2, 1]], [2, 1]);
+  s = applyAction(s, 'a', { type: 'guildReplace', cell: [3, 0], building: 'well' });
+  s = applyAction(s, 'a', { type: 'guildReplace', cell: [3, 1], building: 'well' });
+  assert.deepEqual([s.players.a.grid[3][0].building, s.players.a.grid[3][1].building], ['well', 'well']);
 });
