@@ -25,8 +25,13 @@ export function createScene(canvas, { info, onHover }) {
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; narrow = w / h < 0.95;
-    if (narrow) { camera.position.set(-1.2, 34, 12.5); camera.lookAt(-1.2, 0, 0.2); }
-    else { camera.position.set(-0.6, 20, 15.5); camera.lookAt(-0.6, 0, 0.5); }
+    // pull the camera back until the whole beach (coolers to sandcastle, chairs to chairs) fits the frame
+    const dir = narrow ? new THREE.Vector3(0, 34, 12.5).normalize() : new THREE.Vector3(0, 20, 15.5).normalize();
+    const vh = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)), hh = vh * camera.aspect;
+    const dist = Math.max(25, 11.8 / hh, (narrow ? 8.2 : 7.4) / vh);
+    const target = new THREE.Vector3(-0.8, 0, narrow ? 0.2 : 0.5);
+    camera.position.copy(target).addScaledVector(dir, dist); camera.lookAt(target);
+    scene.fog.near = dist + 6; scene.fog.far = dist + 32;
     camera.updateProjectionMatrix();
   }
   addEventListener('resize', resize);

@@ -475,5 +475,16 @@
     "url": "https://great-dalmuti.beancryptomogul.workers.dev/",
     "bg": "#26101a",
     "cover": { "type": "image", "src": "covers/great-dalmuti.webp" }
+  },
+  {
+    "id": "challengers",
+    "name": "Sandcastle Open",
+    "kind": "Deck building",
+    "blurb": "Draft critters between rounds, then grab the pennant at a beach tournament. Watch every match live.",
+    "players": "1–8",
+    "time": "45 min",
+    "url": "https://sandcastle-open.beancryptomogul.workers.dev/",
+    "bg": "#f1d9a6",
+    "cover": { "type": "image", "src": "covers/challengers.webp" }
   }
 ]
