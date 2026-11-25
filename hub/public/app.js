@@ -33,10 +33,11 @@ const EXTERNAL = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" str
 
 function card(g, i) {
   const [min, max] = seats(g.players);
-  return `<a class="game" style="--i:${i}" data-q="${esc(`${g.name} ${g.blurb}`.toLowerCase())}" data-min="${min}" data-max="${max}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)} (opens in a new tab)">
-    <div class="frame" style="background:${esc(g.bg)}">${media(g, i < 3)}<span class="go" aria-hidden="true">Play ${ARROW}</span></div>
+  return `<a class="game" style="--i:${i}" data-q="${esc(`${g.name} ${g.blurb} ${g.dev || ""}`.toLowerCase())}" data-min="${min}" data-max="${max}" href="${esc(g.url)}" target="_blank" rel="noopener" aria-label="Play ${esc(g.name)} (opens in a new tab)">
+    <div class="frame" style="background:${esc(g.bg)}">${media(g, i < 3)}${g.dev ? `<img class="dev-badge" src="/art/warning.png" width="48" height="48" alt="">` : ""}<span class="go" aria-hidden="true">Play ${ARROW}</span></div>
     <div class="meta">
       <div class="title"><h2 class="name">${esc(g.name)}</h2><span class="kind">${esc(g.kind)}</span></div>
+      ${g.dev ? `<p class="dev"><img src="/art/warning.png" width="16" height="16" alt="">${esc(g.dev)}</p>` : ""}
       <p class="tag">${esc(g.blurb)}</p>
       <div class="facts"><span>${PEOPLE}${esc(g.players)} players</span><span>${CLOCK}${esc(g.time)}</span></div>
     </div>
