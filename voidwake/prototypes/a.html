@@ -1,0 +1,1102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1440">
+<title>Voidwake · Celestial Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=IM+Fell+English+SC&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="mock.js"></script>
+<style>
+:root{
+  --paper:#121838; --paper2:#18204a; --paper3:#0c1130; --ink:#e9dcb5;
+  --gold:#c9a85a; --gold2:#ecd394; --gold3:#8a6f35; --silver:#aeb7cf; --silver2:#717b98;
+  --dim:#7f88a8; --line:rgba(201,168,90,.35); --line2:rgba(201,168,90,.18);
+  --serif:"Cormorant Garamond","IM Fell English",Georgia,"Times New Roman",serif;
+  --sc:"IM Fell English SC","Cormorant Garamond",Georgia,serif;
+  --sans:Inter,"Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.22,.7,.18,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden;background:var(--paper3);color:var(--ink);font-family:var(--serif)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:disabled{cursor:not-allowed}
+#app{position:relative;width:1440px;height:900px;overflow:hidden;
+  background:
+    radial-gradient(1200px 800px at 46% 40%, #1c2558 0%, #141a40 45%, #0d1232 100%);
+}
+#app::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .8  0 0 0 0 .7  0 0 0 0 .5  0 0 0 .06 0'/></filter><rect width='240' height='240' filter='url(%23n)'/></svg>");}
+.stars{position:absolute;inset:0;pointer-events:none}
+
+/* ---------- shared plate ---------- */
+.plate{position:absolute;border:1px solid rgba(201,168,90,.55);border-radius:3px;
+  background:linear-gradient(180deg,rgba(26,34,78,.92),rgba(16,21,54,.92));
+  box-shadow:inset 0 0 0 3px rgba(12,17,48,.9),inset 0 0 0 4px rgba(201,168,90,.22),0 10px 30px rgba(0,0,0,.35)}
+.ttl{font-family:var(--sc);font-size:15px;letter-spacing:.14em;color:var(--gold2);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.ttl small{font-family:var(--sans);font-size:9.5px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.ttl::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(201,168,90,.5),transparent)}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums}
+
+/* ---------- header ---------- */
+#top{position:absolute;left:0;top:0;width:1440px;height:52px;display:flex;align-items:center;gap:14px;white-space:nowrap;padding:0 14px;
+  border-bottom:1px solid rgba(201,168,90,.35);background:linear-gradient(180deg,rgba(10,14,40,.8),rgba(10,14,40,.25))}
+.brand{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand b{font-family:var(--sc);font-weight:400;font-size:23px;letter-spacing:.16em;color:var(--gold2);text-shadow:0 0 18px rgba(236,211,148,.25)}
+.brand i{font-family:var(--serif);font-size:13px;color:var(--silver);font-style:italic;margin-top:5px}
+.chap{display:flex;align-items:center;gap:6px}
+.chap .lbl{font-family:var(--sc);font-size:13px;color:var(--dim);letter-spacing:.1em;margin-right:2px}
+.chap span.c{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:14px;color:var(--silver2);border:1px solid rgba(174,183,207,.25)}
+.chap span.c.done{color:var(--gold3);border-color:rgba(201,168,90,.35);background:rgba(201,168,90,.06)}
+.chap span.c.now{color:#1a1430;background:radial-gradient(circle at 35% 30%,#fff2c6,#d7b467 55%,#8a6f35);border-color:#ecd394;box-shadow:0 0 14px rgba(236,211,148,.45)}
+.chap .line{width:10px;height:1px;background:rgba(201,168,90,.35)}
+.target{font-family:var(--serif);font-size:13px;color:var(--silver);white-space:nowrap}
+.target b{font-family:var(--sans);color:var(--gold2);font-size:14px}
+.grow{flex:1}
+.opts{display:flex;align-items:center;gap:10px}
+.seg{display:flex;border:1px solid rgba(201,168,90,.45);border-radius:2px;overflow:hidden}
+.seg button{padding:5px 9px;font-family:var(--sans);font-size:11.5px;color:var(--silver);border-right:1px solid rgba(201,168,90,.25)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:linear-gradient(180deg,#d8b86c,#9d7d3b);color:#141a3a;font-weight:700}
+.olbl{font-family:var(--sc);font-size:12px;color:var(--dim);letter-spacing:.08em}
+.btn{padding:6px 11px;border:1px solid rgba(201,168,90,.55);border-radius:2px;font-family:var(--sc);font-size:13px;letter-spacing:.06em;color:var(--gold2);
+  background:linear-gradient(180deg,rgba(201,168,90,.12),rgba(201,168,90,.02));transition:background .2s,box-shadow .2s,color .2s;white-space:nowrap}
+.btn:hover:not(:disabled){background:linear-gradient(180deg,rgba(236,211,148,.28),rgba(201,168,90,.08));box-shadow:0 0 12px rgba(236,211,148,.25)}
+.btn:disabled{opacity:.33}
+.btn.on{background:linear-gradient(180deg,#e7cb86,#a8843f);color:#141a3a}
+.btn.prime{background:linear-gradient(180deg,#e7cb86,#a8843f);color:#141a3a;font-weight:700}
+.demo{display:flex;align-items:center;gap:5px;padding-left:12px;border-left:1px solid rgba(201,168,90,.25)}
+.demo .btn{font-size:11.5px;padding:5px 7px;color:var(--silver);border-color:rgba(174,183,207,.35)}
+
+/* ---------- left: players + log ---------- */
+#players{position:absolute;left:12px;top:62px;width:272px;height:516px;display:flex;flex-direction:column;gap:8px}
+.pp{position:relative;height:123px;padding:8px 10px 7px 12px;border:1px solid rgba(201,168,90,.3);border-radius:3px;
+  background:linear-gradient(180deg,rgba(26,34,78,.8),rgba(16,21,54,.8));transition:box-shadow .4s,border-color .4s}
+.pp::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;background:var(--pc);border-radius:2px;opacity:.9}
+.pp.turn{border-color:var(--gold2);box-shadow:0 0 0 1px rgba(236,211,148,.35),0 0 22px rgba(236,211,148,.18)}
+.pp .r1{display:flex;align-items:center;gap:8px}
+.pp .nm{font-family:var(--serif);font-weight:700;font-size:18px;color:var(--ink);line-height:1}
+.pp .cn{font-family:var(--sans);font-size:9.5px;letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+.pp .now{font-family:var(--sc);font-size:11px;color:#141a3a;background:var(--gold2);padding:1px 6px;border-radius:2px;letter-spacing:.06em;animation:glint 2.4s infinite}
+.pp .ren{margin-left:auto;text-align:right;line-height:1}
+.pp .ren b{font-family:var(--sans);font-size:22px;font-weight:700;color:var(--gold2)}
+.pp .ren small{display:block;font-family:var(--sc);font-size:10px;color:var(--dim);letter-spacing:.1em}
+.pp .r2{display:flex;align-items:center;gap:8px;margin-top:6px}
+.slots{display:flex;gap:3px}
+.slot{width:17px;height:17px;border-radius:50%;border:1px dashed rgba(201,168,90,.45);display:grid;place-items:center}
+.slot.lock{border:1px solid rgba(113,123,152,.35);background:repeating-linear-gradient(45deg,rgba(113,123,152,.25) 0 2px,transparent 2px 4px)}
+.slot.full{border:1px solid #e8d19a}
+.rt{border-radius:50%;display:grid;place-items:center;color:#10132e;font-size:10px;font-weight:700;font-family:var(--sans);
+  box-shadow:inset 0 0 0 1.5px rgba(255,240,200,.55),inset 0 -3px 5px rgba(0,0,0,.35)}
+.handc{display:flex;margin-left:auto;align-items:center;gap:4px}
+.handc .bk{width:10px;height:15px;border-radius:1.5px;border:1px solid rgba(201,168,90,.7);background:linear-gradient(160deg,#2a3470,#141a40);margin-left:-4px;box-shadow:-1px 0 0 rgba(0,0,0,.4)}
+.handc .bk:first-child{margin-left:0}
+.handc span{font-family:var(--sans);font-size:11px;color:var(--silver);margin-left:3px}
+.pp .r3{display:flex;gap:9px;margin-top:6px;font-family:var(--sans);font-size:10.5px;color:var(--silver);align-items:center;white-space:nowrap}
+.pp .r3 i{font-style:normal;color:var(--dim);font-family:var(--sc);font-size:11px;letter-spacing:.04em}
+.pp .r3 b{color:var(--ink);font-weight:600}
+.mini{display:inline-flex;gap:2px;vertical-align:middle}
+.mini u{width:8px;height:8px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1px rgba(255,240,200,.4)}
+.pp .r4{padding-right:58px;display:flex;align-items:center;gap:6px;margin-top:6px;font-family:var(--serif);font-size:12.5px;color:var(--silver);white-space:nowrap;overflow:hidden}
+.pp .r4 em{font-style:italic;color:var(--gold2)}
+.pp .r4 .sep{color:var(--gold3)}
+.pp .r4 .cards{font-family:var(--sans);font-size:10px;color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.nudge{position:absolute;right:8px;bottom:7px;font-family:var(--sc);font-size:11px;letter-spacing:.05em;color:var(--silver);padding:2px 8px;border:1px solid rgba(174,183,207,.35);border-radius:2px;background:rgba(12,17,48,.9)}
+.nudge:hover{color:var(--gold2);border-color:var(--gold)}
+.nudge .x{font-family:var(--sans);font-weight:700;color:var(--gold2);margin-left:4px}
+#initMark{position:absolute;z-index:30;width:30px;height:30px;pointer-events:none;transition:left .9s var(--ease),top .9s var(--ease);filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+#log{position:absolute;left:12px;top:588px;width:272px;height:300px;padding:10px 12px}
+#log .ents{margin-top:6px;height:254px;overflow:hidden;mask-image:linear-gradient(180deg,#000 75%,transparent)}
+#log p{font-family:var(--serif);font-size:13.5px;line-height:1.25;color:var(--silver);padding:3px 0 3px 12px;border-bottom:1px solid rgba(201,168,90,.08);position:relative}
+#log p::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--lc,#717b98);box-shadow:inset 0 0 0 1px rgba(255,240,200,.4)}
+#log p:first-child{color:var(--ink);animation:inkin .6s var(--ease)}
+
+/* ---------- map ---------- */
+#mapwrap{position:absolute;left:296px;top:56px;width:660px;height:562px}
+#map{position:absolute;left:44px;top:-2px;width:572px;height:572px;overflow:visible}
+.sys{cursor:default}
+.sys.tgt{cursor:pointer}
+.sys .hl{opacity:0;transition:opacity .25s}
+.sys.tgt .hl{opacity:1}
+.sys.tgt .hl circle{animation:dash 1.4s linear infinite}
+.sys.sel .hl{opacity:1}
+.sys.tgt:hover .roundel{filter:brightness(1.25)}
+@keyframes dash{to{stroke-dashoffset:-40}}
+.ink{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.6s var(--ease) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.fadein{opacity:0;animation:fin .9s .4s var(--ease) forwards}
+@keyframes fin{to{opacity:1}}
+.drop{animation:drop .6s var(--ease)}
+@keyframes drop{0%{transform:translateY(-40px) scale(1.4);opacity:0}60%{opacity:1}80%{transform:translateY(3px) scale(.95)}100%{transform:none}}
+.tipnow{animation:tipnow .7s var(--ease)}
+@keyframes tipnow{0%{transform:rotate(-90deg)}100%{transform:none}}
+.shipg,.bld,.drop,.tipnow{transform-box:fill-box;transform-origin:center}
+.pulse{animation:pulse 1.2s var(--ease)}
+@keyframes pulse{0%{transform:scale(1.5);filter:brightness(1.8)}100%{transform:none}}
+#mapHint{position:absolute;left:0;right:0;bottom:-2px;text-align:center;font-family:var(--serif);font-style:italic;font-size:14px;color:var(--gold2);pointer-events:none;text-shadow:0 1px 6px #000}
+.legend{position:absolute;left:0;top:6px;width:56px;display:flex;flex-direction:column;gap:9px;font-family:var(--sans);font-size:9.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.legend div{display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.compass{position:absolute;right:0;top:4px;width:58px;text-align:center;font-family:var(--sc);color:var(--gold3);font-size:11px;line-height:1.2}
+
+/* ---------- hand zone ---------- */
+#handzone{position:absolute;left:296px;top:624px;width:660px;height:266px}
+#actionbar{height:40px;display:flex;align-items:center;gap:6px;padding:0 8px;border:1px solid rgba(201,168,90,.35);border-radius:3px;background:rgba(12,17,48,.75)}
+.pips{display:flex;align-items:center;gap:4px;margin-right:6px;font-family:var(--sc);font-size:13px;color:var(--dim);white-space:nowrap}
+.pip{width:13px;height:13px}
+.abtn{padding:4px 8px;border:1px solid rgba(201,168,90,.45);border-radius:2px;font-family:var(--sc);font-size:13px;color:var(--gold2);background:rgba(201,168,90,.06);white-space:nowrap;display:flex;align-items:center;gap:4px}
+.abtn:hover:not(:disabled){background:rgba(236,211,148,.18)}
+.abtn.on{background:linear-gradient(180deg,#e7cb86,#a8843f);color:#141a3a}
+.abtn:disabled{opacity:.3}
+.abar-msg{font-family:var(--serif);font-style:italic;font-size:14.5px;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.abar-msg b{font-style:normal;color:var(--gold2);font-weight:600}
+.step{display:flex;align-items:center;gap:4px;font-family:var(--sans);font-size:12px;color:var(--ink)}
+.step button{width:20px;height:20px;border:1px solid rgba(201,168,90,.45);border-radius:50%;line-height:1;color:var(--gold2)}
+#hand{position:relative;height:178px;display:flex;justify-content:center;align-items:flex-end;gap:9px;padding-bottom:4px}
+#playbar{height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border-top:1px solid rgba(201,168,90,.25);padding-top:4px}
+#playbar .hint{font-family:var(--serif);font-style:italic;color:var(--dim);font-size:14px}
+.tog{white-space:nowrap;display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid rgba(174,183,207,.35);border-radius:2px;font-family:var(--sc);font-size:13px;color:var(--silver)}
+.tog .box{width:12px;height:12px;border:1px solid var(--silver2);border-radius:2px;display:grid;place-items:center}
+.tog.on{border-color:var(--gold2);color:var(--gold2)}
+.tog.on .box{background:var(--gold2)}
+.tog:disabled{opacity:.3}
+.tog select{background:#141a40;color:var(--gold2);border:1px solid var(--gold3);font-family:var(--serif);font-size:13px}
+
+/* action card */
+.card{position:relative;width:98px;height:158px;border-radius:5px;flex:none;cursor:pointer;
+  background:linear-gradient(170deg,#1f2860,#121838 70%);
+  border:1px solid #d9bc74;
+  box-shadow:inset 0 0 0 3px #10153a,inset 0 0 0 4px rgba(217,188,116,.55),0 6px 14px rgba(0,0,0,.45);
+  transition:transform .3s var(--ease),box-shadow .3s;overflow:hidden}
+.card:hover{transform:translateY(-8px)}
+.card.sel{transform:translateY(-16px);box-shadow:inset 0 0 0 3px #10153a,inset 0 0 0 4px rgba(236,211,148,.9),0 0 0 2px var(--gold2),0 0 26px rgba(236,211,148,.35),0 12px 22px rgba(0,0,0,.5)}
+.card.dead{opacity:.55}
+.card::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,236,180,.22) 45%,transparent 60%);transform:translateX(-120%);pointer-events:none}
+.card:hover::after,.card.sel::after{animation:shimmer 1.6s var(--ease)}
+@keyframes shimmer{to{transform:translateX(120%)}}
+.card .band{position:absolute;left:4px;right:4px;top:4px;height:44px;background:linear-gradient(180deg,color-mix(in srgb,var(--suc) 55%,transparent),color-mix(in srgb,var(--suc) 10%,transparent));border-bottom:1px solid rgba(217,188,116,.5)}
+.card .n{position:absolute;left:7px;top:7px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--sans);font-weight:700;font-size:16px;color:#141a3a;
+  background:radial-gradient(circle at 35% 30%,#fff2c6,#d7b467 55%,#8a6f35);box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.card .suit{position:absolute;right:7px;top:8px;width:26px;height:26px}
+.card .sn{position:absolute;left:0;right:0;top:51px;text-align:center;font-family:var(--sc);font-size:12px;letter-spacing:.1em;color:var(--ink)}
+.card .pp2{position:absolute;left:0;right:0;top:67px;display:flex;justify-content:center;gap:3px}
+.card .pp2 svg{width:11px;height:11px}
+.card .acts{position:absolute;left:6px;right:6px;top:80px;text-align:center;font-family:var(--serif);font-size:12px;line-height:1.05;color:var(--silver);font-style:italic}
+.card .camb{position:absolute;left:6px;right:6px;bottom:21px;text-align:center;white-space:nowrap;font-family:var(--sc);font-size:11px;color:var(--gold2);letter-spacing:.04em;border-top:1px solid rgba(217,188,116,.3);padding-top:3px}
+.card .camb.none{color:var(--silver2)}
+.card .leg{position:absolute;left:0;right:0;bottom:5px;display:flex;justify-content:center;gap:3px}
+.card .leg span{font-family:var(--sans);font-size:8.5px;font-weight:700;width:13px;height:12px;line-height:12px;text-align:center;border-radius:2px;color:var(--silver2);border:1px solid rgba(113,123,152,.35)}
+.card .leg span.ok{color:#141a3a;background:var(--gold2);border-color:var(--gold2)}
+.back{background:radial-gradient(circle at 50% 50%,#28337a,#121838 70%) !important}
+.back svg{position:absolute;inset:0;width:100%;height:100%}
+
+/* ---------- right column ---------- */
+#trick{left:968px;top:62px;width:460px;height:166px;padding:9px 12px}
+#council{left:968px;top:236px;width:460px;height:212px;padding:9px 12px}
+#ambs{left:968px;top:456px;width:460px;height:172px;padding:9px 12px}
+#board{left:968px;top:636px;width:460px;height:254px;padding:9px 12px}
+
+.trickrow{display:flex;gap:10px;margin-top:8px;align-items:flex-start;height:118px}
+.tslot{position:relative;width:64px;flex:none;text-align:center}
+.tslot .mc{position:relative;width:64px;height:92px;border-radius:4px;border:1px solid #d9bc74;box-shadow:inset 0 0 0 2px #10153a,inset 0 0 0 3px rgba(217,188,116,.5),0 4px 10px rgba(0,0,0,.45);overflow:hidden;background:linear-gradient(170deg,#1f2860,#121838 70%)}
+.tslot .mc .band{position:absolute;left:3px;right:3px;top:3px;height:30px;background:linear-gradient(180deg,color-mix(in srgb,var(--suc) 55%,transparent),transparent)}
+.tslot .mc .n{position:absolute;left:5px;top:5px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-family:var(--sans);font-weight:700;font-size:13px;color:#141a3a;background:radial-gradient(circle at 35% 30%,#fff2c6,#d7b467 55%,#8a6f35)}
+.tslot .mc .suit{position:absolute;right:5px;top:6px;width:20px;height:20px}
+.tslot .mc .sn{position:absolute;left:0;right:0;top:40px;font-family:var(--sc);font-size:10px;letter-spacing:.06em}
+.tslot .mc .pp2{position:absolute;left:0;right:0;top:56px;display:flex;justify-content:center;gap:2px}
+.tslot .mc .pp2 svg{width:8px;height:8px}
+.tslot .who{margin-top:4px;font-family:var(--serif);font-weight:700;font-size:12.5px;color:var(--ink);line-height:1;display:flex;align-items:center;justify-content:center;gap:4px}
+.tslot .who u{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tslot .md{white-space:nowrap;font-family:var(--sc);font-size:10px;color:var(--gold2);letter-spacing:.06em}
+.zero{position:absolute;left:50%;top:52px;width:34px;height:34px;margin:0 0 0 -17px;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%,#3a2f5a,#151030);border:2px solid #ecd394;font-family:var(--sans);font-weight:700;font-size:15px;color:var(--gold2);box-shadow:0 0 14px rgba(236,211,148,.5)}
+.tslot.empty .mc{border:1px dashed rgba(201,168,90,.3);background:transparent;box-shadow:none}
+.tslot.empty .mc::after{content:"";position:absolute;inset:30% 30%;border-radius:50%;border:1px solid rgba(201,168,90,.15)}
+.tslot.landing{visibility:hidden}
+.trickinfo{flex:1;padding-left:10px;border-left:1px solid rgba(201,168,90,.2);height:110px;display:flex;flex-direction:column;justify-content:center;gap:6px;min-width:0}
+.trickinfo div{font-family:var(--serif);font-size:13.5px;color:var(--silver);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trickinfo b{color:var(--ink);font-weight:700}
+.trickinfo .big{font-family:var(--serif);font-size:19px;color:var(--gold2);font-style:italic}
+.seizedflag{font-family:var(--sc);font-size:11px;color:#141a3a;background:#e8577e;padding:1px 6px;border-radius:2px}
+
+.crow{display:flex;gap:8px;margin-top:8px}
+.cc{position:relative;flex:1 1 0;min-width:0;height:166px;border-radius:4px;padding:6px 7px;cursor:default;
+  border:1px solid #d9bc74;background:linear-gradient(170deg,#1d2559,#111637 75%);
+  box-shadow:inset 0 0 0 2px #10153a,inset 0 0 0 3px rgba(217,188,116,.45),0 5px 12px rgba(0,0,0,.4);transition:transform .25s var(--ease),box-shadow .25s}
+.cc.tgt{cursor:pointer;box-shadow:inset 0 0 0 2px #10153a,inset 0 0 0 3px rgba(236,211,148,.9),0 0 0 2px var(--gold2),0 0 20px rgba(236,211,148,.35)}
+.cc.tgt:hover{transform:translateY(-4px)}
+.cc .kind{display:flex;align-items:center;gap:4px;font-family:var(--sans);font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.cc .kind .rt{width:15px;height:15px;font-size:8px}
+.cc .raid{margin-left:auto;font-family:var(--sans);font-size:9px;color:var(--silver);display:flex;align-items:center;gap:2px}
+.cc h4{margin-top:4px;font-family:var(--serif);font-weight:700;font-size:14.5px;line-height:1.02;color:var(--gold2);min-height:30px}
+.cc p{margin-top:4px;font-family:var(--serif);font-size:12px;line-height:1.12;color:var(--silver);height:68px;overflow:hidden}
+.cc .env{position:absolute;left:6px;right:6px;bottom:6px;height:24px;border-top:1px solid rgba(201,168,90,.25);display:flex;align-items:center;gap:5px;padding-top:3px}
+.cc .env .e{display:flex;align-items:center;gap:1px;font-family:var(--sans);font-size:10px;font-weight:700}
+.cc .env .none{font-family:var(--serif);font-style:italic;font-size:11px;color:var(--silver2)}
+.cc.signal{background:linear-gradient(170deg,#2b2152,#141030 75%)}
+.cc .secure{position:absolute;right:6px;top:22px;font-family:var(--sc);font-size:10px;color:#141a3a;background:var(--gold2);padding:0 5px;border-radius:2px}
+
+.agrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:8px}
+.amb{position:relative;overflow:hidden;height:124px;border-radius:3px;border:1px solid rgba(201,168,90,.3);background:rgba(12,17,48,.55);text-align:center;padding:5px 4px}
+.amb.has{border-color:rgba(236,211,148,.7);background:linear-gradient(180deg,rgba(201,168,90,.12),rgba(12,17,48,.55))}
+.amb svg.em{width:24px;height:24px}
+.amb h5{font-family:var(--sc);font-weight:400;font-size:13px;letter-spacing:.06em;color:var(--gold2);line-height:1}
+.amb .ct{font-family:var(--sans);font-size:8.5px;color:var(--dim);letter-spacing:.04em;margin-top:2px}
+.amb .mk{height:24px;margin-top:3px;display:flex;justify-content:center;gap:3px}
+.mkr{width:30px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:1px;font-family:var(--sans);font-size:10.5px;font-weight:700;color:#141a3a;
+  background:radial-gradient(circle at 35% 30%,#fff2c6,#d7b467 60%,#8a6f35);box-shadow:0 2px 4px rgba(0,0,0,.5)}
+.mkr i{font-style:normal;font-size:8px;opacity:.6}
+.mkr.fl{background:radial-gradient(circle at 35% 30%,#e8e3f5,#aeb7cf 60%,#5c6684)}
+.amb .st{margin-top:4px;font-family:var(--sans);font-size:9.5px;color:var(--silver);line-height:1.5;text-align:left;padding:0 3px}
+.amb .st div{display:flex;align-items:center;gap:3px;white-space:nowrap}
+.amb .st u{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.amb .st .pl{font-family:var(--sc);font-size:10px;color:var(--gold3);width:14px}
+.amb .st .nil{color:var(--silver2);font-style:italic;font-family:var(--serif)}
+.avail{margin-left:auto;display:flex;gap:4px;align-items:center}
+
+.brow{display:flex;gap:8px;margin-top:6px}
+.bbox{border:1px solid rgba(201,168,90,.25);border-radius:3px;padding:5px 7px;background:rgba(12,17,48,.45)}
+.bbox h6{font-family:var(--sc);font-weight:400;font-size:11px;letter-spacing:.08em;color:var(--dim)}
+.bslots{display:flex;gap:5px;margin-top:4px}
+.bslots .slot{width:24px;height:24px}
+.bslots .rt{width:20px;height:20px;font-size:11px}
+.stock{display:flex;gap:10px;margin-top:4px;font-family:var(--sans);font-size:11px;color:var(--silver);align-items:center}
+.stock b{color:var(--ink);font-size:13px}
+.tokrow{display:flex;gap:3px;margin-top:4px;flex-wrap:wrap;height:16px;overflow:hidden}
+.tokrow u{width:13px;height:13px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1.5px rgba(255,240,200,.5),inset 0 -2px 3px rgba(0,0,0,.4)}
+.tokrow em{font-family:var(--serif);font-size:11.5px;color:var(--silver2)}
+.lcard{flex:1 1 0;min-width:0;border:1px solid #d9bc74;border-radius:4px;padding:6px 8px;background:linear-gradient(170deg,#262056,#121838 80%);box-shadow:inset 0 0 0 2px #10153a,inset 0 0 0 3px rgba(217,188,116,.4)}
+.lcard .k{font-family:var(--sans);font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.lcard h5{font-family:var(--serif);font-weight:700;font-size:15px;color:var(--gold2);line-height:1.05}
+.lcard p{font-family:var(--serif);font-size:11.5px;line-height:1.12;color:var(--silver);margin-top:2px}
+.lcard.off{display:grid;place-items:center;font-family:var(--serif);font-style:italic;color:var(--silver2);font-size:13px;border-style:dashed;border-color:rgba(201,168,90,.3)}
+.scards{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden;margin-top:4px}
+.scards span{white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;font-family:var(--serif);font-size:11.5px;padding:1px 6px;border:1px solid rgba(201,168,90,.4);border-radius:2px;color:var(--ink);display:flex;align-items:center;gap:3px}
+
+/* ---------- overlays ---------- */
+#fx{position:absolute;inset:0;pointer-events:none;z-index:50}
+.flyer{position:absolute;left:0;top:0;will-change:transform}
+#toasts{position:absolute;right:16px;bottom:16px;z-index:60;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+.toast{min-width:250px;padding:10px 14px 10px 14px;border:1px solid #d9bc74;border-radius:3px;background:linear-gradient(180deg,#232c66,#141a40);box-shadow:inset 0 0 0 3px #10153a,inset 0 0 0 4px rgba(217,188,116,.35),0 12px 30px rgba(0,0,0,.55);
+  display:flex;align-items:center;gap:10px;animation:toastin .45s var(--ease)}
+.toast.out{animation:toastout .4s var(--ease) forwards}
+.toast b{font-family:var(--serif);font-size:16px;color:var(--gold2)}
+.toast span{display:block;font-family:var(--serif);font-style:italic;font-size:13px;color:var(--silver)}
+@keyframes toastin{from{transform:translateX(40px);opacity:0}}
+@keyframes toastout{to{transform:translateX(40px);opacity:0}}
+#battle,#score{position:absolute;z-index:40;left:446px;top:150px;width:360px;display:none;padding:14px 16px}
+#battle.show,#score.show{display:block;animation:plin .35s var(--ease)}
+@keyframes plin{from{opacity:0;transform:translateY(10px) scale(.98)}}
+#battle h3,#score h3{font-family:var(--sc);font-weight:400;font-size:20px;letter-spacing:.1em;color:var(--gold2);text-align:center}
+#battle .sub,#score .sub{font-family:var(--serif);font-style:italic;font-size:14px;color:var(--silver);text-align:center;margin-top:2px}
+.defs{display:flex;justify-content:center;gap:6px;margin-top:10px}
+.dpick{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.dpick .row{display:flex;align-items:center;gap:8px;font-family:var(--sc);font-size:14px;color:var(--ink)}
+.dpick .row .dn{width:70px}
+.dpick .row small{font-family:var(--serif);font-style:italic;font-size:12px;color:var(--dim);flex:1}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px;min-height:46px}
+.die{width:44px;height:44px;border-radius:8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:1px;padding:3px;
+  box-shadow:inset 0 0 0 1.5px rgba(255,240,200,.5),inset 0 -4px 8px rgba(0,0,0,.35),0 4px 8px rgba(0,0,0,.5)}
+.die.skirmish{background:linear-gradient(160deg,#dfe3ef,#8f98b4)}
+.die.assault{background:linear-gradient(160deg,#e2705f,#8e2a22)}
+.die.raid{background:linear-gradient(160deg,#e7c66a,#8a6a24)}
+.die svg{width:17px;height:17px}
+.die.roll{animation:tumble .28s linear infinite}
+.die.land{animation:land .4s var(--ease)}
+@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-6px)}50%{transform:rotate(180deg)}75%{transform:rotate(270deg) translateY(-4px)}100%{transform:rotate(360deg)}}
+@keyframes land{0%{transform:scale(1.35) rotate(-20deg)}100%{transform:none}}
+.bres{margin-top:12px;font-family:var(--serif);font-size:14px;color:var(--silver);text-align:center;line-height:1.4;min-height:40px}
+.bres b{color:var(--gold2);font-family:var(--sans);font-size:13px}
+.bres .bad{color:#e88d7f}
+.bact{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.srow{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(201,168,90,.15);opacity:0;transform:translateX(-10px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.srow.in{opacity:1;transform:none}
+.srow .an{font-family:var(--sc);font-size:15px;color:var(--gold2);width:84px}
+.srow .rs{flex:1;font-family:var(--serif);font-size:14px;color:var(--silver)}
+.srow .rs b{font-family:var(--sans);color:var(--ink)}
+.srow .rs u{width:9px;height:9px;border-radius:50%;display:inline-block;margin:0 3px 0 6px}
+#score .tot{margin-top:10px;text-align:center;font-family:var(--serif);font-style:italic;color:var(--gold2);font-size:15px;opacity:0;transition:opacity .6s}
+#score .tot.in{opacity:1}
+@keyframes glint{0%,100%{box-shadow:0 0 0 rgba(236,211,148,0)}50%{box-shadow:0 0 12px rgba(236,211,148,.6)}}
+@keyframes inkin{from{opacity:0;clip-path:inset(0 100% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+.burst{position:absolute;width:80px;height:80px;margin:-40px 0 0 -40px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <svg class="stars" width="1440" height="900" id="stars"></svg>
+  <header id="top"></header>
+  <div id="players"></div>
+  <div id="log" class="plate"></div>
+  <div id="mapwrap">
+    <div class="legend" id="legend"></div>
+    <div class="compass">Tabula<br>Voidwake<br><span style="font-family:var(--serif);font-style:italic;color:var(--silver2);font-size:10.5px">sex sectores</span></div>
+    <svg id="map" viewBox="-548 -548 1096 1096"></svg>
+    <div id="mapHint"></div>
+  </div>
+  <div id="handzone"><div id="actionbar"></div><div id="hand"></div><div id="playbar"></div></div>
+  <section id="trick" class="plate"></section>
+  <section id="council" class="plate"></section>
+  <section id="ambs" class="plate"></section>
+  <section id="board" class="plate"></section>
+  <div id="battle" class="plate"></div>
+  <div id="score" class="plate"></div>
+  <div id="initMark"></div>
+  <div id="fx"></div>
+  <div id="toasts"></div>
+</div>
+<script>
+(() => {
+const VM = window.VoidMock;
+const { RES_INFO, SUITS, AMBITIONS } = VM;
+const opts = { players: 4, leaders: true, seed: 7 };
+const game = VM.createGame({ ...opts });
+game.botDelay = 850;
+window.game = game;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const S = () => game.state;
+const GONE = { id: -1, name: "Absent", color: "#6b7390", colorName: "—", res: [], cards: [], trophies: [], captives: [], infamy: [], hand: [], legacies: [] };
+const P = (pid) => S().players[pid] || GONE; // a 2-player game can still hold tokens of seat 3
+const ROMAN = ["", "I", "II", "III", "IV", "V", "VI"];
+const ui = { sel: null, declare: false, declAmb: "magnate", seize: false, action: null, moveFrom: null, moveN: 1, hover: null, nudges: {}, nudgeT: {}, busy: false, first: true, hints: {} };
+window.ui = ui;
+
+/* ================= geometry ================= */
+const U = 500;
+function pos(id) {
+  const s = game.map.byId[id];
+  const r = s.kind === "gate" ? 0.36 : s.id.endsWith("b") ? 0.655 : 0.83;
+  const a = (s.angle * Math.PI) / 180;
+  return { x: Math.cos(a) * r * U, y: Math.sin(a) * r * U, a, r };
+}
+const polar = (deg, r) => { const a = (deg * Math.PI) / 180; return [Math.cos(a) * r * U, Math.sin(a) * r * U]; };
+const f1 = (n) => Math.round(n * 10) / 10;
+const sectorOut = (id) => game.map.sectors[game.map.byId[id].sector - 1].out;
+
+/* ================= small art ================= */
+const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; const t = k < 0 ? 0 : 255, p = Math.abs(k); r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b); return `rgb(${r},${g},${b})`; };
+function resTok(r, size = 15) { const i = RES_INFO[r]; return `<span class="rt" title="${i.name}" style="width:${size}px;height:${size}px;font-size:${size * 0.6}px;background:radial-gradient(circle at 35% 30%,${shade(i.color, 0.45)},${i.color} 55%,${shade(i.color, -0.35)})">${glyphHTML(r)}</span>`; }
+function glyphHTML(r) { return { alloy: "▣", fuel: "◍", arms: "✦", artifact: "◈", psi: "◉" }[r]; }
+function suitSVG(suit, col = "#ecd394") {
+  const s = `stroke="${col}" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"`;
+  const g = {
+    governance: `<path ${s} d="M4 17h16M6 17l-1-8 4 3 3-6 3 6 4-3-1 8"/><circle cx="12" cy="4.5" r="1.3" fill="${col}"/><path ${s} d="M5 20h14"/>`,
+    warfare: `<path ${s} d="M5 4l12 12M19 4L7 16M4 15l5 5M20 15l-5 5M3 18l3 3M21 18l-3 3"/>`,
+    industry: `<circle ${s} cx="12" cy="12" r="4"/><path ${s} d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>`,
+    transit: `<path ${s} d="M3 19c6-2 11-7 14-14"/><circle cx="18" cy="5" r="2.4" fill="${col}"/><path ${s} d="M3 14c4-1 7-3 9-6M8 21c3-1 6-3 8-6" opacity=".6"/>`,
+  }[suit];
+  return `<svg viewBox="0 0 24 24">${g}</svg>`;
+}
+function ambSVG(a, col = "#ecd394") {
+  const s = `stroke="${col}" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<svg class="em" viewBox="0 0 24 24">${{
+    magnate: `<circle ${s} cx="9" cy="14" r="5"/><circle ${s} cx="15" cy="10" r="5"/><path ${s} d="M15 7.5v5M13 10h4"/>`,
+    despot: `<path ${s} d="M7 10V7a5 5 0 0110 0v3"/><rect ${s} x="5" y="10" width="14" height="10" rx="1.5"/><circle cx="12" cy="15" r="1.5" fill="${col}"/>`,
+    conqueror: `<path ${s} d="M6 3v18M6 4h11l-3 4 3 4H6"/>`,
+    curator: `<path ${s} d="M12 2l8 7-8 13L4 9z"/><path ${s} d="M4 9h16M9 9l3 13 3-13M8 2.8L9 9M16 2.8L15 9" opacity=".7"/>`,
+    seer: `<path ${s} d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle ${s} cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="1.2" fill="${col}"/>`,
+  }[a]}</svg>`;
+}
+const pipStar = (col = "#ecd394") => `<svg viewBox="0 0 12 12"><path d="M6 .5l1.4 4.1L11.5 6 7.4 7.4 6 11.5 4.6 7.4.5 6l4.1-1.4z" fill="${col}"/></svg>`;
+function symSVG(t) {
+  const c = "#141a3a";
+  return `<svg viewBox="0 0 20 20">${{
+    hit: `<path d="M10 1l2 6 6-2-4 5 4 5-6-2-2 6-2-6-6 2 4-5-4-5 6 2z" fill="${c}"/>`,
+    self: `<circle cx="10" cy="10" r="7.5" fill="none" stroke="#7a1010" stroke-width="2"/><path d="M6 6l8 8M14 6l-8 8" stroke="#7a1010" stroke-width="2.2"/>`,
+    intercept: `<path d="M10 2l7 3v5c0 4-3 7-7 8-4-1-7-4-7-8V5z" fill="none" stroke="${c}" stroke-width="2"/><path d="M10 6v8M6 10h8" stroke="${c}" stroke-width="1.8"/>`,
+    bhit: `<path d="M4 18V8l3-2v-3h2v2l1-1 1 1V3h2v3l3 2v10z" fill="${c}"/><path d="M8 9l3 3-2 2 3 3" stroke="#e7c66a" stroke-width="1.4" fill="none"/>`,
+    key: `<circle cx="6.5" cy="10" r="4" fill="none" stroke="${c}" stroke-width="2.2"/><path d="M10.5 10H19M16 10v3.5M18.5 10v2.5" stroke="${c}" stroke-width="2.2"/>`,
+  }[t]}</svg>`;
+}
+function backSVG() {
+  let rays = ""; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r1 = i % 2 ? 9 : 14; rays += `<line x1="${50 + Math.cos(a) * 4}" y1="${75 + Math.sin(a) * 4}" x2="${50 + Math.cos(a) * r1}" y2="${75 + Math.sin(a) * r1}"/>`; }
+  return `<svg viewBox="0 0 100 150" preserveAspectRatio="none"><g fill="none" stroke="#c9a85a" stroke-width=".8" opacity=".85"><circle cx="50" cy="75" r="30"/><circle cx="50" cy="75" r="22" stroke-dasharray="1.5 2"/><circle cx="50" cy="75" r="38" opacity=".4"/><ellipse cx="50" cy="75" rx="30" ry="10" opacity=".6"/><ellipse cx="50" cy="75" rx="10" ry="30" opacity=".6"/>${rays}<rect x="7" y="7" width="86" height="136" rx="3" opacity=".6"/></g><circle cx="50" cy="75" r="3" fill="#ecd394"/></svg>`;
+}
+// ship token: hull in enamel; damaged lies tipped
+function shipSVG(col, n, damaged, extra = "") {
+  const hull = "M0,-15 L7,-4 L7,11 L0,7 L-7,11 L-7,-4 Z";
+  const fill = damaged ? `url(#hatch-${col.slice(1)})` : col;
+  return `<g class="shipg ${extra}"><g transform="rotate(${damaged ? 90 : 0})"><path d="${hull}" fill="${damaged ? "#1a1f44" : col}" stroke="#e6c97f" stroke-width="2.2"/>${damaged ? `<path d="${hull}" fill="${fill}" opacity=".95"/>` : `<path d="M0,-9 L3,-3 L-3,-3 Z" fill="#141a3a" opacity=".55"/>`}</g>
+  <circle cx="13" cy="-11" r="9" fill="#0f1433" stroke="${damaged ? "#aeb7cf" : "#e6c97f"}" stroke-width="1.4"/><text x="13" y="-7.2" text-anchor="middle" font-family="Inter,Arial" font-weight="700" font-size="11.5" fill="${damaged ? "#aeb7cf" : "#fff1c8"}">${n}</text></g>`;
+}
+function bldSVG(b, extra = "") {
+  const col = P(b.owner).color, dm = b.damaged;
+  const base = b.kind === "city"
+    ? `<circle r="11" fill="${dm ? "#1a1f44" : col}" stroke="#e6c97f" stroke-width="2"/>${dm ? `<circle r="11" fill="url(#hatch-${col.slice(1)})"/>` : ""}<path d="M-5,5 V-2 H-3 V-5 H-1 V-2 H1 V-5 H3 V-2 H5 V5 Z" fill="${dm ? col : "#141a3a"}" opacity="${dm ? 0.9 : 0.75}"/>`
+    : `<path d="M0,-12 L10.4,-6 L10.4,6 L0,12 L-10.4,6 L-10.4,-6 Z" fill="${dm ? "#1a1f44" : col}" stroke="#e6c97f" stroke-width="2"/>${dm ? `<path d="M0,-12 L10.4,-6 L10.4,6 L0,12 L-10.4,6 L-10.4,-6 Z" fill="url(#hatch-${col.slice(1)})"/>` : ""}<circle r="5" fill="none" stroke="${dm ? col : "#141a3a"}" stroke-width="2" opacity=".85"/><circle r="1.6" fill="${dm ? col : "#141a3a"}"/>`;
+  const crack = dm ? `<path d="M-7,-8 L-1,-1 L-4,2 L5,9" stroke="#f3e2b0" stroke-width="1.3" fill="none"/>` : "";
+  return `<g class="bld ${extra}" ${dm ? 'transform="scale(1,-1)"' : ""}>${base}${crack}</g>`;
+}
+
+/* ================= map ================= */
+function mapDefs() {
+  let d = `<defs>
+  <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#e6cf8f" stroke-width=".7" opacity=".35"/></pattern>
+  <pattern id="xhatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)"><line x1="0" y1="0" x2="0" y2="7" stroke="#aeb7cf" stroke-width=".8" opacity=".35"/><line x1="0" y1="3.5" x2="7" y2="3.5" stroke="#aeb7cf" stroke-width=".5" opacity=".18"/></pattern>
+  <pattern id="veil" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="#0b0f2c"/><line x1="0" y1="0" x2="0" y2="9" stroke="#8a6f35" stroke-width="1" opacity=".55"/></pattern>
+  <radialGradient id="brass" cx="35%" cy="30%"><stop offset="0" stop-color="#fff2c6"/><stop offset=".55" stop-color="#d7b467"/><stop offset="1" stop-color="#7c6230"/></radialGradient>
+  <radialGradient id="gateg" cx="40%" cy="35%"><stop offset="0" stop-color="#3a4590"/><stop offset="1" stop-color="#121838"/></radialGradient>
+  <radialGradient id="sun" cx="50%" cy="50%"><stop offset="0" stop-color="#ecd394" stop-opacity=".35"/><stop offset=".5" stop-color="#ecd394" stop-opacity=".06"/><stop offset="1" stop-color="#ecd394" stop-opacity="0"/></radialGradient>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>`;
+  for (const [k, v] of Object.entries(RES_INFO)) d += `<radialGradient id="wash-${k}" cx="38%" cy="32%"><stop offset="0" stop-color="${shade(v.color, 0.35)}" stop-opacity=".95"/><stop offset=".6" stop-color="${v.color}" stop-opacity=".55"/><stop offset="1" stop-color="${shade(v.color, -0.55)}" stop-opacity=".75"/></radialGradient>`;
+  for (const c of VM.COLORS) d += `<pattern id="hatch-${c.hex.slice(1)}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="4" stroke="${c.hex}" stroke-width="1.6"/></pattern>`;
+  return d + `</defs>`;
+}
+function wedge(mid, r0, r1, span = 30) {
+  const [ax, ay] = polar(mid - span, r0), [bx, by] = polar(mid - span, r1), [cx, cy] = polar(mid + span, r1), [dx, dy] = polar(mid + span, r0);
+  return `M${f1(ax)},${f1(ay)} L${f1(bx)},${f1(by)} A${r1 * U},${r1 * U} 0 0 1 ${f1(cx)},${f1(cy)} L${f1(dx)},${f1(dy)} A${r0 * U},${r0 * U} 0 0 0 ${f1(ax)},${f1(ay)} Z`;
+}
+function renderMap() {
+  const st = S(), map = game.map, ink = ui.first ? ' class="ink" pathLength="1"' : "";
+  const fade = ui.first ? ' class="fadein"' : "";
+  let h = mapDefs();
+  // orrery body
+  h += `<circle r="${0.5 * U * 2.1}" fill="url(#sun)" opacity=".5"/>`;
+  h += `<g fill="none" stroke="#aeb7cf" stroke-width="1" opacity=".35">`;
+  for (const r of [0.2, 0.27, 0.36, 0.5, 0.655, 0.83, 0.925]) h += `<circle r="${r * U}"${ink} ${r === 0.5 ? 'stroke-dasharray="2 6"' : ""}/>`;
+  h += `</g>`;
+  // degree ticks on inner band
+  h += `<g stroke="#c9a85a" stroke-width="1" opacity=".55">`;
+  for (let i = 0; i < 72; i++) { const a = i * 5, [x1, y1] = polar(a, 0.2), [x2, y2] = polar(a, i % 6 === 0 ? 0.232 : 0.215); h += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`; }
+  h += `</g>`;
+  // sector separators + numerals
+  for (const sec of map.sectors) {
+    const [x1, y1] = polar(sec.angle - 30, 0.27), [x2, y2] = polar(sec.angle - 30, 0.925);
+    h += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#c9a85a" stroke-width="1.2" stroke-dasharray="1 5" opacity=".7"/>`;
+    const [nx, ny] = polar(sec.angle, 0.236);
+    h += `<text x="${f1(nx)}" y="${f1(ny) + 7}" text-anchor="middle" font-family="Cormorant Garamond,Georgia,serif" font-weight="700" font-size="21" fill="#ecd394" opacity=".9">${ROMAN[sec.id]}</text>`;
+  }
+  // sun core
+  let rays = ""; for (let i = 0; i < 24; i++) { const a = i * 15, [x1, y1] = polar(a, 0.05), [x2, y2] = polar(a, i % 2 ? 0.11 : 0.16); rays += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}"/>`; }
+  h += `<g stroke="#c9a85a" stroke-width="1.2" opacity=".75">${rays}</g><circle r="${0.045 * U}" fill="url(#brass)" opacity=".9"/><circle r="${0.07 * U}" fill="none" stroke="#c9a85a" stroke-width=".8" opacity=".6"/>
+`;
+  // constellation lines
+  const seen = new Set(); let lines = "", dots = "";
+  for (const s of map.systems) for (const t of s.adj) {
+    const k = [s.id, t].sort().join("-"); if (seen.has(k)) continue; seen.add(k);
+    if (sectorOut(s.id) || sectorOut(t)) continue;
+    const a = pos(s.id), b = pos(t);
+    if (s.kind === "gate" && map.byId[t].kind === "gate") {
+      const sw = ((map.byId[t].angle - s.angle + 720) % 360) < 180 ? 1 : 0;
+      lines += `<path d="M${f1(a.x)},${f1(a.y)} A${0.36 * U},${0.36 * U} 0 0 ${sw} ${f1(b.x)},${f1(b.y)}" ${ink} stroke="#e6cf8f" stroke-width="1.6" fill="none" opacity=".75"/>`;
+      // ensure sweep direction correct
+    } else lines += `<line x1="${f1(a.x)}" y1="${f1(a.y)}" x2="${f1(b.x)}" y2="${f1(b.y)}"${ink} stroke="#e6cf8f" stroke-width="1.3" opacity=".6"/>`;
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; dots += `<circle cx="${f1(mx)}" cy="${f1(my)}" r="2.2" fill="#ecd394" opacity=".8"/>`;
+  }
+  // out-of-play gates bridging: show silver dotted chord
+  for (const sec of map.sectors.filter((x) => x.out)) {
+    const g = map.byId[sec.gate]; const ns = g.adj.filter((x) => map.byId[x].kind === "gate" && !sectorOut(x));
+    if (ns.length === 2) { const a = pos(ns[0]), b = pos(ns[1]); lines += `<path d="M${f1(a.x)},${f1(a.y)} Q0,0 ${f1(b.x)},${f1(b.y)}" fill="none" stroke="#aeb7cf" stroke-width="1.2" stroke-dasharray="3 5" opacity=".7"/>`; }
+  }
+  h += `<g id="lines">${lines}${dots}</g><g id="route"></g>`;
+  // systems
+  for (const s of map.systems) {
+    if (sectorOut(s.id)) continue;
+    h += sysSVG(s);
+  }
+  // veils
+  for (const sec of map.sectors.filter((x) => x.out)) {
+    const [tx, ty] = polar(sec.angle, 0.6), rot = sec.angle + 90 + (Math.sin((sec.angle * Math.PI) / 180) > 0 ? 180 : 0);
+    h += `<g class="veil"><path d="${wedge(sec.angle, 0.27, 0.925, 29.5)}" fill="url(#veil)" stroke="#8a6f35" stroke-width="1.5" opacity=".96"/>
+      <path d="${wedge(sec.angle, 0.28, 0.915, 28.5)}" fill="none" stroke="#c9a85a" stroke-width=".8" stroke-dasharray="1 4" opacity=".7"/>
+      <g transform="translate(${f1(tx)},${f1(ty)}) rotate(${f1(rot)})"><rect x="-82" y="-22" width="164" height="44" fill="#0b0f2c" stroke="#8a6f35"/><text y="-2" text-anchor="middle" font-family="IM Fell English SC,Georgia,serif" font-size="19" letter-spacing="4" fill="#c9a85a">UNCHARTED</text><text y="15" text-anchor="middle" font-family="Cormorant Garamond,Georgia,serif" font-style="italic" font-size="13" fill="#8a7fa8">sector ${ROMAN[sec.id]} · out of play</text></g></g>`;
+  }
+  // renown ring
+  h += renownRing();
+  h += `<g id="rtok"></g><g id="fxg"></g>`;
+  $("#map").innerHTML = h;
+  // fix gate arc sweep (choose short arc)
+  ui.first = false;
+  placeRenownStatic();
+  drawRoute();
+}
+function sysSVG(s) {
+  const st = S(), p = pos(s.id), pc = st.pieces[s.id], ctrl = game.controller(s.id);
+  const tg = targetsFor().get(s.id), sel = ui.moveFrom === s.id || ui.battleSys === s.id;
+  let g = `<g class="sys ${tg ? "tgt" : ""} ${sel ? "sel" : ""}" data-sys="${s.id}" transform="translate(${f1(p.x)},${f1(p.y)})"><title>${s.kind === "gate" ? `Gate of sector ${ROMAN[s.sector]}` : `${RES_INFO[s.type].name} world ${s.id} · ${s.slots} slot${s.slots > 1 ? "s" : ""}`}</title>`;
+  const R = s.kind === "gate" ? 30 : 44;
+  g += `<g class="hl"><circle r="${R + 13}" fill="none" stroke="${tg === "slip" ? "#aeb7cf" : "#ecd394"}" stroke-width="3" stroke-dasharray="${tg === "slip" ? "3 7" : "10 10"}"/><circle r="${R + 13}" fill="${tg === "slip" ? "#aeb7cf" : "#ecd394"}" opacity=".08"/></g>`;
+  if (ctrl != null) g += `<circle r="${R + 6}" fill="none" stroke="${P(ctrl).color}" stroke-width="2.5" opacity=".9"/><circle r="${R + 6}" fill="none" stroke="#0c1130" stroke-width="2.5" stroke-dasharray="2 9" opacity=".9"/>`;
+  if (s.kind === "gate") {
+    let star = ""; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 2 ? 13 : i % 4 === 0 ? 30 : 21; star += `${i ? "L" : "M"}${f1(Math.cos(a) * r)},${f1(Math.sin(a) * r)}`; }
+    g += `<g class="roundel"><circle r="24" fill="url(#gateg)" stroke="#c9a85a" stroke-width="1"/><path d="${star}Z" fill="#141a40" stroke="#ecd394" stroke-width="1.6"/><path d="${star}Z" fill="url(#hatch)"/><circle r="5" fill="url(#brass)"/></g>`;
+  } else {
+    const col = RES_INFO[s.type].color;
+    g += `<g class="roundel"><circle r="${R}" fill="#0f1433"/><circle r="${R}" fill="url(#wash-${s.type})"/><circle r="${R}" fill="url(#hatch)"/>
+      <ellipse rx="${R}" ry="${R * 0.32}" fill="none" stroke="#f3e2b0" stroke-width=".8" opacity=".5"/><ellipse rx="${R * 0.45}" ry="${R}" fill="none" stroke="#f3e2b0" stroke-width=".7" opacity=".35"/>
+      <path d="M${-R * 0.8},${R * 0.55} A${R},${R} 0 0 0 ${R * 0.8},${R * 0.55}" fill="none" stroke="#0c1130" stroke-width="10" opacity=".25"/>
+      <circle r="${R}" fill="none" stroke="#ecd394" stroke-width="2"/><circle r="${R - 4}" fill="none" stroke="#c9a85a" stroke-width=".7" opacity=".7"/>
+      <circle cy="4" r="15" fill="#0f1433" fill-opacity=".85" stroke="${shade(col, 0.45)}" stroke-width="1.6"/><text y="11" text-anchor="middle" font-size="19" fill="${shade(col, 0.45)}" font-family="Inter,Arial">${glyphHTML(s.type)}</text></g>`;
+    // slots
+    const bl = pc.buildings;
+    for (let i = 0; i < s.slots; i++) {
+      const x = s.slots === 1 ? 0 : i ? 17 : -17, y = s.slots === 1 ? -42 : -38, b = bl[i];
+      const drop = ui.hints.drop && ui.hints.drop.sys === s.id && ui.hints.drop.kind !== "ship" && i === bl.length - 1 ? "drop" : "";
+      g += `<g transform="translate(${x},${y})">${b ? bldSVG(b, drop) : `<circle r="10" fill="#0c1130" stroke="#ecd394" stroke-width="1.2" stroke-dasharray="2.5 2.5"/><circle r="2" fill="#c9a85a" opacity=".6"/>`}</g>`;
+    }
+  }
+  g += `</g>`;
+  // ships
+  const fleets = [];
+  if (!sectorOut(s.id)) for (const [pid, e] of Object.entries(pc.ships)) { if (e.fresh) fleets.push({ pid: +pid, n: e.fresh, d: false }); if (e.damaged) fleets.push({ pid: +pid, n: e.damaged, d: true }); }
+  if (fleets.length) {
+    const inward = s.kind === "gate" || !s.id.endsWith("b") ? -1 : 1, dist = s.kind === "gate" ? 50 : 72;
+    const ux = Math.cos(p.a), uy = Math.sin(p.a), tx = -uy, ty = ux;
+    const cx = p.x + ux * dist * inward, cy = p.y + uy * dist * inward, sp = 34;
+    fleets.forEach((f, i) => {
+      const k = i - (fleets.length - 1) / 2, x = cx + tx * k * sp, y = cy + ty * k * sp;
+      const hint = ui.hints.drop && ui.hints.drop.sys === s.id && ui.hints.drop.kind === "ship" && ui.hints.drop.pid === f.pid ? "drop" : (ui.hints.tip && ui.hints.tip.sys === s.id && f.d ? "tipnow" : "");
+      const pulse = ui.hints.arrive && ui.hints.arrive.sys === s.id && ui.hints.arrive.pid === f.pid ? "pulse" : "";
+      g += `<g transform="translate(${f1(x)},${f1(y)})" data-fleet="${s.id}-${f.pid}" class="${pulse}">${shipSVG(P(f.pid).color, f.n, f.d, hint)}</g>`;
+    });
+  }
+  return g;
+}
+function renownRing() {
+  const win = S().winAt, n = win + 1; let h = `<g>`;
+  h += `<circle r="${0.94 * U}" fill="none" stroke="#c9a85a" stroke-width="1"/><circle r="${1.03 * U}" fill="none" stroke="#c9a85a" stroke-width="1.6"/><circle r="${1.045 * U}" fill="none" stroke="#c9a85a" stroke-width=".6" opacity=".6"/>`;
+  for (let i = 0; i < n; i++) {
+    const a = rAng(i), [x1, y1] = polar(a - 180 / n, 0.94), [x2, y2] = polar(a - 180 / n, 1.03);
+    h += `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="#c9a85a" stroke-width=".8" opacity=".55"/>`;
+    const [tx, ty] = polar(a, 0.985);
+    if (i === win) h += `<g transform="translate(${f1(tx)},${f1(ty)})"><path d="M0,-19 L5,-5 L19,0 L5,5 L0,19 L-5,5 L-19,0 L-5,-5Z" fill="url(#brass)" stroke="#fff2c6" stroke-width=".8"/><text y="4.5" text-anchor="middle" font-family="Inter,Arial" font-size="12" font-weight="700" fill="#141a3a">${i}</text></g>`;
+    else if (i % 3 === 0) h += `<text x="${f1(tx)}" y="${f1(ty) + 5}" text-anchor="middle" font-family="Inter,Arial" font-size="14" font-weight="600" fill="#ecd394" opacity=".85">${i}</text>`;
+    else h += `<circle cx="${f1(tx)}" cy="${f1(ty)}" r="1.8" fill="#c9a85a" opacity=".6"/>`;
+  }
+  return h + `<text x="-536" y="-522" text-anchor="start" font-family="IM Fell English SC,Georgia,serif" font-size="15" letter-spacing="2" fill="#c9a85a">RENOWN TRACK</text><text x="-536" y="-503" font-family="Cormorant Garamond,Georgia,serif" font-style="italic" font-size="14" fill="#8a7fa8">the outer ring · ✦ marks victory</text></g>`;
+}
+const rAng = (v) => -90 + (v * 360) / (S().winAt + 1);
+const shownRen = {};
+function placeRenown(immediate) {
+  const g = $("#rtok"); if (!g) return;
+  const st = S();
+  st.players.forEach((p) => { if (shownRen[p.id] == null || immediate === "snap") shownRen[p.id] = p.renown; });
+  const draw = () => {
+    const bucket = {}; let h = "";
+    st.players.forEach((p) => {
+      const v = shownRen[p.id], key = Math.round(v); const k = (bucket[key] = (bucket[key] || 0) + 1) - 1;
+      const [x, y] = polar(rAng(Math.min(v, st.winAt + 0.9)), 0.985 + k * 0.042);
+      h += `<g transform="translate(${f1(x)},${f1(y)})"><circle r="13" fill="url(#brass)"/><circle r="9.5" fill="${p.color}" stroke="#141a3a" stroke-width="1"/><circle r="9.5" fill="none" stroke="#fff2c6" stroke-width=".6" opacity=".6"/></g>`;
+    });
+    g.innerHTML = h;
+  };
+  const from = { ...shownRen }, to = Object.fromEntries(st.players.map((p) => [p.id, p.renown]));
+  if (st.players.every((p) => from[p.id] === to[p.id])) return draw();
+  const t0 = performance.now(), D = 1400;
+  const step = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3); st.players.forEach((p) => (shownRen[p.id] = from[p.id] + (to[p.id] - from[p.id]) * e)); draw(); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ================= targets ================= */
+function targetsFor() {
+  const m = new Map(), st = S();
+  if (!myAct()) return m;
+  const a = ui.action;
+  if (a === "move") {
+    if (!ui.moveFrom) game.legal("move").forEach((x) => m.set(x, "src"));
+    else { const adj = new Set(game.map.byId[ui.moveFrom].adj); game.moveTargets(ui.moveFrom).forEach((x) => m.set(x, adj.has(x) ? "adj" : "slip")); }
+  } else if (a === "build-city" || a === "build-starport") game.legal("build").forEach((x) => m.set(x, 1));
+  else if (a === "build-ship") game.legal("ship").forEach((x) => m.set(x, 1));
+  else if (["battle", "tax", "repair"].includes(a)) game.legal(a).forEach((x) => m.set(x, 1));
+  return m;
+}
+function routeTo(from, to) {
+  const prev = { [from]: null }, q = [from];
+  while (q.length) { const c = q.shift(); if (c === to) break; for (const n of game.map.byId[c].adj) if (!(n in prev)) { if (sectorOut(n) && game.map.byId[n].kind !== "gate") continue; prev[n] = c; q.push(n); } }
+  const path = []; let c = to; while (c) { path.unshift(c); c = prev[c]; } return path[0] === from ? path : [from, to];
+}
+function drawRoute() {
+  const g = $("#route"); if (!g) return;
+  if (ui.action === "move" && ui.moveFrom && ui.hover && targetsFor().get(ui.hover)) {
+    const pts = routeTo(ui.moveFrom, ui.hover).map((id) => { const p = sectorOut(id) ? { x: 0, y: 0 } : pos(id); return `${f1(p.x)},${f1(p.y)}`; });
+    const slip = targetsFor().get(ui.hover) === "slip";
+    g.innerHTML = `<polyline points="${pts.join(" ")}" fill="none" stroke="#0c1130" stroke-width="9" opacity=".6"/><polyline class="ink" pathLength="1" points="${pts.join(" ")}" fill="none" stroke="${slip ? "#dfe6ff" : "#ecd394"}" stroke-width="3.5" style="animation-duration:.5s"/>`;
+  } else g.innerHTML = "";
+}
+
+/* ================= helpers ================= */
+const myAct = () => S().acting && S().acting.pid === 0;
+const myCardTurn = () => S().turn === 0 && !S().acting && P(0).hand.length > 0 && !ui.busy;
+function rel(el) { const r = el.getBoundingClientRect(), a = $("#app").getBoundingClientRect(); return { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height, cx: r.left - a.left + r.width / 2, cy: r.top - a.top + r.height / 2 }; }
+function fly(from, to, html, { dur = 700, arc = -60, scale = 1, rot = 0, size } = {}) {
+  const el = document.createElement("div"); el.className = "flyer"; el.innerHTML = html; $("#fx").appendChild(el);
+  const w = size ? size[0] : from.w, hh = size ? size[1] : from.h;
+  el.style.width = w + "px"; el.style.height = hh + "px";
+  const x0 = from.cx - w / 2, y0 = from.cy - hh / 2, x1 = to.cx - w / 2, y1 = to.cy - hh / 2;
+  const sc = to.w && from.w ? (to.w / w) : scale;
+  const an = el.animate([
+    { transform: `translate(${x0}px,${y0}px) scale(1) rotate(0deg)`, opacity: 0.2 },
+    { transform: `translate(${(x0 + x1) / 2}px,${(y0 + y1) / 2 + arc}px) scale(${(1 + sc) / 2 * 1.08}) rotate(${rot / 2}deg)`, opacity: 1, offset: 0.5 },
+    { transform: `translate(${x1}px,${y1}px) scale(${sc}) rotate(${rot}deg)`, opacity: 1 },
+  ], { duration: dur, easing: "cubic-bezier(.3,.6,.2,1)" });
+  return an.finished.then(() => el.remove());
+}
+function svgPt(x, y) { const m = $("#map"), r = rel(m), vb = 1096; return { cx: r.x + ((x + 548) / vb) * r.w, cy: r.y + ((y + 548) / vb) * r.h, w: 0, h: 0 }; }
+function sysRect(id) { const p = sectorOut(id) ? { x: 0, y: 0 } : pos(id); return svgPt(p.x, p.y); }
+function burst(pt, col = "#ecd394") {
+  const el = document.createElement("div"); el.className = "burst"; el.style.left = pt.cx + "px"; el.style.top = pt.cy + "px";
+  let rays = ""; for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; rays += `<line x1="${40 + Math.cos(a) * 8}" y1="${40 + Math.sin(a) * 8}" x2="${40 + Math.cos(a) * 34}" y2="${40 + Math.sin(a) * 34}"/>`; }
+  el.innerHTML = `<svg viewBox="0 0 80 80" width="80" height="80"><g stroke="${col}" stroke-width="2" stroke-linecap="round">${rays}</g><circle cx="40" cy="40" r="12" fill="${col}" opacity=".6"/></svg>`;
+  $("#fx").appendChild(el);
+  el.animate([{ transform: "scale(.2)", opacity: 1 }, { transform: "scale(1.3)", opacity: 0 }], { duration: 800, easing: "cubic-bezier(.2,.7,.2,1)" }).finished.then(() => el.remove());
+}
+function toast(title, sub, col = "#ecd394") {
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="13" fill="url(#none)" stroke="#d9bc74"/><circle cx="15" cy="15" r="8" fill="${col}"/><path d="M15 3v4M15 23v4M3 15h4M23 15h4" stroke="#d9bc74"/></svg><div><b>${title}</b><span>${sub}</span></div>`;
+  $("#toasts").appendChild(t);
+  while ($("#toasts").children.length > 3) $("#toasts").firstChild.remove();
+  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, 2800);
+}
+const dot = (pid) => `<u style="background:${P(pid).color}"></u>`;
+
+/* ================= header ================= */
+function renderTop() {
+  const st = S();
+  let ch = ""; for (let i = 1; i <= 5; i++) ch += `${i > 1 ? '<span class="line"></span>' : ""}<span class="c ${i < st.chapter ? "done" : i === st.chapter ? "now" : ""}">${ROMAN[i]}</span>`;
+  $("#top").innerHTML = `<div class="brand"><b>VOIDWAKE</b></div>
+    <div class="chap"><span class="lbl">Chapter</span>${ch}</div>
+    <div class="target">Win at <b>${st.winAt}</b> renown · round <b>${st.round}</b></div>
+    <div class="grow"></div>
+    <div class="opts"><span class="olbl">Players</span><div class="seg">${[2, 3, 4].map((n) => `<button data-np="${n}" class="${opts.players === n ? "on" : ""}">${n}</button>`).join("")}</div>
+      <button class="tog ${opts.leaders ? "on" : ""}" id="tLeaders"><span class="box"></span>Leaders &amp; Legacies</button>
+      <button class="btn" id="bRand">Randomize</button></div>
+    <div class="demo"><button class="btn" id="dBattle">Battle</button><button class="btn" id="dScore">Score chapter</button><button class="btn" id="dRes">+Resources</button><button class="btn" id="dNudge">Nudge</button></div>`;
+  $$("[data-np]").forEach((b) => (b.onclick = () => doReset({ players: +b.dataset.np })));
+  $("#tLeaders").onclick = () => doReset({ leaders: !opts.leaders });
+  $("#bRand").onclick = () => doReset({ seed: 1 + Math.floor(Math.random() * 99999) });
+  const busy = st.turn !== 0 || ui.busy;
+  $("#dBattle").disabled = busy; $("#dScore").disabled = busy; $("#dRes").disabled = busy;
+  $("#dBattle").onclick = () => demoBattle();
+  $("#dScore").onclick = () => { clearSel(); game.demo.score(); };
+  $("#dRes").onclick = () => game.demo.cheat();
+  $("#dNudge").onclick = () => { const from = 1 + Math.floor(Math.random() * (S().players.length - 1)); game.demo.nudge(from, 0); };
+}
+function doReset(o) { Object.assign(opts, o); clearSel(); ui.first = true; ui.busy = false; $("#battle").classList.remove("show"); $("#score").classList.remove("show"); Object.keys(shownRen).forEach((k) => delete shownRen[k]); game.reset({ ...opts }); }
+
+function clearSel() { ui.sel = null; ui.action = null; ui.moveFrom = null; ui.declare = false; ui.seize = false; ui.battleSys = null; ui.hover = null; }
+
+/* ================= players ================= */
+function renderPlayers() {
+  const st = S();
+  $("#players").innerHTML = st.players.map((p) => {
+    const slots = Array.from({ length: 6 }, (_, i) => i < p.res.length ? `<span class="slot full">${resTok(p.res[i], 15)}</span>` : i < p.slots ? `<span class="slot"></span>` : `<span class="slot lock"></span>`).join("");
+    const backs = Array.from({ length: Math.min(p.handCount, 7) }, () => `<span class="bk"></span>`).join("");
+    const turn = st.turn === p.id;
+    const minis = (arr, f) => arr.length ? `<span class="mini">${arr.slice(0, 5).map(f).join("")}</span>` : "";
+    const nb = p.bot ? `<button class="nudge" data-nudge="${p.id}">Nudge${ui.nudges[p.id] ? `<span class="x">×${ui.nudges[p.id]}</span>` : ""}</button>` : "";
+    return `<div class="pp ${turn ? "turn" : ""}" data-pp="${p.id}" style="--pc:${p.color}">
+      <div class="r1"><svg width="22" height="22" viewBox="-12 -12 24 24"><circle r="11" fill="url(#none)" stroke="#d9bc74" stroke-width="1.5"/><circle r="8.5" fill="${p.color}"/><circle r="8.5" fill="none" stroke="#fff2c6" stroke-width=".6" opacity=".6"/></svg>
+        <div><div class="nm">${p.name}</div><div class="cn">${p.colorName}${p.bot ? " · automaton" : " · you"}</div></div>${turn ? `<span class="now">${st.acting && st.acting.pid === p.id ? "acting" : "to play"}</span>` : ""}
+        <div class="ren"><b class="num" data-ren="${p.id}">${p.renown}</b><small>renown</small></div></div>
+      <div class="r2"><div class="slots" data-slots="${p.id}">${slots}</div><div class="handc">${backs}<span>${p.handCount}</span></div></div>
+      <div class="r3"><span><i>Envoys</i> <b>${p.envoys}</b></span><span><i>Troph.</i> <b>${p.trophies.length}</b> ${minis(p.trophies, (t) => `<u style="background:${P(t.owner)?.color || "#888"}"></u>`)}</span><span><i>Capt.</i> <b>${p.captives.length}</b> ${minis(p.captives, (c) => `<u style="background:${P(c)?.color || "#888"}"></u>`)}</span><span><i>Infamy</i> <b>${p.infamy.length}</b></span></div>
+      <div class="r4">${p.leader ? `<em>${p.leader.name}</em><span class="sep">✦</span><span>${p.legacies.map((l) => l.name).join(", ")}</span>` : `<span style="font-style:italic;color:var(--silver2)">No leader</span>`}${p.cards.length ? `<span class="sep">·</span><span class="cards">${p.cards.length} syndicate</span>` : ""}</div>
+      ${nb}</div>`;
+  }).join("");
+  $$("[data-nudge]").forEach((b) => (b.onclick = () => { const to = +b.dataset.nudge; game.demo.nudge(0, to); }));
+  placeInitiative();
+}
+function placeInitiative() {
+  const st = S(), el = $("#initMark"), pp = $(`[data-pp="${st.initiative}"]`); if (!pp) return;
+  el.innerHTML = `<svg viewBox="-16 -16 32 32" width="30" height="30"><path d="M0,-15 L4,-4 L15,0 L4,4 L0,15 L-4,4 L-15,0 L-4,-4Z" fill="url(#brassI)" stroke="#fff2c6" stroke-width=".8"/><defs><radialGradient id="brassI" cx="35%" cy="30%"><stop offset="0" stop-color="#fff2c6"/><stop offset=".55" stop-color="#d7b467"/><stop offset="1" stop-color="#7c6230"/></radialGradient></defs><circle r="4" fill="${st.seized != null ? P(st.seized).color : "#141a3a"}"/></svg>`;
+  el.title = "Initiative";
+  const r = rel(pp); el.style.left = r.x + r.w - 84 + "px"; el.style.top = r.y + 6 + "px";
+}
+function renderLog() {
+  const st = S();
+  $("#log").innerHTML = `<div class="ttl">Ship's Log</div><div class="ents">${st.log.slice(0, 16).map((l) => `<p style="--lc:${l.pid != null ? P(l.pid)?.color : "#717b98"}">${l.text}</p>`).join("")}</div>`;
+}
+
+/* ================= cards ================= */
+function cardHTML(c, legal) {
+  const su = SUITS[c.suit];
+  const amb = c.ambition ? (c.ambition === "any" ? "✦ Any ambition" : `✦ ${AMBITIONS[c.ambition].name}`) : "No ambition";
+  const leg = legal ? `<div class="leg">${["lead", "surpass", "pivot", "copy"].map((m) => `<span class="${legal[m] ? "ok" : ""}" title="${m}">${m[0].toUpperCase()}</span>`).join("")}</div>` : "";
+  return `<div class="band" style="--suc:${su.color}"></div><div class="n">${c.n}</div><div class="suit">${suitSVG(c.suit)}</div><div class="sn">${su.name}</div>
+    <div class="pp2">${Array.from({ length: c.pips }, () => pipStar()).join("")}</div>
+    <div class="acts">${su.actions.map((a) => a[0].toUpperCase() + a.slice(1)).join(" · ")}</div><div class="camb ${c.ambition ? "" : "none"}">${amb}</div>${leg}`;
+}
+function renderHand() {
+  const p = P(0), st = S(), can = myCardTurn();
+  $("#hand").innerHTML = p.hand.map((c) => {
+    const legal = Object.fromEntries(["lead", "surpass", "pivot", "copy"].map((m) => [m, can && game.canPlay(0, c, m)]));
+    const any = Object.values(legal).some(Boolean);
+    return `<div class="card ${ui.sel === c.id ? "sel" : ""} ${can && !any ? "dead" : ""}" data-card="${c.id}">${cardHTML(c, legal)}</div>`;
+  }).join("") || `<div style="font-family:var(--serif);font-style:italic;color:var(--dim);align-self:center">Your hand is spent for this chapter.</div>`;
+  $$("[data-card]").forEach((el) => (el.onclick = () => { if (!myCardTurn()) return; ui.sel = ui.sel === el.dataset.card ? null : el.dataset.card; const c = P(0).hand.find((x) => x.id === ui.sel); if (c && c.ambition && c.ambition !== "any") ui.declAmb = c.ambition; renderHand(); renderPlayBar(); }));
+}
+function renderPlayBar() {
+  const st = S(), pb = $("#playbar"), c = P(0).hand.find((x) => x.id === ui.sel);
+  if (!myCardTurn()) { pb.innerHTML = `<span class="hint">${st.acting && st.acting.pid === 0 ? "Spend your pips above, then end your turn." : st.turn !== 0 ? `${P(st.turn).name} is charting a course…` : "Waiting."}</span>`; return; }
+  if (!c) { pb.innerHTML = `<span class="hint">${st.phase === "lead" ? "You hold the initiative. Choose a card to lead." : `Choose a card to follow ${P(st.lead.pid).name}'s ${SUITS[st.lead.card.suit].name} ${st.zero ? "0" : st.lead.card.n}.`}</span>`; return; }
+  const modes = ["lead", "surpass", "pivot", "copy"];
+  const canDecl = st.phase === "lead" && c.ambition && st.markers.length;
+  const canSeize = st.phase === "follow" && st.initiative !== 0 && st.seized == null && P(0).hand.length > 1;
+  pb.innerHTML = modes.map((m) => `<button class="btn ${m === "lead" || m === "surpass" ? "prime" : ""}" data-mode="${m}" ${game.canPlay(0, c, m) ? "" : "disabled"}>${m[0].toUpperCase() + m.slice(1)}</button>`).join("") +
+    `<button class="tog ${ui.declare && canDecl ? "on" : ""}" id="tDecl" ${canDecl ? "" : "disabled"}><span class="box"></span>Declare ${c.ambition === "any" ? `<select id="sAmb">${Object.keys(AMBITIONS).map((a) => `<option value="${a}" ${ui.declAmb === a ? "selected" : ""}>${AMBITIONS[a].name}</option>`).join("")}</select>` : c.ambition ? AMBITIONS[c.ambition].name : "—"}</button>
+     <button class="tog ${ui.seize && canSeize ? "on" : ""}" id="tSeize" ${canSeize ? "" : "disabled"}><span class="box"></span>Seize initiative</button>`;
+  $$("[data-mode]").forEach((b) => (b.onclick = () => playMine(c, b.dataset.mode)));
+  $("#tDecl").onclick = (e) => { if (e.target.tagName === "SELECT" || e.target.tagName === "OPTION") return; ui.declare = !ui.declare; renderPlayBar(); };
+  const sa = $("#sAmb"); if (sa) { sa.onclick = (e) => e.stopPropagation(); sa.onchange = () => { ui.declAmb = sa.value; ui.declare = true; renderPlayBar(); }; }
+  $("#tSeize").onclick = () => { ui.seize = !ui.seize; renderPlayBar(); };
+}
+function playMine(c, mode) {
+  const st = S(), extra = {};
+  if (mode === "lead" && ui.declare && c.ambition) extra.declare = c.ambition === "any" ? ui.declAmb : c.ambition;
+  if (ui.seize && mode !== "lead") extra.seize = true;
+  ui.sel = null; ui.declare = false; ui.seize = false; ui.action = null;
+  game.playCard(0, c.id, mode, extra);
+}
+
+/* ================= action bar ================= */
+const ACT_LABEL = { "build-city": "City", "build-starport": "Starport", "build-ship": "Ship", move: "Move", battle: "Battle", tax: "Tax", repair: "Repair", influence: "Influence", secure: "Secure" };
+function renderActionBar() {
+  const st = S(), ab = $("#actionbar");
+  if (!myAct()) {
+    const msg = st.turn === 0 && !st.acting ? (st.phase === "lead" ? `<b>Your lead.</b> Select a card, then Lead it (declare an ambition if you wish).` : `<b>Your follow.</b> Surpass, Pivot or Copy the lead.`) : `<b>${P(st.turn).name}</b> ${st.acting ? "is taking actions" : "is choosing a card"}…`;
+    ab.innerHTML = `<div class="pips">Pips ${Array.from({ length: 0 }).join("")}<span style="font-family:var(--sans);color:var(--silver2)">—</span></div><div class="abar-msg">${msg}</div>`;
+    return;
+  }
+  const a = st.acting, acts = [];
+  for (const x of a.actions) { if (x === "build") acts.push("build-city", "build-starport", "build-ship"); else acts.push(x); }
+  const pip = (on) => `<svg class="pip" viewBox="0 0 12 12"><path d="M6 .5l1.4 4.1L11.5 6 7.4 7.4 6 11.5 4.6 7.4.5 6l4.1-1.4z" fill="${on ? "#ecd394" : "none"}" stroke="#ecd394" stroke-width=".8"/></svg>`;
+  const total = Math.max(a.pips, 1);
+  let h = `<div class="pips" title="pips left">${SUITS[a.suit].name}&nbsp;${Array.from({ length: a.pips }, () => pip(true)).join("")}${a.pips === 0 ? pip(false) : ""}<span class="num" style="color:var(--gold2);font-size:12px;margin-left:2px">${a.pips}</span></div>`;
+  h += acts.map((x) => {
+    const legal = x === "influence" ? (P(0).envoys > 0 ? [1] : []) : x === "secure" ? game.legal("secure") : x === "build-ship" ? game.legal("ship") : x.startsWith("build") ? (x === "build-city" ? (P(0).citiesLeft ? game.legal("build") : []) : P(0).starportsLeft ? game.legal("build") : []) : game.legal(x);
+    return `<button class="abtn ${ui.action === x ? "on" : ""}" data-act="${x}" ${a.pips > 0 && legal.length ? "" : "disabled"}>${x.startsWith("build") ? `<span style="opacity:.6;font-size:11px">Build</span> ` : ""}${ACT_LABEL[x]}</button>`;
+  }).join("");
+  if (ui.action === "move" && ui.moveFrom) {
+    const e = st.pieces[ui.moveFrom].ships[0], max = e ? e.fresh + e.damaged : 0; ui.moveN = Math.min(Math.max(1, ui.moveN), max);
+    h += `<div class="step"><button id="mMinus">−</button><span class="num">${ui.moveN}</span><button id="mPlus">+</button></div>`;
+  }
+  h += `<div class="grow"></div><button class="btn prime" id="bEnd">End turn</button>`;
+  ab.innerHTML = h;
+  $$("[data-act]").forEach((b) => (b.onclick = () => { const x = b.dataset.act; ui.action = ui.action === x ? null : x; ui.moveFrom = null; ui.hover = null; renderAll(); }));
+  if ($("#mMinus")) { $("#mMinus").onclick = () => { ui.moveN--; renderActionBar(); }; $("#mPlus").onclick = () => { ui.moveN++; renderActionBar(); }; }
+  $("#bEnd").onclick = () => { clearSel(); game.endTurn(); };
+  const hintTxt = { move: ui.moveFrom ? "Choose a destination · silver rings are Slipstream routes through open gates" : "Choose a fleet to move", "build-city": "Choose a world with an open slot", "build-starport": "Choose a world with an open slot", "build-ship": "Choose one of your starports", battle: "Choose a system to give battle", tax: "Choose a city to tax", repair: "Choose damaged pieces to repair", influence: "Choose a Council card for your envoy", secure: "Choose a Council card you lead" }[ui.action];
+  $("#mapHint").textContent = hintTxt || "";
+}
+
+/* ================= trick ================= */
+function miniCard(e) {
+  if (e.faceDown) return `<div class="mc back">${backSVG()}</div>`;
+  const c = e.card, su = SUITS[c.suit];
+  return `<div class="mc"><div class="band" style="--suc:${su.color}"></div><div class="n">${c.n}</div><div class="suit">${suitSVG(c.suit)}</div><div class="sn">${su.name}</div><div class="pp2">${Array.from({ length: c.pips }, () => pipStar()).join("")}</div></div>`;
+}
+function renderTrick() {
+  const st = S(), n = st.players.length;
+  const slots = []; for (let i = 0; i < n; i++) {
+    const e = st.played[i];
+    if (e) slots.push(`<div class="tslot ${ui.hints.landing === i ? "landing" : ""}" data-tslot="${i}">${miniCard(e)}${i === 0 && st.zero ? `<div class="zero" title="Zero: the lead card counts as 0 after declaring">0</div>` : ""}<div class="who">${dot(e.pid)}${P(e.pid).name}</div><div class="md">${e.mode}${e.seizeCard ? " ✦" : ""}</div></div>`);
+    else slots.push(`<div class="tslot empty" data-tslot="${i}"><div class="mc"></div><div class="who" style="color:var(--silver2);font-weight:500">${i === 0 ? "lead" : "—"}</div></div>`);
+  }
+  const init = P(st.initiative), turn = P(st.turn);
+  $("#trick").innerHTML = `<div class="ttl">The Trick <small>round ${st.round}</small></div><div class="trickrow">${slots.join("")}
+    <div class="trickinfo"><div class="big">${st.acting ? `${P(st.acting.pid).name} acts` : `${turn.name} to ${st.phase === "lead" ? "lead" : "follow"}`}</div>
+    <div>Initiative · <b style="color:${init.color}">${init.name}</b></div>
+    <div>${st.seized != null ? `<span class="seizedflag">seized by ${P(st.seized).name}</span>` : st.lead ? `Lead · <b>${SUITS[st.lead.card.suit].name} <span class="num">${st.zero ? "0" : st.lead.card.n}</span></b>` : `<span style="font-style:italic;color:var(--silver2)">No card led yet</span>`}</div>
+    <div style="font-size:12.5px">Order · ${game.turnOrder().map((q) => `<span style="color:${P(q).color};font-weight:${q === st.turn ? 700 : 400}">${P(q).name}</span>`).join(" › ")}</div></div></div>`;
+}
+
+/* ================= council ================= */
+function renderCouncil() {
+  const st = S(), a = ui.action, tg = myAct() && (a === "influence" || a === "secure") ? new Set(a === "influence" ? (P(0).envoys > 0 ? st.court.map((_, i) => i) : []) : game.legal("secure")) : new Set();
+  const securable = myAct() && st.acting.actions.includes("secure") ? new Set(game.legal("secure")) : new Set();
+  $("#council").innerHTML = `<div class="ttl">The Council <small>${st.court.length} seats · ${st.courtDeck.length} in deck</small></div><div class="crow">${st.court.map((s, i) => {
+    const c = s.card, envs = Object.entries(s.envoys).filter(([, n]) => n > 0);
+    return `<div class="cc ${c.kind} ${tg.has(i) ? "tgt" : ""}" data-cc="${i}">
+      <div class="kind">${c.kind === "syndicate" ? `${resTok(c.suit, 15)} Syndicate<span class="raid" title="raid cost">${symSVG("key").replace("<svg", '<svg width="11" height="11"')}${c.raid}</span>` : `<svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 3v18M5 7c4 3 10 3 14 0M5 17c4-3 10-3 14 0" stroke="#c05bd6" fill="none" stroke-width="1.6"/></svg> Signal`}</div>
+      <h4>${c.name}</h4><p>${c.text}</p>${securable.has(i) ? `<span class="secure">secure</span>` : ""}
+      <div class="env" data-env="${i}">${envs.length ? envs.map(([pid, n]) => `<span class="e" style="color:${P(pid).color}">${Array.from({ length: Math.min(n, 4) }, () => envSVG(P(pid).color)).join("")}${n}</span>`).join("") : `<span class="none">no envoys</span>`}</div></div>`;
+  }).join("")}</div>`;
+  $$("[data-cc]").forEach((el) => (el.onclick = () => {
+    const i = +el.dataset.cc; if (!el.classList.contains("tgt")) return;
+    if (ui.action === "influence") game.influence(i); else if (ui.action === "secure") game.secure(i);
+    if (game.pipsLeft() === 0) ui.action = null;
+  }));
+}
+const envSVG = (col) => `<svg width="10" height="16" viewBox="-5 -8 10 16" style="margin-right:-3px"><path d="M0,-7 L4.5,0 L0,7 L-4.5,0Z" fill="${col}" stroke="#e6c97f" stroke-width="1"/></svg>`;
+
+/* ================= ambitions ================= */
+function renderAmbitions() {
+  const st = S();
+  const mk = (m) => `<span class="mkr ${m.flipped ? "fl" : ""}">${m.hi}<i>/</i>${m.lo}</span>`;
+  $("#ambs").innerHTML = `<div class="ttl">Ambitions <small>declared markers score at chapter end</small><span class="avail" id="avail">${st.markers.map(mk).join("") || `<em style="font-family:var(--serif);font-size:12px;color:var(--silver2)">none left</em>`}</span></div>
+  <div class="agrid">${Object.keys(AMBITIONS).map((a) => {
+    const ms = st.ambitions[a], c = game.ambitionCounts(a).filter((x) => x.count > 0);
+    const first = c.length ? c.filter((x) => x.count === c[0].count) : [], rest = c.filter((x) => !first.includes(x)), second = rest.length ? rest.filter((x) => x.count === rest[0].count) : [];
+    const row = (lbl, arr) => `<div><span class="pl">${lbl}</span>${arr.length ? arr.map((x) => `<u style="background:${P(x.pid).color}"></u>${P(x.pid).name.slice(0, 5)}<b style="color:var(--ink)">&nbsp;${x.count}</b>`).slice(0, 2).join(" ") : `<span class="nil">—</span>`}</div>`;
+    return `<div class="amb ${ms.length ? "has" : ""}" data-amb="${a}">${ambSVG(a)}<h5>${AMBITIONS[a].name}</h5><div class="ct">${AMBITIONS[a].counts}</div>
+      <div class="mk">${ms.map(mk).join("")}</div><div class="st">${row("1st", first)}${row("2nd", first.length > 1 ? [] : second)}</div></div>`;
+  }).join("")}</div>`;
+}
+
+/* ================= your board ================= */
+function renderBoard() {
+  const p = P(0);
+  const slots = Array.from({ length: 6 }, (_, i) => i < p.res.length ? `<span class="slot full">${resTok(p.res[i], 22)}</span>` : i < p.slots ? `<span class="slot"></span>` : `<span class="slot lock" title="build a city to open"></span>`).join("");
+  const cities = Array.from({ length: 4 }, (_, i) => `<svg width="18" height="18" viewBox="-12 -12 24 24" style="opacity:${i < p.citiesLeft ? 1 : 0.2}">${bldSVG({ owner: 0, kind: "city", damaged: false })}</svg>`).join("");
+  $("#board").innerHTML = `<div class="ttl">Your Charter <small>${p.colorName} · ${p.name}</small></div>
+   <div class="brow"><div class="bbox"><h6>Resources · ${p.res.length}/${p.slots} slots</h6><div class="bslots" id="mySlots">${slots}</div></div>
+     <div class="bbox" style="flex:1"><h6>Stock</h6><div class="stock"><span title="cities left (each built city opens a slot)">${cities}</span><span><b>${p.starportsLeft}</b> ports</span><span><b>${p.shipsLeft}</b> ships</span><span><b>${p.envoys}</b> envoys</span></div><div style="font-family:var(--serif);font-style:italic;font-size:11.5px;color:var(--silver2);margin-top:2px">each city you build opens a resource slot</div></div></div>
+   <div class="brow"><div class="bbox" style="width:130px"><h6>Trophies</h6><div class="tokrow" id="myTroph">${p.trophies.map((t) => `<u title="${t.kind}" style="background:${P(t.owner)?.color}"></u>`).join("") || "<em>none</em>"}</div></div>
+     <div class="bbox" style="width:130px"><h6>Captives</h6><div class="tokrow">${p.captives.map((c) => `<u style="background:${P(c)?.color}"></u>`).join("") || "<em>none</em>"}</div></div>
+     <div class="bbox" style="flex:1;min-width:0"><h6>Syndicates</h6><div class="scards" id="myCards">${p.cards.map((c) => `<span>${c.suit ? resTok(c.suit, 11) : ""}${c.name}</span>`).join("") || `<em style="font-family:var(--serif);font-size:11.5px;color:var(--silver2)">none secured</em>`}</div></div></div>
+   <div class="brow">${p.leader ? `<div class="lcard"><div class="k">Leader</div><h5>${p.leader.name}</h5><p>${p.leader.text}</p></div><div class="lcard"><div class="k">Legacy</div><h5>${p.legacies[0].name}</h5><p>${p.legacies[0].text}</p></div>` : `<div class="lcard off" style="height:76px">Leaders &amp; Legacies are switched off for this game</div>`}</div>`;
+}
+
+/* ================= legend ================= */
+function renderLegend() {
+  const col = P(0).color;
+  $("#legend").innerHTML = `<div><svg width="30" height="30" viewBox="-15 -17 30 30">${shipSVG(col, 3, false)}</svg>fresh</div>
+    <div><svg width="30" height="30" viewBox="-15 -15 30 30">${shipSVG(col, 1, true)}</svg>damaged</div>
+    <div><svg width="24" height="24" viewBox="-12 -12 24 24">${bldSVG({ owner: 0, kind: "city" })}</svg>city</div>
+    <div><svg width="24" height="24" viewBox="-12 -12 24 24">${bldSVG({ owner: 0, kind: "starport" })}</svg>starport</div>
+    <div><svg width="24" height="24" viewBox="-12 -12 24 24">${bldSVG({ owner: 0, kind: "starport", damaged: true })}</svg>flipped</div>`;
+}
+
+/* ================= render ================= */
+function renderAll() {
+  renderTop(); renderPlayers(); renderLog(); renderMap(); renderHand(); renderPlayBar(); renderActionBar(); renderTrick(); renderCouncil(); renderAmbitions(); renderBoard(); renderLegend();
+  ui.hints = {};
+}
+
+/* map clicks */
+$("#map").addEventListener("click", (e) => {
+  const g = e.target.closest(".sys"); if (!g || !g.classList.contains("tgt")) return;
+  const id = g.dataset.sys, a = ui.action;
+  if (a === "move") {
+    if (!ui.moveFrom) { ui.moveFrom = id; const sh = S().pieces[id].ships[0]; ui.moveN = sh ? sh.fresh + sh.damaged : 1; renderAll(); return; }
+    const from = ui.moveFrom; ui.moveFrom = null; ui.hover = null; game.move(from, id, ui.moveN);
+  } else if (a === "build-city") game.build("city", id);
+  else if (a === "build-starport") game.build("starport", id);
+  else if (a === "build-ship") game.build("ship", id);
+  else if (a === "tax") game.tax(id);
+  else if (a === "repair") game.repair(id);
+  else if (a === "battle") openBattle(id);
+  if (a !== "battle" && game.pipsLeft() === 0) { ui.action = null; renderActionBar(); renderMap(); }
+});
+$("#map").addEventListener("mouseover", (e) => { const g = e.target.closest(".sys"); const id = g ? g.dataset.sys : null; if (id !== ui.hover) { ui.hover = id; drawRoute(); } });
+
+/* ================= battle ================= */
+function openBattle(sys, demo) {
+  const st = S(), pc = st.pieces[sys];
+  const rivals = [...new Set([...Object.keys(pc.ships).map(Number).filter((o) => o !== 0 && pc.ships[o].fresh + pc.ships[o].damaged > 0), ...pc.buildings.filter((b) => b.owner !== 0).map((b) => b.owner)])];
+  const max = demo ? 3 : (pc.ships[0]?.fresh || 0);
+  ui.battleSys = sys;
+  const b = { sys, def: rivals[0], dice: demo ? { skirmish: 1, assault: 1, raid: 1 } : { skirmish: 0, assault: Math.min(max, 2), raid: max > 2 ? 1 : 0 }, max, demo };
+  if (!demo && b.dice.assault + b.dice.raid === 0) b.dice.skirmish = max;
+  const el = $("#battle");
+  const draw = () => {
+    const tot = b.dice.skirmish + b.dice.assault + b.dice.raid;
+    el.innerHTML = `<h3>Engagement at ${sys}</h3><div class="sub">${max} fresh ship${max === 1 ? "" : "s"} · roll up to ${max} dice</div>
+      <div class="defs">${rivals.map((r) => `<button class="tog ${b.def === r ? "on" : ""}" data-def="${r}" ${demo ? "disabled" : ""}><span class="box" style="background:${P(r).color}"></span>${P(r).name}</button>`).join("")}</div>
+      <div class="dpick">${[["skirmish", "hits only, no risk"], ["assault", "heavy hits, may harm you"], ["raid", "keys steal resources, hits buildings"]].map(([k, d]) => `<div class="row"><span class="die ${k}" style="width:24px;height:24px;border-radius:5px"></span><span class="dn">${k[0].toUpperCase() + k.slice(1)}</span><small>${d}</small>
+        <div class="step"><button data-dm="${k}" ${demo ? "disabled" : ""}>−</button><span class="num" style="width:14px;text-align:center">${b.dice[k]}</span><button data-dp="${k}" ${demo || tot >= max ? "disabled" : ""}>+</button></div></div>`).join("")}</div>
+      <div class="tray" id="tray"></div><div class="bres" id="bres"></div>
+      <div class="bact"><button class="btn" id="bCancel" ${demo ? "disabled" : ""}>Withdraw</button><button class="btn prime" id="bRoll" ${tot ? "" : "disabled"}>Roll ${tot} ${tot === 1 ? "die" : "dice"}</button></div>`;
+    $$("[data-def]", el).forEach((x) => (x.onclick = () => { b.def = +x.dataset.def; draw(); }));
+    $$("[data-dm]", el).forEach((x) => (x.onclick = () => { b.dice[x.dataset.dm] = Math.max(0, b.dice[x.dataset.dm] - 1); draw(); }));
+    $$("[data-dp]", el).forEach((x) => (x.onclick = () => { b.dice[x.dataset.dp]++; draw(); }));
+    $("#bCancel").onclick = () => { el.classList.remove("show"); ui.battleSys = null; renderMap(); };
+    $("#bRoll").onclick = () => roll(b);
+  };
+  draw(); el.classList.add("show"); renderMap();
+  if (demo) setTimeout(() => roll(b), 500);
+}
+async function roll(b) {
+  const el = $("#battle"), tray = $("#tray"); $$("button", el).forEach((x) => (x.disabled = true));
+  ui.busy = true;
+  const types = []; for (const k of ["skirmish", "assault", "raid"]) for (let i = 0; i < b.dice[k]; i++) types.push(k);
+  tray.innerHTML = types.map((k) => `<div class="die ${k} roll"></div>`).join("");
+  const dice = $$(".die", tray);
+  const iv = setInterval(() => dice.forEach((d, i) => { const f = VM.DICE[types[i]][Math.floor(Math.random() * 6)]; d.innerHTML = f.map(symSVG).join(""); }), 90);
+  await wait(900);
+  const pre = snapshot(b.sys);
+  ui.uiBattle = true;
+  let rep;
+  if (b.demo) { const had = S().acting; rep = game.demo.battle(); if (!had) S().acting = null; }
+  else rep = game.battle(b.sys, b.def, b.dice);
+  ui.uiBattle = false;
+  clearInterval(iv);
+  for (let i = 0; i < dice.length; i++) { const d = dice[i]; d.classList.remove("roll"); d.classList.add("land"); d.innerHTML = rep.roll[i].face.length ? rep.roll[i].face.map(symSVG).join("") : `<span style="font-family:var(--serif);font-size:11px;color:#141a3a;opacity:.6">blank</span>`; await wait(170); }
+  const parts = [];
+  parts.push(`Hits <b>${rep.hits}</b>`); if (rep.bhits) parts.push(`Building hits <b>${rep.bhits}</b>`); if (rep.keys) parts.push(`Keys <b>${rep.keys}</b>`);
+  let line2 = []; if (rep.selfHits) line2.push(`<span class="bad">${rep.selfHits} self-hit${rep.selfHits > 1 ? "s" : ""}</span>`); if (rep.intercept) line2.push(`<span class="bad">intercepted for ${rep.intercept}</span>`);
+  if (rep.destroyed.length) line2.push(`destroyed ${rep.destroyed.join(", ")}`); if (rep.stolen.length) line2.push(`stole ${rep.stolen.map((r) => RES_INFO[r].name).join(", ")}`);
+  $("#bres").innerHTML = parts.join(" · ") + `<br>${line2.join(" · ") || "<i>no further effect</i>"}`;
+  await wait(300);
+  applyBattleFx(b.sys, pre, rep);
+  $("#bCancel").textContent = "Close"; $("#bCancel").disabled = false; $("#bRoll").style.display = "none";
+  $("#bCancel").onclick = () => { el.classList.remove("show"); };
+  ui.busy = false; ui.battleSys = null;
+  if (game.pipsLeft() === 0) ui.action = null;
+  renderAll(); applyBattleFx2(b.sys, pre, rep);
+  setTimeout(() => el.classList.remove("show"), 2600);
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+function snapshot(sys) { const pc = S().pieces[sys]; return { ships: JSON.parse(JSON.stringify(pc.ships)), b: pc.buildings.length }; }
+function applyBattleFx() {}
+function applyBattleFx2(sys, pre, rep) {
+  const pc = S().pieces[sys], pt = sysRect(sys);
+  let lost = 0; for (const [pid, e] of Object.entries(pre.ships)) { const n = pc.ships[pid] || { fresh: 0, damaged: 0 }; lost += e.fresh + e.damaged - n.fresh - n.damaged; }
+  if (lost > 0 || rep.destroyed.length) { burst(pt, "#e8577e"); setTimeout(() => burst({ ...pt, cx: pt.cx + 14, cy: pt.cy - 10 }, "#ecd394"), 180); }
+  // tip animation on damaged fleets
+  $$(`[data-fleet^="${sys}-"] .shipg`).forEach((g) => { if (g.innerHTML.includes("rotate(90)")) { g.classList.add("tipnow"); } });
+  if (rep.stolen.length) { const to = rel($("#mySlots")); rep.stolen.forEach((r, i) => setTimeout(() => fly(pt, { cx: to.x + to.w - 20, cy: to.cy, w: 0 }, resTok(r, 20), { size: [20, 20] }), i * 120)); }
+}
+function demoBattle() {
+  if (S().turn !== 0) return;
+  openBattle("2b", true);
+}
+
+/* ================= scoring ================= */
+async function scoreSeq(data, before) {
+  const el = $("#score");
+  const rows = data.results.map((r) => {
+    const f = r.first.map((pid) => `${dot(pid)}<b>${P(pid).name}</b> +${r.hi}`).join(" ");
+    const s = r.second.map((pid) => `${dot(pid)}${P(pid).name} +${r.lo}`).join(" ");
+    return `<div class="srow"><span class="an">${AMBITIONS[r.amb].name}</span><span class="rs">${f || s ? `${f} ${s}` : "<i>unclaimed</i>"}</span></div>`;
+  });
+  const winner = data.winner != null ? P(data.winner) : null;
+  el.innerHTML = `<h3>The Chapter Closes</h3><div class="sub">Declared ambitions are weighed</div><div style="margin-top:10px">${rows.join("") || `<div class="srow in"><span class="rs"><i>No ambitions were declared.</i></span></div>`}</div>
+    <div class="tot">${winner ? `${winner.name} reaches ${winner.renown} renown and wins the Voidwake!` : S().players.map((p) => `<span style="color:${p.color}">${p.name} ${before[p.id]}→${p.renown}</span>`).join(" · ")}</div>
+    <div class="bact"><button class="btn" id="sClose">Continue</button></div>`;
+  el.classList.add("show"); $("#sClose").onclick = () => el.classList.remove("show");
+  const rs = $$(".srow", el);
+  for (const r of rs) { await wait(380); r.classList.add("in"); }
+  await wait(300); $(".tot", el).classList.add("in");
+  placeRenown();
+  // count up panel numbers
+  S().players.forEach((p) => { const n = $(`[data-ren="${p.id}"]`); if (!n) return; const a = before[p.id], b = p.renown, t0 = performance.now(); const f = (t) => { const k = Math.min(1, (t - t0) / 1400); n.textContent = Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+  setTimeout(() => el.classList.remove("show"), 5200);
+}
+
+/* ================= event wiring ================= */
+let renownBefore = null;
+game.on("*", (type, data) => {
+  const st = S();
+  // ---- pre-render capture
+  let pre = {};
+  if (type === "play") {
+    const src = data.pid === 0 ? $(`[data-card="${data.card.id}"]`) : $(`[data-pp="${data.pid}"]`);
+    pre.from = src ? rel(src) : null; pre.idx = st.played.length - 1; ui.hints.landing = pre.idx;
+  }
+  if (type === "declare") { const a = $("#avail .mkr"); pre.mk = a ? rel(a) : null; ui.declPending = { amb: data.ambition, from: pre.mk }; }
+  if (type === "secure") { const c = $(`[data-cc="${data.index}"]`); pre.card = c ? rel(c) : null; pre.html = c ? c.outerHTML : ""; }
+  if (type === "influence") { const pp = $(`[data-pp="${data.pid}"]`); pre.from = pp ? rel(pp) : null; }
+  if (type === "build") ui.hints.drop = { sys: data.sys, kind: data.kind, pid: data.pid };
+  if (type === "move") ui.hints.arrive = { sys: data.to, pid: data.pid };
+  if (type === "score") renownBefore = Object.fromEntries(st.players.map((p) => [p.id, shownRen[p.id] != null ? Math.round(shownRen[p.id]) : p.renown]));
+  if (type === "reset") ui.first = true;
+  if (type === "turn" && data.pid !== 0) { clearSel(); }
+  if (type === "chapter") {
+    st.played = []; st.lead = null; st.zero = false; st.seized = null; st.acting = null; st.turn = st.initiative; st.phase = "lead";
+    if (P(st.initiative).bot) setTimeout(kickBotLead, 1600);
+  }
+  if (type === "turn-end" && data.pid === 0) clearSel();
+
+  evq.push({ type, data, pre, uib: !!ui.uiBattle });
+  if (!evq.sched) { evq.sched = true; queueMicrotask(flush); }
+});
+const evq = [];
+function flush() {
+  const items = evq.splice(0); evq.sched = false;
+  const sc = items.find((x) => x.type === "score");
+  if (sc) { renderAllKeepRenown(); scoreSeq(sc.data, renownBefore); }
+  else if (items.some((x) => x.type === "battle" && x.uib)) { /* rendered by roll() */ }
+  else { renderAll(); placeRenown(items.some((x) => x.type === "reset") ? "snap" : undefined); }
+  for (const it of items) post(it.type, it.data, it.pre, it.uib);
+}
+function post(type, data, pre, uib) {
+  const st = S();
+  // ---- post-render animation
+  if (type === "play" && pre.from) {
+    const slot = $(`[data-tslot="${pre.idx}"]`); if (slot) {
+      const to = rel(slot.querySelector(".mc")), e = st.played[pre.idx];
+      const html = e && !e.faceDown ? `<div class="card" style="width:98px;height:158px">${cardHTML(data.card)}</div>` : `<div class="card back" style="width:98px;height:158px">${backSVG()}</div>`;
+      fly(pre.from.w > 120 ? { ...pre.from, w: 98, h: 150 } : { ...pre.from, w: 98, h: 150 }, { ...to, w: to.w * (98 / 64) * (64 / 98) }, `<div style="transform:scale(1);transform-origin:center">${html}</div>`, { dur: 750, arc: -80, rot: data.pid === 0 ? 4 : -4, size: [98, 150] })
+        .then(() => slot.classList.remove("landing"));
+      // scale: fly uses to.w / size w
+    }
+  }
+  if (ui.declPending && (type === "play" || type === "declare")) {
+    const dp = ui.declPending; const col = $(`[data-amb="${dp.amb}"] .mk .mkr:last-child`);
+    if (col && dp.from) { col.style.visibility = "hidden"; ui.declPending = null; fly(dp.from, rel(col), `<span class="mkr" style="width:30px;height:22px">★</span>`, { dur: 900, arc: -70, size: [30, 22] }).then(() => { col.style.visibility = ""; col.animate([{ transform: "scale(1.6)", filter: "brightness(2)" }, { transform: "none" }], { duration: 600, easing: "ease-out" }); }); }
+  }
+  if (type === "secure" && pre.card) {
+    const to = data.pid === 0 ? rel($("#myCards")) : rel($(`[data-pp="${data.pid}"]`));
+    fly(pre.card, { cx: to.cx, cy: to.cy, w: pre.card.w * 0.4 }, pre.html.replace('class="cc', 'style="width:100%;height:100%" class="cc'), { dur: 850, arc: -40, size: [pre.card.w, pre.card.h] });
+    const nc = $(`[data-cc="${data.index}"]`); if (nc) nc.animate([{ opacity: 0, transform: "translateY(-14px)" }, { opacity: 1, transform: "none" }], { duration: 600, delay: 500, fill: "backwards", easing: "ease-out" });
+  }
+  if (type === "influence" && pre.from) {
+    const env = $(`[data-env="${data.index}"]`); if (env) { const to = rel(env); fly({ ...pre.from, cx: pre.from.x + 40, cy: pre.from.y + 90 }, { cx: to.x + 20, cy: to.cy, w: 0 }, `<svg width="14" height="22" viewBox="-5 -8 10 16"><path d="M0,-7 L4.5,0 L0,7 L-4.5,0Z" fill="${P(data.pid).color}" stroke="#fff2c6" stroke-width="1"/></svg>`, { size: [14, 22], dur: 750, arc: -50 }); }
+  }
+  if (type === "tax" && data.res) {
+    const from = sysRect(data.sys), tgt = data.pid === 0 ? $("#mySlots") : $(`[data-slots="${data.pid}"]`);
+    if (tgt) { const to = rel(tgt); fly(from, { cx: to.x + 12 + (P(data.pid).res.length - 1) * (data.pid === 0 ? 31 : 20), cy: to.cy, w: 0 }, resTok(data.res, 22), { size: [22, 22], dur: 800, arc: -90 }); }
+    burst(from, RES_INFO[data.res].color);
+  }
+  if (type === "cheat") { const to = rel($("#mySlots")); P(0).res.forEach((r, i) => setTimeout(() => fly({ cx: 720, cy: 40, w: 0 }, { cx: to.x + 13 + i * 31, cy: to.cy, w: 0 }, resTok(r, 22), { size: [22, 22], dur: 700, arc: 40 }), i * 90)); }
+  if (type === "move") glide(data);
+  if (type === "repair") { burst(sysRect(data.sys), "#3fb4b0"); }
+  if (type === "battle" && !uib) {
+    // bot battle: quick toast + burst
+    toast(`${P(data.pid).name} attacks ${P(data.defender).name}`, `at ${data.sys}: ${data.hits} hit${data.hits === 1 ? "" : "s"}${data.destroyed.length ? `, destroyed ${data.destroyed.join(", ")}` : ""}`, P(data.pid).color);
+    burst(sysRect(data.sys), "#e8577e");
+  }
+  if (type === "round-end") { const pp = $(`[data-pp="${data.initiative}"]`); if (pp) pp.animate([{ boxShadow: "0 0 0 2px #ecd394, 0 0 30px rgba(236,211,148,.6)" }, { boxShadow: "none" }], { duration: 1400, easing: "ease-out" }); if (data.changed) toast("Initiative passes", `${P(data.initiative).name} now holds the initiative`, P(data.initiative).color); }
+  if (type === "nudge") {
+    if (data.from === 0) {
+      ui.nudges[data.to] = (ui.nudges[data.to] || 0) + 1; clearTimeout(ui.nudgeT[data.to]);
+      ui.nudgeT[data.to] = setTimeout(() => { ui.nudges[data.to] = 0; renderPlayers(); }, 1500); renderPlayers();
+      toast(`Nudge sent to ${P(data.to).name}`, `×${ui.nudges[data.to]} · "The stars are waiting, captain."`, P(data.to).color);
+    } else toast(`${P(data.from).name} nudges you`, "Your move is awaited across the void.", P(data.from).color);
+  }
+}
+function renderAllKeepRenown() { const keep = { ...shownRen }; renderAll(); Object.assign(shownRen, keep); const g = $("#rtok"); placeRenownStatic(); }
+function placeRenownStatic() { const st = S(), g = $("#rtok"); const bucket = {}; let h = ""; st.players.forEach((p) => { const v = shownRen[p.id] ?? p.renown, key = Math.round(v), k = (bucket[key] = (bucket[key] || 0) + 1) - 1; const [x, y] = polar(rAng(v), 0.985 + k * 0.042); h += `<g transform="translate(${f1(x)},${f1(y)})"><circle r="13" fill="url(#brass)"/><circle r="9.5" fill="${p.color}" stroke="#141a3a"/></g>`; }); g.innerHTML = h; }
+// ship glide along the route
+function glide(d) {
+  const path = routeTo(d.from, d.to).map((id) => (sectorOut(id) ? { x: 0, y: 0 } : pos(id)));
+  const fx = $("#fxg"); if (!fx) return;
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.innerHTML = shipSVG(P(d.pid).color, d.n, false);
+  fx.appendChild(g);
+  const trail = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+  trail.setAttribute("points", path.map((p) => `${f1(p.x)},${f1(p.y)}`).join(" ")); trail.setAttribute("fill", "none"); trail.setAttribute("stroke", P(d.pid).color); trail.setAttribute("stroke-width", "3"); trail.setAttribute("stroke-dasharray", "2 6"); trail.setAttribute("opacity", ".9");
+  fx.insertBefore(trail, g);
+  const segs = []; let L = 0; for (let i = 1; i < path.length; i++) { const l = Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y); segs.push(l); L += l; }
+  const D = 500 + path.length * 260, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / D), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; let s = e * L, i = 0;
+    while (i < segs.length - 1 && s > segs[i]) { s -= segs[i]; i++; }
+    const a = path[i], b = path[i + 1] || a, u = segs[i] ? s / segs[i] : 1;
+    const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u, ang = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + 90;
+    g.setAttribute("transform", `translate(${f1(x)},${f1(y)}) scale(1.25)`);
+    g.firstElementChild.firstElementChild.setAttribute("transform", `rotate(${f1(ang)})`);
+    if (k < 1) requestAnimationFrame(step); else { g.remove(); trail.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 500 }).finished.then(() => trail.remove()); }
+  };
+  requestAnimationFrame(step);
+  // hide destination fleet until arrival
+  const dest = $(`[data-fleet="${d.to}-${d.pid}"]`); if (dest) { dest.style.opacity = 0; setTimeout(() => { dest.style.opacity = ""; const sg = dest.querySelector(".shipg"); if (sg) sg.animate([{ transform: "scale(1.5)" }, { transform: "none" }], { duration: 450, easing: "ease-out" }); }, D); }
+}
+// workaround: after a new chapter a bot may hold the initiative; it leads with no actions, then the round continues
+function kickBotLead() {
+  const st = S(), q = st.initiative; if (!P(q).bot || st.lead || st.acting) return;
+  const c = P(q).hand[0]; if (!c) return;
+  game.playCard(q, c.id, "lead"); st.acting.pips = 0; game.endTurn();
+}
+
+/* starfield */
+(function stars() { let h = "", r = VM ? 1 : 0, s = 11; const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280); for (let i = 0; i < 160; i++) { const x = rnd() * 1440, y = rnd() * 900, z = rnd(); h += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(z * 1.1 + 0.2).toFixed(2)}" fill="${z > 0.85 ? "#ecd394" : "#aeb7cf"}" opacity="${(0.15 + z * 0.4).toFixed(2)}"/>`; } $("#stars").innerHTML = h; })();
+
+renderAll();
+placeRenown("snap");
+window.addEventListener("resize", placeInitiative);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0907">
+<meta name="description" content="Voidwake: lead, follow and seize the initiative as rival powers race for renown across a ruined star sector. A private online table for 2 to 4 players.">
+<title>Voidwake</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/table.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body data-screen="boot">
+
+<main id="home" class="screen" hidden>
+  <section class="home-copy">
+    <span class="eyebrow">A private table for 2 to 4 players</span>
+    <h1 class="display">Voidwake</h1>
+    <p class="lede">The old empire is gone and its gates still hum. Lead with an action card, follow or seize the initiative, and declare the ambitions you mean to win. Build cities, raid rivals, court the Council, and be the first power to reach the renown that ends the age.</p>
+    <ul class="home-points">
+      <li><b>Card-led turns.</b> Lead a suit, then rivals surpass, copy or pivot.</li>
+      <li><b>Ambitions.</b> Declare what will score this chapter, then make it true.</li>
+      <li><b>Leaders and Legacies.</b> Toggle either set on in the lobby.</li>
+    </ul>
+  </section>
+  <section class="panel entry" id="entry">
+    <div class="seg tabs" role="tablist" id="entryTabs">
+      <button type="button" role="tab" data-tab="create" class="on" aria-selected="true">Create room</button>
+      <button type="button" role="tab" data-tab="join" aria-selected="false">Join room</button>
+    </div>
+    <h2 class="invite-title" id="inviteTitle" hidden>Join the table</h2>
+    <form id="entryForm" autocomplete="off" novalidate>
+      <label class="field join-only" id="codeField">Room code<input id="codeInput" maxlength="60" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+      <div class="field" id="lockedCode" hidden>Room <span class="code-chip" id="lockedCodeText"></span></div>
+      <label class="field">Your name<input id="nameInput" maxlength="20" placeholder="e.g. Ione" required></label>
+      <button class="btn gold big" id="entryBtn" type="submit">Create room</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+    <a class="quiet-link" id="newRoomLink" href="/" hidden>Start a new room instead</a>
+    <a class="quiet-link" id="resumeLink" href="/" hidden></a>
+  </section>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <section class="panel lobby-card">
+    <div class="lobby-head">
+      <div><span class="eyebrow">Assembling the powers</span><h1 class="display small">Voidwake</h1></div>
+      <div class="lobby-code"><small>Room</small><b id="lobbyCode"></b></div>
+    </div>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn" id="shareCopy" type="button">Copy invite</button></div>
+    <div class="lobby-grid">
+      <div>
+        <h2 class="lbl">At the table <span id="seatCount"></span></h2>
+        <ul class="seats" id="seatList"></ul>
+        <button class="btn sm" id="addBot" type="button">Add a bot</button>
+      </div>
+      <div>
+        <h2 class="lbl">Game settings</h2>
+        <div id="ruleList"></div>
+      </div>
+    </div>
+    <p class="lobby-note" id="lobbyNote"></p>
+    <p class="err" id="lobbyErr" role="alert"></p>
+    <div class="lobby-actions"><a class="btn" href="/" id="lobbyLeave">Leave</a><button class="btn gold big" id="startBtn" type="button">Begin the game</button></div>
+  </section>
+</main>
+
+<main id="table" hidden>
+  <canvas id="gl"></canvas>
+  <div id="vignette"></div>
+  <header id="top"></header>
+  <aside id="left"><div id="players"></div><section class="panel" id="myboard"></section></aside>
+  <aside id="right"><section class="panel" id="ambitions"></section><section class="panel" id="council"></section><section class="panel" id="log"><h3>Chronicle</h3><div id="loglist"></div></section></aside>
+  <section class="panel" id="trick"></section>
+  <section id="dock">
+    <div class="panel" id="actionbar"></div>
+    <div id="hand"></div>
+  </section>
+  <div class="panel" id="decision" hidden></div>
+  <div class="panel" id="battle"></div>
+  <div class="panel" id="score"></div>
+  <nav id="drawers"><button class="btn sm" data-drawer="left">Players</button><button class="btn sm" data-drawer="right">Council</button></nav>
+</main>
+
+<div id="tip"></div>
+<div id="cardtip"></div>
+<div id="toasts" aria-live="polite"></div>
+<dialog class="panel rules" id="rules">
+  <h2>How to play</h2>
+  <p>A game lasts up to five chapters. The first power to reach the renown target at the end of a chapter wins (33 with two players, 30 with three, 27 with four). Otherwise the most renown after chapter five wins.</p>
+  <h3>A round</h3>
+  <ul>
+    <li><b>Lead.</b> The initiative holder plays a card face up and takes one action per pip. A Governance card taxes, repairs or sends envoys. Warfare battles, moves or secures. Industry builds or repairs. Transit moves or sends envoys.</li>
+    <li><b>Declare.</b> Before acting, the leader may declare the ambition shown by the card's number. The card's number then counts as zero.</li>
+    <li><b>Follow.</b> Each other player either <b>surpasses</b> (a higher card of the lead suit, all its pips), <b>copies</b> (any card face down, one action of the lead suit) or <b>pivots</b> (another suit face up, one action).</li>
+    <li><b>Seize.</b> A follower may discard an extra card face down to take the initiative for next round. Otherwise the highest surpass takes it.</li>
+  </ul>
+  <h3>Prelude</h3>
+  <p>Before your first pip you may spend resources: Alloy builds or repairs, Fuel moves, Arms lets your card battle, Artifacts secure, and Psi takes an action of the lead card. Many Syndicate cards and Legacies also act in the prelude.</p>
+  <h3>Board</h3>
+  <ul>
+    <li><b>Control.</b> Most fresh ships in a system. Control lets you tax rival cities there and makes rivals build damaged.</li>
+    <li><b>Slipstream.</b> Ships leaving your starport may keep moving through gates nobody else controls until they reach a planet.</li>
+    <li><b>Battle.</b> One die per attacking ship. Skirmish dice are safe, assault dice hit hard but hurt you, raid dice steal and hit buildings. Any intercept rolled lets each fresh defender hit you once.</li>
+    <li><b>Cities.</b> Building cities opens resource slots and later adds renown when you win an ambition outright. Destroying a city brings Infamy and lets you plunder the Council.</li>
+  </ul>
+  <h3>Scoring</h3>
+  <p>Each declared ambition pays its markers' first-place value to the leader and second-place value to the runner-up. A tie for first pays everyone tied the second-place value. Magnate counts Alloy and Fuel, Despot counts captives, Conqueror counts trophies, Curator counts Artifacts and Seer counts Psi.</p>
+  <div class="dialog-actions"><button class="btn gold" id="rulesClose" type="button">Back to the table</button></div>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
