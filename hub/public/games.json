@@ -477,6 +477,17 @@
     "cover": { "type": "image", "src": "covers/great-dalmuti.webp" }
   },
   {
+    "id": "wingspan",
+    "name": "Featherfield",
+    "kind": "Engine building",
+    "blurb": "Attract birds to woodland, meadow and wetland, and chain their powers into an engine.",
+    "players": "1–5",
+    "time": "40–70 min",
+    "url": "https://featherfield.beancryptomogul.workers.dev/",
+    "bg": "linear-gradient(160deg,#f3f1e8,#d9e4ec)",
+    "cover": { "type": "image", "src": "covers/featherfield.webp" }
+  },
+  {
     "id": "challengers",
     "name": "Sandcastle Open",
     "kind": "Deck building",
