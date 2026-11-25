@@ -507,7 +507,7 @@ function startAction(action, via = null, src = 'pip') {
   const pickSys = (title, hint, filter, onSystem, more = {}) => { ui.flow = { title, hint, pick: 'system', targets: () => systemsWhere(filter), onSystem, ...more }; renderTable(); };
   const pickCouncil = (title, hint, onCouncil) => { ui.flow = { title, hint, pick: 'council', onCouncil }; renderTable(); };
   switch (via ?? action) {
-    case 'tax': case 'cultivate': return pickSys(via ? NEW[via].name : 'Tax', 'Click a city to tax.', (s) => g.board[s].buildings.some((b) => b.kind === 'city') || (P.leader === 'l13' && mineIn(s) > 0), (s) => chooseBuilding(s, (b) => b.kind === 'city', (bid) => {
+    case 'tax': case 'cultivate': return pickSys(via ? NEW[via].name : 'Tax', 'Click a city to tax.', (s) => g.board[s].buildings.some((b) => taxable(g, P, s, b)) || (P.leader === 'l13' && mineIn(s) > 0), (s) => chooseBuilding(s, (b) => taxable(g, P, s, b), (bid) => {
       const extra = {};
       if (bid === 'slot') extra.building = 'slot'; else extra.building = bid;
       const types = g.map[s].kind === 'gate' ? gateTypes(s) : [];
@@ -642,6 +642,15 @@ function startMove(base) {
     confirmLabel: 'Move',
   };
   renderTable();
+}
+// Mirrors the engine's tax checks so only cities you can actually tax light up.
+function taxable(g, P, s, b) {
+  if (b.kind !== 'city') return false;
+  const me = ME(), L = P.leader && LEADER[P.leader], has = (k) => !!L?.abilities.some((a) => a.key === k);
+  const ctl = g.board[s].control === me, seer = g.markers.some((m) => m.at === 'seer'), conq = g.markers.some((m) => m.at === 'conqueror');
+  if ((g.turn.taxed ?? []).includes(b.id) && !(P.legacies.includes('x23') && conq)) return false;
+  if (b.p === me) return !has('principled') && (!has('callow') || ctl);
+  return ctl || (has('inspiring') && mineIn(s) > 0) || (P.legacies.includes('x20') && seer);
 }
 // Mirrors the engine: one step, then Slipstream from your starport continues through gates nobody else controls.
 function moveTargets(g, P, flow) {
