@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Finspan · E Gyotaku</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@500;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* E · Gyotaku: fish-rubbing prints on washi. Sumi ink only, one vermilion seal per state, everything else paper. */
+:root { --washi:#f1ece1; --washi2:#e7dfd0; --sumi:#16140f; --grey:#6c665b; --seal:#c8361f; --indigo:#26395a;
+  --mincho: "Shippori Mincho B1", "Yu Mincho", Georgia, serif; --body: "Zen Kaku Gothic New", system-ui, sans-serif; }
+body { background: var(--washi); color: var(--sumi); font-family: var(--body);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .25' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .4 0 0 0 0 .3 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23f)'/%3E%3C/svg%3E"); }
+.table { grid-template-rows: 60px 210px minmax(0,1fr) 196px; grid-template-areas: "bar bar" "hand side" "mat side" "top side"; }
+.brand { font-family: var(--mincho); font-weight: 800; font-size: 34px; letter-spacing: .15em; writing-mode: horizontal-tb; }
+.brand::before { content: "魚"; display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 12px; background: var(--seal); color: var(--washi); font-size: 26px; letter-spacing: 0; border-radius: 4px; vertical-align: 4px; }
+.bar p { font-size: 14px; color: var(--grey); } .bar b { color: var(--sumi); }
+h4 { font-family: var(--mincho); font-size: 14px; letter-spacing: .2em; color: var(--grey); font-weight: 500; }
+.btn { background: var(--sumi); color: var(--washi); border: none; border-radius: 3px; font-family: var(--mincho); letter-spacing: .1em; }
+.btn.on { outline-color: var(--seal); }
+.top { grid-template-columns: 230px 200px minmax(0,1fr) 290px; align-items: start; border-top: 1px solid var(--sumi); padding-top: 10px; }
+.tray { height: 156px; } .tray .card { height: 156px; }
+.die { background: var(--washi); border: 1.5px solid var(--sumi); border-radius: 50%; }
+.die .fd, .food svg, .c-cost .fd, .row-head em svg, .slot-cost svg { filter: grayscale(1) contrast(1.6); }
+.food b { font-family: var(--mincho); font-size: 20px; }
+.deck { background: var(--sumi); color: var(--washi); border: none; font-family: var(--mincho); }
+.goals li { border-left: 2px solid transparent; border-radius: 0; } .goals li.now { border-left-color: var(--seal); background: rgba(200,54,31,.08); } .goals li.done { opacity: .45; }
+.bonus { border: 1px solid var(--sumi); border-radius: 0; }
+.row { grid-template-columns: 70px minmax(0,1fr); }
+.row-head { background: var(--sumi); color: var(--washi); border: none; border-radius: 3px; justify-items: center; text-align: center; writing-mode: vertical-rl; padding: 10px 6px; gap: 8px; }
+.row-head b { font-family: var(--mincho); font-size: 20px; letter-spacing: .3em; } .row-head span { font-size: 11px; letter-spacing: .1em; } .row-head em { writing-mode: horizontal-tb; font-size: 16px; } .row-head em svg { filter: grayscale(1) invert(1); }
+.row-head .cubes { color: var(--seal); } .row-head em { display: none; }
+.row-reef .row-head::before { content: "礁"; } .row-marsh .row-head::before { content: "沼"; } .row-river .row-head::before { content: "川"; }
+.row-head::before { font-family: var(--mincho); font-size: 22px; color: var(--seal); background: var(--washi); border-radius: 3px; padding: 2px; }
+.slot { border: 1px solid rgba(22,20,15,.18); border-radius: 2px; } .slot-gain { font-family: var(--mincho); }
+.slot.open { border: 2px solid var(--seal); background: rgba(200,54,31,.06); }
+.card { background: #faf7f0; border: 1px solid rgba(22,20,15,.4); border-radius: 2px; box-shadow: 0 6px 14px -10px rgba(0,0,0,.6); }
+.c-name { font-family: var(--mincho); font-weight: 800; font-size: 14px; } .c-latin { font-size: 9px; }
+.c-pts { font-family: var(--mincho); font-size: 20px; color: var(--seal); }
+.hb { border-radius: 1px; width: 8px; height: 8px; }
+.c-power { font-size: 9.5px; border-radius: 0; background: transparent; border-top: 1px solid var(--sumi); }
+.c-power b { padding: 0 3px; color: #fff; }
+.pw-brown b { background: #6d4a2e; } .pw-white b { background: var(--grey); } .pw-pink b { background: #b54f7a; } .pw-teal b { background: #2f7f7b; } .pw-yellow b { background: #a88214; }
+.egg { border: 1.2px solid var(--sumi); } .egg.on { background: var(--sumi); }
+.c-tuck { background: var(--sumi); color: var(--washi); }
+.hand { gap: 14px; } .hand .card { width: 150px; height: 182px; }
+.hand .card.sel { border-color: var(--seal); box-shadow: 0 0 0 2px var(--seal); }
+.side { border-left: 1px solid var(--sumi); padding-left: 14px; }
+.rival { border-radius: 2px; background: var(--washi2); } .rival b { font-family: var(--mincho); font-size: 18px; color: var(--pc); }
+.rrow i { background: #faf7f0; }
+#log li { border-bottom: 1px solid rgba(22,20,15,.12); padding-bottom: 4px; }
+#toast { background: var(--sumi); color: var(--washi); border-radius: 2px; bottom: auto; top: 280px; }
+.seal-stamp { position: absolute; right: 290px; top: 10px; width: 46px; height: 46px; border: 3px solid var(--seal); color: var(--seal); font-family: var(--mincho); font-weight: 800; font-size: 13px; line-height: 1.05; display: grid; place-items: center; text-align: center; transform: rotate(6deg); opacity: .85; }
+</style></head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { mount, SKELETON } from "./table2d.js";
+const root = document.getElementById("root"); root.innerHTML = SKELETON;
+mount(root, { style: "ink", labels: { pool: "Feeding pool", supply: "Your food", tray: "Fresh catch", hand: "Prints in hand", goals: "Round goals" } });
+</script>
+</body></html>

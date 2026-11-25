@@ -1,0 +1,21 @@
+/* Overlay for the 3D prototypes: header, food + goal + log column, hand dock. Colours come from each page's tokens. */
+#gl { position: absolute; inset: 0; width: 1440px; height: 900px; display: block; }
+.hud { position: absolute; inset: 0; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.h-bar { position: absolute; left: 16px; right: 16px; top: 12px; display: flex; align-items: center; gap: 20px; padding: 8px 18px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(8px); }
+.h-bar h1 { font-family: var(--display); font-size: 28px; letter-spacing: .02em; }
+.h-bar p { font-size: 14px; }
+#h-rivals { margin-left: auto; display: flex; gap: 12px; font-size: 13px; } .rv b { color: var(--pc); }
+.h-left { position: absolute; left: 16px; top: 76px; width: 236px; display: grid; gap: 10px; }
+.h-panel { background: var(--glass); backdrop-filter: blur(8px); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.35; }
+#h-goal em { display: block; font-style: normal; opacity: .7; }
+#h-log { display: grid; gap: 4px; font-size: 12px; }
+#h-toast { position: absolute; left: 50%; transform: translateX(-50%); top: 78px; padding: 9px 18px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 14px; box-shadow: 0 8px 20px -8px rgba(0,0,0,.5); }
+.hud .hand { position: absolute; left: 270px; right: 16px; bottom: 12px; height: 186px; display: flex; gap: 10px; justify-content: center; }
+.hud .hand .card { width: 140px; height: 186px; background: #fbf8ef; color: #1f2a30; border-radius: 10px; box-shadow: 0 12px 24px -10px rgba(0,0,0,.6); grid-template-rows: auto auto auto 1fr auto auto; padding: 6px 7px; gap: 2px; }
+.hud .hand .card.sel { transform: translateY(-18px); box-shadow: 0 0 0 3px var(--accent), 0 16px 28px -10px rgba(0,0,0,.7); }
+.hud .hand .card.poor { filter: saturate(.4) brightness(.92); }
+.hud .c-name { font-family: var(--display); }
+.hud .c-power { color: #fff; } .hud .pw-white { color: #2c2620; background: #ece6d8; } .hud .pw-yellow { color: #2c2310; }
+.hud .pw-brown { background: #7a5536; } .hud .pw-pink { background: #c56a92; } .hud .pw-teal { background: #3c9a96; } .hud .pw-yellow { background: #e5b93a; }
+.h-tip { position: absolute; right: 22px; top: 80px; font-size: 12px; color: #fff; opacity: .7; }

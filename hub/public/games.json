@@ -486,5 +486,16 @@
     "url": "https://toybox-skirmish.beancryptomogul.workers.dev/",
     "bg": "#fbf8ef",
     "cover": { "type": "image", "src": "covers/toy-battle.webp" }
+  },
+  {
+    "id": "wingspan",
+    "name": "Featherfield",
+    "kind": "Engine building",
+    "blurb": "Attract birds to woodland, meadow and wetland, and chain their powers into an engine.",
+    "players": "1–5",
+    "time": "40–70 min",
+    "url": "https://featherfield.beancryptomogul.workers.dev/",
+    "bg": "linear-gradient(160deg,#f3f1e8,#d9e4ec)",
+    "cover": { "type": "image", "src": "covers/featherfield.webp" }
   }
 ]

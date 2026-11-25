@@ -19,6 +19,7 @@ that links to every game.
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
 | `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
+| `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game
