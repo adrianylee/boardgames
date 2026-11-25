@@ -18,6 +18,7 @@ that links to every game.
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
+| `challengers/` | Sandcastle Open (Challengers! retheme) | `sandcastle-open` |
 | `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
 | `hub/` | Game Night landing site | `boardgames` |
 

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bfe9f0">
+<title>Sandcastle Open</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main id="home" hidden>
+  <div class="home-card">
+    <div class="sun" aria-hidden="true"></div>
+    <h1 class="logo">Sandcastle Open</h1>
+    <p class="lede">A beach tournament of critter cards. Build your deck between rounds, then race to grab the pennant and keep your beach chairs from filling up. 1 to 8 players.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(leave blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn big" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+
+<main id="game" hidden>
+  <header class="top">
+    <b class="logo sm">Sandcastle Open</b>
+    <button class="tag" id="roomTag" type="button" title="Copy the invite link"></button>
+    <span class="tag soft" id="roundTag"></span>
+    <span class="grow"></span>
+    <button class="ib" id="nudgeBtn" type="button" title="Nudge whoever the table is waiting on" hidden>Nudge</button>
+    <button class="ib" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+    <button class="ib" id="rulesBtn" type="button" aria-label="How to play" title="How to play">?</button>
+  </header>
+
+  <section id="lobby" hidden></section>
+
+  <section id="table" hidden>
+    <div class="main">
+      <nav id="beaches" aria-label="Beaches"></nav>
+      <div class="rail far" id="railFar"></div>
+      <div class="stage" id="stage">
+        <canvas id="scene"></canvas>
+        <div id="labels"></div>
+        <div id="ticker" aria-live="polite"></div>
+      </div>
+      <div class="rail near" id="railNear"></div>
+      <div id="deckphase" hidden></div>
+      <div id="dock"></div>
+    </div>
+    <aside class="side">
+      <section class="panel"><h3>Standings</h3><ol id="standings"></ol></section>
+      <section class="panel"><h3>Round plan</h3><div id="plan"></div></section>
+      <section class="panel grow"><h3>Beach news</h3><ul id="log"></ul></section>
+      <section class="panel chat"><h3>Chat</h3><ul id="chatList"></ul><form id="chatForm"><input id="chatInput" maxlength="300" placeholder="Say something nice"><button class="btn sm">Send</button></form></section>
+    </aside>
+  </section>
+</main>
+
+<div id="peek" aria-hidden="true" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="Challengers!" data-publisher="1 More Time Games or Z-Man Games" data-buy="https://www.zmangames.com/" defer></script>
+</body>
+</html>

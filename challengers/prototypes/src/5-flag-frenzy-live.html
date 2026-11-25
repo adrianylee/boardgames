@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Flag Frenzy Live · Game Show Stage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: a 70s game-show stage. Two contestant podiums face off under a marquee; each side's green-room couch sits below its podium. */
+:root{
+  --stage:#2a0f3d; --stage2:#43175f; --gold:#ffcf4a; --bulb:#fff3b0; --hot:#ff3d7f; --cool:#29c7d6; --cream:#fff6e6; --ink:#1b0a28;
+  --display:'Shrikhand', 'Cooper Black', serif; --ui:'Barlow Condensed', 'Arial Narrow', sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(ellipse at 50% -10%,#7b2a9e 0,transparent 55%),repeating-linear-gradient(90deg,var(--stage) 0 60px,var(--stage2) 60px 120px);color:var(--cream);font-family:var(--ui);padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:grid;gap:16px}
+.marquee{position:relative;border-radius:22px;background:#5a1b7a;padding:14px 26px;text-align:center;box-shadow:0 0 0 6px var(--gold),0 0 40px rgba(255,207,74,.4)}
+.marquee::before{content:"";position:absolute;inset:5px;border-radius:17px;border:7px dotted var(--bulb);filter:drop-shadow(0 0 4px var(--gold));animation:chase 1.2s steps(2) infinite;pointer-events:none}
+@keyframes chase{50%{border-color:#ffb347}}
+.marquee h1{margin:0;font-family:var(--display);font-weight:400;font-size:clamp(34px,6vw,64px);color:var(--gold);text-shadow:0 4px 0 #b3361f,0 0 24px rgba(255,207,74,.6);line-height:1.05}
+.marquee p{margin:2px 0 0;font-size:17px;letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+.onair{position:absolute;right:20px;top:50%;transform:translateY(-50%);background:#e11d48;color:#fff;font-weight:700;letter-spacing:.2em;padding:4px 10px;border-radius:4px;box-shadow:0 0 16px #e11d48;animation:blink 1.6s infinite}
+@keyframes blink{50%{opacity:.55}}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+.set{display:grid;gap:14px}
+.podium{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:14px;align-items:center;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.25));border-radius:18px;padding:14px;border:2px solid rgba(255,207,74,.3)}
+.podium.me{border-color:var(--hot)}.podium.opp{border-color:var(--cool)}
+.led{background:#0d0414;border-radius:12px;padding:8px;text-align:center;box-shadow:inset 0 0 0 3px #000,0 6px 0 #000}
+.led b{display:block;font-family:var(--ui);font-weight:700;font-size:64px;line-height:1;font-variant-numeric:tabular-nums;color:var(--c);text-shadow:0 0 12px var(--c),0 0 2px #fff}
+.led span{font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:#c9b8d6}
+.led .who{display:block;font-family:var(--display);font-size:18px;letter-spacing:0;text-transform:none;color:var(--cream);margin-top:4px}
+.podium.me .led{--c:var(--hot)}.podium.opp .led{--c:var(--cool)}
+.row{display:flex;gap:10px;align-items:center;overflow-x:auto;padding:30px 4px 8px;min-height:180px;min-width:0}
+.held .row > div:not(:last-child){margin-right:-90px}
+.lineup{aspect-ratio:5/7;border-radius:10px;background:repeating-linear-gradient(135deg,#ff3d7f 0 8px,#ffcf4a 8px 16px);display:grid;place-items:center;font-family:var(--display);font-size:28px;color:var(--ink);box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.opp .lineup{background:repeating-linear-gradient(135deg,#29c7d6 0 8px,#ffcf4a 8px 16px)}
+.lineup small{display:block;font-family:var(--ui);font-size:11px;letter-spacing:.1em;text-align:center}
+/* TV card */
+.tv{width:116px;flex:none;aspect-ratio:5/7;background:#2b2233;border-radius:14px;padding:7px;position:relative;box-shadow:0 6px 0 #120a18,0 10px 20px rgba(0,0,0,.4);cursor:pointer;transition:transform .2s}
+.tv:hover,.tv:focus-visible{transform:translateY(-6px);outline:3px solid var(--gold);outline-offset:2px;z-index:4}
+.tv .scr{height:100%;border-radius:10px 10px 18px 18px/10px 10px 14px 14px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 70%,#fff),var(--c));position:relative;overflow:hidden;display:grid;grid-template-rows:auto 1fr auto}
+.tv .scr::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.12) 0 2px,transparent 2px 4px);pointer-events:none}
+.tv .pw{display:flex;justify-content:space-between;padding:4px 6px 0;font-weight:700;font-size:20px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.4)}
+.tv .pw small{font-size:11px;letter-spacing:.1em;align-self:center}
+.tv svg{width:84%;height:auto;margin:auto;display:block}
+.tv .nm{background:rgba(27,10,40,.82);color:var(--cream);font-weight:700;font-size:13px;text-align:center;padding:3px 2px;letter-spacing:.02em;line-height:1.1}
+.tv .knobs{position:absolute;right:-5px;top:30%;display:grid;gap:5px}
+.tv .knobs i{width:8px;height:8px;border-radius:50%;background:var(--gold);display:block}
+.spot{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-family:var(--display);font-size:13px;color:var(--ink);background:var(--gold);padding:2px 12px;border-radius:999px;white-space:nowrap;z-index:3;box-shadow:0 0 18px var(--gold)}
+.green{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:linear-gradient(#1f6b4a,#174f37);border-radius:20px 20px 12px 12px;padding:10px;position:relative;box-shadow:inset 0 -10px 0 rgba(0,0,0,.25)}
+.green::before{content:attr(data-label);position:absolute;left:14px;top:-11px;background:#174f37;padding:0 10px;border-radius:999px;font-weight:700;letter-spacing:.14em;font-size:12px;text-transform:uppercase}
+.cush{aspect-ratio:5/7;border-radius:14px;background:rgba(255,255,255,.08);border:2px dashed rgba(255,255,255,.2);position:relative;max-width:100%}
+.cush .tv{position:absolute;inset:0;width:100%;transform:translateY(calc(var(--i) * -7px))}
+.cush .x{position:absolute;right:-6px;top:-8px;background:var(--gold);color:var(--ink);font-weight:700;border-radius:999px;padding:0 7px;z-index:5;font-size:14px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{font-family:var(--display);font-size:20px;border:0;border-radius:999px;padding:10px 24px;cursor:pointer;color:var(--ink);background:var(--gold);box-shadow:0 6px 0 #b3361f;transition:transform .1s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 #b3361f}
+.btn.h{background:var(--hot);color:#fff;box-shadow:0 6px 0 #9b1048}
+.btn.c{background:var(--cool);box-shadow:0 6px 0 #127a84}
+.btn[aria-pressed="true"]{background:#fff}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+aside{display:grid;gap:14px;align-content:start}
+.cue{background:var(--cream);color:var(--ink);border-radius:8px;padding:12px 14px;box-shadow:0 8px 0 rgba(0,0,0,.35);transform:rotate(-1deg)}
+.cue h3{margin:0 0 6px;font-family:var(--display);font-weight:400;font-size:20px;color:#b3361f}
+.plan{display:grid;gap:2px;font-size:16px;font-weight:600}
+.plan div{display:grid;grid-template-columns:44px 1fr;padding:2px 6px;border-radius:6px}
+.plan .now{background:var(--gold)}.plan .done{opacity:.45}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:15px;line-height:1.2}
+.log .flag{font-weight:700}.log .win{color:#b3361f;font-weight:700}
+.trophies{display:flex;gap:10px;margin-top:8px;font-family:var(--display)}
+.trophies span{background:linear-gradient(#ffe48a,#d99a00);color:var(--ink);border-radius:8px 8px 20px 20px;padding:4px 10px}
+#peek{position:fixed;z-index:9;pointer-events:none;width:250px;opacity:0;transition:opacity .12s;background:var(--cream);color:var(--ink);border-radius:14px;padding:10px;box-shadow:0 0 0 4px var(--gold),0 16px 30px rgba(0,0,0,.5)}
+#peek .tv{width:110px;float:left;margin-right:10px}
+#peek b{font-family:var(--display);font-weight:400;font-size:19px;display:block;line-height:1.1}
+#peek em{font-style:normal;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#7a4a8f}
+#peek p{margin:6px 0 0;font-size:15px}
+#banner{position:fixed;inset:0;z-index:12;display:grid;place-items:center;pointer-events:none}
+#banner div{font-family:var(--display);font-size:clamp(34px,7vw,70px);color:var(--gold);background:#5a1b7a;border-radius:24px;padding:14px 34px;box-shadow:0 0 0 6px var(--gold),0 0 60px rgba(255,207,74,.6);text-align:center;max-width:92vw;line-height:1.05}
+#banner small{display:block;font-family:var(--ui);font-size:18px;color:var(--cream);margin-top:6px}
+#draft{position:fixed;inset:0;z-index:15;background:rgba(20,5,30,.85);display:grid;place-items:center;padding:16px}
+#draft .cue{max-width:900px;width:100%;max-height:90vh;overflow:auto;transform:none}
+#draft h2{font-family:var(--display);font-weight:400;font-size:32px;margin:0;color:#b3361f}
+.hand{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:14px 0}
+.hand .tv{width:140px}
+.hand .tv[aria-pressed="true"]{outline:5px solid var(--hot);outline-offset:3px;transform:translateY(-8px)}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+@media (max-width:900px){
+  .stage{grid-template-columns:minmax(0,1fr)}.podium{grid-template-columns:84px minmax(0,1fr);padding:10px}.podium .lineup{display:none}.led b{font-size:40px}.led .who{font-size:14px}
+  .tv{width:88px;padding:5px}.tv .nm{font-size:10.5px}.tv .pw{font-size:15px}.row{min-height:140px}.held .row > div:not(:last-child){margin-right:-66px}
+  .green{gap:5px;padding:8px}.cush .tv{padding:3px}.cush .tv .nm,.cush .tv .knobs,.cush .tv .pw small{display:none}.cush .tv .pw{font-size:12px;padding:2px 4px 0}.onair{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="marquee"><h1>Flag Frenzy Live!</h1><p>Episode 4 of 7 · Studio 7 · You vs The Weather Desk</p><span class="onair">ON AIR</span></header>
+  <div class="stage">
+    <main class="set">
+      <div class="green" data-label="Their green room" id="oppBench"></div>
+      <section class="podium opp" id="oppPod"><div class="led"><b id="oppTot">0</b><span id="oppRole">waiting</span><span class="who">Weather Desk</span></div><div class="row" id="oppRow"></div><div class="lineup" id="oppDeck"></div></section>
+      <section class="podium me" id="mePod"><div class="led"><b id="meTot">0</b><span id="meRole">waiting</span><span class="who">You</span></div><div class="row" id="meRow"></div><div class="lineup" id="meDeck"></div></section>
+      <div class="green" data-label="Your green room" id="meBench"></div>
+      <div class="controls">
+        <button class="btn h" id="reveal">Next contestant</button>
+        <button class="btn" id="auto" aria-pressed="false">Autoplay</button>
+        <button class="btn c" id="draftBtn">Casting call</button>
+        <button class="btn" id="again">New episode</button>
+      </div>
+    </main>
+    <aside>
+      <div class="cue"><h3>Season schedule</h3><div class="plan" id="plan"></div><div class="trophies"><span>Ep 1</span><span>Ep 3</span></div></div>
+      <div class="cue" style="transform:rotate(1deg)"><h3>Viewers: <span id="fans">9</span></h3><ol class="log" id="log"></ol></div>
+    </aside>
+  </div>
+</div>
+<div id="peek"></div>
+<div id="banner"></div>
+<div id="draft" hidden>
+  <div class="cue">
+    <h2>Casting call · Episode 4</h2>
+    <p style="margin:4px 0 0;font-size:17px">Audition 5 from one pile and sign what the schedule allows.</p>
+    <div class="controls" id="opts" style="justify-content:flex-start;margin-top:10px"></div>
+    <div class="hand" id="hand"></div>
+    <div class="foot"><b id="pickInfo" style="font-size:18px"></b><span style="display:flex;gap:10px"><button class="btn" id="redraw">Re-audition once</button><button class="btn h" id="keep">Sign them</button></span></div>
+  </div>
+</div>
+<!--SHARED-->
+<script>
+const P = Proto, THEME = 'broadcast';
+const $ = id => document.getElementById(id);
+const catalog = Object.fromEntries(P.makeCatalog(THEME).map(c => [c.id, c]));
+function tv(c, extra = '') {
+  const k = catalog[c.id];
+  return `<div class="tv" tabindex="0" data-id="${k.id}" style="--c:${k.color}" ${extra}><div class="scr"><div class="pw"><span>${k.pow}</span><small>${k.lvl}</small><span>${k.pow}</span></div>${P.critter(k, { sw: 3 })}<div class="nm">${k.name}</div></div><div class="knobs"><i></i><i></i></div></div>`;
+}
+let M;
+function render() {
+  const S = M.S;
+  for (const k of ['me', 'opp']) {
+    const B = S[k].bench;
+    $(k + 'Bench').innerHTML = Array.from({ length: 6 }, (_, i) => { const seat = B[i]; return `<div class="cush">${seat ? seat.map((c, j) => tv(c, `style="--c:${c.color};--i:${j}"`)).join('') + (seat.length > 1 ? `<span class="x">×${seat.length}</span>` : '') : ''}</div>`; }).join('');
+    const held = S.holder === k;
+    $(k + 'Pod').classList.toggle('held', held);
+    $(k + 'Row').innerHTML = S[k].stack.map((c, i) => `<div style="position:relative">${held && i === S[k].stack.length - 1 ? '<span class="spot">★ FLAG ★</span>' : ''}${tv(c)}</div>`).join('');
+    $(k + 'Tot').textContent = S[k].stack.length ? M.total(k) : 0;
+    $(k + 'Role').textContent = !S[k].stack.length ? 'waiting' : held ? 'holds the flag' : 'challenging';
+    $(k + 'Deck').innerHTML = `${S[k].deck.length}<small>LINEUP</small>`;
+  }
+  $('fans').textContent = 9 + S.me.fans;
+  $('log').innerHTML = S.log.slice(0, 10).map(l => `<li class="${l.kind}">${l.msg}</li>`).join('');
+}
+$('plan').innerHTML = P.PLAN.map(r => `<div class="${r.r < 4 ? 'done' : r.r === 4 ? 'now' : ''}"><span>Ep ${r.r}</span><span>${r.opts.map(o => `${o.n}× ${o.lv}${o.fans ? ` +${o.fans}` : ''}`).join(' or ')}</span></div>`).join('');
+function newMatch() { M = P.createMatch(THEME, { oppName: 'Weather Desk', first: 'opp', seed: (Math.random() * 1e9) | 0 }); $('banner').innerHTML = ''; M.step(); render(); }
+function doStep() { if (M.S.over) return; const e = M.step(); render(); if (e.type === 'win') { $('banner').innerHTML = `<div>${e.side === 'me' ? 'And the winner is… YOU!' : 'Weather Desk takes it!'}<small>${M.S.over.reason}</small></div>`; setAuto(false); } }
+let auto = false, timer;
+function setAuto(v) { auto = v; $('auto').setAttribute('aria-pressed', v); clearInterval(timer); if (v) timer = setInterval(doStep, 850); }
+$('reveal').onclick = doStep; $('auto').onclick = () => setAuto(!auto); $('again').onclick = newMatch;
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); doStep(); } });
+function showPeek(el, x, y) {
+  const c = catalog[el.dataset.id];
+  $('peek').innerHTML = tv(c) + `<b>${c.name}</b><em>${c.setName} · level ${c.lvl} · power ${c.pow}</em><p>${c.text ? `<strong>${c.text.when}:</strong> ${c.text.text}` : 'No gimmick. Pure star power.'}</p><div style="clear:both"></div>`;
+  $('peek').style.left = Math.min(x + 16, innerWidth - 262) + 'px'; $('peek').style.top = Math.max(8, Math.min(y - 60, innerHeight - 230)) + 'px'; $('peek').style.opacity = 1;
+}
+document.addEventListener('pointerover', e => { const s = e.target.closest('.tv[data-id]'); if (s && !s.closest('#peek')) showPeek(s, e.clientX, e.clientY); });
+document.addEventListener('pointerout', e => { if (e.target.closest('.tv')) $('peek').style.opacity = 0; });
+document.addEventListener('focusin', e => { const s = e.target.closest('.tv[data-id]'); if (s && !s.closest('#hand')) { const r = s.getBoundingClientRect(); showPeek(s, r.right, r.top); } });
+document.addEventListener('focusout', () => $('peek').style.opacity = 0);
+let pickN = 2, picked = new Set(), redrawn = false, lvl = 'B';
+function deal(level) { lvl = level; picked.clear(); $('hand').innerHTML = P.draft(THEME, level, 5).map((c, i) => tv(c, `role="button" aria-pressed="false" data-i="${i}"`)).join(''); info(); }
+$('hand').onclick = e => { const s = e.target.closest('.tv'); if (!s) return; const i = +s.dataset.i; if (picked.has(i)) picked.delete(i); else if (picked.size < pickN) picked.add(i); s.setAttribute('aria-pressed', picked.has(i)); info(); };
+function info() { $('pickInfo').textContent = `Signed ${picked.size} of ${pickN} from pile ${lvl}`; }
+$('opts').innerHTML = P.PLAN[3].opts.map((o, i) => `<button class="btn ${i ? '' : 'c'}" data-i="${i}">Pile ${o.lv} · sign ${o.n}</button>`).join('');
+$('opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = P.PLAN[3].opts[b.dataset.i]; pickN = o.n; [...e.currentTarget.children].forEach(x => x.className = 'btn' + (x === b ? ' c' : '')); deal(o.lv); };
+$('draftBtn').onclick = () => { $('draft').hidden = false; redrawn = false; deal('B'); };
+$('keep').onclick = () => $('draft').hidden = true;
+$('redraw').onclick = () => { if (!redrawn) { redrawn = true; deal(lvl); } };
+$('draft').onclick = e => { if (e.target.id === 'draft') $('draft').hidden = true; };
+newMatch(); for (let i = 0; i < 5; i++) doStep();
+</script>
+</body>
+</html>

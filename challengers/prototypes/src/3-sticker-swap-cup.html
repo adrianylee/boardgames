@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sticker Swap Cup · Album</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* Layout: an open sticker album. Rival's page on top, yours below, the swap strip (stacks + totals) across the spine. */
+:root{
+  --paper:#fbf6ea; --grid:#e9e0c9; --ink:#2b2140; --ink2:#7a6f8f; --pink:#ff5d8f; --blue:#3d5afe; --gold:#ffc83d; --mint:#3ddc97;
+  --display:'Bagel Fat One', 'Cooper Black', ui-rounded, sans-serif; --body:'Nunito', ui-rounded, system-ui, sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:#5b4bb7 radial-gradient(circle at 20% 10%,#7a6ae0,transparent 60%);color:var(--ink);font-family:var(--body);padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:18px}
+header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#fff}
+header h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,5vw,48px);margin:0;line-height:1;letter-spacing:.5px;text-shadow:3px 3px 0 var(--pink),6px 6px 0 rgba(0,0,0,.2)}
+header p{margin:2px 0 0;font-weight:800;opacity:.85}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:#fff;color:var(--ink);border-radius:999px;padding:6px 14px;font-weight:900;font-variant-numeric:tabular-nums;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.chip i{font-style:normal;color:var(--ink2);font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-right:4px}
+.foil{background:linear-gradient(110deg,#ffe58a,#fff 30%,#ffc83d 45%,#fff3c4 60%,#e8a700);background-size:200% 100%;animation:foil 4s linear infinite}
+@keyframes foil{to{background-position:-200% 0}}
+.album{background:var(--paper);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:26px 26px;border-radius:18px;box-shadow:0 18px 40px rgba(20,10,60,.4),inset 0 0 0 8px #fff;padding:18px;display:grid;gap:14px;position:relative}
+.page{display:grid;gap:8px}
+.page h2{margin:0;font-family:var(--display);font-weight:400;font-size:22px;display:flex;justify-content:space-between;align-items:baseline}
+.page h2 small{font-family:var(--body);font-size:13px;color:var(--ink2);font-weight:800}
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.slot{aspect-ratio:5/7;border:3px dashed #d4c8a8;border-radius:14px;position:relative;display:grid;place-items:center;color:#cbbd98;font-family:var(--display);font-size:22px;max-width:100%}
+.slot .stk{position:absolute;inset:0}
+.slot .count{position:absolute;right:-8px;top:-8px;background:var(--ink);color:#fff;border-radius:999px;min-width:26px;height:26px;display:grid;place-items:center;font-weight:900;font-size:13px;z-index:3;border:3px solid #fff}
+.spine{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 0;border-block:3px dotted #d4c8a8}
+.pack{width:84px;aspect-ratio:5/7;border-radius:12px;background:repeating-linear-gradient(45deg,var(--pink) 0 10px,#ff86ad 10px 20px);border:4px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.15);display:grid;place-items:center;color:#fff;font-family:var(--display);font-size:24px;text-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.pack.r{background:repeating-linear-gradient(45deg,var(--blue) 0 10px,#6b80ff 10px 20px)}
+.arena{display:grid;gap:10px;min-width:0}
+.lane{display:flex;align-items:center;gap:10px;min-height:0}
+.lane .row{display:flex;align-items:center;min-width:0;flex-wrap:nowrap;overflow-x:auto;padding:12px 6px}
+.lane.held .row > div:not(:last-child){margin-right:-78px}
+.total{font-family:var(--display);font-size:34px;min-width:84px;text-align:center;line-height:1}
+.total small{display:block;font-family:var(--body);font-size:12px;font-weight:900;color:var(--ink2);text-transform:uppercase;letter-spacing:.06em}
+.total.me{color:var(--pink)}.total.opp{color:var(--blue)}
+/* sticker card */
+.sticker{position:relative;width:100px;flex:none;aspect-ratio:5/7;background:#fff;border-radius:16px;padding:5px;box-shadow:0 3px 0 rgba(0,0,0,.12),0 8px 18px rgba(40,20,80,.25);transform:rotate(var(--r,0deg));transition:transform .25s;cursor:pointer;font-family:var(--body)}
+.sticker:hover,.sticker:focus-visible{transform:rotate(0) scale(1.06);z-index:5;outline:none}
+.sticker .in{height:100%;border-radius:12px;background:var(--c);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;position:relative}
+.sticker .in::after{content:"";position:absolute;right:0;bottom:0;width:22px;height:22px;background:linear-gradient(135deg,transparent 50%,#e9e3f5 50%);border-top-left-radius:6px;box-shadow:-2px -2px 3px rgba(0,0,0,.12)}
+.sticker .pw{display:flex;justify-content:space-between;padding:4px 6px 0}
+.sticker .pw b{background:#fff;color:var(--ink);border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-weight:900;font-size:15px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.sticker .pw span{color:#fff;font-weight:900;font-size:12px;align-self:center}
+.sticker svg{width:86%;height:auto;margin:auto;display:block}
+.sticker .nm{background:rgba(255,255,255,.92);font-weight:900;font-size:11.5px;text-align:center;padding:3px 2px 5px;line-height:1.1}
+.sticker.holo .in{background:linear-gradient(135deg,#ff9ad5,#ffe17a,#8ff0c4,#8fb6ff,#d69aff);background-size:300% 300%;animation:holo 6s ease infinite}
+@keyframes holo{50%{background-position:100% 100%}}
+.slot .sticker{width:100%;position:absolute;inset:0;transform:rotate(var(--r,0deg)) translateY(calc(var(--i,0) * -6px))}
+.flagtape{position:absolute;top:-16px;left:50%;transform:translateX(-50%) rotate(-4deg);background:var(--gold);color:var(--ink);font-weight:900;font-size:12px;padding:3px 12px;border-radius:3px;box-shadow:0 2px 0 rgba(0,0,0,.15);z-index:4;white-space:nowrap;letter-spacing:.06em}
+.controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.btn{font-family:var(--display);font-size:19px;border:0;border-radius:14px;padding:10px 20px;cursor:pointer;color:#fff;background:var(--pink);box-shadow:0 5px 0 #c7336a;transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #c7336a}
+.btn.b{background:var(--blue);box-shadow:0 5px 0 #2236b8}
+.btn.w{background:#fff;color:var(--ink);box-shadow:0 5px 0 #cfc6e6}
+.btn[aria-pressed="true"]{background:var(--mint);box-shadow:0 5px 0 #20a36d}
+.btn:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+aside{display:grid;gap:14px;align-content:start}
+.note{background:#fff;border-radius:14px;padding:14px;box-shadow:0 10px 24px rgba(20,10,60,.3);transform:rotate(1deg)}
+.note:nth-child(2){transform:rotate(-1deg);background:#fffbe0}
+.note h3{margin:0 0 8px;font-family:var(--display);font-weight:400;font-size:20px}
+.plan{display:grid;gap:4px;font-weight:800;font-size:14px}
+.plan div{display:grid;grid-template-columns:64px 1fr;padding:3px 8px;border-radius:8px}
+.plan .now{background:var(--gold)}.plan .done{color:var(--ink2);text-decoration:line-through}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13.5px;font-weight:600}
+.log .flag{font-weight:900}.log .win{color:var(--pink);font-weight:900}
+.trophies{display:flex;gap:8px}
+.trophy{width:44px;height:52px;clip-path:polygon(10% 0,90% 0,85% 55%,60% 70%,60% 85%,80% 100%,20% 100%,40% 85%,40% 70%,15% 55%);display:grid;place-items:center;font-weight:900;font-size:14px;padding-bottom:16px}
+#banner{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;z-index:8}
+#banner div{background:#fff;border-radius:22px;padding:18px 30px;font-family:var(--display);font-size:34px;box-shadow:0 0 0 8px var(--gold),0 20px 50px rgba(0,0,0,.4);transform:rotate(-3deg);text-align:center;max-width:90vw}
+#banner small{display:block;font-family:var(--body);font-size:15px;font-weight:800;color:var(--ink2)}
+#peek{position:fixed;z-index:9;pointer-events:none;width:230px;opacity:0;transition:opacity .15s}
+#peek .sticker{width:100%;transform:rotate(-2deg)}
+#peek .fx{background:#fff;border-radius:12px;margin-top:10px;padding:10px 12px;font-size:14px;font-weight:700;box-shadow:0 8px 18px rgba(0,0,0,.25)}
+#peek .fx b{display:block;color:var(--pink);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+#draft{position:fixed;inset:0;z-index:10;background:rgba(40,20,90,.6);display:grid;place-items:center;padding:16px}
+#draft .album{max-width:900px;width:100%;max-height:90vh;overflow:auto}
+#draft h2{font-family:var(--display);font-weight:400;margin:0;font-size:30px}
+.hand{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;padding:12px 0}
+.hand .sticker{width:140px}
+.hand .sticker[aria-pressed="true"]{transform:rotate(0) translateY(-10px);box-shadow:0 0 0 5px var(--pink),0 12px 24px rgba(0,0,0,.3)}
+.foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+@media (max-width:900px){.slot .sticker{padding:2px;border-radius:9px}.slot .sticker .in{border-radius:7px}.slot .sticker .nm,.slot .sticker .pw span,.slot .sticker .pw b:last-child{display:none}.slot .sticker .pw{padding:2px}.slot .sticker .pw b{min-width:17px;height:17px;font-size:11px}.slot .sticker svg{width:100%}.slot .sticker .in::after{width:10px;height:10px}.wrap{grid-template-columns:minmax(0,1fr)}.slots{gap:6px}.sticker{width:84px}.lane{min-height:120px}.lane.held .row > div:not(:last-child){margin-right:-60px}.pack{width:56px;font-size:16px}.spine{grid-template-columns:minmax(0,1fr)}.spine .pack{display:none}.total{font-size:26px;min-width:60px}.slot .count{right:-4px;top:-4px}.sticker .nm{font-size:10px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Sticker Swap Cup</h1><p>Week 4 of 7 · Table 4 · You vs Mall Goblins</p></div>
+    <div class="chips"><span class="chip"><i>Fans</i><span id="fans">9</span></span><span class="chip foil"><i>Foil</i>2 trophies</span><span class="chip"><i>Pack</i><span id="deckn">12</span></span></div>
+  </header>
+  <main class="album">
+    <section class="page"><h2>Mall Goblins' page <small id="oppSeats">0 of 6 slots</small></h2><div class="slots" id="oppBench"></div></section>
+    <section class="spine">
+      <div class="pack r" id="oppPack">12</div>
+      <div class="arena">
+        <div class="lane" id="oppLane"><div class="total opp" id="oppTot"></div><div class="row" id="oppRow"></div></div>
+        <div class="lane" id="meLane"><div class="total me" id="meTot"></div><div class="row" id="meRow"></div></div>
+      </div>
+      <div class="pack" id="mePack">12</div>
+    </section>
+    <section class="page"><h2>Your page <small id="meSeats">0 of 6 slots</small></h2><div class="slots" id="meBench"></div></section>
+    <div class="controls">
+      <button class="btn" id="reveal">Peel next</button>
+      <button class="btn w" id="auto" aria-pressed="false">Auto swap</button>
+      <button class="btn b" id="draftBtn">Open packs</button>
+      <button class="btn w" id="again">New match</button>
+    </div>
+  </main>
+  <aside>
+    <div class="note"><h3>Season card</h3><div class="plan" id="plan"></div><div class="trophies" style="margin-top:10px"><div class="trophy foil">1</div><div class="trophy foil">3</div></div></div>
+    <div class="note"><h3>Swap log</h3><ol class="log" id="log"></ol></div>
+  </aside>
+</div>
+<div id="peek"></div>
+<div id="banner"></div>
+<div id="draft" hidden>
+  <div class="album">
+    <h2>Open packs · Week 4</h2>
+    <p style="margin:0;font-weight:800;color:var(--ink2)">Rip one pack of 5 and stick the ones your season card allows.</p>
+    <div class="controls" id="opts" style="justify-content:flex-start;margin-top:10px"></div>
+    <div class="hand" id="hand"></div>
+    <div class="foot"><b id="pickInfo"></b><span style="display:flex;gap:8px"><button class="btn w" id="redraw">Re-rip once</button><button class="btn" id="keep">Stick them</button></span></div>
+  </div>
+</div>
+<!--SHARED-->
+<script>
+const P = Proto, THEME = 'sticker';
+const $ = id => document.getElementById(id);
+const rot = c => ((P.hash(c.name + c.uid) % 9) - 4) + 'deg';
+function sticker(c, extra = '') {
+  return `<div class="sticker ${c.set === 0 ? 'holo' : ''}" tabindex="0" data-id="${c.id}" style="--c:${c.color};--r:${rot(c)};${extra}">
+    <div class="in"><div class="pw"><b>${c.pow}</b><span>${c.lvl}</span><b>${c.pow}</b></div>${P.critter(c, { sw: 3.2 })}<div class="nm">${c.name}</div></div></div>`;
+}
+let M;
+function render() {
+  const S = M.S;
+  for (const k of ['me', 'opp']) {
+    const B = S[k].bench;
+    $(k + 'Bench').innerHTML = Array.from({ length: 6 }, (_, i) => {
+      const seat = B[i];
+      if (!seat) return `<div class="slot">${i + 1}</div>`;
+      return `<div class="slot">${seat.map((c, j) => sticker(c, `--i:${j}`)).join('')}${seat.length > 1 ? `<span class="count">×${seat.length}</span>` : ''}</div>`;
+    }).join('');
+    $(k + 'Seats').textContent = `${B.length} of 6 slots`;
+    const held = S.holder === k;
+    $(k + 'Lane').className = 'lane' + (held ? ' held' : '');
+    $(k + 'Row').innerHTML = S[k].stack.map((c, i) => `<div style="position:relative">${held && i === S[k].stack.length - 1 ? '<span class="flagtape">★ FLAG ★</span>' : ''}${sticker(c)}</div>`).join('');
+    $(k + 'Tot').innerHTML = S[k].stack.length ? `${M.total(k)}<small>${held ? 'holding' : 'attacking'}</small>` : '';
+    $(k + 'Pack').textContent = S[k].deck.length;
+  }
+  $('fans').textContent = 9 + S.me.fans; $('deckn').textContent = S.me.deck.length;
+  $('log').innerHTML = S.log.slice(0, 12).map(l => `<li class="${l.kind}">${l.msg}</li>`).join('');
+}
+$('plan').innerHTML = P.PLAN.map(r => `<div class="${r.r < 4 ? 'done' : r.r === 4 ? 'now' : ''}"><span>Wk ${r.r}</span><span>${r.opts.map(o => `${o.n}× ${o.lv}${o.fans ? ` +${o.fans}` : ''}`).join(' or ')}</span></div>`).join('');
+function newMatch() { M = P.createMatch(THEME, { oppName: 'Mall Goblins', first: 'opp', seed: (Math.random() * 1e9) | 0 }); $('banner').innerHTML = ''; M.step(); render(); }
+function doStep() { if (M.S.over) return; const e = M.step(); render(); if (e.type === 'win') { $('banner').innerHTML = `<div>${e.side === 'me' ? 'Swap champ!' : 'Goblins grab it'}<small>${M.S.over.reason}</small></div>`; setAuto(false); } }
+let auto = false, timer;
+function setAuto(v) { auto = v; $('auto').setAttribute('aria-pressed', v); clearInterval(timer); if (v) timer = setInterval(doStep, 850); }
+$('reveal').onclick = doStep; $('auto').onclick = () => setAuto(!auto); $('again').onclick = newMatch;
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.closest('button')) { e.preventDefault(); doStep(); } });
+// peek
+const catalog = Object.fromEntries(P.makeCatalog(THEME).map(c => [c.id, c]));
+function showPeek(el, x, y) {
+  const c = catalog[el.dataset.id];
+  $('peek').innerHTML = sticker({ ...c, uid: 0 }) + `<div class="fx">${c.text ? `<b>${c.text.when}</b>${c.text.text}` : '<b>No effect</b>Just raw sticker power.'}<div style="color:var(--ink2);font-size:12px;margin-top:4px">${c.setName} · Level ${c.lvl}</div></div>`;
+  $('peek').style.left = Math.min(x + 16, innerWidth - 240) + 'px'; $('peek').style.top = Math.max(8, Math.min(y - 120, innerHeight - 440)) + 'px'; $('peek').style.opacity = 1;
+}
+document.addEventListener('pointerover', e => { const s = e.target.closest('.sticker[data-id]'); if (s && !s.closest('#peek')) showPeek(s, e.clientX, e.clientY); });
+document.addEventListener('pointerout', e => { if (e.target.closest('.sticker')) $('peek').style.opacity = 0; });
+document.addEventListener('focusin', e => { const s = e.target.closest('.sticker[data-id]'); if (s) { const r = s.getBoundingClientRect(); showPeek(s, r.right, r.top + 120); } });
+document.addEventListener('focusout', () => $('peek').style.opacity = 0);
+// draft
+let pickN = 2, picked = new Set(), redrawn = false, lvl = 'B';
+function deal(level) {
+  lvl = level; picked.clear();
+  const hand = P.draft(THEME, level, 5);
+  $('hand').innerHTML = hand.map((c, i) => sticker({ ...c, uid: i }).replace('class="sticker', `role="button" aria-pressed="false" data-i="${i}" class="sticker`)).join('');
+  info();
+}
+$('hand').onclick = e => { const s = e.target.closest('.sticker'); if (!s) return; const i = +s.dataset.i; if (picked.has(i)) picked.delete(i); else if (picked.size < pickN) picked.add(i); s.setAttribute('aria-pressed', picked.has(i)); info(); };
+function info() { $('pickInfo').textContent = `Stuck ${picked.size} of ${pickN} from pack ${lvl}`; }
+$('opts').innerHTML = P.PLAN[3].opts.map((o, i) => `<button class="btn ${i ? 'w' : 'b'}" data-i="${i}">Pack ${o.lv} · keep ${o.n}</button>`).join('');
+$('opts').onclick = e => { const b = e.target.closest('button'); if (!b) return; const o = P.PLAN[3].opts[b.dataset.i]; pickN = o.n; [...e.currentTarget.children].forEach(x => x.className = 'btn ' + (x === b ? 'b' : 'w')); deal(o.lv); };
+$('draftBtn').onclick = () => { $('draft').hidden = false; redrawn = false; deal('B'); };
+$('keep').onclick = () => $('draft').hidden = true;
+$('redraw').onclick = () => { if (!redrawn) { redrawn = true; deal(lvl); } };
+$('draft').onclick = e => { if (e.target.id === 'draft') $('draft').hidden = true; };
+newMatch(); for (let i = 0; i < 5; i++) doStep();
+</script>
+</body>
+</html>
