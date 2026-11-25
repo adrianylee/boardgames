@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toybox Skirmish Prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&family=Gaegu:wght@400;700&family=Bangers&family=Bungee&family=Bungee+Shade&family=Barlow+Condensed:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing:border-box; } html,body { margin:0; } body { background:#111; }
+  .switch { position:fixed; z-index:50; left:50%; bottom:14px; transform:translateX(-50%); display:flex; gap:4px; padding:5px; border-radius:99px; background:#000c; backdrop-filter:blur(6px); font:600 13px system-ui; max-width:calc(100vw - 16px); overflow-x:auto; }
+  .switch button { border:0; border-radius:99px; padding:8px 14px; background:none; color:#ddd; cursor:pointer; font:inherit; white-space:nowrap; } .switch button[aria-pressed="true"] { background:#fff; color:#111; }
+  .scene { min-height:100vh; padding:18px 16px 90px; overflow:hidden; }
+  .wrap { max-width:1180px; margin:0 auto; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin-bottom:12px; }
+  .board { position:relative; width:100%; max-width:max(560px,calc((100vh - 300px) * 1.667)); margin:0 auto; aspect-ratio:1000/600; }
+  .board svg.paths .region { fill:none; }
+  .board svg.paths { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .node { position:absolute; transform:translate(-50%,-50%); width:9.6%; aspect-ratio:1; display:grid; place-items:center; }
+  .node .tile { width:100%; height:100%; }
+  .hq { position:absolute; transform:translate(-50%,-50%); width:11.5%; aspect-ratio:1; display:grid; place-items:center; }
+  .medals { position:absolute; transform:translate(-50%,-50%); display:flex; gap:3px; }
+  .medal { width:clamp(14px,2.6vw,28px); aspect-ratio:1; display:grid; place-items:center; border-radius:50%; font-size:clamp(8px,1.4vw,15px); line-height:1; }
+  .tile { position:relative; display:grid; place-items:center; container-type:inline-size; }
+  .tile .em { font-size:52cqw; line-height:1; }
+  .tile .n { position:absolute; left:6%; top:4%; font-size:26cqw; line-height:1; }
+  .tile .nm { position:absolute; bottom:3%; left:0; right:0; text-align:center; font-size:13cqw; line-height:1; white-space:nowrap; overflow:hidden; }
+  .tile .depth { position:absolute; right:-6%; top:-6%; font-size:16cqw; padding:2px 5px; border-radius:99px; }
+  .rack { display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+  .rack .tile { width:clamp(56px,8vw,92px); aspect-ratio:1; }
+  .info { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+  .legal { animation:pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.45; } }
+  .row2 { display:grid; grid-template-columns:1fr auto; gap:18px; align-items:end; margin-top:14px; }
+  @media (max-width:760px) { .row2 { grid-template-columns:1fr; } }
+
+  /* ───────── A · Playroom Diorama (CSS 3D) ───────── */
+  .a { background:radial-gradient(ellipse at 50% 20%,#ffe9c7,#f2c28b 55%,#c98a52); color:#3b2412; font-family:Nunito,sans-serif; }
+  .a h1 { font-family:"Lilita One"; font-size:clamp(30px,5vw,56px); margin:0; color:#fff; letter-spacing:.02em; text-shadow:0 4px 0 #e2553b, 0 8px 0 #9c2f1d, 0 14px 18px #0005; }
+  .a .pill { background:#fff; border-radius:99px; padding:8px 16px; font-weight:900; box-shadow:0 4px 0 #0002; }
+  .a .pill.go { background:#2f7ee8; color:#fff; box-shadow:0 4px 0 #1b4c96; }
+  .a .table3d { perspective:1500px; perspective-origin:50% 0%; padding:10px 2% 0; }
+  .a .board { transform:rotateX(48deg) translateY(-6%); transform-style:preserve-3d; border-radius:26px; background:#7cc95a;
+    background-image:radial-gradient(circle at 20% 30%,#8fd76a 0 8%,#0000 9%),radial-gradient(circle at 70% 80%,#8fd76a 0 10%,#0000 11%),radial-gradient(circle,#0000 0 99%),linear-gradient(#7cc95a,#69b64a);
+    box-shadow:0 0 0 14px #fff6, 0 0 0 16px #c9733a, 0 40px 60px -10px #5a2f12aa; }
+  .a .board::after { content:""; position:absolute; left:0; right:0; bottom:-22px; height:22px; background:linear-gradient(#a85a2a,#7a3d18); transform:rotateX(-90deg); transform-origin:top; border-radius:0 0 10px 10px; }
+  .a .path { stroke:#f5d98c; stroke-width:16; stroke-linecap:round; } .a .path2 { stroke:#d9b465; stroke-width:20; stroke-linecap:round; }
+  .a .board svg.paths .region { fill:#86d163; } .a .board svg.paths .region.claimed { fill:#a9d2ff; }
+  .a .node { transform-style:preserve-3d; }
+  .a .pad { position:absolute; inset:6%; border-radius:18%; background:repeating-linear-gradient(45deg,#d8d2c5 0 6px,#cbc4b6 6px 12px); box-shadow:inset 0 -5px 0 #0002, 0 4px 0 #9b9384; }
+  .a .pad.sp { background:radial-gradient(circle,#ffe17a,#f0a92a); box-shadow:inset 0 -5px 0 #0002, 0 4px 0 #b4741a; }
+  .a .pad.sp::after { content:"🏰"; position:absolute; inset:0; display:grid; place-items:center; font-size:min(2.4vw,26px); opacity:.55; }
+  .a .pad.legal { outline:5px dashed #fff; outline-offset:2px; }
+  .a .stand { position:absolute; left:8%; right:8%; bottom:50%; height:84%; transform-origin:bottom center; transform:rotateX(-60deg); transform-style:preserve-3d; }
+  .a .stand .tile { position:absolute; inset:0; border-radius:14% 14% 8% 8%; }
+  .a .stack-sh { position:absolute; left:8%; right:8%; bottom:50%; height:84%; transform-origin:bottom; border-radius:14%; }
+  .a .tile.B { background:linear-gradient(#5aa4ff,#2f6fe0); border:3px solid #1c4fae; box-shadow:0 6px 0 #173f8a, 0 10px 12px #0005; color:#fff; }
+  .a .tile.R { background:linear-gradient(#ff7a6a,#e2443a); border:3px solid #a8271f; box-shadow:0 6px 0 #861d16, 0 10px 12px #0005; color:#fff; }
+  .a .tile .n { font-family:"Lilita One"; text-shadow:0 2px 0 #0004; }
+  .a .tile .nm { font-weight:900; font-size:11cqw; opacity:.9; }
+  .a .tile .face { position:absolute; inset:16% 12% 18%; border-radius:12%; background:#fff9; }
+  .a .tile .em { position:relative; }
+  .a .tile.back { background:repeating-linear-gradient(45deg,#e2443a 0 8px,#c93a30 8px 16px); }
+  .a .tile.back.B { background:repeating-linear-gradient(45deg,#2f6fe0 0 8px,#2a62c6 8px 16px); }
+  .a .hqbox { width:100%; height:100%; border-radius:22%; display:grid; place-items:center; font-size:min(5vw,56px); box-shadow:inset 0 -8px 0 #0003, 0 8px 0 #0003; }
+  .a .hqbox.B { background:linear-gradient(#8fc3ff,#2f6fe0); } .a .hqbox.R { background:linear-gradient(#ffaba0,#e2443a); }
+  .a .medal { background:radial-gradient(circle at 35% 30%,#fff3a8,#f5b82e 60%,#b8780f); box-shadow:0 3px 0 #7a4e08; }
+  .a .tray { background:linear-gradient(#e7b07a,#c4824b); border-radius:16px; padding:14px 16px 18px; box-shadow:inset 0 -8px 0 #9c5d2c, 0 12px 20px -8px #5a2f12; }
+  .a .tray h3 { margin:0 0 10px; font-family:"Lilita One"; font-weight:400; color:#fff; text-shadow:0 2px 0 #9c5d2c; }
+  .a .rack .tile { border-radius:16%; } .a .rack .tile.sel { transform:translateY(-12px); box-shadow:0 0 0 4px #fff, 0 16px 16px #0004; }
+  .a .stat { background:#fff; border-radius:14px; padding:10px 14px; font-weight:800; box-shadow:0 4px 0 #0002; }
+  .a .stat b { font-family:"Lilita One"; font-weight:400; font-size:24px; }
+
+  /* ───────── B · Plastic Army (three.js) ───────── */
+  .b { padding:0; background:#1d2b1a; color:#f3f0d8; font-family:"Barlow Condensed",sans-serif; position:relative; }
+  .b canvas { display:block; width:100vw; height:100vh; }
+  .b .hud { position:absolute; left:16px; right:16px; top:14px; display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; pointer-events:none; }
+  .b .hud h1 { margin:0; font-size:clamp(26px,4vw,44px); font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#e9f2c4; text-shadow:0 2px 0 #000; }
+  .b .chip { background:#0009; border:1px solid #fff3; border-radius:6px; padding:8px 12px; font-size:18px; font-weight:600; letter-spacing:.04em; }
+  .b .chip b { color:#ffd23f; }
+  .b .bottom { position:absolute; left:16px; right:16px; bottom:72px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap; }
+  .b .bottom .tile { width:74px; aspect-ratio:1; border-radius:10px; background:linear-gradient(#5f8fe6,#2c5bb8); border:3px solid #1b3f86; color:#fff; box-shadow:0 8px 0 #12306a; }
+  .b .bottom .tile.sel { transform:translateY(-10px); outline:3px solid #ffd23f; }
+  .b .bottom .tile .n { font-family:"Barlow Condensed"; font-weight:800; }
+  .b .tip { position:absolute; right:16px; bottom:150px; font-size:14px; opacity:.7; }
+
+  /* ───────── C · Crayon Map ───────── */
+  .c { background:#fbf8ef; background-image:linear-gradient(#a8c7e855 1px,#0000 1px),linear-gradient(90deg,#a8c7e855 1px,#0000 1px); background-size:26px 26px; color:#2a2a6a; font-family:Gaegu,cursive; }
+  .c h1 { font-family:Gaegu; font-weight:700; font-size:clamp(38px,6vw,68px); margin:0; line-height:.9; color:#e0483a; transform:rotate(-2deg); }
+  .c h1 small { display:block; font-size:.42em; color:#2a2a6a; }
+  .c .board { filter:url(#wob); }
+  .c .path { stroke:#8b5a2b; stroke-width:9; stroke-linecap:round; stroke-dasharray:22 6 3 6; fill:none; }
+  .c .board svg.paths .region { fill:#7cc95a22; } .c .board svg.paths .region.claimed { fill:#5aa4ff33; }
+  .c .pad { position:absolute; inset:4%; border:4px solid #555; border-radius:46% 54% 48% 52%; background:#fff; }
+  .c .pad.sp { border-color:#e8a417; background:repeating-linear-gradient(-30deg,#fff3c4 0 5px,#fff 5px 10px); }
+  .c .pad.legal { border-color:#2fa84a; border-style:dashed; background:#e5ffe7; }
+  .c .node .tile { position:absolute; inset:2%; width:auto; height:auto; }
+  .c .tile { background:#fff; border:4px solid currentColor; border-radius:12% 16% 10% 14%; box-shadow:4px 4px 0 #0002; }
+  .c .tile.B { color:#2f6fe0; transform:rotate(-3deg); } .c .tile.R { color:#e0483a; transform:rotate(4deg); }
+  .c .tile .n { font-weight:700; font-size:34cqw; top:-4%; } .c .tile .nm { color:#333; font-size:15cqw; font-weight:700; }
+  .c .tile.back { background:repeating-linear-gradient(45deg,currentColor 0 3px,#fff 3px 9px); }
+  .c .tile .depth { background:#ffe36e; color:#333; }
+  .c .hqbox { width:100%; height:100%; display:grid; place-items:center; font-size:min(5vw,56px); border:5px solid; border-radius:20% 30% 25% 20%; background:#fff; }
+  .c .hqbox.B { border-color:#2f6fe0; } .c .hqbox.R { border-color:#e0483a; }
+  .c .medal { background:#ffd23f; border:3px solid #c98a00; }
+  .c .note { background:#fff6a8; padding:12px 16px; transform:rotate(1.5deg); box-shadow:3px 4px 0 #0001; font-size:22px; max-width:340px; }
+  .c .rack .tile.sel { outline:4px dashed #2fa84a; outline-offset:4px; }
+  .c .lbl { font-size:26px; font-weight:700; margin:4px 0 8px; }
+  .c .score { font-size:28px; font-weight:700; }
+
+  /* ───────── D · Cartoon Smash ───────── */
+  .d { background:#ffd23f; background-image:radial-gradient(#e8a000 18%,#0000 20%); background-size:14px 14px; color:#111; font-family:Nunito,sans-serif; }
+  .d h1 { font-family:Bangers; font-weight:400; font-size:clamp(42px,7vw,84px); margin:0; letter-spacing:.04em; color:#ff3b30; -webkit-text-stroke:3px #111; text-shadow:6px 6px 0 #111; transform:skew(-6deg); }
+  .d .panel { background:#fff; border:5px solid #111; box-shadow:10px 10px 0 #111; padding:14px; }
+  .d .board { background:#4fd1ff; border:5px solid #111; }
+  .d .board::before { content:""; position:absolute; inset:0; background:radial-gradient(#ffffff55 20%,#0000 22%) 0 0/12px 12px; }
+  .d .path { stroke:#111; stroke-width:14; stroke-linecap:round; } .d .path2 { stroke:#fff; stroke-width:6; stroke-linecap:round; }
+  .d .board svg.paths .region { fill:#7be36a; } .d .board svg.paths .region.claimed { fill:#b7a6ff; }
+  .d .pad { position:absolute; inset:6%; border:5px solid #111; border-radius:50%; background:#fff; box-shadow:4px 4px 0 #111; }
+  .d .pad.sp { background:#ff9f1c; } .d .pad.sp::after { content:"!"; position:absolute; inset:0; display:grid; place-items:center; font:400 min(4vw,40px) Bangers; }
+  .d .pad.legal { background:#fff; box-shadow:0 0 0 5px #fff, 0 0 0 10px #111; }
+  .d .node .tile { position:absolute; inset:0; width:auto; height:auto; }
+  .d .tile { border:4px solid #111; border-radius:14px; box-shadow:5px 5px 0 #111; }
+  .d .tile.B { background:#3a86ff; } .d .tile.R { background:#ff3b30; }
+  .d .tile .n { font-family:Bangers; color:#fff; -webkit-text-stroke:1.5px #111; font-size:34cqw; }
+  .d .tile .nm { font-family:Bangers; color:#fff; letter-spacing:.06em; -webkit-text-stroke:.6px #111; }
+  .d .tile .depth { background:#111; color:#ffd23f; font-family:Bangers; }
+  .d .tile.back { background:repeating-linear-gradient(45deg,#ff3b30 0 6px,#111 6px 9px); }
+  .d .hqbox { width:100%; height:100%; display:grid; place-items:center; font-size:min(5vw,56px); border:5px solid #111; box-shadow:6px 6px 0 #111; clip-path:polygon(50% 0,100% 30%,100% 100%,0 100%,0 30%); }
+  .d .hqbox.B { background:#3a86ff; } .d .hqbox.R { background:#ff3b30; }
+  .d .medal { background:#ffd23f; border:3px solid #111; }
+  .d .pow { position:absolute; font-family:Bangers; font-size:clamp(20px,3.2vw,40px); color:#ffd23f; -webkit-text-stroke:2px #111; transform:rotate(-12deg); pointer-events:none; }
+  .d .burst { background:#ff3b30; color:#fff; font-family:Bangers; font-size:26px; letter-spacing:.05em; padding:10px 22px; border:4px solid #111; box-shadow:6px 6px 0 #111; transform:rotate(-2deg); }
+  .d .rack .tile.sel { transform:translate(-4px,-10px) rotate(-4deg); }
+  .d h3 { font-family:Bangers; font-weight:400; font-size:28px; letter-spacing:.05em; margin:0 0 10px; }
+
+  /* ───────── E · Toy Aisle ───────── */
+  .e { background:linear-gradient(#c7e6ff,#eaf5ff 40%,#d9d9d9 40.2%,#efefef); color:#1a1a2e; font-family:Nunito,sans-serif; }
+  .e h1 { font-family:"Bungee Shade"; font-weight:400; font-size:clamp(30px,5vw,58px); margin:0; color:#e2443a; }
+  .e .tag { font-family:Bungee; background:#ffd23f; padding:6px 12px; border-radius:6px; transform:rotate(3deg); box-shadow:0 3px 0 #b88f00; }
+  .e .box { background:linear-gradient(#ffeed2,#f6d9a8); border:10px solid #e2443a; border-radius:12px; padding:18px; box-shadow:0 30px 40px -24px #0008; position:relative; }
+  .e .box::before { content:"AGES 8+ · 2 GENERALS · 20 MIN"; position:absolute; top:-10px; right:24px; transform:translateY(-50%); background:#1a1a2e; color:#fff; font:12px Bungee; padding:4px 10px; border-radius:4px; }
+  .e .board { background:#e8f7ff; border-radius:8px; border:3px solid #1a1a2e22; }
+  .e .path { stroke:#ffbf5f; stroke-width:16; stroke-linecap:round; } .e .path2 { stroke:#fff; stroke-width:3; stroke-dasharray:10 10; }
+  .e .board svg.paths .region { fill:#bdf0b0; } .e .board svg.paths .region.claimed { fill:#cfe2ff; }
+  .e .pad { position:absolute; inset:5%; border-radius:16%; background:linear-gradient(#ffffff,#e9e9e9); box-shadow:0 3px 0 #bbb, inset 0 0 0 3px #fff; }
+  .e .pad.sp { background:linear-gradient(#ffe7a0,#ffc93c); box-shadow:0 3px 0 #c9941a; }
+  .e .pad.legal { box-shadow:0 0 0 4px #2fbf71, 0 3px 0 #bbb; }
+  .e .node .tile { position:absolute; inset:-2%; width:auto; height:auto; }
+  .e .tile { border-radius:12px; background:linear-gradient(135deg,#ffffffcc,#ffffff44); border:3px solid #fff; box-shadow:0 0 0 3px var(--c), 0 8px 14px -4px #0006, inset 0 0 18px #ffffffaa; }
+  .e .tile::before { content:""; position:absolute; inset:9%; border-radius:10px; background:var(--c); opacity:.88; z-index:-1; }
+  .e .tile { isolation:isolate; }
+  .e .tile.B { --c:#2f6fe0; } .e .tile.R { --c:#e2443a; }
+  .e .tile .n { font-family:Bungee; color:#fff; text-shadow:0 2px 0 #0004; }
+  .e .tile .nm { font-family:Bungee; color:#fff; font-size:10cqw; bottom:10%; }
+  .e .tile .depth { background:#1a1a2e; color:#fff; font-family:Bungee; }
+  .e .tile.back::after { content:"?"; font:44cqw Bungee; color:#fff; position:absolute; }
+  .e .tile.back .em { display:none; }
+  .e .hqbox { width:100%; height:100%; display:grid; place-items:center; font-size:min(5vw,56px); border-radius:16px; color:#fff; }
+  .e .hqbox.B { background:#2f6fe0; box-shadow:0 6px 0 #1b4c96; } .e .hqbox.R { background:#e2443a; box-shadow:0 6px 0 #8a1f18; }
+  .e .medal { background:radial-gradient(circle at 35% 30%,#fff6b8,#ffc93c 60%,#c98a00); border:2px solid #fff; }
+  .e .peg { width:40px; height:14px; border-radius:10px; background:#999; margin:0 auto 8px; box-shadow:inset 0 3px 0 #0003; }
+  .e .card { background:#fff; border-radius:12px; padding:12px 14px; box-shadow:0 6px 0 #0001; }
+  .e .card h3 { font-family:Bungee; font-weight:400; margin:0 0 8px; font-size:16px; }
+  .e .rack .tile.sel { transform:translateY(-8px) scale(1.05); }
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute"><filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".02" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></svg>
+<div id="stage"></div>
+<nav class="switch" aria-label="Design"></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+// ── Shared mock data: a Castle-Field-style terrain (best reconstruction, point-symmetric) mid-game. ──
+const TROOPS = { J: ["Dabble", "🦆"], 1: ["Rattlebones", "💀"], 2: ["Sarge", "🪖"], 3: ["Clank", "🤖"], 4: ["Swashy", "🐒"], 5: ["Zorp", "👾"], 6: ["Glimmer", "🦄"], 7: ["Chomp", "🦖"] };
+const N = { HB: [80, 300, "hq", "B"], HR: [920, 300, "hq", "R"], c1: [500, 90], c2: [500, 300], c3: [500, 510] };
+for (const [k, x, y, sp] of [["1", 870, 110], ["2", 870, 490], ["3", 700, 155, 1], ["4", 670, 320], ["5", 700, 465, 1]]) {
+  N["r" + k] = [x, y, sp ? "sp" : "b"]; N["l" + k] = [1000 - x, 600 - y, sp ? "sp" : "b"];
+}
+for (const k of ["c1", "c2", "c3"]) N[k][2] = "b";
+const E0 = [["H", "1"], ["H", "2"], ["H", "4"], ["1", "3"], ["3", "c1"], ["3", "4"], ["4", "c2"], ["4", "5"], ["5", "c3"], ["2", "5"]];
+const flip = { c1: "c3", c3: "c1", c2: "c2" };
+const EDGES = [["c1", "c2"], ["c2", "c3"]];
+for (const [a, b] of E0) {
+  const r = (v) => (v === "H" ? "HR" : v.startsWith("c") ? v : "r" + v), l = (v) => (v === "H" ? "HB" : v.startsWith("c") ? flip[v] : "l" + v);
+  EDGES.push([r(a), r(b)], [l(a), l(b)]);
+}
+const REGIONS = [
+  { id: "RA", ring: ["HR", "r1", "r3", "r4"], m: 1 }, { id: "RB", ring: ["r3", "c1", "c2", "r4"], m: 3 },
+  { id: "RC", ring: ["HR", "r4", "r5", "r2"], m: 1 }, { id: "RD", ring: ["r4", "c2", "c3", "r5"], m: 2 },
+  { id: "LA", ring: ["HB", "l1", "l3", "l4"], m: 1 }, { id: "LB", ring: ["l3", "c3", "c2", "l4"], m: 3 },
+  { id: "LC", ring: ["HB", "l4", "l5", "l2"], m: 1, claimed: "B" }, { id: "LD", ring: ["l4", "c2", "c1", "l5"], m: 2 },
+];
+const STACKS = { l2: [["B", 1]], l4: [["B", 3]], l5: [["B", 6]], l3: [["B", 2]], c1: [["R", 2], ["B", 7]], c2: [["R", 5]], r4: [["R", 4]], r3: [["R", 1]], r5: [["R", 6]], r1: [["R", "J"]] };
+const RACK = ["J", 3, 5, 7, 2], SEL = 3; // you hold Chomp (7) selected
+const OPP_RACK = 4, DISCARD = [["R", 3], ["B", 4]];
+const adj = (n) => EDGES.flatMap(([a, b]) => (a === n ? [b] : b === n ? [a] : []));
+const topOf = (n) => STACKS[n]?.at(-1);
+const beats = (mine, theirs) => mine === "J" || theirs === "J" || (+mine > +theirs);
+function legalFor(str) { // connection through bases you occupy, starting at your H.Q.
+  const seen = new Set(["HB"]), q = ["HB"], out = new Set();
+  while (q.length) { const n = q.shift(); for (const m of adj(n)) { if (seen.has(m)) continue; seen.add(m);
+    if (m === "HR") { out.add(m); continue; } if (m === "HB") continue;
+    const t = topOf(m); if (!t || t[0] === "B" || beats(str, t[1])) out.add(m); if (t && t[0] === "B") q.push(m); } }
+  return out;
+}
+const LEGAL = legalFor(RACK[SEL]);
+const pct = ([x, y]) => `left:${x / 10}%;top:${y / 6}%`;
+const tile = (side, s, cls = "", depth = 0) => `<div class="tile ${side} ${cls}"><span class="face"></span><span class="em">${TROOPS[s][1]}</span><span class="n">${s === "J" ? "★" : s}</span><span class="nm">${TROOPS[s][0]}</span>${depth ? `<span class="depth">+${depth}</span>` : ""}</div>`;
+const back = (side) => `<div class="tile ${side} back"><span class="em"></span></div>`;
+const centroid = (ring) => ring.map((k) => N[k]).reduce((a, p) => [a[0] + p[0] / ring.length, a[1] + p[1] / ring.length], [0, 0]);
+function pathsSVG(two) {
+  const regions = REGIONS.map((r) => `<polygon class="region ${r.claimed ? "claimed" : ""}" points="${r.ring.map((k) => N[k].slice(0, 2).join(",")).join(" ")}"/>`).join("");
+  const line = (cls) => EDGES.map(([a, b]) => `<line class="${cls}" x1="${N[a][0]}" y1="${N[a][1]}" x2="${N[b][0]}" y2="${N[b][1]}"/>`).join("");
+  return `<svg class="paths" viewBox="0 0 1000 600" preserveAspectRatio="none">${regions}${two ? line("path2") : ""}${line("path")}${two === "over" ? line("path2") : ""}</svg>`;
+}
+function boardHTML(opts = {}) {
+  const nodes = Object.entries(N).map(([k, n]) => {
+    if (n[2] === "hq") return `<div class="hq" style="${pct(n)}"><div class="hqbox ${n[3]}">${n[3] === "B" ? "🏰" : "🏯"}</div></div>`;
+    const st = STACKS[k], t = st?.at(-1), legal = LEGAL.has(k);
+    const pad = `<div class="pad ${n[2] === "sp" ? "sp" : ""} ${legal ? "legal" : ""}"></div>`;
+    const piece = t ? (opts.stand ? `<div class="stand">${tile(t[0], t[1], "", st.length - 1)}</div>` : tile(t[0], t[1], "", st.length - 1)) : "";
+    return `<div class="node" style="${pct(n)}">${pad}${piece}</div>`;
+  }).join("");
+  const medals = REGIONS.filter((r) => !r.claimed).map((r) => `<div class="medals" style="${pct(centroid(r.ring))}">${'<span class="medal">★</span>'.repeat(r.m)}</div>`).join("");
+  return `<div class="board">${pathsSVG(opts.two)}${medals}${nodes}${opts.extra ?? ""}</div>`;
+}
+const rackHTML = () => `<div class="rack">${RACK.map((s, i) => tile("B", s, i === SEL ? "sel" : "")).join("")}</div>`;
+const oppRack = () => `<div class="rack">${Array.from({ length: OPP_RACK }, () => back("R")).join("")}</div>`;
+
+// ── Designs ──
+let cleanup = null;
+const D = {
+  a: { name: "A · Playroom Diorama (3D)", render: () => `<div class="scene a"><div class="wrap">
+    <div class="top"><h1>Toybox Skirmish</h1><div class="info"><span class="pill">🔴 Maya · ★ 0 / 7 · rack ${OPP_RACK}</span><span class="pill go">Your turn · ★ 1 / 7</span></div></div>
+    <div class="table3d">${boardHTML({ stand: true, two: true })}</div>
+    <div class="row2"><div class="tray"><h3>Your rack · tap a toy, then a glowing pad</h3>${rackHTML()}</div>
+    <div class="info"><div class="stat">Reserve <b>12</b></div><div class="stat">Discard <b>${DISCARD.length}</b></div></div></div></div></div>` },
+  b: { name: "B · Plastic Army (3D)", render: () => `<div class="scene b"><canvas id="gl"></canvas>
+    <div class="hud"><h1>Toybox Skirmish</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="chip">RED · MAYA <b>★ 0/7</b> · RACK ${OPP_RACK}</span><span class="chip">BLUE · YOU <b>★ 1/7</b> · RESERVE 12</span></div></div>
+    <div class="tip">drag to orbit · scroll to zoom</div>
+    <div class="bottom">${RACK.map((s, i) => tile("B", s, i === SEL ? "sel" : "")).join("")}</div></div>`, mount: mount3D },
+  c: { name: "C · Crayon Map", render: () => `<div class="scene c"><div class="wrap">
+    <div class="top"><h1>Toybox Skirmish<small>a battle drawn on the back of homework</small></h1><div class="note">Your turn! Pick a toy, then a <b style="color:#2fa84a">green</b> circle. Chomp (7) can bonk anything weaker.</div></div>
+    ${boardHTML()}
+    <div class="row2"><div><div class="lbl">my toys ✏️</div>${rackHTML()}</div><div><div class="score" style="color:#2f6fe0">me ★ 1 / 7</div><div class="score" style="color:#e0483a">Maya ★ 0 / 7</div><div class="lbl" style="font-size:20px">Maya's hand</div>${oppRack()}</div></div></div></div>` },
+  d: { name: "D · Cartoon Smash", render: () => `<div class="scene d"><div class="wrap">
+    <div class="top"><h1>Toybox Skirmish!</h1><div class="burst">Your move, General!</div></div>
+    <div class="panel">${boardHTML({ two: "over", extra: `<span class="pow" style="left:44%;top:6%">KA-POW!</span><span class="pow" style="left:5%;top:72%;transform:rotate(8deg)">★ +1</span>` })}</div>
+    <div class="row2"><div class="panel"><h3>Your toys</h3>${rackHTML()}</div><div class="panel"><h3>Maya · ★ 0/7</h3>${oppRack()}<h3 style="margin-top:10px">You · ★ 1/7</h3></div></div></div></div>` },
+  e: { name: "E · Toy Aisle", render: () => `<div class="scene e"><div class="wrap">
+    <div class="top"><h1>Toybox Skirmish</h1><div class="info"><span class="tag">BATTLE PACK · MOAT MEADOW</span></div></div>
+    <div class="box">${boardHTML({ two: "over" })}</div>
+    <div class="row2"><div class="card"><div class="peg"></div><h3>Your blister pack</h3>${rackHTML()}</div>
+    <div class="card"><h3>Score</h3><div>🔵 You · ★ 1 / 7</div><div>🔴 Maya · ★ 0 / 7</div><h3 style="margin-top:10px">Maya's pack</h3>${oppRack()}</div></div></div></div>` },
+};
+
+function mount3D() {
+  const cv = document.getElementById("gl"); if (!window.THREE) { cv.replaceWith(Object.assign(document.createElement("p"), { textContent: "three.js failed to load" })); return; }
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); r.setPixelRatio(devicePixelRatio); r.shadowMap.enabled = true;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color("#2a3d26");
+  const cam = new THREE.PerspectiveCamera(40, 1, 1, 5000); cam.position.set(0, 900, 900);
+  const ctl = new THREE.OrbitControls(cam, cv); ctl.target.set(0, 0, 40); ctl.maxPolarAngle = 1.35; ctl.enableDamping = true;
+  sc.add(new THREE.HemisphereLight("#fff8e0", "#3a5030", 0.45));
+  const sun = new THREE.DirectionalLight("#fff", 0.55); sun.position.set(-300, 900, 400); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -700, right: 700, top: 500, bottom: -500 }); sc.add(sun);
+  const X = (n) => N[n][0] - 500, Z = (n) => N[n][1] - 300;
+  // play mat
+  const mat = new THREE.Mesh(new THREE.BoxGeometry(1080, 20, 680), new THREE.MeshStandardMaterial({ color: "#4f9a3a", roughness: 0.95 }));
+  mat.position.y = -10; mat.receiveShadow = true; sc.add(mat);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(1120, 16, 720), new THREE.MeshStandardMaterial({ color: "#c98a52" })); rim.position.y = -20; sc.add(rim);
+  for (const reg of REGIONS) if (reg.claimed) {
+    const s = new THREE.Shape(reg.ring.map((k) => new THREE.Vector2(X(k), -Z(k))));
+    const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshStandardMaterial({ color: "#9cc8ff", transparent: true, opacity: 0.5 }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.6; sc.add(m);
+  }
+  for (const [a, b] of EDGES) { // dirt paths
+    const dx = X(b) - X(a), dz = Z(b) - Z(a), len = Math.hypot(dx, dz);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(len, 2, 18), new THREE.MeshStandardMaterial({ color: "#e8cf8a" }));
+    p.position.set((X(a) + X(b)) / 2, 0.5, (Z(a) + Z(b)) / 2); p.rotation.y = -Math.atan2(dz, dx); p.receiveShadow = true; sc.add(p);
+  }
+  const faceTex = (side, s) => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+    g.fillStyle = side === "B" ? "#2f6fe0" : "#e2443a"; g.fillRect(0, 0, 256, 256); g.fillStyle = "#ffffffcc"; g.fillRect(28, 44, 200, 160);
+    g.font = "120px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(TROOPS[s][1], 128, 128);
+    g.fillStyle = "#fff"; g.font = "bold 62px sans-serif"; g.textAlign = "left"; g.fillText(s === "J" ? "★" : s, 14, 36);
+    g.font = "bold 30px sans-serif"; g.textAlign = "center"; g.fillText(TROOPS[s][0], 128, 230); return new THREE.CanvasTexture(c); };
+  const tileMesh = (side, s) => { const side_m = new THREE.MeshStandardMaterial({ color: side === "B" ? "#1c4fae" : "#a8271f" });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(64, 12, 64), [side_m, side_m, new THREE.MeshStandardMaterial({ map: faceTex(side, s) }), side_m, side_m, side_m]);
+    m.castShadow = true; return m; };
+  const pick = []; let hover = null;
+  for (const [k, n] of Object.entries(N)) {
+    if (n[2] === "hq") { // little fort
+      const g = new THREE.Group(); const col = n[3] === "B" ? "#2f6fe0" : "#e2443a";
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(44, 52, 70, 8), new THREE.MeshStandardMaterial({ color: "#e9e2d0" })); body.position.y = 35;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(56, 60, 8), new THREE.MeshStandardMaterial({ color: col })); roof.position.y = 100;
+      body.castShadow = roof.castShadow = true; g.add(body, roof); g.position.set(X(k), 0, Z(k)); sc.add(g); continue;
+    }
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(42, 46, 8, 28), new THREE.MeshStandardMaterial({ color: n[2] === "sp" ? "#f3b93a" : "#bdb6a6", emissive: LEGAL.has(k) ? "#2fbf71" : "#000", emissiveIntensity: 0.4 }));
+    pad.position.set(X(k), 4, Z(k)); pad.receiveShadow = true; pad.userData.legal = LEGAL.has(k); sc.add(pad); pick.push(pad);
+    (STACKS[k] ?? []).forEach(([side, s], i) => { const t = tileMesh(side, s); t.position.set(X(k) + i * 3, 14 + i * 13, Z(k) - i * 3); t.rotation.y = (i % 2 ? 0.08 : -0.05); sc.add(t); });
+  }
+  for (const reg of REGIONS) if (!reg.claimed) { const [cx, cy] = centroid(reg.ring);
+    for (let i = 0; i < reg.m; i++) { const coin = new THREE.Mesh(new THREE.CylinderGeometry(14, 14, 6, 24), new THREE.MeshStandardMaterial({ color: "#ffc63a", emissive: "#6a4300", emissiveIntensity: 0.35, metalness: 0.2, roughness: 0.4 }));
+      coin.position.set(cx - 500 + (i - (reg.m - 1) / 2) * 32, 4, cy - 300); coin.castShadow = true; sc.add(coin); } }
+  const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+  cv.addEventListener("pointermove", (e) => { mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, cam);
+    const h = ray.intersectObjects(pick)[0]?.object ?? null; if (hover && hover !== h) hover.scale.set(1, 1, 1); hover = h; if (h?.userData.legal) h.scale.set(1.12, 1.6, 1.12); cv.style.cursor = h?.userData.legal ? "pointer" : ""; });
+  const size = () => { r.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  size(); addEventListener("resize", size);
+  let raf, t0 = performance.now(); const loop = (t) => { raf = requestAnimationFrame(loop); const s = Math.sin((t - t0) / 400) * 0.2 + 0.35;
+    for (const p of pick) if (p.userData.legal) p.material.emissiveIntensity = s; ctl.update(); r.render(sc, cam); }; raf = requestAnimationFrame(loop);
+  cleanup = () => { cancelAnimationFrame(raf); removeEventListener("resize", size); r.dispose(); };
+}
+
+const nav = document.querySelector(".switch"); let cur = new URLSearchParams(location.search).get("d") || "a";
+function show(k) { cleanup?.(); cleanup = null; cur = k; document.getElementById("stage").innerHTML = D[k].render(); D[k].mount?.();
+  nav.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k))); history.replaceState(null, "", "?d=" + k); }
+nav.innerHTML = Object.entries(D).map(([k, d]) => `<button data-k="${k}">${d.name}</button>`).join("");
+nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(b.dataset.k); };
+show(cur);
+</script>
+</body></html>
