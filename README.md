@@ -18,6 +18,7 @@ that links to every game.
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
+| `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Finspan · D Museum Plate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&family=Libre+Caslon+Text:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+/* D · Museum Plate: a Victorian ichthyology folio. Copperplate hatching, sepia ink on rag paper, the mat as numbered plates. */
+:root { --rag:#efe4cc; --rag2:#e4d6b8; --sepia:#4a3420; --brown:#7a5536; --rule:#8b7457; --oxblood:#7d2a22;
+  --title: "IM Fell English SC", Georgia, serif; --fell: "IM Fell English", Georgia, serif; --body: "Libre Caslon Text", Georgia, serif; }
+body { background: var(--rag); color: var(--sepia); font-family: var(--body);
+  background-image: radial-gradient(ellipse at 50% 40%, transparent 55%, rgba(122,85,54,.22)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.6' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.table { grid-template-columns: 290px minmax(0,1fr) 240px; grid-template-rows: 64px minmax(0,1fr) 206px; grid-template-areas: "bar bar bar" "top mat side" "top hand side"; gap: 14px 18px; padding: 14px 22px; }
+.table::after { content: ""; position: absolute; inset: 8px; border: 1px solid var(--rule); outline: 3px double var(--rule); outline-offset: -7px; pointer-events: none; }
+.bar { border-bottom: 1px solid var(--rule); padding-inline: 10px; }
+.brand { font-family: var(--title); font-size: 38px; font-weight: 400; letter-spacing: .08em; }
+.brand::after { content: "  ·  Plate II, a Folio of Fishes & Amphibia"; font-family: var(--fell); font-style: italic; font-size: 17px; letter-spacing: 0; color: var(--brown); }
+.bar p { font-family: var(--fell); font-size: 18px; }
+h4 { font-family: var(--title); font-size: 15px; letter-spacing: .1em; text-transform: none; font-weight: 400; color: var(--brown); border-bottom: 1px solid var(--rule); padding-bottom: 2px; }
+.btn { background: var(--sepia); color: var(--rag); border: none; border-radius: 2px; font-family: var(--title); letter-spacing: .08em; }
+.btn.on { outline-color: var(--oxblood); }
+.top { grid-area: top; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto minmax(0,1fr); grid-template-areas: "pool supply" "tray tray" "goals goals"; gap: 12px 10px; padding-left: 10px; }
+#pool { grid-area: pool; } #supply { grid-area: supply; } #tray { grid-area: tray; } #goals { grid-area: goals; }
+.dice { gap: 5px; } .die { width: 40px; height: 40px; border-radius: 4px; background: var(--rag2); border: 1px solid var(--sepia); box-shadow: inset 0 0 0 2px var(--rag), inset 0 0 0 3px var(--rule); }
+.die .fd { width: 18px; height: 18px; filter: sepia(.8) saturate(.6); }
+.foods { grid-template-columns: repeat(2, 1fr); } .food svg { width: 22px; height: 22px; filter: sepia(.8) saturate(.6); } .food b { font-family: var(--fell); font-size: 18px; }
+.tray { height: 140px; gap: 6px; } .tray .card { width: 74px; height: 140px; } .tray .card .c-latin, .tray .card .c-stats .c-len { display: none; }
+.deck { width: 50px; background: var(--rag2); border: 1px solid var(--sepia); font-family: var(--title); font-size: 13px; }
+.goals li { font-family: var(--fell); font-size: 14px; border-bottom: 1px dotted var(--rule); border-radius: 0; } .goals li.now { background: rgba(125,42,34,.1); color: var(--oxblood); } .goals li.done { opacity: .5; }
+.bonus { font-family: var(--fell); font-size: 13px; border: 1px solid var(--rule); border-radius: 0; background: var(--rag2); }
+#mat { gap: 10px; }
+.row { grid-template-columns: 118px minmax(0,1fr); }
+.row-head { border-radius: 0; background: transparent; border: 1px solid var(--sepia); box-shadow: inset 0 0 0 3px var(--rag), inset 0 0 0 4px var(--rule); text-align: center; justify-items: center; }
+.row-head b { font-family: var(--title); font-size: 22px; font-weight: 400; } .row-head span { font-family: var(--fell); font-style: italic; font-size: 14px; } .row-head em { font-family: var(--fell); } .row-head em svg { filter: sepia(.8) saturate(.6); }
+.row-reef .row-head b::before { content: "I. "; } .row-marsh .row-head b::before { content: "II. "; } .row-river .row-head b::before { content: "III. "; }
+.slot { border: 1px solid rgba(74,52,32,.35); border-radius: 0; background: repeating-linear-gradient(45deg, transparent 0 5px, rgba(74,52,32,.05) 5px 6px); }
+.slot-cost, .slot-gain { font-family: var(--fell); } .slot-cost svg { filter: sepia(1); }
+.slot.open { border: 2px solid var(--oxblood); background: rgba(125,42,34,.08); }
+.card { background: #f6eedb; border: 1px solid var(--sepia); border-radius: 0; box-shadow: inset 0 0 0 3px #f6eedb, inset 0 0 0 4px var(--rule), 2px 3px 6px -3px rgba(74,52,32,.5); }
+.card .c-art { border-bottom: 1px solid var(--rule); }
+.c-name { font-family: var(--title); font-size: 13px; font-weight: 400; text-align: center; } .c-latin { font-family: var(--fell); text-align: center; font-size: 10px; }
+.c-head { padding-inline: 2px; } .hb { border: 1px solid var(--sepia); filter: sepia(.6); } .c-cost .fd { filter: sepia(.8) saturate(.6); }
+.c-pts { font-family: var(--fell); font-size: 18px; } .c-stats { font-family: var(--fell); }
+.c-power { font-family: var(--fell); font-size: 10.5px; font-style: italic; border-top: 1px solid var(--rule); border-radius: 0; padding: 3px 2px; }
+.c-power b { font-style: normal; font-family: var(--title); font-weight: 400; }
+.pw-brown b { color: #6a4223; } .pw-pink b { color: #9b3e63; } .pw-teal b { color: #2a6a67; } .pw-yellow b { color: #8a6a12; } .pw-white b { color: #555; }
+.egg { border: 1px solid var(--sepia); background: transparent; } .egg.on { background: radial-gradient(circle at 35% 30%, #e8d6ad, #9c7f52); }
+.c-tuck { background: var(--rag2); border: 1px solid var(--rule); font-family: var(--fell); }
+.hand { gap: 12px; } .hand .card { width: 140px; }
+.hand .card.sel { box-shadow: inset 0 0 0 3px #f6eedb, inset 0 0 0 4px var(--rule), 0 0 0 3px var(--oxblood); }
+.side { border-left: 1px solid var(--rule); padding-left: 14px; padding-right: 8px; }
+.rival { border: 1px solid var(--rule); border-radius: 0; background: var(--rag2); font-family: var(--fell); } .rival b { font-family: var(--title); font-size: 17px; color: var(--pc); font-weight: 400; }
+.rrow i { background: #f6eedb; border: 1px solid rgba(74,52,32,.3); border-radius: 0; }
+#log { font-family: var(--fell); font-size: 13.5px; } #log li { border-bottom: 1px dotted var(--rule); padding-bottom: 3px; }
+#toast { background: var(--sepia); color: var(--rag); border-radius: 2px; font-family: var(--fell); font-size: 16px; bottom: 228px; }
+</style></head>
+<body>
+<div id="root"></div>
+<script type="module">
+import { mount, SKELETON } from "./table2d.js";
+const root = document.getElementById("root"); root.innerHTML = SKELETON;
+mount(root, { style: "engrave", labels: { pool: "The Feeding Pool", supply: "Provisions", tray: "Specimens Available", hand: "Specimens in Hand", goals: "Seasonal Survey" } });
+</script>
+</body></html>
