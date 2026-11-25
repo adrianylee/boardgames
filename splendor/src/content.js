@@ -10,4 +10,4 @@ for (const card of cards) { Object.freeze(card.cost); Object.freeze(card.source)
 for (const noble of nobles) { Object.freeze(noble.requirement); Object.freeze(noble.source); Object.freeze(noble); }
 export const DEVELOPMENT_CARDS = Object.freeze(cards);
 export const SOURCE_NOBLES = Object.freeze(nobles);
-export const CONTENT_STATUS = Object.freeze({ developments: 'complete', nobles: '4 of 10 verified', standardSetup: 'requires complete noble pack' });
+export const CONTENT_STATUS = Object.freeze({ developments: 'complete', nobles: '10 of 10 (4 rulebook-visible, 6 from the owner copy pattern)', standardSetup: 'ready' });
