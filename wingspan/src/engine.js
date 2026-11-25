@@ -207,7 +207,7 @@ function takeAction(s, pi, hab, rng) {
   for (let i = p.board[hab].length - 1; i >= 0; i--) if (powerColor(BIRD[p.board[hab][i].id].power) === "brown") steps.push({ p: pi, k: "power", hab, i });
   steps.push({ p: pi, k: "endTurn" });
   s.q.push(...steps);
-  ev(s, pi, `took ${HAB[hab].action.toLowerCase()} in the ${HAB[hab].name}.`);
+  ev(s, pi, `went to the ${HAB[hab].name} to ${HAB[hab].action.toLowerCase()}.`);
 }
 function playBird(s, pi, a, extra) {
   const p = s.players[pi], b = BIRD[a.bird];

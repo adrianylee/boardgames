@@ -102,13 +102,14 @@ button.card { cursor:pointer; } button.card:hover { transform:translateY(-3px); 
 .hb-forest { background:var(--forest); } .hb-grassland { background:var(--grassland); } .hb-wetland { background:var(--wetland); }
 .c-cost { display:flex; align-items:center; gap:0; font-family:var(--hand); font-size:15px; } .c-cost svg { width:17px; height:17px; }
 .c-name { font-family:var(--serif); font-weight:700; font-size:15px; line-height:1.05; } .c-latin { font-family:var(--serif); font-style:italic; font-size:11px; color:var(--pencil); line-height:1.1; }
-.c-art { min-height:0; overflow:hidden; display:grid; place-items:center; } .c-art img { width:100%; height:100%; object-fit:contain; }
-.c-stats { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--pencil); }
+.c-art { position:relative; min-height:0; overflow:hidden; } .c-art img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+.c-stats { display:flex; align-items:center; gap:5px; white-space:nowrap; font-size:11px; color:var(--pencil); }
 .c-pts { font-family:var(--hand); font-size:26px; line-height:.8; color:var(--ink); } .c-stats svg { width:16px; height:16px; }
 .c-eggcap { display:flex; align-items:center; gap:1px; } .c-eggcap svg { width:12px; height:12px; }
-.c-power { font-size:10.5px; line-height:1.22; padding:3px 6px; border-left:3px solid var(--pw); background:color-mix(in srgb, var(--pw) 12%, transparent); }
+.c-power { font-size:10px; line-height:1.2; padding:2px 5px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; border-left:3px solid var(--pw); background:color-mix(in srgb, var(--pw) 12%, transparent); }
 .c-power b { font-weight:700; }
-.c-set { position:absolute; right:5px; bottom:3px; font-family:var(--hand); font-size:13px; color:var(--pencil); }
+.c-set { position:absolute; right:3px; top:50%; writing-mode:vertical-rl; font-family:var(--hand); font-size:12px; color:var(--pencil); opacity:.8; }
+.c-power svg { width:12px; height:12px; vertical-align:-2px; }
 .c-badges { position:absolute; right:5px; top:24px; display:grid; gap:2px; justify-items:end; }
 .eggs { display:flex; flex-wrap:wrap; gap:2px; justify-content:flex-end; max-width:44px; }
 .egg { width:11px; height:14px; border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; border:1.3px solid var(--pencil); display:block; } .egg.on { background:#d9c79a; border-color:var(--ink); box-shadow:inset -2px -2px 0 rgba(58,51,40,.2); }
@@ -125,7 +126,7 @@ button.card { cursor:pointer; } button.card:hover { transform:translateY(-3px); 
 #handWrap h4 { grid-column:1 / -1; }
 #bonus { display:grid; gap:6px; align-content:start; }
 .bonus { background:#fbf3f9; border:1px dashed var(--nectar); border-radius:8px; padding:6px 8px; font-size:12px; line-height:1.25; }
-.bonus b { font-family:var(--hand); font-size:20px; display:block; } .bonus em { font-style:normal; color:var(--pencil); display:block; } .bonus .now { font-family:var(--hand); font-size:17px; color:var(--ink); }
+.bonus b { font-family:var(--hand); font-size:20px; display:block; } .bonus em { font-style:normal; color:var(--pencil); display:block; } .bonus .now { display:block; font-family:var(--hand); font-size:17px; color:var(--ink); }
 button.bonus { text-align:left; cursor:pointer; } button.bonus:hover { border-style:solid; }
 
 .side { grid-area:side; display:flex; flex-direction:column; gap:8px; min-height:0; border-left:1.5px dashed rgba(109,102,88,.4); padding-left:14px; }
@@ -141,7 +142,7 @@ button.bonus { text-align:left; cursor:pointer; } button.bonus:hover { border-st
 #log li b, #chatList li b { color:var(--pc); }
 #chat { display:flex; flex-direction:column; gap:6px; flex:1; min-height:0; } #chat input { font-size:14px; padding:6px 8px; }
 
-#prompt { position:absolute; left:50%; top:62px; transform:translateX(-50%); z-index:6; display:flex; align-items:center; gap:10px; padding:8px 10px 8px 18px; border-radius:999px; background:var(--blue); color:#fff; font-family:var(--hand); font-size:23px; box-shadow:0 10px 24px -12px rgba(0,0,0,.6); max-width:1000px; white-space:nowrap; }
+#prompt { position:absolute; left:580px; bottom:197px; transform:translateX(-50%); z-index:6; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:8px; padding:4px 8px 4px 16px; border-radius:999px; background:var(--blue); color:#fff; font-family:var(--hand); font-size:21px; line-height:1.2; box-shadow:0 10px 24px -12px rgba(0,0,0,.6); max-width:1060px; width:max-content; }
 #prompt:empty { display:none; }
 #prompt.wait { background:rgba(58,51,40,.75); }
 #prompt .btn { color:#fff; border-color:#fff; font-size:19px; padding:1px 12px; }
@@ -157,7 +158,7 @@ button.bonus { text-align:left; cursor:pointer; } button.bonus:hover { border-st
 .modal-card p, .modal-card li { line-height:1.5; font-size:15px; } .modal-card ul { list-style:disc; padding-left:20px; }
 .modal-foot { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
 .pick-grid { display:flex; flex-wrap:wrap; gap:10px; }
-.pick-grid .card { width:150px; height:200px; grid-template-rows:auto auto auto minmax(0,1fr) auto auto; }
+.pick-grid .card { width:150px; height:220px; grid-template-rows:auto auto auto minmax(0,1fr) auto auto; }
 .pick-grid .card.on { box-shadow:0 0 0 3px var(--blue); transform:translateY(-4px); }
 .pick-foods { display:flex; gap:8px; } .pick-foods .food { border:1.5px solid var(--line); border-radius:10px; padding:4px 10px; background:#fff; } .pick-foods .food.on { border-color:var(--blue); background:#e7eff5; }
 .score-table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; margin-top:6px; }
@@ -167,3 +168,4 @@ button.bonus { text-align:left; cursor:pointer; } button.bonus:hover { border-st
 .board-view .bh { font-family:var(--hand); font-size:24px; display:grid; place-items:center; border-radius:10px; background:color-mix(in srgb, var(--w) 45%, transparent); }
 .board-view .slot { border-style:dashed; }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+.modal .c-power { -webkit-line-clamp:unset; } .modal p svg { width:16px; height:16px; vertical-align:-3px; }

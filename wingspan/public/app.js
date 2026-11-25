@@ -69,6 +69,8 @@ const ART = new Map();
 function art(id) { if (!ART.has(id)) ART.set(id, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(birdSVG(BIRD[id]))); return ART.get(id); }
 const food = (k, cls = "") => `<i class="fi ${cls}" title="${FOOD[k].name}">${FOOD_SVG[k]}</i>`;
 const costHTML = (b) => !b.cost.length ? '<span title="Free">free</span>' : b.cost.map((k) => food(k)).join(b.alt ? "/" : "");
+const FOOD_BY_NAME = Object.fromEntries(Object.entries(FOOD).map(([k, v]) => [v.name.toLowerCase(), k]));
+const powerHTML = (code) => esc(powerText(code)).replace(/\[([a-z ]+)\]/g, (m, n) => FOOD_BY_NAME[n] ? `<span title="${n}">${FOOD_SVG[FOOD_BY_NAME[n]]}</span>` : n);
 function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null } = {}) {
   const b = BIRD[id], pc = powerColor(b.power);
   const badges = placed ? `<div class="c-badges"><div class="eggs">${Array.from({ length: b.eggs }, (_, i) => `<i class="egg ${i < placed.eggs ? "on" : ""}"></i>`).join("")}</div>${placed.cache ? `<span class="pill cache">${placed.cache} cached</span>` : ""}${placed.tuck ? `<span class="pill">${placed.tuck} tucked</span>` : ""}</div>` : "";
@@ -77,11 +79,11 @@ function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null } = {})
     <span class="c-name">${esc(b.name)}</span><span class="c-latin">${esc(b.latin)}</span>
     <span class="c-art"><img alt="" src="${art(id)}" loading="lazy"></span>
     <span class="c-stats"><b class="c-pts" title="Points">${b.pts}</b><span title="${NEST[b.nest]} nest">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Egg limit">${FOOD_SVG.egg}${b.eggs}</span><span title="Wingspan">${b.len} cm</span></span>
-    ${b.power ? `<span class="c-power" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${esc(powerText(b.power))}</span>` : ""}
+    ${b.power ? `<span class="c-power" title="${esc(powerText(b.power))}" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
     ${b.set !== "b" && !placed ? `<span class="c-set">${SETS[b.set]}</span>` : ""}${badges}</${tag}>`;
 }
 const bonusHTML = (id, me, tag = "div", attrs = "") => {
-  const c = BONUS_BY[id];
+  const c = BONUS_BY[id]; if (!c) return "";
   const now = me ? `<span class="now">Now: ${c.f(me)} → ${bonusPoints(c, me)} pts</span>` : "";
   return `<${tag} class="bonus" ${attrs}><b>${esc(c.name)}</b>${esc(c.text)}${c.tiers ? `<em>${c.tiers.map(([n, p]) => `${n}+: ${p} pts`).join(" · ")}</em>` : ""}${now}</${tag}>`;
 };
@@ -178,6 +180,7 @@ function renderGoals() {
   const side = S.opts.goals === "friendly" ? "Friendly: 1 point per item, up to 5" : "Competitive";
   $("#goals").innerHTML = `<h4>Round goals</h4><ol class="goals">${S.goals.map((g, i) => {
     const done = S.goalCounts[i], cls = i + 1 === S.round ? "now" : i + 1 < S.round || S.phase === "over" ? "done" : "";
+    if (!GOAL_BY[g]) return "";
     const right = done ? `you ${done.counts[S.me]} → ${done.pts[S.me]}` : S.opts.goals === "friendly" ? `you ${GOAL_BY[g].f(me())}` : `${GOAL_PTS[i].join("·")} · you ${GOAL_BY[g].f(me())}`;
     return `<li class="${cls}"><i>${i + 1}</i><span>${esc(GOAL_BY[g].text)}</span><em>${right}</em></li>`;
   }).join("")}</ol><p class="goalnote">${side}</p>`;
@@ -186,7 +189,8 @@ function renderMat() {
   const p = me(), pr = P(), canAct = pr.k === "act";
   $("#mat").innerHTML = HABS.map((h) => {
     const row = p.board[h], col = row.length, n = HAB[h].gains[col];
-    const selOk = selected && BIRD[selected].hab.includes(h) && col < 5;
+    const eggsHeld = HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m + x.eggs, 0), 0);
+    const selOk = selected && BIRD[selected].hab.includes(h) && col < 5 && eggsHeld >= EGG_COST[col];
     const head = `<button class="row-head ${canAct && !selected ? "live" : ""}" data-act-hab="${h}" style="--pc:${p.color}"><b>${HAB[h].name}</b><span>${HAB[h].action}</span><em>${n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em>${TRADE_AT[col] ? `<small>+ trade: ${HAB[h].trade.toLowerCase()}</small>` : ""}<span class="cubes">${"<i></i>".repeat(p.cubes[h])}</span></button>`;
     const slots = Array.from({ length: 5 }, (_, i) => {
       const x = row[i];
@@ -203,7 +207,7 @@ function renderMat() {
 function renderHand() {
   const p = me(), pr = P();
   $("#handCount").textContent = p.hand?.length ?? 0;
-  const live = (id) => pr.k === "tuck" || (pr.k === "trade" && pr.hab === "forest") || (pr.k === "playExtra" && BIRD[id].hab.includes(pr.target));
+  const live = (id) => pr.k === "tuck" || (pr.k === "trade" && pr.hab === "forest") || (pr.k === "playExtra" && BIRD[id].hab.includes(pr.target) && !!autoPay(BIRD[id], p.food, S.opts.oceania) && HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m + x.eggs, 0), 0) >= EGG_COST[p.board[pr.target].length]);
   $("#hand").innerHTML = (p.hand ?? []).map((id) => {
     const afford = !!autoPay(BIRD[id], p.food, S.opts.oceania);
     return cardHTML(id, { tag: "button", cls: `${selected === id ? "sel" : ""} ${pr.k === "act" && !afford ? "poor" : ""} ${live(id) ? "live" : ""}`, attrs: `data-hand="${id}"` });
@@ -314,7 +318,7 @@ $("#modal").addEventListener("click", (e) => {
   }
 });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden && $("#modal").dataset.kind !== "setup") closeModal(); });
-function peek(b) { openModal(`<div style="display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start"><div class="pick-grid">${cardHTML(b.id, { cls: "" }).replace('class="card ', 'style="width:260px;height:340px" class="card ')}</div><div><h2>${esc(b.name)}</h2><p><i>${esc(b.latin)}</i></p><p>Lives in: ${b.hab.map((h) => HAB[h].name).join(", ")}. ${NEST[b.nest]} nest, up to ${b.eggs} eggs. Wingspan ${b.len} cm. ${b.pts} points.</p>${b.power ? `<p><b>${COLORS[powerColor(b.power)].label}:</b> ${esc(powerText(b.power))}</p>` : "<p>No power.</p>"}<div class="modal-foot"><button class="btn" data-act="close">Close</button></div></div></div>`); }
+function peek(b) { openModal(`<div style="display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start"><div class="pick-grid">${cardHTML(b.id, { cls: "" }).replace('class="card ', 'style="width:260px;height:340px" class="card ')}</div><div><h2>${esc(b.name)}</h2><p><i>${esc(b.latin)}</i></p><p>Lives in: ${b.hab.map((h) => HAB[h].name).join(", ")}. ${NEST[b.nest]} nest, up to ${b.eggs} eggs. Wingspan ${b.len} cm. ${b.pts} points.</p>${b.power ? `<p><b>${COLORS[powerColor(b.power)].label}:</b> ${powerHTML(b.power)}</p>` : "<p>No power.</p>"}<div class="modal-foot"><button class="btn" data-act="close">Close</button></div></div></div>`); }
 function viewBoard(i) {
   const p = S.players[i];
   openModal(`<h2>${esc(p.name)}'s field</h2><p class="sub">${p.score} points showing · ${p.handCount} cards in hand · bonus cards hidden</p><div class="board-view">${HABS.map((h) => `<div class="brow" style="--w:${HAB[h].color}"><div class="bh">${HAB[h].name}</div>${Array.from({ length: 5 }, (_, k) => p.board[h][k] ? `<div class="slot">${cardHTML(p.board[h][k].id, { placed: p.board[h][k] })}</div>` : '<div class="slot"></div>').join("")}</div>`).join("")}</div><div class="modal-foot"><button class="btn" data-act="close">Close</button></div>`);
@@ -352,6 +356,6 @@ function rulesHTML() {
 }
 
 /* ---------- misc ---------- */
-function toast(msg, kind = "") { const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t); setTimeout(() => t.classList.add("out"), 3600); setTimeout(() => t.remove(), 4100); }
+function toast(msg, kind = "") { const box = $("#toasts"); for (const o of box.children) if (o.innerHTML === msg) o.remove(); while (box.children.length > 2) box.firstChild.remove(); const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t); setTimeout(() => t.classList.add("out"), 3600); setTimeout(() => t.remove(), 4100); }
 function syncSound() { $("#soundBtn").textContent = window.soundOn?.() ? "Sound on" : "Sound off"; }
 boot();
