@@ -475,5 +475,16 @@
     "url": "https://great-dalmuti.beancryptomogul.workers.dev/",
     "bg": "#26101a",
     "cover": { "type": "image", "src": "covers/great-dalmuti.webp" }
+  },
+  {
+    "id": "toy-battle",
+    "name": "Toybox Skirmish",
+    "kind": "Duel",
+    "blurb": "Two generals, one playroom. Cover weaker toys, grab medals and storm the enemy fort.",
+    "players": "2",
+    "time": "20 min",
+    "url": "https://toybox-skirmish.beancryptomogul.workers.dev/",
+    "bg": "#fbf8ef",
+    "cover": { "type": "image", "src": "covers/toy-battle.webp" }
   }
 ]

@@ -18,6 +18,7 @@ that links to every game.
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
+| `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

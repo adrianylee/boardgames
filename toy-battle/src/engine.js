@@ -220,6 +220,7 @@ export function act(s, id, a) {
   if (a?.type === "setup") {
     if (s.host !== id) throw Error("Only the host sets up the table.");
     if (s.phase === "play") throw Error("A game is already running.");
+    if (a.lobby) { s.phase = "lobby"; return; }
     if (a.terrain !== undefined) { if (!TERRAINS.some((t) => t.id === a.terrain)) throw Error("Unknown Terrain."); s.terrain = a.terrain; s.randomTerrain = false; }
     if (a.random !== undefined) s.randomTerrain = !!a.random;
     if (a.baseEffects !== undefined) s.baseEffects = !!a.baseEffects;

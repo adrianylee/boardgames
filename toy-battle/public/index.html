@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fbf8ef">
+<title>Toybox Skirmish</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="wob"><feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></svg>
+<main id="home" class="screen" hidden>
+  <div class="card paper">
+    <div class="hero" id="hero" aria-hidden="true"></div>
+    <h1>Toybox Skirmish</h1>
+    <p class="lede">A toy war drawn on the back of homework. Place your toys, cover weaker ones, grab medals, and storm the enemy fort.</p>
+    <form id="seatForm" autocomplete="off">
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
+      <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Start a table</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+  </div>
+</main>
+<main id="game" hidden>
+  <header class="top">
+    <h1>Toybox Skirmish</h1>
+    <span class="chip" id="roomTag"></span><span class="chip" id="mapTag"></span>
+    <div class="topr"><button class="ib on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button></div>
+  </header>
+  <section id="lobby" hidden></section>
+  <section id="play" hidden>
+    <div class="side opp" id="oppSide"></div>
+    <div class="prompt" id="prompt" aria-live="polite"></div>
+    <div class="boardwrap"><div class="board" id="board"></div></div>
+    <div class="side me" id="meSide"></div>
+    <div class="lower"><div class="discard" id="discard"></div><ol class="log" id="log"></ol></div>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card paper" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="Toy Battle" data-publisher="Repos Production" data-buy="https://www.rprod.com/en/toy-battle" defer></script>
+</body>
+</html>
