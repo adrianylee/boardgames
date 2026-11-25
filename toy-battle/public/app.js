@@ -144,7 +144,7 @@ function render() {
     return `<button class="node ${n.kind} ${hot} ${picked} ${last ? "last" : ""}" style="${pct(n)}" data-node="${k}" aria-label="${top ? TROOPS[top.v].name : "empty base"}${st.length > 1 ? `, ${st.length - 1} underneath` : ""}">
       <span class="pad"></span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}${top ? tileHTML(SIDE[top.p], top.v, { depth: st.length - 1 }) : ""}</button>`;
   }).join("");
-  const medals = t.regions.map((r, i) => (V.regionsTaken[i] == null && r.medals ? `<div class="medals" style="${pct({ x: centroid(t, r.ring)[0], y: centroid(t, r.ring)[1] })}">${'<span class="medal">★</span>'.repeat(r.medals)}</div>` : "")).join("");
+  const medals = t.regions.map((r, i) => (V.regionsTaken[i] == null && r.medals ? `<div class="medals" style="${pct(r.at ?? { x: centroid(t, r.ring)[0], y: centroid(t, r.ring)[1] })}">${'<span class="medal">★</span>'.repeat(r.medals)}</div>` : "")).join("");
   $("#board").innerHTML = boardSVG(t, V) + medals + nodes;
   // sides
   const objective = (p) => t.objective[SIDE[p]];
