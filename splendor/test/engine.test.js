@@ -43,9 +43,10 @@ test('source deck contains 90 unique cards, 40/30/20 levels and 18 of each bonus
   const sample = DEVELOPMENT_CARDS.find(c=>c.id==='dev-blue-17');
   assert.equal(sample.points,4); assert.deepEqual(sample.cost,{black:3,white:6,red:0,blue:3,green:0});
 });
-test('standard setup refuses to invent the six absent noble tiles', () => {
-  assert.throws(()=>createGame({players:['a','b']}),e=>e.code==='MISSING_NOBLES');
-  assert.throws(()=>createGame({players:['a','b'],nobles:SOURCE_NOBLES}),e=>e.code==='MISSING_NOBLES');
+test('standard setup uses the full ten-noble pack and rejects short packs', () => {
+  assert.equal(SOURCE_NOBLES.length,10);
+  const s=createGame({players:['a','b']}); assert.equal(s.nobles.length,3); assertInvariants(s);
+  assert.throws(()=>createGame({players:['a','b'],nobles:SOURCE_NOBLES.slice(0,4)}),e=>e.code==='MISSING_NOBLES');
 });
 test('two and three player supply and seeded setup are exact', () => {
   for (const n of [2,3]) {
@@ -58,7 +59,7 @@ test('two and three player supply and seeded setup are exact', () => {
   assert.notDeepEqual(start(2,1).market,start(2,2).market);
 });
 test('four players supported when explicit scenario nobles contain five tiles', () => {
-  const nobles=[...SOURCE_NOBLES,{id:'fixture-extra',points:3,requirement:{red:4,green:4}}];
+  const nobles=SOURCE_NOBLES.slice(0,5);
   const s=createGame({players:['a','b','c','d'],mode:'scenario',nobles});
   assert.equal(s.nobles.length,5); assert.equal(s.bank.black,7); assertInvariants(s);
 });
