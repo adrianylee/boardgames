@@ -1,0 +1,15 @@
+{
+  "name": "challengers",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node local-server.mjs --port 8952",
+    "dev:worker": "wrangler dev --port 8952",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/*.test.js",
+    "prototypes": "node prototypes/build.mjs"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": { "wrangler": "^4.162.0" }
+}
