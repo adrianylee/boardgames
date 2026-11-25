@@ -200,6 +200,28 @@ function shapeSVG(a, ink, rand, clip) {
       <path d="M70,52 C90,72 100,62 120,50 S160,38 186,58" fill="none" stroke="${acc}" stroke-width="2" opacity=".6"/>
       <circle cx="26" cy="56" r="2.6" fill="#fff" stroke="${ink}"/><circle cx="26" cy="56" r="1.3" fill="${ink}"/>`;
   }
+  if (a.shape === "bird") {
+    // Side profile facing left. c = [back, belly, accent/cap]; beak: cone|thin|hook|bill|long; legs: perch|wade
+    const [back, bel, cap] = a.c, neck = a.neck ?? 0, wade = a.legs === "wade";
+    const by = wade ? 52 : 60, hx = 62 - neck * 4, hy = by - 22 - neck * 10, tail = a.tail ?? 1;
+    const body = `M${hx + 8},${hy + 14} C${hx + 30},${by - 22} 128,${by - 18} 140,${by + 2} C132,${by + 24} 100,${by + 30} 80,${by + 26} C64,${by + 22} 56,${by + 8} ${hx + 2},${hy + 18} Z`;
+    const tailP = `M134,${by - 2} L${150 + tail * 26},${by + 6 + tail * 4} L${148 + tail * 22},${by + 16 + tail * 4} L130,${by + 14} Z`;
+    const wing = `M84,${by - 10} C108,${by - 16} 132,${by - 6} 146,${by + 8} C124,${by + 16} 98,${by + 14} 84,${by + 4} Z`;
+    const beaks = { cone: `M${hx - 9},${hy - 2} L${hx - 22},${hy + 2} L${hx - 9},${hy + 6} Z`, thin: `M${hx - 9},${hy - 1} L${hx - 30},${hy + 2} L${hx - 9},${hy + 4} Z`,
+      hook: `M${hx - 9},${hy - 4} C${hx - 22},${hy - 4} ${hx - 24},${hy + 4} ${hx - 20},${hy + 9} L${hx - 9},${hy + 5} Z`, bill: `M${hx - 9},${hy - 1} C${hx - 26},${hy - 3} ${hx - 30},${hy + 6} ${hx - 9},${hy + 6} Z`,
+      long: `M${hx - 9},${hy - 1} L${hx - 46},${hy + 6} L${hx - 9},${hy + 5} Z` };
+    const legs = wade ? `<path d="M88,${by + 26} L84,112 M100,${by + 27} L104,112 M84,112 l-8,2 M104,112 l8,2" stroke="${acc ?? ink}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`
+      : `<path d="M30,98 C80,94 140,100 196,96" stroke="#7a5a3a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M92,${by + 27} L90,96 M102,${by + 27} L104,96" stroke="${ink}" stroke-width="2" fill="none"/>`;
+    const neckP = neck ? `<path d="M${hx + 4},${hy + 6} C${hx + 6},${hy + 20} ${hx + 14},${by - 10} ${hx + 24},${by - 12}" stroke="${bel}" stroke-width="13" fill="none" stroke-linecap="round"/>` : "";
+    return `<defs><clipPath id="${clip}"><path d="${body}"/></clipPath></defs>${legs}
+      <path d="${tailP}" fill="${back}" ${S}/>${neckP}<path d="${body}" fill="${back}" ${S}/>
+      <g clip-path="url(#${clip})"><path d="M40,${by + 4} C80,${by - 2} 120,${by + 6} 150,${by + 14} L150,130 L40,130 Z" fill="${bel}" opacity=".95"/></g><path d="${body}" fill="none" ${S}/>
+      <path d="${wing}" fill="${cap === back ? bel : back}" ${S} opacity=".95"/><path d="M96,${by - 2} q16,-2 34,6 M100,${by + 4} q14,0 28,6" stroke="${ink}" stroke-width="1" fill="none" opacity=".6"/>
+      <circle cx="${hx}" cy="${hy}" r="12" fill="${back}" ${S}/><path d="M${hx - 12},${hy - 2} A12,12 0 0 1 ${hx + 11},${hy - 4} Q${hx},${hy - 6} ${hx - 12},${hy - 2}Z" fill="${cap}"/>
+      <path d="M${hx - 11},${hy + 3} A12,12 0 0 0 ${hx + 6},${hy + 11} Q${hx - 2},${hy + 4} ${hx - 11},${hy + 3}Z" fill="${bel}"/>
+      <path d="${beaks[a.beak ?? "cone"]}" fill="${a.beakC ?? "#e0a43a"}" ${S}/>
+      <circle cx="${hx - 4}" cy="${hy - 2}" r="2.6" fill="${ink}"/><circle cx="${hx - 4.8}" cy="${hy - 2.8}" r=".8" fill="#fff"/>`;
+  }
   if (a.shape === "seahorse") {
     const p = "M104,22 C126,20 132,42 118,56 C104,70 108,84 122,92 C136,100 130,114 114,110 C104,108 104,98 112,98";
     const rings = Array.from({ length: 9 }, (_, i) => `<path d="M${112 + Math.sin(i) * 6},${40 + i * 8} l10,2" stroke="${acc}" stroke-width="1.5"/>`).join("");
