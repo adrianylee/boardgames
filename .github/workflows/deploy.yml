@@ -1,0 +1,138 @@
+name: Deploy to Cloudflare
+
+# Every top-level folder with a wrangler.jsonc is its own Cloudflare Worker
+# (hub/ is the landing site). On a push to main, only the folders that changed
+# in that push are deployed. Run it by hand from the Actions tab to deploy any
+# folder, a comma-separated list of folders, or "all".
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      folders:
+        description: 'Folder(s) to deploy, e.g. "catan" or "catan, hub", or "all"'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      folders: ${{ steps.pick.outputs.folders }}
+      any: ${{ steps.pick.outputs.any }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Pick folders to deploy
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          REQUESTED: ${{ inputs.folders }}
+        run: |
+          set -euo pipefail
+
+          # Every deployable folder: top level, with its own wrangler.jsonc.
+          all=$(ls -d */ | tr -d / | while read -r d; do
+            [ -f "$d/wrangler.jsonc" ] || [ -f "$d/wrangler.toml" ] || [ -f "$d/wrangler.json" ] && echo "$d"
+          done | sort -u)
+
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ "$(echo "$REQUESTED" | tr -d ' ')" = "all" ]; then
+              picked="$all"
+            else
+              picked=""
+              for d in $(echo "$REQUESTED" | tr ',' ' '); do
+                d="${d%/}"
+                if echo "$all" | grep -qx -- "$d"; then
+                  picked="$picked"$'\n'"$d"
+                else
+                  echo "::error::'$d' is not a folder with a wrangler config. Choose from: $(echo $all)"
+                  exit 1
+                fi
+              done
+            fi
+          else
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+               || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              range="$AFTER~1..$AFTER"
+            else
+              range="$BEFORE..$AFTER"
+            fi
+            echo "Changes in $range"
+            changed=$(git diff --name-only "$range" | grep / | cut -d/ -f1 | sort -u || true)
+            picked=$(comm -12 <(echo "$all") <(echo "$changed"))
+          fi
+
+          picked=$(echo "$picked" | sed '/^$/d' | sort -u)
+          json=$(echo "$picked" | jq -R . | jq -sc 'map(select(length > 0))')
+          echo "Deploying: $json"
+          echo "folders=$json" >> "$GITHUB_OUTPUT"
+          if [ "$json" = "[]" ]; then echo "any=false" >> "$GITHUB_OUTPUT"; else echo "any=true" >> "$GITHUB_OUTPUT"; fi
+
+  deploy:
+    needs: plan
+    if: needs.plan.outputs.any == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        folder: ${{ fromJSON(needs.plan.outputs.folders) }}
+    concurrency:
+      group: deploy-${{ matrix.folder }}
+      cancel-in-progress: false
+    name: deploy ${{ matrix.folder }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          elif [ -f package.json ]; then
+            npm install --no-audit --no-fund
+          else
+            echo "No package.json; wrangler will be fetched with npx."
+          fi
+
+      - name: Run tests
+        run: |
+          if [ -f package.json ]; then npm test --if-present; fi
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo '::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository Actions secrets.'
+            exit 1
+          fi
+          # wrangler runs each folder's own build.command (Vite games) before uploading.
+          if [ -x node_modules/.bin/wrangler ]; then
+            npx wrangler deploy
+          else
+            npx --yes wrangler@4 deploy
+          fi
