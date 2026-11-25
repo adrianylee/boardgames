@@ -3,8 +3,6 @@
 // kind: "base" | "sp" (special base) | "hq". An H.Q. belongs to side "B" or "R".
 // A region lists the nodes around it; only its bases count for control.
 //
-// PLACEHOLDER: Moat Meadow is a best-effort reconstruction of the first-game Terrain from the
-// rulebook's perspective photo. The other seven Terrains are waiting on top-down board photos.
 
 export const TROOPS = {
   J: { name: "Dabble", art: "duck", text: "No effect. A joker: Dabble can cover any enemy toy, and any enemy toy can cover Dabble." },
@@ -30,44 +28,44 @@ export const BASE_EFFECTS = {
   none: "",
 };
 
-function mirror(right, center) {
-  // Builds a point-symmetric terrain from its right (Red) half. Ids starting with "c" sit on the centre line.
-  const nodes = {}, flip = (id) => (id === "HR" ? "HB" : id[0] === "c" ? center.flip[id] ?? id : "l" + id.slice(1));
-  for (const [id, n] of Object.entries(center.nodes)) nodes[id] = n;
-  for (const [id, n] of Object.entries(right.nodes)) {
-    nodes[id] = { ...n, ...(n.kind === "hq" ? { side: "R" } : {}) };
-    nodes[flip(id)] = { ...n, x: 1000 - n.x, y: 600 - n.y, ...(n.kind === "hq" ? { side: "B" } : {}) };
+// Builds a point-symmetric Terrain from Blue's (left) half. Mirrored ids swap their "b" prefix for "r";
+// ids starting with "c" sit on the centre line and map through `flip`.
+function symmetric({ nodes, edges, regions, center }) {
+  const m = (id) => (id === "HB" ? "HR" : id[0] === "c" ? center.flip[id] ?? id : "r" + id.slice(1));
+  const out = { nodes: { ...center.nodes }, edges: [...center.edges], regions: [...(center.regions ?? [])] };
+  for (const [id, n] of Object.entries(nodes)) {
+    out.nodes[id] = { ...n, ...(n.kind === "hq" ? { side: "B" } : {}) };
+    out.nodes[m(id)] = { ...n, x: 1000 - n.x, y: 600 - n.y, ...(n.kind === "hq" ? { side: "R" } : {}) };
   }
-  const edges = [...center.edges];
-  for (const [a, b] of right.edges) edges.push([a, b], [flip(a), flip(b)]);
-  const regions = [...(center.regions ?? [])];
-  for (const r of right.regions) regions.push(r, { ring: r.ring.map(flip), medals: r.medals });
-  return { nodes, edges, regions };
+  for (const [a, b] of edges) out.edges.push([a, b], [m(a), m(b)]);
+  for (const r of regions) out.regions.push(r, { ...r, ring: r.ring.map(m) });
+  return out;
 }
 
 export const TERRAINS = [
   {
-    id: "meadow", name: "Moat Meadow", effect: "retreat", objective: { B: 7, R: 7 }, placeholder: true,
+    // Traced from a top-down photo of the first-game Terrain. 15 bases, 4 of them special, 14 medals.
+    id: "meadow", name: "Moat Meadow", effect: "retreat", objective: { B: 7, R: 7 },
     blurb: "The drums sound the retreat.",
-    ...mirror(
-      {
-        nodes: {
-          HR: { x: 920, y: 300, kind: "hq" },
-          r1: { x: 870, y: 110, kind: "base" }, r2: { x: 870, y: 490, kind: "base" },
-          r3: { x: 700, y: 155, kind: "sp" }, r4: { x: 670, y: 320, kind: "base" }, r5: { x: 700, y: 465, kind: "sp" },
-        },
-        edges: [["HR", "r1"], ["HR", "r2"], ["HR", "r4"], ["r1", "r3"], ["r3", "c1"], ["r3", "r4"], ["r4", "c2"], ["r4", "r5"], ["r5", "c3"], ["r2", "r5"]],
-        regions: [
-          { ring: ["HR", "r1", "r3", "r4"], medals: 1 }, { ring: ["r3", "c1", "c2", "r4"], medals: 3 },
-          { ring: ["HR", "r4", "r5", "r2"], medals: 1 }, { ring: ["r4", "c2", "c3", "r5"], medals: 2 },
-        ],
+    ...symmetric({
+      nodes: {
+        HB: { x: 70, y: 300, kind: "hq" },
+        bA: { x: 95, y: 75, kind: "base" }, bE: { x: 95, y: 525, kind: "base" },
+        bB: { x: 290, y: 62, kind: "sp" }, bF: { x: 305, y: 540, kind: "sp" },
+        bC: { x: 222, y: 212, kind: "base" }, bD: { x: 228, y: 392, kind: "base" },
       },
-      {
-        nodes: { c1: { x: 500, y: 90, kind: "base" }, c2: { x: 500, y: 300, kind: "base" }, c3: { x: 500, y: 510, kind: "base" } },
-        edges: [["c1", "c2"], ["c2", "c3"]],
-        flip: { c1: "c3", c3: "c1" },
+      edges: [["HB", "bA"], ["HB", "bE"], ["HB", "bC"], ["HB", "bD"], ["bA", "bC"], ["bB", "bC"], ["bB", "c1"], ["bC", "c1"],
+        ["bC", "c2"], ["bD", "c2"], ["bD", "c3"], ["bD", "bE"], ["bD", "bF"], ["bF", "c3"]],
+      regions: [
+        { ring: ["bB", "c1", "bC"], medals: 1 }, { ring: ["HB", "bC", "c2", "bD"], medals: 3 }, { ring: ["bD", "c3", "bF"], medals: 1 },
+        { ring: ["HB", "bA", "bC"], medals: 0 }, { ring: ["HB", "bD", "bE"], medals: 0 },
+      ],
+      center: {
+        nodes: { c1: { x: 500, y: 85, kind: "base" }, c2: { x: 500, y: 300, kind: "base" }, c3: { x: 500, y: 515, kind: "base" } },
+        edges: [], flip: { c1: "c3", c3: "c1" },
+        regions: [{ ring: ["bC", "c1", "rD", "c2"], medals: 2 }, { ring: ["bD", "c2", "rC", "c3"], medals: 2 }],
       },
-    ),
+    }),
   },
 ];
 

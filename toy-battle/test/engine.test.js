@@ -28,48 +28,48 @@ test("setup: 24 toys each, 4 boxed, first player holds 3 and the other 4", () =>
 test("first placement must touch your own H.Q.", () => {
   const s = table(); fixed(s);
   const slots = view(s, "a").slots[0];
-  assert.deepEqual(slots.sort(), ["l1", "l2", "l4"].sort());
+  assert.deepEqual(slots.sort(), ["bA", "bC", "bD", "bE"]);
   assert.throws(() => act(s, "a", { type: "place", rack: 0, node: "c2" }), /not open/);
 });
 
 test("Swashy ignores the connection rule for bases, not for the H.Q.", () => {
   const s = table(); fixed(s, { racks: [[4], [7]] });
   const slots = view(s, "a").slots[0];
-  assert.ok(slots.includes("r1") && slots.includes("c2"));
+  assert.ok(slots.includes("rA") && slots.includes("c2"));
   assert.ok(!slots.includes("HR"));
 });
 
 test("cover only strictly weaker enemies; joker covers and is covered by anything", () => {
   const s = table(); fixed(s, { racks: [[3, 5, "J"], [7]] });
-  s.stacks.l4 = [{ p: 1, v: 5 }];
+  s.stacks.bC = [{ p: 1, v: 5 }];
   const v = view(s, "a");
-  assert.ok(!v.slots[0].includes("l4"), "3 cannot cover 5");
-  assert.ok(!v.slots[1].includes("l4"), "5 cannot cover 5");
-  assert.ok(v.slots[2].includes("l4"), "joker covers 5");
-  s.stacks.l4 = [{ p: 1, v: "J" }];
-  assert.ok(view(s, "a").slots[0].includes("l4"), "3 covers the joker");
+  assert.ok(!v.slots[0].includes("bC"), "3 cannot cover 5");
+  assert.ok(!v.slots[1].includes("bC"), "5 cannot cover 5");
+  assert.ok(v.slots[2].includes("bC"), "joker covers 5");
+  s.stacks.bC = [{ p: 1, v: "J" }];
+  assert.ok(view(s, "a").slots[0].includes("bC"), "3 covers the joker");
 });
 
 test("enemy toys cut the connection", () => {
   const s = table(); fixed(s, { racks: [[7], [7]] });
-  s.stacks.l4 = [{ p: 0, v: 2 }];
+  s.stacks.bC = [{ p: 0, v: 2 }];
   assert.ok(view(s, "a").slots[0].includes("c2"));
-  s.stacks.l4 = [{ p: 1, v: 2 }];
+  s.stacks.bC = [{ p: 1, v: 2 }];
   assert.ok(!view(s, "a").slots[0].includes("c2"));
 });
 
 test("reaching the enemy H.Q. wins at once", () => {
   const s = table(); fixed(s, { racks: [[7], [7]] });
-  for (const k of ["l4", "c2", "r4"]) s.stacks[k] = [{ p: 0, v: 1 }];
+  for (const k of ["bC", "c2", "rC"]) s.stacks[k] = [{ p: 0, v: 1 }];
   act(s, "a", { type: "place", rack: 0, node: "HR" });
   assert.equal(s.phase, "over"); assert.equal(s.winner, 0); assert.equal(s.reason, "hq");
 });
 
 test("occupying every base of a region takes its medals, once", () => {
   const s = table(); fixed(s, { racks: [[7, 7], [7, 7]] });
-  s.stacks.l2 = [{ p: 0, v: 1 }]; s.stacks.l5 = [{ p: 0, v: 1 }];
-  act(s, "a", { type: "place", rack: 0, node: "l4" });
-  assert.equal(s.medals[0], 1);
+  s.stacks.bC = [{ p: 0, v: 1 }]; s.stacks.c2 = [{ p: 0, v: 1 }];
+  act(s, "a", { type: "place", rack: 0, node: "bD" });
+  assert.equal(s.medals[0], 3);
   assert.equal(s.turn, 1);
 });
 
@@ -84,9 +84,9 @@ test("draw 2 fills the rack; a full rack cannot draw", () => {
 
 test("Rattlebones offers a draw, Sarge an extra placement, effects can be skipped", () => {
   const s = table(); fixed(s, { racks: [[2, 1, 7], [7]] });
-  act(s, "a", { type: "place", rack: 0, node: "l4" });
+  act(s, "a", { type: "place", rack: 0, node: "bC" });
   assert.equal(s.pending.kind, "extra");
-  act(s, "a", { type: "effect", rack: 0, node: "l1" }); // Rattlebones as the extra toy
+  act(s, "a", { type: "effect", rack: 0, node: "bA" }); // Rattlebones as the extra toy
   assert.equal(s.pending.kind, "draw2");
   const r = s.rack[0].length;
   act(s, "a", { type: "effect" });
@@ -97,9 +97,7 @@ test("Rattlebones offers a draw, Sarge an extra placement, effects can be skippe
 test("Clank knocks an adjacent visible enemy into the discard and reveals what was under it", () => {
   const s = table(); fixed(s, { racks: [[3], [7]] });
   s.stacks.c2 = [{ p: 0, v: 1 }, { p: 1, v: 6 }];
-  s.stacks.l2 = [{ p: 0, v: 1 }]; s.stacks.l5 = [{ p: 0, v: 1 }];
-  act(s, "a", { type: "place", rack: 0, node: "l4" });
-  // region l4-l5-l2 is now Blue's
+  act(s, "a", { type: "place", rack: 0, node: "bC" });
   assert.equal(s.pending.kind, "smash");
   act(s, "a", { type: "effect", node: "c2" });
   assert.deepEqual(s.stacks.c2, [{ p: 0, v: 1 }]);
@@ -108,25 +106,25 @@ test("Clank knocks an adjacent visible enemy into the discard and reveals what w
 
 test("Zorp discards a random toy from the opponent's rack", () => {
   const s = table(); fixed(s, { racks: [[5], [1, 2, 3]] });
-  act(s, "a", { type: "place", rack: 0, node: "l4" });
+  act(s, "a", { type: "place", rack: 0, node: "bC" });
   act(s, "a", { type: "effect" });
   assert.equal(s.rack[1].length, 2); assert.equal(s.discard.length, 1);
 });
 
 test("Moat Meadow special base: return another of your toys to the rack", () => {
   const s = table(); fixed(s, { racks: [[7], [7]] });
-  s.stacks.l2 = [{ p: 0, v: 6 }];
-  act(s, "a", { type: "place", rack: 0, node: "l5" });
+  s.stacks.bC = [{ p: 0, v: 6 }];
+  act(s, "a", { type: "place", rack: 0, node: "bB" });
   assert.equal(s.pending.kind, "retreat");
-  assert.throws(() => act(s, "a", { type: "effect", node: "l5" }), /other/);
-  act(s, "a", { type: "effect", node: "l2" });
+  assert.throws(() => act(s, "a", { type: "effect", node: "bB" }), /other/);
+  act(s, "a", { type: "effect", node: "bC" });
   assert.deepEqual(s.rack[0], [6]);
 });
 
 test("special-base effects can be switched off for a first game", () => {
   const s = table(); s.baseEffects = false; fixed(s, { racks: [[7], [7]] });
-  s.stacks.l2 = [{ p: 0, v: 6 }];
-  act(s, "a", { type: "place", rack: 0, node: "l5" });
+  s.stacks.bC = [{ p: 0, v: 6 }];
+  act(s, "a", { type: "place", rack: 0, node: "bB" });
   assert.equal(s.pending, null); assert.equal(s.turn, 1);
 });
 
