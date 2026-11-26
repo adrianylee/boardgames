@@ -1,6 +1,7 @@
 // Featherfield client. Renders the server's view and turns clicks into actions.
 import { BIRD, BIRDS, FOOD, HAB, HABS, EGG_COST, NEST, COLORS, CUBES, SETS, BONUS_BY, GOAL_BY, GOAL_PTS, REGIONS, matOf, inDeck, wingText, powerText, playCost, cachedFood, bonusPoints, tally } from "./rules.js";
 import { birdSVG, FOOD_SVG, NEST_SVG, rangeSVG } from "./paint.js";
+import { throwDice, lifeOf, REST_MS } from "./dice.js";
 
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
@@ -105,7 +106,9 @@ function onState(next) {
   if (!first && mine && !lastTurnMine) sfx("turn"); lastTurnMine = mine;
   if (!first && S.round !== prevRound && S.round > 1 && S.phase === "play") { sfx("round"); toast(`Round ${S.round}: ${S.cubes} actions each.`); }
   if (!first && S.phase === "over" && prevRound) sfx("fanfare");
-  render(); first = false;
+  const receivedAt = performance.now();
+  const throws = rollsIn(receivedAt);
+  render(); throws.forEach((t) => t()); first = false;
 }
 function render() {
   if (S.phase === "lobby") { show("lobby"); return renderLobby(); }
@@ -169,11 +172,38 @@ const spanOf = (row) => row.reduce((a, x) => a + (x.wide ? 2 : 1), 0);
 const eggsHeld = (p) => HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m + x.eggs, 0), 0);
 // `only` on a prompt lists food kinds as a string; other prompts reuse the field for birds or cards.
 const fnames = (ks) => (typeof ks === "string" ? [...ks].map((k) => FOOD[k].name.toLowerCase()).join(" or ") : "food");
+/* ---------- dice throws ---------- */
+// Each roll in the server log is thrown once over the Birdfeeder. The result is already applied, so a feeder roll only hides the
+// feeder's dice until its throw has landed. Late joiners see the throw at its true age.
+const seenRolls = new Set();
+let feederHeldUntil = 0, feederHold = 0;
+// Returns the throws to start once the table is drawn. Marking feeder rolls as held first lets the feeder render hidden from its first frame.
+function rollsIn(receivedAt) {
+  const rolls = S.rolls ?? [];
+  if (rolls.length && rolls.at(-1).id < Math.max(0, ...seenRolls)) seenRolls.clear();
+  const start = [];
+  for (const r of rolls) {
+    if (seenRolls.has(r.id)) continue;
+    seenRolls.add(r.id);
+    const age = () => Math.max(0, S.serverNow - r.at) + (performance.now() - receivedAt);
+    if (age() >= lifeOf(r)) continue;
+    if (r.kind === "feeder") {
+      const until = performance.now() + r.duration + REST_MS.feeder - age();
+      if (until > feederHeldUntil) { feederHeldUntil = until; clearTimeout(feederHold); feederHold = setTimeout(() => $("#feederBody .dice")?.classList.remove("held"), until - performance.now()); }
+    }
+    start.push(() => {
+      if (age() < r.duration) window.sfxRoll?.(r.duration, age());
+      throwDice($("#feederThrow"), r, { set: S.opts.oceania ? "oceania" : "base", age });
+    });
+  }
+  return start;
+}
 function renderFeeder() {
+  if (!$("#feederBody")) $("#feeder").innerHTML = '<div id="feederBody"></div><div id="feederThrow"></div>';
   const pr = P(), live = pr.k === "food";
   const ok = (k) => live && (!pr.only || pr.only.includes(k));
   const dice = S.feeder.map((f, i) => { const parts = f.split("/"); return `<div class="die ${parts.length > 1 ? "two" : ""} ${parts.some(ok) ? "live" : ""}">${parts.map((k) => `<button class="half" data-die="${i}" data-f="${k}" ${ok(k) ? "" : "tabindex=-1"} aria-label="Take ${FOOD[k].name}">${FOOD_SVG[k]}</button>`).join("")}</div>`; }).join("");
-  $("#feeder").innerHTML = `<h4>Birdfeeder</h4><div class="dice">${dice}</div><p class="outside">${5 - S.feeder.length} ${5 - S.feeder.length === 1 ? "die" : "dice"} outside${live && S.canReroll ? ` · <button class="icon-btn" data-act="reroll">Reroll</button>` : ""}</p>`;
+  $("#feederBody").innerHTML = `<h4>Birdfeeder</h4><div class="dice ${performance.now() < feederHeldUntil ? "held" : ""}">${dice}</div><p class="outside">${5 - S.feeder.length} ${5 - S.feeder.length === 1 ? "die" : "dice"} outside${live && S.canReroll ? ` · <button class="icon-btn" data-act="reroll">Reroll</button>` : ""}</p>`;
 }
 // Can this food in the supply answer the current prompt?
 function foodLive(f) {

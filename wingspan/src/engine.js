@@ -386,7 +386,7 @@ export function view(s, id, online = []) {
       setup: i === me && p.setup ? p.setup : p.setup ? { done: p.setup.done } : null,
       score: tally(p, s).total - (s.phase === "over" ? 0 : tally(p, s).bonus),
     })),
-    final: s.final, winners: s.winners, events: s.events.slice(-60), seq: s.seq,
+    final: s.final, winners: s.winners, events: s.events.slice(-60), seq: s.seq, rolls: s.rolls ?? [], serverNow: Date.now(),
   };
 }
 

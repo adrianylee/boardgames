@@ -49,9 +49,23 @@ export function draw(s, rng) {
   return s.deck.pop() ?? null;
 }
 export function drawTo(s, p, n, rng) { let k = 0; for (; k < n; k++) { const c = draw(s, rng); if (!c) break; p.hand.push(c); } return k; }
-export const roll = (s, rng) => { const faces = DICE[s.dice]; return faces[Math.floor(rng() * faces.length)]; };
+const face = (s, rng) => { const faces = DICE[s.dice]; return faces[Math.floor(rng() * faces.length)]; };
+// Every die thrown is logged in s.rolls so clients can show the throw. Dice thrown together by one power (within ROLL_GROUP_MS) share a throw.
+export const ROLL_KEEP = 6, ROLL_GROUP_MS = 250, ROLL_MAX_DICE = 6;
+// The seed is hashed from the roll id and the faces the game rng produced, so logging never draws from the rng and scripted rngs in tests stay aligned.
+const hashSeed = (text) => { let h = 2166136261; for (const c of text) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+function logRoll(s, kind, faces) {
+  const at = Date.now(), last = (s.rolls ??= []).at(-1);
+  if (kind === "outside" && last?.kind === "outside" && at - last.at < ROLL_GROUP_MS && last.faces.length + faces.length <= ROLL_MAX_DICE) { last.faces.push(...faces); return; }
+  s.rollId = (s.rollId ?? 0) + 1;
+  const seed = hashSeed(`${s.rollId}|${faces.join(",")}`);
+  s.rolls.push({ id: s.rollId, faces, kind, at, duration: 3000 + seed % 2001, seed });
+  if (s.rolls.length > ROLL_KEEP) s.rolls.splice(0, s.rolls.length - ROLL_KEEP);
+}
+// A die thrown outside the birdfeeder (hunting powers and the like). Returns the face.
+export const roll = (s, rng) => { const f = face(s, rng); logRoll(s, "outside", [f]); return f; };
 // s.didReset tells the engine to fire the "when another player resets the birdfeeder" pink powers.
-export function refillFeeder(s, rng) { s.feeder = Array.from({ length: 5 }, () => roll(s, rng)); s.didReset = true; }
+export function refillFeeder(s, rng) { s.feeder = Array.from({ length: 5 }, () => face(s, rng)); logRoll(s, "feeder", [...s.feeder]); s.didReset = true; }
 export const feederSame = (s) => s.feeder.length > 0 && s.feeder.every((f) => f === s.feeder[0]);
 export function refillTray(s, rng) { while (s.tray.length < 3) { const c = draw(s, rng); if (!c) break; s.tray.push(c); } }
 export function resetTray(s, rng) { s.discard.push(...s.tray); s.tray = []; refillTray(s, rng); }
