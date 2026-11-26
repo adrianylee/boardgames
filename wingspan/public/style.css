@@ -180,3 +180,40 @@ button.bonus { text-align:left; cursor:pointer; } button.bonus:hover { border-st
 #prompt .chooser .card.sel { box-shadow:0 0 0 3px #fff; transform:translateY(-4px); }
 #prompt .btn[aria-pressed="true"] { background:#fff; color:var(--blue); }
 .tray .card.sel { box-shadow:0 0 0 3px var(--blue); transform:translateY(-4px); }
+
+/* ---------- thrown food dice (see dice.js) ---------- */
+#feeder { position:relative; }
+#feederThrow { position:absolute; inset:0; pointer-events:none; }
+.dice { transition:opacity .45s ease-out; } .dice.held { opacity:0; }
+.td-flight { --die-size:40px; position:absolute; inset:0; z-index:8; perspective:850px; pointer-events:none; clip-path:inset(0 round 14px); }
+.td-flight[data-look="wood"] { --die-base:#c28b52; --die-edge:#7c4a22; --disc:rgba(255,246,224,.8);
+  --grain:radial-gradient(circle at 28% 18%, rgba(255,236,196,.42), transparent 62%), repeating-linear-gradient(97deg, transparent 0 5px, rgba(98,56,22,.13) 5px 6px, rgba(255,226,170,.10) 6px 9px); }
+.td-flight[data-look="pearl"] { --die-base:#f3ecdf; --die-edge:#b4a78f; --disc:rgba(255,255,255,.45);
+  --grain:radial-gradient(circle at 26% 20%, #fff 0, rgba(255,255,255,0) 58%), linear-gradient(135deg, rgba(255,205,225,.28), rgba(196,226,240,.30) 55%, rgba(226,214,250,.26)); }
+.td-die, .td-shadow { position:absolute; top:12px; left:12px; width:var(--die-size); height:var(--die-size); }
+.td-die { transform-style:preserve-3d; }
+.td-shadow { margin-top:4px; border-radius:22%; background:#0000004d; filter:blur(4px); }
+.td-cube { position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d; }
+.td-side, .td-core { position:absolute; inset:0; --depth:calc(var(--die-size) / 2); backface-visibility:hidden; }
+.td-side { display:block; border-radius:17%; background:var(--grain), var(--die-base); box-shadow:inset 0 0 0 1px var(--die-edge); }
+.td-core { --depth:calc(var(--die-size) * .475); inset:2.5%; border-radius:15%; background:color-mix(in srgb, var(--die-base), #000 14%); }
+.td-core.td-inner { --depth:calc(var(--die-size) * .42); inset:8%; border-radius:0; background:color-mix(in srgb, var(--die-base), #000 22%); }
+.td-front { transform:translateZ(var(--depth)); }
+.td-back { transform:rotateY(180deg) translateZ(var(--depth)); }
+.td-right { transform:rotateY(90deg) translateZ(var(--depth)); }
+.td-left { transform:rotateY(-90deg) translateZ(var(--depth)); }
+.td-top { transform:rotateX(90deg) translateZ(var(--depth)); }
+.td-bottom { transform:rotateX(-90deg) translateZ(var(--depth)); }
+.td-side:is(.td-right, .td-left) { filter:brightness(.9); }
+.td-side.td-top { filter:brightness(1.07); }
+.td-side.td-bottom { filter:brightness(.82); }
+.td-art { display:grid; place-items:center; position:relative; width:100%; height:100%; padding:13%; }
+.td-ico { display:block; width:100%; height:100%; padding:5%; border-radius:50%; background:var(--disc); }
+.td-ico svg { display:block; width:100%; height:100%; }
+.td-art.split::after { content:""; position:absolute; inset:9%; background:linear-gradient(to top right, transparent calc(50% - .8px), var(--die-edge) 0 calc(50% + .8px), transparent 0); opacity:.7; }
+.td-art.split .td-ico { position:absolute; width:50%; height:50%; padding:3%; }
+.td-art.split .td-ico:first-child { left:9%; top:9%; } .td-art.split .td-ico:last-child { right:9%; bottom:9%; }
+.td-flat { opacity:0; transform:translateZ(.5px); transition:opacity .25s ease-out; }
+.td-flight[data-settled] .td-flat { opacity:1; }
+.td-flight[data-settled] .td-cube { visibility:hidden; transition:visibility 0s .25s; }
+@media (prefers-reduced-motion: reduce) { .td-flat, .td-flight[data-settled] .td-cube { transition:none; } }

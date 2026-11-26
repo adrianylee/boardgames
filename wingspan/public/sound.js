@@ -31,6 +31,18 @@
     fanfare() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, { at: i * 0.12, dur: 0.6, type: "triangle", gain: 0.12 })); },
   };
   window.sfx = (name, delay = 0) => { if (!on) return; try { if (ac().state === "suspended") ctx.resume(); setTimeout(() => sounds[name]?.(), delay); } catch {} };
+  // Machi Koro 2's six triangle clacks (Hz, start s, length s), stretched across the throw (duration / 1650). A late joiner hears only the clacks still to come.
+  const CLACKS = [[210, 0, .07], [155, .20, .08], [230, .39, .06], [160, .75, .08], [260, 1.08, .06], [180, 1.34, .06]];
+  window.sfxRoll = (duration, age = 0) => {
+    if (!on) return;
+    try {
+      if (ac().state === "suspended") ctx.resume();
+      for (const [freq, start, len] of CLACKS) {
+        const at = start * duration / 1650 - age / 1000;
+        if (at >= 0) { tone(freq, { at, dur: len, type: "triangle", gain: 0.1 }); noise({ at, dur: 0.03, gain: 0.12, freq: freq * 9 }); }
+      }
+    } catch {}
+  };
   window.soundOn = () => on;
   window.toggleSound = () => { on = !on; localStorage.setItem("featherfield-sound", on ? "on" : "off"); if (on) sfx("pick"); return on; };
 })();
