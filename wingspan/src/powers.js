@@ -247,6 +247,7 @@ export function runPower(s, pi, hab, idx, rng, code, step = null) {
 function pickEffect(s, pi, it, v, rng) {
   const p = s.players[pi], x = p.board[it.hab]?.[it.i], name = x ? nm(x.id) : "Power", say = (m) => ev(s, pi, `${name}: ${m}`);
   switch (it.fx) {
+    case "usePower": runPower(s, pi, it.hab, it.i, rng); return;
     case "feederCache": {
       const f = takeDie(s, p, it.f, rng); if (!f) return;
       if (v === "cache") { p.food[f]--; x.cache++; say(`cached 1 ${fname(f)} from the feeder.`); } else say(`took 1 ${fname(f)} from the feeder.`);

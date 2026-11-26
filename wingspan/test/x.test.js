@@ -231,14 +231,18 @@ test("Daurian Jackdaw caches the round goal: no goal scores, later rounds are a 
 });
 
 /* ---------------- game end ---------------- */
-test("Gould's Finch plays a bird at game end, and that bird's game-end power runs too", () => {
-  const { s, me, say, put, ask, lastTurn } = table();
-  put(me, "forest", "Gould's Finch"); me.food = { ...none(), w: 1, n: 1 }; me.hand.push(id("Spotless Crake"));
-  lastTurn();
-  assert.deepEqual([ask().k, ask().p, me.food.n], ["playExtra", s.players.indexOf(me), 0], "nectar is gone before game-end powers");
-  say(me, { type: "play", bird: id("Spotless Crake"), hab: "wetland" });
-  assert.equal(s.phase, "over");
-  assert.equal(me.board.wetland[0].eggs, 1, "the Crake laid on itself with its own game-end power");
+test("Gould's Finch plays a bird at game end, which may use its own game-end power", () => {
+  for (const use of [true, false]) {
+    const { s, me, say, put, ask, lastTurn } = table();
+    put(me, "forest", "Gould's Finch"); me.food = { ...none(), w: 1, n: 1 }; me.hand.push(id("Spotless Crake"));
+    lastTurn();
+    assert.deepEqual([ask().k, ask().p, me.food.n], ["playExtra", s.players.indexOf(me), 0], "nectar is gone before game-end powers");
+    say(me, { type: "play", bird: id("Spotless Crake"), hab: "wetland" });
+    assert.deepEqual([ask().k, ask().fx, ask().optional], ["pick", "usePower", true], "the player is asked whether to use the power");
+    say(me, use ? { type: "pick", v: "yes" } : { type: "skip" });
+    assert.equal(s.phase, "over");
+    assert.equal(me.board.wetland[0].eggs, use ? 1 : 0, use ? "the Crake laid on itself with its own power" : "declining leaves the Crake without an egg");
+  }
 });
 
 test("Grey-Headed Mannikin ignores 1 egg of the cost", () => {

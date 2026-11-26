@@ -180,9 +180,10 @@ function playBird(s, pi, a, extra, rng) {
   if (!extra) { p.used++; p.cubes.play++; }
   ev(s, pi, `played ${b.name} in the ${HAB[hab].name}${a.onTop != null ? " on top of another bird" : a.replace != null ? ", replacing a bird" : ""}.`, { bird: a.bird });
   const steps = [];
-  if (white && b.color === "white") steps.push({ p: pi, k: "power", hab, i: at, cube: !extra });
-  // A game-end bird played by a game-end power still gets its own power.
-  if (s.ending && b.color === "yellow") steps.push({ p: pi, k: "power", hab, i: at });
+  // A bird played by a game-end power (Gould's Finch, Grey-Headed Mannikin, Magpie-Lark) may use its
+  // when-played or game-end power; the player chooses.
+  if (s.ending && ((white && b.color === "white") || b.color === "yellow")) steps.push({ p: pi, k: "pick", fx: "usePower", hab, i: at, optional: true, opts: [{ v: "yes", label: `Use ${b.name}'s power` }] });
+  else if (white && b.color === "white") steps.push({ p: pi, k: "power", hab, i: at, cube: !extra });
   steps.push({ p: pi, k: "pinkFire", kind: "play", hab, bird: a.bird });
   if (extra?.then) steps.push({ ...extra, k: "do", fx: extra.then, bird: a.bird, at: [hab, at], paid });
   if (!extra) steps.push({ p: pi, k: "endTurn" });

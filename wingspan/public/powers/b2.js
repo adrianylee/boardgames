@@ -5,7 +5,7 @@ export const TEXT = {
   b2lowFood: (a) => `If you have fewer than ${a} food in your supply, take 1 die from the birdfeeder.`,
   b2convAny: (a, b) => `Discard any number of ${F(a)} from your supply. Gain that many ${F(b)} from the supply.`,
   b2frigate: () => `Every player may discard 1 egg from a bird in their ${H("w")}. Each player who does gains 1 food of their choice from the supply.`,
-  b2payLay: (a, b) => `Discard 1 ${F(a)} to lay ${eggs(b)} on this bird.`,
+  b2payLay: (a, b, c) => (c === "supply" ? `Discard 1 ${F(a)} from your supply. If you do, lay ${eggs(b)} on this bird.` : `Discard 1 ${F(a)} to lay ${eggs(b)} on this bird.`),
   b2bleed: (a, b) => `Draw 1 card from the deck, up to ${a} times, and stop whenever you like. If the drawn cards are worth fewer than ${b} points in total, tuck them all behind this bird. Otherwise discard them.`,
   b2allGainPlus: (a) => `Every player gains 1 ${F(a)} from the supply. You gain 1 more.`,
   b2gainOrConv: (a, b) => `Gain 1 ${F(a)} from the supply, or discard 1 ${F(a)} to gain 1 ${F(b)} from the supply.`,

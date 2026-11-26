@@ -19,7 +19,6 @@ const win = (c) => { if (c.b?.hunter) c.hunted(); };
 const lay = (c, n) => { const k = Math.max(0, Math.min(n, BIRD[c.x.id].eggs - c.x.eggs)); c.x.eggs += k; return k; };
 const give = (c, f, qi) => { c.p.food[f]--; gainFood(c.s.players[qi], f); };
 // Printed "from your supply": cached food cannot pay these costs.
-const SUPPLY_ONLY = new Set(["Thekla's Lark"]);
 const eggWord = (k) => `${k} egg${k === 1 ? "" : "s"}`;
 const askGive = (c, fx, f, extra = {}) => {
   const rest = others(c);
@@ -114,7 +113,7 @@ FX.b2pipit = (c, it, v) => {
 
 /* ---------------- eggs ---------------- */
 RUN.b2payLay = (c) => {
-  const [f, n] = c.args, supply = SUPPLY_ONLY.has(BIRD[c.x.id].name);
+  const [f, n, from] = c.args, supply = from === "supply";
   if (hasFood(c.p, f, supply ? null : "power") && room(c.x)) c.ask({ k: "foods", fx: "b2payLay", only: f, max: 1, n: +n, supply, optional: true });
 };
 FOODS.b2payLay = (c, it, f) => {

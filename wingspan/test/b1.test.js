@@ -138,8 +138,12 @@ test("Black-Shouldered Kite: gains a mouse; giving it away lays up to 3 eggs, ca
 test("Black-and-White Warbler: offers the rolled food and the opposite face", () => {
   const s = table(), p = s.players[0]; put(p, "forest", "Black-and-White Warbler");
   fire(s, 0, "Black-and-White Warbler", face(1));
-  const v = s.q[0].opts.map((o) => o.v); assert.deepEqual(v.sort(), ["f", "n", "s"]);
-  ans(s, 0, { type: "pick", v: "f" }); assert.equal(p.food.f, 1);
+  const v = s.q[0].opts.map((o) => o.v); assert.deepEqual(v.sort(), ["b", "n", "s"], "pearl die: seed/nectar faces berry/nectar");
+  ans(s, 0, { type: "pick", v: "b" }); assert.equal(p.food.b, 1);
+  s.dice = "base"; s.q = []; fire(s, 0, "Black-and-White Warbler", face(0));
+  assert.deepEqual(s.q[0].opts.map((o) => o.v).sort(), ["m", "w"], "wood die: insect faces mouse");
+  s.q = []; fire(s, 0, "Black-and-White Warbler", face(2));
+  assert.deepEqual(s.q[0].opts.map((o) => o.v).sort(), ["f", "s", "w"], "wood die: fish faces insect/seed");
 });
 
 test("Blood Pheasant: only food kinds missing from the feeder", () => {

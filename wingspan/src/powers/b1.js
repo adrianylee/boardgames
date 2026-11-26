@@ -6,7 +6,12 @@ export const RUN = {}, FX = {}, FOODS = {}, TUCK = {}, PINK = {};
 
 const HNAME = { forest: "Woodland", grassland: "Meadow", wetland: "Wetland" };
 // Opposite faces of the birdfeeder die (assumed layout; see report).
-const OPPOSITE = { base: { w: "b", b: "w", s: "f", f: "s", m: "w/s", "w/s": "m" }, oceania: { w: "b/n", "b/n": "w", "s/n": "f", f: "s/n", m: "w/s", "w/s": "m" } };
+// Opposite faces of the physical dice. Base (wood): insect-mouse, seed-berry, fish-insect/seed.
+// Oceania (pearl): insect-mouse, seed/nectar-berry/nectar, fish-insect/seed.
+const OPPOSITE = {
+  base: { w: "m", m: "w", s: "b", b: "s", f: "w/s", "w/s": "f" },
+  oceania: { w: "m", m: "w", "s/n": "b/n", "b/n": "s/n", f: "w/s", "w/s": "f" },
+};
 const COPYLESS = /^(repeat|repeatHunt|copy|b1Thrasher|b1Drongo)/;
 
 const others = (s, pi) => s.players.map((_, k) => k).filter((k) => k !== pi);

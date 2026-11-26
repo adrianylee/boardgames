@@ -265,7 +265,7 @@ Short-Toed Treecreeper|Certhia brachydactyla|f|ws|2|v|5|20|b2eggPlay:f|E||wood|#
 Snow Bunting|Plectrophenax nivalis|gw|ws|5|v|2|35|P:xpBunting|NEA|kl|song|#1b1b1b #f6f5f0 #d8a85a
 Snowy Owl|Bubo scandiacus|gw|mm|4|g|3|138|W:xBonusThen:ce|NEA|b|owl|#f6f5f0 #f6f5f0 #f0c82a
 Squacco Heron|Ardeola ralloides|w|wf|3|p|2|86|b1TrayHab:w|EF|l|heron|#d8b878 #f6f5f0 #f0d83a
-Thekla's Lark|Galerida theklae|g|wws|4|g|3|34|b2payLay:s:2|EF||crest|#8a7352 #efe6d4 #5a4636
+Thekla's Lark|Galerida theklae|g|wws|4|g|3|34|b2payLay:s:2:supply|EF||crest|#8a7352 #efe6d4 #5a4636
 White Stork|Ciconia ciconia|gw|wf*|8|p|2|160|refreshTray|EAF||heron|#f4f2ee #f4f2ee #d2422e
 White Wagtail|Motacilla alba|gw|ww|2|c|5|28|T:rAllActions|EAF|l|song|#8a8e92 #f6f5f0 #1b1b1b
 White-Backed Woodpecker|Dendrocopos leucotos|f|w/b|2|v|2|39|b1Die|EA|l|wood|#1b1b1b #e8dcc4 #d8222a
