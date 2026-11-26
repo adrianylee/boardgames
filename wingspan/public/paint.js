@@ -139,4 +139,18 @@ export const NEST_SVG = {
   ground: '<svg viewBox="0 0 24 24"><path d="M2 17h20" stroke="#6a5a3a" stroke-width="1.6"/><path d="M4 17c2-5 14-5 16 0" fill="#c9b07a" stroke="#6a5a3a" stroke-width="1.2"/><ellipse cx="10" cy="15" rx="1.8" ry="2.2" fill="#f4eee0"/><ellipse cx="14" cy="15" rx="1.8" ry="2.2" fill="#f4eee0"/></svg>',
   platform: '<svg viewBox="0 0 24 24"><g stroke="#5a3e22" stroke-width="2" stroke-linecap="round"><path d="M3 14l18-2M4 17l16 1M5 11l14 3M6 19l13-5"/></g></svg>',
   any: '<svg viewBox="0 0 24 24"><path d="M12 3l2.4 5.8 6.1.5-4.7 4 1.5 6L12 16.1l-5.3 3.2 1.5-6-4.7-4 6.1-.5z" fill="#d9b24a" stroke="#6b5310" stroke-width="1.1"/></svg>',
+  none: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#6d6658" stroke-width="1.6"/><path d="M6.5 17.5l11-11" stroke="#6d6658" stroke-width="1.6"/></svg>',
 };
+
+// Card-footer range map: seven rough continent outlines (equirectangular), native ones filled.
+const LAND = {
+  N: ["2.7,3.2 7.1,2.1 15.1,1.7 18.7,3.9 21.3,6.4 17.8,10.3 14.8,11.6 13.3,12.4 11,10.3 9.8,6.9 5.3,4.7"],
+  C: ["13.2,12.2 14.8,12.4 16.5,12.6 17.4,15 18.3,15.4 16.9,14.1 15.1,13.7 13.3,12.9"],
+  S: ["17.8,15 21,15 23.1,17.1 25.8,18.6 24.9,21.9 21.7,25.3 19.9,28.9 19,26.8 19.4,21 17.6,18.2"],
+  E: ["30.2,9.4 30.2,7.7 31.1,4.7 32.9,3.9 35.6,2.1 39.1,2.6 40,7.5 37,8.4 34.7,9 32.9,7.9"],
+  F: ["28.9,12.6 31.1,9.6 33.8,9.2 37.9,10.5 39.6,14.6 40.9,14.8 39.1,20.4 35.6,24.6 34.1,19.3 33.4,16.3 30.6,16.1 28.9,14.1"],
+  A: ["39.1,2.6 44.4,1.3 51.6,0.9 56.9,1.7 62.2,3 60.4,4.7 56.9,7.5 53.7,10.7 51.2,13.3 49.8,15.4 48,12.4 45.7,15.4 44.1,12 41.9,11.6 40.9,10.7 38.2,9.6 40,7.5"],
+  O: ["52.3,21.9 55.1,19.7 57.2,19.5 59.2,23 58.1,25.3 56,24.6 52.4,24.4", "62.6,24.6 63.6,25.3 61.9,27 61.7,26.6", "55.5,17.6 58.7,18.4 57.1,19.1"],
+};
+export const rangeSVG = (range, label) => `<svg class="rm" viewBox="0 0 64 30" role="img" aria-label="${label}">${Object.entries(LAND).map(([k, polys]) =>
+  polys.map((pts) => `<polygon points="${pts}"${range.includes(k) ? ' class="on"' : ""}/>`).join("")).join("")}</svg>`;
