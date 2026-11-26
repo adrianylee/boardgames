@@ -1,6 +1,6 @@
 // Engine handlers for group b1 power codes. See the power registry contract.
 import { BIRD, BASE_FOODS, HAB_SHORT, wingUnder } from "../../public/rules.js";
-import { ev, nm, fname, allBirds, span, room, nestOk, foodTotal, gainFood, draw, drawTo, roll, refillFeeder, refillTray, resetTray, takeDie, adjacent, shuffle } from "../table.js";
+import { ev, nm, fname, allBirds, span, room, nestOk, foodTotal, hasFood as holds, gainFood, draw, drawTo, roll, refillFeeder, refillTray, resetTray, takeDie, adjacent, shuffle } from "../table.js";
 
 export const RUN = {}, FX = {}, FOODS = {}, TUCK = {}, PINK = {};
 
@@ -128,7 +128,7 @@ RUN.b1Flycatcher = (c) => {
 RUN.b1Jay = (c) => {
   const have = Object.entries(c.x.ct ?? {}).filter(([, n]) => n > 0).map(([f]) => f);
   if (have.length) c.ask({ k: "pick", fx: "b1Gain", optional: true, opts: have.map((f) => ({ v: f, label: `Gain 1 ${fname(f)}` })) });
-  if (foodTotal(c.p)) c.ask({ k: "foods", fx: "b1Jay", max: 1, optional: true });
+  if (foodTotal(c.p)) c.ask({ k: "foods", fx: "b1Jay", max: 1, supply: true, optional: true });
 };
 FOODS.b1Jay = (c, it, f) => {
   const x = c.x; x.cache++; x.ct = { ...(x.ct ?? {}), [f]: (x.ct?.[f] ?? 0) + 1 };
@@ -147,18 +147,18 @@ FX.b1Serin = (c) => {
   c.p.spent[c.hab] += c.p.food.n; for (const f of Object.keys(c.p.food)) c.p.food[f] = 0;
   const n = c.tuckFromDeck(3); c.say(`discarded all food and tucked ${n}.`);
 };
-RUN.b1Starling = (c) => { if (foodTotal(c.p)) c.ask({ k: "foods", fx: "b1Starling", max: 3, optional: true, count: 0 }); };
+RUN.b1Starling = (c) => { if (holds(c.p, null, "power")) c.ask({ k: "foods", fx: "b1Starling", max: 3, optional: true, count: 0 }); };
 FOODS.b1Starling = (c, it) => {
   c.tuckFromDeck(1); it.count++; c.say("discarded 1 food and tucked a card.");
   if (it.count === 1) c.s.q.splice(1, 0, { p: c.pi, hab: c.hab, i: c.idx, k: "food", n: 1 });
-  if (it.count >= it.max || !foodTotal(c.p)) c.s.q.shift();
+  if (it.count >= it.max || !holds(c.p, null, "power")) c.s.q.shift();
 };
-RUN.b1Kelp = (c) => { if (foodTotal(c.p) && (c.s.deck.length || c.s.discard.length)) c.ask({ k: "foods", fx: "b1Kelp", max: 99, optional: true }); };
+RUN.b1Kelp = (c) => { if (holds(c.p, null, "power") && (c.s.deck.length || c.s.discard.length)) c.ask({ k: "foods", fx: "b1Kelp", max: 99, optional: true }); };
 FOODS.b1Kelp = (c) => {
   drawTo(c.s, c.p, 1, c.rng); c.say("discarded 1 food and drew 1 card.");
-  if (!foodTotal(c.p) || !(c.s.deck.length || c.s.discard.length)) c.s.q.shift();
+  if (!holds(c.p, null, "power") || !(c.s.deck.length || c.s.discard.length)) c.s.q.shift();
 };
-RUN.b1Bushlark = (c) => { if (c.p.food.s > 0 && room(c.x)) c.ask({ k: "foods", fx: "b1Bushlark", max: 1, only: "s", optional: true }); };
+RUN.b1Bushlark = (c) => { if (holds(c.p, "s", "power") && room(c.x)) c.ask({ k: "foods", fx: "b1Bushlark", max: 1, only: "s", optional: true }); };
 FOODS.b1Bushlark = (c) => { c.s.q.shift(); const n = lay(c.x, 2); c.say(`discarded 1 seed and laid ${n} egg${n === 1 ? "" : "s"}.`); };
 RUN.b1Argus = (c) => {
   if (!c.p.board.forest.some((x) => room(x))) return;
@@ -169,7 +169,7 @@ FX.b1Argus = (c, it, v) => {
   c.p.food[v]--; c.x.cache++; c.say(`cached 1 ${fname(v)}.`);
   c.ask({ k: "layOn", only: c.p.board.forest.map((_, i) => ["forest", i]) });
 };
-RUN.b1Tragopan = (c) => { if (others(c.s, c.pi).length && room(c.x) && foodTotal(c.p)) c.ask({ k: "foods", fx: "b1Tragopan", max: 1, optional: true }); };
+RUN.b1Tragopan = (c) => { if (others(c.s, c.pi).length && room(c.x) && foodTotal(c.p)) c.ask({ k: "foods", fx: "b1Tragopan", max: 1, supply: true, optional: true }); };
 FOODS.b1Tragopan = (c, it, f) => {
   c.s.q.shift(); if (f === "n") c.p.spent[it.hab]--;
   c.pickPlayer("b1TragopanGive", { f });
@@ -339,17 +339,16 @@ FX.b1Drongo = (c, it, v) => {
   c.p.hand.splice(k, 1); c.tuckCard(); c.say(`tucked ${nm(id)}.`);
   if (v[0] === "c") c.run(BIRD[id].power);
 };
-RUN.b1Cockatiel = (c) => { if (c.p.food.s > 0 && c.s.tray.length) c.ask({ k: "foods", fx: "b1Cockatiel", max: 1, only: "s", optional: true }); };
+RUN.b1Cockatiel = (c) => { if (holds(c.p, "s", "power") && c.s.tray.length) c.ask({ k: "foods", fx: "b1Cockatiel", max: 1, only: "s", optional: true }); };
 FOODS.b1Cockatiel = (c) => {
   c.s.q.shift(); c.say("discarded 1 seed.");
   choose(c, "b1CockatielTake", trayOpts(c.s));
 };
 FX.b1CockatielTake = (c, it, v) => { if (fromTray(c.s, v)) { c.tuckCard(); c.say(`tucked ${nm(v)} from the tray.`); } };
 RUN.b1Harlequin = (c) => {
-  if (!c.s.tray.length) return;
-  choose(c, "b1Harlequin", ["w", "f"].filter((f) => c.p.food[f] > 0).map((f) => ({ v: f, label: `Discard 1 ${fname(f)}` })), {}, true);
+  if (c.s.tray.length && holds(c.p, "wf", "power")) c.ask({ k: "foods", fx: "b1Harlequin", only: "wf", max: 1, optional: true });
 };
-FX.b1Harlequin = (c, it, v) => { if (!(c.p.food[v] > 0)) return; c.p.food[v]--; c.say(`discarded 1 ${fname(v)}.`); trayTuck(c, 2); };
+FOODS.b1Harlequin = (c, it, f) => { c.s.q.shift(); c.say(`discarded 1 ${fname(f)}.`); trayTuck(c, 2); };
 function trayTuck(c, left) {
   if (left > 0 && c.s.tray.length) c.ask({ k: "pick", fx: "b1HarlequinTuck", optional: left < 2, opts: trayOpts(c.s), left });
 }

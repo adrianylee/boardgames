@@ -471,7 +471,7 @@ test("Gyrfalcon tucks a bird under 100 cm and returns the others in order", () =
 test("Harlequin Duck discards an insect or fish to tuck up to 2 tray cards", () => {
   const s = table(), p = s.players[0], x = put(p, "wetland", "Harlequin Duck"); p.food.f = 1; s.tray = findAll(plain, 3);
   const [t1, t2] = s.tray;
-  fire(s, 0, "Harlequin Duck"); ans(s, 0, { type: "pick", v: "f" }); ans(s, 0, { type: "pick", v: t1 }); ans(s, 0, { type: "skip" });
+  fire(s, 0, "Harlequin Duck"); ans(s, 0, { type: "foods", f: "f" }); ans(s, 0, { type: "pick", v: t1 }); ans(s, 0, { type: "skip" });
   assert.deepEqual([x.tuck, p.food.f, s.tray.length], [1, 0, 2]);
   fire(s, 0, "Harlequin Duck"); assert.equal(s.q.length, 0);
   p.food.s = 3; fire(s, 0, "Harlequin Duck"); assert.equal(s.q.length, 0, "a seed does not pay");
@@ -505,4 +505,39 @@ test("Kelp Gull draws a card for each food discarded", () => {
   ans(s, 0, { type: "foods", f: "w" }); ans(s, 0, { type: "foods", f: "n" }); ans(s, 0, { type: "skip" });
   assert.deepEqual([p.hand.length, total(p)], [2, 1]);
   p.food = { w: 0, s: 0, f: 0, b: 0, m: 0, n: 0 }; fire(s, 0, "Kelp Gull"); assert.equal(s.q.length, 0);
+});
+
+test("food cached on a bird you may spend pays b1 discard costs", () => {
+  const setup = (name, hab = "forest") => { const s = table(), p = s.players[0], x = put(p, hab, name), tit = put(p, "forest", "Coal Tit", { cache: 2 }); return { s, p, x, tit, from: ["forest", p.board.forest.indexOf(tit)] }; };
+  {
+    const { s, p, x, tit, from } = setup("Horsfield's Bushlark", "grassland"); fire(s, 0, "Horsfield's Bushlark");
+    ans(s, 0, { type: "foods", f: "s", from }); assert.deepEqual([x.eggs, tit.cache], [2, 1]);
+  }
+  {
+    const { s, p, x, tit, from } = setup("Cockatiel"); const [t1] = s.tray = findAll(plain, 2); fire(s, 0, "Cockatiel");
+    ans(s, 0, { type: "foods", f: "s", from }); ans(s, 0, { type: "pick", v: t1 }); assert.deepEqual([x.tuck, tit.cache], [1, 1]);
+  }
+  {
+    const { s, p, x, tit, from } = setup("Brahminy Starling"); s.feeder = ["s", "w"]; fire(s, 0, "Brahminy Starling");
+    ans(s, 0, { type: "foods", f: "s", from }); ans(s, 0, { type: "foods", f: "s", from });
+    assert.deepEqual([x.tuck, tit.cache, s.q[0].k], [2, 0, "food"], "both cached seeds paid, the prompt ended");
+  }
+  {
+    const { s, p, tit, from } = setup("Kelp Gull", "wetland"); const hand = p.hand.length; fire(s, 0, "Kelp Gull");
+    ans(s, 0, { type: "foods", f: "s", from }); assert.deepEqual([p.hand.length, tit.cache], [hand + 1, 1]);
+  }
+  {
+    const s = table(), p = s.players[0], x = put(p, "wetland", "Harlequin Duck"), k = put(p, "grassland", "Great Spotted Kiwi", { eggs: 1, cache: 1 });
+    s.tray = findAll(plain, 3); const [t1] = s.tray;
+    fire(s, 0, "Harlequin Duck"); ans(s, 0, { type: "foods", f: "w", from: ["grassland", 0] }); ans(s, 0, { type: "pick", v: t1 }); ans(s, 0, { type: "skip" });
+    assert.deepEqual([x.tuck, k.cache, s.tray.length], [1, 0, 2]);
+  }
+});
+
+test("Canada Jay and Crimson-Bellied Tragopan take food from the supply, never from a cache", () => {
+  const s = table(), p = s.players[0], jay = put(p, "forest", "Canada Jay"), tit = put(p, "forest", "Coal Tit", { cache: 2 });
+  p.food.b = 1; fire(s, 0, "Canada Jay"); assert.equal(s.q[0].supply, true);
+  assert.throws(() => ans(s, 0, { type: "foods", f: "s", from: ["forest", 1] }), /supply/); assert.equal(tit.cache, 2);
+  const t = table(), q = t.players[0]; put(q, "forest", "Crimson-Bellied Tragopan"); q.food.b = 1; fire(t, 0, "Crimson-Bellied Tragopan");
+  assert.equal(t.q[0].supply, true);
 });

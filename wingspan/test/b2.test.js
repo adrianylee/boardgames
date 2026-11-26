@@ -43,6 +43,7 @@ const fire = (s, rng, pi, h, i = 0) => {
 };
 const ans = (s, rng, a) => act(s, s.players[s.q[0].p].id, a, rng);
 const pick = (s, rng, v) => ans(s, rng, { type: "pick", v });
+const eat = (s, rng, f, from) => ans(s, rng, from ? { type: "foods", f, from } : { type: "foods", f });
 const front = (s) => s.q[0];
 const ptsIds = (...pts) => { const used = new Set(); return pts.map((n) => { const b = BIRDS.find((x) => x.pts === n && !used.has(x.id)); used.add(b.id); return b.id; }); };
 const stack = (s, ...ids) => { s.deck = [...s.deck.slice(0, 20), ...[...ids].reverse()]; };
@@ -112,9 +113,9 @@ test("Lesser Frigatebird with nobody holding a wetland egg does nothing", () => 
 test("Lesser Spotted Woodpecker and Thekla's Lark: pay a food to lay 2, capped by the egg limit", () => {
   for (const [name, hab, f] of [["Lesser Spotted Woodpecker", "forest", "w"], ["Thekla's Lark", "grassland", "s"]]) {
     const { s, rng, p } = S(); const x = put(p, hab, name); p.food[f] = 2;
-    fire(s, rng, 0, hab); pick(s, rng, "yes");
+    fire(s, rng, 0, hab); eat(s, rng, f);
     assert.equal(x.eggs, 2); assert.equal(p.food[f], 1);
-    x.eggs = BIRD[x.id].eggs - 1; fire(s, rng, 0, hab); pick(s, rng, "yes");
+    x.eggs = BIRD[x.id].eggs - 1; fire(s, rng, 0, hab); eat(s, rng, f);
     assert.equal(x.eggs, BIRD[x.id].eggs, "only 1 fits"); assert.equal(p.food[f], 0);
     p.food[f] = 1; fire(s, rng, 0, hab); assert.equal(s.q.length, 0, "full bird: no prompt"); assert.equal(p.food[f], 1);
     x.eggs = 0; p.food[f] = 0; fire(s, rng, 0, hab); assert.equal(s.q.length, 0, "no food: no prompt");
@@ -160,7 +161,7 @@ test("Many-Colored Fruit-Dove alone still gains 2", () => {
 test("Mistletoebird gains a fruit, or swaps one for nectar", () => {
   const { s, rng, p } = S(); put(p, "forest", "Mistletoebird");
   fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0); assert.equal(p.food.b, 1, "no fruit to swap: gains one");
-  fire(s, rng, 0, "forest"); assert.equal(front(s).opts.length, 2); pick(s, rng, "conv");
+  fire(s, rng, 0, "forest"); assert.equal(front(s).opts.length, 2); pick(s, rng, "conv"); eat(s, rng, "b");
   assert.equal(p.food.b, 0); assert.equal(p.food.n, 1);
   p.food.b = 2; fire(s, rng, 0, "forest"); pick(s, rng, "gain"); assert.equal(p.food.b, 3); assert.equal(p.food.n, 1);
 });
@@ -296,10 +297,10 @@ test("Parrot Crossbill may reroll first when every die matches, and handles an e
 
 test("Peaceful Dove lays one egg per seed discarded, up to its room", () => {
   const { s, rng, p } = S(); const x = put(p, "forest", "Peaceful Dove"); p.food.s = 3;
-  fire(s, rng, 0, "forest"); assert.deepEqual(front(s).opts.map((o) => o.v), [1, 2, 3]); pick(s, rng, 2);
+  fire(s, rng, 0, "forest"); eat(s, rng, "s"); eat(s, rng, "s"); ans(s, rng, { type: "skip" });
   assert.equal(x.eggs, 2); assert.equal(p.food.s, 1);
-  p.food.s = 3; x.eggs = BIRD[x.id].eggs - 1; fire(s, rng, 0, "forest"); assert.deepEqual(front(s).opts.map((o) => o.v), [1]);
-  pick(s, rng, 1); assert.equal(x.eggs, BIRD[x.id].eggs); assert.equal(p.food.s, 2);
+  p.food.s = 3; x.eggs = BIRD[x.id].eggs - 1; fire(s, rng, 0, "forest"); eat(s, rng, "s");
+  assert.equal(s.q.length, 0, "the last room is filled"); assert.equal(x.eggs, BIRD[x.id].eggs); assert.equal(p.food.s, 2);
   fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0, "full: no prompt");
   x.eggs = 0; p.food.s = 0; fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0);
 });
@@ -480,7 +481,7 @@ test("Rufous Owl tucks a tray bird under 75 cm", () => {
 test("Rufous-Banded Honeyeater swaps an insect for nectar", () => {
   const { s, rng, p } = S(); put(p, "forest", "Rufous-Banded Honeyeater");
   fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0);
-  p.food.w = 1; fire(s, rng, 0, "forest"); pick(s, rng, "yes"); assert.equal(p.food.w, 0); assert.equal(p.food.n, 1);
+  p.food.w = 1; fire(s, rng, 0, "forest"); eat(s, rng, "w"); assert.equal(p.food.w, 0); assert.equal(p.food.n, 1);
 });
 
 test("Sandwich Tern gives a fish to tuck a card and lay an egg", () => {
@@ -573,12 +574,12 @@ test("Squacco Heron takes a tray card that can live in the wetland", () => {
 test("Stitchbird: a left-pointing beak lays 2 eggs, otherwise 1", () => {
   const { s, rng, p } = S(); const x = put(p, "forest", "Stitchbird");
   const left = BIRDS.find((b) => b.beakLeft), right = BIRDS.find((b) => !b.beakLeft); p.food.s = 2;
-  stack(s, left.id); fire(s, rng, 0, "forest"); pick(s, rng, "s");
+  stack(s, left.id); fire(s, rng, 0, "forest"); eat(s, rng, "s");
   assert.equal(x.eggs, 2); assert.equal(p.food.s, 1); assert.equal(s.discard.at(-1), left.id);
-  stack(s, right.id); fire(s, rng, 0, "forest"); pick(s, rng, "s"); assert.equal(x.eggs, 3);
-  x.eggs = BIRD[x.id].eggs - 1; p.food.s = 1; stack(s, left.id); fire(s, rng, 0, "forest"); pick(s, rng, "s"); assert.equal(x.eggs, BIRD[x.id].eggs, "capped by the limit");
+  stack(s, right.id); fire(s, rng, 0, "forest"); eat(s, rng, "s"); assert.equal(x.eggs, 3);
+  x.eggs = BIRD[x.id].eggs - 1; p.food.s = 1; stack(s, left.id); fire(s, rng, 0, "forest"); eat(s, rng, "s"); assert.equal(x.eggs, BIRD[x.id].eggs, "capped by the limit");
   p.food = none(); fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0);
-  p.food.n = 1; const spent = p.spent.forest; x.eggs = 0; stack(s, right.id); fire(s, rng, 0, "forest"); pick(s, rng, "n");
+  p.food.n = 1; const spent = p.spent.forest; x.eggs = 0; stack(s, right.id); fire(s, rng, 0, "forest"); eat(s, rng, "n");
   assert.equal(p.spent.forest, spent + 1, "a discarded nectar is spent"); assert.equal(x.eggs, 1);
   p.food.w = 1; s.deck = []; s.discard = []; fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0, "no card to draw: no discard");
 });
@@ -598,7 +599,7 @@ test("Taiwan Blue-Magpie pays a food, egg or card for 2 dice and caches one", ()
   const { s, rng, p } = S(); const x = put(p, "forest", "Taiwan Blue-Magpie"); const e = putPlain(p, "grassland", { eggs: 1 });
   p.food.s = 1; const c = ptsIds(1)[0]; p.hand = [c]; s.feeder = ["w", "f", "m", "b", "s"];
   fire(s, rng, 0, "forest");
-  assert.deepEqual(front(s).opts.map((o) => o.v), ["f:s", "e:grassland:0", `c:${c}`]);
+  assert.deepEqual(front(s).opts.map((o) => o.v), ["food", "e:grassland:0", `c:${c}`]);
   pick(s, rng, "e:grassland:0"); assert.equal(e.eggs, 0);
   ans(s, rng, { type: "die", i: 1 }); assert.equal(p.food.f, 1); assert.equal(front(s).cache, true);
   ans(s, rng, { type: "die", i: 1 }); assert.equal(x.cache, 1); assert.equal(p.food.m, 0); assert.equal(s.feeder.length, 3);
@@ -607,7 +608,7 @@ test("Taiwan Blue-Magpie pays a food, egg or card for 2 dice and caches one", ()
 });
 test("Taiwan Blue-Magpie rerolls the feeder when it runs out, and a nectar payment is spent", () => {
   const { s, rng, p } = S(); const x = put(p, "forest", "Taiwan Blue-Magpie"); p.food.n = 1; s.feeder = ["m"]; const spent = p.spent.forest;
-  fire(s, rng, 0, "forest"); pick(s, rng, "f:n"); assert.equal(p.spent.forest, spent + 1);
+  fire(s, rng, 0, "forest"); pick(s, rng, "food"); eat(s, rng, "n"); assert.equal(p.spent.forest, spent + 1);
   ans(s, rng, { type: "die", i: 0 }); assert.equal(s.feeder.length, 5, "the last die was taken, so the feeder is rerolled");
   ans(s, rng, { type: "die", i: 0 }); assert.equal(x.cache, 1);
 });
@@ -701,4 +702,47 @@ test("Whooper Swan counts a sideways bird that covers its column and stops when 
   fire(s, rng, 0, "wetland", 1); assert.deepEqual(s.q.map((q) => q.hab), ["forest", "wetland"]);
   ans(s, rng, { type: "tuck", card: a }); assert.equal(s.q.length, 1, "the wetland tuck is dropped with no hand, the draw stays"); assert.equal(front(s).k, "cards");
   assert.equal(wide.tuck, 1);
+});
+
+test("cached food a bird lets you spend pays the discard costs of b2 powers", () => {
+  const tit = (p, n = 2) => put(p, "forest", "Coal Tit", { cache: n });
+  const kiwi = (p) => put(p, "grassland", "Great Spotted Kiwi", { eggs: 1, cache: 2 });
+  {
+    const { s, rng, p } = S(); const x = put(p, "forest", "Peaceful Dove"), t = tit(p);
+    fire(s, rng, 0, "forest"); assert.equal(front(s).k, "foods");
+    eat(s, rng, "s", ["forest", 1]); eat(s, rng, "s", ["forest", 1]);
+    assert.equal(x.eggs, 2); assert.equal(t.cache, 0); assert.equal(s.q.length, 0, "no food left: the prompt ends");
+  }
+  {
+    const { s, rng, p } = S(); const x = put(p, "forest", "Lesser Spotted Woodpecker"), k = kiwi(p);
+    fire(s, rng, 0, "forest"); eat(s, rng, "w", ["grassland", 0]);
+    assert.equal(x.eggs, 2); assert.equal(k.cache, 1);
+  }
+  {
+    const { s, rng, p } = S(); put(p, "forest", "Rufous-Banded Honeyeater"); const k = kiwi(p);
+    fire(s, rng, 0, "forest"); eat(s, rng, "w", ["grassland", 0]);
+    assert.equal(p.food.n, 1); assert.equal(k.cache, 1);
+  }
+  {
+    const { s, rng, p } = S(); put(p, "forest", "Mistletoebird"); const g = put(p, "wetland", "Ivory Gull", { cache: 1, held: "b" });
+    fire(s, rng, 0, "forest"); assert.equal(front(s).opts.length, 2, "a cached fruit offers the swap"); pick(s, rng, "conv");
+    eat(s, rng, "b", ["wetland", 0]);
+    assert.equal(p.food.n, 1); assert.equal(p.food.b, 0); assert.equal(g.cache, 0); assert.equal(g.held, "");
+  }
+  {
+    const { s, rng, p } = S(); const x = put(p, "forest", "Stitchbird"), t = tit(p);
+    stack(s, BIRDS.find((b) => b.beakLeft).id); fire(s, rng, 0, "forest"); eat(s, rng, "s", ["forest", 1]);
+    assert.equal(x.eggs, 2); assert.equal(t.cache, 1);
+  }
+  {
+    const { s, rng, p } = S(); put(p, "forest", "Taiwan Blue-Magpie"); const t = tit(p); s.feeder = ["w", "f", "m", "b", "s"];
+    fire(s, rng, 0, "forest"); pick(s, rng, "food"); eat(s, rng, "s", ["forest", 1]);
+    assert.equal(t.cache, 1); assert.equal(front(s).k, "food"); assert.equal(s.q[1].cache, true);
+  }
+});
+
+test("Thekla's Lark discards seed from the supply only, so cached seed does not pay", () => {
+  const { s, rng, p } = S(); const x = put(p, "grassland", "Thekla's Lark"), t = put(p, "forest", "Coal Tit", { cache: 2 });
+  fire(s, rng, 0, "grassland"); assert.equal(s.q.length, 0); assert.equal(x.eggs, 0); assert.equal(t.cache, 2);
+  p.food.s = 1; fire(s, rng, 0, "grassland"); assert.equal(front(s).supply, true); assert.throws(() => eat(s, rng, "s", ["forest", 0]));
 });

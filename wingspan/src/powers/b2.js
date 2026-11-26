@@ -1,6 +1,6 @@
 // Engine handlers for group b2 (brown "when activated" powers). See the power registry contract.
 import { BIRD, HABS, HAB, HAB_SHORT, wingUnder } from "../../public/rules.js";
-import { ev, nm, fname, draw, drawTo, refillFeeder, feederSame, roll, dieFor, gainFood, adjacent, allBirds, span, room, foodTotal } from "../table.js";
+import { ev, nm, fname, draw, drawTo, refillFeeder, feederSame, roll, dieFor, gainFood, adjacent, allBirds, span, room, foodTotal, hasFood } from "../table.js";
 
 export const RUN = {};
 export const FX = {};
@@ -18,8 +18,8 @@ const others = (c) => c.s.players.map((_, k) => k).filter((k) => k !== c.pi);
 const win = (c) => { if (c.b?.hunter) c.hunted(); };
 const lay = (c, n) => { const k = Math.max(0, Math.min(n, BIRD[c.x.id].eggs - c.x.eggs)); c.x.eggs += k; return k; };
 const give = (c, f, qi) => { c.p.food[f]--; gainFood(c.s.players[qi], f); };
-// Discarding a nectar for a power puts it on the spent-nectar space of the bird's habitat.
-const pay = (c, f) => { c.p.food[f]--; if (f === "n") c.p.spent[c.hab]++; };
+// Printed "from your supply": cached food cannot pay these costs.
+const SUPPLY_ONLY = new Set(["Thekla's Lark"]);
 const eggWord = (k) => `${k} egg${k === 1 ? "" : "s"}`;
 const askGive = (c, fx, f, extra = {}) => {
   const rest = others(c);
@@ -69,18 +69,19 @@ FX.b2convAny = (c, it, v) => {
 };
 RUN.b2swap = (c) => {
   const [a, b] = c.args;
-  if (c.p.food[a] > 0) c.ask({ k: "pick", fx: "b2swap", a, b, optional: true, opts: [{ v: "yes", label: `Discard 1 ${fname(a)} to gain 1 ${fname(b)}` }] });
+  if (hasFood(c.p, a, "power")) c.ask({ k: "foods", fx: "b2swap", only: a, max: 1, b, optional: true });
 };
-FX.b2swap = (c, it) => { if (c.p.food[it.a] > 0) { pay(c, it.a); gainFood(c.p, it.b); c.say(`discarded 1 ${fname(it.a)} and gained 1 ${fname(it.b)}.`); } };
+FOODS.b2swap = (c, it, f) => { c.s.q.shift(); gainFood(c.p, it.b); c.say(`discarded 1 ${fname(f)} and gained 1 ${fname(it.b)}.`); };
 RUN.b2gainOrConv = (c) => {
   const [f, g] = c.args;
-  if (!(c.p.food[f] > 0)) { gainFood(c.p, f); return c.say(`gained 1 ${fname(f)}.`); }
+  if (!hasFood(c.p, f, "power")) { gainFood(c.p, f); return c.say(`gained 1 ${fname(f)}.`); }
   c.ask({ k: "pick", fx: "b2gainOrConv", f, g, opts: [{ v: "gain", label: `Gain 1 ${fname(f)}` }, { v: "conv", label: `Discard 1 ${fname(f)} to gain 1 ${fname(g)}` }] });
 };
 FX.b2gainOrConv = (c, it, v) => {
-  if (v === "conv" && c.p.food[it.f] > 0) { pay(c, it.f); gainFood(c.p, it.g); c.say(`discarded 1 ${fname(it.f)} and gained 1 ${fname(it.g)}.`); }
+  if (v === "conv" && hasFood(c.p, it.f, "power")) c.ask({ k: "foods", fx: "b2gainOrConv", only: it.f, max: 1, g: it.g, optional: false });
   else { gainFood(c.p, it.f); c.say(`gained 1 ${fname(it.f)}.`); }
 };
+FOODS.b2gainOrConv = (c, it, f) => { c.s.q.shift(); gainFood(c.p, it.g); c.say(`discarded 1 ${fname(f)} and gained 1 ${fname(it.g)}.`); };
 RUN.b2frigate = (c) => {
   const { s, pi } = c, n = s.players.length, items = [];
   for (let k = 0; k < n; k++) {
@@ -113,12 +114,12 @@ FX.b2pipit = (c, it, v) => {
 
 /* ---------------- eggs ---------------- */
 RUN.b2payLay = (c) => {
-  const [f, n] = c.args;
-  if (c.p.food[f] > 0 && room(c.x)) c.ask({ k: "pick", fx: "b2payLay", f, n: +n, optional: true, opts: [{ v: "yes", label: `Discard 1 ${fname(f)} to lay ${eggWord(+n)}` }] });
+  const [f, n] = c.args, supply = SUPPLY_ONLY.has(BIRD[c.x.id].name);
+  if (hasFood(c.p, f, supply ? null : "power") && room(c.x)) c.ask({ k: "foods", fx: "b2payLay", only: f, max: 1, n: +n, supply, optional: true });
 };
-FX.b2payLay = (c, it) => {
-  if (!c.x || !(c.p.food[it.f] > 0)) return;
-  pay(c, it.f); c.say(`discarded 1 ${fname(it.f)} and laid ${eggWord(lay(c, it.n))}.`);
+FOODS.b2payLay = (c, it, f) => {
+  c.s.q.shift(); if (!c.x) return;
+  c.say(`discarded 1 ${fname(f)} and laid ${eggWord(lay(c, it.n))}.`);
 };
 RUN.b2cacheLay = (c) => {
   const [f, n] = c.args;
@@ -129,13 +130,13 @@ FX.b2cacheLay = (c, it) => {
   c.p.food[it.f]--; c.x.cache++; c.say(`cached 1 ${fname(it.f)} and laid ${eggWord(lay(c, it.n))}.`);
 };
 RUN.b2discLay = (c) => {
-  const f = c.args[0], n = Math.min(c.p.food[f], BIRD[c.x.id].eggs - c.x.eggs);
-  if (n > 0) c.ask({ k: "pick", fx: "b2discLay", f, optional: true, opts: num(n).map((k) => ({ v: k, label: `Discard ${k} ${fname(f)}, lay ${eggWord(k)}` })) });
+  const f = c.args[0];
+  if (room(c.x) && hasFood(c.p, f, "power")) c.ask({ k: "foods", fx: "b2discLay", only: f, max: BIRD[c.x.id].eggs - c.x.eggs, count: 0, optional: true });
 };
-FX.b2discLay = (c, it, v) => {
-  if (!c.x) return;
-  const k = Math.min(+v, c.p.food[it.f], BIRD[c.x.id].eggs - c.x.eggs); if (k <= 0) return;
-  c.p.food[it.f] -= k; c.x.eggs += k; c.say(`discarded ${k} ${fname(it.f)} and laid ${eggWord(k)}.`);
+FOODS.b2discLay = (c, it, f) => {
+  if (!c.x) return c.s.q.shift();
+  lay(c, 1); it.count++; c.say(`discarded 1 ${fname(f)} and laid 1 egg.`);
+  if (it.count >= it.max || !room(c.x) || !hasFood(c.p, it.only, "power")) c.s.q.shift();
 };
 RUN.b2column = (c) => {
   let n = 0;
@@ -154,12 +155,11 @@ FX.b2bothLay = (c, it, v) => {
 RUN.b2tuckLay = (c) => { if (c.p.hand.length) c.ask({ k: "tuck", then: "b2tuckLay" }); };
 TUCK.b2tuckLay = (c) => { c.say("tucked a card from hand."); c.ask({ k: "layOn" }); };
 RUN.b2stitch = (c) => {
-  const opts = Object.keys(c.p.food).filter((f) => c.p.food[f] > 0).map((f) => ({ v: f, label: `Discard 1 ${fname(f)}` }));
-  if (opts.length && hasCards(c.s)) c.ask({ k: "pick", fx: "b2stitch", l: +c.args[0], o: +c.args[1], optional: true, opts });
+  if (hasFood(c.p, null, "power") && hasCards(c.s)) c.ask({ k: "foods", fx: "b2stitch", max: 1, l: +c.args[0], o: +c.args[1], optional: true });
 };
-FX.b2stitch = (c, it, v) => {
-  if (!c.x || !(c.p.food[v] > 0)) return;
-  pay(c, v); const id = draw(c.s, c.rng); if (!id) return c.say(`discarded 1 ${fname(v)}; the deck is empty.`);
+FOODS.b2stitch = (c, it, v) => {
+  c.s.q.shift(); if (!c.x) return;
+  const id = draw(c.s, c.rng); if (!id) return c.say(`discarded 1 ${fname(v)}; the deck is empty.`);
   c.s.discard.push(id);
   const left = BIRD[id].beakLeft, k = lay(c, left ? it.l : it.o);
   c.say(`discarded 1 ${fname(v)}, drew ${nm(id)} (beak points ${left ? "left" : "right"}) and laid ${eggWord(k)}.`);
@@ -392,20 +392,24 @@ FX.b2crossbillReroll = (c, it, v) => {
 FX.b2crossbillDie = (c, it, v) => crossbillDone(c, v, it.f);
 RUN.b2magpie = (c) => {
   const { p } = c, opts = [];
-  for (const f of Object.keys(p.food)) if (p.food[f] > 0) opts.push({ v: `f:${f}`, label: `Discard 1 ${fname(f)}` });
+  if (hasFood(p, null, "power")) opts.push({ v: "food", label: "Discard 1 food" });
   for (const o of allBirds(p)) if (o.x.eggs > 0) opts.push({ v: `e:${o.h}:${o.i}`, label: `Discard 1 egg from ${nm(o.x.id)}` });
   for (const id of p.hand) opts.push({ v: `c:${id}`, label: `Discard ${nm(id)}` });
   if (opts.length) c.ask({ k: "pick", fx: "b2magpie", optional: true, opts });
 };
-FX.b2magpie = (c, it, v) => {
-  const [kind, a, b] = String(v).split(":"), { p } = c;
-  if (kind === "f") { if (!(p.food[a] > 0)) return; pay(c, a); }
-  else if (kind === "e") { const x = p.board[a]?.[+b]; if (!x?.eggs) return; x.eggs--; }
-  else { const i = p.hand.indexOf(a); if (i < 0) return; c.s.discard.push(p.hand.splice(i, 1)[0]); }
-  c.say(`discarded ${kind === "f" ? `1 ${fname(a)}` : kind === "e" ? "1 egg" : "1 card"} to take 2 dice.`);
+const magpieDice = (c, what) => {
+  c.say(`discarded ${what} to take 2 dice.`);
   c.ask({ k: "food", n: 1, cache: true });
   c.ask({ k: "food", n: 1 });
 };
+FX.b2magpie = (c, it, v) => {
+  const [kind, a, b] = String(v).split(":"), { p } = c;
+  if (kind === "food") { if (hasFood(p, null, "power")) c.ask({ k: "foods", fx: "b2magpie", max: 1, optional: true }); return; }
+  if (kind === "e") { const x = p.board[a]?.[+b]; if (!x?.eggs) return; x.eggs--; }
+  else { const i = p.hand.indexOf(a); if (i < 0) return; c.s.discard.push(p.hand.splice(i, 1)[0]); }
+  magpieDice(c, kind === "e" ? "1 egg" : "1 card");
+};
+FOODS.b2magpie = (c, it, f) => { c.s.q.shift(); magpieDice(c, `1 ${fname(f)}`); };
 RUN.b2heron = (c) => {
   const f = c.args[0], { s } = c;
   refillFeeder(s, c.rng);
