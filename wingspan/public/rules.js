@@ -1,6 +1,9 @@
 // Featherfield shared rules data: foods, habitats, nests, powers, bonus cards, round goals and
 // scoring helpers. Imported by the Worker engine and by the browser client.
 import { BIRDS, BIRD } from "./birds.js";
+import { TEXT as B1 } from "./powers/b1.js";
+import { TEXT as B2 } from "./powers/b2.js";
+import { TEXT as X } from "./powers/x.js";
 export { BIRDS, BIRD };
 
 export const FOOD = {
@@ -35,6 +38,8 @@ export const MATS = {
     wetland: { spaces: row([1, 2, 2, 2, 3, 4], [1, 0, 1, 1, 1, 0], [0, 1, 0, 1, 0, 0]), pay: ["egg", "nectar"], trade: "Discard 1 egg or 1 nectar for 1 more card", reset: "Discard 1 food to reset the bird tray" },
   },
 };
+// Birds in play for these lobby options. Nectar-cost birds need the Oceania nectar dice and supply.
+export const inDeck = (b, opts) => (b.set === "b" || (b.set === "e" && opts.europe) || (b.set === "o" && opts.oceania) || (b.set === "p" && opts.promos)) && (opts.oceania || !b.cost.includes("n"));
 export const matOf = (opts) => MATS[opts?.oceania ? "oceania" : "base"];
 // Wingspan conditions: a flightless bird (len null) satisfies any of them.
 export const wingUnder = (b, cm) => b.len == null || b.len < cm;
@@ -45,7 +50,7 @@ export const EGG_COST = [0, 1, 1, 2, 2];
 export const NEST = { cup: "Cup", cavity: "Cavity", ground: "Ground", platform: "Platform", any: "Any nest", none: "No nest" };
 export const CUBES = [8, 7, 6, 5];
 export const DICE = { base: ["w", "s", "f", "b", "m", "w/s"], oceania: ["w", "s/n", "f", "b/n", "m", "w/s"] };
-export const SETS = { b: "Core", e: "Europe", o: "Oceania" };
+export const SETS = { b: "Core", e: "Europe", o: "Oceania", p: "Promo" };
 
 export const COLORS = {
   brown: { label: "When activated", bg: "#8a6440" },
@@ -64,6 +69,7 @@ const H = (k) => HAB[HAB_SHORT[k] ?? k]?.name ?? "";
 const cards = (n) => `${n} card${+n === 1 ? "" : "s"}`;
 const side = { L: "on your left", R: "on your right", LR: "on your left or right" };
 // Card text, written for this table. Each code is the rules engine's name for one real card power.
+const GROUP_TEXT = { ...B1, ...B2, ...X };
 export function powerText(code) {
   if (!code) return "";
   const [k, a, b, c, d] = code.split(":");
@@ -146,7 +152,7 @@ export function powerText(code) {
     wSmallGain: `Gain 1 ${F(a)} from the supply for each bird in your ${H(c)} with a wingspan under ${b} cm.`,
     wLapwing: "Reset the birdfeeder. Then gain 1 of each kind of food showing on it.",
     wTuckRow: "Tuck 1 card from the deck behind each bird in this habitat, this one included.",
-  }[k];
+  }[k] ?? GROUP_TEXT[k]?.(a, b, c, d);
   return t ?? code;
 }
 export const isHunter = (b) => b.hunter;

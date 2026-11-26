@@ -1,5 +1,5 @@
 // Featherfield client. Renders the server's view and turns clicks into actions.
-import { BIRD, BIRDS, FOOD, HAB, HABS, EGG_COST, NEST, COLORS, CUBES, SETS, BONUS_BY, GOAL_BY, GOAL_PTS, REGIONS, matOf, wingText, powerText, playCost, bonusPoints, tally } from "./rules.js";
+import { BIRD, BIRDS, FOOD, HAB, HABS, EGG_COST, NEST, COLORS, CUBES, SETS, BONUS_BY, GOAL_BY, GOAL_PTS, REGIONS, matOf, inDeck, wingText, powerText, playCost, bonusPoints, tally } from "./rules.js";
 import { birdSVG, FOOD_SVG, NEST_SVG, rangeSVG } from "./paint.js";
 
 const $ = (q, r = document) => r.querySelector(q);
@@ -125,9 +125,10 @@ function renderLobby() {
   $("#lobbyOpts").innerHTML = `
     <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="europe" ${S.opts.europe ? "checked" : ""} ${lock}><b>Europe</b><span>${BIRDS.filter((b) => b.set === "e").length} European birds, round-end powers, and new bonus cards and goals.</span></label>
     <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="oceania" ${S.opts.oceania ? "checked" : ""} ${lock}><b>Oceania</b><span>${BIRDS.filter((b) => b.set === "o").length} birds, the Oceania player mat, nectar as a wild food that washes away at round end, game-end powers, nectar majorities.</span></label>
+    <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="promos" ${S.opts.promos ? "checked" : ""} ${lock}><b>Promo packs</b><span>${BIRDS.filter((b) => b.set === "p").length} birds from the six regional promo packs${S.opts.oceania ? "" : " (nectar eaters need Oceania)"}.</span></label>
     <div class="opt-row locked" style="grid-template-columns:1fr"><b>Round goals</b><span>Competitive ranks players each round. Friendly gives 1 point per item, up to 5.</span>
       <div class="seg" style="margin-top:6px"><button type="button" data-goals="compete" aria-pressed="${S.opts.goals === "compete"}" ${lock}>Competitive</button><button type="button" data-goals="friendly" aria-pressed="${S.opts.goals === "friendly"}" ${lock}>Friendly</button></div></div>`;
-  const n = BIRDS.filter((b) => b.set === "b" || (S.opts.europe && b.set === "e") || (S.opts.oceania && b.set === "o")).length;
+  const n = BIRDS.filter((b) => inDeck(b, S.opts)).length;
   $("#startBtn").hidden = !S.isHost;
   $("#lobbyNote").textContent = S.isHost ? `${n} birds in the deck. Start when everyone is seated.` : `Waiting for ${S.players[S.host]?.name ?? "the host"} to start. ${n} birds in the deck.`;
 }

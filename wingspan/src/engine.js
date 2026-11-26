@@ -2,7 +2,7 @@
 // Turn flow is a queue (s.q) of steps. Automatic steps resolve at once; prompt steps wait for
 // the named player's answer. The room calls act() for every message and then sends view().
 import { BIRD, BIRDS, HAB, HABS, EGG_COST, CUBES, BONUS, GOALS, GOAL_BY, GOAL_PTS, BASE_FOODS, HAB_SHORT,
-  matOf, covers, playCost, rankPoints, tally } from "../public/rules.js";
+  matOf, inDeck, covers, playCost, rankPoints, tally } from "../public/rules.js";
 import { fail, shuffle, ev, nm, fname, allBirds, span, room, eggTotal, foodTotal, gainFood, draw, drawTo, refillFeeder, feederSame, refillTray, resetTray, takeDie } from "./table.js";
 import { pink, runPower, answerPower } from "./powers.js";
 export { shuffle };
@@ -14,7 +14,7 @@ const newPlayer = (id, name, n) => ({ id, name, color: SEATS[n], hand: [], bonus
 const idxOf = (s, id) => s.players.findIndex((p) => p.id === id);
 
 export function createRoom(code, name, id) {
-  return { code, host: id, phase: "lobby", opts: { europe: true, oceania: false, goals: "compete" }, players: [newPlayer(id, name, 0)],
+  return { code, host: id, phase: "lobby", opts: { europe: true, oceania: true, promos: true, goals: "compete" }, players: [newPlayer(id, name, 0)],
     deck: [], discard: [], tray: [], bonusDeck: [], feeder: [], dice: "base", goals: [], goalCounts: [], round: 0, first: 0, turn: 0, q: [], after: [], seq: 0, events: [], final: null, winners: null };
 }
 export function join(s, name, id) {
@@ -26,8 +26,8 @@ export function join(s, name, id) {
 
 /* ---------------- lobby & setup ---------------- */
 function begin(s, rng) {
-  const sets = ["b", ...(s.opts.europe ? ["e"] : []), ...(s.opts.oceania ? ["o"] : [])];
-  s.deck = shuffle(BIRDS.filter((b) => sets.includes(b.set)).map((b) => b.id), rng); s.discard = [];
+  const sets = ["b", ...(s.opts.europe ? ["e"] : []), ...(s.opts.oceania ? ["o"] : []), ...(s.opts.promos ? ["p"] : [])];
+  s.deck = shuffle(BIRDS.filter((b) => inDeck(b, s.opts)).map((b) => b.id), rng); s.discard = [];
   s.bonusDeck = shuffle(BONUS.filter((b) => sets.includes(b.set)).map((b) => b.id), rng);
   s.goals = shuffle(GOALS.filter((g) => sets.includes(g.set)).map((g) => g.id), rng).slice(0, 4);
   s.goalCounts = []; s.after = [];
@@ -81,13 +81,17 @@ function roundScore(s, rng) {
   ev(s, null, `Round ${s.round} goal (${goal.text}) scored.`, { goal: s.round });
   for (const p of s.players) { p.used = 0; p.cubes = { forest: 0, grassland: 0, wetland: 0, play: p.cubes.play }; }
   resetTray(s, rng);
-  if (s.round >= 4) return gameEnd(s, rng);
+  if (s.round >= 4) {
+    // Game-end powers may ask questions, so they queue before final scoring.
+    s.players.forEach((p, pi) => { for (const { x, h, i } of allBirds(p)) if (BIRD[x.id].color === "yellow") s.q.push({ p: pi, k: "power", hab: h, i }); });
+    s.q.push({ p: s.turn, k: "gameEnd" });
+    return;
+  }
   for (const p of s.players) p.cubes.play = 0;
   s.round++; s.first = (s.first + 1) % s.players.length; s.turn = s.first; startTurn(s);
   ev(s, null, `Round ${s.round}. ${CUBES[s.round - 1]} actions each.`, { round: s.round });
 }
-function gameEnd(s, rng) {
-  s.players.forEach((p, pi) => { for (const { x, h, i } of allBirds(p)) if (BIRD[x.id].color === "yellow") runPower(s, pi, h, i, rng); });
+function gameEnd(s) {
   if (s.opts.oceania) for (const h of HABS) { const pts = rankPoints(s.players.map((p) => p.spent[h]), [5, 2]); s.players.forEach((p, i) => (p.nectarPts += pts[i])); }
   s.final = s.players.map((p) => tally(p, s));
   const best = Math.max(...s.final.map((t) => t.total));
@@ -160,7 +164,7 @@ function playBird(s, pi, a, extra, rng) {
   ev(s, pi, `played ${b.name} in the ${HAB[hab].name}${a.onTop != null ? " on top of another bird" : a.replace != null ? ", replacing a bird" : ""}.`, { bird: a.bird });
   const steps = [];
   if (white && b.color === "white") steps.push({ p: pi, k: "power", hab, i: at });
-  steps.push({ p: pi, k: "pinkFire", kind: "play", hab });
+  steps.push({ p: pi, k: "pinkFire", kind: "play", hab, bird: a.bird });
   if (!extra) steps.push({ p: pi, k: "endTurn" });
   s.q.unshift(...steps);
 }
@@ -174,6 +178,7 @@ function run(s, rng) {
     if (it.k === "power") { s.q.shift(); runPower(s, it.p, it.hab, it.i, rng); continue; }
     if (it.k === "pinkFire") { s.q.shift(); pink(s, it.p, it.kind, { ...it, gained: p.turnFood }, rng); continue; }
     if (it.k === "roundScore") { s.q.shift(); roundScore(s, rng); continue; }
+    if (it.k === "gameEnd") { s.q.shift(); gameEnd(s); continue; }
     if (it.k === "endTurn") {
       if (p.endDiscard > 0 && p.hand.length) { s.q.unshift({ p: it.p, k: "card", n: Math.min(p.endDiscard, p.hand.length) }); p.endDiscard = 0; continue; }
       s.q.shift(); endTurn(s, rng); continue;
@@ -203,7 +208,7 @@ export function act(s, id, a, rng = Math.random) {
     case "opts": {
       if (s.phase !== "lobby") fail("Options are locked once the game starts.");
       if (id !== s.host) fail("Only the host can change options.");
-      for (const k of ["europe", "oceania"]) if (k in a) s.opts[k] = !!a[k];
+      for (const k of ["europe", "oceania", "promos"]) if (k in a) s.opts[k] = !!a[k];
       if (a.goals === "compete" || a.goals === "friendly") s.opts.goals = a.goals;
       return;
     }

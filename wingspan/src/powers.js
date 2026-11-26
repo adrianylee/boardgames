@@ -3,6 +3,35 @@
 import { BIRD, HABS, HAB_SHORT, NEST_SHORT, BONUS_BY, bonusPoints, wingUnder, wingOver, wingText, isHunter } from "../public/rules.js";
 import { fail, ev, nm, fname, allBirds, span, room, nestOk, foodTotal, eggTotal, gainFood, spendFood, draw, drawTo, roll, refillFeeder, resetTray,
   dieFor, takeDie, layBest, adjacent } from "./table.js";
+import * as B1 from "./powers/b1.js";
+import * as B2 from "./powers/b2.js";
+import * as X from "./powers/x.js";
+
+// Group registries (see src/powers/*.js): power code -> handler, prompt effect -> handler.
+const GROUPS = [B1, B2, X];
+const REG = Object.fromEntries(["RUN", "FX", "FOODS", "TUCK", "PINK"].map((k) => [k, Object.assign({}, ...GROUPS.map((g) => g[k]))]));
+
+// Everything a power handler needs about the bird whose power runs (s.players[pi].board[hab][idx]).
+export function makeCtx(s, pi, hab, idx, rng, args = []) {
+  const p = s.players[pi], x = p.board[hab]?.[idx], b = x && BIRD[x.id];
+  const ctx = {
+    s, pi, p, x, b, hab, idx, rng, args,
+    say: (m) => ev(s, pi, `${b?.name ?? "Power"}: ${m}`),
+    ask: (o) => s.q.unshift({ p: pi, hab, i: idx, ...o }),
+    hunted: () => pink(s, pi, "hunt", {}, rng),
+    pink: (kind, data = {}) => pink(s, pi, kind, data, rng),
+    tuckFromDeck: (n, target = x) => tuckFromDeck(s, pi, target, n, rng),
+    tuckCard: (target = x) => tuckCard(s, pi, target, rng),
+    run: (code) => runPower(s, pi, hab, idx, rng, code),
+    pickPlayer: (fx, extra = {}) => {
+      const opts = others(s, pi).filter(extra.who ?? (() => true));
+      if (!opts.length) return ctx.say("no other player qualifies.");
+      if (opts.length === 1) return pickEffect(s, pi, { hab, i: idx, fx, ...extra, who: undefined }, opts[0], rng);
+      ctx.ask({ k: "pick", fx, ...extra, who: undefined, opts: opts.map((v) => ({ v, label: s.players[v].name })) });
+    },
+  };
+  return ctx;
+}
 
 const isBrown = (id) => BIRD[id].color === "brown";
 const copies = (code) => /^(repeat|repeatHunt|copy)/.test(code ?? "");
@@ -11,6 +40,8 @@ const others = (s, pi) => s.players.map((_, k) => k).filter((k) => k !== pi);
 // Tucks fire the "when another player tucks" pink powers.
 function tuckFromDeck(s, pi, x, n, rng) { let k = 0; for (; k < n && draw(s, rng); k++) x.tuck++; if (k) pink(s, pi, "tuck", {}, rng); return k; }
 function tuckCard(s, pi, x, rng) { x.tuck++; pink(s, pi, "tuck", {}, rng); }
+
+const where = (p, x) => { for (const h of HABS) { const i = p.board[h].indexOf(x); if (i >= 0) return [h, i]; } return [null, -1]; };
 
 /* ---------------- once between turns (pink) ---------------- */
 export function pink(s, actor, kind, data, rng) {
@@ -28,7 +59,7 @@ export function pink(s, actor, kind, data, rng) {
       else if (c === "pFoodCache" && kind === "food" && data.gained?.includes(a)) { x.cache++; say(`cached 1 ${fname(a)}.`); }
       else if (c === "pFoodFeeder" && kind === "food") s.after.push({ p: qi, id: x.id, foods: a });
       else if (c === "pTuck" && kind === "tuck") { if (draw(s, rng)) { x.tuck++; say("tucked a card from the deck."); } else used = false; }
-      else used = false;
+      else used = !!REG.PINK[c]?.(Object.assign(makeCtx(s, qi, ...where(q, x), rng, [a, bb]), { actor }), kind, data);
       if (used) x.pk = true;
     }
   }
@@ -183,7 +214,7 @@ export function runPower(s, pi, hab, idx, rng, code) {
     case "wSmallGain": { const n = p.board[HAB_SHORT[cc]].filter((o) => wingUnder(BIRD[o.id], +bb)).length; gainFood(p, a, n); say(`gained ${n} ${fname(a)}.`); break; }
     case "wLapwing": { refillFeeder(s, rng); const kinds = [...new Set(s.feeder.flatMap((f) => f.split("/")))]; for (const f of kinds) gainFood(p, f); say(`reset the feeder and gained ${kinds.map(fname).join(", ")}.`); break; }
     case "wTuckRow": for (const o of p.board[hab]) tuckFromDeck(s, pi, o, 1, rng); say("tucked a card behind each bird in this habitat."); break;
-    default: break; // wCardPay, wSideways, wOnTop and wReplace change how the bird is played; see playBird().
+    default: REG.RUN[c]?.(makeCtx(s, pi, hab, idx, rng, [a, bb, cc, dd])); break; // wCardPay, wSideways, wOnTop, wReplace: see playBird().
   }
 }
 // Every other bird in this bird's row and column (Australian Magpie).
@@ -222,7 +253,7 @@ function pickEffect(s, pi, it, v, rng) {
       if (drawn.length) s.q.unshift({ p: pi, hab: it.hab, i: it.i, k: "bonusPick", opts: drawn, keep: it.keep });
       return;
     }
-    default: fail("Unknown choice.");
+    default: if (!REG.FX[it.fx]) fail("Unknown choice."); REG.FX[it.fx](makeCtx(s, pi, it.hab, it.i, rng), it, v);
   }
 }
 
@@ -244,7 +275,8 @@ export function answerPower(s, pi, p, it, a, rng) {
         return true;
       }
       s.q.shift();
-      if (it.then === "tuckDraw") { drawTo(s, p, 1, rng); say("tucked a card and drew 1."); }
+      if (REG.TUCK[it.then]) REG.TUCK[it.then](makeCtx(s, pi, it.hab, it.i, rng), it, target);
+      else if (it.then === "tuckDraw") { drawTo(s, p, 1, rng); say("tucked a card and drew 1."); }
       else if (it.then === "tuckEgg") { if (room(x)) x.eggs++; say("tucked a card and laid an egg."); }
       else if (it.then === "tuckFood") { gainFood(p, it.f); say(`tucked a card and gained 1 ${fname(it.f)}.`); }
       else if (it.then === "tuckAllGain") { for (const q of s.players) gainFood(q, it.f); say(`tucked a card; every player gained 1 ${fname(it.f)}.`); }
@@ -287,6 +319,7 @@ export function answerPower(s, pi, p, it, a, rng) {
       if (it.fx === "trade") { s.q.shift(); s.q.unshift({ p: pi, k: "chooseFood", n: 1, not: f }); }
       else if (it.fx === "discardPlay") { s.q.shift(); ev(s, pi, `${nm(x.id)}: discarded 1 ${fname(f)}.`); s.q.unshift({ p: pi, hab: it.hab, i: it.i, k: "playExtra", target: it.target }); }
       else if (it.fx === "roundTuck") { it.count++; tuckFromDeck(s, pi, x, 1, rng); if (it.count >= it.max || !(it.only ? p.food[it.only] : foodTotal(p))) s.q.shift(); }
+      else if (REG.FOODS[it.fx]) REG.FOODS[it.fx](makeCtx(s, pi, it.hab, it.i, rng), it, f);
       else if (it.fx === "kea") { if (s.bonusDeck.length) it.drawn.push(s.bonusDeck.pop()); if (!foodTotal(p) || !s.bonusDeck.length) { s.q.shift(); s.q.unshift({ p: pi, k: "bonusPick", opts: it.drawn, keep: 1 }); } }
       return true;
     }

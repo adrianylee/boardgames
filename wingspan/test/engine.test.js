@@ -9,7 +9,7 @@ function table(n = 2, opts = {}, seed = 7) {
   const rng = seeded(seed);
   const s = createRoom("ABCD", "Ana", "a");
   for (let i = 1; i < n; i++) join(s, "P" + i, "p" + i);
-  act(s, "a", { type: "opts", ...opts }, rng);
+  act(s, "a", { type: "opts", europe: false, oceania: false, promos: false, ...opts }, rng);
   act(s, "a", { type: "start" }, rng);
   for (const p of s.players) act(s, p.id, { type: "setup", birds: p.setup.birds.slice(0, 2), food: ["w", "s", "f"], bonus: p.setup.bonus[0] }, rng);
   return { s, rng };
@@ -22,7 +22,7 @@ const eggsOf = (p) => ["forest", "grassland", "wetland"].flatMap((h) => p.board[
 const spanOf = (row) => row.reduce((a, x) => a + (x.wide ? 2 : 1), 0);
 
 test("deck data is complete and every power has card text", () => {
-  assert.equal(BIRDS.length, 169);
+  assert.equal(BIRDS.length, 506);
   for (const b of BIRDS) {
     assert.ok(b.name && b.hab.length && b.nest && (b.len === null || b.len > 0) && b.range.length && b.cols.length === 3, b.name);
     assert.equal(!!b.power, !!b.color, b.name);
@@ -212,8 +212,8 @@ function bot(s, rng) {
 
 test("many full games reach scoring with every power in play", () => {
   const ran = new Set();
-  for (let seed = 1; seed <= 60; seed++) {
-    const opts = [{}, { europe: true }, { europe: true, oceania: true }, { goals: "friendly", oceania: true, europe: false }][seed % 4];
+  for (let seed = 1; seed <= 120; seed++) {
+    const opts = [{ europe: true, oceania: true, promos: true }, { europe: true, promos: true }, { europe: true, oceania: true }, { goals: "friendly", oceania: true, europe: true, promos: true }][seed % 4];
     const { s, rng } = table(2 + (seed % 4), opts, seed);
     let guard = 0;
     while (s.phase === "play" && guard++ < 20000) {
