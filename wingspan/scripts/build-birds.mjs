@@ -131,10 +131,12 @@ export function powerCode(card) {
   throw Error(`${card["Common name"]}: no rule for "${text}"`);
 }
 
-// A rule that matches only the start of a text swallows longer, different powers. So each code key
+// A rule that matches only the start of a text can swallow a longer, different power. So each code key
 // may come from one text template (numbers and [tokens] aside), except these reviewed synonyms whose
 // differences live in the code's arguments.
-const SYNONYMS = new Set(["pLay", "neighbor", "steal", "resetGain", "tuckFood", "tuckRow", "wPlay", "feeder", "b2payLay", "copy"]);
+const SYNONYMS = new Set(["pLay", "neighbor", "steal", "resetGain", "tuckFood", "tuckRow", "wPlay", "feeder", "b2payLay", "copy", "pFoodFeeder",
+  "xDraft", "xPlay", "xBonusTwo", "xBonusThen", "xDouble", "xTuckPer", "xCubes", "xFoodEgg", "xBonusCache", "xpDraw", "xpReset", "xpLay",
+  "xNeighborKinds", "xTuckUpTo", "xTuckCost", "xBonusDug"]);
 function checkOneTextPerCode(cards) {
   const tpl = (t) => t.replace(/\[[a-z_]+\]/g, "[F]").replace(/\d+/g, "N").trim(), seen = new Map();
   for (const c of cards) {

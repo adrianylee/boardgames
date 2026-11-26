@@ -174,3 +174,9 @@ button.bonus { text-align:left; cursor:pointer; } button.bonus:hover { border-st
 .c-foot span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .rm { flex:0 0 auto; width:42px; height:20px; } .rm polygon { fill:#d9d3c2; stroke:none; } .rm polygon.on { fill:var(--blue); }
 .slot-mark { position:absolute; bottom:4px; right:8px; font-size:20px; font-weight:700; color:var(--ink); opacity:.75; letter-spacing:2px; }
+#prompt.tall { border-radius:18px; padding:8px 14px; }
+#prompt .chooser { flex-wrap:wrap; justify-content:center; }
+#prompt .chooser .card { width:146px; height:172px; grid-template-rows:auto auto auto minmax(0,1fr) auto auto auto; font-size:14px; }
+#prompt .chooser .card.sel { box-shadow:0 0 0 3px #fff; transform:translateY(-4px); }
+#prompt .btn[aria-pressed="true"] { background:#fff; color:var(--blue); }
+.tray .card.sel { box-shadow:0 0 0 3px var(--blue); transform:translateY(-4px); }

@@ -175,7 +175,7 @@ FOODS.b1Tragopan = (c, it, f) => {
   c.pickPlayer("b1TragopanGive", { f });
 };
 FX.b1TragopanGive = (c, it, v) => {
-  c.s.players[v].food[it.f]++; const n = lay(c.x, 2);
+  gainFood(c.s.players[v], it.f); const n = lay(c.x, 2);
   c.say(`gave 1 ${fname(it.f)} to ${c.s.players[v].name} and laid ${n} eggs.`);
 };
 RUN.b1Nutcracker = (c) => nut(c, []);

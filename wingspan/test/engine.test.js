@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoom, join, act, view, settle } from "../src/engine.js";
-import { BIRDS, BIRD, MATS, covers, autoPay, playCost, rankPoints, powerText, BONUS, GOALS } from "../public/rules.js";
+import { BIRDS, BIRD, MATS, inDeck, covers, autoPay, playCost, cachedFood, rankPoints, powerText, BONUS, GOALS } from "../public/rules.js";
 
 const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -167,7 +167,7 @@ test("hunts treat flightless birds as any wingspan", () => {
 test("Goshawk can pay its mice with cards", () => {
   const gos = named("Northern Goshawk");
   assert.equal(playCost(gos, none(), 1), null);
-  assert.deepEqual(playCost(gos, { ...none(), m: 1 }, 1), { pay: ["m"], cards: 1 });
+  assert.deepEqual(playCost(gos, { ...none(), m: 1 }, 1), { pay: ["m"], cards: 1, cached: [] });
 });
 
 // A seeded bot that answers every prompt kind. Any engine error fails the test.
@@ -179,9 +179,11 @@ function bot(s, rng) {
   switch (v.k) {
     case "act": case "playExtra": {
       const fits = (id, h) => BIRD[id].hab.includes(h) && (!v.target || v.target === h) && spanOf(p.board[h]) + (BIRD[id].power === "wSideways" ? 2 : 1) <= 5;
-      const id = p.hand.find((c) => BIRD[c].hab.some((h) => fits(c, h)) && playCost(BIRD[c], p.food, p.hand.length - 1, s.opts.oceania));
+      const pool = v.cards ?? (v.from === "tray" ? s.tray : p.hand);
+      const id = pool.find((c) => BIRD[c].hab.some((h) => fits(c, h)) && (v.free || playCost(BIRD[c], p.food, p.hand.length - (pool === p.hand ? 1 : 0), s.opts.oceania, cachedFood(p, "play"))));
       const h = id && BIRD[id].hab.find((k) => fits(id, k));
-      if (id && eggsOf(p) >= [0, 1, 1, 2, 2][spanOf(p.board[h])] && r() < 0.6) return send({ type: "play", bird: id, hab: h });
+      const eggCost = id && (v.free || v.noEgg ? 0 : Math.max(0, [0, 1, 1, 2, 2][spanOf(p.board[h])] - (v.eggOff ?? 0)));
+      if (id && eggsOf(p) >= eggCost && r() < 0.6) return send({ type: "play", bird: id, hab: h });
       return send(v.k === "act" ? { type: "action", hab: ["forest", "grassland", "wetland"][Math.floor(r() * 3)] } : { type: "skip" });
     }
     case "food": { const i = s.feeder.findIndex((f) => !v.only || f.split("/").some((k) => v.only.includes(k))); return send(i >= 0 ? { type: "die", i, f: v.only?.[0] } : { type: "reroll" }); }
@@ -190,10 +192,15 @@ function bot(s, rng) {
     case "cards": return send({ type: "draw", from: r() < 0.5 && s.tray.length ? 0 : "deck" });
     case "chooseFood": return send({ type: "food", f: [...(v.only ?? "wsfbm")].find((f) => f !== v.not) });
     case "bonusPick": return send({ type: "bonus", id: v.opts[0] });
-    case "tuck": return send(r() < 0.8 ? { type: "tuck", card: p.hand[0] } : { type: "skip" });
-    case "card": return send({ type: "card", card: p.hand[0] });
+    case "tuck": return send(r() < 0.8 ? { type: "tuck", card: p.hand.find((c) => !v.only || v.only.includes(c)) } : { type: "skip" });
+    case "card": return send(v.optional && r() < 0.5 ? { type: "skip" } : { type: "card", card: p.hand[0] });
+    case "bird": return send(v.optional && r() < 0.2 ? { type: "skip" } : { type: "egg", hab: v.only[0][0], i: v.only[0][1] });
     case "pick": return send(r() < 0.85 || !v.optional ? { type: "pick", v: v.opts[0].v } : { type: "skip" });
-    case "foods": { const f = food.find((k) => !v.only || v.only.includes(k)); return send(f && r() < 0.7 ? { type: "food", f } : { type: "skip" }); }
+    case "foods": {
+      const f = food.find((k) => !v.only || v.only.includes(k)), t = v.supply ? null : cachedFood(p, "power").find((o) => !v.only || v.only.includes(o.f));
+      if (v.optional !== false && r() >= 0.7) return send({ type: "skip" });
+      return send(f ? { type: "food", f } : t ? { type: "food", f: t.f, from: [t.h, t.i] } : { type: "skip" });
+    }
     case "trayPick": return send({ type: "draw", from: s.tray.findIndex((t) => !v.only || v.only.includes(t)) });
     case "repeat": return send({ type: "bird", i: v.opts[0] });
     case "trade": {
@@ -211,10 +218,18 @@ function bot(s, rng) {
 }
 
 test("many full games reach scoring with every power in play", () => {
-  const ran = new Set();
+  // Every game starts with one bird in each habitat, dealt in turn from all the birds with a power, so each
+  // power sits on a board in some game whatever the bots choose to play.
+  const ran = new Set(), waiting = [];
+  const deal = (s, p, h) => {
+    if (!waiting.some((b) => inDeck(b, s.opts) && b.hab.includes(h))) waiting.push(...BIRDS.filter((b) => b.power));
+    const b = waiting.splice(waiting.findIndex((o) => inDeck(o, s.opts) && o.hab.includes(h)), 1)[0];
+    p.board[h].push({ id: b.id, eggs: 0, cache: 0, tuck: 0, ...(b.power === "wSideways" ? { wide: true } : {}) });
+  };
   for (let seed = 1; seed <= 120; seed++) {
     const opts = [{ europe: true, oceania: true, promos: true }, { europe: true, promos: true }, { europe: true, oceania: true }, { goals: "friendly", oceania: true, europe: true, promos: true }][seed % 4];
     const { s, rng } = table(2 + (seed % 4), opts, seed);
+    for (const p of s.players) for (const h of ["forest", "grassland", "wetland"]) deal(s, p, h);
     let guard = 0;
     while (s.phase === "play" && guard++ < 20000) {
       for (const p of s.players) for (const h of ["forest", "grassland", "wetland"]) for (const x of p.board[h]) ran.add(x.id);
