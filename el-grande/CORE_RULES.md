@@ -6,7 +6,7 @@ These rules refer to PDF page numbers in the supplied 2023 rulebook, identified 
 
 Gain points through majorities in regions and the Castillo. Play nine rounds with general scorings after rounds 3, 6, and 9. Highest total points wins. Tied players share victory. [Rules pp. 4, 8]
 
-For 4-5 players, use that side of the board. Remove the ten New Regency cards and four Old Hands cards. Divide the remaining 41 Action cards into four shuffled ten-card stacks and the one-card fifth stack, Your Majesty. Each player takes 13 Power cards numbered 1-13, a Secret disc, and 30 Caballeros. [Rules pp. 2-3]
+For 4-5 players, use that side of the board. Remove the ten New Regency cards and four Old Hands cards. Divide the remaining 41 Action cards into four shuffled ten-card stacks and the one-card fifth stack, Your Majesty. The engine's base pack instead uses the user's 45-card deck in `data/deck-spec.md`, with 11 cards in each of stacks 1 to 4. Each player takes 13 Power cards numbered 1-13, a Secret disc, and 30 Caballeros. [Rules pp. 2-3]
 
 Shuffle nine Region cards. Draw the King's starting region. Give each player a different remaining starting region with their Grande and two Caballeros. Put seven Caballeros in each player's Court and the remaining 21 in their Province. The Court is available reserve. The Province is general supply. Put scoring markers at zero, the Castillo at its space, and both Scoring tiles beside the board. Choose the initial first player as described in the source or supply that player explicitly. [Rules pp. 2-3]
 
@@ -20,7 +20,7 @@ Shuffle nine Region cards. Draw the King's starting region. Give each player a d
 6. After all turns, discard every unchosen Action card except Your Majesty. The player who played the lowest Power value receives the First Player marker. Discard played Power cards and advance the round marker.
 7. Resolve a general scoring if the round was 3, 6, or 9. Otherwise begin the next round.
 
-Power cards are normally single use. Recruitment is based on printed recruitment icons, not a formula derived from the Power value. Power 9 recruits two. Powers 12 and 13 recruit none. Other values require their verified printed data. If Province cannot meet recruitment, the player may return their own Caballeros from eligible regions to Court. Never take them from the King's region or Castillo. You may recruit fewer. [Rules pp. 4-7]
+Power cards are normally single use. Recruitment follows the printed icons: 1-2 recruit 5, 3-4 recruit 4, 5-6 recruit 3, 7-9 recruit 2, 10-11 recruit 1, 12-13 recruit none. The rulebook shows 9, 12 and 13; the rest come from the user's deck spec. If Province cannot meet recruitment, the player may return their own Caballeros from eligible regions to Court. Never take them from the King's region or Castillo. You may recruit fewer. [Rules pp. 4-7]
 
 ## Placement and movement
 

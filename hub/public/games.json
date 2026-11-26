@@ -522,5 +522,16 @@
     "url": "https://porkerface.beancryptomogul.workers.dev/",
     "bg": "#120a07",
     "cover": { "type": "image", "src": "covers/porkerface.webp?v=2" }
+  },
+  {
+    "id": "el-grande",
+    "name": "El Grande",
+    "kind": "Area majority",
+    "blurb": "Send your caballeros across Spain, follow the King and hold the most regions when they score.",
+    "players": "3–5",
+    "time": "60 min",
+    "url": "https://el-grande.beancryptomogul.workers.dev/",
+    "bg": "linear-gradient(180deg,#d9a171,#014b61)",
+    "cover": { "type": "image", "src": "covers/el-grande.webp" }
   }
 ]
