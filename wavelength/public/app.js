@@ -67,7 +67,7 @@ const nameAt=i=>state?.players[i]?.name??'Someone';
 const fadeTimers={};
 function fadeLater(kind,window){clearTimeout(fadeTimers[kind]);render();fadeTimers[kind]=setTimeout(render,window+50);}
 function onNudge(e){if(!state)return;const me=myIndex();if(e.from===me){nudgeMark={key:pressed,count:e.count,until:Date.now()+NUDGE_WINDOW};fadeLater('nudge',NUDGE_WINDOW);}if(e.to.includes(me)){bell();shake();notice(nameAt(e.from)+' nudged you'+(e.count>1?' ×'+e.count:'')+'.','nudged');}}
-function onCelebrate(e){const ribbons=e.n%2===0;burst(e.n,ribbons,ribbons?'confetti-pop-sound-effect.mp3':'confetti-pop.mp3');cheerMark={n:e.n,until:Date.now()+CHEER_WINDOW};fadeLater('cheer',CHEER_WINDOW);if(e.n===1&&e.from!==myIndex())notice(nameAt(e.from)+' sends congratulations.');}
+function onCelebrate(e){const ribbons=e.n%2===0&&state?.phase==='over';burst(e.n,ribbons,ribbons?'confetti-pop-sound-effect.mp3':'confetti-pop.mp3');cheerMark={n:e.n,until:Date.now()+CHEER_WINDOW};fadeLater('cheer',CHEER_WINDOW);if(e.n===1&&e.from!==myIndex())notice(nameAt(e.from)+(state.phase==='over'?' sends congratulations.':' cheers.'));}
 // Every screen sees the same state change, so a local burst on bullseye or game end is already in sync.
 function autoCelebrate(prev,next){if(!prev||prev.code!==next.code)return;const shown=s=>s.phase==='reveal'||s.phase==='over',afterScreen=900;
  if(next.phase==='over'&&prev.phase!=='over')setTimeout(()=>{burst(next.round,true,'confetti-pop-sound-effect.mp3');setTimeout(()=>burst(next.round+1,false),700);},afterScreen);
@@ -97,7 +97,7 @@ const dot=p=>'<span class="pdot" style="--player:'+p.color+'"></span>';
 const byId=id=>state.players.find(p=>p.id===id);
 function badge(key){return nudgeMark&&nudgeMark.key===key&&Date.now()<nudgeMark.until?'<span class="press-count">×'+nudgeMark.count+'</span>':'';}
 function nudgeButton(){const s=state,w=s.waiting||[];if(s.phase==='over'||!w.length||w.includes(s.me))return '';const who=w.length===1?byId(w[0])?.name:s.mode==='coop'?'guessers':teamName(byId(w[0])?.team);return '<button class="secondary nudge" data-nudge="">'+ICON.bell+'<span>Nudge '+esc(who)+'</span>'+badge('nudge:')+'</button>';}
-function cheerButton(){const n=cheerMark&&Date.now()<cheerMark.until?'<span class="celebrate-count">×'+cheerMark.n+'</span>':'';return '<button class="secondary congrats" data-celebrate>'+ICON.party+'<span>Congratulate</span>'+n+'</button>';}
+function cheerButton(label){const n=cheerMark&&Date.now()<cheerMark.until?'<span class="celebrate-count">×'+cheerMark.n+'</span>':'';return '<button class="secondary congrats" data-celebrate>'+ICON.party+'<span>'+label+'</span>'+n+'</button>';}
 const canStart=s=>s.mode==='coop'?s.players.length>=2:[0,1].every(t=>s.players.filter(p=>p.team===t).length>=2);
 
 // Turn banner: who is the Psychic, the one action, and the buttons for it.
@@ -117,8 +117,8 @@ function banner(){const s=state,me=byId(s.me),psychic=s.psychic===s.me,P=byId(s.
   if(psychic&&['guess','side'].includes(s.phase))acts+='<span class="quiet-chip" title="Psychic stays quiet until the reveal">'+ICON.quiet+'Stay quiet</span>';
   if(s.phase==='reveal'){title=s.mode==='coop'?'+'+r.points:'+'+r.points+' '+teamName(r.team)+(r.opponent?' · +1 '+teamName(1-r.team):'');
    sub=(r.bullseye?'Bullseye · ':'')+(s.mode==='coop'?s.remaining+' cards left':s.suddenRemaining!==null?'Sudden death':'Round '+s.round);
-   acts=cheerButton()+((psychic||s.me===s.host)?'<button class="primary" data-action="next">Next round</button>':'');}
-  if(s.phase==='over'){title=s.mode==='coop'?s.scores[0]+' points':teamName(s.winner)+' wins';sub=s.mode==='coop'?'Game over':s.scores[0]+' – '+s.scores[1];acts=cheerButton()+(s.me===s.host?'<button class="primary" data-action="restart">New game</button>':'');}
+   acts=cheerButton('Cheer')+((psychic||s.me===s.host)?'<button class="primary" data-action="next">Next round</button>':'');}
+  if(s.phase==='over'){title=s.mode==='coop'?s.scores[0]+' points':teamName(s.winner)+' wins';sub=s.mode==='coop'?'Game over':s.scores[0]+' – '+s.scores[1];acts=cheerButton('Congratulate')+(s.me===s.host?'<button class="primary" data-action="restart">New game</button>':'');}
   if(!['reveal','over'].includes(s.phase)||!(psychic||s.me===s.host))acts+=nudgeButton();}
  return '<section class="panel turn-banner" data-phase="'+s.phase+'"><div class="turn-text"><h1 data-motion-key="title-'+s.round+'-'+s.phase+'">'+title+'</h1><p>'+sub+'</p></div><div class="turn-actions">'+acts+'</div></section>';}
 
