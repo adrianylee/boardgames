@@ -14,14 +14,35 @@ export const FOOD = {
 };
 export const BASE_FOODS = ["w", "s", "f", "b", "m"];
 export const HAB = {
-  forest: { name: "Woodland", action: "Gain food", gains: [1, 1, 2, 2, 3, 3], trade: "Discard 1 card for 1 more food", color: "#5f8f5a" },
-  grassland: { name: "Meadow", action: "Lay eggs", gains: [2, 2, 3, 3, 4, 4], trade: "Discard 1 food for 1 more egg", color: "#d8b24a" },
-  wetland: { name: "Wetland", action: "Draw cards", gains: [1, 1, 2, 2, 3, 3], trade: "Discard 1 egg for 1 more card", color: "#5f93c4" },
+  forest: { name: "Woodland", action: "Gain food", gain: "food", color: "#5f8f5a" },
+  grassland: { name: "Meadow", action: "Lay eggs", gain: "eggs", color: "#d8b24a" },
+  wetland: { name: "Wetland", action: "Draw cards", gain: "cards", color: "#5f93c4" },
 };
 export const HABS = ["forest", "grassland", "wetland"];
-export const TRADE_AT = [false, true, false, true, false, true];
+// Player mats: each row has six spaces (the sixth is exposed once five birds sit there). A space gives
+// `n`, then offers `trades` optional upgrades and, on the Oceania mat, an optional `reset`.
+// `pay` lists what an upgrade may cost: card, food, egg or nectar.
+const row = (n, trades, reset = [0, 0, 0, 0, 0, 0]) => n.map((v, i) => ({ n: v, trades: trades[i], reset: !!reset[i] }));
+export const MATS = {
+  base: {
+    forest: { spaces: row([1, 1, 2, 2, 3, 3], [0, 1, 0, 1, 0, 1]), pay: ["card"], trade: "Discard 1 card for 1 more food" },
+    grassland: { spaces: row([2, 2, 3, 3, 4, 4], [0, 1, 0, 1, 0, 1]), pay: ["food"], trade: "Discard 1 food for 1 more egg" },
+    wetland: { spaces: row([1, 1, 2, 2, 3, 3], [0, 1, 0, 1, 0, 1]), pay: ["egg"], trade: "Discard 1 egg for 1 more card" },
+  },
+  oceania: {
+    forest: { spaces: row([1, 2, 2, 2, 3, 4], [1, 0, 1, 1, 1, 0], [0, 1, 0, 1, 0, 0]), pay: ["card"], trade: "Discard 1 card for 1 more food", reset: "Discard 1 food to reset the birdfeeder" },
+    grassland: { spaces: row([1, 2, 2, 2, 3, 4], [1, 0, 1, 2, 1, 0]), pay: ["card", "food"], trade: "Discard 1 card or 1 food for 1 more egg" },
+    wetland: { spaces: row([1, 2, 2, 2, 3, 4], [1, 0, 1, 1, 1, 0], [0, 1, 0, 1, 0, 0]), pay: ["egg", "nectar"], trade: "Discard 1 egg or 1 nectar for 1 more card", reset: "Discard 1 food to reset the bird tray" },
+  },
+};
+export const matOf = (opts) => MATS[opts?.oceania ? "oceania" : "base"];
+// Wingspan conditions: a flightless bird (len null) satisfies any of them.
+export const wingUnder = (b, cm) => b.len == null || b.len < cm;
+export const wingOver = (b, cm) => b.len == null || b.len > cm;
+export const wingText = (b) => (b.len == null ? "flightless" : `${b.len} cm`);
+export const REGIONS = { N: "North America", C: "Central America", S: "South America", E: "Europe", A: "Asia", F: "Africa", O: "Oceania" };
 export const EGG_COST = [0, 1, 1, 2, 2];
-export const NEST = { cup: "Cup", cavity: "Cavity", ground: "Ground", platform: "Platform", any: "Any nest" };
+export const NEST = { cup: "Cup", cavity: "Cavity", ground: "Ground", platform: "Platform", any: "Any nest", none: "No nest" };
 export const CUBES = [8, 7, 6, 5];
 export const DICE = { base: ["w", "s", "f", "b", "m", "w/s"], oceania: ["w", "s/n", "f", "b/n", "m", "w/s"] };
 export const SETS = { b: "Core", e: "Europe", o: "Oceania" };
@@ -33,58 +54,102 @@ export const COLORS = {
   teal: { label: "Round end", bg: "#3c9a96" },
   yellow: { label: "Game end", bg: "#d9a92a" },
 };
-export const powerColor = (code) => !code ? null : code[0] === "W" ? "white" : code[0] === "P" ? "pink" : code[0] === "T" ? "teal" : code[0] === "Y" ? "yellow" : "brown";
-
-const F = (k) => (FOOD[k] ? `[${FOOD[k].name.toLowerCase()}]` : "");
-export const NEST_SHORT = { c: "cup", v: "cavity", g: "ground", p: "platform" };
-const Nn = (k) => (NEST[NEST_SHORT[k] ?? k] ?? "").toLowerCase();
+export const NEST_SHORT = { c: "cup", v: "cavity", g: "ground", p: "platform", "*": "any", "-": "none" };
 export const HAB_SHORT = { f: "forest", g: "grassland", w: "wetland" };
+const F = (k) => (FOOD[k] ? `[${FOOD[k].name.toLowerCase()}]` : "");
+const Fs = (ks = "") => { const l = [...ks].map(F); return l.length < 3 ? l.join(" or ") : `${l.slice(0, -1).join(", ")} or ${l.at(-1)}`; };
+const Nn = (k) => (k === "*" ? "any" : (NEST[NEST_SHORT[k] ?? k] ?? "").toLowerCase());
+const Ns = (ks = "") => [...ks].map(Nn).join(" or ");
 const H = (k) => HAB[HAB_SHORT[k] ?? k]?.name ?? "";
-// Card text, written for this table.
+const cards = (n) => `${n} card${+n === 1 ? "" : "s"}`;
+const side = { L: "on your left", R: "on your right", LR: "on your left or right" };
+// Card text, written for this table. Each code is the rules engine's name for one real card power.
 export function powerText(code) {
   if (!code) return "";
-  const [k, a, b] = code.split(":");
+  const [k, a, b, c, d] = code.split(":");
   const t = {
-    td: "Tuck 1 card from your hand behind this bird. If you do, draw 1 card.",
-    gs: `Gain 1 ${F(a)} from the supply.`,
-    gfc: `Take 1 ${F(a)} from the birdfeeder, if there is one, and cache it on this bird.`,
-    gf: `Take 1 ${F(a)} from the birdfeeder, if there is one.`,
-    cs: `Cache 1 ${F(a)} from the supply on this bird.`,
-    ag: `Every player gains 1 ${F(a)} from the supply.`,
-    pd: `Hunt: roll every die outside the birdfeeder. If any shows ${F(a)}, cache 1 ${F(a)} on this bird.`,
-    pl: `Hunt: turn over the top card of the deck. If its wingspan is under ${a} cm, tuck it behind this bird. If not, discard it.`,
-    lt: "Lay 1 egg on this bird.",
-    ln: `Lay 1 egg on each of your birds with a ${Nn(a)} nest, this one included.`,
-    la: "Lay 1 egg on any one of your birds.",
-    ad: "Every player draws 1 card from the deck.",
-    ef: "You may discard 1 egg from another of your birds. If you do, gain 2 food of your choice from the supply.",
-    tf: `Tuck 1 card from your hand behind this bird. If you do, gain 1 ${F(a)} from the supply.`,
-    tk: "Tuck the top card of the deck behind this bird.",
-    dr: `Draw ${a} card${a > 1 ? "s" : ""} from the deck.`,
-    rp: "Use the brown power of one other bird in this habitat again.",
-    Wd: `Draw ${a} card${a > 1 ? "s" : ""} from the deck.`,
-    Wg: `Gain ${b} ${F(a)} from the supply.`,
-    Wl: `Lay ${a} egg${a > 1 ? "s" : ""} on this bird.`,
-    Wp: `Play another bird in your ${H(a)}. Pay its normal food and egg cost.`,
-    Wb: "Draw 2 bonus cards and keep 1.",
-    Wa: `Take every ${F(a)} in the birdfeeder.`,
-    Pe: `When another player takes the lay eggs action, lay 1 egg on one of your birds with a ${Nn(a)} nest.`,
-    Pg: `When another player takes the gain food action, take 1 ${F(a)} from the birdfeeder, if there is one.`,
-    Pf: `When another player plays a bird in their ${H(a)}, gain 1 ${F(b)} from the supply.`,
-    Pp: `When another player's hunt succeeds, gain 1 ${F(a)} from the supply.`,
-    Tg: `Gain 1 ${F(a)} from the supply.`,
-    Tc: a === "*" ? "Cache 1 food of any kind from the supply on this bird." : `Cache 1 ${F(a)} from the supply on this bird.`,
-    Td: "Draw 1 card from the deck.",
-    Tl: "Lay 1 egg on this bird.",
-    Tk: "Tuck the top card of the deck behind this bird.",
-    Yl: `Lay 1 egg on each of your birds with a ${Nn(a)} nest.`,
-    Yk: `Tuck ${a} cards from the deck behind this bird.`,
-    Yc: `Cache ${b} ${F(a)} from the supply on this bird.`,
+    huntDie: `Hunt: roll every die outside the birdfeeder. If any shows ${F(a)}, cache 1 ${F(a)} from the supply on this bird.`,
+    huntDieAll: `Hunt: roll every die outside the birdfeeder. Cache 1 ${F(a)} from the supply on this bird for each die showing ${F(a)}.`,
+    huntCard: `Hunt: turn over the top card of the deck. If its wingspan is under ${a} cm, tuck it behind this bird. If not, discard it.`,
+    huntBig: `Hunt: turn over the top card of the deck. If its wingspan is over ${a} cm, tuck it behind this bird and cache 1 ${F(b)} from the supply. If not, discard it.`,
+    tuckDraw: "Tuck 1 card from your hand behind this bird. If you do, draw 1 card.",
+    tuckEgg: "Tuck 1 card from your hand behind this bird. If you do, you may lay 1 egg on this bird.",
+    tuckFood: `Tuck 1 card from your hand behind this bird. If you do, gain 1 ${F(a)} from the supply.`,
+    tuckAllGain: `Tuck 1 card from your hand behind this bird. If you do, every player gains 1 ${F(a)} from the supply.`,
+    tuckMiner: "Tuck 1 card from your hand behind this bird. If you do, lay up to 2 eggs on this bird, and every other player may lay 1 egg.",
+    tuckUpTo: `Tuck up to ${cards(a)} from your hand behind this bird. If you tuck any, gain 1 ${F(b)} from the supply.`,
+    tuckRow: `Pick 1 to ${a} birds in ${b ? `your ${H(b)}` : "this habitat"} and tuck 1 card from your hand behind each.${c ? " If you tuck any, draw 1 card." : ""}`,
+    payTuck: `Discard 1 ${F(a)} to tuck ${cards(b)} from the deck behind this bird.`,
+    drawDiscard: `Draw ${cards(a)}. If you do, discard ${cards(b)} from your hand at the end of your turn.`,
+    feederCache: `Take 1 ${F(a)} from the birdfeeder, if there is one. You may cache it on this bird.`,
+    feeder: `Take 1 ${Fs(a)} from the birdfeeder, if there is one.`,
+    eggFood: `Discard 1 egg from another of your birds to gain ${a} food of your choice from the supply.`,
+    move: "If this is the rightmost bird in its habitat, move it to the end of another habitat it can live in.",
+    allDraw: "Every player draws 1 card from the deck.",
+    allGain: `Every player gains 1 ${F(a)} from the supply.`,
+    steal: `Take 1 ${a === "*" ? "food" : F(a)} from another player's supply and ${b === "cache" ? "cache it on this bird" : "add it to your supply"}. That player takes 1 die from the birdfeeder.`,
+    allLay: `Every player lays 1 egg on a bird with a ${Nn(a)} nest. You may lay 1 more egg on a second ${Nn(a)} bird.`,
+    layThis: "Lay 1 egg on this bird.",
+    layAny: "Lay 1 egg on any one of your birds.",
+    layAdjacent: "Lay 1 egg on a bird next to this one: left, right, above or below.",
+    fewest: `The player or players with the fewest birds in their ${H(a)} draw 1 card.`,
+    repeat: "Use the brown power of one other bird in this habitat again.",
+    repeatHunt: "Use the hunt power of one other bird in this habitat again.",
+    resetGain: `Reset the birdfeeder. Then take 1 ${a === "*" ? "die" : Fs(a)} from it, if there is one.`,
+    resetCache: `Reset the birdfeeder. Then cache 1 ${Fs(a)} from it on this bird, if there is one.`,
+    gain: `Gain ${b} ${F(a)} from the supply.`,
+    cache: `Cache 1 ${F(a)} from the supply on this bird.`,
+    eachFeeder: "Each player takes 1 die from the birdfeeder, starting with you.",
+    eggDraw: `Discard 1 egg from any of your birds to draw ${cards(a)}.`,
+    tradeFood: "Swap 1 food from your supply for 1 food of another kind from the supply.",
+    draw: `Draw ${cards(a)} from the deck.`,
+    sameFood: "Gain 1 food from the supply of a kind you already gained this turn.",
+    refreshTray: "Discard the bird tray and refill it. Then take 1 of the new cards.",
+    emptyDraw: "Draw 1 card for each empty space in this row. At the end of your turn, keep 1 and discard the rest.",
+    discardPlay: `Discard 1 ${F(a)} from your supply. If you do, play another bird in your ${H(b)}, paying its normal food and egg cost.`,
+    nectarFeeder: `Spend 1 [nectar] onto your ${H(a)} nectar space. If you do, take ${b} dice from the birdfeeder.`,
+    galah: `Pick another player. They reset the birdfeeder and take 1 ${F(a)} from it, if there is one. Tuck ${cards(b)} from the deck behind this bird.`,
+    smallestTray: "Tuck the bird with the smallest wingspan in the bird tray behind this bird.",
+    copy: `Use the brown power of one bird in the ${H(b)} of the player ${side[a]}, as if it were on this bird.`,
+    emu: `Take every ${F(a)} in the birdfeeder. Keep half, rounded up, and share the rest among the other players.`,
+    brolga: `Pick another player. They lay 1 egg; you draw ${cards(a)}.`,
+    penguin: `Turn over ${cards(a)} from the deck and discard them. For each ${F(b)} in their costs, cache 1 ${F(b)} from the supply on this bird.`,
+    neighbor: `If the player ${side[a]} has ${F(b)} in their supply, ${c === "tuck" ? "tuck 1 card from the deck behind this bird" : `gain 1 ${F(b)} from the supply`}.`,
+    bothGain: `Pick another player. You both gain 1 ${F(a)} from the supply.`,
+    allChoose: "Name a food. Every player gains 1 of it from the supply.",
+    trayNest: `Take 1 card from the bird tray with a ${Nn(a)} or any nest. If none is there, reset the tray first.`,
+    pPlay: `When another player plays a bird in their ${H(a)}, gain 1 ${F(b)} from the supply.`,
+    pPlayTuck: `When another player plays a bird in their ${H(a)}, tuck 1 card from your hand behind this bird.`,
+    pHunt: "When another player's hunt succeeds, take 1 die from the birdfeeder.",
+    pLay: `When another player lays eggs, lay 1 egg on ${b === "other" ? "another" : "one"} of your birds with a ${Ns(a)} nest.`,
+    pFoodCache: `When another player takes ${F(a)} with the gain food action, cache 1 ${F(a)} from the supply on this bird.`,
+    pFoodFeeder: `When another player gains food, take 1 ${Fs(a)} from the birdfeeder at the end of their turn, if there is one.`,
+    pTuck: "When another player tucks a card, tuck 1 card from the deck behind this bird.",
+    rDiscardTuck: `Discard up to ${b} ${a === "*" ? "food" : F(a)} from your supply. Tuck 1 card from the deck behind this bird for each.`,
+    rAllActions: "If you used all four actions this round, play another bird, paying its normal cost.",
+    rMagpie: `Pick another player. For each action cube in their ${H(a)}, cache 1 food of your choice from the supply on this bird.`,
+    gCache: `Cache up to ${b} ${a === "*" ? "food" : F(a)} from your supply on this bird.`,
+    gLayNest: `Lay 1 egg on each of your birds with a ${Nn(a)} nest, this one included.`,
+    gBonus: `Draw ${a} bonus cards and keep ${b}.`,
+    gMagpie: `Discard 1 egg from each other bird in this row and column that has one. Cache ${b} ${F(a)} from the supply on this bird for each egg.`,
+    gLayBig: `Lay 1 egg on each of your birds with a wingspan over ${a} cm, this one included.`,
+    wPlay: a === "here" ? "Play another bird in this bird's habitat, paying its normal cost." : `Play another bird in your ${H(a)}, paying its normal cost.`,
+    wBonus: `Draw ${a} bonus cards and keep ${b}.`,
+    wFeederAll: `Take every ${F(a)} in the birdfeeder.`,
+    wLayNest: `Lay 1 egg on each of your birds with a ${Nn(a)} nest.`,
+    wCardPay: `You may pay for each ${F(a)} in this bird's cost with 1 card from your hand. Tuck those cards behind this bird.`,
+    wSideways: "This bird lies sideways across 2 spaces of its habitat. Pay the lower egg cost.",
+    wOnTop: "Instead of paying its cost, you may play this bird on top of one of your birds. That bird's eggs and food are discarded and it becomes a tucked card.",
+    wReplace: `You may discard a bird from your ${H(a)} and put this bird in its place, paying no eggs. If you do, lay ${b} eggs on this bird and gain ${c} ${F(d)} from the supply.`,
+    wKea: "Draw 1 bonus card, plus 1 more for each food you discard. Keep 1.",
+    wSwapBonus: `Discard a bonus card. If you do, draw ${a} bonus cards and keep ${b}.`,
+    wSmallGain: `Gain 1 ${F(a)} from the supply for each bird in your ${H(c)} with a wingspan under ${b} cm.`,
+    wLapwing: "Reset the birdfeeder. Then gain 1 of each kind of food showing on it.",
+    wTuckRow: "Tuck 1 card from the deck behind each bird in this habitat, this one included.",
   }[k];
   return t ?? code;
 }
-export const isHunter = (b) => !!b.power && /^(pd|pl)/.test(b.power);
-export const fullHab = (b) => b.hab;
+export const isHunter = (b) => b.hunter;
 
 /* ---------------- Bonus cards ---------------- */
 const birdsOf = (p) => HABS.flatMap((h) => p.board[h]).map((x) => ({ ...x, b: BIRD[x.id] }));
@@ -99,8 +164,8 @@ export const BONUS = [
   { id: "B5", set: "b", name: "Woodland Specialist", text: "Birds that can live only in the Woodland.", tiers: [[3, 3], [5, 7]], f: (p) => birdsOf(p).filter(only("forest")).length },
   { id: "B6", set: "b", name: "Meadow Specialist", text: "Birds that can live only in the Meadow.", tiers: [[3, 3], [5, 7]], f: (p) => birdsOf(p).filter(only("grassland")).length },
   { id: "B7", set: "b", name: "Wetland Specialist", text: "Birds that can live only in the Wetland.", tiers: [[3, 3], [5, 7]], f: (p) => birdsOf(p).filter(only("wetland")).length },
-  { id: "B8", set: "b", name: "Broad Wings", text: "Birds with a wingspan over 100 cm.", tiers: [[3, 3], [5, 6]], f: (p) => birdsOf(p).filter((x) => x.b.len > 100).length },
-  { id: "B9", set: "b", name: "Small Wonders", text: "Birds with a wingspan of 30 cm or less.", tiers: [[4, 3], [6, 6]], f: (p) => birdsOf(p).filter((x) => x.b.len <= 30).length },
+  { id: "B8", set: "b", name: "Broad Wings", text: "Birds with a wingspan over 100 cm.", tiers: [[3, 3], [5, 6]], f: (p) => birdsOf(p).filter((x) => wingOver(x.b, 100)).length },
+  { id: "B9", set: "b", name: "Small Wonders", text: "Birds with a wingspan of 30 cm or less.", tiers: [[4, 3], [6, 6]], f: (p) => birdsOf(p).filter((x) => wingUnder(x.b, 31)).length },
   { id: "B10", set: "b", name: "Angler's Notebook", text: "Birds that eat fish. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.b.cost.includes("f")).length },
   { id: "B11", set: "b", name: "Orchard Survey", text: "Birds that eat berries. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.b.cost.includes("b")).length },
   { id: "B12", set: "b", name: "Hunter Tally", text: "Birds with a hunt power. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => isHunter(x.b)).length },
@@ -108,16 +173,16 @@ export const BONUS = [
   { id: "B14", set: "b", name: "Full House", text: "Birds holding as many eggs as they can (limit 1 or more). 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.b.eggs > 0 && x.eggs >= x.b.eggs).length },
   { id: "B15", set: "b", name: "Pantry Count", text: "Birds with food cached on them. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.cache > 0).length },
   { id: "B16", set: "b", name: "Flock Census", text: "Birds with cards tucked behind them. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.tuck > 0).length },
-  { id: "B17", set: "b", name: "Busy Mornings", text: "Birds with a brown power.", tiers: [[5, 3], [7, 6]], f: (p) => birdsOf(p).filter((x) => powerColor(x.b.power) === "brown").length },
+  { id: "B17", set: "b", name: "Busy Mornings", text: "Birds with a brown power.", tiers: [[5, 3], [7, 6]], f: (p) => birdsOf(p).filter((x) => x.b.color === "brown").length },
   { id: "B18", set: "b", name: "Mouse Patrol", text: "Birds that eat mice. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.b.cost.includes("m")).length },
-  { id: "E1", set: "e", name: "Dusk Chorus", text: "Birds with a round-end power. 2 points each.", each: 2, f: (p) => birdsOf(p).filter((x) => powerColor(x.b.power) === "teal").length },
+  { id: "E1", set: "e", name: "Dusk Chorus", text: "Birds with a round-end power. 2 points each.", each: 2, f: (p) => birdsOf(p).filter((x) => x.b.color === "teal").length },
   { id: "E2", set: "e", name: "Empty Nests", text: "Birds with no eggs on them. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => !x.eggs).length },
   { id: "E3", set: "e", name: "Long Hedge", text: "Birds in your fullest habitat. 1 point each.", each: 1, f: (p) => Math.max(...HABS.map((h) => p.board[h].length)) },
-  { id: "E4", set: "e", name: "Middle Wings", text: "Birds with a wingspan from 50 to 100 cm.", tiers: [[4, 3], [6, 6]], f: (p) => birdsOf(p).filter((x) => x.b.len >= 50 && x.b.len <= 100).length },
+  { id: "E4", set: "e", name: "Middle Wings", text: "Birds with a wingspan from 50 to 100 cm.", tiers: [[4, 3], [6, 6]], f: (p) => birdsOf(p).filter((x) => (x.b.len == null || (x.b.len >= 50 && x.b.len <= 100))).length },
   { id: "E5", set: "e", name: "Night Shift", text: "Owls. 2 points each.", each: 2, f: (p) => birdsOf(p).filter((x) => x.b.art === "owl").length },
   { id: "E6", set: "e", name: "Light Eaters", text: "Birds that cost exactly 1 food. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => (x.b.alt ? 1 : x.b.cost.length) === 1).length },
   { id: "O1", set: "o", name: "Sweet Tooth", text: "Birds that eat nectar. 2 points each.", each: 2, f: (p) => birdsOf(p).filter((x) => x.b.cost.includes("n")).length },
-  { id: "O2", set: "o", name: "Long Game", text: "Birds with a game-end power. 2 points each.", each: 2, f: (p) => birdsOf(p).filter((x) => powerColor(x.b.power) === "yellow").length },
+  { id: "O2", set: "o", name: "Long Game", text: "Birds with a game-end power. 2 points each.", each: 2, f: (p) => birdsOf(p).filter((x) => x.b.color === "yellow").length },
   { id: "O3", set: "o", name: "Big Appetites", text: "Birds that cost 3 or more food.", tiers: [[3, 3], [5, 7]], f: (p) => birdsOf(p).filter((x) => !x.b.alt && x.b.cost.length >= 3).length },
   { id: "O4", set: "o", name: "Not Fussy", text: "Birds with an any-food cost. 1 point each.", each: 1, f: (p) => birdsOf(p).filter((x) => x.b.cost.includes("*")).length },
   { id: "O5", set: "o", name: "Clutch Count", text: "Eggs across all your birds.", tiers: [[10, 3], [15, 6]], f: (p) => birdsOf(p).reduce((a, x) => a + x.eggs, 0) },
@@ -206,6 +271,19 @@ export function autoPay(bird, food, wild = false) {
     if (ok && (!best || pay.length < best.length)) best = pay;
   }
   return best;
+}
+
+// What playing a bird costs from this supply: food, plus cards from hand for a bird that may pay
+// some of its food with cards (the Goshawk). `cards` is how many other cards are in hand.
+export function playCost(bird, food, cards, wild = false) {
+  const pay = autoPay(bird, food, wild); if (pay) return { pay, cards: 0 };
+  const f = (bird.power ?? "").match(/^wCardPay:(\w)$/)?.[1]; if (!f) return null;
+  const rest = [...bird.cost];
+  for (let k = 1; k <= cards && rest.includes(f); k++) {
+    rest.splice(rest.indexOf(f), 1);
+    const pay = autoPay({ ...bird, cost: rest }, food, wild); if (pay) return { pay, cards: k };
+  }
+  return null;
 }
 
 /* ---------------- Scoring ---------------- */

@@ -1,0 +1,187 @@
+// Room plumbing in the house pattern (see long-shot/src/worker.js): one SQLite Durable Object per room, server bots,
+// and two relays that are never stored: emotes and where each pig is looking.
+import { createRoom, join, act, view, waitingSeat, botToMove, botMove } from "./engine.js";
+
+const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
+const hash = async (s) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
+    .map((x) => x.toString(16).padStart(2, "0")).join("");
+const EMPTY_TTL = 30 * 60 * 1000;
+const EMOTES = new Set(["laugh", "angry", "shock", "love", "cry", "smug"]);
+const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
+// Roughly how long each event plays on screen, so a bot never moves before people have seen the last move.
+const SCREEN_MS = { start: 2600, place: 900, bid: 900, pass: 600, challenge: 1400, flip: 1300, spice: 3600, discard: 1600,
+  eliminated: 6500, success: 2600, round: 1800, offer: 1900, peek: 1300, call: 3800, penalty: 1300, special: 1600, placed: 1500, over: 0 };
+const screenMs = (e) => SCREEN_MS[e.t] ?? 300;
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin) return json({ error: "Origin rejected" }, 403);
+    try {
+      if (url.pathname === "/api/create" && req.method === "POST") {
+        for (let attempt = 0; attempt < 8; attempt++) {
+          const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join("");
+          const res = await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(`${url.origin}/api/${code}/create`, req.clone()));
+          if (res.status !== 409) return res;
+        }
+        return json({ error: "Please try again." }, 503);
+      }
+      const m = url.pathname.match(/^\/api\/([A-Z]{4})\/(join|resume|socket)$/);
+      if (!m) return json({ error: "Not found" }, 404);
+      return env.ROOMS.get(env.ROOMS.idFromName(m[1])).fetch(req);
+    } catch {
+      return json({ error: "Unable to open the table. Please retry." }, 500);
+    }
+  },
+};
+
+export class Room {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.rate = new Map();
+    this.relay = new Map();
+    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; });
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+  get s() { return this.record?.state; }
+  online() {
+    return [...new Set(this.ctx.getWebSockets().filter((w) => w.readyState === 1).map((w) => w.deserializeAttachment()?.id).filter(Boolean))];
+  }
+  async persist() {
+    if (!this.record) return;
+    await this.ctx.storage.put("room", this.record);
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  planBot(sinceSeq = this.s.seq) {
+    if (!botToMove(this.s) || !this.online().length) { this.record.botAt = null; return; }
+    const shown = this.s.events.filter((e) => e.seq > sinceSeq).reduce((t, e) => t + screenMs(e), 0);
+    this.record.botAt = Date.now() + Math.min(12000, 700 + shown + Math.random() * 700);
+  }
+  send(out) { for (const w of this.ctx.getWebSockets()) try { w.send(out); } catch {} }
+  broadcast() {
+    const online = this.online();
+    for (const w of this.ctx.getWebSockets()) {
+      try { w.send(JSON.stringify({ type: "state", state: view(this.s, w.deserializeAttachment().id, online) })); } catch {}
+    }
+  }
+  seat(id, token) { return json({ code: this.s.code, id, token }); }
+  async fetch(req) {
+    try {
+      const url = new URL(req.url), [, , code, action] = url.pathname.split("/");
+      if (action === "create") {
+        if (this.record) return json({ error: "Code occupied" }, 409);
+        const name = cleanName((await req.json()).name);
+        if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
+        const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
+        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now(), botAt: null };
+        await this.persist();
+        return this.seat(id, token);
+      }
+      if (!this.record) return json({ error: "That table does not exist or has closed." }, 404);
+      if (action === "join" || action === "resume") {
+        if (req.method !== "POST") return json({ error: "POST required" }, 405);
+        const b = await req.json();
+        if (action === "resume") {
+          const id = this.record.sessions[await hash(String(b.token ?? ""))];
+          if (!id || !this.s.players.some((p) => p.id === id)) return json({ error: "This seat has expired." }, 403);
+          return this.seat(id, b.token);
+        }
+        const name = cleanName(b.name);
+        if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
+        const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
+        join(this.s, name, id);
+        this.s.seq++;
+        this.record.sessions[await hash(token)] = id;
+        await this.persist();
+        this.broadcast();
+        return this.seat(id, token);
+      }
+      if (action === "socket") {
+        if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WebSocket required" }, 426);
+        const id = this.record.sessions[await hash(url.searchParams.get("token") ?? "")];
+        if (!id || !this.s.players.some((p) => p.id === id)) return json({ error: "This seat has expired." }, 403);
+        for (const old of this.ctx.getWebSockets()) if (old.deserializeAttachment().id === id) old.close(4001, "Seat opened in another tab");
+        const pair = new WebSocketPair();
+        this.ctx.acceptWebSocket(pair[1]);
+        pair[1].serializeAttachment({ id });
+        this.record.emptyAt = null;
+        const me = this.s.players.find((p) => p.id === id);
+        if (me) me.away = false;
+        if (!this.record.botAt) this.planBot();
+        await this.persist();
+        this.broadcast();
+        return new Response(null, { status: 101, webSocket: pair[0] });
+      }
+      return json({ error: "Not found" }, 404);
+    } catch (e) {
+      return json({ error: e.message }, 400);
+    }
+  }
+  async webSocketMessage(ws, message) {
+    try {
+      if (typeof message !== "string" || message.length > 2000) throw Error("Message too large.");
+      if (!this.s) throw Error("Table closed.");
+      const a = JSON.parse(message), id = ws.deserializeAttachment().id, now = Date.now();
+      const from = this.s.players.findIndex((p) => p.id === id);
+      if (a?.type === "emote" || a?.type === "look") {
+        const last = this.relay.get(id + a.type) ?? 0;
+        if (now - last < (a.type === "look" ? 90 : 700)) return;
+        this.relay.set(id + a.type, now);
+        if (a.type === "emote") { if (EMOTES.has(a.e)) this.send(JSON.stringify({ type: "emote", from, e: a.e })); return; }
+        const yaw = Math.max(-1.6, Math.min(1.6, Number(a.yaw) || 0)), pitch = Math.max(-0.8, Math.min(0.6, Number(a.pitch) || 0));
+        const out = JSON.stringify({ type: "look", from, yaw, pitch });
+        for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(out); } catch {}
+        return;
+      }
+      const rate = this.rate.get(id) ?? { time: now, n: 0 };
+      if (now - rate.time > 10000) { rate.time = now; rate.n = 0; }
+      this.rate.set(id, rate);
+      if (++rate.n > 80) throw Error("Please slow down.");
+      if (a?.type === "sync") return ws.send(JSON.stringify({ type: "state", state: view(this.s, id, this.online()) }));
+      if (a?.type === "away" && a.on && this.online().includes(this.s.players[a.seat]?.id)) throw Error("That pig is here.");
+      const next = structuredClone(this.s), seq = next.seq;
+      act(next, id, a);
+      this.record.state = next;
+      this.planBot(seq);
+      await this.persist();
+      for (const w of this.ctx.getWebSockets()) if (!next.players.some((p) => p.id === w.deserializeAttachment()?.id)) w.close(4002, "Removed from the table");
+      this.broadcast();
+    } catch (e) {
+      try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
+    }
+  }
+  async webSocketClose(ws) {
+    try { ws.close(); } catch {}
+    if (!this.record) return;
+    const online = this.online();
+    if (!online.length) { this.record.emptyAt ??= Date.now(); this.record.botAt = null; }
+    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
+    await this.persist();
+    this.broadcast();
+  }
+  async webSocketError(ws) { return this.webSocketClose(ws); }
+  async alarm() {
+    if (!this.record) return;
+    const now = Date.now();
+    if (!this.online().length) this.record.emptyAt ??= now;
+    if (this.record.emptyAt && now - this.record.emptyAt >= EMPTY_TTL) {
+      this.record = null;
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20) {
+      this.record.botAt = null;
+      if (botToMove(this.s)) {
+        const next = structuredClone(this.s), seq = next.seq, seat = waitingSeat(next);
+        act(next, next.players[seat].id, botMove(next, seat));
+        this.record.state = next;
+        this.planBot(seq);
+        await this.persist();
+        return this.broadcast();
+      }
+    }
+    await this.persist();
+  }
+}

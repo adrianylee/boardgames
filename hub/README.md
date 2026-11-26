@@ -19,6 +19,9 @@ The landing site that links to every game. Static assets only, served by the
    }
    ```
 
+   Add `"dev": "Lots of bugs, in development"` to flag an unfinished game: the card gets the
+   warning badge (`public/art/warning.png`) on its picture and that note above the blurb.
+
    For a fanned cover use
    `"cover": { "type": "fan", "card": "#fff", "images": ["a.jpg", "b.jpg", "c.jpg"] }`.
 3. Deploy: `npx wrangler deploy` from this folder.
