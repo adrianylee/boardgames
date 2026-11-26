@@ -39,7 +39,6 @@ RUN.b2lowFood = (c) => {
   const have = foodTotal(c.p);
   if (have < +c.args[0]) c.ask({ k: "food", n: 1 }); else c.say(`has ${have} food, so takes nothing.`);
 };
-RUN.b2feederAny = (c) => c.ask({ k: "food", n: 1 });
 RUN.b2allGainPlus = (c) => {
   const f = c.args[0];
   for (const q of c.s.players) gainFood(q, f);
@@ -238,10 +237,6 @@ FX.b2prairie = (c, it, v) => {
     c.s.feeder.splice(d, 1); c.x.cache++; c.say(`cached 1 ${fname(it.f)} from the birdfeeder.`); return win(c);
   }
   if (trayTuck(c, String(v).slice(5))) win(c);
-};
-RUN.b2trayHab = (c) => {
-  const hab = HAB_SHORT[c.args[0]], only = c.s.tray.filter((id) => BIRD[id].hab.includes(hab));
-  if (only.length) c.ask({ k: "trayPick", only }); else c.say(`no ${HAB[hab].name} bird in the tray.`);
 };
 RUN.b2swan = (c) => {
   if (!c.p.hand.length) return c.say("has no card to tuck.");

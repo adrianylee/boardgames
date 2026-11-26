@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createRoom, join, act } from "../src/engine.js";
-import { BIRDS, BIRD, powerText } from "../public/rules.js";
+import { BIRDS, BIRD, HABS, powerText } from "../public/rules.js";
 
 const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 // An rng that returns the listed values in order and then 0 (the first face of every die).
@@ -24,9 +24,18 @@ function S(n = 2, script) {
 const none = () => ({ w: 0, s: 0, f: 0, b: 0, m: 0, n: 0 });
 const named = (n) => { const b = BIRDS.find((x) => x.name === n); assert.ok(b, n); return b; };
 const put = (p, h, name, extra = {}) => { const b = named(name); assert.ok(b.power, `${name} has a power`); p.board[h].push({ id: b.id, eggs: 0, cache: 0, tuck: 0, ...extra }); return p.board[h].at(-1); };
-let plainN = 0;
-const plain = (hab, min = 1, { left } = {}) => BIRDS.filter((b) => !b.power && b.hab.includes(hab) && b.eggs >= min && b.cost.length <= 1 && !b.alt && !b.cost.includes("*") && (left === undefined || b.beakLeft === left))[plainN++ % 6];
-const putPlain = (p, h, extra = {}, min = 1) => { const b = plain(h, min); p.board[h].push({ id: b.id, eggs: 0, cache: 0, tuck: 0, ...extra }); return p.board[h].at(-1); };
+// Filler birds sit on a board without ever running a power: no power at all, or a white one (it only runs when played).
+// Never a brown or pink power, so which other birds have powers cannot change a test. The pick depends only on how many
+// birds are already on that player's board, so every test chooses the same fillers whatever ran before it.
+const silent = (b) => !b.power || b.color === "white";
+const filler = (p, hab, min) => {
+  const pool = BIRDS.filter((b) => silent(b) && b.hab.includes(hab) && b.eggs >= min);
+  assert.ok(pool.length >= 6, `filler pool for ${hab} is too small`);
+  return pool[HABS.reduce((n, h) => n + p.board[h].length, 0) % pool.length];
+};
+const putPlain = (p, h, extra = {}, min = 1) => { const b = filler(p, h, min); p.board[h].push({ id: b.id, eggs: 0, cache: 0, tuck: 0, ...extra }); return p.board[h].at(-1); };
+// A bird that can be played from hand without firing a power: white powers fire on play, brown ones only when activated.
+const playable = (b) => !b.power || b.color === "brown";
 const full = (x) => { x.eggs = BIRD[x.id].eggs; return x; };
 const fire = (s, rng, pi, h, i = 0) => {
   s.q = [{ p: pi, k: "layOn" }, { p: pi, k: "power", hab: h, i }];
@@ -35,7 +44,7 @@ const fire = (s, rng, pi, h, i = 0) => {
 const ans = (s, rng, a) => act(s, s.players[s.q[0].p].id, a, rng);
 const pick = (s, rng, v) => ans(s, rng, { type: "pick", v });
 const front = (s) => s.q[0];
-const ptsIds = (...pts) => { const used = new Set(); return pts.map((n) => { const b = BIRDS.find((x) => x.pts === n && !used.has(x.id) && !x.power); used.add(b.id); return b.id; }); };
+const ptsIds = (...pts) => { const used = new Set(); return pts.map((n) => { const b = BIRDS.find((x) => x.pts === n && !used.has(x.id)); used.add(b.id); return b.id; }); };
 const stack = (s, ...ids) => { s.deck = [...s.deck.slice(0, 20), ...[...ids].reverse()]; };
 const cards = (s) => s.deck.length;
 
@@ -43,6 +52,16 @@ test("every b2 bird has a code and card text", () => {
   const codes = new Set(BIRDS.filter((b) => b.power?.startsWith("b2")).map((b) => b.power));
   assert.ok(codes.size >= 50);
   for (const c of codes) assert.notEqual(powerText(c), c, c);
+});
+
+test("cards with one printed text share one code, whichever group wrote the card", () => {
+  const code = (n) => named(n).power;
+  assert.equal(code("Pink-Eared Duck"), "b2duck"); assert.equal(code("Green Pygmy-Goose"), "b2duck");
+  assert.equal(code("White-Faced Heron"), "b2heron:f"); assert.equal(code("Grey Shrikethrush"), "b2heron:m");
+  assert.equal(code("Squacco Heron"), "b1TrayHab:w"); assert.equal(code("Common Little Bittern"), "b1TrayHab:g");
+  assert.equal(code("White-Backed Woodpecker"), "b1Die"); assert.equal(code("American Redstart"), "b1Die");
+  assert.equal(code("Ruddy Turnstone"), "b2turnstone:w", "no cache clause, so not the Acadian Flycatcher code");
+  assert.equal(code("Acadian Flycatcher"), "b1Flycatcher"); assert.equal(code("Black Noddy"), "b1Noddy");
 });
 
 test("King Eider takes a die only with fewer than 4 food", () => {
@@ -167,7 +186,7 @@ test("New Zealand Dabchick with a short deck and with none", () => {
 
 test("New Zealand Falcon tucks only a small bird from hand and caches a rodent", () => {
   const { s, rng, p } = S(); const x = put(p, "forest", "New Zealand Falcon");
-  const small = BIRDS.find((b) => b.len && b.len < 65 && !b.power), big = BIRDS.find((b) => b.len && b.len >= 65 && !b.power), flightless = BIRDS.find((b) => b.len == null);
+  const small = BIRDS.find((b) => b.len && b.len < 65), big = BIRDS.find((b) => b.len && b.len >= 65), flightless = BIRDS.find((b) => b.len == null);
   p.hand = [big.id, small.id, flightless.id];
   fire(s, rng, 0, "forest");
   assert.deepEqual(front(s).opts.map((o) => o.v), [small.id, flightless.id], "65 cm and over cannot be tucked, flightless can");
@@ -340,7 +359,7 @@ test("Piping Plover with all five dice in the feeder rerolls one of them", () =>
 
 test("Prairie Falcon tucks a small tray bird or caches a rodent from the feeder", () => {
   const { s, rng, p } = S(); const x = put(p, "grassland", "Prairie Falcon");
-  const small = BIRDS.find((b) => b.len && b.len < 65 && !b.power), big = BIRDS.find((b) => b.len && b.len >= 65 && !b.power);
+  const small = BIRDS.find((b) => b.len && b.len < 65), big = BIRDS.find((b) => b.len && b.len >= 65);
   s.tray = [big.id, small.id]; s.feeder = ["m", "w", "w", "w", "w"];
   fire(s, rng, 0, "grassland");
   assert.deepEqual(front(s).opts.map((o) => o.v), [`tray:${small.id}`, "die"]);
@@ -438,9 +457,9 @@ test("Rifleman gains an insect when the feeder shows no rodent, even an empty fe
 });
 
 test("Ruddy Turnstone and Night-Heron look at the top card of the deck", () => {
-  const { s, rng, p } = S(); put(p, "wetland", "Ruddy Turnstone"); const h = put(p, "wetland", "Rufous Night-Heron");
+  const { s, rng, p } = S(); const rt = put(p, "wetland", "Ruddy Turnstone"); const h = put(p, "wetland", "Rufous Night-Heron");
   const withW = BIRDS.find((b) => b.cost.includes("w")), without = BIRDS.find((b) => !b.cost.includes("w") && b.cost.length);
-  stack(s, withW.id); fire(s, rng, 0, "wetland", 0); assert.equal(p.food.w, 1); assert.equal(s.discard.at(-1), withW.id);
+  stack(s, withW.id); fire(s, rng, 0, "wetland", 0); assert.equal(p.food.w, 1); assert.equal(s.discard.at(-1), withW.id); assert.equal(rt.cache, 0, "gains the insect, caches nothing");
   stack(s, without.id); fire(s, rng, 0, "wetland", 0); assert.equal(p.food.w, 1);
   const wet = BIRDS.find((b) => b.hab.includes("wetland")), dry = BIRDS.find((b) => !b.hab.includes("wetland"));
   stack(s, wet.id); fire(s, rng, 0, "wetland", 1); assert.equal(h.tuck, 1);
@@ -505,7 +524,7 @@ test("Scarlet Tanager: only one of the two kinds, none, and a reset", () => {
 
 test("Short-Toed Treecreeper trades an egg for another forest bird", () => {
   const { s, rng, p } = S(); put(p, "forest", "Short-Toed Treecreeper"); const e = putPlain(p, "grassland", { eggs: 2 });
-  const b = BIRDS.find((x) => !x.power && x.hab.includes("forest") && x.cost.length === 1 && !x.alt && !x.cost.includes("*"));
+  const b = BIRDS.find((x) => playable(x) && x.hab.includes("forest") && x.cost.length === 1 && !x.alt && !x.cost.includes("*"));
   p.hand = [b.id]; p.food[b.cost[0]] = 1; const used = p.used;
   fire(s, rng, 0, "forest"); pick(s, rng, "grassland:0");
   assert.equal(e.eggs, 1); assert.equal(front(s).k, "playExtra"); assert.equal(front(s).target, "forest");
@@ -514,7 +533,7 @@ test("Short-Toed Treecreeper trades an egg for another forest bird", () => {
 });
 test("Short-Toed Treecreeper does nothing without an egg, a forest bird in hand or room", () => {
   const { s, rng, p } = S(); put(p, "forest", "Short-Toed Treecreeper"); const e = putPlain(p, "grassland", { eggs: 1 });
-  const b = BIRDS.find((x) => !x.power && x.hab.includes("forest")), wet = BIRDS.find((x) => !x.power && x.hab.length === 1 && x.hab[0] === "wetland");
+  const b = BIRDS.find((x) => playable(x) && x.hab.includes("forest")), wet = BIRDS.find((x) => playable(x) && x.hab.length === 1 && x.hab[0] === "wetland");
   p.hand = [wet.id]; fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0); assert.equal(e.eggs, 1);
   p.hand = [b.id]; e.eggs = 0; fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0);
   e.eggs = 1; for (let k = 0; k < 4; k++) putPlain(p, "forest"); fire(s, rng, 0, "forest"); assert.equal(s.q.length, 0); assert.equal(e.eggs, 1);

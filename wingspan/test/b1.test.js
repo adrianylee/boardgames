@@ -31,7 +31,9 @@ const ids = (...ns) => ns.map((n) => named(n).id);
 const eggs = (p) => ["forest", "grassland", "wetland"].flatMap((h) => p.board[h]).reduce((a, x) => a + x.eggs, 0);
 const total = (p) => Object.values(p.food).reduce((a, n) => a + n, 0);
 const wCost = (b) => b.cost.includes("w"), noW = (b) => !b.cost.includes("w");
-const plain = (b) => !b.power; // birds with nothing to trigger
+// Cards that only sit in a hand, the deck, the tray or the discard pile: never one with a brown power, which a copy
+// power could pick up. Whether any other bird has a power cannot change which cards a test finds.
+const plain = (b) => b.color !== "brown";
 
 test("every b1 power code has card text", () => {
   for (const b of BIRDS) if (b.power?.startsWith("b1")) assert.notEqual(powerText(b.power), b.power, b.name);
@@ -426,11 +428,12 @@ test("Greater Spotted Eagle: tuck tray cards while the wingspans stay under 45 c
   assert.ok(s.q[0].opts.some((o) => o.v === flightless));
 });
 
-test("Green Pygmy-Goose: keep one, give the other; alone it does nothing", () => {
+test("Green Pygmy-Goose (shares b2duck with Pink-Eared Duck): keep one, give the other; alone it keeps one and discards the spare", () => {
   const s = table(), p = s.players[0]; put(p, "wetland", "Green Pygmy-Goose"); const [c1, c2] = findAll(plain, 2); stack(s, c1, c2);
   fire(s, 0, "Green Pygmy-Goose"); ans(s, 0, { type: "pick", v: c1 });
   assert.deepEqual([p.hand, s.players[1].hand], [[c1], [c2]]);
-  const solo = table(1); put(solo.players[0], "wetland", "Green Pygmy-Goose"); const d = solo.deck.length; fire(solo, 0, "Green Pygmy-Goose"); assert.deepEqual([solo.deck.length, solo.players[0].hand.length], [d, 0]);
+  const solo = table(1); put(solo.players[0], "wetland", "Green Pygmy-Goose"); stack(solo, c1, c2); fire(solo, 0, "Green Pygmy-Goose"); ans(solo, 0, { type: "pick", v: c2 });
+  assert.deepEqual([solo.players[0].hand, solo.discard, solo.deck], [[c2], [c1], []]);
 });
 
 test("Grey Butcherbird: wingspan under 40 cm is tucked with a mouse cached", () => {
@@ -440,10 +443,13 @@ test("Grey Butcherbird: wingspan under 40 cm is tucked with a mouse cached", () 
   fire(s, 0, "Grey Butcherbird"); assert.equal(x.tuck, 2, "flightless counts as under");
 });
 
-test("Grey Shrikethrush: gains every mouse and may cache some", () => {
+test("Grey Shrikethrush (shares b2heron with White-Faced Heron): gains every mouse and may cache some", () => {
   const s = table(), p = s.players[0], x = put(p, "forest", "Grey Shrikethrush");
   fire(s, 0, "Grey Shrikethrush", face(4)); assert.equal(p.food.m, 5);
-  ans(s, 0, { type: "foods", f: "m" }); ans(s, 0, { type: "skip" }); assert.deepEqual([x.cache, p.food.m], [1, 4]);
+  assert.deepEqual(s.q[0].opts.map((o) => o.v), [1, 2, 3, 4, 5]);
+  ans(s, 0, { type: "pick", v: 2 }); assert.deepEqual([x.cache, p.food.m, s.q.length], [2, 3, 0]);
+  const k = table(); const y = put(k.players[0], "forest", "Grey Shrikethrush"); fire(k, 0, "Grey Shrikethrush", face(4)); ans(k, 0, { type: "skip" });
+  assert.deepEqual([y.cache, k.players[0].food.m], [0, 5]);
   const t = table(); put(t.players[0], "forest", "Grey Shrikethrush"); fire(t, 0, "Grey Shrikethrush", face(0)); assert.equal(t.q.length, 0);
 });
 

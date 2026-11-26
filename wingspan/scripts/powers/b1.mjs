@@ -4,13 +4,13 @@ const HABI = { forest: "f", grassland: "g", wetland: "w" };
 const ic = (s) => ICON[s] ?? (() => { throw Error(`unknown food icon ${s}`); })();
 
 export const RULES = [
-  [/^Draw and discard 1 \[card\] from the deck\. If it has \[invertebrate\] in its food cost/, () => "b1Flycatcher"],
+  [/^Draw and discard 1 \[card\] from the deck\. If it has \[invertebrate\] in its food cost, gain 1 \[invertebrate\] from the supply and cache/, () => "b1Flycatcher"],
   [/^Gain 1 \[die\] from the birdfeeder\.$/, () => "b1Die"],
   [/^All players may tuck 1 \[card\] from their hand behind a bird in their \[wetland\]/, () => "b1Wigeon"],
   [/^Draw 2 \[card\] from the deck\. Tuck 1 behind this bird and keep the other/, () => "b1Gull"],
   [/^Choose 1 other player\. You both draw 1 \[card\] from the deck\.$/, () => "b1BothDraw"],
   [/^Shuffle the discard pile, then draw 2 \[card\] from it/, () => "b1Ibis"],
-  [/^Reset the birdfeeder and gain all \[fish\], if there are any/, () => "b1Noddy"],
+  [/^Reset the birdfeeder and gain all \[fish\], if there are any\. You may discard/, () => "b1Noddy"],
   [/^Reset the birdfeeder and gain 1 \[rodent\], if there is one\. You may give it/, () => "b1Kite"],
   [/^Roll any 1 \[die\]\. From the supply, gain either 1 of that food/, () => "b1Warbler"],
   [/^From the supply, gain 1 food of a type not in the birdfeeder/, () => "b1Absent"],
@@ -48,9 +48,7 @@ export const RULES = [
   [/^Tuck a bird with a .When Activated. \(brown\) power from your hand behind this bird\. You may copy/, () => "b1Drongo"],
   [/^Draw 3 \[card\] from the deck\. Keep 1 or tuck 1 behind this bird/, () => "b1Scaup"],
   [/^Draw any number of \[card\] from the tray with total wingspan less than 45cm/, () => "b1Eagle"],
-  [/^Draw 2 \[card\] from the deck\. Keep 1 and give the other to another player/, () => "b1Goose"],
   [/^Look at a \[card\] from the deck\. If its wingspan is less than (\d+)cm, tuck it behind this bird and cache 1 \[(\w+)\]/, (cm, f) => `b1Butcher:${cm}:${ic(f)}`],
-  [/^Reset the birdfeeder and gain all \[rodent\], if there are any/, () => "b1Shrikethrush"],
   [/^Look at 3 \[card\] from the deck\. Keep 1 \[wetland\] bird/, () => "b1Teal"],
   [/^Draw 3 \[card\] from the deck\. Tuck 1 with wingspan less than (\d+)cm/, (cm) => `b1Gyr:${cm}`],
   [/^Discard 1 \[invertebrate\] or \[fish\] to tuck up to 2 \[card\] from the tray/, () => "b1Harlequin"],

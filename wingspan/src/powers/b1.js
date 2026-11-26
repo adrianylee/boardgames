@@ -99,16 +99,6 @@ FX.b1Kite = (c, it, v) => {
   c.p.food.m--; c.s.players[v].food.m++; const n = lay(c.x, 3);
   c.say(`gave a mouse to ${c.s.players[v].name} and laid ${n} egg${n === 1 ? "" : "s"}.`);
 };
-RUN.b1Shrikethrush = (c) => {
-  refillFeeder(c.s, c.rng); c.say("reset the birdfeeder.");
-  const n = takeAll(c, "m"); c.say(`gained ${n} mouse${n === 1 ? "" : "s"}.`);
-  if (!n) return;
-  win(c); c.ask({ k: "foods", fx: "b1Shrikethrush", max: n, only: "m", optional: true, count: 0 });
-};
-FOODS.b1Shrikethrush = (c, it) => {
-  c.x.cache++; c.say("cached 1 mouse."); it.count++;
-  if (it.count >= it.max || !c.p.food.m) c.s.q.shift();
-};
 RUN.b1BlueDuck = (c) => {
   refillFeeder(c.s, c.rng); c.say("reset the birdfeeder.");
   if (c.s.feeder.some((f) => f.split("/").includes("m"))) return c.say("there is a mouse in the feeder.");
@@ -261,16 +251,6 @@ RUN.b1Gyr = (c) => {
   choose(c, "b1Gyr", ok.map((id) => ({ v: id, label: `Tuck ${nm(id)}` })), { drawn: d });
 };
 FX.b1Gyr = (c, it, v) => { c.tuckCard(); win(c); c.say("tucked 1 card."); order(c, it.drawn.filter((d) => d !== v)); };
-RUN.b1Goose = (c) => {
-  if (!others(c.s, c.pi).length) return c.say("no other player to give a card to.");
-  const d = take(c, 2);
-  choose(c, "b1Goose", d.map((id) => ({ v: id, label: `Keep ${nm(id)}, give the other` })), { drawn: d });
-};
-FX.b1Goose = (c, it, v) => {
-  c.p.hand.push(v); const rest = it.drawn.filter((id) => id !== v);
-  if (rest.length) c.pickPlayer("b1GooseGive", { card: rest[0] });
-};
-FX.b1GooseGive = (c, it, v) => { c.s.players[v].hand.push(it.card); c.say(`gave a card to ${c.s.players[v].name}.`); };
 RUN.b1Teal = (c) => {
   const d = take(c, 3), wet = d.filter((id) => BIRD[id].hab.includes("wetland"));
   c.s.discard.push(...d.filter((id) => !wet.includes(id)));
