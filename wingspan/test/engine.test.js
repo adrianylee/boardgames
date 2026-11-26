@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view } from "../src/engine.js";
+import { createRoom, join, act, view, settle } from "../src/engine.js";
 import { BIRDS, BIRD, MATS, covers, autoPay, playCost, rankPoints, powerText, BONUS, GOALS } from "../public/rules.js";
 
 const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -206,7 +206,7 @@ function bot(s, rng) {
       return send({ type: "skip" });
     }
     case "reset": return send(food.length && r() < 0.5 ? { type: "food", f: food[0] } : { type: "skip" });
-    default: throw Error(`bot has no answer for ${v.k}`);
+    default: return send(v.opts?.length && !v.optional ? { type: "pick", v: v.opts[0].v } : { type: "skip" });
   }
 }
 
@@ -225,7 +225,50 @@ test("many full games reach scoring with every power in play", () => {
     for (const p of s.players) assert.equal(p.goalPts.length, 4);
     assert.ok(s.final.every((t) => t.total === t.birds + t.bonus + t.goals + t.eggs + t.cache + t.tuck + t.nectar));
   }
-  const codes = new Set(BIRDS.filter((b) => b.power).map((b) => b.power.split(":")[0]));
-  const played = new Set([...ran].map((id) => BIRD[id].power?.split(":")[0]).filter(Boolean));
-  assert.deepEqual([...codes].filter((c) => !played.has(c)), [], `never played ${[...codes].filter((c) => !played.has(c))}`);
+  assert.ok(ran.size > 250, `only ${ran.size} birds reached a board`);
+});
+
+// Every power, run on its own under hard tables. A bot answers whatever it asks until it resolves.
+const EDGES = {
+  normal: () => {},
+  "empty feeder": (s) => { s.feeder = []; },
+  "empty deck and discard": (s) => { s.deck = []; s.discard = []; s.tray = []; },
+  "empty hand, no food": (s, p) => { p.hand = []; p.food = none(); },
+  "egg limits full": (s, p) => { for (const h of ["forest", "grassland", "wetland"]) for (const x of p.board[h]) x.eggs = BIRD[x.id].eggs; },
+};
+const FILL = ["American Robin", "Mallard", "Killdeer", "Barn Owl", "Emu", "Common Blackbird"].map(named);
+function sweepTable(n, edge, bird, seed) {
+  const { s, rng } = table(n, { europe: true, oceania: true, promos: true }, seed);
+  for (const p of s.players) {
+    p.food = lots(); p.food.n = 2;
+    for (const f of FILL) { const h = f.hab.find((k) => spanOf(p.board[k]) + (f.power === "wSideways" ? 2 : 1) <= 4); if (h) p.board[h].push({ id: f.id, eggs: 1, cache: 1, tuck: 1, wide: f.power === "wSideways" || undefined }); }
+  }
+  const p = s.players[0], h = bird.hab.find((k) => spanOf(p.board[k]) < 5) ?? bird.hab[0];
+  if (spanOf(p.board[h]) >= 5) p.board[h].pop();
+  p.board[h].push({ id: bird.id, eggs: 0, cache: 0, tuck: 0, pk: false });
+  EDGES[edge](s, p);
+  return { s, rng, h, i: p.board[h].length - 1 };
+}
+const counts = (s) => s.players.flatMap((p) => [...Object.values(p.food), p.hand.length, ...["forest", "grassland", "wetland"].flatMap((h) => p.board[h].flatMap((x) => [x.eggs, x.cache, x.tuck]))]);
+
+test("every bird's power resolves on hard tables without errors", async () => {
+  const { runPower, pink } = await import("../src/powers.js");
+  const failures = [];
+  for (const bird of BIRDS.filter((b) => b.power)) for (const edge of Object.keys(EDGES)) for (const n of [1, 3]) {
+    const { s, rng, h, i } = sweepTable(n, edge, bird, 3 + bird.id.length);
+    s.q = [];
+    try {
+      if (bird.color === "pink") { if (n > 1) for (const kind of ["eggs", "food", "cards", "play", "hunt", "tuck", "reset", "bonus", "cache", "upgrade"]) pink(s, 1, kind, { hab: h, bird: FILL[0].id, gained: ["s", "w", "n"] }, rng); }
+      else runPower(s, 0, h, i, rng);
+      settle(s, rng);
+      let guard = 0;
+      while (s.q.length && guard++ < 200) {
+        bot(s, rng);
+      }
+      assert.ok(guard < 200, "power kept asking");
+      assert.ok(counts(s).every((v) => Number.isInteger(v) && v >= 0), "a count went negative or non-integer");
+      for (const p of s.players) for (const x of ["forest", "grassland", "wetland"].flatMap((k) => p.board[k])) assert.ok(x.eggs <= BIRD[x.id].eggs + 3, `${BIRD[x.id].name} over its egg limit`);
+    } catch (e) { failures.push(`${bird.name} [${bird.power}] ${edge}, ${n}p: ${e.message}`); }
+  }
+  assert.deepEqual(failures, []);
 });

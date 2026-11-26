@@ -337,3 +337,6 @@ export function view(s, id, online = []) {
     final: s.final, winners: s.winners, events: s.events.slice(-60), seq: s.seq,
   };
 }
+
+// Settle the queue after a power runs outside a turn (tests drive powers directly).
+export { run as settle };
