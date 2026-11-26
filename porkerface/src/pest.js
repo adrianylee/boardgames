@@ -101,6 +101,8 @@ export function act(g, seat, a, ctx) {
       g.hands[to].push(id);
       Object.assign(g, { stage: "special", turn: to, offer: null, special: { seat: to, claim } });
       ctx.emit({ t: "special", seat: to, claim, sp: card.sp });
+      // A pig holding nothing but special cards can never place what the special demands.
+      if (!g.hands[to].some((x) => !g.cards[x].sp)) lose(g, to, "empty", ctx);
       return;
     }
     g.table[to].push(id);

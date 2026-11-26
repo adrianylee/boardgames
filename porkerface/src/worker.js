@@ -1,17 +1,19 @@
 // Room plumbing in the house pattern (see long-shot/src/worker.js): one SQLite Durable Object per room, server bots,
 // and two relays that are never stored: emotes and where each pig is looking.
-import { createRoom, join, act, view, waitingSeat, botToMove, botMove } from "./engine.js";
+import { createRoom, join, act, view, waitingSeat, botToMove, botMove, deadline, tick } from "./engine.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 const EMPTY_TTL = 30 * 60 * 1000;
-const EMOTES = new Set(["laugh", "angry", "shock", "love", "cry", "smug"]);
+const EMOTES = new Set(["laugh", "angry", "shock", "love", "cry", "smug", ...["cockroach", "mosquito", "fly", "lice", "rat", "scorpion", "spider", "stinkbug"].map((k) => "pest:" + k)]);
+const GESTURES = new Set(["point", "shake", "nod", "wave", "roll"]);
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 // Roughly how long each event plays on screen, so a bot never moves before people have seen the last move.
 const SCREEN_MS = { start: 2600, place: 900, bid: 900, pass: 600, challenge: 1400, flip: 1300, spice: 3600, discard: 1600,
-  eliminated: 6500, success: 2600, round: 1800, offer: 1900, peek: 1300, call: 3800, penalty: 1300, special: 1600, placed: 1500, over: 0 };
+  eliminated: 6500, success: 2600, round: 1800, offer: 1900, peek: 1300, call: 4200, penalty: 1300, special: 1600, placed: 1500, over: 0,
+  hsplay: 1100, hspass: 600, hogshit: 3200, binned: 1400, lastcards: 600, finished: 1500, vote: 0, voted: 600, ballot: 0 };
 const screenMs = (e) => SCREEN_MS[e.t] ?? 300;
 
 export default {
@@ -42,6 +44,7 @@ export class Room {
     this.ctx = ctx;
     this.rate = new Map();
     this.relay = new Map();
+    this.holds = new Map();
     ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
@@ -52,12 +55,12 @@ export class Room {
   async persist() {
     if (!this.record) return;
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, deadline(this.record.state) ?? Infinity, Date.now() + 60000));
   }
   planBot(sinceSeq = this.s.seq) {
     if (!botToMove(this.s) || !this.online().length) { this.record.botAt = null; return; }
     const shown = this.s.events.filter((e) => e.seq > sinceSeq).reduce((t, e) => t + screenMs(e), 0);
-    this.record.botAt = Date.now() + Math.min(12000, 700 + shown + Math.random() * 700);
+    this.record.botAt = Math.max(Date.now() + Math.min(12000, 700 + shown + Math.random() * 700), (this.s.game?.lockUntil ?? 0) + 60);
   }
   send(out) { for (const w of this.ctx.getWebSockets()) try { w.send(out); } catch {} }
   broadcast() {
@@ -112,6 +115,10 @@ export class Room {
         if (!this.record.botAt) this.planBot();
         await this.persist();
         this.broadcast();
+        for (const [pid, up] of this.holds) {
+          const from = this.s.players.findIndex((p) => p.id === pid);
+          if (from >= 0 && up) pair[1].send(JSON.stringify({ type: "hold", from, up }));
+        }
         return new Response(null, { status: 101, webSocket: pair[0] });
       }
       return json({ error: "Not found" }, 404);
@@ -125,14 +132,20 @@ export class Room {
       if (!this.s) throw Error("Table closed.");
       const a = JSON.parse(message), id = ws.deserializeAttachment().id, now = Date.now();
       const from = this.s.players.findIndex((p) => p.id === id);
-      if (a?.type === "emote" || a?.type === "look") {
+      if (["emote", "gesture", "look", "hold"].includes(a?.type)) {
         const last = this.relay.get(id + a.type) ?? 0;
-        if (now - last < (a.type === "look" ? 90 : 700)) return;
+        if (now - last < (a.type === "look" ? 90 : a.type === "hold" ? 150 : 600)) return;
         this.relay.set(id + a.type, now);
-        if (a.type === "emote") { if (EMOTES.has(a.e)) this.send(JSON.stringify({ type: "emote", from, e: a.e })); return; }
-        const yaw = Math.max(-1.6, Math.min(1.6, Number(a.yaw) || 0)), pitch = Math.max(-0.8, Math.min(0.6, Number(a.pitch) || 0));
-        const out = JSON.stringify({ type: "look", from, yaw, pitch });
-        for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(out); } catch {}
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, Number(v) || 0));
+        const yaw = clamp(a.yaw, -1.6, 1.6), pitch = clamp(a.pitch, -0.8, 0.8);
+        let out;
+        if (a.type === "emote") { if (!EMOTES.has(a.e)) return; out = { type: "emote", from, e: a.e }; }
+        if (a.type === "gesture") { if (!GESTURES.has(a.g)) return; out = { type: "gesture", from, g: a.g, yaw, pitch }; }
+        if (a.type === "look") out = { type: "look", from, yaw, pitch, zoom: clamp(a.zoom, 0, 1) };
+        // Whether a pig is holding its cards up is part of the table picture, so a late joiner gets it too.
+        if (a.type === "hold") { this.holds.set(id, !!a.up); out = { type: "hold", from, up: !!a.up }; }
+        const text = JSON.stringify(out);
+        for (const w of this.ctx.getWebSockets()) if (w !== ws || a.type === "emote") try { w.send(text); } catch {}
         return;
       }
       const rate = this.rate.get(id) ?? { time: now, n: 0 };
@@ -142,7 +155,7 @@ export class Room {
       if (a?.type === "sync") return ws.send(JSON.stringify({ type: "state", state: view(this.s, id, this.online()) }));
       if (a?.type === "away" && a.on && this.online().includes(this.s.players[a.seat]?.id)) throw Error("That pig is here.");
       const next = structuredClone(this.s), seq = next.seq;
-      act(next, id, a);
+      act(next, id, a, now);
       this.record.state = next;
       this.planBot(seq);
       await this.persist();
@@ -171,11 +184,20 @@ export class Room {
       await this.ctx.storage.deleteAll();
       return;
     }
+    if ((deadline(this.s) ?? Infinity) <= now + 20) {
+      const next = structuredClone(this.s), seq = next.seq;
+      if (tick(next, now + 20)) {
+        this.record.state = next;
+        this.planBot(seq);
+        await this.persist();
+        return this.broadcast();
+      }
+    }
     if (this.record.botAt && now >= this.record.botAt - 20) {
       this.record.botAt = null;
       if (botToMove(this.s)) {
         const next = structuredClone(this.s), seq = next.seq, seat = waitingSeat(next);
-        act(next, next.players[seat].id, botMove(next, seat));
+        try { act(next, next.players[seat].id, botMove(next, seat), now); } catch { this.planBot(seq); await this.persist(); return; }
         this.record.state = next;
         this.planBot(seq);
         await this.persist();

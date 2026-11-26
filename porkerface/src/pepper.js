@@ -1,6 +1,8 @@
 // Pepper: Skull with truffle and pepper coasters. Each seat owns up to four coasters ("T" truffle, "P" pepper).
 // `hand` is what a pig still holds, `mat` is its face-down stack (bottom first). Revealed coasters count from the top.
 
+const DISCARD_MS = 10000;
+
 export function setup(n, ctx) {
   return {
     kind: "pepper", stage: "setup", round: 1, starter: ctx.int(n), turn: null,
@@ -108,7 +110,7 @@ export function act(g, seat, a, ctx) {
     if (face === "P") {
       const pool = [...own.hand, ...own.mat];
       for (let i = pool.length - 1; i > 0; i--) { const j = ctx.int(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      Object.assign(g, { stage: "discard", owner: t, chooser: t, pool });
+      Object.assign(g, { stage: "discard", owner: t, chooser: t, pool, discardAt: ctx.now + DISCARD_MS });
       ctx.emit({ t: "spice", seat, owner: t });
       return;
     }
@@ -126,7 +128,8 @@ export function act(g, seat, a, ctx) {
     cs.hand = g.pool;
     cs.mat = [];
     cs.revealed = 0;
-    ctx.emit({ t: "discard", seat: ch, by: seat, left: cs.hand.length, ...(g.owner === ch ? {} : { blind: true }) });
+    g.discardAt = null;
+    ctx.emit({ t: "discard", seat: ch, by: seat, left: cs.hand.length, ...(g.owner === ch ? {} : { blind: true }), ...(a.auto ? { auto: true } : {}) });
     if (!cs.hand.length) {
       cs.out = true;
       ctx.emit({ t: "eliminated", seat: ch, plate: cs.plate });
@@ -148,10 +151,16 @@ export function act(g, seat, a, ctx) {
   throw Error("That move is not allowed now.");
 }
 
+// The spiced pig keeps drinking until a coaster is picked; after ten seconds one is picked at random.
+export const deadline = (g) => (g.stage === "discard" ? g.discardAt ?? null : null);
+export function tick(g, ctx) {
+  if (g.stage === "discard" && ctx.now >= g.discardAt) act(g, g.chooser, { type: "discard", i: ctx.int(g.pool.length), auto: true }, ctx);
+}
+
 export function view(g, me) {
   return {
     kind: g.kind, stage: g.stage, round: g.round, starter: g.starter, turn: g.turn, bid: g.bid, bidder: g.bidder,
-    challenger: g.challenger, flips: g.flips, chooser: g.chooser, owner: g.owner, winner: g.winner, inPlay: inPlay(g),
+    challenger: g.challenger, flips: g.flips, chooser: g.chooser, owner: g.owner, winner: g.winner, inPlay: inPlay(g), discardAt: g.discardAt ?? null,
     pool: g.pool ? (me === g.chooser && g.owner === g.challenger ? g.pool : g.pool.length) : null,
     seats: g.seats.map((s, i) => ({
       hand: s.hand.length, mat: s.mat.length, plate: s.plate, out: s.out, passed: s.passed,

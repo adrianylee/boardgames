@@ -1,11 +1,14 @@
-// Room rules shared by both modes: lobby, seats, pigs, bots, the event log. Each mode's rules live in its own file.
+// Room rules shared by every mode: lobby, seats, pigs, bots, deadlines and the event log. Each mode's rules live in
+// its own file and share one shape: setup, act, view, waiting, bot, and optionally deadline and tick.
 import * as pepper from "./pepper.js";
 import * as pest from "./pest.js";
+import * as hs from "./hs.js";
 
-export const MODES = { pepper, pest };
-export const PIGS = 6;
-const MAX = 6, MIN = 3, KEEP_EVENTS = 80;
-const BOT_NAMES = ["Hamlet", "Truffles", "Chops", "Porkchop", "Wilbur", "Snoutsy", "Bacon Bits", "Sir Oinks", "Pickles", "Mudpie"];
+export const MODES = { pepper, pest, hs };
+export const BREEDS = 6, COLORS = 10, MIN = 3;
+export const MAX = { pepper: 6, pest: 6, hs: 10 };
+const KEEP_EVENTS = 80;
+const BOT_NAMES = ["Hamlet", "Truffles", "Chops", "Porkchop", "Wilbur", "Snoutsy", "Bacon Bits", "Sir Oinks", "Pickles", "Mudpie", "Hogwarts", "Sausage"];
 
 function rng(s) {
   s.rng = (s.rng + 0x6d2b79f5) | 0;
@@ -13,7 +16,11 @@ function rng(s) {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
-const ctxFor = (s) => ({ int: (n) => Math.floor(rng(s) * n), emit: (e) => emit(s, e) });
+const ctxFor = (s, now) => ({
+  now, rand: () => rng(s), int: (n) => Math.floor(rng(s) * n), emit: (e) => emit(s, e),
+  isBot: (i) => !!(s.players[i]?.bot || s.players[i]?.away),
+  humans: s.players.flatMap((p, i) => (p.bot || p.away ? [] : [i])),
+});
 
 function emit(s, e) {
   s.events.push({ seq: ++s.seq, ...e });
@@ -21,38 +28,62 @@ function emit(s, e) {
 }
 
 export function createRoom(code, name, id, seed = Date.now()) {
-  const s = { code, seq: 0, rng: seed | 0, phase: "lobby", host: id, players: [], options: { mode: "pepper", royal: false, loseAt: 4 }, game: null, events: [] };
+  const s = { code, seq: 0, rng: seed | 0, phase: "lobby", host: id, players: [], game: null, events: [], results: null,
+    options: { mode: "pepper", royal: false, loseAt: 4, standard: false, jokers: false, decks: 1 } };
   join(s, name, id);
   return s;
 }
 
+// Breeds repeat only once all six are taken; colours never repeat, so every pig still reads as its own.
 export function join(s, name, id) {
   if (s.phase !== "lobby") throw Error("That game has already started.");
-  if (s.players.length >= MAX) throw Error("This table is full.");
-  const used = new Set(s.players.map((p) => p.pig)), free = [...Array(PIGS).keys()].filter((i) => !used.has(i));
-  s.players.push({ id, name, bot: false, away: false, pig: free[Math.floor(rng(s) * free.length)] });
+  if (s.players.length >= MAX[s.options.mode]) throw Error("This table is full.");
+  const count = (key, n) => { const c = Array(n).fill(0); for (const p of s.players) c[p[key]]++; return c; };
+  const breeds = count("pig", BREEDS), fewest = Math.min(...breeds), freeBreeds = breeds.flatMap((c, i) => (c === fewest ? [i] : []));
+  const colors = count("color", COLORS), freeColors = colors.flatMap((c, i) => (c ? [] : [i]));
+  s.players.push({ id, name, bot: false, away: false, pig: freeBreeds[Math.floor(rng(s) * freeBreeds.length)], color: freeColors[Math.floor(rng(s) * freeColors.length)] });
 }
 
 const seatOf = (s, id) => s.players.findIndex((p) => p.id === id);
 const mode = (s) => MODES[s.game.kind];
 
-function start(s) {
-  if (s.players.length < MIN) throw Error(`You need ${MIN} to ${MAX} pigs to start.`);
-  const o = s.options;
-  s.game = o.mode === "pest" ? pest.setup(s.players.length, ctxFor(s), o) : pepper.setup(s.players.length, ctxFor(s));
+function start(s, now) {
+  const o = s.options, n = s.players.length;
+  if (n < MIN || n > MAX[o.mode]) throw Error(`${o.mode === "hs" ? "Hogshit" : "This game"} needs ${MIN} to ${MAX[o.mode]} pigs.`);
+  s.results = null;
+  s.game = MODES[o.mode].setup(n, ctxFor(s, now), o);
   s.phase = "playing";
   emit(s, { t: "start", mode: o.mode, starter: s.game.starter });
 }
 
-export function act(s, id, a) {
+function settle(s) {
+  if (s.game?.stage !== "over") return;
+  if (s.game.kind === "hs" && s.game.reason === "stopped") {
+    s.results = { kind: "hs", finished: s.game.finished };
+    s.phase = "lobby";
+    s.game = null;
+    emit(s, { t: "lobby", results: s.results });
+    return;
+  }
+  s.phase = "over";
+}
+
+export function act(s, id, a, now = Date.now()) {
   const seat = seatOf(s, id), host = id === s.host;
   if (seat < 0) throw Error("You are not at this table.");
   switch (a?.type) {
     case "opts": {
       if (!host || s.phase === "playing") throw Error("Only the host can change the game.");
-      if (a.mode !== undefined) { if (!MODES[a.mode]) throw Error("Unknown game."); s.options.mode = a.mode; }
+      if (a.mode !== undefined) {
+        if (!MODES[a.mode]) throw Error("Unknown game.");
+        if (s.players.length > MAX[a.mode]) throw Error(`That game seats ${MAX[a.mode]} pigs at most.`);
+        s.options.mode = a.mode;
+      }
       if (a.royal !== undefined) s.options.royal = !!a.royal;
       if (a.loseAt !== undefined) { if (![3, 4].includes(a.loseAt)) throw Error("Lose at 3 or 4."); s.options.loseAt = a.loseAt; }
+      if (a.standard !== undefined) s.options.standard = !!a.standard;
+      if (a.jokers !== undefined) s.options.jokers = !!a.jokers;
+      if (a.decks !== undefined) { if (![1, 2].includes(a.decks)) throw Error("One or two decks."); s.options.decks = a.decks; }
       s.seq++;
       return;
     }
@@ -79,7 +110,7 @@ export function act(s, id, a) {
     }
     case "start": {
       if (!host || s.phase === "playing") throw Error("Only the host can start.");
-      return start(s);
+      return start(s, now);
     }
     case "lobby": {
       if (!host || s.phase !== "over") throw Error("Only the host can reopen the lobby.");
@@ -98,15 +129,25 @@ export function act(s, id, a) {
     }
   }
   if (s.phase !== "playing") throw Error("The game has not started.");
-  mode(s).act(s.game, seat, a, ctxFor(s));
-  if (s.game.stage === "over") s.phase = "over";
+  mode(s).act(s.game, seat, a, ctxFor(s, now));
+  settle(s);
+}
+
+export const deadline = (s) => (s.phase === "playing" ? mode(s).deadline?.(s.game) ?? null : null);
+// Applies every timer that has run out. Returns whether anything changed.
+export function tick(s, now = Date.now()) {
+  const due = deadline(s);
+  if (due === null || now < due) return false;
+  mode(s).tick(s.game, ctxFor(s, now));
+  settle(s);
+  return true;
 }
 
 export function view(s, id, online = []) {
   const me = seatOf(s, id);
   return {
-    code: s.code, seq: s.seq, phase: s.phase, me, host: seatOf(s, s.host), options: s.options,
-    players: s.players.map((p) => ({ name: p.name, bot: p.bot, away: p.away, pig: p.pig, online: p.bot || online.includes(p.id) })),
+    code: s.code, seq: s.seq, phase: s.phase, me, host: seatOf(s, s.host), options: s.options, results: s.results,
+    players: s.players.map((p) => ({ name: p.name, bot: p.bot, away: p.away, pig: p.pig, color: p.color, online: p.bot || online.includes(p.id) })),
     game: s.game ? mode(s).view(s.game, me) : null,
     events: s.events.slice(-40),
   };

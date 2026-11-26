@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, act, join, view, botMove, waitingSeats } from "../src/engine.js";
+import { createRoom, act, join, view, botMove, waitingSeats, deadline, tick } from "../src/engine.js";
 import * as pepper from "../src/pepper.js";
 import * as pest from "../src/pest.js";
+import * as hs from "../src/hs.js";
 
 function room(n, opts = {}, seed = 7) {
   const s = createRoom("ABCD", "Host", "h", seed);
@@ -11,14 +12,28 @@ function room(n, opts = {}, seed = 7) {
   act(s, "h", { type: "start" });
   return s;
 }
-function playOut(s, cap = 4000) {
+// Drives a game with bot moves on a fake clock, jumping to each deadline when nobody has a move to make.
+function playOut(s, cap = 40000) {
+  let now = 1e6;
   for (let k = 0; k < cap && s.phase === "playing"; k++) {
+    const g = s.game;
+    if (g.stage === "vote") {
+      for (const p of s.players) if (!p.bot) try { act(s, p.id, { type: "vote", yes: true }, now); } catch {}
+      continue;
+    }
     const seat = waitingSeats(s)[0];
-    act(s, s.players[seat].id, botMove(s, seat));
+    if (seat === undefined) { now = Math.max(now, deadline(s)); tick(s, now); continue; }
+    now = Math.max(now + 100, g.lockUntil ?? 0);
+    if ((deadline(s) ?? Infinity) <= now) { tick(s, now); continue; }
+    act(s, s.players[seat].id, botMove(s, seat), now);
   }
   return s;
 }
-const ctx = (seq = []) => { let r = 1; return { int: (n) => (r = (r * 16807) % 2147483647) % n, emit: (e) => seq.push(e) }; };
+const ctx = (seq = [], extra = {}) => {
+  let r = 1;
+  const next = () => (r = (r * 16807) % 2147483647);
+  return { now: 0, int: (n) => next() % n, rand: () => next() / 2147483647, emit: (e) => seq.push(e), isBot: () => false, humans: [], ...extra };
+};
 
 test("every pig at the table gets its own breed", () => {
   for (let seed = 1; seed < 40; seed++) {
@@ -60,7 +75,7 @@ test("random Pest Poker games end with one loser who holds a set or an empty han
     const counts = {};
     for (const c of g.table[g.loser].map((id) => g.cards[id])) if (!c.sp) counts[c.k] = (counts[c.k] ?? 0) + 1;
     if (g.reason === "set") assert.ok(Object.values(counts).some((v) => v >= 4));
-    else assert.equal(g.hands[g.loser].length, 0);
+    else assert.ok(g.hands[g.loser].every((id) => g.cards[id].sp), "the loser has nothing playable left");
   }
 });
 
@@ -173,4 +188,184 @@ test("views never leak another pig's hand or face-down coasters", () => {
   const t = room(4, { mode: "pest" });
   const w = view(t, "p2");
   assert.equal(typeof w.game.hands[0], "number");
+});
+
+function hsRoom(n, opts, seed) {
+  const s = createRoom("ABCD", "Host", "h", seed);
+  act(s, "h", { type: "opts", mode: "hs", ...opts });
+  for (let i = 1; i < n; i++) act(s, "h", { type: "addBot" });
+  act(s, "h", { type: "start" }, 1e6);
+  return s;
+}
+
+test("Hogshit seats up to ten pigs, and the lobby will not switch to a six-seat game past six", () => {
+  const s = createRoom("ABCD", "A", "a", 3);
+  act(s, "a", { type: "opts", mode: "hs" });
+  for (let i = 0; i < 9; i++) act(s, "a", { type: "addBot" });
+  assert.equal(s.players.length, 10);
+  assert.throws(() => act(s, "a", { type: "addBot" }), /full/);
+  assert.throws(() => act(s, "a", { type: "opts", mode: "pepper" }), /6 pigs at most/);
+  assert.equal(new Set(s.players.map((p) => p.color)).size, 10, "every pig has its own colour");
+});
+
+test("random Hogshit games in every variant end, with no card lost", () => {
+  for (const opts of [{}, { standard: true }, { jokers: true }, { decks: 2 }, { standard: true, jokers: true, decks: 2 }]) {
+    for (let seed = 1; seed <= 40; seed++) {
+      const n = 3 + (seed % 8), s = playOut(hsRoom(n, opts, seed));
+      assert.notEqual(s.phase, "playing", `seed ${seed} ${JSON.stringify(opts)} finished`);
+      if (s.phase === "over") {
+        const g = s.game, total = g.hands.flat().length + g.pile.reduce((t, p) => t + p.ids.length, 0) + g.discarded;
+        assert.equal(total, (52 + (opts.jokers ? 2 : 0)) * (opts.decks ?? 1));
+        assert.equal(g.finished.length, n - 1);
+      }
+    }
+  }
+});
+
+test("Hogshit: the deal is even and a pig with the most cards starts", () => {
+  for (let seed = 1; seed < 30; seed++) {
+    const g = hs.setup(5, ctx([], { int: (n) => (seed * 7) % n }));
+    const sizes = g.hands.map((h) => h.length);
+    assert.ok(Math.max(...sizes) - Math.min(...sizes) <= 1);
+    assert.equal(sizes[g.starter], Math.max(...sizes));
+  }
+});
+
+test("Hogshit: a true play makes the caller take the pile; a lie makes the liar take it", () => {
+  const ev = [], c = ctx(ev), g = hs.setup(3, c);
+  g.turn = g.starter = g.leader = 0;
+  const id = g.hands[0].find((x) => g.cards[x].r > 0), r = g.cards[id].r;
+  hs.act(g, 0, { type: "play", rank: r, cards: [id] }, c);
+  const before = g.hands[1].length;
+  hs.act(g, 1, { type: "bs" }, c);
+  assert.equal(g.hands[1].length, before + 1, "the caller was wrong and takes the stack");
+  assert.equal(g.stage, "lead");
+  assert.equal(g.turn, 0, "the honest pig leads the next round");
+  const claim = r === 13 ? 1 : r + 1, lie = g.hands[0].find((x) => g.cards[x].r !== claim && g.cards[x].r !== 0);
+  c.now = 10000;
+  const mine = g.hands[0].length;
+  hs.act(g, 0, { type: "play", rank: claim, cards: [lie] }, c);
+  hs.act(g, 2, { type: "bs" }, c);
+  assert.equal(g.hands[0].length, mine, "the liar takes it back");
+  assert.equal(g.turn, 2, "the pig who called it right leads");
+  assert.ok(ev.some((e) => e.t === "hogshit" && !e.truthful && e.taker === 0));
+});
+
+test("Hogshit: jokers are wild for any claim", () => {
+  const c = ctx(), g = hs.setup(3, c, { jokers: true });
+  Object.assign(g, { turn: 0, starter: 0, leader: 0 });
+  const joker = g.cards.findIndex((x) => x.r === 0), owner = g.hands.findIndex((h) => h.includes(joker));
+  g.hands[owner].splice(g.hands[owner].indexOf(joker), 1);
+  g.hands[0].push(joker);
+  hs.act(g, 0, { type: "play", rank: 9, cards: [joker] }, c);
+  const before = g.hands[1].length;
+  hs.act(g, 1, { type: "bs" }, c);
+  assert.equal(g.hands[1].length, before + 1);
+});
+
+test("Hogshit: after everyone passes back to the leader, they add more or bin the pile for good", () => {
+  const c = ctx(), g = hs.setup(3, c);
+  Object.assign(g, { turn: 0, starter: 0, leader: 0 });
+  hs.act(g, 0, { type: "play", rank: 5, cards: [g.hands[0][0]] }, c);
+  c.now = 5000;
+  hs.act(g, 1, { type: "pass" }, c);
+  hs.act(g, 2, { type: "pass" }, c);
+  assert.equal(g.stage, "choose");
+  assert.equal(g.turn, 0);
+  hs.act(g, 0, { type: "discard" }, c);
+  assert.equal(g.discarded, 1);
+  assert.equal(g.pile.length, 0);
+  assert.equal(g.stage, "lead");
+});
+
+test("Hogshit standard: ranks run Aces, 2s, 3s in seat order and nobody may pass", () => {
+  const c = ctx(), g = hs.setup(3, c, { standard: true });
+  Object.assign(g, { turn: 0 });
+  assert.equal(g.rank, 1);
+  hs.act(g, 0, { type: "play", cards: [g.hands[0][0]] }, c);
+  assert.equal(g.rank, 2);
+  assert.equal(g.turn, 1);
+  c.now = 5000;
+  assert.throws(() => hs.act(g, 1, { type: "pass" }, c), /not allowed/);
+  g.rank = 13;
+  hs.act(g, 1, { type: "play", cards: [g.hands[1][0]] }, c);
+  assert.equal(g.rank, 1, "after kings it loops back to aces");
+});
+
+test("Hogshit: your last cards only count once the next pig plays on top, then the table votes", () => {
+  const ev = [], c = ctx(ev, { humans: [0, 1, 2] }), g = hs.setup(3, c);
+  Object.assign(g, { turn: 0, starter: 0, leader: 0 });
+  g.hands[0] = g.hands[0].slice(0, 1);
+  hs.act(g, 0, { type: "play", rank: 3, cards: g.hands[0].slice() }, c);
+  assert.ok(g.finishing);
+  c.now = 60000;
+  hs.tick(g, c);
+  assert.deepEqual(g.finished, [], "no timer finishes a pig");
+  hs.act(g, 1, { type: "play", cards: [g.hands[1][0]] }, c);
+  assert.deepEqual(g.finished, [0]);
+  assert.equal(g.stage, "vote");
+  hs.act(g, 1, { type: "vote", yes: true }, c);
+  hs.act(g, 2, { type: "vote", yes: true }, c);
+  assert.equal(g.stage, "vote", "waits for every human, the winner included");
+  hs.act(g, 0, { type: "vote", yes: false }, c);
+  assert.equal(g.stage, "play");
+  assert.ok(ev.some((e) => e.t === "voted" && e.go));
+});
+
+test("Hogshit: a majority for stopping sends everyone back to the lobby", () => {
+  const s = createRoom("ABCD", "A", "a", 5);
+  act(s, "a", { type: "opts", mode: "hs" });
+  join(s, "B", "b"); join(s, "C", "c");
+  act(s, "a", { type: "start" }, 0);
+  const g = s.game;
+  g.turn = g.leader = 0;
+  g.stage = "lead";
+  g.hands[0] = g.hands[0].slice(0, 1);
+  act(s, "a", { type: "play", rank: 4, cards: g.hands[0].slice() }, 0);
+  act(s, "b", { type: "play", cards: [g.hands[1][0]] }, 10000);
+  for (const id of ["a", "b", "c"]) act(s, id, { type: "vote", yes: id === "b" }, 10001);
+  assert.equal(s.phase, "lobby");
+  assert.deepEqual(s.results.finished, [0]);
+});
+
+test("Pepper: an unpicked coaster is chosen at random after ten seconds", () => {
+  const c = ctx(), g = pepper.setup(3, c);
+  g.starter = 0;
+  pepper.act(g, 0, { type: "place", face: "T" }, c);
+  pepper.act(g, 1, { type: "place", face: "P" }, c);
+  pepper.act(g, 2, { type: "place", face: "T" }, c);
+  pepper.act(g, 0, { type: "bid", n: 3 }, c);
+  pepper.act(g, 0, { type: "flip", seat: 0 }, c);
+  pepper.act(g, 0, { type: "flip", seat: 1 }, c);
+  assert.equal(pepper.deadline(g), 10000);
+  c.now = 10000;
+  pepper.tick(g, c);
+  assert.equal(g.seats[0].hand.length, 3);
+  assert.equal(g.stage, "setup");
+});
+
+test("Hogshit: when the vote times out, only cast votes count", () => {
+  const ev = [], c = ctx(ev, { humans: [0, 1, 2] }), g = hs.setup(3, c);
+  Object.assign(g, { turn: 0, starter: 0, leader: 0 });
+  g.hands[0] = g.hands[0].slice(0, 1);
+  hs.act(g, 0, { type: "play", rank: 3, cards: g.hands[0].slice() }, c);
+  c.now = 6000;
+  hs.act(g, 1, { type: "play", cards: [g.hands[1][0]] }, c);
+  c.now = 7000;
+  hs.act(g, 1, { type: "vote", yes: true }, c);
+  c.now = 40000;
+  hs.tick(g, c);
+  assert.equal(g.stage, "play", "one yes and two silent pigs keeps the game going");
+});
+
+test("Hogshit: if everyone passes round to your last cards, they stand", () => {
+  const c = ctx([], { humans: [] }), g = hs.setup(3, c);
+  Object.assign(g, { turn: 0, starter: 0, leader: 0 });
+  g.hands[0] = g.hands[0].slice(0, 1);
+  hs.act(g, 0, { type: "play", rank: 3, cards: g.hands[0].slice() }, c);
+  c.now = 5000;
+  hs.act(g, 1, { type: "pass" }, c);
+  hs.act(g, 2, { type: "pass" }, c);
+  assert.deepEqual(g.finished, [0]);
+  assert.equal(g.pile.length, 0, "the stack is binned");
 });

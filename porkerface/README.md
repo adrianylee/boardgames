@@ -1,7 +1,9 @@
 # Porkerface
 
-Two bluffing games for 3 to 6 players at a 3D pig bar, in one Cloudflare Worker
-(`porkerface`). The host picks the game in the lobby and again after each game.
+Three bluffing games at a 3D pig bar, in one Cloudflare Worker (`porkerface`).
+Pepper and Pest Poker seat 3 to 6 pigs and Hogshit seats 3 to 10. The host picks
+the game in the lobby and again after each game, and cannot pick a six-seat game
+while more than six pigs are at the table.
 
 - **Pepper** is Skull. Each pig has three truffle coasters, one pepper coaster
   and a plate that starts face down. A pig who flips a pepper eats it and
@@ -14,19 +16,34 @@ Two bluffing games for 3 to 6 players at a 3D pig bar, in one Cloudflare Worker
   on the pig who was wrong. The loser is eaten down to a skeleton. The host
   can pick four of a kind (the rulebook) or three to lose.
 
-Every seat gets one of six pig breeds (Landrace, Berkshire, Piétrain, Duroc,
-Mangalica, Hampshire) and a matching colour. Players can drag to look around,
-and other players see their pig's head turn. Six emotes are on keys 1 to 6.
-The host can add bots to fill seats.
+- **Hogshit** is BS with a pig deck (apples, carrots, grapes and potatoes, with
+  pigs on the face cards). The leader names a rank and the others follow or
+  pass; the **Standard** variant plays Aces, 2s, 3s in seat order instead.
+  **Jokers** are wild and **Two decks** suit big tables. Anyone can yell
+  "Hogshit!" at the last play. A pig's last cards only count once nobody calls
+  them, and then the table votes to play on (the winner spectates) or go back
+  to the lobby.
+
+Every seat gets a pig breed (Landrace, Berkshire, Piétrain, Duroc, Mangalica,
+Hampshire; breeds repeat past six pigs) and its own colour. Your cards or
+coasters sit in your hooves at the bottom of the screen: click to pick, Space
+to raise them (other pigs see your cards cover your eyes, never what you pick).
+Drag, or push the mouse to a side edge, to look around; the wheel zooms, and
+zoomed-in pigs grow eye stalks for everyone else. G opens the gestures (point,
+shake, nod, wave, roll eyes) and keys 1 to 6 are emotes. Each game has its own
+generated music and card sounds, with music and sound toggles. The host can
+add bots.
 
 ## Layout
 
 - `src/engine.js` runs the room: lobby, seats, pigs, bots and the event log.
-- `src/pepper.js` and `src/pest.js` hold each game's rules, views and bot moves.
+- `src/pepper.js`, `src/pest.js` and `src/hs.js` hold each game's rules, views, bot moves and timers.
 - `src/worker.js` has one Durable Object per room. It also relays emotes and head-look and never stores them.
-- `public/scene.js` holds the bar, the table and every animation. It mirrors the
-  table, plays each server event, then eases the props to where the server
-  says they rest.
+- `public/scene.js` holds the bar, the camera, the seats and the shared
+  animation kit. It mirrors the table, has the game's `mode-*.js` module play
+  each server event, then eases the props to where the server says they rest.
+- `public/viewmodel.js` draws your own hooves and hand. `public/cardart.js` draws
+  every card face and back, and `public/audio.js` synthesizes the music and sounds.
 - `public/pigs.js` builds the pig model and the bacon and skeleton remains. `public/pests.js` builds the pests and crowns.
 - `public/app.js` handles the landing, lobby and HUD. It only offers a move once every animation has finished.
 
