@@ -18,6 +18,7 @@ that links to every game.
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
+| `porkerface/` | Porkerface (Skull and Cockroach Poker) | `porkerface` |
 | `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
 | `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
 | `hub/` | Game Night landing site | `boardgames` |

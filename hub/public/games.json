@@ -511,5 +511,16 @@
     "dev": "Lots of bugs, in development",
     "bg": "#f1d9a6",
     "cover": { "type": "image", "src": "covers/challengers.webp" }
+  },
+  {
+    "id": "porkerface",
+    "name": "Porkerface",
+    "kind": "Bluffing",
+    "blurb": "Skull, Cockroach Poker and BS at a 3D pig bar: hide a pepper, slide a party cup with a pest underneath, or yell Hogshit at a liar.",
+    "players": "3–10",
+    "time": "20 min",
+    "url": "https://porkerface.beancryptomogul.workers.dev/",
+    "bg": "#120a07",
+    "cover": { "type": "image", "src": "covers/porkerface.webp?v=2" }
   }
 ]
