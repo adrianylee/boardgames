@@ -5,7 +5,7 @@ export const SEAT_COLORS = ["#e0453a", "#3b82e6", "#3fb35c", "#f0c43a", "#a05ae0
 export const PIG_LOOKS = [
   { breed: "Landrace", skin: 0xf2b5ab, snout: 0xe89a90, size: 1.1, ears: "flop", hair: null },
   { breed: "Berkshire", skin: 0x2b2930, snout: 0xf2ece4, size: 0.86, ears: "up", hair: "mohawk", points: 0xf2ece4 },
-  { breed: "Piétrain", skin: 0xf3dbd0, snout: 0xe6b8aa, size: 1.0, ears: "up", hair: "curl", spots: 0x4a4650 },
+  { breed: "Piétrain", skin: 0xf3dbd0, snout: 0xe6b8aa, size: 1.0, ears: "up", hair: "curl", spots: 0x6a4a3a },
   { breed: "Duroc", skin: 0xa4502b, snout: 0x8a3f22, size: 1.04, ears: "flop", hair: "tuft" },
   { breed: "Mangalica", skin: 0xc9a77c, snout: 0x8b6a4c, size: 0.96, ears: "up", hair: "wool" },
   { breed: "Hampshire", skin: 0x24232a, snout: 0x3a3840, size: 1.16, ears: "up", hair: "bristle", belt: 0xf4efe8 },
@@ -27,17 +27,6 @@ function surface(rand, radii, filter = () => true) {
     return { p: new THREE.Vector3(n.x * radii.x, n.y * radii.y, n.z * radii.z), n: new THREE.Vector3(n.x / radii.x, n.y / radii.y, n.z / radii.z).normalize() };
   }
 }
-function addSpots(parent, rand, radii, center, material, count, size) {
-  for (let i = 0; i < count; i++) {
-    const { p, n } = surface(rand, radii, (v) => v.y > -0.55);
-    const m = new THREE.Mesh(BALL, material);
-    const r = size * (0.6 + rand() * 0.7);
-    m.scale.set(r, r * (0.7 + rand() * 0.5), r * 0.22);
-    m.position.copy(p).multiplyScalar(0.985).add(center);
-    m.lookAt(m.position.clone().add(n));
-    parent.add(m);
-  }
-}
 function addWool(parent, rand, radii, center, color, count, r0) {
   const geo = new THREE.IcosahedronGeometry(1, 1), inst = new THREE.InstancedMesh(geo, mat(color, { roughness: 0.95, flatShading: true }), count);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tint = new THREE.Color();
@@ -54,13 +43,44 @@ function addWool(parent, rand, radii, center, color, count, r0) {
 }
 
 // A seated pig, facing +z. The root sits on the floor at the stool; the table edge is about 0.62 in front of it.
-export function makePig(index, color) {
+// Some regulars get a custom pig: the names are matched case-insensitively, so every client builds the same pig.
+const FAT = new Set(["mike", "michael", "thebo", "dcha", "dcha35", "derrick", "cha"]), TALL = new Set(["jason", "big j"]);
+export function pigMods(name) {
+  const n = String(name ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  return { fat: FAT.has(n), tall: TALL.has(n) };
+}
+
+// Flat painted patches on the skin, so the Piétrain looks spotted rather than lumpy.
+function spotTexture(rand, skin, spot) {
+  const c = document.createElement("canvas");
+  c.width = 512; c.height = 256;
+  const g = c.getContext("2d");
+  g.fillStyle = "#" + new THREE.Color(skin).getHexString();
+  g.fillRect(0, 0, 512, 256);
+  g.fillStyle = "#" + new THREE.Color(spot).getHexString();
+  for (let k = 0; k < 16; k++) {
+    const x = rand() * 512, y = 60 + rand() * 140, r = 14 + rand() * 22;
+    g.beginPath();
+    for (let a = 0; a <= 24; a++) {
+      const t = (a / 24) * Math.PI * 2, w = r * (0.8 + 0.25 * Math.sin(t * 3 + k));
+      g.lineTo(x + Math.cos(t) * w * 1.3, y + Math.sin(t) * w * 0.8);
+    }
+    g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  return t;
+}
+
+export function makePig(index, color, mods = {}) {
   const look = PIG_LOOKS[index], rand = seeded(97 + index * 131);
-  const skin = mat(look.skin), snoutMat = mat(look.snout), dark = mat(0x161214, { roughness: 0.4 }), white = mat(0xffffff, { roughness: 0.3 });
+  const skin = look.spots ? mat(0xffffff, { map: spotTexture(rand, look.skin, look.spots) }) : mat(look.skin), snoutMat = mat(look.snout), dark = mat(0x161214, { roughness: 0.4 }), white = mat(0xffffff, { roughness: 0.3 });
   const scarf = mat(color, { roughness: 0.6 });
   const root = new THREE.Group(), pig = new THREE.Group();
   root.add(pig);
-  pig.scale.setScalar(look.size);
+  pig.scale.set(look.size, look.size * (mods.tall ? 2 : 1), look.size);
+  const wide = mods.fat ? 2 : 1;
 
   const stool = new THREE.Group();
   const wood = mat(0x5a3720, { roughness: 0.6 }), leather = mat(0x7a1f22, { roughness: 0.5 });
@@ -76,22 +96,23 @@ export function makePig(index, color) {
   stool.traverse((m) => { m.castShadow = m.receiveShadow = true; });
   root.add(stool);
 
-  const bodyR = new THREE.Vector3(0.4, 0.46, 0.36), bodyC = new THREE.Vector3(0, 1.18, -0.02);
+  const bodyR = new THREE.Vector3(0.4 * wide, 0.46, 0.36 * (mods.fat ? 1.7 : 1)), bodyC = new THREE.Vector3(0, 1.18, -0.02);
   const body = new THREE.Mesh(BODY, skin);
   body.scale.copy(bodyR);
   body.position.copy(bodyC);
   pig.add(body);
   const belly = new THREE.Mesh(BODY, skin);
-  belly.scale.set(0.37, 0.3, 0.3);
-  belly.position.set(0, 1.0, 0.08);
+  belly.scale.set(0.37 * wide, 0.3, 0.3 * (mods.fat ? 1.8 : 1));
+  belly.position.set(0, 1.0, mods.fat ? 0.2 : 0.08);
   pig.add(belly);
   for (const sx of [-1, 1]) {
     const thigh = new THREE.Mesh(BODY, skin);
-    thigh.scale.set(0.15, 0.13, 0.26);
-    thigh.position.set(sx * 0.2, 0.92, 0.16);
+    thigh.scale.set(0.15 * wide, 0.13, 0.26);
+    thigh.position.set(sx * 0.2 * wide, 0.92, 0.16);
     pig.add(thigh);
     const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.09, 12), look.points ? mat(look.points) : dark);
-    hoof.position.set(sx * 0.2, 0.9, 0.42);
+    hoof.position.set(sx * 0.2 * wide, 0.9, 0.42);
+    hoof.scale.set(wide, 1, wide);
     hoof.rotation.x = Math.PI / 2;
     pig.add(hoof);
   }
@@ -101,42 +122,45 @@ export function makePig(index, color) {
     band.position.copy(bodyC);
     pig.add(band);
   }
-  if (look.spots) addSpots(pig, rand, bodyR, bodyC, mat(look.spots), 9, 0.12);
   if (look.hair === "wool") addWool(pig, rand, bodyR, bodyC, look.skin, 150, 0.075);
 
   const tail = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 16, Math.PI * 1.7), skin);
-  tail.position.set(0, 0.98, -0.4);
+  tail.position.set(0, 0.98, -0.4 * (mods.fat ? 1.7 : 1));
   tail.rotation.y = Math.PI / 2;
   pig.add(tail);
 
   const neck = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.06, 10, 24), scarf);
   neck.rotation.x = Math.PI / 2 - 0.15;
   neck.position.set(0, 1.55, 0.02);
+  neck.scale.set(mods.fat ? 1.5 : 1, mods.fat ? 1.5 : 1, 1);
   pig.add(neck);
   const knot = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.2, 3), scarf);
-  knot.position.set(0, 1.44, 0.25);
+  knot.position.set(0, 1.44, mods.fat ? 0.4 : 0.25);
   knot.rotation.set(Math.PI + 0.3, 0, 0);
   pig.add(knot);
 
   // Arms hang from the shoulder pivot so they can reach for the table, a plate, a glass or a cup.
   const arms = [-1, 1].map((sx) => {
     const pivot = new THREE.Group();
-    pivot.position.set(sx * 0.36, 1.42, 0.04);
+    pivot.position.set(sx * (mods.fat ? 0.74 : 0.36), 1.42, 0.04);
     const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.38, 4, 10), skin);
+    upper.scale.set(wide, 1, wide);
     upper.position.y = -0.22;
     pivot.add(upper);
     const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.08, 12), look.points ? mat(look.points) : dark);
     hoof.position.y = -0.46;
+    hoof.scale.set(wide, 1, wide);
     pivot.add(hoof);
     pivot.rotation.order = "YXZ";
     pivot.rotation.set(-1.05, 0, -sx * 0.12);
     pig.add(pivot);
     return { pivot, rest: new THREE.Euler(-1.05, 0, -sx * 0.12, "YXZ"), side: sx,
-      down: new THREE.Euler(-1.2, 0, -sx * 0.6, "YXZ"), up: new THREE.Euler(-2.42, 0, -sx * 0.5, "YXZ") };
+      down: new THREE.Euler(-1.2, 0, -sx * (mods.fat ? 1.0 : 0.6), "YXZ"), up: new THREE.Euler(-2.42, 0, -sx * (mods.fat ? 0.9 : 0.5), "YXZ") };
   });
 
   const head = new THREE.Group();
   head.position.set(0, 1.78, 0.03);
+  if (mods.tall) head.scale.y = 0.5;
   pig.add(head);
   const skull = new THREE.Mesh(BODY, skin);
   skull.scale.set(0.34, 0.31, 0.32);
@@ -147,7 +171,6 @@ export function makePig(index, color) {
     cheek.position.set(sx * 0.17, -0.1, 0.14);
     head.add(cheek);
   }
-  if (look.spots) addSpots(head, rand, new THREE.Vector3(0.34, 0.31, 0.32), new THREE.Vector3(), mat(look.spots), 3, 0.09);
   if (look.hair === "wool") addWool(head, rand, new THREE.Vector3(0.33, 0.3, 0.31), new THREE.Vector3(0, 0.03, -0.04), look.skin, 46, 0.06);
 
   const snout = new THREE.Group();
@@ -233,7 +256,7 @@ export function makePig(index, color) {
   pig.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 
   const flushMats = [skin];
-  const baseColor = new THREE.Color(look.skin), hot = new THREE.Color(0xff2a10);
+  const baseColor = new THREE.Color(look.spots ? 0xffffff : look.skin), hot = new THREE.Color(0xff2a10);
   const st = {
     yaw: 0, pitch: 0, ty: 0, tp: 0, blink: 1 + rand() * 3, chew: 0, flush: 0, tflush: 0, bounce: 0, shake: 0, droop: 0,
     sway: rand() * 6, nod: 0, reach: [null, null], hold: 0, thold: 0, stretch: 0, tstretch: 0, gesture: null,
@@ -241,6 +264,7 @@ export function makePig(index, color) {
 
   // The cards (or coasters) a pig holds: a fan of backs between its hooves, lowered at the chest or raised over the eyes.
   const held = new THREE.Group();
+  if (mods.tall) held.scale.y = 0.5;
   pig.add(held);
   let heldKey = "";
   function setHeld(n, kind, material) {
@@ -297,7 +321,7 @@ export function makePig(index, color) {
       else e.pupil.position.set(0, 0, 0.035);
     }
     held.visible = held.children.length > 0;
-    held.position.set(0, 1.33 + st.hold * 0.47, 0.42 - st.hold * 0.05);
+    held.position.set(0, 1.33 + st.hold * 0.47, (mods.fat ? 0.62 : 0.42) - st.hold * 0.05);
     held.rotation.set(-1.05 * (1 - st.hold), 0, 0);
     for (const e of ears) e.pivot.rotation.set(e.rest.x + Math.sin(t * 3 + e.side) * 0.04, e.rest.y, e.rest.z + (st.shake > 0 ? Math.sin(t * 30) * 0.2 : 0));
     const gestureArm = (i) => {
@@ -320,12 +344,12 @@ export function makePig(index, color) {
 
   const headWorld = new THREE.Vector3();
   return {
-    root, pig, head, snout, arms, look, color, size: look.size,
+    root, pig, head, snout, arms, look, color, size: look.size, mods,
     update,
     // Turn the head toward a world point, within what a seated pig can manage.
     lookAt(world) {
       const local = root.worldToLocal(world.clone());
-      const hy = 1.78 * look.size;
+      const hy = 1.78 * look.size * (mods.tall ? 2 : 1);
       st.ty = Math.max(-1.3, Math.min(1.3, Math.atan2(local.x, local.z)));
       st.tp = Math.max(-0.7, Math.min(0.55, -Math.atan2(local.y - hy, Math.hypot(local.x, local.z))));
     },

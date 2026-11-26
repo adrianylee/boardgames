@@ -1,9 +1,10 @@
 // Hogshit: BS with a pig deck. cards[id] = { r: 0..13, s: 0..3 } (r 0 is a joker, wild for any claim).
 // The free game: the leader names a rank, others follow with that rank or pass, and when everyone passes back to the
 // leader they add more or bin the pile. The standard variant plays Aces, 2s, 3s... in seat order and nobody passes.
-// A play can be called "Hogshit!" by anyone until the next play. Emptying your hand only counts once nobody calls it.
+// A play can be called "Hogshit!" by anyone until the next play. Emptying your hand only counts once the next pig
+// plays on top of it (or everyone passes back round) without anyone calling it.
 
-const FINISH_MS = 5000, VOTE_MS = 20000, LOCK_MS = 1800;
+const VOTE_MS = 20000, LOCK_MS = 1800;
 
 export function setup(n, ctx, { standard = false, jokers = false, decks = 1 } = {}) {
   const cards = [];
@@ -34,13 +35,12 @@ const info = (g, id) => ({ id, ...g.cards[id] });
 const sortKey = (g) => (id) => (g.cards[id].r || 14) * 4 + g.cards[id].s;
 
 export function waiting(g) {
-  if (g.stage === "vote") return [];
-  if (g.stage === "over" || g.finishing) return [];
+  if (g.stage === "vote" || g.stage === "over") return [];
   return [g.turn];
 }
 
 export function deadline(g) {
-  const times = [g.finishing?.at, g.vote?.at, g.botCall?.at].filter((t) => t !== undefined && t !== null);
+  const times = [g.vote?.at, g.botCall?.at].filter((t) => t !== undefined && t !== null);
   return times.length ? Math.min(...times) : null;
 }
 
@@ -57,8 +57,8 @@ function play(g, seat, ids, claim, ctx) {
   ctx.emit({ t: "hsplay", seat, n: uniq.length, claim, left: hand.length, pile: g.pile.reduce((t, p) => t + p.ids.length, 0) });
   planBotCall(g, seat, ctx);
   if (!hand.length) {
-    g.finishing = { seat, at: ctx.now + FINISH_MS, playId: g.playId };
-    ctx.emit({ t: "lastcards", seat, ms: FINISH_MS });
+    g.finishing = { seat, playId: g.playId };
+    ctx.emit({ t: "lastcards", seat });
   }
 }
 
@@ -116,10 +116,14 @@ function callHogshit(g, seat, ctx) {
 // A pig is out once its last play stands. The rest of the table votes on playing on.
 function finish(g, seat, ctx, resumeTurn) {
   g.finished.push(seat);
-  g.finishing = null;
+  if (g.finishing?.seat === seat) g.finishing = null;
   ctx.emit({ t: "finished", seat, place: g.finished.length });
   const left = active(g);
+  // The last two pigs both emptied their hands: the second has nobody left to play on top, so it is the last pig in.
+  if (!left.length && g.finishing) { left.push(g.finishing.seat); g.finishing = null; }
   if (left.length <= 1) {
+    // Someone else also emptied their hand and the game is ending: they are out too.
+    if (g.finishing) { g.finished.push(g.finishing.seat); ctx.emit({ t: "finished", seat: g.finishing.seat, place: g.finished.length }); g.finishing = null; }
     Object.assign(g, { stage: "over", loser: left[0] ?? null, reason: "last", turn: null });
     ctx.emit({ t: "over", loser: g.loser, finished: g.finished, kind: "hs" });
     return;
@@ -158,10 +162,6 @@ export function tick(g, ctx) {
     g.botCall = null;
     if (g.last && g.last.id === c.playId && active(g).includes(c.seat)) callHogshit(g, c.seat, ctx);
   }
-  if (g.finishing && ctx.now >= g.finishing.at) {
-    const f = g.finishing;
-    finish(g, f.seat, ctx, g.turn);
-  }
   if (g.vote && ctx.now >= g.vote.at) settleVote(g, ctx, true);
 }
 
@@ -178,24 +178,28 @@ export function act(g, seat, a, ctx) {
     if (g.stage === "vote") throw Error("Wait for the vote.");
     return callHogshit(g, seat, ctx);
   }
-  if (g.finishing) throw Error("Someone is on their last cards. Call it or wait.");
   if (g.stage === "vote" || g.turn !== seat) throw Error("It is not your move.");
-  if (g.stage === "lead" && a.type === "play") {
-    const r = Math.floor(Number(a.rank));
+  if (a.type === "play" && ["lead", "play", "choose"].includes(g.stage)) {
+    const r = g.stage === "lead" ? Math.floor(Number(a.rank)) : g.rank;
     if (!(r >= 1 && r <= 13)) throw Error("Name a rank.");
+    const pending = g.finishing;
     play(g, seat, a.cards ?? [], r, ctx);
-    return afterPlay(g, seat);
-  }
-  if ((g.stage === "play" || g.stage === "choose") && a.type === "play") {
-    play(g, seat, a.cards ?? [], g.rank, ctx);
-    return afterPlay(g, seat);
+    afterPlay(g, seat);
+    // A play on top of someone's last cards means nobody called them: they are out.
+    if (pending) finish(g, pending.seat, ctx, g.turn);
+    return;
   }
   if (g.stage === "play" && a.type === "pass" && !g.standard) {
     g.passes++;
     ctx.emit({ t: "hspass", seat });
     const next = nextActive(g, seat), leaderIn = active(g).includes(g.leader);
     if (next === g.leader && leaderIn) { g.stage = "choose"; g.turn = g.leader; return; }
-    if (!leaderIn && g.passes >= active(g).length) return binPile(g, next, ctx);
+    if (!leaderIn && g.passes >= active(g).length) {
+      const pending = g.finishing;
+      binPile(g, next, ctx);
+      if (pending) finish(g, pending.seat, ctx, next);
+      return;
+    }
     g.turn = next;
     return;
   }
@@ -217,7 +221,7 @@ export function view(g, me) {
   return {
     kind: g.kind, standard: g.standard, jokers: g.jokers, decks: g.decks, stage: g.stage, turn: g.turn, rank: g.rank, leader: g.leader,
     starter: g.starter, discarded: g.discarded, lockUntil: g.lockUntil, loser: g.loser, reason: g.reason, finished: g.finished,
-    finishing: g.finishing && { seat: g.finishing.seat, at: g.finishing.at },
+    finishing: g.finishing && { seat: g.finishing.seat },
     vote: g.vote && { at: g.vote.at, cast: Object.keys(g.vote.votes).map(Number), mine: g.vote.votes[me] ?? null },
     pile: g.pile.reduce((t, p) => t + p.ids.length, 0),
     last: g.last && { seat: g.last.seat, n: g.last.n, claim: g.last.claim },

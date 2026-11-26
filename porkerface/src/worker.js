@@ -7,7 +7,7 @@ const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 const EMPTY_TTL = 30 * 60 * 1000;
-const EMOTES = new Set(["laugh", "angry", "shock", "love", "cry", "smug"]);
+const EMOTES = new Set(["laugh", "angry", "shock", "love", "cry", "smug", ...["cockroach", "mosquito", "fly", "lice", "rat", "scorpion", "spider", "stinkbug"].map((k) => "pest:" + k)]);
 const GESTURES = new Set(["point", "shake", "nod", "wave", "roll"]);
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 // Roughly how long each event plays on screen, so a bot never moves before people have seen the last move.

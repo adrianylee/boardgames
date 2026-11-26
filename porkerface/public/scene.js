@@ -2,7 +2,8 @@
 // of the table (`model`), lets the current game's module animate each server event against it, then eases every prop
 // to where the model says it rests. reset() rebuilds the mirror from a server view, so the picture never drifts.
 import * as THREE from "three";
-import { makePig, makeSkeleton, makeBacon, SEAT_COLORS, PIG_LOOKS } from "./pigs.js";
+import { makePig, makeSkeleton, makeBacon, pigMods, SEAT_COLORS, PIG_LOOKS } from "./pigs.js";
+import { makePest } from "./pests.js";
 import { createViewmodel } from "./viewmodel.js";
 import { drawPestCard, drawPestBack, drawPigCard, drawPigBack, CARD_W, CARD_H } from "./cardart.js";
 import pepperMode from "./mode-pepper.js";
@@ -151,7 +152,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   }
 
   // ---------------------------------------------------------------- seats, pigs, labels
-  let seats = [], me = 0, n = 0, mode = null, model = null, vm = null, view = null;
+  let seats = [], me = 0, n = 0, mode = null, model = null, vm = null, view = null, myMods = {};
   const seatAngle = (i) => ((i - me) * Math.PI * 2) / n;
   const dirOf = (i) => new THREE.Vector3(Math.sin(seatAngle(i)), 0, Math.cos(seatAngle(i)));
   const sideOf = (i) => { const d = dirOf(i); return new THREE.Vector3(d.z, 0, -d.x); };
@@ -169,7 +170,7 @@ export function createWorld(canvas, labelsEl, hooks) {
     n = players.length;
     seats = players.map((p, i) => {
       const color = SEAT_COLORS[p.color ?? p.pig];
-      const pig = makePig(p.pig, color), root = pig.root;
+      const pig = makePig(p.pig, color, pigMods(p.name)), root = pig.root;
       root.position.copy(dirOf(i).multiplyScalar(SEAT_R));
       root.rotation.y = seatAngle(i) + Math.PI;
       scene.add(root);
@@ -185,7 +186,8 @@ export function createWorld(canvas, labelsEl, hooks) {
     });
     if (vm) camera.remove(vm.root);
     const mine = PIG_LOOKS[players[me]?.pig ?? 0];
-    vm = createViewmodel(camera, { skin: mine.skin, hoof: mine.points ?? 0x1a1214 });
+    myMods = pigMods(players[me]?.name);
+    vm = createViewmodel(camera, { skin: mine.skin, hoof: mine.points ?? 0x1a1214, thick: myMods.fat ? 2 : 1 });
     vm.hide(mySeat < 0);
     resetCamera();
     props.clear();
@@ -345,6 +347,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   const EMO = { laugh: "😂", angry: "😡", shock: "😱", love: "😍", cry: "😭", smug: "😏" };
   function emote(i, e) {
     const s = seats[i];
+    if (s && e.startsWith("pest:")) return pestEmote(s, e.slice(5));
     if (!s || !EMO[e]) return;
     const el = s.label.querySelector(".emote");
     el.textContent = EMO[e];
@@ -359,6 +362,22 @@ export function createWorld(canvas, labelsEl, hooks) {
     if (e === "love") emitParticles("spark", (i === me ? at(me, 1.9, 0, T + 0.4) : headOf(i)).add(new THREE.Vector3(0, 0.3, 0)), 10, { color: "#ff6b9a", vy: 0.5 });
     if (e === "cry") { s.pig.droop(0.35); setTimeout(() => s.pig.droop(0), 1800); }
     if (e === "smug") s.pig.nod(0.6);
+  }
+  function pestEmote(s, kind) {
+    hooks.sfx?.("pop");
+    const pest = makePest(kind, false), root = pest.root;
+    const spot = (s.i === me ? at(me, 1.95, 0.85, T + 0.55) : s.root.position.clone().setY(2.35 * s.pig.size * (s.pig.mods?.tall ? 1.85 : 1) + 0.15));
+    root.position.copy(spot);
+    root.lookAt(camera.position.x, spot.y, camera.position.z);
+    root.scale.setScalar(0.01);
+    scene.add(root);
+    live.add(pest);
+    pest.frenzy = 0.6;
+    tween(2.4, (k) => {
+      const pop = k < 0.15 ? k / 0.15 : k > 0.85 ? (1 - k) / 0.15 : 1;
+      root.scale.setScalar(0.45 * Math.min(1, pop * 1.15));
+      root.position.y = spot.y + Math.abs(Math.sin(k * Math.PI * 4)) * 0.08;
+    }, (k) => k).then(() => { scene.remove(root); live.delete(pest); });
   }
   // Gestures move the 3D pig for everyone else; for you they move your hooves or the camera.
   function gesture(i, g, yaw = 0, pitch = 0) {
@@ -422,7 +441,7 @@ export function createWorld(canvas, labelsEl, hooks) {
     let g = glasses.get(i);
     if (!g) { g = { obj: makeGlass(), t: 0 }; scene.add(g.obj); glasses.set(i, g); }
     g.t += dt * (1 + heat * 0.8);
-    const k = (g.t % 1.5) / 1.5, sip = Math.sin(Math.min(1, k * 1.8) * Math.PI);
+    const k = (g.t % 3) / 3, sip = Math.sin(Math.min(1, k * 1.8) * Math.PI);
     const rest = at(i, 1.8, -0.32, T + 0.12), mouth = s.pig.mouthWorld().add(new THREE.Vector3(0, -0.06, 0)).add(dirOf(i).multiplyScalar(0.1));
     g.obj.position.lerpVectors(rest, mouth, Math.min(1, sip * 1.3));
     g.obj.rotation.set(-sip * 1.3 * Math.cos(seatAngle(i)), 0, sip * 1.3 * Math.sin(seatAngle(i)));
@@ -488,7 +507,7 @@ export function createWorld(canvas, labelsEl, hooks) {
 
   // ---------------------------------------------------------------- per-frame
   const clock = new THREE.Clock();
-  let wantLook = { yaw: 0, pitch: BASE_PITCH, zoom: 0 };
+  let wantLook = { yaw: 0, pitch: BASE_PITCH, zoom: 0 }, lastHandTop = -1;
   const camHigh = () => mode && MODES[mode].spectating?.(kit);
   function frame() {
     const raw = Math.min(0.25, clock.getDelta()), dt = Math.min(0.05, raw), t = clock.elapsedTime;
@@ -502,6 +521,10 @@ export function createWorld(canvas, labelsEl, hooks) {
       const w = canvas.clientWidth, h = canvas.clientHeight, edge = Math.max(28, w * 0.035);
       if (pointer.x < edge) cam.ty = clampYaw(cam.ty + dt * 1.6 * (1 - pointer.x / edge));
       if (pointer.x > w - edge) cam.ty = clampYaw(cam.ty - dt * 1.6 * (1 - (w - pointer.x) / edge));
+      const top = canvas.getBoundingClientRect().top;
+      if (pointer.y - top < edge + 60) cam.tp = clampPitch(cam.tp - dt * 0.9 * (1 - Math.max(0, pointer.y - top - 60) / edge));
+      // The bottom edge only brings an upward look back down to the normal view, never below it.
+      if (pointer.y - top > h - edge && cam.tp < BASE_PITCH) cam.tp = Math.min(BASE_PITCH, cam.tp + dt * 0.9 * (1 - (h - (pointer.y - top)) / edge));
     }
     cam.yaw += (cam.ty - cam.yaw) * (1 - Math.exp(-10 * dt));
     cam.pitch += (cam.tp - cam.pitch) * (1 - Math.exp(-10 * dt));
@@ -509,7 +532,7 @@ export function createWorld(canvas, labelsEl, hooks) {
     cam.high += ((camHigh() ? 1 : 0) - cam.high) * (1 - Math.exp(-2 * dt));
     cam.kick = Math.max(0, cam.kick - dt * (cam.kickKind === "slam" ? 3 : 1.1));
     if (n) {
-      const a = seatAngle(me), eyeR = SEAT_R + 1.45 + cam.high * 0.5, eyeY = 2.95 + cam.high * 0.7;
+      const a = seatAngle(me), eyeR = SEAT_R + 1.45 + cam.high * 0.5, eyeY = 2.95 + cam.high * 0.7 + (myMods.tall ? 1.3 : 0);
       let p = cam.pitch + cam.high * 0.12, y = cam.yaw, roll = 0;
       const kk = cam.kick;
       if (cam.kickKind === "nod") p += Math.sin(kk * 18) * 0.12 * kk;
@@ -544,6 +567,8 @@ export function createWorld(canvas, labelsEl, hooks) {
       s.pig.update(dt, t);
     }
     vm?.update(dt, t);
+    const handTop = Math.round((vm?.top ?? 0) * canvas.clientHeight);
+    if (handTop !== lastHandTop) { lastHandTop = handTop; document.documentElement.style.setProperty("--hand-top", handTop + "px"); }
     for (const p of live) p.update(dt);
     if (mode) MODES[mode].frame?.(kit, dt, t, tasks.size === 0);
     stepSpicy(dt, t);
@@ -557,7 +582,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   function placeLabels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     for (const s of seats) {
-      v3.copy(s.root.position).setY(2.35 * s.pig.size);
+      v3.copy(s.root.position).setY(2.35 * s.pig.size * (s.pig.mods?.tall ? 1.85 : 1));
       if (s.i === me) v3.copy(at(me, 1.95, 0.85, T + 0.05));
       v3.project(camera);
       const vis = v3.z < 1 && Math.abs(v3.x) < 1.2 && Math.abs(v3.y) < 1.2;
@@ -599,7 +624,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   };
 }
 
-function buildRoom(scene) {
+export function buildRoom(scene) {
   const wood = (w, h, base, line) => canvasTex(w, h, (g) => {
     g.fillStyle = base; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 32) {

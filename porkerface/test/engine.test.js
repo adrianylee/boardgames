@@ -292,15 +292,16 @@ test("Hogshit standard: ranks run Aces, 2s, 3s in seat order and nobody may pass
   assert.equal(g.rank, 1, "after kings it loops back to aces");
 });
 
-test("Hogshit: your last cards only count once nobody calls them, then the table votes", () => {
+test("Hogshit: your last cards only count once the next pig plays on top, then the table votes", () => {
   const ev = [], c = ctx(ev, { humans: [0, 1, 2] }), g = hs.setup(3, c);
   Object.assign(g, { turn: 0, starter: 0, leader: 0 });
   g.hands[0] = g.hands[0].slice(0, 1);
   hs.act(g, 0, { type: "play", rank: 3, cards: g.hands[0].slice() }, c);
   assert.ok(g.finishing);
-  assert.throws(() => hs.act(g, 1, { type: "pass" }, c), /last cards/);
-  c.now = 6000;
+  c.now = 60000;
   hs.tick(g, c);
+  assert.deepEqual(g.finished, [], "no timer finishes a pig");
+  hs.act(g, 1, { type: "play", cards: [g.hands[1][0]] }, c);
   assert.deepEqual(g.finished, [0]);
   assert.equal(g.stage, "vote");
   hs.act(g, 1, { type: "vote", yes: true }, c);
@@ -321,7 +322,7 @@ test("Hogshit: a majority for stopping sends everyone back to the lobby", () => 
   g.stage = "lead";
   g.hands[0] = g.hands[0].slice(0, 1);
   act(s, "a", { type: "play", rank: 4, cards: g.hands[0].slice() }, 0);
-  tick(s, 10000);
+  act(s, "b", { type: "play", cards: [g.hands[1][0]] }, 10000);
   for (const id of ["a", "b", "c"]) act(s, id, { type: "vote", yes: id === "b" }, 10001);
   assert.equal(s.phase, "lobby");
   assert.deepEqual(s.results.finished, [0]);
@@ -349,10 +350,22 @@ test("Hogshit: when the vote times out, only cast votes count", () => {
   g.hands[0] = g.hands[0].slice(0, 1);
   hs.act(g, 0, { type: "play", rank: 3, cards: g.hands[0].slice() }, c);
   c.now = 6000;
-  hs.tick(g, c);
+  hs.act(g, 1, { type: "play", cards: [g.hands[1][0]] }, c);
   c.now = 7000;
   hs.act(g, 1, { type: "vote", yes: true }, c);
   c.now = 40000;
   hs.tick(g, c);
   assert.equal(g.stage, "play", "one yes and two silent pigs keeps the game going");
+});
+
+test("Hogshit: if everyone passes round to your last cards, they stand", () => {
+  const c = ctx([], { humans: [] }), g = hs.setup(3, c);
+  Object.assign(g, { turn: 0, starter: 0, leader: 0 });
+  g.hands[0] = g.hands[0].slice(0, 1);
+  hs.act(g, 0, { type: "play", rank: 3, cards: g.hands[0].slice() }, c);
+  c.now = 5000;
+  hs.act(g, 1, { type: "pass" }, c);
+  hs.act(g, 2, { type: "pass" }, c);
+  assert.deepEqual(g.finished, [0]);
+  assert.equal(g.pile.length, 0, "the stack is binned");
 });

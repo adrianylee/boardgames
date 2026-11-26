@@ -202,7 +202,7 @@ function selecting() {
   if (g.kind === "pepper" && (g.stage === "setup" ? !g.seats[me].mat && !g.seats[me].out : g.stage === "turns" && g.turn === me && g.seats[me].hand)) return "one";
   if (g.kind === "pest" && g.turn === me && g.stage === "offer") return "one";
   if (g.kind === "pest" && g.turn === me && g.stage === "special") return "two";
-  if (g.kind === "hs" && g.turn === me && !g.finishing && ["lead", "play", "choose"].includes(g.stage)) return "many";
+  if (g.kind === "hs" && g.turn === me && ["lead", "play", "choose"].includes(g.stage)) return "many";
   return null;
 }
 function picked(p) {
@@ -422,7 +422,8 @@ function renderHs(g) {
   world.setPickable({});
   const canCall = !out && g.last && g.last.seat !== me && g.stage !== "vote";
   const call = canCall ? `<button class="btn hogshit" data-bs>🐷 HOGSHIT! <small>(H)</small></button>` : "";
-  const claimLine = g.last ? `<p class="claim-line">${esc(name(g.last.seat))} claims <b>${g.last.n} ${rankName(g.last.claim, g.last.n)}</b> · ${g.pile} in the stack</p>` : g.pile ? `<p class="claim-line">${g.pile} in the stack</p>` : "";
+  const lastWarn = g.finishing && g.finishing.seat !== me ? `<p class="claim-line warn">${esc(name(g.finishing.seat))} is on their last cards! Playing on top lets them out.</p>` : "";
+  const claimLine = lastWarn + (g.last ? `<p class="claim-line">${esc(name(g.last.seat))} claims <b>${g.last.n} ${rankName(g.last.claim, g.last.n)}</b> · ${g.pile} in the stack</p>` : g.pile ? `<p class="claim-line">${g.pile} in the stack</p>` : "");
   const locked = Date.now() < g.lockUntil;
   if (locked) setTimeout(() => { if (!busy) render(); }, g.lockUntil - Date.now() + 30);
   let html = "";
@@ -432,10 +433,8 @@ function renderHs(g) {
     html = `<h3>${esc(name(g.finished.at(-1)))} is out of cards! Keep playing?</h3><p class="small">Majority wins · ${secondsLeft(g.vote.at)}s · ${g.vote.cast.length} voted</p>
       ${voted ? `<p>You voted ${g.vote.mine ? "to keep playing" : "to stop"}.</p>` : `<div class="row"><button class="btn gold" data-vote="1">Keep playing</button><button class="btn ghost" data-vote="0">Back to the lobby</button></div>`}`;
   } else if (out) html = `<h3>You're out! 🏆</h3><p>Spectating from above.</p>${claimLine}<div class="row"></div>`;
-  else if (g.finishing) {
-    countdown();
-    html = `${claimLine}<h3>${g.finishing.seat === me ? "Those were your last cards…" : `${esc(name(g.finishing.seat))} is on their last cards!`}</h3><p class="small">${secondsLeft(g.finishing.at)}s for someone to call it</p><div class="row">${call}</div>`;
-  } else if (g.turn === me) {
+  else if (g.finishing?.seat === me) html = `${claimLine}<h3>Those were your last cards…</h3><p>You are out once the next pig plays on top without calling it.</p><div class="row">${call}</div>`;
+  else if (g.turn === me) {
     const go = (label) => `<button class="btn gold" data-play ${n && !locked ? "" : "disabled"}>${locked ? "…" : label}</button>`;
     if (g.stage === "lead") html = `${claimLine}<h3>You lead: pick cards, then name the rank</h3>${pickHint("cards")}${rankButtons(sel.rank)}<div class="row">${go(sel.rank ? `Play ${n || ""} as ${rankName(sel.rank, Math.max(1, n))}` : "Name a rank")}${call}</div>`;
     else if (g.stage === "choose") html = `${claimLine}<h3>Everyone passed. Add more ${rankName(g.rank, 2)}, or bin the stack for good</h3><div class="row">${go(`Add ${n || ""} ${rankName(g.rank, Math.max(1, n))}`)}<button class="btn ghost" data-discard>Bin the stack</button>${call}</div>`;
@@ -522,6 +521,17 @@ $("#startBtn").onclick = () => send({ type: "start" });
 
 // ---------------------------------------------------------------- emotes, gestures, sound, keys
 function renderTools() {
+  const pestMode = view?.game?.kind === "pest";
+  $("#pestEmotes").hidden = !pestMode;
+  if (pestMode && !$("#pestEmotes").childElementCount) {
+    for (const k of KINDS) {
+      const b = document.createElement("button");
+      b.title = PESTS[k].name; b.setAttribute("aria-label", PESTS[k].name);
+      b.style.backgroundImage = `url(${world.cardImage({ k })})`;
+      b.onclick = () => send({ type: "emote", e: "pest:" + k });
+      $("#pestEmotes").append(b);
+    }
+  }
   if ($("#emotes").childElementCount) return;
   for (const [e, icon] of EMOTES) {
     const b = document.createElement("button");

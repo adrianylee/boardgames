@@ -261,10 +261,10 @@ export default {
         w.pig.droop(0.3);
         pile.sort((a, b) => b.position.y - a.position.y);
         for (let j = 0; j < pile.length; j += 4) {
-          w.pig.chew(0.45);
+          w.pig.chew(0.9);
           k.sfx("chomp", { vol: 0.4 });
           const bite = pile.slice(j, j + 4);
-          await tween(0.22, (x) => bite.forEach((t) => t.scale.setScalar(1 - x)));
+          await tween(0.44, (x) => bite.forEach((t) => t.scale.setScalar(1 - x)));
           bite.forEach((t) => k.props.remove(t));
         }
         w.pig.droop(0);

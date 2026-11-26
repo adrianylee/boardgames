@@ -521,6 +521,6 @@
     "time": "20 min",
     "url": "https://porkerface.beancryptomogul.workers.dev/",
     "bg": "#120a07",
-    "cover": { "type": "image", "src": "covers/porkerface.webp" }
+    "cover": { "type": "image", "src": "covers/porkerface.webp?v=2" }
   }
 ]
