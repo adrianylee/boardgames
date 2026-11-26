@@ -1,13 +1,20 @@
 // Rebuilds public/birds.js from the wingsearch card list (https://github.com/navarog/wingsearch,
-// src/assets/data/master.json). Only Core, European and Oceania cards are used, and only species
-// already in the deck: stats, habitats, food, nest, regions and powers come from the card; art
-// style and colours are kept from the current deck.
+// src/assets/data/master.json): every Core, European, Oceania and promo-pack card (506 birds).
+// Stats, habitats, food, nest, range and powers come from the card; pose and colours come from
+// scripts/plumage.tsv. Power text maps to engine codes through RULES here and each group's rules
+// in scripts/powers/. An unmapped power or missing plumage stops the build, unless ALLOW_GAPS=1
+// (work in progress), which writes such birds with no power or a placeholder look.
 //   node scripts/build-birds.mjs path/to/master.json
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { RULES as B1 } from "./powers/b1.mjs";
+import { RULES as B2 } from "./powers/b2.mjs";
+import { RULES as X } from "./powers/x.mjs";
 
 const OUT = fileURLToPath(new URL("../public/birds.js", import.meta.url));
-const SET = { core: "b", european: "e", oceania: "o" };
+const PLUMAGE = fileURLToPath(new URL("./plumage.tsv", import.meta.url));
+const SET = { core: "b", european: "e", oceania: "o", promoUS: "p", promoEurope: "p", promoAsia: "p", promoNZ: "p", promoCA: "p", promoUK: "p" };
+const BLOCK = { BASE: "b", EUROPE: "e", OCEANIA: "o", PROMO: "p" };
 const FOODS = { Invertebrate: "w", Seed: "s", Fish: "f", Fruit: "b", Rodent: "m", Nectar: "n", "Wild (food)": "*" };
 const ICON = { invertebrate: "w", seed: "s", fish: "f", fruit: "b", rodent: "m", nectar: "n", wild: "*", die: "*" };
 const NEST = { bowl: "c", cavity: "v", ground: "g", platform: "p", wild: "*", none: "-", star: "*" };
@@ -120,31 +127,52 @@ export function powerCode(card) {
   const prefix = COLOR[card.Color] ?? (() => { throw Error(`${card["Common name"]}: colour ${card.Color}`); })();
   if (card.Color === "white" && WHITE_DRAW.test(text)) return `W:draw:${text.match(WHITE_DRAW)[1]}`;
   if (card.Color === "white" && /^Gain (\d+) \[(\w+)\] from the supply\.$/.test(text)) { const [, n, f] = text.match(/^Gain (\d+) \[(\w+)\] from the supply\.$/); return `W:gain:${ic(f)}:${n}`; }
-  for (const [rx, fn] of RULES) { const m = text.match(rx); if (m) { const code = fn(...m.slice(1)); return prefix ? `${prefix}:${code}` : code; } }
+  for (const [rx, fn] of [...RULES, ...B1, ...B2, ...X]) { const m = text.match(rx); if (m) { const code = fn(...m.slice(1)); return prefix ? `${prefix}:${code}` : code; } }
   throw Error(`${card["Common name"]}: no rule for "${text}"`);
+}
+
+// A rule that matches only the start of a text can swallow a longer, different power. So each code key
+// may come from one text template (numbers and [tokens] aside), except these reviewed synonyms whose
+// differences live in the code's arguments.
+const SYNONYMS = new Set(["pLay", "neighbor", "steal", "resetGain", "tuckFood", "tuckRow", "wPlay", "feeder", "b2payLay", "copy", "pFoodFeeder",
+  "xDraft", "xPlay", "xBonusTwo", "xBonusThen", "xDouble", "xTuckPer", "xCubes", "xFoodEgg", "xBonusCache", "xpDraw", "xpReset", "xpLay",
+  "xNeighborKinds", "xTuckUpTo", "xTuckCost", "xBonusDug"]);
+function checkOneTextPerCode(cards) {
+  const tpl = (t) => t.replace(/\[[a-z_]+\]/g, "[F]").replace(/\d+/g, "N").trim(), seen = new Map();
+  for (const c of cards) {
+    let code; try { code = powerCode(c); } catch { continue; }
+    const key = code.replace(/^[WPTY]:/, "").split(":")[0];
+    if (!key || SYNONYMS.has(key)) continue;
+    const t = tpl(c["Power text"]), first = seen.get(key);
+    if (!first) seen.set(key, { t, name: c["Common name"] });
+    else if (first.t !== t) throw Error(`code ${key} covers two different powers: ${first.name} ("${first.t}") and ${c["Common name"]} ("${t}"). Anchor the rule to the full text.`);
+  }
 }
 
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
 function main([masterPath]) {
   if (!masterPath) throw Error("usage: node scripts/build-birds.mjs path/to/master.json");
-  const cards = JSON.parse(readFileSync(masterPath, "utf8")).filter((c) => SET[c.Set]);
-  const byName = new Map(cards.map((c) => [norm(c["Common name"]), c]));
-  const bySci = new Map(cards.map((c) => [norm(c["Scientific name"]), c]));
-  const src = readFileSync(OUT, "utf8");
-  const rows = [...src.matchAll(/^([^|\n`]+)\|([^|\n]+)\|.*\|([a-z]+)\|(#[0-9a-f]{3,6} #[0-9a-f]{3,6} #[0-9a-f]{3,6})$/gim)].map((m) => ({ name: m[1], latin: m[2], art: m[3], cols: m[4] }));
-  const out = { b: [], e: [], o: [] }, dropped = [];
-  for (const r of rows) {
-    const c = byName.get(norm(r.name)) ?? bySci.get(norm(r.latin));
-    if (!c) { dropped.push(r.name); continue; }
+  const gaps = process.env.ALLOW_GAPS === "1", missing = { power: [], plumage: [] };
+  const cards = JSON.parse(readFileSync(masterPath, "utf8")).filter((c) => SET[c.Set]).sort((a, b) => a["Common name"].localeCompare(b["Common name"]));
+  const looks = new Map(readFileSync(PLUMAGE, "utf8").trim().split("\n").map((l) => l.split("\t")).map(([name, art, cols]) => [norm(name), { name, art, cols }]));
+  const out = { b: [], e: [], o: [], p: [] };
+  for (const c of cards) {
+    let look = looks.get(norm(c["Common name"]));
+    if (!look) { missing.plumage.push(c["Common name"]); look = { name: c["Common name"], art: "song", cols: "#8a8a86 #d8d4cc #3a3a3a" }; }
+    let code;
+    try { code = powerCode(c); } catch (e) { if (!gaps) throw e; missing.power.push(c["Common name"]); code = ""; }
     const hab = [c.Forest && "f", c.Grassland && "g", c.Wetland && "w"].filter(Boolean).join("");
     const cost = Object.entries(FOODS).flatMap(([k, v]) => Array(c[k] ?? 0).fill(v));
-    const name = norm(c["Common name"]) === norm(r.name) ? r.name : c["Common name"];
-    const flags = (c.Predator ? "h" : "") + (c.Flocking ? "k" : "");
-    out[SET[c.Set]].push([name, c["Scientific name"], hab, c["/ (food cost)"] ? cost.join("/") : cost.join(""), c["Victory points"], NEST[c["Nest type"]], c["Egg limit"],
-      c.Wingspan, powerCode(c), REGIONS.filter(([k]) => c[k]).map(([, v]) => v).join(""), flags, r.art, r.cols].join("|"));
+    const flags = (c.Predator ? "h" : "") + (c.Flocking ? "k" : "") + (c["Bonus card"] ? "b" : "") + (c["Beak direction"] === "L" ? "l" : "");
+    out[SET[c.Set]].push([look.name, c["Scientific name"], hab, c["/ (food cost)"] ? cost.join("/") : cost.join(""), c["Victory points"], NEST[c["Nest type"]], c["Egg limit"],
+      c.Wingspan, code, REGIONS.filter(([k]) => c[k]).map(([, v]) => v).join(""), flags, look.art, look.cols].join("|"));
   }
-  const body = src.replace(/^const (BASE|EUROPE|OCEANIA) = `[\s\S]*?`;$/gm, (_, k) => `const ${k} = \`\n${out[{ BASE: "b", EUROPE: "e", OCEANIA: "o" }[k]].join("\n")}\n\`;`);
+  checkOneTextPerCode(cards);
+  if (!gaps && missing.plumage.length) throw Error(`no plumage in scripts/plumage.tsv for ${missing.plumage.join(", ")}`);
+  const src = readFileSync(OUT, "utf8");
+  const body = src.replace(/^const (BASE|EUROPE|OCEANIA|PROMO) = `[\s\S]*?`;$/gm, (_, k) => `const ${k} = \`\n${out[BLOCK[k]].join("\n")}\n\`;`);
   writeFileSync(OUT, body);
-  console.log(`kept ${rows.length - dropped.length} birds (core ${out.b.length}, europe ${out.e.length}, oceania ${out.o.length}); dropped ${dropped.length}: ${dropped.join(", ")}`);
+  console.log(`wrote ${cards.length} birds (core ${out.b.length}, europe ${out.e.length}, oceania ${out.o.length}, promo ${out.p.length})`);
+  if (gaps) console.log(`gaps: ${missing.power.length} unmapped powers, ${missing.plumage.length} without plumage`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
