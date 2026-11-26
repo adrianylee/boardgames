@@ -131,6 +131,22 @@ export function powerCode(card) {
   throw Error(`${card["Common name"]}: no rule for "${text}"`);
 }
 
+// A rule that matches only the start of a text swallows longer, different powers. So each code key
+// may come from one text template (numbers and [tokens] aside), except these reviewed synonyms whose
+// differences live in the code's arguments.
+const SYNONYMS = new Set(["pLay", "neighbor", "steal", "resetGain", "tuckFood", "tuckRow", "wPlay", "feeder", "b2payLay", "copy"]);
+function checkOneTextPerCode(cards) {
+  const tpl = (t) => t.replace(/\[[a-z_]+\]/g, "[F]").replace(/\d+/g, "N").trim(), seen = new Map();
+  for (const c of cards) {
+    let code; try { code = powerCode(c); } catch { continue; }
+    const key = code.replace(/^[WPTY]:/, "").split(":")[0];
+    if (!key || SYNONYMS.has(key)) continue;
+    const t = tpl(c["Power text"]), first = seen.get(key);
+    if (!first) seen.set(key, { t, name: c["Common name"] });
+    else if (first.t !== t) throw Error(`code ${key} covers two different powers: ${first.name} ("${first.t}") and ${c["Common name"]} ("${t}"). Anchor the rule to the full text.`);
+  }
+}
+
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]/g, "");
 function main([masterPath]) {
   if (!masterPath) throw Error("usage: node scripts/build-birds.mjs path/to/master.json");
@@ -149,6 +165,7 @@ function main([masterPath]) {
     out[SET[c.Set]].push([look.name, c["Scientific name"], hab, c["/ (food cost)"] ? cost.join("/") : cost.join(""), c["Victory points"], NEST[c["Nest type"]], c["Egg limit"],
       c.Wingspan, code, REGIONS.filter(([k]) => c[k]).map(([, v]) => v).join(""), flags, look.art, look.cols].join("|"));
   }
+  checkOneTextPerCode(cards);
   if (!gaps && missing.plumage.length) throw Error(`no plumage in scripts/plumage.tsv for ${missing.plumage.join(", ")}`);
   const src = readFileSync(OUT, "utf8");
   const body = src.replace(/^const (BASE|EUROPE|OCEANIA|PROMO) = `[\s\S]*?`;$/gm, (_, k) => `const ${k} = \`\n${out[BLOCK[k]].join("\n")}\n\`;`);
