@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+const base = process.env.BASE || "http://127.0.0.1:8963";
+const post = async (p, b) => (await fetch(base + p, { method: "POST", headers: { "Content-Type": "application/json", Origin: base }, body: JSON.stringify(b) })).json();
+const open = (seat) => new Promise((res) => { const ws = new WebSocket(base.replace("http", "ws") + `/api/${seat.code}/socket?token=${seat.token}`); let last; ws.onmessage = (e) => { if (e.data !== "pong") { last = JSON.parse(e.data).state ?? last; ws.state = last; res(ws); } }; });
+const h = await post("/api/create", { name: "Host" });
+const g = await post(`/api/${h.code}/join`, { name: "Guest" });
+let hw = await open(h); const gw = await open(g);
+hw.close();
+await new Promise((r) => setTimeout(r, 300));
+hw = await open(h);
+await new Promise((r) => setTimeout(r, 500));
+assert.equal(hw.state.host, 0, "host seat unchanged after refresh");
+console.log("PASS host kept after refresh");
+process.exit(0);

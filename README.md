@@ -18,6 +18,7 @@ that links to every game.
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
+| `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game
