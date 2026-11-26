@@ -1,7 +1,7 @@
 // One pig model with six breed looks. Every pig shares the same body plan; breeds change skin, spots, hair, ears and size.
 import * as THREE from "three";
 
-export const SEAT_COLORS = ["#e0453a", "#3b82e6", "#3fb35c", "#f0c43a", "#a05ae0", "#f08a2c"];
+export const SEAT_COLORS = ["#e0453a", "#3b82e6", "#3fb35c", "#f0c43a", "#a05ae0", "#f08a2c", "#2ec4c4", "#e85aa8", "#8bc34a", "#f5f0e6"];
 export const PIG_LOOKS = [
   { breed: "Landrace", skin: 0xf2b5ab, snout: 0xe89a90, size: 1.1, ears: "flop", hair: null },
   { breed: "Berkshire", skin: 0x2b2930, snout: 0xf2ece4, size: 0.86, ears: "up", hair: "mohawk", points: 0xf2ece4 },
@@ -15,6 +15,8 @@ const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness
 function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
 const ease = (k, dt) => 1 - Math.exp(-k * dt);
 const BODY = new THREE.SphereGeometry(1, 28, 20), BALL = new THREE.SphereGeometry(1, 16, 12);
+const lerp = (a, b, k) => a + (b - a) * k;
+const CARD_HELD = new THREE.BoxGeometry(0.17, 0.24, 0.004).translate(0, 0.12, 0), COASTER_HELD = new THREE.CylinderGeometry(0.11, 0.11, 0.024, 24).translate(0, 0, -0.11);
 
 // Points on the ellipsoid surface with their normals, for spots and wool.
 function surface(rand, radii, filter = () => true) {
@@ -126,9 +128,11 @@ export function makePig(index, color) {
     const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.08, 12), look.points ? mat(look.points) : dark);
     hoof.position.y = -0.46;
     pivot.add(hoof);
+    pivot.rotation.order = "YXZ";
     pivot.rotation.set(-1.05, 0, -sx * 0.12);
     pig.add(pivot);
-    return { pivot, rest: new THREE.Euler(-1.05, 0, -sx * 0.12), side: sx };
+    return { pivot, rest: new THREE.Euler(-1.05, 0, -sx * 0.12, "YXZ"), side: sx,
+      down: new THREE.Euler(-1.2, 0, -sx * 0.6, "YXZ"), up: new THREE.Euler(-2.42, 0, -sx * 0.5, "YXZ") };
   });
 
   const head = new THREE.Group();
@@ -178,7 +182,12 @@ export function makePig(index, color) {
     lid.rotation.x = -1.4;
     g.add(lid);
     head.add(g);
-    return { g, lid };
+    // Zoomed-in pigs push their eyes out on stalks, so everyone can see who is squinting at what.
+    const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 1, 8), skin);
+    stalk.rotation.x = Math.PI / 2;
+    stalk.visible = false;
+    head.add(stalk);
+    return { g, lid, pupil, stalk, x: sx * 0.12 };
   });
 
   const ears = [-1, 1].map((sx) => {
@@ -227,8 +236,29 @@ export function makePig(index, color) {
   const baseColor = new THREE.Color(look.skin), hot = new THREE.Color(0xff2a10);
   const st = {
     yaw: 0, pitch: 0, ty: 0, tp: 0, blink: 1 + rand() * 3, chew: 0, flush: 0, tflush: 0, bounce: 0, shake: 0, droop: 0,
-    sway: rand() * 6, nod: 0, reach: [null, null],
+    sway: rand() * 6, nod: 0, reach: [null, null], hold: 0, thold: 0, stretch: 0, tstretch: 0, gesture: null,
   };
+
+  // The cards (or coasters) a pig holds: a fan of backs between its hooves, lowered at the chest or raised over the eyes.
+  const held = new THREE.Group();
+  pig.add(held);
+  let heldKey = "";
+  function setHeld(n, kind, material) {
+    const key = n + kind + (material?.uuid ?? "");
+    if (key === heldKey) return;
+    heldKey = key;
+    held.clear();
+    const shown = Math.min(n, 14), step = Math.min(0.16, 1.1 / Math.max(1, shown));
+    for (let i = 0; i < shown; i++) {
+      const m = kind === "coaster" ? new THREE.Mesh(COASTER_HELD, material) : new THREE.Mesh(CARD_HELD, material);
+      const a = -(i - (shown - 1) / 2) * step;
+      m.rotation.z = a;
+      m.position.set(-Math.sin(a) * 0.04, 0, i * 0.004);
+      if (kind === "coaster") m.rotation.x = Math.PI / 2;
+      m.castShadow = true;
+      held.add(m);
+    }
+  }
 
   function update(dt, t) {
     st.yaw += (st.ty - st.yaw) * ease(7, dt);
@@ -250,11 +280,37 @@ export function makePig(index, color) {
     st.blink -= dt;
     const closed = st.blink < 0.12;
     if (st.blink < 0) st.blink = 2 + rand() * 4;
-    for (const e of eyes) e.lid.rotation.x = closed ? -0.2 : -1.4;
+    st.hold += (st.thold - st.hold) * ease(8, dt);
+    st.stretch += (st.tstretch - st.stretch) * ease(6, dt);
+    const g = st.gesture;
+    if (g) { g.t += dt; if (g.t > g.len) st.gesture = null; }
+    const rolling = st.gesture?.g === "roll" ? st.gesture.t / st.gesture.len : -1;
+    for (const e of eyes) {
+      e.lid.rotation.x = closed && rolling < 0 ? -0.2 : rolling >= 0 ? -0.9 : -1.4;
+      const out = st.stretch * 0.9;
+      e.g.position.set(e.x, 0.07 + out * 0.05, 0.26 + out);
+      e.stalk.visible = out > 0.03;
+      e.stalk.scale.y = out + 0.02;
+      e.stalk.position.set(e.x, 0.07 + out * 0.025, 0.24 + out / 2);
+      e.g.scale.setScalar(1 + st.stretch * 0.6);
+      if (rolling >= 0) { const a = rolling * Math.PI * 2 + Math.PI / 2; e.pupil.position.set(Math.cos(a) * 0.026, Math.sin(a) * 0.026 + 0.012, 0.03); }
+      else e.pupil.position.set(0, 0, 0.035);
+    }
+    held.visible = held.children.length > 0;
+    held.position.set(0, 1.33 + st.hold * 0.47, 0.42 - st.hold * 0.05);
+    held.rotation.set(-1.05 * (1 - st.hold), 0, 0);
     for (const e of ears) e.pivot.rotation.set(e.rest.x + Math.sin(t * 3 + e.side) * 0.04, e.rest.y, e.rest.z + (st.shake > 0 ? Math.sin(t * 30) * 0.2 : 0));
+    const gestureArm = (i) => {
+      if (!g || i !== 1) return null;
+      if (g.g === "point") return new THREE.Euler(-Math.PI / 2 + g.pitch, g.yaw, 0, "YXZ");
+      if (g.g === "wave") return new THREE.Euler(-2.9, 0, -0.25 + Math.sin(g.t * 13) * 0.4, "YXZ");
+      return null;
+    };
     arms.forEach((a, i) => {
-      const r = st.reach[i];
-      const target = r ? r : a.rest;
+      const r = gestureArm(i) ?? st.reach[i];
+      const holding = held.children.length > 0;
+      const pose = holding ? new THREE.Euler(lerp(a.down.x, a.up.x, st.hold), 0, lerp(a.down.z, a.up.z, st.hold), "YXZ") : a.rest;
+      const target = r ? r : pose;
       a.pivot.rotation.x += (target.x - a.pivot.rotation.x) * ease(9, dt);
       a.pivot.rotation.y += (target.y - a.pivot.rotation.y) * ease(9, dt);
       a.pivot.rotation.z += (target.z - a.pivot.rotation.z) * ease(9, dt);
@@ -282,6 +338,15 @@ export function makePig(index, color) {
     flush(v) { st.tflush = v; },
     droop(v) { st.droop = v; },
     reach(i, euler) { st.reach[i] = euler; },
+    setHeld,
+    heldWorld() { return held.getWorldPosition(new THREE.Vector3()); },
+    holdUp(up) { st.thold = up ? 1 : 0; },
+    stretchEyes(v) { st.tstretch = Math.max(0, Math.min(1, v)); },
+    gesture(name, yaw = 0, pitch = 0) {
+      st.gesture = { g: name, t: 0, len: name === "roll" ? 1.3 : name === "point" ? 1.8 : 1.6, yaw, pitch };
+      if (name === "nod") st.nod = 0.9;
+      if (name === "shake") st.shake = 1.0;
+    },
   };
 }
 
