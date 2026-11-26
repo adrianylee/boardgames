@@ -8,72 +8,72 @@
 // flags: h hunter, k flocking, b bonus-card power, l beak points left.
 
 const BASE = `
-Acorn Woodpecker|Melanerpes formicivorus|f|sss|5|v|4|46|feederCache:s|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Acorn Woodpecker|Melanerpes formicivorus|f|sss|5|v|4|46|feederCache:s|NC||wood|#1b1b1b #f3efe4 #d1342c
 American Avocet|Recurvirostra americana|w|wws|6|g|2|79|P:pLay:g:other|NC|l|wader|#c48a5a #f6f5f0 #1b1b1b
 American Bittern|Botaurus lentiginosus|w|wfm|7|p|2|107|fewest:w|NC||heron|#8a6a48 #e6d6b8 #3a2a1e
 American Coot|Fulica americana|w|s*|3|p|5|61|tuckDraw|NCS|k|duck|#3a3a3e #4a4a4e #f2f0ea
 American Crow|Corvus brachyrhynchos|fgw|*|4|p|2|99|eggFood:1|N||corvid|#151515 #1c1c1c #2a2a3a
 American Goldfinch|Spinus tristis|g|ss|3|c|3|23|W:gain:s:3|NC||song|#f1cf2a #f1cf2a #1b1b1b
 American Kestrel|Falco sparverius|g|wm|5|v|3|56|huntDie:m|NCS|hl|raptor|#c26a3a #efe1cf #3a5a8a
-American Oystercatcher|Haematopus palliatus|w|ww|5|g|2|81||NCS||song|#8a8a86 #d8d4cc #3a3a3a
-American Redstart|Setophaga ruticilla|f|wb|4|c|2|20||NCS||song|#8a8a86 #d8d4cc #3a3a3a
+American Oystercatcher|Haematopus palliatus|w|ww|5|g|2|81|W:xDraft:deck|NCS||plover|#4a3a30 #f6f5f0 #e8532a
+American Redstart|Setophaga ruticilla|f|wb|4|c|2|20|b1Die|NCS||song|#1d1d1d #f3f1ec #f08a2a
 American Robin|Turdus migratorius|fg|w/b|1|c|4|43|tuckDraw|NC|k|song|#5b4a3c #c8642f #3b3029
 American White Pelican|Pelecanus erythrorhynchos|w|ff|5|g|1|274|payTuck:f:2|NC|k|pelican|#f4f2ee #f4f2ee #e3a23a
-American Woodcock|Scolopax minor|fg|wws|9|g|2|46||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
+American Woodcock|Scolopax minor|fg|wws|9|g|2|46||NC|l|wader|#8a6a48 #d9a870 #3a2a1e
 Anhinga|Anhinga anhinga|w|ff|6|p|2|114|huntDie:f|NCS|hl|sea|#1b1b1b #2a2a2a #c4c0b4
-Anna's Hummingbird|Calypte anna|fgw|*|4|c|2|13|eachFeeder|N|l|song|#8a8a86 #d8d4cc #3a3a3a
-Ash-Throated Flycatcher|Myiarchus cinerascens|g|wwb|4|v|4|30|W:wLayNest:v|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Anna's Hummingbird|Calypte anna|fgw|*|4|c|2|13|eachFeeder|N|l|humm|#4a8a5a #b8c0b0 #d02a5a
+Ash-Throated Flycatcher|Myiarchus cinerascens|g|wwb|4|v|4|30|W:wLayNest:v|NC||song|#8a7a62 #f0d46a #c0643a
 Atlantic Puffin|Fratercula arctica|w|fff|8|*|1|53|W:wBonus:2:1|NEA|b|sea|#1b1b1b #f6f5f0 #e2582a
-Baird's Sparrow|Ammodramus bairdii|g|ws|3|g|2|23|layAny|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Baird's Sparrow|Ammodramus bairdii|g|ws|3|g|2|23|layAny|NC||song|#9a7a52 #f1e6c8 #e8b83a
 Bald Eagle|Haliaeetus leucocephalus|w|ffm|9|p|1|203|W:wFeederAll:f|NC|l|raptor|#3a2a1e #4a3a2a #f6f4ee
 Baltimore Oriole|Icterus galbula|f|wbb|9|*|2|30|allGain:b|NCS|l|song|#ef8a1c #ef8a1c #1b1b1b
 Barn Owl|Tyto alba|fgw|mm|5|v|4|107|huntDie:m|NCSEAFO|h|owl|#d8a86a #f6f2ea #e6c28a
 Barn Swallow|Hirundo rustica|gw|w|1|*|3|38|tuckDraw|NCSEAFO|k|swift|#24427a #d9945a #b04a2e
 Barred Owl|Strix varia|f|m|3|v|2|107|huntCard:75|NC|h|owl|#8b7158 #e9dcc4 #4b3a2a
-Barrow's Goldeneye|Bucephala islandica|w|wsf|5|v|4|71|P:pLay:v:other|NE|l|song|#8a8a86 #d8d4cc #3a3a3a
-Bell's Vireo|Vireo bellii|fg|ww|4|*|2|18|W:wBonus:2:1|NC|b|song|#8a8a86 #d8d4cc #3a3a3a
+Barrow's Goldeneye|Bucephala islandica|w|wsf|5|v|4|71|P:pLay:v:other|NE|l|duck|#1b1b1b #f6f5f0 #f0c03a
+Bell's Vireo|Vireo bellii|fg|ww|4|*|2|18|W:wBonus:2:1|NC|b|song|#8a9060 #ece6c8 #e8e4d0
 Belted Kingfisher|Megaceryle alcyon|w|f*|4|*|4|53|P:pPlay:w:f|NC|l|kingf|#5a7c9a #f3f1ec #c26a3a
-Bewick's Wren|Thryomanes bewickii|fgw|wws|4|v|3|18|move|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Bewick's Wren|Thryomanes bewickii|fgw|wws|4|v|3|18|move|NC||song|#8a6a48 #efe8da #f6f5f0
 Black Skimmer|Rynchops niger|w|ff|6|g|2|112|huntDie:f|NCS|hl|sea|#151515 #f4f3ef #e2483a
-Black Tern|Chlidonias niger|w|w/f|4|*|2|61|drawDiscard:1:1|NCSEAF||song|#8a8a86 #d8d4cc #3a3a3a
+Black Tern|Chlidonias niger|w|w/f|4|*|2|61|drawDiscard:1:1|NCSEAF||sea|#4a5058 #1b1b1b #f6f5f0
 Black Vulture|Coragyps atratus|f||2|v|1|150|P:pHunt|NCS||raptor|#1b1b1b #222 #6a6a6a
-Black-Bellied Whistling-Duck|Dendrocygna autumnalis|w|ss|2|v|5|76|payTuck:s:2|NCS|k|song|#8a8a86 #d8d4cc #3a3a3a
-Black-Billed Magpie|Pica hudsonia|g|**|3|*|3|64|P:pHunt|N||song|#8a8a86 #d8d4cc #3a3a3a
-Black-Chinned Hummingbird|Archilochus alexandri|fgw|*|4|c|2|8|allGain:b|N||song|#8a8a86 #d8d4cc #3a3a3a
+Black-Bellied Whistling-Duck|Dendrocygna autumnalis|w|ss|2|v|5|76|payTuck:s:2|NCS|k|duck|#8a5a3a #1b1b1b #e8503a
+Black-Billed Magpie|Pica hudsonia|g|**|3|*|3|64|P:pHunt|N||corvid|#1b1b1b #f6f5f0 #2a7a8a
+Black-Chinned Hummingbird|Archilochus alexandri|fgw|*|4|c|2|8|allGain:b|N||humm|#4a7a5a #eceae0 #3a1a6a
 Black-crowned Night-Heron|Nycticorax nycticorax|w|wfm|9|p|2|112|eggFood:1|NCSEAFO||heron|#3a4a5a #e9e6df #c43a2a
 Black-necked Stilt|Himantopus mexicanus|w|ww|4|g|2|74|W:draw:2|NCS||wader|#1b1b1b #f6f5f0 #e47a8a
-Blue Grosbeak|Passerina caerulea|fgw|wss|4|c|3|28|move|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Blue Grosbeak|Passerina caerulea|fgw|wss|4|c|3|28|move|NC||song|#2c4fb0 #2c4fb0 #b8663a
 Blue Jay|Cyanocitta cristata|f|s*|3|c|2|41|feederCache:s|N||crest|#3d6fb6 #e8eef2 #1d2b3d
-Blue-Gray Gnatcatcher|Polioptila caerulea|f|w|1|c|3|15|gain:w:1|NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-Blue-Winged Warbler|Vermivora cyanoptera|fg|ww|8|c|2|20||NC||song|#8a8a86 #d8d4cc #3a3a3a
+Blue-Gray Gnatcatcher|Polioptila caerulea|f|w|1|c|3|15|gain:w:1|NC|l|song|#7a8fa8 #efeff0 #1b1b1b
+Blue-Winged Warbler|Vermivora cyanoptera|fg|ww|8|c|2|20||NC||song|#7a8a48 #f0d83a #1b1b1b
 Bobolink|Dolichonyx oryzivorus|g|wss|4|g|3|30|W:wLayNest:g|NCS||song|#1b1b1b #1b1b1b #f2e6b4
-Brant|Branta bernicla|w|s*|3|g|2|114||NEA||song|#8a8a86 #d8d4cc #3a3a3a
-Brewer's Blackbird|Euphagus cyanocephalus|g|s*|3|c|3|41|tuckEgg|NC|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Broad-Winged Hawk|Buteo platypterus|f|m|4|p|2|85|huntDie:m|NCS|h|song|#8a8a86 #d8d4cc #3a3a3a
-Bronzed Cowbird|Molothrus aeneus|g|ws|5|-|0|36|P:pLay:c:any|NC||song|#8a8a86 #d8d4cc #3a3a3a
-Brown Pelican|Pelecanus occidentalis|w|ff|4|p|2|201|W:gain:f:3|NCS||song|#8a8a86 #d8d4cc #3a3a3a
+Brant|Branta bernicla|w|s*|3|g|2|114|W:xTrayAll|NEA||duck|#4a4a4e #3a3a3e #f6f5f0
+Brewer's Blackbird|Euphagus cyanocephalus|g|s*|3|c|3|41|tuckEgg|NC|kl|song|#1b1b2a #1b1b2a #f0e8a8
+Broad-Winged Hawk|Buteo platypterus|f|m|4|p|2|85|huntDie:m|NCS|h|raptor|#6a4e38 #efe3d2 #1b1b1b
+Bronzed Cowbird|Molothrus aeneus|g|ws|5|-|0|36|P:pLay:c:any|NC||song|#1b1b1b #1b1b1b #c8322a
+Brown Pelican|Pelecanus occidentalis|w|ff|4|p|2|201|W:gain:f:3|NCS||pelican|#8a7a68 #4a3a30 #f0e8a8
 Brown-headed Cowbird|Molothrus ater|g|s|3|-|0|30|P:pLay:c:any|NC|l|song|#1d1d1d #1d1d1d #5a4636
 Burrowing Owl|Athene cunicularia|g|wm|5|*|4|53|huntDie:m|NCS|h|owl|#8a6a4a #efe3cf #5a4636
-Bushtit|Psaltriparus minimus|fgw|ws|2|*|5|15|tuckEgg|NC|kl|song|#8a8a86 #d8d4cc #3a3a3a
-California Condor|Gymnogyps californianus|fgw||1|g|1|277|W:wBonus:2:1|N|b|song|#8a8a86 #d8d4cc #3a3a3a
-California Quail|Callipepla californica|fg|wss|3|g|6|36|layThis|NC|l|song|#8a8a86 #d8d4cc #3a3a3a
+Bushtit|Psaltriparus minimus|fgw|ws|2|*|5|15|tuckEgg|NC|kl|song|#8a8c90 #d8d4cc #1b1b1b
+California Condor|Gymnogyps californianus|fgw||1|g|1|277|W:wBonus:2:1|N|b|raptor|#1b1b1b #1b1b1b #e0643a
+California Quail|Callipepla californica|fg|wss|3|g|6|36|layThis|NC|l|game|#7a8a9a #b8663a #1b1b1b
 Canada Goose|Branta canadensis|gw|ss|3|g|3|132|payTuck:s:2|NC|k|duck|#6a5a4c #e2d8c8 #1b1b1b
 Canvasback|Aythya valisineria|w|s*|4|*|4|82|allDraw|N||duck|#a24a2e #e9e6df #1b1b1b
-Carolina Chickadee|Poecile carolinensis|f|w/s|2|v|3|20|cache:s|N|l|song|#8a8a86 #d8d4cc #3a3a3a
+Carolina Chickadee|Poecile carolinensis|f|w/s|2|v|3|20|cache:s|N|l|song|#8a9096 #ece4d0 #1b1b1b
 Carolina Wren|Thryothorus ludovicianus|f|w/b|1|v|5|20|W:draw:2|NC||song|#a0643a #e5c49a #ffffff
-Cassin's Finch|Haemorhous cassinii|f|sb|4|c|3|30|W:wBonus:2:1|NC|b|song|#8a8a86 #d8d4cc #3a3a3a
-Cassin's Sparrow|Peucaea cassinii|g|ws|3|g|2|20|layAny|NC|l|song|#8a8a86 #d8d4cc #3a3a3a
+Cassin's Finch|Haemorhous cassinii|f|sb|4|c|3|30|W:wBonus:2:1|NC|b|song|#8a6a5a #ece4dc #d8405a
+Cassin's Sparrow|Peucaea cassinii|g|ws|3|g|2|20|layAny|NC|l|song|#8a7a62 #e9e3d4 #5a4a3a
 Cedar Waxwing|Bombycilla cedrorum|fg|bb|3|c|3|25|tuckFood:b|NC|k|crest|#b08b5e #e9d79a #2b2b2b
-Cerulean Warbler|Setophaga cerulea|f|ws|4|c|2|20|W:wBonus:2:1|NCS|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Chestnut-Collared Longspur|Calcarius ornatus|g|wss|5|g|4|25|W:wBonus:2:1|NC|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Chihuahuan Raven|Corvus cryptoleucus|g|m**|4|p|3|112|eggFood:2|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Cerulean Warbler|Setophaga cerulea|f|ws|4|c|2|20|W:wBonus:2:1|NCS|bl|song|#4a8ad0 #f6f5f0 #1b1b1b
+Chestnut-Collared Longspur|Calcarius ornatus|g|wss|5|g|4|25|W:wBonus:2:1|NC|bl|song|#8a7a5a #1b1b1b #b8502a
+Chihuahuan Raven|Corvus cryptoleucus|g|m**|4|p|3|112|eggFood:2|NC||corvid|#1b1b1f #1b1b1f #3a3a4a
 Chimney Swift|Chaetura pelagica|fgw|ww|3|*|2|36|move|NCS|l|swift|#3a3a36 #57544c #222220
 Chipping Sparrow|Spizella passerina|fg|w/s|1|c|3|23|layAny|NC||song|#8a7258 #e1ddd6 #b0502e
-Clark's Grebe|Aechmophorus clarkii|w|f|5|*|2|61|drawDiscard:1:1|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Clark's Grebe|Aechmophorus clarkii|w|f|5|*|2|61|drawDiscard:1:1|NC||duck|#3a3a3c #f6f5f0 #f0b82a
 Clark's Nutcracker|Nucifraga columbiana|f|ss*|5|p|2|61|feederCache:s|N||corvid|#9a9c9e #a2a4a6 #1b1b1b
 Common Grackle|Quiscalus quiscula|fgw|s*|3|c|3|43|tuckEgg|N|kl|corvid|#22243a #24263a #4b3a7a
 Common Loon|Gavia immer|w|f*|6|g|1|117|fewest:w|NE||duck|#1b1b1b #f1efe9 #1b1b1b
-Common Merganser|Mergus merganser|w|f*|5|v|4|86|huntDie:f|NEA|h|song|#8a8a86 #d8d4cc #3a3a3a
+Common Merganser|Mergus merganser|w|f*|5|v|4|86|huntDie:f|NEA|h|duck|#1b1b1b #f6f2ea #e8503a
 Common Nighthawk|Chordeiles minor|fgw|ww|3|g|2|56|move|NCS||swift|#6a5e52 #c8b8a2 #f2efe8
 Common Raven|Corvus corax|fgw|m**|5|p|2|135|eggFood:2|NCEAF|l|corvid|#0f0f12 #15151a #262638
 Common Yellowthroat|Geothlypis trichas|w|w|1|c|4|18|drawDiscard:2:1|NC|l|song|#79813f #f2d33a #1b1b1b
@@ -87,442 +87,442 @@ Eastern Kingbird|Tyrannus tyrannus|fgw|w/b|2|c|2|38|P:pPlay:f:w|NCS||song|#2c2c2
 Eastern Phoebe|Sayornis phoebe|fgw|w/b|3|*|4|28|allGain:w|NC||song|#55524c #ece7d4 #2a2a2a
 Eastern Screech-Owl|Megascops asio|f|w/m|4|v|2|51|huntDie:m|N|h|owl|#8c8a84 #d6d1c7 #3c3a36
 Ferruginous Hawk|Buteo regalis|g|mm|6|p|2|142|huntDie:m|NC|h|raptor|#a6603a #f0e6d6 #6a3a2a
-Fish Crow|Corvus ossifragus|fgw|f*|6|p|2|91|eggFood:1|N||song|#8a8a86 #d8d4cc #3a3a3a
+Fish Crow|Corvus ossifragus|fgw|f*|6|p|2|91|eggFood:1|N||corvid|#1b1b24 #1b1b24 #3a3a4a
 Forster's Tern|Sterna forsteri|w|w/f|4|*|2|79|drawDiscard:1:1|NC|l|sea|#cfd6dc #f4f3ef #1b1b1b
-Franklin's Gull|Leucophaeus pipixcan|gw|f*|3|*|2|91|eggDraw:2|NCS||song|#8a8a86 #d8d4cc #3a3a3a
+Franklin's Gull|Leucophaeus pipixcan|gw|f*|3|*|2|91|eggDraw:2|NCS||sea|#7a8a9a #f6f5f0 #c8322a
 Golden Eagle|Aquila chrysaetos|gw|mmm|8|p|1|201|huntCard:100|NCEAF|h|raptor|#5a3e28 #6a4a30 #d8a64a
 Grasshopper Sparrow|Ammodramus savannarum|g|w/s|2|g|2|20|layAny|NC|l|song|#9a8466 #e6d6b5 #e9b23a
 Gray Catbird|Dumetella carolinensis|fgw|wbb|5|c|3|28|repeat|NC|l|song|#6a6e72 #7a7e82 #1b1b1b
 Great Blue Heron|Ardea herodias|w|wf|5|p|2|183|W:wPlay:w|NCS||heron|#6f8296 #c9d2da #e2b23a
-Great Crested Flycatcher|Myiarchus crinitus|f|wb|5|v|3|33||NCS||song|#8a8a86 #d8d4cc #3a3a3a
+Great Crested Flycatcher|Myiarchus crinitus|f|wb|5|v|3|33|feeder:w|NCS||song|#7a7a48 #f0d83a #b8502a
 Great Egret|Ardea alba|w|ffm|7|p|3|130|W:wPlay:w|NCSEAFO||heron|#f6f5f0 #f6f5f0 #e2b23a
 Great Horned Owl|Bubo virginianus|f|mmm|8|p|2|112|huntCard:100|NCS|h|owl|#7a6248 #d9c5a2 #3a2c20
 Greater Prairie-Chicken|Tympanuchus cupido|g|wss|5|g|4|71|W:wBonus:2:1|N|b|game|#8a6a44 #e6d4b4 #e0a43a
-Greater Roadrunner|Geococcyx californianus|g|wm*|7|p|2|56|huntCard:50|NC|hl|song|#8a8a86 #d8d4cc #3a3a3a
+Greater Roadrunner|Geococcyx californianus|g|wm*|7|p|2|56|huntCard:50|NC|hl|game|#6a5a48 #efe6d4 #3a8ab8
 Green Heron|Butorides virescens|w|w/f|4|p|3|66|tradeFood|NC||heron|#3a5a52 #8a4a3a #e2b23a
-Hermit Thrush|Catharus guttatus|f|wbb|7|*|2|30||NC||song|#8a8a86 #d8d4cc #3a3a3a
+Hermit Thrush|Catharus guttatus|f|wbb|7|*|2|30|b1FewestDie:f|NC||song|#7a5a3e #f0ebdd #a8482a
 Hooded Merganser|Lophodytes cucullatus|w|wf|5|v|4|61|repeatHunt|N|l|duck|#2c2420 #f2efe8 #a2643a
-Hooded Warbler|Setophaga citrina|f|ww|7|c|3|18||NC||song|#8a8a86 #d8d4cc #3a3a3a
+Hooded Warbler|Setophaga citrina|f|ww|7|c|3|18||NC||song|#7a8a3a #f0d83a #1b1b1b
 Horned Lark|Eremophila alpestris|g|ws|5|g|4|30|P:pPlayTuck:g|NCEA|k|song|#a88866 #efe7da #1b1b1b
 House Finch|Haemorhous mexicanus|fgw|sb|3|c|6|25|tuckDraw|NC|kl|song|#b8584c #e5d6c8 #7a5a48
 House Wren|Troglodytes aedon|fg|w|1|v|5|15|W:wPlay:here|NCS||song|#8a6a4a #d8c6aa #5a4636
-Inca Dove|Columbina inca|g|ss|2|p|4|28|W:wLayNest:p|NC|l|song|#8a8a86 #d8d4cc #3a3a3a
+Inca Dove|Columbina inca|g|ss|2|p|4|28|W:wLayNest:p|NC|l|dove|#a8987a #d8c8b0 #a8482a
 Indigo Bunting|Passerina cyanea|fg|wsb|5|c|3|20|feeder:wb|NC|l|song|#2c5bbf #2c5bbf #1b2c5a
-Juniper Titmouse|Baeolophus ridgwayi|f|ws|4|v|3|23|cache:s|N|l|song|#8a8a86 #d8d4cc #3a3a3a
+Juniper Titmouse|Baeolophus ridgwayi|f|ws|4|v|3|23|cache:s|N|l|crest|#8a8c88 #cfcdc4 #8a8c88
 Killdeer|Charadrius vociferus|gw|w/s|1|g|3|46|eggDraw:2|NCS|l|plover|#9b7a56 #f3efe6 #1b1b1b
-King Rail|Rallus elegans|w|wf*|4|p|6|51|W:wBonus:2:1|NC|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Lazuli Bunting|Passerina amoena|g|wsb|4|c|4|23|allLay:c|NC||song|#8a8a86 #d8d4cc #3a3a3a
-Lincoln's Sparrow|Melospiza lincolnii|fgw|ws|3|g|2|20|move|NC||song|#8a8a86 #d8d4cc #3a3a3a
+King Rail|Rallus elegans|w|wf*|4|p|6|51|W:wBonus:2:1|NC|bl|wader|#8a5a3a #b8602a #d8c8a8
+Lazuli Bunting|Passerina amoena|g|wsb|4|c|4|23|allLay:c|NC||song|#3a8ad0 #f6f5f0 #d88a3a
+Lincoln's Sparrow|Melospiza lincolnii|fgw|ws|3|g|2|20|move|NC||song|#7a6a52 #f0e6cc #d8b868
 Loggerhead Shrike|Lanius ludovicianus|gw|wm|3|c|4|30|P:pFoodCache:m|N|l|song|#8f969c #f3f1ec #1b1b1b
 Mallard|Anas platyrhynchos|w|w/s|0|g|4|89|draw:1|NCEAF||duck|#2e7a4e #b8a68e #e2b23a
-Mississippi Kite|Ictinia mississippiensis|fg|w/m|4|p|1|79|huntDie:m|NCS|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Mountain Bluebird|Sialia currucoides|g|wb|4|v|5|36|W:wPlay:g|NC||song|#8a8a86 #d8d4cc #3a3a3a
-Mountain Chickadee|Poecile gambeli|f|w/s|2|v|3|23|cache:s|N|l|song|#8a8a86 #d8d4cc #3a3a3a
+Mississippi Kite|Ictinia mississippiensis|fg|w/m|4|p|1|79|huntDie:m|NCS|hl|raptor|#8a8e92 #8a8e92 #1b1b1b
+Mountain Bluebird|Sialia currucoides|g|wb|4|v|5|36|W:wPlay:g|NC||song|#4a9ad8 #8ac0e0 #f6f5f0
+Mountain Chickadee|Poecile gambeli|f|w/s|2|v|3|23|cache:s|N|l|song|#8a9096 #e8e4da #f6f5f0
 Mourning Dove|Zenaida macroura|fgw|s|0|p|5|46|layThis|NC||dove|#b29e86 #dcc8b0 #6d8aa3
 Northern Bobwhite|Colinus virginianus|g|sss|5|g|6|33|layThis|NC|l|game|#8a5e3a #e9dcc4 #1b1b1b
 Northern Cardinal|Cardinalis cardinalis|f|sb|3|c|5|30|gain:b:1|N||crest|#c4262e #c4262e #2a1a1a
 Northern Flicker|Colaptes auratus|fg|w/s/b|2|v|4|51|W:wFeederAll:w|N||wood|#9a7a5a #e8d6b8 #c3352c
 Northern Harrier|Circus hudsonius|gw|m|3|p|2|109|huntCard:75|NCEAF|h|raptor|#8a8c90 #efe9df #3a3a3a
 Northern Mockingbird|Mimus polyglottos|fgw|wb|2|c|4|36|repeat|NC|l|song|#8f969c #ece9e2 #1b1b1b
-Northern Shoveler|Spatula clypeata|w|wss|7|g|4|76|allDraw|NCEAF|l|song|#8a8a86 #d8d4cc #3a3a3a
+Northern Shoveler|Spatula clypeata|w|wss|7|g|4|76|allDraw|NCEAF|l|duck|#1e5a3a #b8502a #f6f5f0
 Osprey|Pandion haliaetus|w|f|5|p|2|160|allGain:f|NCSEAFO|l|raptor|#3a3028 #f4f2ec #1b1b1b
-Painted Bunting|Passerina ciris|g|wss|5|c|4|23|W:wBonus:2:1|NC|b|song|#8a8a86 #d8d4cc #3a3a3a
-Painted Whitestart|Myioborus pictus|f|w|1|g|3|22|gain:w:1|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Painted Bunting|Passerina ciris|g|wss|5|c|4|23|W:wBonus:2:1|NC|b|song|#4a8a3a #d8322a #3a5acc
+Painted Whitestart|Myioborus pictus|f|w|1|g|3|22|gain:w:1|NC||song|#1b1b1b #d8322a #f6f5f0
 Peregrine Falcon|Falco peregrinus|gw|mm|5|p|2|104|huntCard:100|NCSEAFO|hl|raptor|#4a5662 #f1ece2 #1b1b1b
 Pied-billed Grebe|Podilymbus podiceps|w|w/f|0|p|4|41|drawDiscard:2:1|NCS|l|duck|#7a6a58 #c8b8a2 #e9e6df
 Pileated Woodpecker|Dryocopus pileatus|f|wb|4|v|2|74|allLay:v|NC||wood|#1e1e1e #2a2a2a #d32a2a
 Pine Siskin|Spinus pinus|f|ss|3|c|2|23|tuckFood:s|N|k|song|#8a7a5e #e9e1cf #e8c43a
 Prothonotary Warbler|Protonotaria citrea|fw|wws|8|v|4|23||NC|l|song|#f0c02a #f0c02a #6a7a8a
-Purple Gallinule|Porphyrio martinicus|w|sb*|7|p|4|56|allDraw|NCS||song|#8a8a86 #d8d4cc #3a3a3a
+Purple Gallinule|Porphyrio martinicus|w|sb*|7|p|4|56|allDraw|NCS||wader|#3a2a8a #3a2a8a #f0d83a
 Purple Martin|Progne subis|gw|w|2|v|3|46|tuckDraw|NCS|k|swift|#2a2c5a #2a2c5a #121226
-Pygmy Nuthatch|Sitta pygmaea|f|ws|2|v|4|20||NC|k|song|#8a8a86 #d8d4cc #3a3a3a
+Pygmy Nuthatch|Sitta pygmaea|f|ws|2|v|4|20|b2tuckFoodOr:ws|NC|k|song|#7a8fa8 #e8dcc4 #5a4636
 Red Crossbill|Loxia curvirostra|f|ss|6|c|2|28|allGain:s|NCEAF|l|song|#c1442e #c1442e #5a3a2a
-Red-Bellied Woodpecker|Melanerpes carolinus|f|w/s|1|v|3|41|feederCache:s|N||song|#8a8a86 #d8d4cc #3a3a3a
-Red-Breasted Merganser|Mergus serrator|w|wf|3|g|4|78|drawDiscard:2:1|NEA||song|#8a8a86 #d8d4cc #3a3a3a
-Red-Breasted Nuthatch|Sitta canadensis|f|w/s|2|v|3|23|cache:s|N||song|#8a8a86 #d8d4cc #3a3a3a
-Red-Cockaded Woodpecker|Picoides borealis|f|wb|4|v|2|36|W:wBonus:2:1|N|b|song|#8a8a86 #d8d4cc #3a3a3a
+Red-Bellied Woodpecker|Melanerpes carolinus|f|w/s|1|v|3|41|feederCache:s|N||wood|#1b1b1b #d8d4c8 #d8322a
+Red-Breasted Merganser|Mergus serrator|w|wf|3|g|4|78|drawDiscard:2:1|NEA||duck|#1b1b1b #f6f5f0 #c8322a
+Red-Breasted Nuthatch|Sitta canadensis|f|w/s|2|v|3|23|cache:s|N||song|#7a8fa8 #d8803a #1b1b1b
+Red-Cockaded Woodpecker|Picoides borealis|f|wb|4|v|2|36|W:wBonus:2:1|N|b|wood|#1b1b1b #f3efe4 #f6f5f0
 Red-eyed Vireo|Vireo olivaceus|f|w/b|3|*|2|25|W:wPlay:f|NCS||song|#79813f #f1eedd #6a6f72
-Red-Headed Woodpecker|Melanerpes erythrocephalus|fgw|ws*|4|v|3|43|feederCache:s|N||song|#8a8a86 #d8d4cc #3a3a3a
-Red-Shouldered Hawk|Buteo lineatus|f|m|3|p|2|102|huntCard:75|NC|h|song|#8a8a86 #d8d4cc #3a3a3a
+Red-Headed Woodpecker|Melanerpes erythrocephalus|fgw|ws*|4|v|3|43|feederCache:s|N||wood|#1b1b24 #f6f5f0 #d8222a
+Red-Shouldered Hawk|Buteo lineatus|f|m|3|p|2|102|huntCard:75|NC|h|raptor|#5a4a3a #d8803a #f6f5f0
 Red-tailed Hawk|Buteo jamaicensis|fgw|mm|5|p|2|124|huntCard:75|NC|h|raptor|#7b5a3e #efe4d2 #b4532c
 Red-winged Blackbird|Agelaius phoeniceus|gw|s|2|c|3|33|tuckEgg|NC|kl|song|#151515 #151515 #e0392b
 Ring-billed Gull|Larus delawarensis|w|**|4|g|2|122|tuckDraw|NC|k|sea|#b9c3cc #f4f3ef #f0c03a
 Rose-breasted Grosbeak|Pheucticus ludovicianus|f|wsb|6|c|3|33|feeder:sb|NC|l|song|#1b1b1b #f3f1ec #d33a4a
 Roseate Spoonbill|Platalea ajaja|w|wsf|6|p|2|127|W:wBonus:2:1|NCS|b|wader|#e88aa6 #f3c3cf #6a8a6a
-Ruby-Crowned Kinglet|Regulus calendula|f|w/s/b|2|c|3|20|W:wPlay:f|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Ruby-Crowned Kinglet|Regulus calendula|f|w/s/b|2|c|3|20|W:wPlay:f|NC||song|#8a9048 #e8e4c8 #d8222a
 Ruby-throated Hummingbird|Archilochus colubris|fgw|*|4|c|2|10|eachFeeder|NC|l|humm|#3f8a5a #ecebe0 #c2213a
-Ruddy Duck|Oxyura jamaicensis|w|w/s|0|p|5|48|drawDiscard:2:1|NCS||song|#8a8a86 #d8d4cc #3a3a3a
+Ruddy Duck|Oxyura jamaicensis|w|w/s|0|p|5|48|drawDiscard:2:1|NCS||duck|#a8482a #f6f5f0 #3a8ad0
 Sandhill Crane|Antigone canadensis|gw|ss*|5|g|1|196|payTuck:s:2|NC|kl|heron|#a6a39e #c9c6c0 #c23a2e
-Savannah Sparrow|Passerculus sandwichensis|g|w/s|2|g|3|18|W:wPlay:g|NC||song|#8a8a86 #d8d4cc #3a3a3a
-Say's Phoebe|Sayornis saya|g|www|5|c|3|33|W:wLayNest:c|NC||song|#8a8a86 #d8d4cc #3a3a3a
-Scaled Quail|Callipepla squamata|g|s|0|g|6|36|layThis|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Savannah Sparrow|Passerculus sandwichensis|g|w/s|2|g|3|18|W:wPlay:g|NC||song|#8a7a5a #f0ebdd #f0d83a
+Say's Phoebe|Sayornis saya|g|www|5|c|3|33|W:wLayNest:c|NC||song|#8a7a68 #d88a5a #1b1b1b
+Scaled Quail|Callipepla squamata|g|s|0|g|6|36|layThis|NC||game|#8a9098 #d8d4cc #f6f5f0
 Scissor-tailed Flycatcher|Tyrannus forficatus|g|wwb|8|c|2|38|allGain:w|NC||swift|#c3c6c4 #f0c8b4 #2a2a2a
 Snowy Egret|Egretta thula|w|w/f|4|p|2|104|huntDie:f|NCS|hl|heron|#f6f5f0 #f6f5f0 #1b1b1b
 Song Sparrow|Melospiza melodia|fgw|w/s/b|0|c|5|20|move|N||song|#7a5a44 #eee4d4 #5a3a2a
 Spotted Owl|Strix occidentalis|f|mm|5|v|1|102|W:wBonus:2:1|NC|b|owl|#6a5440 #d8c8b0 #3a2a1e
 Spotted Sandpiper|Actitis macularius|w|w|5|g|2|38|allDraw|NCS||wader|#8a7a5e #f3efe6 #3a2a1e
-Spotted Towhee|Pipilo maculatus|fg|w/s/b|0|g|4|28|gain:s:1|NCS||song|#8a8a86 #d8d4cc #3a3a3a
-Sprague's Pipit|Anthus spragueii|g|ws|3|g|3|25|W:wBonus:2:1|NC|bl|song|#8a8a86 #d8d4cc #3a3a3a
+Spotted Towhee|Pipilo maculatus|fg|w/s/b|0|g|4|28|gain:s:1|NCS||song|#1b1b1b #f6f5f0 #c8603a
+Sprague's Pipit|Anthus spragueii|g|ws|3|g|3|25|W:wBonus:2:1|NC|bl|song|#8a7a52 #f0e6cc #3a2c20
 Steller's Jay|Cyanocitta stelleri|f|ss*|5|c|2|48|feederCache:s|NC|l|crest|#1f3a72 #2b4e8a #1b1b1b
 Swainson's Hawk|Buteo swainsoni|g|wm|5|p|2|130|huntCard:75|NCS|h|raptor|#6a4e38 #e7d9c2 #ab6a3e
 Tree Swallow|Tachycineta bicolor|w|wb|3|v|4|38|tuckDraw|NC|kl|swift|#2b5b8a #f3f2ee #1d3a5a
 Trumpeter Swan|Cygnus buccinator|w|ss*|9|g|2|203||NC||duck|#f6f5f0 #f6f5f0 #1b1b1b
 Tufted Titmouse|Baeolophus bicolor|f|w/s/b|2|v|3|25|W:wPlay:f|N|l|crest|#8f969c #e9e1d4 #8f969c
 Turkey Vulture|Cathartes aura|fgw||1|v|1|170|P:pHunt|NCS||raptor|#2a2422 #2a2422 #c4524a
-Vaux's Swift|Chaetura vauxi|f|w|2|v|3|31|tuckFood:w|NC|k|song|#8a8a86 #d8d4cc #3a3a3a
-Violet-Green Swallow|Tachycineta thalassina|fgw|ww|3|v|3|36|tuckDraw|NC|k|song|#8a8a86 #d8d4cc #3a3a3a
+Vaux's Swift|Chaetura vauxi|f|w|2|v|3|31|tuckFood:w|NC|k|swift|#6a6458 #a8a290 #3a3a36
+Violet-Green Swallow|Tachycineta thalassina|fgw|ww|3|v|3|36|tuckDraw|NC|k|swift|#2a8a5a #f6f5f0 #7a3aa8
 Western Meadowlark|Sturnella neglecta|g|ws|2|g|4|38|allLay:g|NC||song|#9b7a4e #f0c73a #1b1b1b
-Western Tanager|Piranga ludoviciana|f|wwb|6|c|2|30|feeder:wb|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Western Tanager|Piranga ludoviciana|f|wwb|6|c|2|30|feeder:wb|NC||song|#1b1b1b #f0d83a #d8322a
 White-breasted Nuthatch|Sitta carolinensis|f|w/s|2|v|3|28|cache:s|NC|l|song|#7b8ea3 #f1ede6 #1d1d1d
-White-Crowned Sparrow|Zonotrichia leucophrys|fgw|ws|2|g|5|25|move|NC||song|#8a8a86 #d8d4cc #3a3a3a
-White-Faced Ibis|Plegadis chihi|w|wwf|8|p|2|91|huntDie:f|NCS|hl|song|#8a8a86 #d8d4cc #3a3a3a
-White-Throated Swift|Aeronautes saxatalis|g|w|2|v|2|38||NC|kl|song|#8a8a86 #d8d4cc #3a3a3a
+White-Crowned Sparrow|Zonotrichia leucophrys|fgw|ws|2|g|5|25|move|NC||song|#8a7a62 #8a8e92 #1b1b1b
+White-Faced Ibis|Plegadis chihi|w|wwf|8|p|2|91|huntDie:f|NCS|hl|wader|#5a3a3a #5a3a3a #d8503a
+White-Throated Swift|Aeronautes saxatalis|g|w|2|v|2|38|b2tuckLay|NC|kl|swift|#1b1b1b #f6f5f0 #f6f5f0
 Whooping Crane|Grus americana|w|***|6|g|1|221|W:wBonus:2:1|N|b|heron|#f4f2ee #f4f2ee #c22a2a
 Wild Turkey|Meleagris gallopavo|fg|ssb|8|g|5|135||NC||game|#5a4636 #6e5a46 #c63a2e
 Willet|Tringa semipalmata|w|w/f|4|g|2|66|huntDie:f|NCS|h|wader|#9a8e7e #e9e4da #3a3a3a
 Wilson's Snipe|Gallinago delicata|w|w|5|g|2|41|allDraw|NCS|l|wader|#7a5a3a #e3d3b8 #3a2a1e
 Wood Duck|Aix sponsa|fw|ssb|4|v|4|76|drawDiscard:2:1|NC||duck|#3a6a4e #c79a6a #c22a2a
 Wood Stork|Mycteria americana|w|fm*|6|p|2|155|W:wBonus:2:1|NCS|bl|heron|#f4f2ee #f4f2ee #3a3a3a
-Yellow-Bellied Sapsucker|Sphyrapicus varius|f|wb|3|v|3|41|gain:w:1|NC||song|#8a8a86 #d8d4cc #3a3a3a
-Yellow-Billed Cuckoo|Coccyzus americanus|f|ww*|5|p|2|46|P:pLay:c:any|NCS||song|#8a8a86 #d8d4cc #3a3a3a
-Yellow-Breasted Chat|Icteria virens|fgw|wbb|5|c|3|25|move|NC||song|#8a8a86 #d8d4cc #3a3a3a
+Yellow-Bellied Sapsucker|Sphyrapicus varius|f|wb|3|v|3|41|gain:w:1|NC||wood|#2a2a2a #f0e4a8 #d8222a
+Yellow-Billed Cuckoo|Coccyzus americanus|f|ww*|5|p|2|46|P:pLay:c:any|NCS||song|#8a7a62 #f6f5f0 #f0c82a
+Yellow-Breasted Chat|Icteria virens|fgw|wbb|5|c|3|25|move|NC||song|#6a7a3a #f0d83a #f6f5f0
 Yellow-headed Blackbird|Xanthocephalus xanthocephalus|w|ws|4|c|3|38|tuckEgg|NC|k|song|#1b1b1b #f0c43a #f0c43a
-Yellow-Rumped Warbler|Setophaga coronata|f|w/s/b|1|c|4|23|tuckDraw|NC|k|song|#8a8a86 #d8d4cc #3a3a3a
+Yellow-Rumped Warbler|Setophaga coronata|f|w/s/b|1|c|4|23|tuckDraw|NC|k|song|#7a8290 #f6f5f0 #f0d83a
 `;
 
 const EUROPE = `
-Audouin's Gull|Ichthyaetus audouinii|w|f*|1|g|2|132||EF|k|song|#8a8a86 #d8d4cc #3a3a3a
-Black Redstart|Phoenicurus ochruros|g|wsb|0|*|4|24||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Black Woodpecker|Dryocopus martius|f|wwb|4|v|2|70|wFeederAll:w|EA||song|#8a8a86 #d8d4cc #3a3a3a
+Audouin's Gull|Ichthyaetus audouinii|w|f*|1|g|2|132|b1Gull|EF|k|sea|#a8b4bc #f6f5f0 #c8322a
+Black Redstart|Phoenicurus ochruros|g|wsb|0|*|4|24|T:xBareRow|EAF||song|#3a3a3c #3a3a3c #c0562a
+Black Woodpecker|Dryocopus martius|f|wwb|4|v|2|70|wFeederAll:w|EA||wood|#1b1b1b #232323 #d02a2a
 Black-headed Gull|Chroicocephalus ridibundus|w|w*|3|g|2|102|steal:*:keep|NEAF|l|sea|#c9d1d8 #f6f5f0 #4a3a2a
-Black-Tailed Godwit|Limosa limosa|w|wws|6|g|2|76||EAFO|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Black-Throated Diver|Gavia arctica|w|ff|5|g|1|120|refreshTray|EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Bluethroat|Luscinia svecica|gw|wsb|7|g|5|22|allChoose|EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Bonelli's Eagle|Aquila fasciata|fgw|mmm|8|p|1|160|W:wCardPay:m|EAF|hl|song|#8a8a86 #d8d4cc #3a3a3a
+Black-Tailed Godwit|Limosa limosa|w|wws|6|g|2|76|W:xBonusThen:k|EAFO|bl|wader|#8a7a68 #d98a5a #1b1b1b
+Black-Throated Diver|Gavia arctica|w|ff|5|g|1|120|refreshTray|EA|l|duck|#4a5058 #f6f5f0 #1b1b1b
+Bluethroat|Luscinia svecica|gw|wsb|7|g|5|22|allChoose|EAF||song|#8a7a62 #ece6da #3a7ad0
+Bonelli's Eagle|Aquila fasciata|fgw|mmm|8|p|1|160|W:wCardPay:m|EAF|hl|raptor|#3a2c24 #efe6d8 #f6f5f0
 Bullfinch|Pyrrhula pyrrhula|f|sb|3|c|4|24|resetGain:sb|EA||song|#6a6e72 #e2623a #1b1b1b
-Carrion Crow|Corvus corone|gw|w*|3|p|2|92||EA||song|#8a8a86 #d8d4cc #3a3a3a
-Cetti's Warbler|Cettia cetti|w|ws|4|c|3|17||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Coal Tit|Periparus ater|f|ws|2|v|6|16||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
+Carrion Crow|Corvus corone|gw|w*|3|p|2|92|T:xHunterCache:m|EA||corvid|#1b1b1b #1d1d20 #2a2a3a
+Cetti's Warbler|Cettia cetti|w|ws|4|c|3|17|T:xDouble:goal|EA|l|song|#8a5a3a #e0d4c0 #d8cdb8
+Coal Tit|Periparus ater|f|ws|2|v|6|16|xStore:s|EA|l|song|#8a9096 #e8dcc4 #f6f5f0
 Common Blackbird|Turdus merula|f|wbb|4|c|5|36|W:wSideways|EA||song|#151515 #1b1b1b #e8a02a
 Common Buzzard|Buteo buteo|fgw|m|4|p|2|123|W:wOnTop|EAF|hl|raptor|#6a4e36 #e2d2b8 #8a6a4a
 Common Chaffinch|Fringilla coelebs|fg|w/s|4|c|2|23|tuckRow:5|EA|k|song|#7a8a9a #d48a6a #f2efe8
-Common Chiffchaff|Phylloscopus collybita|fw|w/s/b|3|g|3|20|tuckRow:5|EF|k|song|#8a8a86 #d8d4cc #3a3a3a
+Common Chiffchaff|Phylloscopus collybita|fw|w/s/b|3|g|3|20|tuckRow:5|EF|k|song|#7a8048 #e8e4c8 #4a4a3a
 Common Cuckoo|Cuculus canorus|fg|ww|4|-|0|57|P:pLay:cg:other|EAF||raptor|#8a9096 #f2efe8 #e8c43a
-Common Goldeneye|Bucephala clangula|fw|wf|2|v|4|73||NEA|l|song|#8a8a86 #d8d4cc #3a3a3a
+Common Goldeneye|Bucephala clangula|fw|wf|2|v|4|73|T:xLayPerNest:v|NEA|l|duck|#1b1b1b #f6f5f0 #f0c03a
 Common Kingfisher|Alcedo atthis|w|wff|4|*|5|26|steal:f:cache|EAO|l|kingf|#2a8ab0 #e2742e #f2efe8
-Common Little Bittern|Ixobrychus minutus|w|wf|2|p|3|49||EAF||song|#8a8a86 #d8d4cc #3a3a3a
+Common Little Bittern|Ixobrychus minutus|w|wf|2|p|3|49|b1TrayHab:g|EAF||heron|#2a2a2a #e8d4a8 #d8b878
 Common Moorhen|Gallinula chloropus|w|wsf|3|*|6|53|discardPlay:*:w|EAFO|l|duck|#2e3238 #3a3e44 #d22a2a
 Common Nightingale|Luscinia megarhynchos|fgw|w/s/b|3|c|4|23|allChoose|EAF||song|#8a6a4a #e9dcc4 #a2562e
 Common Starling|Sturnus vulgaris|gw|w/s/b|3|v|4|38|T:rDiscardTuck:*:5|EA|k|song|#2a2c3a #3a3e52 #e8c43a
 Common Swift|Apus apus|g|w|5|v|2|46|T:rDiscardTuck:w:5|EAF|k|swift|#2a2826 #3a3834 #e2ddd2
-Corsican Nuthatch|Sitta whiteheadi|f|ss|4|v|2|21||E|b|song|#8a8a86 #d8d4cc #3a3a3a
-Dunnock|Prunella modularis|f|ws|1|c|4|20||EA||song|#8a8a86 #d8d4cc #3a3a3a
-Eastern Imperial Eagle|Aquila heliaca|g|mmm|7|p|2|200|W:wCardPay:m|EAF|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Eleonora's Falcon|Falco eleonorae|w|wm|6|g|2|95||EF|hl|song|#8a8a86 #d8d4cc #3a3a3a
+Corsican Nuthatch|Sitta whiteheadi|f|ss|4|v|2|21|W:xBonusThen:d|E|b|song|#7a8fa8 #efe8dc #1b1b1b
+Dunnock|Prunella modularis|f|ws|1|c|4|20|T:xCubes:g:lay|EA||song|#7a6a52 #8a8e92 #5a4636
+Eastern Imperial Eagle|Aquila heliaca|g|mmm|7|p|2|200|W:wCardPay:m|EAF|hl|raptor|#3a2a1e #3a2a1e #f0e0b8
+Eleonora's Falcon|Falco eleonorae|w|wm|6|g|2|95|b1Eleonora|EF|hl|raptor|#3a3430 #8a5a3a #f0d83a
 Eurasian Collared Dove|Streptopelia decaocto|g|sb|5|p|2|52|T:rDiscardTuck:*:5|EA|k|dove|#c9b8a6 #e2d6c8 #1b1b1b
-Eurasian Golden Oriole|Oriolus oriolus|fg|wb*|4|*|2|46||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Green Woodpecker|Picus viridis|fg|wb|4|v|3|48||E||song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Hobby|Falco subbuteo|fgw|wm|4|p|2|75|W:wOnTop|EAF|hl|song|#8a8a86 #d8d4cc #3a3a3a
+Eurasian Golden Oriole|Oriolus oriolus|fg|wb*|4|*|2|46|P:pFoodFeeder:wb|EAF|l|song|#f0d02a #f0d02a #1b1b1b
+Eurasian Green Woodpecker|Picus viridis|fg|wb|4|v|3|48|T:xDouble:goal|E||wood|#5a8a3a #b8c090 #d8322a
+Eurasian Hobby|Falco subbuteo|fgw|wm|4|p|2|75|W:wOnTop|EAF|hl|raptor|#4a5058 #efe3d2 #c8502a
 Eurasian Jay|Garrulus glandarius|f|ws*|4|c|3|56|steal:s:cache|EA|l|crest|#c49a86 #d8b8a6 #3a6ac4
 Eurasian Magpie|Pica pica|g|w*|1|p|3|56|T:rMagpie:g|EA||corvid|#151515 #f6f5f0 #2a5a8a
-Eurasian Nutcracker|Nucifraga caryocatactes|f|s|5|c|2|55||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Nuthatch|Sitta europaea|f|ws|3|v|3|25||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Sparrowhawk|Accipiter nisus|f|m|4|p|2|65|W:wCardPay:m|EAF|h|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Tree Sparrow|Passer montanus|fg|ws|3|v|4|21||EAO||song|#8a8a86 #d8d4cc #3a3a3a
+Eurasian Nutcracker|Nucifraga caryocatactes|f|s|5|c|2|55|b1Nutcracker|EA|l|corvid|#5a4636 #5a4636 #f6f5f0
+Eurasian Nuthatch|Sitta europaea|f|ws|3|v|3|25|xStore:s|EA|l|song|#7a8fa8 #e8b87a #1b1b1b
+Eurasian Sparrowhawk|Accipiter nisus|f|m|4|p|2|65|W:wCardPay:m|EAF|h|raptor|#6a7a8a #efe3d2 #c8863a
+Eurasian Tree Sparrow|Passer montanus|fg|ws|3|v|4|21|P:pFoodFeeder:s|EAO||song|#8a5a3a #d8d4cc #1b1b1b
 European Bee-eater|Merops apiaster|g|ww|3|v|3|38|resetGain:w|EAF||kingf|#c0723a #3aa6b8 #f0d33a
 European Goldfinch|Carduelis carduelis|fg|ssb|6|c|4|23|P:pTuck|EA|k|song|#a68a6a #f2efe8 #d0322a
-European Honey Buzzard|Pernis apivorus|f|w*|4|p|1|134||EAF||song|#8a8a86 #d8d4cc #3a3a3a
+European Honey Buzzard|Pernis apivorus|f|w*|4|p|1|134|T:xResetAll:w|EAF||raptor|#6a5a48 #e8dcc4 #f0d83a
 European Robin|Erithacus rubecula|f|wsb|4|c|4|22|sameFood|EA|l|song|#7a6a50 #e06a2e #eae2d4
-European Roller|Coracias garrulus|g|wm|3|v|2|70|W:wSideways|EAF||song|#8a8a86 #d8d4cc #3a3a3a
-European Turtle Dove|Streptopelia turtur|fgw|ss|4|p|1|51||EAF|b|song|#8a8a86 #d8d4cc #3a3a3a
-Goldcrest|Regulus regulus|f|w|1|c|6|15||EA||song|#8a8a86 #d8d4cc #3a3a3a
+European Roller|Coracias garrulus|g|wm|3|v|2|70|W:wSideways|EAF||kingf|#3a8aa8 #5ab8c8 #b8663a
+European Turtle Dove|Streptopelia turtur|fgw|ss|4|p|1|51|W:xBonusThen:dec|EAF|b|dove|#a8603a #d8a8a0 #1b1b1b
+Goldcrest|Regulus regulus|f|w|1|c|6|15|b1Goldcrest|EA||song|#8a9048 #e8e4c8 #f0b82a
 Great Crested Grebe|Podiceps cristatus|w|ff|3|*|2|65|emptyDraw|EAFO||duck|#6a5444 #f2efe8 #c46a2a
 Great Tit|Parus major|f|wsb|4|v|6|24|resetGain:*|EAO|l|song|#5a7a4a #f0cf3a #1b1b1b
-Greater Flamingo|Phoenicopterus roseus|w|wss|3|g|1|152||EAF|k|song|#8a8a86 #d8d4cc #3a3a3a
+Greater Flamingo|Phoenicopterus roseus|w|wss|3|g|1|152|b1Flamingo|EAF|k|heron|#f0b0b8 #f0b0b8 #1b1b1b
 Grey Heron|Ardea cinerea|w|ff|3|p|2|185|W:wSideways|EAFO||heron|#9aa2aa #e9ecee #1b1b1b
-Greylag Goose|Anser anser|w|sss|7|g|2|164||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Griffon Vulture|Gyps fulvus|g||1|p|1|252||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Hawfinch|Coccothraustes coccothraustes|f|ss|4|c|2|30|resetGain:s|EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Hooded Crow|Corvus cornix|gw|w**|3|p|2|99||EA|kl|song|#8a8a86 #d8d4cc #3a3a3a
-House Sparrow|Passer domesticus|g|sb|6|v|5|22|T:rDiscardTuck:s:5|EA|k|song|#8a8a86 #d8d4cc #3a3a3a
-Lesser Whitethroat|Sylvia curruca|fg|wb|0|c|2|18||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Little Bustard|Tetrax tetrax|g|ws|4|g|2|110||EA|bl|song|#8a8a86 #d8d4cc #3a3a3a
+Greylag Goose|Anser anser|w|sss|7|g|2|164|T:xDouble:goal|EA|l|duck|#8a7a68 #d8d4cc #e88a2a
+Griffon Vulture|Gyps fulvus|g||1|p|1|252|T:xHunterCache:m|EAF|l|raptor|#a8825a #c8a878 #f6f2ea
+Hawfinch|Coccothraustes coccothraustes|f|ss|4|c|2|30|resetGain:s|EA|l|song|#8a5a3a #d8a888 #3a5a8a
+Hooded Crow|Corvus cornix|gw|w**|3|p|2|99|T:xCubes:g:hand|EA|kl|corvid|#8a8e92 #8a8e92 #1b1b1b
+House Sparrow|Passer domesticus|g|sb|6|v|5|22|T:rDiscardTuck:s:5|EA|k|song|#8a5a3a #d8d4cc #1b1b1b
+Lesser Whitethroat|Sylvia curruca|fg|wb|0|c|2|18|T:xBareRow|EAF|l|song|#8a7a62 #f6f2ea #1b1b1b
+Little Bustard|Tetrax tetrax|g|ws|4|g|2|110|W:xBonusThen:ce|EA|bl|game|#8a7352 #f6f5f0 #1b1b1b
 Little Owl|Athene noctua|fg|wm|4|v|2|56|steal:m:cache|EAF||owl|#7a6450 #e6d8c2 #f0d07a
-Long-Tailed Tit|Aegithalos caudatus|f|ws|0|*|4|18|W:wSideways|EA||song|#8a8a86 #d8d4cc #3a3a3a
-Moltoni's Warbler|Sylvia subalpina|g|wb|3|c|2|17|T:rAllActions|EF||song|#8a8a86 #d8d4cc #3a3a3a
-Montagu's Harrier|Circus pygargus|g|mm|4|g|2|113|W:wOnTop|EAF|h|song|#8a8a86 #d8d4cc #3a3a3a
+Long-Tailed Tit|Aegithalos caudatus|f|ws|0|*|4|18|W:wSideways|EA||song|#1b1b1b #f6dcd8 #d88a8a
+Moltoni's Warbler|Sylvia subalpina|g|wb|3|c|2|17|T:rAllActions|EF||song|#7a8a9a #d8806a #f6f5f0
+Montagu's Harrier|Circus pygargus|g|mm|4|g|2|113|W:wOnTop|EAF|h|raptor|#8a8e92 #f6f2ea #1b1b1b
 Mute Swan|Cygnus olor|w|ws*|4|g|3|220|tuckRow:3:w:1|EA|kl|duck|#f6f5f0 #f6f5f0 #e2742e
 Northern Gannet|Morus bassanus|w|ff|5|g|1|173|huntDieAll:f|NEF|hl|sea|#f6f5f0 #f6f5f0 #e8c47a
 Northern Goshawk|Accipiter gentilis|f|mm|5|p|2|106|W:wCardPay:m|NEA|hl|raptor|#5a6670 #dde2e6 #c43a2a
-Parrot Crossbill|Loxia pytyopsittacus|f|sss|6|c|2|30||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
+Parrot Crossbill|Loxia pytyopsittacus|f|sss|6|c|2|30|b2crossbill:s|EA|l|song|#c04a3a #c04a3a #4a3a30
 Red Kite|Milvus milvus|fgw|m*|4|p|2|157|W:wOnTop|E|hl|raptor|#a6522e #c87a4e #d8dce0
-Red Knot|Calidris canutus|w|www|7|g|2|50||NCSEAFO|b|song|#8a8a86 #d8d4cc #3a3a3a
-Red-Backed Shrike|Lanius collurio|g|wm*|5|c|2|33|steal:w:cache|EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Red-Legged Partridge|Alectoris rufa|g|sss|1|g|6|48||E||song|#8a8a86 #d8d4cc #3a3a3a
-Ruff|Calidris pugnax|gw|w*|2|g|2|56||EAF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Savi's Warbler|Locustella luscinioides|w|w|1|c|4|20||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Short-Toed Treecreeper|Certhia brachydactyla|f|ws|2|v|5|20||E||song|#8a8a86 #d8d4cc #3a3a3a
-Snow Bunting|Plectrophenax nivalis|gw|ws|5|v|2|35||NEA|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Snowy Owl|Bubo scandiacus|gw|mm|4|g|3|138||NEA|b|song|#8a8a86 #d8d4cc #3a3a3a
-Squacco Heron|Ardeola ralloides|w|wf|3|p|2|86||EF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Thekla's Lark|Galerida theklae|g|wws|4|g|3|34||EF||song|#8a8a86 #d8d4cc #3a3a3a
+Red Knot|Calidris canutus|w|www|7|g|2|50|W:xBonusThen:k|NCSEAFO|b|wader|#8a8e92 #c8603a #1b1b1b
+Red-Backed Shrike|Lanius collurio|g|wm*|5|c|2|33|steal:w:cache|EAF||song|#a8503a #f6e8e0 #1b1b1b
+Red-Legged Partridge|Alectoris rufa|g|sss|1|g|6|48|b2column|E||game|#8a7a68 #e8d4a8 #d8322a
+Ruff|Calidris pugnax|gw|w*|2|g|2|56|T:xTuckUpTo:3:draw|EAF|kl|wader|#8a6a48 #f6f5f0 #e88a2a
+Savi's Warbler|Locustella luscinioides|w|w|1|c|4|20|b2savi|EAF||song|#8a6a3a #e8dcc4 #6a4a2a
+Short-Toed Treecreeper|Certhia brachydactyla|f|ws|2|v|5|20|b2eggPlay:f|E||wood|#7a5a3e #f6f5f0 #d8c8a8
+Snow Bunting|Plectrophenax nivalis|gw|ws|5|v|2|35|P:xpBunting|NEA|kl|song|#1b1b1b #f6f5f0 #d8a85a
+Snowy Owl|Bubo scandiacus|gw|mm|4|g|3|138|W:xBonusThen:ce|NEA|b|owl|#f6f5f0 #f6f5f0 #f0c82a
+Squacco Heron|Ardeola ralloides|w|wf|3|p|2|86|b1TrayHab:w|EF|l|heron|#d8b878 #f6f5f0 #f0d83a
+Thekla's Lark|Galerida theklae|g|wws|4|g|3|34|b2payLay:s:2|EF||crest|#8a7352 #efe6d4 #5a4636
 White Stork|Ciconia ciconia|gw|wf*|8|p|2|160|refreshTray|EAF||heron|#f4f2ee #f4f2ee #d2422e
-White Wagtail|Motacilla alba|gw|ww|2|c|5|28|T:rAllActions|EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-White-Backed Woodpecker|Dendrocopos leucotos|f|w/b|2|v|2|39||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-White-Throated Dipper|Cinclus cinclus|w|wf|3|v|4|28|refreshTray|EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Wilson's Storm Petrel|Oceanites oceanicus|w|wff|6|*|1|38|emptyDraw|NCSEAFO||song|#8a8a86 #d8d4cc #3a3a3a
+White Wagtail|Motacilla alba|gw|ww|2|c|5|28|T:rAllActions|EAF|l|song|#8a8e92 #f6f5f0 #1b1b1b
+White-Backed Woodpecker|Dendrocopos leucotos|f|w/b|2|v|2|39|b1Die|EA|l|wood|#1b1b1b #e8dcc4 #d8222a
+White-Throated Dipper|Cinclus cinclus|w|wf|3|v|4|28|refreshTray|EA|l|song|#4a3a30 #f6f5f0 #6a3a2a
+Wilson's Storm Petrel|Oceanites oceanicus|w|wff|6|*|1|38|emptyDraw|NCSEAFO||sea|#1b1b1b #2a2a2c #f6f5f0
 Yellowhammer|Emberiza citrinella|fg|ss|2|g|3|26|T:rAllActions|EA|l|song|#c89a3a #f0d33a #7a5a3a
 `;
 
 const OCEANIA = `
-Abbott's Booby|Papasula abbotti|w|ff|5|p|1|190||O|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Australasian Pipit|Anthus novaeseelandiae|g|ws|3|g|4|31||O|k|song|#8a8a86 #d8d4cc #3a3a3a
-Australasian Shoveler|Spatula rhynchotis|w|ws|4|g|4|75||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Australian Ibis|Threskiornis moluccus|gw|wf*|5|p|2|118||AO|k|song|#8a8a86 #d8d4cc #3a3a3a
+Abbott's Booby|Papasula abbotti|w|ff|5|p|1|190|W:xBonusDrop:3:2|O|bl|sea|#2a2622 #f4f2ee #e9b8a8
+Australasian Pipit|Anthus novaeseelandiae|g|ws|3|g|4|31|Y:xTuckRow:g|O|k|song|#8a7352 #e6d6b8 #5a4636
+Australasian Shoveler|Spatula rhynchotis|w|ws|4|g|4|75|b1BothDraw|O|l|duck|#5a4a3a #b8663a #3a8aa8
+Australian Ibis|Threskiornis moluccus|gw|wf*|5|p|2|118|b1Ibis|AO|k|wader|#f4f2ee #f4f2ee #1b1b1b
 Australian Magpie|Gymnorhina tibicen|g|wmm|4|p|2|75|Y:gMagpie:s:2|O||corvid|#151515 #f6f5f0 #1b1b1b
-Australian Owlet-Nightjar|Aegotheles cristatus|fgw|w/m|2|v|2|28||O||song|#8a8a86 #d8d4cc #3a3a3a
+Australian Owlet-Nightjar|Aegotheles cristatus|fgw|w/m|2|v|2|28|P:pFoodFeeder:w|O||song|#8a7a68 #d8cdb8 #4a3a2c
 Australian Raven|Corvus coronoides|fgw|wm*|7|p|3|100|Y:gCache:*:5|O||corvid|#0f0f12 #15151a #f6f5f0
-Australian Reed Warbler|Acrocephalus australis|w|w|2|c|3|21||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Australian Shelduck|Tadorna tadornoides|w|ws|3|v|4|113|trayNest:v|O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Australian Reed Warbler|Acrocephalus australis|w|w|2|c|3|21|W:xPlay:w:1|AO|l|song|#8a7a4a #e9dcbc #6a5a3a
+Australian Shelduck|Tadorna tadornoides|w|ws|3|v|4|113|trayNest:v|O|l|duck|#3a3a3a #b8663a #2e6a5a
 Australian Zebra Finch|Taeniopygia castanotis|g|s|1|*|3|22|neighbor:R:s:tuck|O|k|song|#8a8e92 #e8c2a0 #e2582a
-Black Noddy|Anous minutus|w|fff|9|p|1|69||AO|kl|song|#8a8a86 #d8d4cc #3a3a3a
+Black Noddy|Anous minutus|w|fff|9|p|1|69|b1Noddy|AO|kl|sea|#3a3632 #3a3632 #e8e4d8
 Black Swan|Cygnus atratus|w|s**|6|g|3|180|Y:gLayBig:100|O||duck|#151515 #1b1b1b #d2322a
-Black-Shouldered Kite|Elanus axillaris|g|mm|2|p|3|87||O|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Blyth's Hornbill|Rhyticeros plicatus|f|bbb|7|v|2|150||AO|k|song|#8a8a86 #d8d4cc #3a3a3a
+Black-Shouldered Kite|Elanus axillaris|g|mm|2|p|3|87|b1Kite|O|hl|raptor|#a8b0b8 #f6f5f0 #1b1b1b
+Blyth's Hornbill|Rhyticeros plicatus|f|bbb|7|v|2|150|W:xEggsTuck:v|AO|k|parrot|#1b1b1b #1b1b1b #e88a2a
 Brolga|Antigone rubicunda|w|ws*|6|g|2|215|brolga:2|O||heron|#a6a8aa #c9cbcc #d2422e
-Brown Falcon|Falco berigora|fgw|wm|5|p|2|102||O|h|song|#8a8a86 #d8d4cc #3a3a3a
+Brown Falcon|Falco berigora|fgw|wm|5|p|2|102|b1Falcon|O|h|raptor|#6a5040 #e8d8c0 #f0e8d8
 Budgerigar|Melopsittacus undulatus|fgw|s|0|v|3|30|smallestTray|O|k|parrot|#6ab83a #f0e03a #2a5ac4
-Cockatiel|Nymphicus hollandicus|fgw|s|2|v|5|32||O|k|song|#8a8a86 #d8d4cc #3a3a3a
-Count Raggi's Bird-of-Paradise|Paradisaea raggiana|f|wbb|7|c|2|55|bothGain:b|O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Cockatiel|Nymphicus hollandicus|fgw|s|2|v|5|32|b1Cockatiel|O|k|parrot|#8a8c90 #8a8c90 #f0d83a
+Count Raggi's Bird-of-Paradise|Paradisaea raggiana|f|wbb|7|c|2|55|bothGain:b|O|l|corvid|#7a4a2a #7a4a2a #e8683a
 Crested Pigeon|Ocyphaps lophotes|g|s|3|p|4|45|Y:gCache:s:8|O||dove|#a8a096 #c9c2b8 #e47a92
-Crimson Chat|Epthianura tricolor|g|w/s/b|4|c|2|19|payTuck:*:1|O|k|song|#8a8a86 #d8d4cc #3a3a3a
-Eastern Rosella|Platycercus eximius|fg|snn|4|v|3|48||O||song|#8a8a86 #d8d4cc #3a3a3a
+Crimson Chat|Epthianura tricolor|g|w/s/b|4|c|2|19|payTuck:*:1|O|k|song|#7a6a58 #d8322a #f6f5f0
+Eastern Rosella|Platycercus eximius|fg|snn|4|v|3|48|b1Rosella|O||parrot|#2a6a3a #f0d83a #d8322a
 Eastern Whipbird|Psophodes olivaceus|f|ws|5|c|2|30|bothGain:s|O|l|crest|#4a5a2a #1b1b1b #f6f5f0
 Emu|Dromaius novaehollandiae|fgw|wsb|4|g|6|*|emu:s|O||ratite|#5a4a3a #6a5a48 #3a6a8a
 Galah|Eolophus roseicapilla|fg|sss|5|v|2|75|galah:s:2|O|k|parrot|#a8a6ae #e47a92 #f1c4cf
-Golden-Headed Cisticola|Cisticola exilis|g|w|1|*|3|15||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Gould's Finch|Erythrura gouldiae|fgw|s|3|v|3|14||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Green Pygmy-Goose|Nettapus pulchellus|w|ss|4|v|4|54||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Grey Butcherbird|Cracticus torquatus|fgw|wm*|5|c|2|40||O|h|song|#8a8a86 #d8d4cc #3a3a3a
-Grey Shrikethrush|Colluricincla harmonica|f|w/m|2|c|3|26||O|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Grey Teal|Anas gracilis|w|ws|2|g|5|64||O|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Grey Warbler|Gerygone igata|f|w/s/b|1|*|3|16||O||song|#8a8a86 #d8d4cc #3a3a3a
-Grey-Headed Mannikin|Lonchura caniceps|g|s|2|*|3|15||O||song|#8a8a86 #d8d4cc #3a3a3a
-Horsfield's Bronze-Cuckoo|Chrysococcyx basalis|fgw|w|2|-|0|29||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Horsfield's Bushlark|Mirafra javanica|g|ws|2|g|2|22||O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Golden-Headed Cisticola|Cisticola exilis|g|w|1|*|3|15|W:xPlay:g:1|AO|l|song|#8a7a52 #f0e4c0 #e8a82a
+Gould's Finch|Erythrura gouldiae|fgw|s|3|v|3|14|Y:xPlay:any:0|O|l|song|#4a8a3a #8a5acc #d8322a
+Green Pygmy-Goose|Nettapus pulchellus|w|ss|4|v|4|54|b2duck|AO|l|duck|#3a8a5a #f6f5f0 #d8322a
+Grey Butcherbird|Cracticus torquatus|fgw|wm*|5|c|2|40|b1Butcher:40:m|O|h|song|#8a8e92 #f6f5f0 #1b1b1b
+Grey Shrikethrush|Colluricincla harmonica|f|w/m|2|c|3|26|b2heron:m|O|hl|song|#8a8e92 #d8d4cc #5a4636
+Grey Teal|Anas gracilis|w|ws|2|g|5|64|b1Teal|O|kl|duck|#8a7a68 #b8a892 #d8322a
+Grey Warbler|Gerygone igata|f|w/s/b|1|*|3|16|W:xPlay:f:1|O||song|#8a8c80 #d8d4c8 #f6f5f0
+Grey-Headed Mannikin|Lonchura caniceps|g|s|2|*|3|15|Y:xPlay:any:1|O||song|#8a5a3a #8a5a3a #8a8e92
+Horsfield's Bronze-Cuckoo|Chrysococcyx basalis|fgw|w|2|-|0|29|P:xpLaySmall:30|AO|l|song|#5a7a4a #e8e4d8 #3a2a1e
+Horsfield's Bushlark|Mirafra javanica|g|ws|2|g|2|22|b1Bushlark|O|l|crest|#8a7352 #e8dcc4 #b8683a
 Kākāpō|Strigops habroptila|f|sb|4|g|2|*|Y:gBonus:4:1|O|b|parrot|#6a8a3a #b8b46a #3a2a1e
 Kea|Nestor notabilis|fg|bn|5|g|2|90|W:wKea|O|bl|parrot|#6a7a3e #8a8a4a #e2582a
-Kelp Gull|Larus dominicanus|w|f*|6|g|2|135||SFO||song|#8a8a86 #d8d4cc #3a3a3a
+Kelp Gull|Larus dominicanus|w|f*|6|g|2|135|b1Kelp|SFO||sea|#1b1b1b #f6f5f0 #f0c03a
 Kererū|Hemiphaga novaeseelandiae|f|bn|3|p|2|75|neighbor:L:n:gain|O|l|dove|#3a6a4a #f6f5f0 #8a4a5a
-Korimako|Anthornis melanura|f|wbn|4|c|3|22||O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Korimako|Anthornis melanura|f|wbn|4|c|3|22|b2convAny:m:n|O|l|song|#6a7a3a #8a9a4a #3a2a6a
 Laughing Kookaburra|Dacelo novaeguineae|fgw|w/f/m|1|v|3|60|resetGain:wfm|O|hl|kingf|#8a6a4a #efe6d8 #3a6a9a
-Lesser Frigatebird|Fregata ariel|w|wff|9|p|1|175||AFO||song|#8a8a86 #d8d4cc #3a3a3a
-Lewin's Honeyeater|Meliphaga lewinii|f|bn|5|c|2|29|bothGain:n|O||song|#8a8a86 #d8d4cc #3a3a3a
+Lesser Frigatebird|Fregata ariel|w|wff|9|p|1|175|b2frigate|AFO||sea|#1b1b1b #1b1b1b #e8503a
+Lewin's Honeyeater|Meliphaga lewinii|f|bn|5|c|2|29|bothGain:n|O||song|#4a4a38 #8a8a68 #f0d83a
 Little Penguin|Eudyptula minor|w|fff|7|*|2|*|penguin:5:f|O|h|penguin|#3a5a7a #f6f5f0 #1b1b1b
-Little Pied Cormorant|Microcarbo melanoleucos|w|wf|4|p|2|88|Y:gLayNest:p|AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Magpie-Lark|Grallina cyanoleuca|g|w/s|5|c|3|57||O||song|#8a8a86 #d8d4cc #3a3a3a
-Major Mitchell's Cockatoo|Lophochroa leadbeateri|fg|ss|6|v|2|81|tuckAllGain:s|O|kl|song|#8a8a86 #d8d4cc #3a3a3a
+Little Pied Cormorant|Microcarbo melanoleucos|w|wf|4|p|2|88|Y:gLayNest:p|AO|l|sea|#1b1b1b #f6f5f0 #f0c03a
+Magpie-Lark|Grallina cyanoleuca|g|w/s|5|c|3|57|Y:xEggsPlay:2:f:g|O||song|#1b1b1b #f6f5f0 #f6f5f0
+Major Mitchell's Cockatoo|Lophochroa leadbeateri|fg|ss|6|v|2|81|tuckAllGain:s|O|kl|parrot|#f6e8e0 #f6e8e0 #d8322a
 Malleefowl|Leipoa ocellata|fg|s*|2|g|6|86|Y:gLayNest:g|O|l|game|#9a8a7a #c9b8a2 #3a2a1e
 Maned Duck|Chenonetta jubata|w|**|2|v|4|79|tuckUpTo:3:s|O|kl|duck|#8a7a6a #c9c2b8 #4a3a2a
-Many-Colored Fruit-Dove|Ptilinopus perousii|f|b|2|p|2|30||O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Many-Colored Fruit-Dove|Ptilinopus perousii|f|b|2|p|2|30|b2allGainPlus:b|O|l|dove|#3a8a4a #f0d83a #c83a8a
 Masked Lapwing|Vanellus miles|gw|w/s|1|g|3|80|W:wLapwing|AO||plover|#a89a82 #f6f5f0 #f0d03a
-Mistletoebird|Dicaeum hirundinaceum|f|bbn|3|*|4|18||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Musk Duck|Biziura lobata|w|w/s/f|2|g|2|87|trayNest:g|O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Mistletoebird|Dicaeum hirundinaceum|f|bbn|3|*|4|18|b2gainOrConv:b:n|AO|l|song|#1b2a4a #f6f5f0 #d8222a
+Musk Duck|Biziura lobata|w|w/s/f|2|g|2|87|trayNest:g|O|l|duck|#4a4238 #8a7a68 #1b1b1b
 New Holland Honeyeater|Phylidonyris novaehollandiae|g|n|0|c|3|20|feeder:n|O|l|song|#1b1b1b #f6f5f0 #f0d03a
 Noisy Miner|Manorina melanocephala|fg|wn*|3|c|6|41|tuckMiner|O|kl|song|#9a9a96 #e2ded6 #e8c43a
 North Island Brown Kiwi|Apteryx mantelli|fg|wws|6|*|1|*|W:wSwapBonus:4:2|O|bl|ratite|#7a5a3e #8a6a4a #e2ddd2
-Orange-Footed Scrubfowl|Megapodius reinwardt|f|s/b|1|g|5|43|Y:gLayNest:g|AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Pacific Black Duck|Anas superciliosa|w|s*|2|v|6|88||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Peaceful Dove|Geopelia placida|fg|s|3|p|4|25||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Pesquet's Parrot|Psittrichas fulgidus|f|bn|3|v|2|74|neighbor:R:n:gain|O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Pheasant Coucal|Centropus phasianinus|g|wm|1|g|4|74||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-Pink-Eared Duck|Malacorhynchus membranaceus|w|s*|4|v|3|64||O||song|#8a8a86 #d8d4cc #3a3a3a
-Plains-Wanderer|Pedionomus torquatus|g|ws|4|g|3|32||O|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Princess Stephanie's Astrapia|Astrapia stephaniae|f|wb|6|p|1|45||O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Orange-Footed Scrubfowl|Megapodius reinwardt|f|s/b|1|g|5|43|Y:gLayNest:g|AO|l|game|#5a4a3a #6a5a4a #e88a2a
+Pacific Black Duck|Anas superciliosa|w|s*|2|v|6|88|Y:xEggsPer:2:w|AO|l|duck|#5a4a3a #7a6a58 #3a8a6a
+Peaceful Dove|Geopelia placida|fg|s|3|p|4|25|b2discLay:s|O|l|dove|#8a7a68 #d8c8b0 #6a8ab0
+Pesquet's Parrot|Psittrichas fulgidus|f|bn|3|v|2|74|neighbor:R:n:gain|O|l|parrot|#1b1b1b #1b1b1b #d8222a
+Pheasant Coucal|Centropus phasianinus|g|wm|1|g|4|74|P:xpLay:this|AO|l|game|#2a2420 #a8602a #d8222a
+Pink-Eared Duck|Malacorhynchus membranaceus|w|s*|4|v|3|64|b2duck|O||duck|#7a6a58 #e8dcc4 #e88a9a
+Plains-Wanderer|Pedionomus torquatus|g|ws|4|g|3|32|W:xBonusPer:g|O|bl|game|#8a7a58 #f0e4cc #b8502a
+Princess Stephanie's Astrapia|Astrapia stephaniae|f|wb|6|p|1|45|b2bothLay|O|l|corvid|#1b1b24 #2a8a5a #5a3a9a
 Pūkeko|Porphyrio melanotus|w|ss*|4|g|3|78|layAdjacent|AO|l|duck|#2a4a8a #1e2a5a #d2322a
 Rainbow Lorikeet|Trichoglossus moluccanus|f|bn|1|v|2|46|nectarFeeder:f:2|O||parrot|#2c8a4a #e2582a #2a4ac4
 Red Wattlebird|Anthochaera carunculata|f|nn|3|c|2|49|W:wSmallGain:n:49:f|O||song|#8a7a6a #d8c8b0 #c23a2a
 Red-backed Fairywren|Malurus melanocephalus|g|ws|4|*|3|15|Y:gLayNest:*|O||song|#151515 #151515 #e2402a
-Red-Capped Robin|Petroica goodenovii|f|w|2|c|4|17|neighbor:L:w:gain|O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Red-Capped Robin|Petroica goodenovii|f|w|2|c|4|17|neighbor:L:w:gain|O|l|song|#1b1b1b #f6f5f0 #d8222a
 Red-necked Avocet|Recurvirostra novaehollandiae|w|ws|4|g|2|75|neighbor:LR:w:gain|O||wader|#a2562e #f6f5f0 #1b1b1b
-Red-Winged Parrot|Aprosmictus erythropterus|fgw|sbn|6|v|2|49||O||song|#8a8a86 #d8d4cc #3a3a3a
-Regent Bowerbird|Sericulus chrysocephalus|fg|w/s/b|3|c|2|36|bothGain:w|O||song|#8a8a86 #d8d4cc #3a3a3a
+Red-Winged Parrot|Aprosmictus erythropterus|fgw|sbn|6|v|2|49|b2parrot:2:2|O||parrot|#3a8a3a #6aa84a #d8222a
+Regent Bowerbird|Sericulus chrysocephalus|fg|w/s/b|3|c|2|36|bothGain:w|O||song|#1b1b1b #1b1b1b #f0c82a
 Royal Spoonbill|Platalea regia|w|wf|4|p|2|120|trayNest:p|AO||wader|#f6f5f0 #f6f5f0 #1b1b1b
-Rufous Night-Heron|Nycticorax caledonicus|w|wf|5|p|2|106||AO|h|song|#8a8a86 #d8d4cc #3a3a3a
-Rufous Owl|Ninox rufa|f|mmm|7|v|2|115||O|h|song|#8a8a86 #d8d4cc #3a3a3a
-Rufous-Banded Honeyeater|Conopophila albogularis|fw|w/n|0|c|4|22||O|l|song|#8a8a86 #d8d4cc #3a3a3a
+Rufous Night-Heron|Nycticorax caledonicus|w|wf|5|p|2|106|b2lookHab:w|AO|h|heron|#a8602a #e8d4a8 #3a2c20
+Rufous Owl|Ninox rufa|f|mmm|7|v|2|115|b2trayTuck:75|O|h|owl|#8a5a3a #c8a070 #f0d83a
+Rufous-Banded Honeyeater|Conopophila albogularis|fw|w/n|0|c|4|22|b2swap:w:n|O|l|song|#7a7a68 #f6f5f0 #b8603a
 Sacred Kingfisher|Todiramphus sanctus|fgw|w/f/m|0|v|4|30|P:pFoodFeeder:wfm|AO|h|kingf|#2a7a8a #efe6d8 #e8b07a
 Silvereye|Zosterops lateralis|fgw|wn|4|c|4|17|allGain:n|O|l|song|#8a9a3a #c9c2b8 #f6f5f0
-South Island Robin|Petroica australis|fg|w|1|c|5|24||O||song|#8a8a86 #d8d4cc #3a3a3a
+South Island Robin|Petroica australis|fg|w|1|c|5|24|b2neighborCache:R:w|O||song|#6a6a62 #f0e4c0 #6a6a62
 Southern Cassowary|Casuarius casuarius|f|bb*|4|g|4|*|W:wReplace:f:4:2:b|O|l|ratite|#151515 #1b1b1b #2a6ac4
-Spangled Drongo|Dicrurus bracteatus|f|wn*|1|c|2|27||AO||song|#8a8a86 #d8d4cc #3a3a3a
-Splendid Fairywren|Malurus splendens|fg|ww|1|*|5|15||O||song|#8a8a86 #d8d4cc #3a3a3a
-Spotless Crake|Zapornia tabuensis|w|w/s|1|g|3|28||AO||song|#8a8a86 #d8d4cc #3a3a3a
-Stubble Quail|Coturnix pectoralis|g|w/s|4|g|6|29||O||song|#8a8a86 #d8d4cc #3a3a3a
+Spangled Drongo|Dicrurus bracteatus|f|wn*|1|c|2|27|P:xpGain:n|AO||corvid|#14141f #14141f #3a5a9a
+Splendid Fairywren|Malurus splendens|fg|ww|1|*|5|15|Y:xLaySmall:30|O||song|#3a8ad8 #1b1b1b #1b1b1b
+Spotless Crake|Zapornia tabuensis|w|w/s|1|g|3|28|Y:xLayRow:w|AO||wader|#1b1b24 #2a2a34 #d8222a
+Stubble Quail|Coturnix pectoralis|g|w/s|4|g|6|29|W:xFoodEgg:*:6|O||game|#8a6a44 #e8dcc4 #3a2c20
 Sulphur-crested Cockatoo|Cacatua galerita|f|sb|6|v|2|103|tuckAllGain:n|AO|kl|parrot|#f6f5f0 #f6f5f0 #f0d03a
 Superb Lyrebird|Menura novaehollandiae|f|ww*|5|*|1|73|copy:R:f|O||game|#6a4e3a #8a6a4a #3a2a1e
 Tawny Frogmouth|Podargus strigoides|fgw|wwm|5|p|2|82|resetCache:wm|O|h|owl|#8a8a86 #b2aea6 #e8b03a
 Tūī|Prosthemadera novaeseelandiae|f|wnn|5|c|2|42|copy:L:f|O|l|song|#1e2a3a #2a3a4a #f6f5f0
 Wedge-tailed Eagle|Aquila audax|fgw|mmm|7|p|2|207|huntBig:65:m|O|hl|raptor|#3a2a1e #4a3a2a #e9dcc4
 Welcome Swallow|Hirundo neoxena|gw|ww|1|*|5|28|W:wTuckRow|O|k|swift|#24427a #e2884a #f6f5f0
-White-Bellied Sea-Eagle|Haliaeetus leucogaster|fw|fmm|7|p|2|200||AO|h|song|#8a8a86 #d8d4cc #3a3a3a
-White-Breasted Woodswallow|Artamus leucoryn|g|ww|3|c|2|32||AO|l|song|#8a8a86 #d8d4cc #3a3a3a
-White-Faced Heron|Egretta novaehollandiae|w|wfm|6|p|4|106||AO|h|song|#8a8a86 #d8d4cc #3a3a3a
+White-Bellied Sea-Eagle|Haliaeetus leucogaster|fw|fmm|7|p|2|200|b2seaEagle:fm|AO|h|raptor|#8a8e92 #f6f5f0 #f6f5f0
+White-Breasted Woodswallow|Artamus leucoryn|g|ww|3|c|2|32|W:xLayRow:g|AO|l|swift|#7a8290 #f6f5f0 #8aa8c8
+White-Faced Heron|Egretta novaehollandiae|w|wfm|6|p|4|106|b2heron:f|AO|h|heron|#7a8a9a #f0f0f0 #f0c82a
 Willie Wagtail|Rhipidura leucophrys|fgw|w*|2|c|5|30|trayNest:c|AO|l|song|#1b1b1b #f6f5f0 #1b1b1b
-Wrybill|Anarhynchus frontalis|w|wf|4|g|2|49||O|bl|song|#8a8a86 #d8d4cc #3a3a3a
+Wrybill|Anarhynchus frontalis|w|wf|4|g|2|49|W:xBonusDug:all|O|bl|plover|#a8acb0 #f6f5f0 #1b1b1b
 `;
 
 const PROMO = `
-Acadian Flycatcher|Empidonax virescens|f|ww|2|*|2|23||NCS|l|song|#8a8a86 #d8d4cc #3a3a3a
-Alpine Swift|Tachymarptis melba|fgw|ww|3|v|2|57||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-American Cliff Swallow|Petrochelidon pyrrhonota|fgw|ww|1|*|3|31||NCS||song|#8a8a86 #d8d4cc #3a3a3a
-American Wigeon|Mareca americana|fgw|ss|5|g|4|88||NCS|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Bali Starling|Leucopsar rothschildi|fg|wb|4|v|3|28||A|b|song|#8a8a86 #d8d4cc #3a3a3a
-Bengal Florican|Houbaropsis bengalensis|g|wsb|6|g|1|141||A|b|song|#8a8a86 #d8d4cc #3a3a3a
-Black Robin|Petroica traversi|f|ww|4|v|2|20||O|b|song|#8a8a86 #d8d4cc #3a3a3a
-Black Rosy Finch|Leucosticte atrata|g|wws|5|v|3|33||N|b|song|#8a8a86 #d8d4cc #3a3a3a
-Black-and-White Warbler|Mniotilta varia|fw|w|2|c|3|20||NCS|l|song|#8a8a86 #d8d4cc #3a3a3a
-Black-and-Yellow Broadbill|Eurylaimus ochromalus|fw|ww|4|*|2|34||A||song|#8a8a86 #d8d4cc #3a3a3a
-Black-Capped Chickadee|Poecile atricapillus|f|w/s|3|v|3|19||N||song|#8a8a86 #d8d4cc #3a3a3a
-Black-Necked Grebe|Podiceps nigricollis|w|wf|5|*|2|58||NCEAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Blackpoll Warbler|Setophaga striata|f|ww|2|c|3|22||NCS|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Blood Pheasant|Ithaginis cruentus|fg|ws|4|g|4|78||A||song|#8a8a86 #d8d4cc #3a3a3a
-Blue Duck|Hymenolaimus malacorhynchos|w|wwb|8|v|3|73||O||song|#8a8a86 #d8d4cc #3a3a3a
-Blue-Winged Teal|Spatula discors|w|ws|3|g|4|58||NCS|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Boat-Tailed Grackle|Quiscalus major|gw|**|4|c|2|45||N|l|song|#8a8a86 #d8d4cc #3a3a3a
-Brahminy Starling|Sturnia pagodarum|fgw|w*|1|v|4|31||A|k|song|#8a8a86 #d8d4cc #3a3a3a
-Brown Creeper|Certhia americana|f|w/s|1|*|3|19||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-Brown Thrasher|Toxostoma rufum|fg|**|2|c|3|31||N|l|song|#8a8a86 #d8d4cc #3a3a3a
-Cactus Wren|Campylorhynchus brunneicapillus|g|s*|4|*|2|29||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-California Scrub-Jay|Aphelocoma californica|fg|**|3|p|3|39||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-Canada Jay|Perisoreus canadensis|f|**|3|c|2|45||N||song|#8a8a86 #d8d4cc #3a3a3a
-Canada Warbler|Cardellina canadensis|f|w|4|g|2|19||NCS|l|song|#8a8a86 #d8d4cc #3a3a3a
-Chinese Copper Pheasant|Chrysolophus amherstiae|f|ws|2|g|6|78||A|l|song|#8a8a86 #d8d4cc #3a3a3a
-Common Crane|Grus grus|fgw|**|5|g|1|230||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Common Eider|Somateria mollissima|w|f|5|*|1|94||NEA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Common Murre|Uria aalge|w|ff|3|*|1|67||NE|k|song|#8a8a86 #d8d4cc #3a3a3a
-Common Pheasant|Phasianus colchicus|fg|wsb|4|g|5|80||EA||song|#8a8a86 #d8d4cc #3a3a3a
-Common Snipe|Gallinago gallinago|w|w|3|g|3|46||EAF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Common Tern|Sterna hirundo|w|f|3|g|2|88||NCSEAFO|h|song|#8a8a86 #d8d4cc #3a3a3a
-Common Wood Pigeon|Columba palumbus|f|s/b|2|p|2|74||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Crested Tit|Lophophanes cristatus|f|ws|5|v|4|19||EA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Crimson-Bellied Tragopan|Tragopan temminckii|f|sb|3|p|3|76||A||song|#8a8a86 #d8d4cc #3a3a3a
-Dartford Warbler|Curruca undata|g|ww|5|c|4|15||EF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Daurian Jackdaw|Coloeus dauuricus|fgw|**|4|v|3|69||A||song|#8a8a86 #d8d4cc #3a3a3a
-Demoiselle Crane|Grus virgo|gw|w/s/m|1|g|2|168||A||song|#8a8a86 #d8d4cc #3a3a3a
-Dovekie|Alle alle|w|ff|3|*|1|40||NEA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eastern Meadowlark|Sturnella magna|g|wws|4|g|4|38||NCS||song|#8a8a86 #d8d4cc #3a3a3a
-Eastern Whip-Poor-Will|Antrostomus vociferus|f|ww|3|*|2|48||NC|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Blackcap|Sylvia atricapilla|f|wb|4|c|3|22||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Blue Tit|Cyanistes caeruleus|f|ws|2|v|5|18||E|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Curlew|Numenius arquata|gw|www|7|g|3|98||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Siskin|Spinus spinus|fg|ss|5|c|3|22||EAF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Skylark|Alauda arvensis|gw|ws|5|g|4|33||EAO|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Wigeon|Mareca penelope|gw|ss|2|g|4|80||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Wren|Troglodytes troglodytes|fgw|w|3|*|4|15||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Eurasian Wryneck|Jynx torquilla|fg|w|1|v|5|26||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-European Golden Plover|Pluvialis apricaria|gw|ww|5|g|2|70||E|k|song|#8a8a86 #d8d4cc #3a3a3a
-European Greenfinch|Chloris chloris|f|ss|2|c|3|26|wFeederAll:s|EAO|l|song|#8a8a86 #d8d4cc #3a3a3a
-European Herring Gull|Larus argentatus|w|*|3|*|2|140||E|k|song|#8a8a86 #d8d4cc #3a3a3a
-European Serin|Serinus serinus|fg|wss|3|c|3|19||EAF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-European Shag|Gulosus aristotelis|w|ff|5|p|2|95||EF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-European Stonechat|Saxicola rubicola|gw|w/s/b|2|c|3|20||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Evening Grosbeak|Hesperiphona vespertina|f|wsb|7|c|2|33||NC|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Fernbird|Poodytes punctatus|gw|wsb|7|c|3|23||O||song|#8a8a86 #d8d4cc #3a3a3a
-Garden Warbler|Sylvia borin|fg|w/b|1|*|3|20||E||song|#8a8a86 #d8d4cc #3a3a3a
-Giant Fish Owl|Ketupa blakistoni|fw|fff|8|v|2|180||A|b|song|#8a8a86 #d8d4cc #3a3a3a
-Great Argus|Argusianus argus|f|wsb|5|v|2|72||A|l|song|#8a8a86 #d8d4cc #3a3a3a
-Great Eared Nightjar|Lyncornis macrotis|f|ww|5|g|1|71||A|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Great Grey Owl|Strix nebulosa|fgw|mmm|8|p|2|142|penguin:5:m|NEA|h|song|#8a8a86 #d8d4cc #3a3a3a
-Great Spotted Kiwi|Apteryx maxima|fg|ww*|4|*|1|*||O||song|#8a8a86 #d8d4cc #3a3a3a
-Greater Racket-Tailed Drongo|Dicrurus paradiseus|f|wb|4|c|2|45||A|k|song|#8a8a86 #d8d4cc #3a3a3a
-Greater Scaup|Aythya marila|w|ws|2|g|4|77||NCEA|k|song|#8a8a86 #d8d4cc #3a3a3a
-Greater Snow Goose|Anser caerulescens atlanticus|gw|sss|9|g|2|150||N||song|#8a8a86 #d8d4cc #3a3a3a
-Greater Spotted Eagle|Clanga clanga|fgw|mm|4|p|2|171||EAF|h|song|#8a8a86 #d8d4cc #3a3a3a
-Gyrfalcon|Falco rusticolus|gw|mm|3|*|2|131||NEA|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Harlequin Duck|Histrionicus histrionicus|w|wf|3|g|3|61||NEA|k|song|#8a8a86 #d8d4cc #3a3a3a
-Iberian Magpie|Cyanopica cooki|fg|ws*|6|p|4|39||E||song|#8a8a86 #d8d4cc #3a3a3a
-Indian Courser|Cursorius coromandelicus|g|ww|3|g|2|54||A||song|#8a8a86 #d8d4cc #3a3a3a
-Indian Paradise Flycatcher|Terpsiphone paradisi|f|ww|5|c|2|27||A|l|song|#8a8a86 #d8d4cc #3a3a3a
-Italian Sparrow|Passer italiae|g|ws|4|v|4|23||E||song|#8a8a86 #d8d4cc #3a3a3a
-Ivory Gull|Pagophila eburnea|w|**|3|g|2|114||NEA||song|#8a8a86 #d8d4cc #3a3a3a
-King Eider|Somateria spectabilis|w|w*|3|g|3|94||NEA||song|#8a8a86 #d8d4cc #3a3a3a
-Laughing Gull|Leucophaeus atricilla|w|f**|4|g|2|104||NCS|l|song|#8a8a86 #d8d4cc #3a3a3a
-Lesser Prairie-Chicken|Tympanuchus pallidicinctus|g|ws|5|g|4|61||N|b|song|#8a8a86 #d8d4cc #3a3a3a
-Lesser Spotted Woodpecker|Dryobates minor|fw|ww|2|v|4|26||EA||song|#8a8a86 #d8d4cc #3a3a3a
-Long-Tailed Cuckoo|Urodynamis taitensis|f|w*|4|-|0|50||O||song|#8a8a86 #d8d4cc #3a3a3a
-Luzon Bleeding-Heart|Gallicolumba luzonica|f|w/s/b|3|p|2|38||A|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Magenta Petrel|Pterodroma magentae|w|ff|6|*|1|102||O|b|song|#8a8a86 #d8d4cc #3a3a3a
-Manx Shearwater|Puffinus puffinus|w|fff|8|*|1|77||NCSEF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Marsh Tit|Poecile palustris|f|w/s/b|1|v|5|18||EA||song|#8a8a86 #d8d4cc #3a3a3a
-Marsh Warbler|Acrocephalus palustris|fgw|wb|4|c|2|20||EF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Meadow Pipit|Anthus pratensis|g|ws|4|g|4|23||E|l|song|#8a8a86 #d8d4cc #3a3a3a
-Mediterranean Shearwater|Puffinus yelkouan|w|ff|5|v|1|88||E|b|song|#8a8a86 #d8d4cc #3a3a3a
-Merlin|Falco columbarius|fg|m|3|p|3|58||NCEA|h|song|#8a8a86 #d8d4cc #3a3a3a
-Mountain Quail|Oreortyx pictus|fg|ws|1|g|5|38||NC||song|#8a8a86 #d8d4cc #3a3a3a
-New Zealand Dabchick|Poliocephalus rufopectus|w|wf|3|*|3|41||O||song|#8a8a86 #d8d4cc #3a3a3a
-New Zealand Fairy Tern|Sternula nereis davisae|w|wwf|6|g|2|49||O|b|song|#8a8a86 #d8d4cc #3a3a3a
-New Zealand Falcon|Falco novaeseelandiae|fg|w/m|3|g|2|70||O|h|song|#8a8a86 #d8d4cc #3a3a3a
-New Zealand Rock Wren|Xenicus gilviventris|g|wwb|6|v|2|15||O|bl|song|#8a8a86 #d8d4cc #3a3a3a
-New Zealand Scaup|Aythya novaeseelandiae|w|ws|3|*|3|60||O|k|song|#8a8a86 #d8d4cc #3a3a3a
-Nicobar Pigeon|Caloenas nicobarica|fgw|wsb|7|p|2|56||AO|kl|song|#8a8a86 #d8d4cc #3a3a3a
-North Island Kōkako|Callaeas wilsoni|f|bb*|6|c|2|51||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Northern Pintail|Anas acuta|gw|ws|3|g|4|88||NCSEAF|k|song|#8a8a86 #d8d4cc #3a3a3a
-Northern Saw-Whet Owl|Aegolius acadicus|fw|m|2|v|4|45||NC|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Ovenbird|Seiurus aurocapilla|f|w|4|*|3|23||NCS||song|#8a8a86 #d8d4cc #3a3a3a
-Pacific Sea-Eagle|Haliaeetus pelagicus|fw|ffm|7|p|2|223||A|h|song|#8a8a86 #d8d4cc #3a3a3a
-Paradise Shelduck|Tadorna variegata|gw|w/s|0|v|5|100||O||song|#8a8a86 #d8d4cc #3a3a3a
-Phainopepla|Phainopepla nitens|fg|wb|3|c|2|28||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-Pine Grosbeak|Pinicola enucleator|f|w/s/b|2|c|2|33||NEA||song|#8a8a86 #d8d4cc #3a3a3a
-Pinktail|Urocynchramus pylzowi|g|s|3|c|2|19||A|k|song|#8a8a86 #d8d4cc #3a3a3a
-Piping Plover|Charadrius melodus|w|w|3|g|2|38||NC|hl|song|#8a8a86 #d8d4cc #3a3a3a
-Prairie Falcon|Falco mexicanus|g|mm|4|p|2|107||NC|h|song|#8a8a86 #d8d4cc #3a3a3a
-Purple Finch|Haemorhous purpureus|fgw|wsb|5|c|3|25||NC|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Purple Sunbird|Cinnyris asiaticus|f|w/n|4|c|2|16||A|l|song|#8a8a86 #d8d4cc #3a3a3a
-Pyrrhuloxia|Cardinalis sinuatus|g|w/s/b|1|c|2|28||NC|k|song|#8a8a86 #d8d4cc #3a3a3a
-Qupanuaq|Zonotrichia querula|fg|ws|2|g|2|27||N|kbl|song|#8a8a86 #d8d4cc #3a3a3a
-Red-Crowned Parakeet|Cyanoramphus novaezelandiae|f|w/s/b|1|v|5|35||O|k|song|#8a8a86 #d8d4cc #3a3a3a
-Red-Footed Falcon|Falco vespertinus|gw|wm|5|*|2|70||EAF|h|song|#8a8a86 #d8d4cc #3a3a3a
-Rifleman|Acanthisitta chloris|fg|w|3|v|4|15||O||song|#8a8a86 #d8d4cc #3a3a3a
-Rock Ptarmigan|Lagopus muta|g|sb|2|g|5|61||NEA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Ruddy Turnstone|Arenaria interpres|w|w|3|g|2|55||NCSEAFO||song|#8a8a86 #d8d4cc #3a3a3a
-Rufous Hummingbird|Selasphorus rufus|fgw|**|5|c|2|11||NC|b|song|#8a8a86 #d8d4cc #3a3a3a
-Rusty Blackbird|Euphagus carolinus|fw|ws*|6|c|2|36||N|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Sand Martin|Riparia riparia|gw|ww|1|*|3|27||NCSEAF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Sandwich Tern|Thalasseus sandvicensis|w|ff|6|g|2|99||NCSEAF|k|song|#8a8a86 #d8d4cc #3a3a3a
-Scarlet Tanager|Piranga olivacea|f|wbb|7|c|2|28||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-Sharp-Tailed Grouse|Tympanuchus phasianellus|fg|sb|4|g|6|51||N||song|#8a8a86 #d8d4cc #3a3a3a
-Shore Plover|Thinornis novaeseelandiae|w|ww|4|g|2|38||O|b|song|#8a8a86 #d8d4cc #3a3a3a
-Song Thrush|Turdus philomelos|fg|wb|3|c|4|34||EAFO||song|#8a8a86 #d8d4cc #3a3a3a
-South Island Saddleback|Philesturnus carunculatus|f|w*|3|v|2|35||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-South Island Takahē|Porphyrio hochstetteri|gw|ss*|5|g|1|*||O|b|song|#8a8a86 #d8d4cc #3a3a3a
-Spotless Starling|Sturnus unicolor|fg|wb|5|v|3|38||EF||song|#8a8a86 #d8d4cc #3a3a3a
-Spotted Shag|Phalacrocorax punctatus|w|f|5|p|2|95||O|k|song|#8a8a86 #d8d4cc #3a3a3a
-Steppe Eagle|Aquila nipalensis|g|mmm|9|g|2|213||EAF|bl|song|#8a8a86 #d8d4cc #3a3a3a
-Stitchbird|Notiomystis cincta|f|w/b/n|2|c|4|24||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Sulu Hornbill|Anthracoceros montani|f|bbb|9|v|2|74||A|b|song|#8a8a86 #d8d4cc #3a3a3a
-Surfbird|Calidris virgata|w|ww|5|g|2|66||NCS|l|song|#8a8a86 #d8d4cc #3a3a3a
-Taiwan Blue-Magpie|Urocissa caerulea|f|**|2|c|3|98||A|l|song|#8a8a86 #d8d4cc #3a3a3a
-Tawny Owl|Strix aluco|f|mm|6|v|1|99||E|h|song|#8a8a86 #d8d4cc #3a3a3a
-Tomtit|Petroica macrocephala|f|w/b|0|v|4|18||O||song|#8a8a86 #d8d4cc #3a3a3a
-Tree Pipit|Anthus trivialis|f|wb|4|*|2|26||EAF|l|song|#8a8a86 #d8d4cc #3a3a3a
-Tufted Puffin|Fratercula cirrhata|w|wff|8|*|1|38||NA|h|song|#8a8a86 #d8d4cc #3a3a3a
-Tundra Swan|Cygnus columbianus|w|sss|5|g|2|180||NCEA|l|song|#8a8a86 #d8d4cc #3a3a3a
-Variable Oystercatcher|Haematopus unicolor|gw|wf|6|g|2|86||O||song|#8a8a86 #d8d4cc #3a3a3a
-Varied Thrush|Ixoreus naevius|f|wb|5|c|2|36||N||song|#8a8a86 #d8d4cc #3a3a3a
-Virginia Rail|Rallus limicola|w|wf|5|p|5|35||NC|l|song|#8a8a86 #d8d4cc #3a3a3a
-Weka|Gallirallus australis|fgw|**|2|g|4|*||O|l|song|#8a8a86 #d8d4cc #3a3a3a
-Western Capercaillie|Tetrao urogallus|f|sbb|7|g|5|110||EA|b|song|#8a8a86 #d8d4cc #3a3a3a
-Western House Martin|Delichon urbicum|fg|ww|4|v|2|28||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Western Jackdaw|Coloeus monedula|fgw|w**|3|v|2|70||EA||song|#8a8a86 #d8d4cc #3a3a3a
-Western Screech-Owl|Megascops kennicottii|fg|wm|4|v|2|55||NC|h|song|#8a8a86 #d8d4cc #3a3a3a
-Western Yellow Wagtail|Motacilla flava|fgw|ww|3|*|4|25||EAF||song|#8a8a86 #d8d4cc #3a3a3a
-Whiskered Treeswift|Hemiprocne comata|fw|w|3|c|1|35||A||song|#8a8a86 #d8d4cc #3a3a3a
-Whooper Swan|Cygnus cygnus|gw|sss|4|g|3|220||NCEA|k|song|#8a8a86 #d8d4cc #3a3a3a
-Willow Warbler|Phylloscopus trochilus|fg|wb|1|*|3|19||EAF|kl|song|#8a8a86 #d8d4cc #3a3a3a
-Yellow-Billed Magpie|Pica nuttallii|f|**|5|*|3|60||N||song|#8a8a86 #d8d4cc #3a3a3a
-Yellow-Eyed Penguin|Megadyptes antipodes|w|fff|3|*|2|*||O|h|song|#8a8a86 #d8d4cc #3a3a3a
-Yellowhead|Mohoua ochrocephala|f|wb|5|c|2|20||O||song|#8a8a86 #d8d4cc #3a3a3a
+Acadian Flycatcher|Empidonax virescens|f|ww|2|*|2|23|b1Flycatcher|NCS|l|song|#7a8048 #efeccc #e8e4d0
+Alpine Swift|Tachymarptis melba|fgw|ww|3|v|2|57|W:xSwift|EAF|l|swift|#7a6a58 #f3f1ec #5a4a3c
+American Cliff Swallow|Petrochelidon pyrrhonota|fgw|ww|1|*|3|31|Y:xLayCross|NCS||swift|#2b3f6a #e8d8bc #c4703a
+American Wigeon|Mareca americana|fgw|ss|5|g|4|88|b1Wigeon|NCS|kl|duck|#8a6a5a #f3efe6 #3a8a5a
+Bali Starling|Leucopsar rothschildi|fg|wb|4|v|3|28|W:xBonusRedraw:3|A|b|crest|#f6f5f0 #f6f5f0 #2a4a9a
+Bengal Florican|Houbaropsis bengalensis|g|wsb|6|g|1|141|W:xBonusScore:3:s|A|b|game|#1b1b1b #1b1b1b #f6f5f0
+Black Robin|Petroica traversi|f|ww|4|v|2|20|W:xBonusPass:2|O|b|song|#1b1b1b #1b1b1b #5a4a3a
+Black Rosy Finch|Leucosticte atrata|g|wws|5|v|3|33|W:xBonusTwo:score|N|b|song|#2a2624 #3a3430 #d8607a
+Black-and-White Warbler|Mniotilta varia|fw|w|2|c|3|20|b1Warbler|NCS|l|song|#1b1b1b #f6f5f0 #f6f5f0
+Black-and-Yellow Broadbill|Eurylaimus ochromalus|fw|ww|4|*|2|34|P:xpCache|A||song|#1b1b1b #f0c43a #e8503a
+Black-Capped Chickadee|Poecile atricapillus|f|w/s|3|v|3|19|W:xPlay:any:0:tray|N||song|#8a9096 #efe3cc #1b1b1b
+Black-Necked Grebe|Podiceps nigricollis|w|wf|5|*|2|58|P:xpPlayCost:3|NCEAF|l|duck|#2a2624 #e8e4da #e0a82a
+Blackpoll Warbler|Setophaga striata|f|ww|2|c|3|22|W:xPlay:here:0:bonus|NCS|bl|song|#7a7a5a #f1efe4 #1b1b1b
+Blood Pheasant|Ithaginis cruentus|fg|ws|4|g|4|78|b1Absent|A||game|#8a9068 #a8b090 #c8322a
+Blue Duck|Hymenolaimus malacorhynchos|w|wwb|8|v|3|73|b1BlueDuck|O||duck|#7a8a9a #a8604a #f6f5f0
+Blue-Winged Teal|Spatula discors|w|ws|3|g|4|58|T:xResetDraw:s|NCS|kl|duck|#7a6a58 #b88a6a #8ab8e0
+Boat-Tailed Grackle|Quiscalus major|gw|**|4|c|2|45|P:xpCachePay|N|l|corvid|#1b1b24 #1b1b24 #e8c43a
+Brahminy Starling|Sturnia pagodarum|fgw|w*|1|v|4|31|b1Starling|A|k|song|#9a9a9e #e8b88a #1b1b1b
+Brown Creeper|Certhia americana|f|w/s|1|*|3|19|W:xPlay:f:0:brown|NC|l|wood|#7a5a3e #f6f5f0 #d8c8a8
+Brown Thrasher|Toxostoma rufum|fg|**|2|c|3|31|b1Thrasher|N|l|song|#a0603a #f0e6d4 #5a3a2a
+Cactus Wren|Campylorhynchus brunneicapillus|g|s*|4|*|2|29|b1Wren|NC|l|song|#7a5a3e #efe6d4 #f6f5f0
+California Scrub-Jay|Aphelocoma californica|fg|**|3|p|3|39|P:xpUpgrade|NC|l|crest|#3a6ac0 #d8d4cc #8a7a62
+Canada Jay|Perisoreus canadensis|f|**|3|c|2|45|b1Jay|N||corvid|#8a8c90 #e8e4da #3a3a3c
+Canada Warbler|Cardellina canadensis|f|w|4|g|2|19|b1CanadaWarbler|NCS|l|song|#6a7a8a #f0d83a #1b1b1b
+Chinese Copper Pheasant|Chrysolophus amherstiae|f|ws|2|g|6|78|T:xColumns|A|l|game|#a8782a #8a5a2a #f6f5f0
+Common Crane|Grus grus|fgw|**|5|g|1|230|b1Crane|EAF|l|heron|#8a8e92 #8a8e92 #c8322a
+Common Eider|Somateria mollissima|w|f|5|*|1|94|b1Eider|NEA|l|duck|#f6f5f0 #1b1b1b #8ac0a8
+Common Murre|Uria aalge|w|ff|3|*|1|67|Y:xTuckPer:cross|NE|k|sea|#2a2624 #f6f5f0 #3a3430
+Common Pheasant|Phasianus colchicus|fg|wsb|4|g|5|80|T:xEachHab:2:3|EA||game|#8a5a2a #a8481a #2a6a5a
+Common Snipe|Gallinago gallinago|w|w|3|g|3|46|T:xSnipe|EAF|kl|wader|#7a5a3a #e8dcc4 #d8b878
+Common Tern|Sterna hirundo|w|f|3|g|2|88|b1Anyone:f|NCSEAFO|h|sea|#a8b4bc #f6f5f0 #e8503a
+Common Wood Pigeon|Columba palumbus|f|s/b|2|p|2|74|b1Pair|EAF||dove|#7a8290 #b88a98 #f6f5f0
+Crested Tit|Lophophanes cristatus|f|ws|5|v|4|19|Y:xKinds:5:4|EA|l|crest|#8a7a62 #efe6d4 #1b1b1b
+Crimson-Bellied Tragopan|Tragopan temminckii|f|sb|3|p|3|76|b1Tragopan|A||game|#a8482a #d8322a #2a6a9a
+Dartford Warbler|Curruca undata|g|ww|5|c|4|15|W:xAllLayNest:c|EF|l|song|#4a4a52 #a8503a #e8503a
+Daurian Jackdaw|Coloeus dauuricus|fgw|**|4|v|3|69|W:xGoalTile|A||corvid|#1b1b1b #e8e4da #8a8e92
+Demoiselle Crane|Grus virgo|gw|w/s/m|1|g|2|168|b1Return|A||heron|#8a8e92 #3a3a3c #f6f5f0
+Dovekie|Alle alle|w|ff|3|*|1|40|Y:xDovekie|NEA|l|sea|#1b1b1b #f6f5f0 #f6f5f0
+Eastern Meadowlark|Sturnella magna|g|wws|4|g|4|38|b1Meadowlark:g|NCS||song|#8a7352 #f0c73a #1b1b1b
+Eastern Whip-Poor-Will|Antrostomus vociferus|f|ww|3|*|2|48|W:xBonusTwo:both|NC|bl|song|#6a5a48 #8a7a62 #f6f5f0
+Eurasian Blackcap|Sylvia atricapilla|f|wb|4|c|3|22|Y:xLayCost:b|EAF|l|song|#7a7a78 #cfcfcb #1b1b1b
+Eurasian Blue Tit|Cyanistes caeruleus|f|ws|2|v|5|18|P:xpGain:s|E|l|song|#4a8ad0 #f0d83a #f6f5f0
+Eurasian Curlew|Numenius arquata|gw|www|7|g|3|98|T:xNearHunter:2|EAF||wader|#8a7352 #e8dcc4 #3a2a1e
+Eurasian Siskin|Spinus spinus|fg|ss|5|c|3|22|W:xSiskin:2:3:2|EAF|kl|song|#8a9a48 #f0d83a #1b1b1b
+Eurasian Skylark|Alauda arvensis|gw|ws|5|g|4|33|P:xpBonus|EAO|bl|crest|#8a7352 #efe6d4 #5a4636
+Eurasian Wigeon|Mareca penelope|gw|ss|2|g|4|80|b1TraySeed|EAF||duck|#8a8e92 #f6f2ea #f0d83a
+Eurasian Wren|Troglodytes troglodytes|fgw|w|3|*|4|15|P:xpPlayWhite|EAF|l|song|#8a5a3a #b8987a #f6f5f0
+Eurasian Wryneck|Jynx torquilla|fg|w|1|v|5|26|b1Wryneck|EAF||wood|#8a7a68 #e8dcc4 #3a2a1e
+European Golden Plover|Pluvialis apricaria|gw|ww|5|g|2|70|b1Plover|E|k|plover|#8a7a3a #1b1b1b #e8c43a
+European Greenfinch|Chloris chloris|f|ss|2|c|3|26|wFeederAll:s|EAO|l|song|#7a8a3a #a8b048 #f0d83a
+European Herring Gull|Larus argentatus|w|*|3|*|2|140|b1Herring|E|k|sea|#a8b4bc #f6f5f0 #f0c03a
+European Serin|Serinus serinus|fg|wss|3|c|3|19|b1Serin|EAF|kl|song|#8a9a3a #f0d83a #5a5a3a
+European Shag|Gulosus aristotelis|w|ff|5|p|2|95|tuckFood:f|EF|kl|sea|#1e3a32 #1e3a32 #f0c03a
+European Stonechat|Saxicola rubicola|gw|w/s/b|2|c|3|20|T:xFoodEgg:wsb:3|EAF|l|song|#3a2c24 #d8703a #f6f5f0
+Evening Grosbeak|Hesperiphona vespertina|f|wsb|7|c|2|33|W:xBonusAll|NC|bl|song|#5a4a30 #f0c82a #f6f5f0
+Fernbird|Poodytes punctatus|gw|wsb|7|c|3|23|b1Fernbird|O||song|#7a5a3a #e0d4b8 #a8482a
+Garden Warbler|Sylvia borin|fg|w/b|1|*|3|20|W:xPlay:here:0:eggs|E||song|#8a7a62 #e8dcc4 #6a5a48
+Giant Fish Owl|Ketupa blakistoni|fw|fff|8|v|2|180|W:xBonusCache:1:3:f:before|A|b|owl|#8a6a48 #d8b888 #f0d83a
+Great Argus|Argusianus argus|f|wsb|5|v|2|72|b1Argus|A|l|game|#8a6a4a #a8826a #3a5a9a
+Great Eared Nightjar|Lyncornis macrotis|f|ww|5|g|1|71|b1Nightjar|A|hl|song|#6a5a48 #a8987a #e8dcc4
+Great Grey Owl|Strix nebulosa|fgw|mmm|8|p|2|142|penguin:5:m|NEA|h|owl|#8a8e92 #d8d4cc #f0d83a
+Great Spotted Kiwi|Apteryx maxima|fg|ww*|4|*|1|*|T:xStoreEgg:w:2|O||ratite|#7a6a52 #8a7a62 #d8c8a8
+Greater Racket-Tailed Drongo|Dicrurus paradiseus|f|wb|4|c|2|45|b1Drongo|A|k|corvid|#14141f #14141f #3a5a9a
+Greater Scaup|Aythya marila|w|ws|2|g|4|77|b1Scaup|NCEA|k|duck|#a8acb0 #f6f5f0 #3a3a8a
+Greater Snow Goose|Anser caerulescens atlanticus|gw|sss|9|g|2|150|T:xMoveEggs:4|N||duck|#f6f5f0 #f6f5f0 #1b1b1b
+Greater Spotted Eagle|Clanga clanga|fgw|mm|4|p|2|171|b1Eagle|EAF|h|raptor|#3a2c24 #3a2c24 #f0d83a
+Gyrfalcon|Falco rusticolus|gw|mm|3|*|2|131|b1Gyr:100|NEA|hl|raptor|#8a8e92 #f6f5f0 #1b1b1b
+Harlequin Duck|Histrionicus histrionicus|w|wf|3|g|3|61|b1Harlequin|NEA|k|duck|#4a5a7a #4a5a7a #b8502a
+Iberian Magpie|Cyanopica cooki|fg|ws*|6|p|4|39|Y:xLayNear:2:p|E||corvid|#7a9ac0 #e8e4da #1b1b1b
+Indian Courser|Cursorius coromandelicus|g|ww|3|g|2|54|P:xpDraw:tray|A||plover|#b8885a #e8c88a #1b1b1b
+Indian Paradise Flycatcher|Terpsiphone paradisi|f|ww|5|c|2|27|W:xAllThree|A|l|crest|#f6f5f0 #f6f5f0 #1b1b1b
+Italian Sparrow|Passer italiae|g|ws|4|v|4|23|b1Sparrow|E||song|#8a5a3a #e8e4da #6a3a2a
+Ivory Gull|Pagophila eburnea|w|**|3|g|2|114|xGull|NEA||sea|#f6f5f0 #f6f5f0 #f0c03a
+King Eider|Somateria spectabilis|w|w*|3|g|3|94|b2lowFood:4|NEA||duck|#1b1b1b #f6f5f0 #f08a2a
+Laughing Gull|Leucophaeus atricilla|w|f**|4|g|2|104|P:xpReset:gain|NCS|l|sea|#5a6a78 #f6f5f0 #c8322a
+Lesser Prairie-Chicken|Tympanuchus pallidicinctus|g|ws|5|g|4|61|W:xBonusTwo:reveal|N|b|game|#8a6a44 #e0cfae #e0a43a
+Lesser Spotted Woodpecker|Dryobates minor|fw|ww|2|v|4|26|b2payLay:w:2|EA||wood|#1b1b1b #f3efe4 #d1342c
+Long-Tailed Cuckoo|Urodynamis taitensis|f|w*|4|-|0|50|P:xpLay:row|O||song|#8a5a3a #f0e4cc #5a3a2a
+Luzon Bleeding-Heart|Gallicolumba luzonica|f|w/s/b|3|p|2|38|b2bleed:3:6|A|kl|dove|#7a8a9a #f6f5f0 #c8222a
+Magenta Petrel|Pterodroma magentae|w|ff|6|*|1|102|W:xBonusGive:2|O|b|sea|#4a4e52 #f6f5f0 #1b1b1b
+Manx Shearwater|Puffinus puffinus|w|fff|8|*|1|77|W:xTuckPer:star|NCSEF|kl|sea|#2a2a2c #f6f5f0 #1b1b1b
+Marsh Tit|Poecile palustris|f|w/s/b|1|v|5|18|W:xNeighborKinds:R|EA||song|#8a7a62 #e8dcc4 #1b1b1b
+Marsh Warbler|Acrocephalus palustris|fgw|wb|4|c|2|20|Y:xCopyEnd|EF|l|song|#8a7a52 #efe6d0 #6a5a3a
+Meadow Pipit|Anthus pratensis|g|ws|4|g|4|23|W:xAllLayNest:g|E|l|song|#8a7a52 #efe6d0 #3a2c20
+Mediterranean Shearwater|Puffinus yelkouan|w|ff|5|v|1|88|W:xBonusTrade:4|E|b|sea|#4a3a30 #f6f5f0 #1b1b1b
+Merlin|Falco columbarius|fg|m|3|p|3|58|P:xpTuckFlock|NCEA|h|raptor|#6a7a8a #e8c898 #1b1b1b
+Mountain Quail|Oreortyx pictus|fg|ws|1|g|5|38|T:xResetFace|NC||game|#7a6a58 #8a4a2a #1b1b1b
+New Zealand Dabchick|Poliocephalus rufopectus|w|wf|3|*|3|41|b2dabchick|O||duck|#4a3a30 #6a4a3a #e8503a
+New Zealand Fairy Tern|Sternula nereis davisae|w|wwf|6|g|2|49|W:xBonusCache:3:3:f:after|O|b|sea|#a8b4bc #f6f5f0 #f08a2a
+New Zealand Falcon|Falco novaeseelandiae|fg|w/m|3|g|2|70|b2tuckSmallCache:65:m|O|h|raptor|#5a4a3a #d8a878 #f0d83a
+New Zealand Rock Wren|Xenicus gilviventris|g|wwb|6|v|2|15|W:xBonusCycle:2|O|bl|song|#7a8a48 #d8d4a8 #f0d83a
+New Zealand Scaup|Aythya novaeseelandiae|w|ws|3|*|3|60|b2scaup:w|O|k|duck|#1b1b24 #6a5a4a #f0d83a
+Nicobar Pigeon|Caloenas nicobarica|fgw|wsb|7|p|2|56|Y:xTuckUpTo:5|AO|kl|dove|#2a6a5a #3a8a6a #f6f5f0
+North Island Kōkako|Callaeas wilsoni|f|bb*|6|c|2|51|b2resetMay:bn|O|l|song|#7a8a9a #7a8a9a #3a8ad0
+Northern Pintail|Anas acuta|gw|ws|3|g|4|88|b2pintail:2|NCSEAF|k|duck|#a8a8a4 #f6f5f0 #5a3a2a
+Northern Saw-Whet Owl|Aegolius acadicus|fw|m|2|v|4|45|b2rollGainCache:m|NC|hl|owl|#7a5a3e #f6f5f0 #f0d83a
+Ovenbird|Seiurus aurocapilla|f|w|4|*|3|23|P:xpPlayNest|NCS||song|#7a6a3a #f6f5f0 #e08a2a
+Pacific Sea-Eagle|Haliaeetus pelagicus|fw|ffm|7|p|2|223|T:xTuckCost:f|A|h|raptor|#2a2420 #f6f5f0 #f0b82a
+Paradise Shelduck|Tadorna variegata|gw|w/s|0|v|5|100|b2shelduck|O||duck|#8a8e92 #a8482a #1b1b1b
+Phainopepla|Phainopepla nitens|fg|wb|3|c|2|28|b2phainopepla|NC|l|crest|#1b1b24 #1b1b24 #f6f5f0
+Pine Grosbeak|Pinicola enucleator|f|w/s/b|2|c|2|33|T:xStoreIf:s:2|NEA||song|#8a8e92 #c8503a #f6f5f0
+Pinktail|Urocynchramus pylzowi|g|s|3|c|2|19|Y:xTuckPer:flock|A|k|song|#8a7a62 #d8a8a0 #e86a8a
+Piping Plover|Charadrius melodus|w|w|3|g|2|38|b2plover:3:w|NC|hl|plover|#c8b898 #f6f5f0 #e8883a
+Prairie Falcon|Falco mexicanus|g|mm|4|p|2|107|b2prairie:65:m|NC|h|raptor|#9a8a6a #f0e6d4 #3a2c20
+Purple Finch|Haemorhous purpureus|fgw|wsb|5|c|3|25|b2drawTuck|NC|kl|song|#a8483a #d8805a #5a3a3a
+Purple Sunbird|Cinnyris asiaticus|f|w/n|4|c|2|16|b2sunbird|A|l|song|#2a1a5a #2a1a5a #5a3aa8
+Pyrrhuloxia|Cardinalis sinuatus|g|w/s/b|1|c|2|28|W:xResetTuck:s|NC|k|crest|#8a8c90 #d8503a #f0c83a
+Qupanuaq|Zonotrichia querula|fg|ws|2|g|2|27|W:xTuckUpTo:5:bonus|N|kbl|song|#8a6a4a #8a8e92 #e8a8a8
+Red-Crowned Parakeet|Cyanoramphus novaezelandiae|f|w/s/b|1|v|5|35|b2tuckFeeder|O|k|parrot|#3a8a3a #6aa84a #d8222a
+Red-Footed Falcon|Falco vespertinus|gw|wm|5|*|2|70|b2otherHas:m|EAF|h|raptor|#6a7078 #6a7078 #d8602a
+Rifleman|Acanthisitta chloris|fg|w|3|v|4|15|b2noneFeeder:m:w|O||song|#7a8a48 #f0ebdd #f0d83a
+Rock Ptarmigan|Lagopus muta|g|sb|2|g|5|61|xPtarmigan:sb|NEA|l|game|#f6f5f0 #f6f5f0 #c8322a
+Ruddy Turnstone|Arenaria interpres|w|w|3|g|2|55|b2turnstone:w|NCSEAFO||plover|#a8602a #f6f5f0 #e88a2a
+Rufous Hummingbird|Selasphorus rufus|fgw|**|5|c|2|11|W:xBonusDraft|NC|b|humm|#c8683a #f6f2ea #d8502a
+Rusty Blackbird|Euphagus carolinus|fw|ws*|6|c|2|36|W:xBonusSwap|N|bl|song|#1b1b24 #1b1b24 #f0d83a
+Sand Martin|Riparia riparia|gw|ww|1|*|3|27|T:xTuckPer:row|NCSEAF|kl|swift|#8a7a68 #f6f5f0 #5a4a3a
+Sandwich Tern|Thalasseus sandvicensis|w|ff|6|g|2|99|b2tern:f|NCSEAF|k|sea|#a8b4bc #f6f5f0 #1b1b1b
+Scarlet Tanager|Piranga olivacea|f|wbb|7|c|2|28|b2tanager:wb|NC|l|song|#d8222a #d8222a #1b1b1b
+Sharp-Tailed Grouse|Tympanuchus phasianellus|fg|sb|4|g|6|51|P:xpPlayLay:g|N||game|#8a6a44 #f6f2ea #f0c82a
+Shore Plover|Thinornis novaeseelandiae|w|ww|4|g|2|38|W:xBonusFood:m:2|O|b|plover|#8a7a62 #f6f5f0 #d8503a
+Song Thrush|Turdus philomelos|fg|wb|3|c|4|34|P:xpGain:w|EAFO||song|#8a6a42 #f0e4cc #3a2c20
+South Island Saddleback|Philesturnus carunculatus|f|w*|3|v|2|35|W:xPlay:f:0:spent|O|l|corvid|#1b1b1b #a8482a #d8503a
+South Island Takahē|Porphyrio hochstetteri|gw|ss*|5|g|1|*|W:xBonusCrowd:2|O|b|wader|#2a4a8a #3a8a8a #d8222a
+Spotless Starling|Sturnus unicolor|fg|wb|5|v|3|38|b2starling|EF||song|#1b1b24 #1b1b24 #7a5acc
+Spotted Shag|Phalacrocorax punctatus|w|f|5|p|2|95|W:xTuckUpTo:5|O|k|sea|#6a7a8a #f6f5f0 #e8883a
+Steppe Eagle|Aquila nipalensis|g|mmm|9|g|2|213|W:xBonusDug:3|EAF|bl|raptor|#6a4e38 #6a4e38 #f0d83a
+Stitchbird|Notiomystis cincta|f|w/b/n|2|c|4|24|b2stitch:2:1|O|l|song|#1b1b1b #1b1b1b #f6f5f0
+Sulu Hornbill|Anthracoceros montani|f|bbb|9|v|2|74|Y:xBonusRival|A|b|parrot|#1b1b1b #1b1b1b #f6f5f0
+Surfbird|Calidris virgata|w|ww|5|g|2|66|b2surf|NCS|l|plover|#6a6a6e #f6f5f0 #f0c82a
+Taiwan Blue-Magpie|Urocissa caerulea|f|**|2|c|3|98|b2magpie|A|l|corvid|#3a6ac0 #3a6ac0 #d8222a
+Tawny Owl|Strix aluco|f|mm|6|v|1|99|Y:xTuckCost:m|E|h|owl|#8a5a3a #d8b888 #3a2c20
+Tomtit|Petroica macrocephala|f|w/b|0|v|4|18|b2cacheLay:w:1|O||song|#1b1b1b #f6f5f0 #f6f5f0
+Tree Pipit|Anthus trivialis|f|wb|4|*|2|26|b2pipit:w|EAF|l|song|#8a7a52 #f0e6cc #3a2c20
+Tufted Puffin|Fratercula cirrhata|w|wff|8|*|1|38|T:xRollCache:f:3|NA|h|sea|#1b1b1b #1b1b1b #e8503a
+Tundra Swan|Cygnus columbianus|w|sss|5|g|2|180|P:xpDraw:deck|NCEA|l|duck|#f6f5f0 #f6f5f0 #f0c82a
+Variable Oystercatcher|Haematopus unicolor|gw|wf|6|g|2|86|W:xDraft:discard|O||plover|#1b1b1b #1b1b1b #e8503a
+Varied Thrush|Ixoreus naevius|f|wb|5|c|2|36|Y:xCachePer:f:wb|N||song|#4a5a6a #d8803a #1b1b1b
+Virginia Rail|Rallus limicola|w|wf|5|p|5|35|W:xCardSwap|NC|l|wader|#5a4a3a #b8602a #d8503a
+Weka|Gallirallus australis|fgw|**|2|g|4|*|P:xpReset:cache|O|l|ratite|#6a4a30 #7a5a3a #d8b888
+Western Capercaillie|Tetrao urogallus|f|sbb|7|g|5|110|W:xBonusTwo:give|EA|b|game|#4a4a4e #1e5a3a #d8222a
+Western House Martin|Delichon urbicum|fg|ww|4|v|2|28|W:xNeighborKinds:L|EAF||swift|#1e2a4a #f6f5f0 #f6f5f0
+Western Jackdaw|Coloeus monedula|fgw|w**|3|v|2|70|T:xCacheDice:3|EA||corvid|#1b1b1b #3a3a3e #8a8e92
+Western Screech-Owl|Megascops kennicottii|fg|wm|4|v|2|55|b2screech:wm|NC|h|owl|#8a8c88 #d8d4cc #f0d83a
+Western Yellow Wagtail|Motacilla flava|fgw|ww|3|*|4|25|Y:xDouble:bonus|EAF||song|#7a8a3a #f0d83a #1b1b1b
+Whiskered Treeswift|Hemiprocne comata|fw|w|3|c|1|35|b2cacheDraw:w|A||swift|#4a6a8a #8a8e92 #c8603a
+Whooper Swan|Cygnus cygnus|gw|sss|4|g|3|220|b2swan|NCEA|k|duck|#f6f5f0 #f6f5f0 #f0c82a
+Willow Warbler|Phylloscopus trochilus|fg|wb|1|*|3|19|T:xCubes:f:deck|EAF|kl|song|#7a8048 #efe8c8 #4a4a3a
+Yellow-Billed Magpie|Pica nuttallii|f|**|5|*|3|60|Y:xHuntAll|N||corvid|#1b1b1b #f6f5f0 #f0c82a
+Yellow-Eyed Penguin|Megadyptes antipodes|w|fff|3|*|2|*|Y:xPenguin:5:f:2|O|h|penguin|#4a5a6a #f6f5f0 #f0c82a
+Yellowhead|Mohoua ochrocephala|f|wb|5|c|2|20|Y:xResetCache:w:2|O||song|#8a6a42 #f0d83a #f0d83a
 `;
 
 const COLOR = { W: "white", P: "pink", T: "teal", Y: "yellow" };
