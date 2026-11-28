@@ -18,6 +18,15 @@
     "cover": { "type": "image", "src": "covers/carcassonne.webp" }
   },
   {
+    "id": "secret-hitler",
+    "name": "Secret Hitler",
+    "kind": "Hidden roles",
+    "blurb": "A free online hidden identity game for up to 10 players: liberals hunt for the secret fascist.",
+    "url": "https://secret-hitler.online/",
+    "bg": "#1b1412",
+    "cover": { "type": "image", "src": "covers/secret-hitler.webp" }
+  },
+  {
     "id": "bga",
     "name": "Board Game Arena",
     "kind": "Game site",

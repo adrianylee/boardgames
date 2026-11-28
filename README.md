@@ -21,6 +21,7 @@ that links to every game.
 | `porkerface/` | Porkerface (Skull and Cockroach Poker) | `porkerface` |
 | `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
 | `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
+| `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

@@ -533,5 +533,16 @@
     "url": "https://el-grande.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(180deg,#d9a171,#014b61)",
     "cover": { "type": "image", "src": "covers/el-grande.webp" }
+  },
+  {
+    "id": "the-crew",
+    "name": "The Crew: Mission Deep Sea",
+    "kind": "Cooperative tricks",
+    "blurb": "Win the right tricks together with almost no talking. Thirty-two missions, sonar signals and saved crews that pick up where they left off.",
+    "players": "3–5",
+    "time": "30 min",
+    "url": "https://the-crew-deep-sea.beancryptomogul.workers.dev/",
+    "bg": "#06192a",
+    "cover": { "type": "image", "src": "covers/the-crew.webp" }
   }
 ]
