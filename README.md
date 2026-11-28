@@ -22,6 +22,8 @@ that links to every game.
 | `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
 | `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
 | `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
+| `modern-art/` | Modern Art (Salon) | `modern-art` |
+| `avalon/` | Avalon (Dossier) | `avalon` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

@@ -544,5 +544,27 @@
     "url": "https://the-crew-deep-sea.beancryptomogul.workers.dev/",
     "bg": "#06192a",
     "cover": { "type": "image", "src": "covers/the-crew.webp" }
+  },
+  {
+    "id": "modern-art",
+    "name": "Modern Art",
+    "kind": "Art auctions",
+    "blurb": "Five auction types, seventy different artworks and four seasons of buying and selling.",
+    "players": "3–5",
+    "time": "45 min",
+    "url": "https://modern-art.beancryptomogul.workers.dev/?style=salon",
+    "bg": "#e9e5da",
+    "cover": { "type": "image", "src": "covers/modern-art.svg" }
+  },
+  {
+    "id": "avalon",
+    "name": "Avalon",
+    "kind": "Hidden roles",
+    "blurb": "Build a trusted Team, uncover hidden allegiances and send Quests into the unknown. Optional roles and expansions await.",
+    "players": "5–10",
+    "time": "30 min",
+    "url": "https://avalon.beancryptomogul.workers.dev/?style=dossier",
+    "bg": "#35261d",
+    "cover": { "type": "image", "src": "covers/avalon.svg" }
   }
 ]

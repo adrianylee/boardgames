@@ -59,3 +59,9 @@ storage key, the players, and a `policy(state)` that returns each bot's next
 move until `done(states)` holds.
 
 `prototypes/` holds the three design explorations; design A was chosen.
+
+## Selected game covers
+
+Modern Art links directly to the Salon table. Avalon links to the Dossier table. Their standalone SVG covers include the game name and embedded artwork from those presentations. Rebuild both with `node hub/scripts/build-selected-covers.mjs` from the repository root.
+
+Secret Hitler remains an external site under Extras, with its original cover and URL.

@@ -1,0 +1,1 @@
+{"name":"modern-art","private":true,"type":"module","scripts":{"dev":"node local-server.mjs --port 8955","test":"node --test test/*.test.js","art:build":"node tools/build-card-art.mjs","dev:cloudflare":"wrangler dev --port 8955","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4.162.0"}}
