@@ -1,0 +1,1 @@
+{"name":"avalon-big-box","private":true,"type":"module","scripts":{"dev":"node local-server.mjs --port 8956","test":"node --test test/*.test.js","test:source":"node test/source-probes.mjs","test:combinations":"node test/composition-smoke.mjs","dev:cloudflare":"wrangler dev --port 8956","deploy":"wrangler deploy"},"devDependencies":{"wrangler":"^4.162.0"}}
