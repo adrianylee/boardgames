@@ -1,11 +1,11 @@
-// Synthetic inventory authorized by the user. These pairs and removal groups
-// are not a transcription of the physical DNUP deck.
-export const PROVISIONAL_DECK = [];
-for (let first = 1; first <= 10; first++) {
-  for (let second = first + 1; second <= 10; second++) {
-    if (second - first === 5) continue;
-    const index = PROVISIONAL_DECK.length;
-    PROVISIONAL_DECK.push({id: `sample-${index + 1}`, values: [first, second], minPlayers: index < 24 ? 2 : index < 30 ? 3 : index < 36 ? 4 : 5, start: first === 1 && second === 5});
-  }
-}
-export const DECK_NOTICE = 'Provisional deck: paired values and player-count removal groups are synthetic. Import an official 40-card inventory in the lobby for physical-edition play.';
+// [low, high, fewest players the card is used at]. Cards marked 2 have no removal symbol.
+const ROWS = [
+  [1, 10, 3], [2, 10, 2], [3, 10, 5],
+  [1, 9, 4], [1, 9, 2], [2, 9, 2], [3, 9, 2], [4, 9, 5],
+  [1, 8, 4], [1, 8, 2], [2, 8, 3], [3, 8, 2], [4, 8, 2], [5, 8, 2], [5, 8, 5],
+  [1, 7, 2], [1, 7, 2], [2, 7, 4], [3, 7, 2], [4, 7, 2], [5, 7, 2], [6, 7, 2], [6, 7, 5],
+  [1, 6, 2], [1, 6, 2], [2, 6, 4], [2, 6, 2], [3, 6, 3], [3, 6, 2], [4, 6, 2],
+  [1, 5, 2], [2, 5, 2], [2, 5, 2], [3, 5, 4], [3, 5, 2], [4, 5, 3],
+  [2, 4, 2], [2, 4, 2], [3, 4, 2], [3, 4, 4],
+];
+export const DECK = ROWS.map(([low, high, minPlayers], i) => ({id: `c${i + 1}`, values: [low, high], minPlayers, start: low === 1 && high === 5}));

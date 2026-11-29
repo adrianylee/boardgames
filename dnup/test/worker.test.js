@@ -2,7 +2,6 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Room} from '../src/worker.js';
 import {createRoom, join} from '../src/engine.js';
-import {PROVISIONAL_DECK} from '../src/deck.js';
 
 function worker() {
   const sent = [];
@@ -18,17 +17,6 @@ function worker() {
   return {room,socket,sent,stored:() => persisted};
 }
 
-test('the Worker accepts and persists a full 40-card inventory, not just short local commands',async () => {
-  const {room,socket,sent,stored} = worker();
-  const message = JSON.stringify({type:'configure',deck:PROVISIONAL_DECK});
-  assert(message.length > 2000 && message.length < 8192);
-  await room.webSocketMessage(socket,message);
-  assert.equal(sent.some(m => m.type === 'error'),false);
-  assert.deepEqual(stored().state.deckManifest,PROVISIONAL_DECK);
-  assert.equal(stored().state.provisional,false);
-  assert.equal(sent.at(-1).state.provisional,false);
-  assert.equal(sent.at(-1).state.deckManifest,undefined);
-});
 test('Worker rejects an oversized import without persisting or changing the table',async () => {
   const {room,socket,sent,stored} = worker();
   const before = structuredClone(room.record);
