@@ -9,7 +9,7 @@ import { rankName } from "./mode-hs.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const KEY = { name: "porkerface-name", seat: (c) => "porkerface-seat-" + c, music: "porkerface-music", sfx: "porkerface-sfx" };
+const KEY = { name: "porkerface-name", seat: (c) => "porkerface-seat-" + c, music: "porkerface-music-vol", sfx: "porkerface-sfx-vol", gfx: "porkerface-graphics" };
 const KINDS = ["cockroach", "mosquito", "fly", "lice", "rat", "scorpion", "spider", "stinkbug"];
 const EMOTES = [["laugh", "😂"], ["smug", "😏"], ["shock", "😱"], ["angry", "😡"], ["cry", "😭"], ["love", "😍"]];
 const GESTURES = [["point", "👉", "Point"], ["shake", "🙅", "Shake head"], ["nod", "🙆", "Nod"], ["wave", "👋", "Wave"], ["roll", "🙄", "Roll eyes"]];
@@ -21,12 +21,16 @@ const params = new URLSearchParams(location.search);
 const urlRoom = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 const inviteOf = (code) => new URL("/?room=" + code, location.origin).href;
 
-let seat = null, ws = null, view = null, shownSeq = 0, queue = [], busy = false, retry = 0, tableKey = "";
+// Every time in the game state is on the server's clock; `skew` turns it into this computer's clock.
+let seat = null, ws = null, view = null, shownSeq = 0, queue = [], busy = false, retry = 0, tableKey = "", skew = 0;
+const serverNow = () => Date.now() + skew;
 let sel = { cards: new Set(), to: null, claim: null, rank: null, bid: 1 }, raisedFor = null;
 
 const audio = createAudio();
-audio.setMusic(localStorage.getItem(KEY.music) !== "off");
-audio.setSfx(localStorage.getItem(KEY.sfx) !== "off");
+const stored = (key, fallback) => { const v = Number(localStorage.getItem(key)); return localStorage.getItem(key) === null || Number.isNaN(v) ? fallback : v; };
+const settings = { music: stored(KEY.music, 70), sfx: stored(KEY.sfx, 80), gfx: stored(KEY.gfx, 2) };
+audio.setMusicVolume(settings.music / 100);
+audio.setSfxVolume(settings.sfx / 100);
 addEventListener("pointerdown", () => audio.unlock(), { passive: true });
 addEventListener("keydown", () => audio.unlock(), { passive: true });
 
@@ -41,8 +45,16 @@ const world = createWorld($("#world"), $("#labels"), {
   name: (i) => view?.players[i]?.name ?? "A pig",
 });
 // A demo table behind the landing page: pigs waiting for you to sit down.
+world.setGraphics(settings.gfx);
 world.setTable(PIG_LOOKS.map((l, i) => ({ name: l.breed, pig: i, color: i })), 0);
-fontsReady();
+fontsReady().then(() => {
+  const coaster = document.createElement("canvas");
+  coaster.width = coaster.height = 160;
+  drawCoaster(coaster.getContext("2d"), 160, "P", SEAT_COLORS[0]);
+  $("#tilePepper").src = coaster.toDataURL();
+  $("#tilePest").src = world.cardImage({ k: "cockroach" });
+  $("#tileHs").src = world.cardImage({ r: 13, s: 0 });
+});
 
 // ---------------------------------------------------------------- landing
 function show(id) {
@@ -129,7 +141,7 @@ function connect() {
     if (m.data === "pong") return;
     const d = JSON.parse(m.data);
     if (d.type === "state" || d.type === "error") $("#prompt").inert = false;
-    if (d.type === "state") onState(d.state);
+    if (d.type === "state") { if (d.now) skew = d.now - Date.now(); onState(d.state); }
     if (d.type === "error") toast(d.message);
     if (d.type === "emote") world.emote(d.from, d.e);
     if (d.type === "gesture") world.gesture(d.from, d.g, d.yaw, d.pitch);
@@ -190,10 +202,12 @@ async function pump() {
 
 // ---------------------------------------------------------------- your hooves: Space raises your cards, clicks pick them
 function setRaised(up) {
+  document.body.classList.toggle("cards-up", up);
   if (world.handRaised === up) return;
   world.raiseHand(up);
   send({ type: "hold", up });
   audio.sfx("cardFlip", { vol: 0.35 });
+  if (view) renderFixedButtons();
 }
 function selecting() {
   const g = view?.game;
@@ -231,6 +245,7 @@ const isHost = () => view.me === view.host;
 const colorOf = (i) => SEAT_COLORS[view.players[i]?.color ?? 0];
 function render() {
   if (!view) return;
+  renderFixedButtons();
   $("#roomCode").textContent = view.code;
   if (view.phase === "lobby") { show("lobby"); renderLobby(); world.setHand(view, new Set(), false); return; }
   show("table");
@@ -259,6 +274,7 @@ function handKeys() {
 }
 
 function renderStatus() {
+  renderFixedButtons();
   const g = view.game;
   view.players.forEach((p, i) => {
     let text = "", turn = false, out = false;
@@ -304,7 +320,7 @@ const coasterImg = (() => {
     return cache.get(k);
   };
 })();
-const secondsLeft = (at) => Math.max(0, Math.ceil((at - Date.now()) / 1000));
+const secondsLeft = (at) => Math.max(0, Math.ceil((at - serverNow()) / 1000));
 let countdownT;
 function countdown() { clearTimeout(countdownT); countdownT = setTimeout(() => { if (!busy) render(); }, 1000); }
 const pickHint = (what) => `<p class="small">Click ${what} in your hooves to pick it, click again to put it back. Space raises or lowers your hand.</p>`;
@@ -420,12 +436,11 @@ function rankButtons(chosen) {
 function renderHs(g) {
   const me = view.me, out = g.finished.includes(me), n = sel.cards.size;
   world.setPickable({});
-  const canCall = !out && g.last && g.last.seat !== me && g.stage !== "vote";
-  const call = canCall ? `<button class="btn hogshit" data-bs>🐷 HOGSHIT! <small>(H)</small></button>` : "";
+  const call = "";
   const lastWarn = g.finishing && g.finishing.seat !== me ? `<p class="claim-line warn">${esc(name(g.finishing.seat))} is on their last cards! Playing on top lets them out.</p>` : "";
   const claimLine = lastWarn + (g.last ? `<p class="claim-line">${esc(name(g.last.seat))} claims <b>${g.last.n} ${rankName(g.last.claim, g.last.n)}</b> · ${g.pile} in the stack</p>` : g.pile ? `<p class="claim-line">${g.pile} in the stack</p>` : "");
-  const locked = Date.now() < g.lockUntil;
-  if (locked) setTimeout(() => { if (!busy) render(); }, g.lockUntil - Date.now() + 30);
+  const locked = serverNow() < g.lockUntil;
+  if (locked) setTimeout(() => { if (!busy) render(); }, g.lockUntil - serverNow() + 30);
   let html = "";
   if (g.stage === "vote") {
     countdown();
@@ -435,7 +450,7 @@ function renderHs(g) {
   } else if (out) html = `<h3>You're out! 🏆</h3><p>Spectating from above.</p>${claimLine}<div class="row"></div>`;
   else if (g.finishing?.seat === me) html = `${claimLine}<h3>Those were your last cards…</h3><p>You are out once the next pig plays on top without calling it.</p><div class="row">${call}</div>`;
   else if (g.turn === me) {
-    const go = (label) => `<button class="btn gold" data-play ${n && !locked ? "" : "disabled"}>${locked ? "…" : label}</button>`;
+    const go = (label) => `<button class="btn gold" data-play ${n && !locked ? "" : "disabled"}>${locked ? "…" : n ? label : "Click cards to play"}</button>`;
     if (g.stage === "lead") html = `${claimLine}<h3>You lead: pick cards, then name the rank</h3>${pickHint("cards")}${rankButtons(sel.rank)}<div class="row">${go(sel.rank ? `Play ${n || ""} as ${rankName(sel.rank, Math.max(1, n))}` : "Name a rank")}${call}</div>`;
     else if (g.stage === "choose") html = `${claimLine}<h3>Everyone passed. Add more ${rankName(g.rank, 2)}, or bin the stack for good</h3><div class="row">${go(`Add ${n || ""} ${rankName(g.rank, Math.max(1, n))}`)}<button class="btn ghost" data-discard>Bin the stack</button>${call}</div>`;
     else html = `${claimLine}<h3>${g.standard ? `Your turn: play ${rankName(g.rank, 2)}` : `Play ${rankName(g.rank, 2)} or pass`}</h3>${pickHint("cards")}<div class="row">${go(`Play ${n || ""} ${rankName(g.rank, Math.max(1, n))}`)}${g.standard ? "" : `<button class="btn ghost" data-pass>Pass</button>`}${call}</div>`;
@@ -449,13 +464,19 @@ function renderHs(g) {
   });
   el.querySelector("[data-pass]")?.addEventListener("click", () => send({ type: "pass" }));
   el.querySelector("[data-discard]")?.addEventListener("click", () => send({ type: "discard" }));
-  el.querySelector("[data-bs]")?.addEventListener("click", callHogshit);
   el.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => send({ type: "vote", yes: b.dataset.vote === "1" })));
 }
-function callHogshit() {
-  const g = view?.game;
-  if (g?.kind !== "hs" || !g.last || g.last.seat === view.me || g.finished.includes(view.me) || g.stage === "vote") return;
-  send({ type: "bs" });
+const canCall = (g = view?.game) => g?.kind === "hs" && view.phase === "playing" && !!g.last && g.last.seat !== view.me && !g.finished.includes(view.me) && g.stage !== "vote";
+function callHogshit() { if (canCall() && !busy) send({ type: "bs" }); }
+$("#hsBtn").onclick = callHogshit;
+$("#viewBtn").onclick = () => setRaised(!world.handRaised);
+// The HOGSHIT button and the view-cards button live outside the prompt, so they never move or vanish mid-turn.
+function renderFixedButtons() {
+  const g = view?.game, table = view?.phase === "playing" || view?.phase === "over";
+  $("#hsBtn").hidden = !(table && g?.kind === "hs" && !g.finished.includes(view.me));
+  $("#hsBtn").disabled = !canCall() || busy;
+  const holding = table && handKeys().size > 0;
+  $("#viewBtn").hidden = !holding || world.handRaised;
 }
 
 function renderOver() {
@@ -556,15 +577,23 @@ function doGesture(g) {
   world.gesture(view.me, g);
   send({ type: "gesture", g, yaw, pitch });
 }
-function syncSoundButtons() {
-  $("#musicBtn").setAttribute("aria-pressed", String(audio.music));
-  $("#musicBtn").classList.toggle("off", !audio.music);
-  $("#sfxBtn").setAttribute("aria-pressed", String(audio.sfxOn));
-  $("#sfxBtn").classList.toggle("off", !audio.sfxOn);
+// Settings: music and sound sliders and the graphics level, kept on this device.
+function syncSettings() {
+  $("#musicVol").value = settings.music; $("#musicOut").textContent = settings.music + "%";
+  $("#sfxVol").value = settings.sfx; $("#sfxOut").textContent = settings.sfx + "%";
+  for (const b of document.querySelectorAll("#gfxPick button")) b.classList.toggle("on", Number(b.dataset.gfx) === settings.gfx);
 }
-$("#musicBtn").onclick = () => { audio.unlock(); audio.setMusic(!audio.music); localStorage.setItem(KEY.music, audio.music ? "on" : "off"); syncSoundButtons(); };
-$("#sfxBtn").onclick = () => { audio.unlock(); audio.setSfx(!audio.sfxOn); localStorage.setItem(KEY.sfx, audio.sfxOn ? "on" : "off"); syncSoundButtons(); };
-syncSoundButtons();
+$("#settingsBtn").onclick = () => { syncSettings(); $("#settings").showModal(); };
+$("#musicVol").oninput = (e) => { settings.music = Number(e.target.value); audio.unlock(); audio.setMusicVolume(settings.music / 100); localStorage.setItem(KEY.music, settings.music); syncSettings(); };
+$("#sfxVol").oninput = (e) => { settings.sfx = Number(e.target.value); audio.unlock(); audio.setSfxVolume(settings.sfx / 100); localStorage.setItem(KEY.sfx, settings.sfx); syncSettings(); };
+$("#sfxVol").onchange = () => audio.sfx("cardFlip");
+for (const b of document.querySelectorAll("#gfxPick button")) b.onclick = () => {
+  settings.gfx = Number(b.dataset.gfx);
+  localStorage.setItem(KEY.gfx, settings.gfx);
+  world.setGraphics(settings.gfx);
+  if (view) { tableKey = ""; onState(view); }
+  syncSettings();
+};
 
 addEventListener("keydown", (e) => {
   if (e.target.closest("input, select, textarea") || !view || view.phase === "lobby") return;

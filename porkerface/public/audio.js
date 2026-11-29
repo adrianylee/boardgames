@@ -15,6 +15,7 @@ export function createAudio(options = {}) {
   let iv = 0;
   let heartNext = 0;
   let offUntil = 0;
+  let musicVol = 1, sfxVol = 1;
   let master, sfxBus, musicGain, mlp, trem, lfo, lfoAmp, dg, dlp, d1, d2, noiseBuf;
 
   const mtof = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -493,9 +494,9 @@ export function createAudio(options = {}) {
     master.connect(comp);
     comp.connect(lim);
     lim.connect(ctx.destination);
-    sfxBus = g(sfxOn ? 0.9 : 0);
+    sfxBus = g(sfxOn ? 0.9 * sfxVol : 0);
     sfxBus.connect(master);
-    musicGain = g(musicOn ? 0.22 : 0);
+    musicGain = g(musicOn ? 0.22 * musicVol : 0);
     musicGain.connect(master);
     mlp = ctx.createBiquadFilter();
     mlp.type = 'lowpass';
@@ -749,13 +750,18 @@ export function createAudio(options = {}) {
       if (!built) return;
       const now = ctx.currentTime;
       musicGain.gain.cancelScheduledValues(now);
-      musicGain.gain.setTargetAtTime(musicOn ? 0.22 : 0, now, 0.2);
+      musicGain.gain.setTargetAtTime(musicOn ? 0.22 * musicVol : 0, now, 0.2);
       offUntil = now + 1;
     },
     setSfx(on) {
       sfxOn = !!on;
-      if (built) sfxBus.gain.setTargetAtTime(sfxOn ? 0.9 : 0, ctx.currentTime, 0.02);
+      if (built) sfxBus.gain.setTargetAtTime(sfxOn ? 0.9 * sfxVol : 0, ctx.currentTime, 0.02);
     },
+    // Volume sliders: 0 to 1, where 0 is the same as switching the channel off.
+    setMusicVolume(v) { musicVol = clamp(Number(v) || 0, 0, 1); this.setMusic(musicVol > 0); },
+    setSfxVolume(v) { sfxVol = clamp(Number(v) || 0, 0, 1); this.setSfx(sfxVol > 0); },
+    get musicVolume() { return musicOn ? musicVol : 0; },
+    get sfxVolume() { return sfxOn ? sfxVol : 0; },
     get music() { return musicOn; },
     // `sfx` is the effect function, so the toggle state lives on sfxOn.
     get sfxOn() { return sfxOn; },

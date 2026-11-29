@@ -1,11 +1,11 @@
-// One pig model with six breed looks. Every pig shares the same body plan; breeds change skin, spots, hair, ears and size.
+// One pig model with six breed looks. Every pig shares the same body plan; breeds change skin, hair, ears and size.
 import * as THREE from "three";
 
 export const SEAT_COLORS = ["#e0453a", "#3b82e6", "#3fb35c", "#f0c43a", "#a05ae0", "#f08a2c", "#2ec4c4", "#e85aa8", "#8bc34a", "#f5f0e6"];
 export const PIG_LOOKS = [
   { breed: "Landrace", skin: 0xf2b5ab, snout: 0xe89a90, size: 1.1, ears: "flop", hair: null },
   { breed: "Berkshire", skin: 0x2b2930, snout: 0xf2ece4, size: 0.86, ears: "up", hair: "mohawk", points: 0xf2ece4 },
-  { breed: "Piétrain", skin: 0xf3dbd0, snout: 0xe6b8aa, size: 1.0, ears: "up", hair: "curl", spots: 0x6a4a3a },
+  { breed: "Large White", skin: 0xf7ddd4, snout: 0xeeb1a6, size: 1.05, ears: "up", hair: null },
   { breed: "Duroc", skin: 0xa4502b, snout: 0x8a3f22, size: 1.04, ears: "flop", hair: "tuft" },
   { breed: "Mangalica", skin: 0xc9a77c, snout: 0x8b6a4c, size: 0.96, ears: "up", hair: "wool" },
   { breed: "Hampshire", skin: 0x24232a, snout: 0x3a3840, size: 1.16, ears: "up", hair: "bristle", belt: 0xf4efe8 },
@@ -18,7 +18,7 @@ const BODY = new THREE.SphereGeometry(1, 28, 20), BALL = new THREE.SphereGeometr
 const lerp = (a, b, k) => a + (b - a) * k;
 const CARD_HELD = new THREE.BoxGeometry(0.17, 0.24, 0.004).translate(0, 0.12, 0), COASTER_HELD = new THREE.CylinderGeometry(0.11, 0.11, 0.024, 24).translate(0, 0, -0.11);
 
-// Points on the ellipsoid surface with their normals, for spots and wool.
+// Points on the ellipsoid surface with their normals, for wool.
 function surface(rand, radii, filter = () => true) {
   for (;;) {
     const u = rand() * 2 - 1, th = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
@@ -50,32 +50,10 @@ export function pigMods(name) {
   return { fat: FAT.has(n), tall: TALL.has(n) };
 }
 
-// Flat painted patches on the skin, so the Piétrain looks spotted rather than lumpy.
-function spotTexture(rand, skin, spot) {
-  const c = document.createElement("canvas");
-  c.width = 512; c.height = 256;
-  const g = c.getContext("2d");
-  g.fillStyle = "#" + new THREE.Color(skin).getHexString();
-  g.fillRect(0, 0, 512, 256);
-  g.fillStyle = "#" + new THREE.Color(spot).getHexString();
-  for (let k = 0; k < 16; k++) {
-    const x = rand() * 512, y = 60 + rand() * 140, r = 14 + rand() * 22;
-    g.beginPath();
-    for (let a = 0; a <= 24; a++) {
-      const t = (a / 24) * Math.PI * 2, w = r * (0.8 + 0.25 * Math.sin(t * 3 + k));
-      g.lineTo(x + Math.cos(t) * w * 1.3, y + Math.sin(t) * w * 0.8);
-    }
-    g.fill();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = THREE.RepeatWrapping;
-  return t;
-}
-
-export function makePig(index, color, mods = {}) {
+// `detail` 2 adds flat painted touches (blush, inner ears, brows, split hooves) for the High graphics setting.
+export function makePig(index, color, mods = {}, detail = 2) {
   const look = PIG_LOOKS[index], rand = seeded(97 + index * 131);
-  const skin = look.spots ? mat(0xffffff, { map: spotTexture(rand, look.skin, look.spots) }) : mat(look.skin), snoutMat = mat(look.snout), dark = mat(0x161214, { roughness: 0.4 }), white = mat(0xffffff, { roughness: 0.3 });
+  const skin = mat(look.skin), snoutMat = mat(look.snout), dark = mat(0x161214, { roughness: 0.4 }), white = mat(0xffffff, { roughness: 0.3 });
   const scarf = mat(color, { roughness: 0.6 });
   const root = new THREE.Group(), pig = new THREE.Group();
   root.add(pig);
@@ -253,10 +231,38 @@ export function makePig(index, color, mods = {}) {
     hair.add(t);
   }
 
+  if (detail >= 2) {
+    // Everything here lies flat on the skin: decals a hair above the surface, never bumps.
+    const decal = (color, opacity = 1) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, transparent: opacity < 1, opacity, polygonOffset: true, polygonOffsetFactor: -2 });
+    const blush = decal(0xff7a8a, 0.55), inner = decal(new THREE.Color(look.snout).offsetHSL(0, 0.1, -0.05)), brow = decal(0x2a1a18);
+    for (const sx of [-1, 1]) {
+      const b = new THREE.Mesh(new THREE.CircleGeometry(0.05, 18), blush);
+      b.position.set(sx * 0.2, -0.08, 0.235);
+      b.lookAt(b.position.clone().multiplyScalar(2));
+      head.add(b);
+      const br = new THREE.Mesh(new THREE.PlaneGeometry(0.09, 0.016), brow);
+      br.position.set(sx * 0.12, 0.155, 0.27);
+      br.rotation.set(-0.5, sx * 0.4, -sx * 0.18);
+      head.add(br);
+    }
+    for (const e of ears) {
+      const tri = new THREE.Mesh(new THREE.CircleGeometry(0.06, 3), inner);
+      tri.position.set(0, 0.09, 0.02);
+      tri.rotation.z = Math.PI / 2;
+      e.pivot.add(tri);
+    }
+    const split = decal(0x000000, 0.7);
+    for (const a of arms) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.085), split);
+      line.position.set(0, -0.505, 0);
+      line.rotation.x = -Math.PI / 2;
+      a.pivot.add(line);
+    }
+  }
   pig.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
 
   const flushMats = [skin];
-  const baseColor = new THREE.Color(look.spots ? 0xffffff : look.skin), hot = new THREE.Color(0xff2a10);
+  const baseColor = new THREE.Color(look.skin), hot = new THREE.Color(0xff2a10);
   const st = {
     yaw: 0, pitch: 0, ty: 0, tp: 0, blink: 1 + rand() * 3, chew: 0, flush: 0, tflush: 0, bounce: 0, shake: 0, droop: 0,
     sway: rand() * 6, nod: 0, reach: [null, null], hold: 0, thold: 0, stretch: 0, tstretch: 0, gesture: null,

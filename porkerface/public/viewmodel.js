@@ -64,7 +64,8 @@ export function createViewmodel(camera, { skin, hoof, thick = 1 }) {
   // Where every item rests, in camera space, lowered (an arc at the bottom) and raised (flat rows across the screen).
   function slots(n, halfW, halfH, w) {
     const lowered = [], raised = [];
-    const step = n ? Math.min(0.15, 2.1 / n) : 0, R = 0.3, baseY = -halfH + 0.01;
+    // Lowered, only the top edge of the hand peeks in from the bottom of the screen.
+    const step = n ? Math.min(0.15, 2.1 / n) : 0, R = 0.3, baseY = -halfH - CARD_H * 0.36;
     const fit = (k) => (k > 1 ? Math.min(w * 0.82, (halfW * 2 - w - 0.02) / (k - 1)) : 0);
     let rows = 1, perRow = n, gap = fit(n);
     while (rows < 3 && n > 1 && gap < 0.03) { rows++; perRow = Math.ceil(n / rows); gap = fit(perRow); }

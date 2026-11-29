@@ -287,7 +287,10 @@ export default {
     }
   },
   held(k, i) { return { n: k.model.loser === i ? 0 : k.model.deck[i], kind: "card", mat: k.backMat("pest") }; },
-  myItems(k, v) { return v.game.myHand.map((c) => ({ key: c.id, kind: "card", face: k.cardFace(c).mat, back: k.backMat("pest") })); },
+  myItems(k, v) {
+    const order = (c) => (KIND_ORDER.indexOf(c.k) + 1 || 99) * 2 + (c.royal ? 1 : 0);
+    return [...v.game.myHand].sort((a, b) => order(a) - order(b)).map((c) => ({ key: c.id, kind: "card", face: k.cardFace(c).mat, back: k.backMat("pest") }));
+  },
   frame(k, dt, t, idle) {
     if (P.cupPest) P.cupPest.pest.update(dt);
     if (!P.cup || !k.model?.cup || !idle) return;
@@ -413,51 +416,78 @@ export default {
         return;
       }
       case "over": {
-        const loser = e.loser, s = seats[loser];
+        const loser = e.loser, s = seats[loser], home = s.root.position.clone();
         setFocus(loser);
+        if (P.cup) P.cup.visible = false;
+        // The loser watches it happen to their own pig, from across the table.
+        if (loser === k.me) k.cinematic(at(loser, -1.2, 0, 2.6), home.clone().setY(1.5));
         callout(loser, e.reason === "set" ? "TOO MANY PESTS!" : "OUT OF CARDS!", { big: true });
-        await wait(900);
-        // Every pest on the table wakes up and swarms the loser.
+        await wait(800);
+        // The loser flings their pest cards, which scatter all over the room.
+        s.pig.reach(0, new THREE.Euler(-2.9, 0, 0.4, "YXZ"));
+        s.pig.reach(1, new THREE.Euler(-2.9, 0, -0.4, "YXZ"));
+        s.pig.hop();
+        const mine = new Set(M.rows[loser].map((c) => c.id)), flights = [];
+        for (const [id, m] of P.cards) {
+          if (!mine.has(id)) continue;
+          const a = Math.random() * Math.PI * 2, wall = Math.random() < 0.3, r = wall ? 7.7 : 3.8 + Math.random() * 3.4;
+          const to = new THREE.Vector3(Math.cos(a) * r, wall ? 0.8 + Math.random() * 2.2 : 0.02, Math.sin(a) * r);
+          flights.push({ m, from: m.position.clone(), to, q0: m.quaternion.clone(), spin: new THREE.Vector3(Math.random() * 14, Math.random() * 14, Math.random() * 14), wall, a });
+        }
+        k.sfx("whoosh");
+        await tween(1.2, (t) => flights.forEach((f) => {
+          f.m.position.lerpVectors(f.from, f.to, t);
+          f.m.position.y += Math.sin(t * Math.PI) * 2.2;
+          f.m.rotation.set(f.spin.x * t, f.spin.y * t, f.spin.z * t);
+        }), (x) => x);
+        for (const f of flights) if (f.wall) f.m.rotation.set(Math.PI / 2, 0, -f.a - Math.PI / 2);
+        s.pig.reach(0, null); s.pig.reach(1, null);
+        await wait(500);
+        // Every pest card in the room comes alive at once.
         const swarm = [];
         for (const [id, m] of P.cards) {
           const info = M.rows.flat().find((c) => c.id === id);
           if (!info) continue;
           const pest = makePest(info.k, info.royal);
-          pest.root.position.copy(m.position).setY(T);
-          pest.root.scale.setScalar(0.2);
+          pest.root.position.copy(m.position);
+          pest.root.scale.setScalar(0.05);
           k.scene.add(pest.root);
           k.live.add(pest);
-          pest.walking = true;
-          swarm.push({ pest, from: m.position.clone().setY(T), off: new THREE.Vector3((Math.random() - 0.5) * 0.9, 0, (Math.random() - 0.5) * 0.5) });
+          pest.frenzy = 1;
+          k.emitParticles("dust", m.position.clone().add(new THREE.Vector3(0, 0.1, 0)), 4, { size: 0.3, vy: 0.4 });
           k.props.remove(m);
+          swarm.push({ pest, from: m.position.clone(), phase: Math.random() * Math.PI * 2, h: Math.random() });
         }
         P.cards.clear();
-        M.deck[loser] = 0;
         k.sfx("skitter");
-        await tween(0.6, (t) => swarm.forEach((w) => w.pest.root.scale.setScalar(k.lerp(0.2, 0.8, t))));
-        const target = at(loser, 2.05, 0, T);
-        await tween(1.3, (t) => swarm.forEach((w, j) => {
-          const kk = Math.min(1, Math.max(0, t * 1.4 - (j % 6) * 0.06));
-          const to = target.clone().add(w.off);
-          w.pest.root.position.lerpVectors(w.from, to, k.easeIO(kk));
-          w.pest.root.lookAt(to.x, w.pest.root.position.y, to.z);
-        }));
-        for (const w of swarm) w.pest.frenzy = 1;
-        s.pig.shake(3);
-        bubble(loser, "AAAAH!", 2000);
-        k.sfx("squeal");
-        for (let j = 0; j < 8; j++) {
-          for (const w of swarm) w.pest.root.position.y = T + Math.abs(Math.sin(j * 1.7 + w.off.x * 9)) * 0.45;
-          k.emitParticles("dust", s.root.position.clone().setY(1.3), 6, { size: 0.35, vy: 0.5, spread: 0.6 });
-          k.sfx("chomp", { vol: 0.5 });
-          await wait(170);
-        }
-        for (const w of swarm) w.pest.root.position.y = T;
-        const bones = k.showSkeleton(s);
+        await tween(0.5, (t) => swarm.forEach((w) => w.pest.root.scale.setScalar(k.lerp(0.05, 0.55, t))));
+        // They whip up into a tornado around the loser.
+        k.sfx("buzz");
+        s.pig.shake(4);
+        s.pig.flush(0.8);
+        bubble(loser, "AAAAH!", 2400);
+        let bones = null;
+        const spin = (t, pull) => swarm.forEach((w) => {
+          const h = w.h * 2.8, ang = w.phase + t * 9 * (1 + w.h * 0.6), r = 0.35 + w.h * 0.75;
+          const spot = new THREE.Vector3(home.x + Math.cos(ang) * r, 0.3 + h + Math.sin(t * 7 + w.phase) * 0.08, home.z + Math.sin(ang) * r);
+          w.pest.root.position.lerpVectors(w.from, spot, pull);
+          w.pest.root.rotation.y = -ang;
+        });
+        await tween(0.9, (t) => spin(t * 0.9, k.easeIO(t)), (x) => x);
+        await tween(2.6, (t) => {
+          spin(0.9 + t * 2.6, 1);
+          if (Math.random() < 0.35) k.emitParticles("smoke", home.clone().setY(0.4 + Math.random() * 2.5), 1, { size: 0.6, vy: 0.6, vx: 2.5, life: 0.9, spread: 1.2 });
+          if (!bones && t > 0.55) { bones = k.showSkeleton(s); k.sfx("squeal"); }
+        }, (x) => x);
         k.sfx("lose");
-        await tween(0.8, (t) => swarm.forEach((w) => w.pest.root.scale.setScalar(0.8 * (1 - t))));
+        // The tornado blows apart and the pests scatter away.
+        await tween(0.8, (t) => swarm.forEach((w) => {
+          const away = w.pest.root.position.clone().sub(home).setY(0).normalize();
+          w.pest.root.position.addScaledVector(away, 0.12);
+          w.pest.root.scale.setScalar(0.55 * (1 - t));
+        }), (x) => x);
         for (const w of swarm) { k.scene.remove(w.pest.root); k.live.delete(w.pest); }
-        await wait(1600);
+        await wait(1400);
         await tween(1.8, (t) => bones.userData.mats.forEach((m) => { m.opacity = 1 - t; }));
         bones.visible = false;
         return;
