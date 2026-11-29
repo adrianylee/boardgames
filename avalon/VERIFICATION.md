@@ -18,8 +18,16 @@ Live local transport was verified with `node avalon/test/transport-smoke.mjs htt
 
 The parent task visually inspected all four styles in the in-app browser and used demo controls to propose a Team, cast all seven votes, submit Quest cards, and resolve a Quest. That inspection found missing Athlete racer identifiers and low-contrast 3D action labels. The final visual recheck confirmed real portraits for every Athlete seat and readable 3D action labels. A real room-creation check confirmed that all optional role and module checkboxes initially remain off, and saving Excalibur changes the host's game to Expanded.
 
-No Cloudflare deployment was performed. Storage mocks do not establish deployed Durable Object behavior. Plot draw frequencies remain a disclosed source gap because the supplied rulebook omits the physical deck’s exact multiplicities.
+The hub release was deployed through the repository workflow. Storage mocks alone do not establish deployed Durable Object behavior. Plot draw frequencies remain a disclosed source gap because the supplied rulebook omits the physical deck’s exact multiplicities.
 
 The latest Dossier browser check confirmed allegiance and Plot timing symbols, a public owned Plot card, and a resolved Quest record containing both revealed Success symbols and Message totals. The five-seat authenticated transport check was repeated successfully after these changes.
 
 One clarification remains open: the printed Messenger backup says a qualifying team may apply its fifth-Quest effect. The current implementation applies it automatically. A private optional decision and a way to resolve disagreement within a team await the user's ruling; this behavior is not certified as the complete printed rule.
+
+## Hub release
+
+The release at `c718ce041b804943f75361da147bbd70f204a2d4` was pushed to GitHub main. The [Cloudflare workflow](https://github.com/adrianylee/boardgames/actions/runs/46117060717) completed successfully for Modern Art, Avalon, the hub, and the merged Crew branch. The actual deployed [Dossier table](https://avalon.beancryptomogul.workers.dev/?style=dossier) passed the transport smoke with five authenticated seats. The browser submitted a Team proposal and reached voting. Both deployed probes checked create/join, invalid-token rejection, valid resume, non-host start rejection, host start broadcast, private-state protection, and unknown-command rejection.
+
+The deployed hub displayed both game names inside their cover images with their actual game art. Secret Hitler appeared under Extras with its original cover and external link. The integrated release suite passed all 163 tests, including the merged Crew and Wavelength checks; seven separate Avalon source probes also passed.
+
+The smoke script uses the API shared by the local server and Worker. A local-only `/api/health` assertion was removed after confirming the deployed Worker does not define that route. Game endpoint assertions remain unchanged. Deployed persistence was exercised by seat resume, without claiming a forced Worker restart.

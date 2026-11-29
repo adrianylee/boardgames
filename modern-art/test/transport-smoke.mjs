@@ -8,9 +8,6 @@ async function post(path, body) {
   const response = await fetch(origin + path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   return {status: response.status, data: await response.json()};
 }
-const health = await fetch(origin + '/api/health');
-assert.equal(health.status, 200);
-assert.equal((await health.json()).ok, true);
 const html = await fetch(origin + '/');
 assert.equal(html.status, 200);
 assert.match(await html.text(), /<html/i);
@@ -75,7 +72,7 @@ try {
   clients[0].messages.length = 0;
   clients[0].socket.send(JSON.stringify({type: 'unknown-command'}));
   await until(clients[0], m => m.type === 'error');
-  console.log(JSON.stringify({origin, players: count, passed: ['served table', 'health', 'distinct authenticated seats', 'invalid resume rejected', 'valid resume preserved', 'non-host start rejected', 'host start broadcast', 'server-only deck excluded', 'unknown action rejected']}, null, 2));
+  console.log(JSON.stringify({origin, players: count, passed: ['served table', 'distinct authenticated seats', 'invalid resume rejected', 'valid resume preserved', 'non-host start rejected', 'host start broadcast', 'server-only deck excluded', 'unknown action rejected']}, null, 2));
 } finally {
   for (const {socket} of sockets) socket.close();
 }
