@@ -1,5 +1,6 @@
 // One pig model with six breed looks. Every pig shares the same body plan; breeds change skin, hair, ears and size.
 import * as THREE from "three";
+import { roundedCard } from "./cardgeo.js";
 
 export const SEAT_COLORS = ["#e0453a", "#3b82e6", "#3fb35c", "#f0c43a", "#a05ae0", "#f08a2c", "#2ec4c4", "#e85aa8", "#8bc34a", "#f5f0e6"];
 export const PIG_LOOKS = [
@@ -7,7 +8,7 @@ export const PIG_LOOKS = [
   { breed: "Berkshire", skin: 0x2b2930, snout: 0xf2ece4, size: 0.86, ears: "up", hair: "mohawk", points: 0xf2ece4 },
   { breed: "Large White", skin: 0xf7ddd4, snout: 0xeeb1a6, size: 1.05, ears: "up", hair: null },
   { breed: "Duroc", skin: 0xa4502b, snout: 0x8a3f22, size: 1.04, ears: "flop", hair: "tuft" },
-  { breed: "Mangalica", skin: 0xc9a77c, snout: 0x8b6a4c, size: 0.96, ears: "up", hair: "wool" },
+  { breed: "Tamworth", skin: 0xe0904c, snout: 0xc77a3e, size: 0.98, ears: "up", hair: null },
   { breed: "Hampshire", skin: 0x24232a, snout: 0x3a3840, size: 1.16, ears: "up", hair: "bristle", belt: 0xf4efe8 },
 ];
 
@@ -16,31 +17,8 @@ function seeded(seed) { return () => { seed = (seed * 16807) % 2147483647; retur
 const ease = (k, dt) => 1 - Math.exp(-k * dt);
 const BODY = new THREE.SphereGeometry(1, 28, 20), BALL = new THREE.SphereGeometry(1, 16, 12);
 const lerp = (a, b, k) => a + (b - a) * k;
-const CARD_HELD = new THREE.BoxGeometry(0.17, 0.24, 0.004).translate(0, 0.12, 0), COASTER_HELD = new THREE.CylinderGeometry(0.11, 0.11, 0.024, 24).translate(0, 0, -0.11);
+const CARD_HELD = roundedCard(0.17, 0.24, 0.0146, "z").translate(0, 0.12, 0), COASTER_HELD = new THREE.CylinderGeometry(0.11, 0.11, 0.024, 24).translate(0, 0, -0.11);
 
-// Points on the ellipsoid surface with their normals, for wool.
-function surface(rand, radii, filter = () => true) {
-  for (;;) {
-    const u = rand() * 2 - 1, th = rand() * Math.PI * 2, s = Math.sqrt(1 - u * u);
-    const n = new THREE.Vector3(s * Math.cos(th), u, s * Math.sin(th));
-    if (!filter(n)) continue;
-    return { p: new THREE.Vector3(n.x * radii.x, n.y * radii.y, n.z * radii.z), n: new THREE.Vector3(n.x / radii.x, n.y / radii.y, n.z / radii.z).normalize() };
-  }
-}
-function addWool(parent, rand, radii, center, color, count, r0) {
-  const geo = new THREE.IcosahedronGeometry(1, 1), inst = new THREE.InstancedMesh(geo, mat(color, { roughness: 0.95, flatShading: true }), count);
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), tint = new THREE.Color();
-  for (let i = 0; i < count; i++) {
-    const { p } = surface(rand, radii, (v) => v.y > -0.6);
-    const r = r0 * (0.7 + rand() * 0.6);
-    q.setFromEuler(new THREE.Euler(rand() * 3, rand() * 3, rand() * 3));
-    m4.compose(p.add(center), q, new THREE.Vector3(r, r, r));
-    inst.setMatrixAt(i, m4);
-    inst.setColorAt(i, tint.set(color).offsetHSL(0, 0, (rand() - 0.5) * 0.12));
-  }
-  inst.castShadow = true;
-  parent.add(inst);
-}
 
 // A seated pig, facing +z. The root sits on the floor at the stool; the table edge is about 0.62 in front of it.
 // Some regulars get a custom pig: the names are matched case-insensitively, so every client builds the same pig.
@@ -100,7 +78,6 @@ export function makePig(index, color, mods = {}, detail = 2) {
     band.position.copy(bodyC);
     pig.add(band);
   }
-  if (look.hair === "wool") addWool(pig, rand, bodyR, bodyC, look.skin, 150, 0.075);
 
   const tail = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.018, 6, 16, Math.PI * 1.7), skin);
   tail.position.set(0, 0.98, -0.4 * (mods.fat ? 1.7 : 1));
@@ -149,7 +126,6 @@ export function makePig(index, color, mods = {}, detail = 2) {
     cheek.position.set(sx * 0.17, -0.1, 0.14);
     head.add(cheek);
   }
-  if (look.hair === "wool") addWool(head, rand, new THREE.Vector3(0.33, 0.3, 0.31), new THREE.Vector3(0, 0.03, -0.04), look.skin, 46, 0.06);
 
   const snout = new THREE.Group();
   snout.position.set(0, -0.04, 0.3);

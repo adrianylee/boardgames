@@ -2,11 +2,12 @@
 // pepper burns. Lowered, the hand is an arc peeking up from the bottom of the screen; raised (Space), the cards lie in
 // flat rows sized to the screen, so even a huge hand stays readable. Cards always draw over the hooves.
 import * as THREE from "three";
+import { roundedCard } from "./cardgeo.js";
 
 const ease = (k, dt) => 1 - Math.exp(-k * dt);
 const lerp = (a, b, k) => a + (b - a) * k;
 const CARD_W = 0.1, CARD_H = 0.14, COASTER_W = 0.12;
-const CARD = new THREE.BoxGeometry(CARD_W, CARD_H, 0.0012), COASTER = new THREE.CylinderGeometry(COASTER_W / 2, COASTER_W / 2, 0.012, 32).rotateX(Math.PI / 2);
+const CARD = roundedCard(CARD_W, CARD_H, CARD_W * 0.086, "z"), COASTER = new THREE.CylinderGeometry(COASTER_W / 2, COASTER_W / 2, 0.012, 32).rotateX(Math.PI / 2);
 const ARM = new THREE.CylinderGeometry(0.045, 0.055, 1, 12).translate(0, 0.5, 0).rotateX(Math.PI / 2);
 const DEPTH = 0.56;
 
@@ -51,7 +52,7 @@ export function createViewmodel(camera, { skin, hoof, thick = 1 }) {
       if (!m || m.userData.face !== x.face) {
         if (m) fan.remove(m);
         const e = overlay(edge), f = overlay(x.face), b = overlay(x.back);
-        m = x.kind === "coaster" ? new THREE.Mesh(COASTER, [e, f, b]) : new THREE.Mesh(CARD, [e, e, e, e, f, b]);
+        m = x.kind === "coaster" ? new THREE.Mesh(COASTER, [e, f, b]) : new THREE.Mesh(CARD, [f, b]);
         m.userData = { face: x.face, pick: { kind: "hand", seat: x.key } };
         m.position.set(0, -0.6, -0.66);
         fan.add(m);

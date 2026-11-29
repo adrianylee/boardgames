@@ -1,94 +1,159 @@
-// Plain Pest Poker cards: one solid colour per pest and a simple cream picture of the same 3D pest, so every card is
-// easy to tell apart at a glance. Royal cards get a gold frame and keep their gold crown.
+// Pest Poker card faces in the style of the original deck: a near-black card with rounded corners, a torn-edged
+// picture panel washed in each pest's colours, the pest itself in the middle, and a small silhouette of the pest in
+// every corner. No text, so the colours and silhouettes do the identifying.
 import * as THREE from "three";
-import { makePest, PESTS } from "./pests.js";
+import { makePest } from "./pests.js";
 
-const W = 256, H = 360;
-let shot = null;
-function snapshot(info) {
-  if (!shot) {
+export const CARD_RADIUS = 22;
+const W = 256, H = 360, INK = "#15141c";
+// Panel gradient (top light, bottom dark), an extra glow colour for variation, and the corner silhouette colour.
+const LOOK = {
+  cockroach: { top: "#ffb347", bottom: "#c2361b", glow: "#ffd37a", icon: "#ff5a36" },
+  mosquito: { top: "#b8c4f2", bottom: "#2e3f94", glow: "#e2dcff", icon: "#b49cf2" },
+  fly: { top: "#9df0ee", bottom: "#127c94", glow: "#e6fffd", icon: "#3fd4e4" },
+  lice: { top: "#fbf38a", bottom: "#b8a51e", glow: "#fffbd0", icon: "#c9d53a" },
+  rat: { top: "#f6e4c4", bottom: "#a8805a", glow: "#fff4e0", icon: "#e8a88a" },
+  scorpion: { top: "#fbf7e2", bottom: "#b9b48a", glow: "#ffffff", icon: "#a6e6c6" },
+  spider: { top: "#eef3f8", bottom: "#6d7a8e", glow: "#ffffff", icon: "#f4f6fa" },
+  stinkbug: { top: "#e6f57a", bottom: "#3f9a34", glow: "#f6ffc4", icon: "#f0e63a" },
+  joker: { top: "#4a3d63", bottom: "#100c1a", glow: "#7a5fa6", icon: "#ffd84a" },
+  blank: { top: "#cfd2d8", bottom: "#7d828c", glow: "#eef0f4", icon: "#c4c8d0" },
+};
+
+let rig = null;
+function snapshot(info, view) {
+  if (!rig) {
     const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(220, 220);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 2.4));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x554455, 2.2));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
     sun.position.set(2, 3, 2);
     scene.add(sun);
-    cam.position.set(1.4, 1.5, 2.2);
-    cam.lookAt(0, 0.28, 0);
-    shot = { renderer, scene, cam, cream: new THREE.MeshStandardMaterial({ color: 0xfff4dc, roughness: 0.7, flatShading: true }) };
+    rig = { renderer, scene, cam };
   }
-  const pest = makePest(info.k, info.royal);
-  pest.root.traverse((o) => {
-    if (!o.isMesh || o.material.isMeshBasicMaterial || o.material.metalness >= 0.5) return;
-    o.material = o.material.transparent ? new THREE.MeshStandardMaterial({ color: 0xfff4dc, transparent: true, opacity: 0.6, side: THREE.DoubleSide }) : shot.cream;
-  });
-  if (info.k === "rat" || info.k === "scorpion") pest.root.scale.setScalar(0.82);
-  pest.root.rotation.y = -0.55;
+  const { renderer, scene, cam } = rig, pest = makePest(info.k, info.royal);
+  if (view === "icon") {
+    // A flat silhouette seen from above, tinted the pest's corner colour.
+    const flat = new THREE.MeshBasicMaterial({ color: LOOK[info.k].icon });
+    pest.root.traverse((o) => { if (o.isMesh) o.material = flat; });
+    cam.position.set(0, 2.5, 0.001);
+    cam.lookAt(0, 0, 0);
+    cam.fov = 26;
+  } else {
+    if (info.k === "rat" || info.k === "scorpion") pest.root.scale.setScalar(0.8);
+    pest.root.rotation.y = -0.55;
+    cam.position.set(0.95, 1.05, 1.5);
+    cam.lookAt(0, 0.26, 0);
+    cam.fov = 30;
+  }
+  cam.updateProjectionMatrix();
   pest.update(0.3);
-  shot.scene.add(pest.root);
-  shot.renderer.render(shot.scene, shot.cam);
-  shot.scene.remove(pest.root);
-  return shot.renderer.domElement;
+  scene.add(pest.root);
+  renderer.render(scene, cam);
+  scene.remove(pest.root);
+  const c = document.createElement("canvas");
+  c.width = c.height = 220;
+  c.getContext("2d").drawImage(renderer.domElement, 0, 0);
+  return c;
+}
+const icons = new Map(), arts = new Map();
+const cached = (map, key, make) => map.get(key) ?? map.set(key, make()).get(key);
+
+const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const seedOf = (info) => [...info.k].reduce((a, ch) => a + ch.charCodeAt(0) * 31, 7) + (info.royal ? 99 : 0);
+// The torn picture panel: a ragged inset rectangle with notches cut at the corners for the silhouettes.
+function panelPath(g, seed) {
+  const rand = seeded(seed), x0 = 30, y0 = 44, x1 = W - 30, y1 = H - 44, notch = 34;
+  const pts = [];
+  const edge = (ax, ay, bx, by, n) => { for (let i = 0; i < n; i++) { const t = i / n; pts.push([ax + (bx - ax) * t + (rand() - 0.5) * 7, ay + (by - ay) * t + (rand() - 0.5) * 7]); } };
+  edge(x0 + notch, y0, x1 - notch, y0, 14);
+  pts.push([x1 - notch + 4, y0 + 6], [x1 - 6, y0 + notch - 4]);
+  edge(x1, y0 + notch, x1, y1 - notch, 20);
+  pts.push([x1 - 6, y1 - notch + 4], [x1 - notch + 4, y1 - 6]);
+  edge(x1 - notch, y1, x0 + notch, y1, 14);
+  pts.push([x0 + notch - 4, y1 - 6], [x0 + 6, y1 - notch + 4]);
+  edge(x0, y1 - notch, x0, y0 + notch, 20);
+  pts.push([x0 + 6, y0 + notch - 4], [x0 + notch - 4, y0 + 6]);
+  g.beginPath();
+  pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
 }
 
-const rounded = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
-function label(g, text, y, size) {
-  g.font = `900 ${size}px Nunito, "Arial Rounded MT Bold", sans-serif`;
-  g.textAlign = "center";
-  g.lineJoin = "round";
-  g.lineWidth = 7;
-  g.strokeStyle = "rgba(20,14,30,0.85)";
-  g.strokeText(text, W / 2, y, W - 34);
-  g.fillStyle = "#ffffff";
-  g.fillText(text, W / 2, y, W - 34);
-}
-
-export function drawSimplePestCard(g, info) {
-  const p = PESTS[info.k] ?? PESTS.blank, gold = "#f4c430";
+export function drawPestCardFace(g, info) {
+  const k = LOOK[info.k] ? info.k : "blank", look = LOOK[k], seed = seedOf({ ...info, k });
   g.clearRect(0, 0, W, H);
-  rounded(g, 0, 0, W, H, 22);
-  g.fillStyle = info.royal ? gold : "#fffaf0";
+  g.beginPath();
+  g.roundRect(0, 0, W, H, CARD_RADIUS);
+  g.fillStyle = info.royal ? "#2a2010" : INK;
   g.fill();
-  rounded(g, 10, 10, W - 20, H - 20, 16);
-  g.fillStyle = info.k === "blank" ? "#9a9aa2" : p.color;
-  g.fill();
-  if (info.k !== "blank") g.drawImage(snapshot(info), 18, 34, 220, 220);
-  else { g.strokeStyle = "rgba(255,255,255,0.6)"; g.setLineDash([10, 10]); g.lineWidth = 5; g.strokeRect(58, 70, 140, 170); g.setLineDash([]); }
-  label(g, (info.royal ? "Royal " : "") + p.name, 300, info.royal ? 30 : 36);
-  // A corner index, like a playing card, so the pest still reads when the card is mostly covered in your hand.
-  const code = { cockroach: "ROACH", mosquito: "MOSQ", stinkbug: "STINK", scorpion: "SCORP", joker: "JOKER", blank: "NONE" }[info.k] ?? p.name.toUpperCase();
+  if (info.royal) { g.lineWidth = 6; g.strokeStyle = "#f4c430"; g.beginPath(); g.roundRect(3, 3, W - 6, H - 6, CARD_RADIUS - 2); g.stroke(); }
+
   g.save();
-  g.translate(34, 30);
-  g.rotate(Math.PI / 2);
-  g.font = "900 24px Nunito, sans-serif";
-  g.textAlign = "left";
-  g.lineWidth = 6;
-  g.strokeStyle = "rgba(20,14,30,0.85)";
-  g.strokeText((info.royal ? "♛ " : "") + code, 0, 0);
-  g.fillStyle = "#ffffff";
-  g.fillText((info.royal ? "♛ " : "") + code, 0, 0);
+  panelPath(g, seed);
+  g.clip();
+  const grad = g.createLinearGradient(0, 40, 0, H - 40);
+  grad.addColorStop(0, look.top);
+  grad.addColorStop(1, look.bottom);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+  // A soft glow behind the pest and a darker floor wash, for the painted depth of the originals.
+  const glow = g.createRadialGradient(W * 0.45, H * 0.38, 10, W * 0.45, H * 0.38, 150);
+  glow.addColorStop(0, look.glow + "cc");
+  glow.addColorStop(1, look.glow + "00");
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(0,0,0,0.18)";
+  g.beginPath();
+  g.ellipse(W / 2, H - 70, 120, 34, 0, 0, Math.PI * 2);
+  g.fill();
+  if (k === "blank") {
+    g.fillStyle = "rgba(255,255,255,0.55)";
+    g.font = "bold 120px Georgia, serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText("?", W / 2, H / 2);
+    g.textBaseline = "alphabetic";
+  } else {
+    const art = cached(arts, k + (info.royal ? "*" : ""), () => snapshot({ ...info, k }, "art"));
+    g.shadowColor = "rgba(10,8,20,0.55)";
+    g.shadowOffsetX = 4;
+    g.shadowOffsetY = 6;
+    g.drawImage(art, (W - 250) / 2, 62, 250, 250);
+    g.shadowColor = "transparent";
+  }
   g.restore();
-  if (info.k === "joker") label(g, "any pest but Royal", 334, 18);
-  if (info.k === "blank") label(g, "always wrong", 334, 18);
+  g.lineWidth = 3;
+  g.strokeStyle = "rgba(0,0,0,0.35)";
+  panelPath(g, seed);
+  g.stroke();
+
+  if (k !== "blank") {
+    const icon = cached(icons, k, () => snapshot({ k }, "icon")), s = 46;
+    for (const [x, y, r] of [[8, 8, 0], [W - 8 - s, 8, 0], [8, H - 8 - s, Math.PI], [W - 8 - s, H - 8 - s, Math.PI]]) {
+      g.save();
+      g.translate(x + s / 2, y + s / 2);
+      g.rotate(r);
+      g.drawImage(icon, -s / 2, -s / 2, s, s);
+      g.restore();
+    }
+  }
 }
 
-export function drawSimplePestBack(g) {
+export function drawPestCardBack(g) {
   g.clearRect(0, 0, W, H);
-  rounded(g, 0, 0, W, H, 22);
-  g.fillStyle = "#1c1430";
+  g.beginPath();
+  g.roundRect(0, 0, W, H, CARD_RADIUS);
+  g.fillStyle = "#5c5c66";
   g.fill();
-  g.strokeStyle = "#e0b54a";
-  g.lineWidth = 8;
-  rounded(g, 16, 16, W - 32, H - 32, 14);
-  g.stroke();
-  g.fillStyle = "#e0b54a";
-  g.font = "bold 120px Georgia, serif";
-  g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText("?", W / 2, H / 2 - 8);
-  g.font = "900 22px Nunito, sans-serif";
-  g.fillText("PEST POKER", W / 2, H - 52);
-  g.textBaseline = "alphabetic";
+  g.strokeStyle = "#17161d";
+  g.lineCap = "round";
+  for (const [x0, y0, x1, y1, w] of [[128, 40, 128, 320, 16], [60, 130, 196, 122, 14], [64, 236, 192, 244, 14]]) {
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  }
 }

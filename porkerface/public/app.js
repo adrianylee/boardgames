@@ -502,6 +502,16 @@ function showResults(r) {
   banner(`The table voted to stop. ${r.finished.map((i, k) => `${k + 1}. ${view.players[i]?.name ?? "?"}`).join("  ")}`, 6000);
 }
 
+// A two-tap button in place of a confirm dialog: the first tap arms it for three seconds, the second does it.
+function armed(btn, label, run) {
+  if (btn.dataset.armed === "1") { btn.dataset.armed = ""; run?.(); return true; }
+  const old = btn.textContent;
+  btn.dataset.armed = "1";
+  btn.textContent = label;
+  setTimeout(() => { btn.dataset.armed = ""; btn.textContent = old; }, 3000);
+  return false;
+}
+
 // ---------------------------------------------------------------- lobby
 function renderLobby() {
   const host = isHost(), o = view.options, n = view.players.length, max = MAX[o.mode];
@@ -512,7 +522,10 @@ function renderLobby() {
       <span class="dot"></span><span class="who"><b>${esc(p.name)}</b>${i === view.me ? " (you)" : ""}<small>${PIG_LOOKS[p.pig].breed}${p.bot ? " · bot" : ""}</small></span>
       ${i === view.host ? '<span class="tag">Host</span>' : ""}${host && i !== view.me ? `<button class="quiet" data-kick="${i}">Remove</button>` : ""}</li>`).join("")
     + (n < max ? `<li class="open"><span class="dot"></span>Open seat (${n}/${max})</li>` : "");
-  $("#seatList").querySelectorAll("[data-kick]").forEach((b) => (b.onclick = () => { if (confirm(`Remove ${name(Number(b.dataset.kick))}?`)) send({ type: "kick", seat: Number(b.dataset.kick) }); }));
+  $("#seatList").querySelectorAll("[data-kick]").forEach((b) => {
+    const seat = Number(b.dataset.kick);
+    b.onclick = () => (view.players[seat]?.bot ? send({ type: "kick", seat }) : armed(b, "Sure?", () => send({ type: "kick", seat })));
+  });
   $("#addBot").hidden = !host || n >= max;
   for (const b of document.querySelectorAll("#modePick button")) {
     const tooMany = n > MAX[b.dataset.mode];
@@ -545,6 +558,10 @@ function renderTools() {
   const pestMode = view?.game?.kind === "pest";
   $("#pestEmotes").hidden = !pestMode;
   if (pestMode && !$("#pestEmotes").childElementCount) {
+    const guide = document.createElement("button");
+    guide.className = "guide-btn"; guide.textContent = "🃏"; guide.title = "Card guide"; guide.setAttribute("aria-label", "Card guide");
+    guide.onclick = openGuide;
+    $("#pestEmotes").append(guide);
     for (const k of KINDS) {
       const b = document.createElement("button");
       b.title = PESTS[k].name; b.setAttribute("aria-label", PESTS[k].name);
@@ -583,6 +600,17 @@ function syncSettings() {
   $("#sfxVol").value = settings.sfx; $("#sfxOut").textContent = settings.sfx + "%";
   for (const b of document.querySelectorAll("#gfxPick button")) b.classList.toggle("on", Number(b.dataset.gfx) === settings.gfx);
 }
+// The card guide: every Pest Poker card face, drawn on first open.
+function openGuide() {
+  const box = $("#guideCards");
+  if (!box.childElementCount) {
+    const cards = [...KINDS.map((k) => ({ k })), ...KINDS.filter((k) => k !== "spider").map((k) => ({ k, royal: true })), { k: "joker" }, { k: "blank" }];
+    box.innerHTML = cards.map((c) => `<figure><img src="${world.cardImage(c)}" alt=""><figcaption>${c.royal ? "Royal " : ""}${c.k === "joker" ? "Shadow Joker" : c.k === "blank" ? "Nothing" : PESTS[c.k].name}</figcaption></figure>`).join("");
+  }
+  $("#rules").close();
+  $("#cardGuide").showModal();
+}
+$("#openGuide").onclick = openGuide;
 $("#settingsBtn").onclick = () => { syncSettings(); $("#settings").showModal(); };
 $("#musicVol").oninput = (e) => { settings.music = Number(e.target.value); audio.unlock(); audio.setMusicVolume(settings.music / 100); localStorage.setItem(KEY.music, settings.music); syncSettings(); };
 $("#sfxVol").oninput = (e) => { settings.sfx = Number(e.target.value); audio.unlock(); audio.setSfxVolume(settings.sfx / 100); localStorage.setItem(KEY.sfx, settings.sfx); syncSettings(); };
@@ -669,7 +697,7 @@ $("#copyInvite").onclick = (e) => copyInvite(e.currentTarget);
 $("#shareCopy").onclick = (e) => copyInvite(e.currentTarget);
 $("#rulesBtn").onclick = () => $("#rules").showModal();
 $("#leaveBtn").onclick = () => {
-  if (!confirm("Leave this table?")) return;
+  if (!armed($("#leaveBtn"), "✓?")) return;
   if (view?.phase === "lobby" && !isHost()) send({ type: "leave" });
   localStorage.removeItem(KEY.seat(view?.code ?? ""));
   location.href = "/";

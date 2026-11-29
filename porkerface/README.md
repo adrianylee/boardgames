@@ -24,7 +24,7 @@ while more than six pigs are at the table.
   them, and then the table votes to play on (the winner spectates) or go back
   to the lobby.
 
-Every seat gets a pig breed (Landrace, Berkshire, Large White, Duroc, Mangalica,
+Every seat gets a pig breed (Landrace, Berkshire, Large White, Duroc, Tamworth,
 Hampshire; breeds repeat past six pigs) and its own colour. Your cards or
 coasters sit in your hooves at the bottom of the screen: click to pick, Space
 to raise them (other pigs see your cards cover your eyes, never what you pick).

@@ -6,7 +6,8 @@ import { makePig, makeSkeleton, makeBacon, pigMods, SEAT_COLORS, PIG_LOOKS } fro
 import { makePest } from "./pests.js";
 import { createViewmodel } from "./viewmodel.js";
 import { drawPigCard, drawPigBack, CARD_W, CARD_H } from "./cardart.js";
-import { drawSimplePestCard, drawSimplePestBack } from "./pestcards.js";
+import { drawPestCardFace, drawPestCardBack } from "./pestcards.js";
+import { roundedCard } from "./cardgeo.js";
 import { buildRoom } from "./room.js";
 import pepperMode from "./mode-pepper.js";
 import pestMode from "./mode-pest.js";
@@ -155,7 +156,8 @@ export function createWorld(canvas, labelsEl, hooks) {
 
   // ---------------------------------------------------------------- seats, pigs, labels
   let seats = [], me = 0, n = 0, mode = null, model = null, vm = null, view = null, myMods = {};
-  const seatAngle = (i) => ((i - me) * Math.PI * 2) / n;
+  // Seats run clockwise seen from above: the pig after you sits on your left.
+  const seatAngle = (i) => (-(i - me) * Math.PI * 2) / n;
   const dirOf = (i) => new THREE.Vector3(Math.sin(seatAngle(i)), 0, Math.cos(seatAngle(i)));
   const sideOf = (i) => { const d = dirOf(i); return new THREE.Vector3(d.z, 0, -d.x); };
   const at = (i, r, side = 0, y = T) => dirOf(i).multiplyScalar(r).add(sideOf(i).multiplyScalar(side)).setY(y);
@@ -255,26 +257,25 @@ export function createWorld(canvas, labelsEl, hooks) {
     if (!coasterTex.has(key)) coasterTex.set(key, new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, s) => drawCoaster(g, s, face, color)).tex, roughness: 0.55 }));
     return coasterTex.get(key);
   }
-  const cardEdge = new THREE.MeshStandardMaterial({ color: 0xf3ead8 });
   const backs = {
-    pest: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawSimplePestBack(g)).tex, roughness: 0.6 }),
-    pig: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPigBack(g)).tex, roughness: 0.6 }),
+    pest: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPestCardBack(g)).tex, roughness: 0.6, alphaTest: 0.5 }),
+    pig: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPigBack(g)).tex, roughness: 0.6, alphaTest: 0.5 }),
   };
   const faces = new Map();
   const isPig = (info) => "r" in info;
   function cardFace(info) {
     const key = isPig(info) ? `p${info.r}.${info.s}` : info.k + (info.royal ? "*" : "");
     if (!faces.has(key)) {
-      const { tex, canvas: c } = canvasTex(CARD_W, CARD_H, (g) => (isPig(info) ? drawPigCard(g, info) : drawSimplePestCard(g, info)));
-      faces.set(key, { url: null, canvas: c, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }) });
+      const { tex, canvas: c } = canvasTex(CARD_W, CARD_H, (g) => (isPig(info) ? drawPigCard(g, info) : drawPestCardFace(g, info)));
+      faces.set(key, { url: null, canvas: c, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, alphaTest: 0.5 }) });
     }
     return faces.get(key);
   }
   const backMat = (kind) => backs[kind];
-  const cardGeo = new THREE.BoxGeometry(0.17, 0.004, 0.24);
+  const cardGeo = roundedCard(0.17, 0.24, 0.0146);
   function makeCard(info, kind = info && isPig(info) ? "pig" : "pest") {
     const face = info ? cardFace(info).mat : backs[kind];
-    const m = new THREE.Mesh(cardGeo, [cardEdge, cardEdge, face, backs[kind], cardEdge, cardEdge]);
+    const m = new THREE.Mesh(cardGeo, [face, backs[kind]]);
     m.castShadow = true; m.receiveShadow = true;
     return m;
   }
