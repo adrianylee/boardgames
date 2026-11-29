@@ -38,7 +38,7 @@ The following copied modules retain their original bytes and are checked by `tes
 
 - `magical-athlete/public/art.js` and `art-1.js` provide the racer art kit and drawings.
 - `dutch-blitz/public/art.js` and `rules.js` provide the original SVG figure and motif objects.
-- `coup/public/index.html` supplies the complete hidden SVG portrait sprite, extracted into `public/art/coup.svg`.
+- The Dossier portraits are original SVG generated in `public/art/avalon.js`, one per role.
 
 The layouts, council tokens, and CSS 3D scene are new code. No raster image generation was used.
 
