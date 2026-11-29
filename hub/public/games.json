@@ -566,5 +566,16 @@
     "url": "https://avalon.beancryptomogul.workers.dev/?style=dossier",
     "bg": "#35261d",
     "cover": { "type": "image", "src": "covers/avalon.svg" }
+  },
+  {
+    "id": "dnup",
+    "name": "DNUP",
+    "kind": "Climbing cards",
+    "blurb": "Play matching sets to beat the table, then rotate your hand so every card shows its other number.",
+    "players": "2–5",
+    "time": "20 min",
+    "url": "https://dnup.beancryptomogul.workers.dev/",
+    "bg": "#0c1b33",
+    "cover": { "type": "image", "src": "covers/dnup.webp" }
   }
 ]

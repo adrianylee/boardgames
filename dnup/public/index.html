@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNUP · Harbor Lights</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+<body>
+<header><h1>DNUP <span>Harbor Lights</span></h1><span id="connection">No room connected</span></header>
+<p id="notice" role="note">Provisional deck. Paired values and player-count removal groups are synthetic until an official inventory is imported.</p>
+<section id="connect">
+  <div class="join"><label>Your name <input id="name" maxlength="20" value="Player"></label><button id="create">Create table</button><label>Room code <input id="code" maxlength="4" autocomplete="off"></label><button id="join">Join table</button></div>
+  <div class="legend"><span id="sample"></span><p><strong>The lit half counts.</strong> This card plays as a 7. The dark half shows what it becomes when rotated, here a 3. Each number is printed twice, upright and upside down, so it reads from any side of the table. A bar under the number marks 6 and 9.</p></div>
+</section>
+<p id="error" role="alert"></p><main id="game" aria-live="polite"></main>
+<details><summary>Rules</summary><p>On your turn, your previous set in the current play area is discarded. Then play a matching set, add exactly one matching card to an opponent’s set, take one opponent’s set, or rotate your entire hand.</p><p>Only one set of each size may remain on the table. A new or enlarged set must have a higher active value than any other set of that size. A beaten set returns to its owner rotated, unless that player has already finished, when it is discarded. Every card taken from the table rotates.</p><p>The first player out earns two tokens and leaves their set in play. The second player out earns one token and ends the round. Reaching four tokens wins immediately.</p><p>With two players, each player takes two consecutive turns, first in Area 1, then Area 2. The starred 1/5 holder opens with only their Area 2 turn. Your own areas can clash. Taking or adding still targets an opponent. Emptying your hand wins the round. Win two rounds to win the game.</p><p>The starred 1/5 holder starts each round and may play any legal action. Card orientation is preserved until a whole-hand rotation or a move from table to hand. Scores and public sets are visible; other hands remain private.</p><p>On every card the lit half is the active value. The dark half is the value after rotation.</p></details>
+<script type="module" src="app.js"></script>
+</body></html>
