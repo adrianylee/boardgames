@@ -155,12 +155,26 @@ export class Room {
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;
+      this.armWindow();
       await this.persist();
       for (const w of this.ctx.getWebSockets()) if (!next.players.some((p) => p.id === w.deserializeAttachment()?.id)) w.close(4002, "Removed from the table");
       this.broadcast();
     } catch (e) {
       try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
     }
+  }
+  // A Psychic Probe window closes on the server clock, so the roll resolves even if nobody acts.
+  armWindow() {
+    clearTimeout(this.windowTimer);
+    const w = this.s?.window;
+    if (!w) return;
+    this.windowTimer = setTimeout(async () => {
+      if (this.s?.window?.until !== w.until) return;
+      try { const next = structuredClone(this.s); act(next, waitingOn(next), { type: "resolve" }); this.record.state = next; } catch {}
+      this.armWindow();
+      await this.persist();
+      this.broadcast();
+    }, Math.max(0, w.until - Date.now()) + 20);
   }
   async webSocketClose(ws) {
     try { ws.close(); } catch {}
