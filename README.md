@@ -19,6 +19,7 @@ that links to every game.
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
 | `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
+| `party-plaza/` | Party Plaza: Lantern Mansion, Candy Orchard and Plaza Chase in one room | `party-plaza` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game
