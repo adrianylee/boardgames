@@ -62,8 +62,8 @@ export const PIECES = { cities: 5, starports: 5, ships: 15, envoys: 10 };
 
 // ---- Map -------------------------------------------------------------------------------------------------
 // Six sectors in a ring, numbered clockwise from the top. Each has a gate (on the inner ring) and three planets,
-// a/b/c in clockwise order. Planets in a sector touch their neighbours; across sector lines they touch unless a
-// rift separates them (rifts lie on the 6|1, 1|2, 3|4 and 4|5 lines).
+// a/b/c in clockwise order. A planet touches its own gate and its neighbours in the same sector, and nothing else:
+// the only way across a sector line is gate to gate.
 const PLANETS = {
   1: [["arms", 2], ["fuel", 1], ["alloy", 2]],
   2: [["psi", 1], ["arms", 1], ["artifact", 2]],
@@ -72,7 +72,6 @@ const PLANETS = {
   5: [["arms", 1], ["artifact", 1], ["psi", 2]],
   6: [["alloy", 1], ["fuel", 2], ["psi", 1]],
 };
-export const RIFTS = [[6, 1], [1, 2], [3, 4], [4, 5]];
 
 export function buildMap() {
   const systems = {};
@@ -90,7 +89,6 @@ export function buildMap() {
     for (const L of "abc") link(`g${s}`, `${s}${L}`);
     link(`${s}a`, `${s}b`);
     link(`${s}b`, `${s}c`);
-    if (!RIFTS.some(([x, y]) => x === s && y === n)) link(`${s}c`, `${n}a`);
   }
   return systems;
 }
@@ -129,7 +127,7 @@ export const SYNDICATES = [
   { id: "s09", name: "Tanker Combine", suit: "fuel", raid: 2, effect: "interest", text: "Siphon (Build): gain 1 Fuel. Prelude: discard this to fill your empty resource slots with Fuel, stealing it from rivals once the supply runs out." },
   { id: "s10", name: "Transit Union", suit: "fuel", raid: 2, effect: "union", unionSuit: "transit", text: "Prelude: tuck this beside a face-up Transit card played this round. At round end, take that card into your hand and discard this." },
   { id: "s11", name: "Warfare Union", suit: "arms", raid: 2, effect: "union", unionSuit: "warfare", text: "Prelude: tuck this beside a face-up Warfare card played this round. At round end, take that card into your hand and discard this." },
-  { id: "s12", name: "Brig Keepers", suit: "arms", raid: 2, effect: "brig-keepers", text: "Ransom (Build): release any number of your captives to gain 1 resource of your choice for each. Sentence (Influence): turn any number of your captives into trophies. Prelude: discard this to place 3 ships in a system you control." },
+  { id: "s12", name: "Brig Jailers", suit: "arms", raid: 2, effect: "brig-jailers", text: "Ransom (Build): release any number of your captives to gain 1 resource of your choice for each. Sentence (Influence): turn any number of your captives into trophies. Prelude: discard this to place 3 ships in a system you control." },
   { id: "s13", name: "Outriders", suit: "arms", raid: 2, effect: "outriders", text: "After you roll in battle, reroll up to one skirmish die per Arms you hold (resources and cards). Prelude: discard this to place 3 ships in a system you control." },
   { id: "s14", name: "Council Marshals", suit: "arms", raid: 2, effect: "marshals", text: "Detain (Battle): capture every rival envoy on one Council card where rivals have fewer envoys than you hold Arms. Prelude: discard this to place 3 ships in a system you control." },
   { id: "s15", name: "Sworn Marines", suit: "arms", raid: 3, effect: "loyal", text: "You may spend any resource as Arms, and Infamy never stops you spending Arms in your prelude. If you take Infamy, keep this card. Prelude: discard this to place 3 ships in a system you control." },

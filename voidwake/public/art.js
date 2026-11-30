@@ -1,5 +1,5 @@
 // Voidwake art: original SVG icons, resource colours and the board geometry shared by the HUD and the 3D board.
-import { DICE as RAW_DICE, buildMap, RIFTS } from "./data.js";
+import { DICE as RAW_DICE, buildMap } from "./data.js";
 
 export const IC = {
   alloy: '<path d="M3 18 6.6 10h10.8L21 18Z"/><path d="M6.6 10 8.6 6h6.8l2 4Z" opacity=".65"/>',
@@ -67,5 +67,5 @@ export function ALL_SYSTEMS(out = [], viewMap = null) {
   }
   return { systems, byId, sectors, center: { x: 0, y: 0, r: 0.22 } };
 }
-// Rifts sit between planet c of one sector and planet a of the next.
-export const RIFT_PAIRS = RIFTS.map(([a, b]) => [`${a}c`, `${b}a`]);
+// Every sector line is a wall between planet c of one sector and planet a of the next.
+export const RIFT_PAIRS = [1, 2, 3, 4, 5, 6].map((s) => [`${s}c`, `${(s % 6) + 1}a`]);
