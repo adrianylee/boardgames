@@ -4,8 +4,8 @@ The hub (`hub/`, Worker `boardgames`) owns accounts, lobbies and stats. Each gam
 
 ## How a game is played from a lobby
 
-1. The host picks a game card and presses Start. The `Party` Durable Object records a match in D1 and signs one ticket per player with `PARTY_SECRET`. A ticket holds the match id, a 4-letter room code, the roster and the player's seat.
-2. The lobby page loads the game in an iframe at `<game origin>/?ticket=…`. `party-embed.js` posts the ticket to `/api/party/seat`. The game Worker checks the signature, builds the room from the roster the first time (the party host is the table host), and returns a normal seat token. The game client then resumes that seat as it always has.
+1. The host picks a game card and presses Start. The `Party` Durable Object records a match in D1 and signs one ticket per player with that game's key. A ticket holds the match id, a 4-letter room code, the roster, the player's seat and `a` (autostart).
+2. The lobby page loads the game in an iframe at `<game origin>/?ticket=…`. `party-embed.js` posts the ticket to `/api/party/seat`. The game Worker checks the signature, builds the room from the roster the first time (the party host is the table host), and returns a normal seat token. The game client then resumes that seat as it always has. Once everyone on the roster has the table open, `autoStart` presses the game's own Start, so the lobby's Start is the only one. A game that needs setup first (adding bots, choosing options) gets `"setup": true` in `games.json`, and its own Start stays in charge.
 3. When `result(state)` turns non-null, the game Worker sends a signed report to the hub through its `PLATFORM` service binding. It retries until delivered. A "play again" inside the game sends another report with the next `seq`.
 4. The hub turns the report into stats rows (see `hub/src/stats.js`) unless the match is closed. A match closes when the party returns to the lobby or the host leaves, so abandoned games never count.
 
@@ -30,17 +30,22 @@ For games on the shared vanilla room plumbing (most of the shelf):
    ```html
    <script src="/party-embed.js" data-app="/app.js" data-seat="local:azul-seat-{code}" data-room-param data-status="#roundTag, #bagTag"></script>
    ```
-   `data-seat` says where the client keeps its seat (`local:<key>` stores the token, `session:<key>` stores the seat JSON). Add `data-room-param` if the client reads `?room=`, and `data-module` if the app is an ES module. `data-status` lists elements whose text becomes banner chips.
+   `data-seat` says where the client keeps its seat (`local:<key>` stores the token, `session:<key>` stores the seat JSON). Add `data-room-param` if the client reads `?room=`, and `data-module` if the app is an ES module. `data-status` lists elements whose text becomes banner chips. `data-hide` lists the game's own invite links and room codes outside its top bar, since the lobby owns inviting.
 4. Add `"party": true` to the game in `hub/public/games.json` (and `"bots": true` if it can fill seats with bots). `hub/test/enrolled.test.js` checks every enrolled game.
 
 Games with their own worker (Catan, Decrypto, the React games and others) need the same four pieces wired by hand.
 
 ## Local development
 
-`cd hub && npm install && npm run dev` starts the hub on :8787 and every enrolled game on its own port, connected through wrangler's dev registry. It writes a shared `PARTY_SECRET` into each `.dev.vars`.
+`cd hub && npm install && npm run dev` starts the hub on :8787 and every enrolled game on its own port, connected through wrangler's dev registry. It writes the hub's `PARTY_SECRET` and each game's own derived key into their `.dev.vars`. `node scripts/e2e-local.mjs` then checks the lobby end to end (one Start, a rename reaching the lobby and leaderboard, switching games).
+
+## Keys
+
+The hub holds the master `PARTY_SECRET`. Each game holds only `gameKey(master, gameId)` from `shared/party/server.js`, so a leak from one game cannot forge tickets or results for any other.
 
 ## Before the first deploy
 
 - Create the D1 database (`wrangler d1 create boardgames`) and put its id in `hub/wrangler.jsonc`.
-- Set the same secret on the hub and every enrolled game: `wrangler secret put PARTY_SECRET`.
+- Set `PARTY_SECRET` on the hub, and on each enrolled game set its derived key (print it with `node -e "import('./shared/party/server.js').then(async (m) => console.log(await m.gameKey(process.argv[1], process.argv[2])))" <master> <game-id>`): `wrangler secret put PARTY_SECRET`.
+- For Google sign-in, create an OAuth client (type Web application) in Google Cloud, add `https://<hub host>/api/auth/google/callback` as a redirect URI, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub. Without them the Google button stays hidden.
 - Deploy the hub first, since game deploys need the `boardgames` service to exist.

@@ -11,6 +11,17 @@ export async function sign(secret, payload) {
   return `${body}.${b64url(await crypto.subtle.sign("HMAC", await key(secret), enc.encode(body)))}`;
 }
 
+// Each game Worker holds only its own key, derived from the hub's secret, so a leaked game key cannot forge tickets
+// or results for any other game. The hub derives the same key to sign that game's tickets and check its reports.
+export async function gameKey(master, game) {
+  return b64url(await crypto.subtle.sign("HMAC", await key(master), enc.encode(`game:${game}`)));
+}
+
+// Reads a token's payload without checking it, only to learn which game's key to verify it with.
+export function peek(token) {
+  try { return JSON.parse(new TextDecoder().decode(unb64url(String(token).split(".")[0]))); } catch { throw Error("Invalid ticket."); }
+}
+
 export async function verify(secret, token) {
   const [body, mac] = String(token ?? "").split(".");
   if (!body || !mac || !secret) throw Error("Invalid ticket.");
@@ -26,6 +37,17 @@ export function seatRoom(ticket, { createRoom, join }) {
   const s = createRoom(ticket.c, host.n, host.p);
   for (const p of rest) join(s, p.n, p.p);
   return s;
+}
+
+// The lobby's Start is the only Start: once every person on the roster has the table open, the table host starts the
+// game, and "play again" inside the game starts the next one the same way. A game that needs setup first (bots,
+// options) is flagged "setup" in hub/public/games.json; its ticket has a: false and its own Start stays in charge.
+export function autoStart(record, online, act) {
+  const s = record.state;
+  if (!record.party?.auto || s.phase !== "lobby" || !s.players.every((p) => p.bot || online.includes(p.id))) return;
+  const next = structuredClone(s);
+  try { act(next, s.host, { type: "start" }); } catch { return; }
+  record.state = next;
 }
 
 // Call after every state change. Queues a signed report the first time `result(state)` is non-null for this game,

@@ -1,8 +1,9 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
-import { verify } from "../../shared/party/server.js";
+import { verify, peek, gameKey } from "../../shared/party/server.js";
 import { parseResult, outcomes } from "./stats.js";
 import { GAMES } from "./games.js";
+import * as google from "./google.js";
 export { Party } from "./party.js";
 
 const json = (v, status = 200, headers = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -43,7 +44,24 @@ async function startSession(env, req, userId) {
 async function currentUser(env, req) {
   const token = cookie(req, "sid");
   if (!token) return null;
-  return env.DB.prepare("SELECT u.id, u.username, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
+  const u = await env.DB.prepare("SELECT u.id, u.username, u.email, u.pw_hash != '' AS has_password, u.google_sub IS NOT NULL AS google FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
+  return u && { id: u.id, username: u.username, email: u.email, hasPassword: !!u.has_password, google: !!u.google };
+}
+
+// Google identity -> account: an existing link signs in, a signed-in player links Google to their account, and anyone
+// else gets a new account with a suggested username they can change in Settings.
+async function googleAccount(env, req, identity) {
+  const linked = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(identity.sub).first();
+  if (linked) return { id: linked.id, created: false };
+  const me = await currentUser(env, req);
+  if (me) {
+    await env.DB.prepare("UPDATE users SET google_sub = ?, email = COALESCE(email, ?) WHERE id = ?").bind(identity.sub, identity.email, me.id).run();
+    return { id: me.id, created: false };
+  }
+  const id = crypto.randomUUID();
+  const username = await google.suggestUsername(identity, async (n) => !!(await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(n).first()));
+  await env.DB.prepare("INSERT INTO users (id, username, email, pw_hash, pw_salt, created_at, google_sub) VALUES (?, ?, ?, '', '', ?, ?)").bind(id, username, identity.email, Date.now(), identity.sub).run();
+  return { id, created: true };
 }
 
 function gameOrigins(env) {
@@ -56,7 +74,24 @@ const letters = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v)
 
 async function routes(req, env, url) {
   const p = url.pathname, body = () => req.json();
-  if (p === "/api/me") return json({ user: await currentUser(env, req), games: gameOrigins(env) });
+  if (p === "/api/me") return json({ user: await currentUser(env, req), games: gameOrigins(env), google: google.configured(env) });
+
+  if (p === "/api/auth/google") {
+    if (!google.configured(env)) return json({ error: "Google sign-in is not set up yet." }, 501);
+    return google.begin(env, url);
+  }
+  if (p === "/api/auth/google/callback") {
+    try {
+      const { identity, next, clear } = await google.finish(env, req, url);
+      const { id, created } = await googleAccount(env, req, identity);
+      const headers = new Headers({ Location: created ? `${next}${next.includes("?") ? "&" : "?"}welcome=1` : next });
+      headers.append("Set-Cookie", await startSession(env, req, id));
+      headers.append("Set-Cookie", clear);
+      return new Response(null, { status: 302, headers });
+    } catch (e) {
+      return new Response(null, { status: 302, headers: { Location: `/?auth_error=${encodeURIComponent(e.message)}` } });
+    }
+  }
 
   if (p === "/api/signup" && req.method === "POST") {
     const b = await body(), username = checkUsername(b.username);
@@ -71,6 +106,7 @@ async function routes(req, env, url) {
   if (p === "/api/login" && req.method === "POST") {
     const b = await body();
     const u = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(String(b.username ?? "").trim()).first();
+    if (u && !u.pw_hash) return json({ error: "This account signs in with Google." }, 401);
     if (!u || (await pbkdf2(String(b.password ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Wrong username or password." }, 401);
     return json({ user: { id: u.id, username: u.username, email: u.email } }, 200, { "Set-Cookie": await startSession(env, req, u.id) });
   }
@@ -81,7 +117,7 @@ async function routes(req, env, url) {
   }
 
   if (p === "/api/internal/result" && req.method === "POST") {
-    const t = await verify(env.PARTY_SECRET, (await body()).token);
+    const token = (await body()).token, t = await verify(await gameKey(env.PARTY_SECRET, peek(token).game), token);
     const result = parseResult(t.result);
     const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
     if (!match || match.status !== "live" || match.game !== t.game) return json({ error: "Match is closed." }, 409);
@@ -112,7 +148,7 @@ async function routes(req, env, url) {
   }
   if (p === "/api/account" && req.method === "POST") {
     const b = await body(), u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
-    if ((await pbkdf2(String(b.current ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Your current password is wrong." }, 401);
+    if (b.password && u.pw_hash && (await pbkdf2(String(b.current ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Your current password is wrong." }, 401);
     if (b.username != null && b.username !== u.username) {
       const name = checkUsername(b.username);
       if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ? AND id != ?").bind(name, user.id).first()) return json({ error: "That username is taken." }, 409);
@@ -124,7 +160,7 @@ async function routes(req, env, url) {
       const salt = newSalt();
       await env.DB.prepare("UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?").bind(await pbkdf2(b.password, salt), salt, user.id).run();
     }
-    return json({ user: await env.DB.prepare("SELECT id, username, email FROM users WHERE id = ?").bind(user.id).first() });
+    return json({ user: await currentUser(env, req) });
   }
   if (p === "/api/stats/me") {
     const { results } = await env.DB.prepare("SELECT game, mode, kind, SUM(won) AS wins, COUNT(*) AS played FROM results WHERE user_id = ? GROUP BY game, mode, kind ORDER BY game, mode").bind(user.id).all();

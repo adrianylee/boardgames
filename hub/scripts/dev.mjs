@@ -1,9 +1,11 @@
 // Runs the platform and every party-enabled game locally, each in its own `wrangler dev`, wired together through
 // wrangler's dev registry (the games' PLATFORM service binding finds the local hub). Writes .dev.vars with a shared
-// PARTY_SECRET on first run and applies the D1 migrations to the local database.
+// PARTY_SECRET on first run (each game gets only its own derived key), keeps any other lines such as the Google
+// OAuth client, and applies the D1 migrations to the local database.
 import fs from "node:fs";
 import path from "node:path";
 import { spawn, execFileSync } from "node:child_process";
+import { gameKey } from "../../shared/party/server.js";
 
 const hub = path.resolve(import.meta.dirname, "..");
 const root = path.resolve(hub, "..");
@@ -13,11 +15,12 @@ const ports = Object.fromEntries(games.map((g, i) => [g.id, 8791 + i]));
 const folder = (id) => (fs.existsSync(path.join(root, id, "wrangler.jsonc")) ? id : null);
 
 const varsFile = path.join(hub, ".dev.vars");
-const secret = fs.existsSync(varsFile) ? fs.readFileSync(varsFile, "utf8").match(/PARTY_SECRET=(\S+)/)?.[1] : null;
-const PARTY_SECRET = secret ?? crypto.randomUUID() + crypto.randomUUID();
+const vars = fs.existsSync(varsFile) ? fs.readFileSync(varsFile, "utf8") : "";
+const PARTY_SECRET = vars.match(/^PARTY_SECRET=(\S+)/m)?.[1] ?? crypto.randomUUID() + crypto.randomUUID();
 const origins = Object.fromEntries(games.map((g) => [g.id, `http://localhost:${ports[g.id]}`]));
-fs.writeFileSync(varsFile, `PARTY_SECRET=${PARTY_SECRET}\nGAME_ORIGINS=${JSON.stringify(origins)}\n`);
-for (const g of games) if (folder(g.id)) fs.writeFileSync(path.join(root, g.id, ".dev.vars"), `PARTY_SECRET=${PARTY_SECRET}\n`);
+const kept = vars.split(/\r?\n/).filter((l) => l && !/^(PARTY_SECRET|GAME_ORIGINS)=/.test(l));
+fs.writeFileSync(varsFile, [`PARTY_SECRET=${PARTY_SECRET}`, `GAME_ORIGINS=${JSON.stringify(origins)}`, ...kept].join("\n") + "\n");
+for (const g of games) if (folder(g.id)) fs.writeFileSync(path.join(root, g.id, ".dev.vars"), `PARTY_SECRET=${await gameKey(PARTY_SECRET, g.id)}\n`);
 
 execFileSync(process.execPath, [wrangler, "d1", "migrations", "apply", "boardgames", "--local"], { cwd: hub, stdio: "inherit", env: { ...process.env, CI: "1" } });
 

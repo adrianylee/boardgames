@@ -1,7 +1,7 @@
 // One Durable Object per party (lobby). The party outlives the games played in it: the host picks a game, starts it,
 // and everyone on the roster gets a signed ticket that seats them in that game's own Worker. The host never changes;
 // if the host is gone for HOST_GRACE the party closes and someone makes a new one.
-import { sign } from "../../shared/party/server.js";
+import { sign, gameKey } from "../../shared/party/server.js";
 import { GAMES, fits } from "./games.js";
 
 const HOST_GRACE = 30000;
@@ -115,7 +115,8 @@ export class Party {
           ...roster.map((m) => this.env.DB.prepare("INSERT INTO match_players (match_id, seat, user_id, name) VALUES (?, ?, ?, ?)").bind(id, m.pid, m.userId, m.name)),
         ]);
         const tickets = {};
-        for (const m of roster) tickets[m.pid] = await sign(this.env.PARTY_SECRET, { m: id, g: g.id, c: code, r, you: m.pid, exp: now + TICKET_TTL });
+        const k = await gameKey(this.env.PARTY_SECRET, g.id);
+        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
         p.match = { id, game: g.id, roster: roster.map((m) => m.pid), tickets, over: false, vote: null };
       } else if (a.type === "lobby") {
         if (!p.match) return;
@@ -136,6 +137,11 @@ export class Party {
         v.yes = v.yes.filter((x) => x !== pid); v.no = v.no.filter((x) => x !== pid);
         (a.yes ? v.yes : v.no).push(pid);
         await this.tally();
+      } else if (a.type === "refresh-name") {
+        const m = this.member(pid), u = m?.userId && (await this.env.DB.prepare("SELECT username FROM users WHERE id = ?").bind(m.userId).first());
+        if (!u || u.username === m.name) return;
+        if (p.members.some((x) => x !== m && x.name.toLowerCase() === u.username.toLowerCase())) throw Error("Someone in this lobby already has that name, so you keep your old one here.");
+        m.name = u.username;
       } else if (a.type === "kick") {
         if (!host || a.pid === p.host) throw Error("Only the host can remove someone.");
         if (p.match && !p.match.over && p.match.roster.includes(a.pid)) throw Error("They are in the current game.");

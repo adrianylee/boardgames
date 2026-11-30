@@ -27,7 +27,7 @@ function fit(g, n) {
   return { ok: true, note: "" };
 }
 
-let me = null, origins = {}, games = new Map(), view = null;
+let me = null, googleOn = false, origins = {}, games = new Map(), view = null;
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
 
 // ---------- account ----------
@@ -44,6 +44,7 @@ function openAuth(mode) {
   d.innerHTML = `<form method="dialog" class="sheet-body" id="auth-form" novalidate>
     <h2 id="auth-title">${up ? "Create an account" : "Sign in"}</h2>
     <p class="sheet-note">${up ? "An account lets you host lobbies and keeps your stats. Friends can join your lobby without one." : "Sign in to host a lobby and see rankings."}</p>
+    ${googleOn ? `<a class="btn block" id="au-google" href="/api/auth/google?next=${encodeURIComponent(location.pathname + location.search + location.hash)}">Continue with Google</a><p class="or">or with a username and password</p>` : ""}
     <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
     <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="${up ? "new-password" : "current-password"}" required minlength="8">
     ${up ? `<label for="au-mail">Email <span class="opt">(optional, only for password recovery)</span></label><input id="au-mail" name="email" type="email" autocomplete="email">` : ""}
@@ -63,18 +64,19 @@ function openAuth(mode) {
     } catch (err) { $("#au-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
-  $("#au-name").focus();
+  ($("#au-google") ?? $("#au-name")).focus();
 }
 
-async function openSettings() {
+async function openSettings(welcome = false) {
   const d = $("#settings");
-  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2><h3>Your stats</h3><div id="my-stats" class="stats-list">Loading…</div>
+  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the username <b>${esc(me.username)}</b> from your Google name. Change it below if you like.</p>` : ""}<h3>Your stats</h3><div id="my-stats" class="stats-list">Loading…</div>
     <h3>Account</h3>
     <form id="acct" class="acct" novalidate>
       <label for="ac-name">Username</label><input id="ac-name" name="username" value="${esc(me.username)}" autocomplete="username" maxlength="20">
       <label for="ac-mail">Email <span class="opt">(optional, for password recovery)</span></label><input id="ac-mail" name="email" type="email" value="${esc(me.email ?? "")}" autocomplete="email">
-      <label for="ac-new">New password <span class="opt">(leave blank to keep)</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password" minlength="8">
-      <label for="ac-cur">Current password</label><input id="ac-cur" name="current" type="password" autocomplete="current-password" required>
+      <label for="ac-new">${me.hasPassword ? "New password" : "Set a password"} <span class="opt">(${me.hasPassword ? "leave blank to keep" : "optional, to sign in without Google"})</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password" minlength="8">
+      ${me.hasPassword ? `<label for="ac-cur">Current password <span class="opt">(only needed to change your password)</span></label><input id="ac-cur" name="current" type="password" autocomplete="current-password">` : ""}
+      <p class="muted">${me.google ? "Google sign-in is linked to this account." : googleOn ? `<a class="link" href="/api/auth/google?next=/">Link Google sign-in</a>` : ""}</p>
       <p class="form-error" id="ac-error" role="alert"></p>
       <div class="sheet-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn" type="button" id="ac-close">Close</button><button class="btn quiet" type="button" id="ac-out">Sign out</button></div>
     </form></div>`;
@@ -84,7 +86,14 @@ async function openSettings() {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     if (!f.password) delete f.password;
-    try { ({ user: me } = await api("/api/account", f)); toast("Saved."); renderAccount(); e.target.current.value = ""; e.target.password.value = ""; $("#ac-error").textContent = ""; }
+    try {
+      ({ user: me } = await api("/api/account", f));
+      toast("Saved.");
+      send({ type: "refresh-name" });
+      renderAll();
+      if (e.target.current) e.target.current.value = "";
+      e.target.password.value = ""; $("#ac-error").textContent = "";
+    }
     catch (err) { $("#ac-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
@@ -253,8 +262,13 @@ addEventListener("hub:view", (e) => {
 });
 
 (async () => {
-  const [{ user, games: o }, list] = await Promise.all([api("/api/me"), fetch("/games.json").then((r) => r.json())]);
-  me = user; origins = o; games = new Map(list.map((g) => [g.id, g]));
+  const [{ user, games: o, google }, list] = await Promise.all([api("/api/me"), fetch("/games.json").then((r) => r.json())]);
+  me = user; origins = o; googleOn = google;
+  const params = new URLSearchParams(location.search), authError = params.get("auth_error"), welcome = params.has("welcome");
+  if (authError || welcome) { params.delete("auth_error"); params.delete("welcome"); history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash); }
+  if (authError) toast(authError);
+  games = new Map(list.map((g) => [g.id, g]));
+  if (welcome && me) setTimeout(() => openSettings(true));
   view = location.hash.startsWith("#game/") ? decodeURIComponent(location.hash.slice(6)) : null;
   const s = saved(), invite = new URLSearchParams(location.search).get("party");
   if (s && (!invite || invite.toUpperCase() === s.code)) joinParty(s.code, null, s.token).catch(() => { sessionStorage.removeItem("party-seat"); renderAll(); });

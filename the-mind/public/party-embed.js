@@ -4,6 +4,7 @@
 //   <script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:azul-seat-{code}" data-room-param></script>
 // data-seat is "local:<key>" (stores the token) or "session:<key>" (stores the seat JSON); {code} is the room code.
 // data-status lists elements whose text (score, round) shows as chips in the banner; data-bar overrides the bar selector.
+// data-hide lists the game's own invite links and room codes outside the bar; the lobby owns inviting.
 (async () => {
   const me = document.querySelector('script[src$="party-embed.js"]');
   const cfg = me.dataset;
@@ -20,7 +21,7 @@
   const tell = (msg) => parent.postMessage({ source: "party-game", ...msg }, host);
   const bar = cfg.bar || "#bar, header.top, header.topbar";
   const style = document.createElement("style");
-  style.textContent = `${bar} { display: none !important; }`;
+  style.textContent = `${bar}${cfg.hide ? `, ${cfg.hide}` : ""} { display: none !important; }`;
   document.head.append(style);
 
   try {
