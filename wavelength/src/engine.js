@@ -54,3 +54,10 @@ export function view(s,id,online=[]){
  return {code:s.code,host:s.host,players:colored(s.players).map(p=>({...p,online:online.includes(p.id)})),me:id,phase:s.phase,mode:s.mode,lessExtreme:s.lessExtreme,scores:s.scores,round:s.round,active:s.active,psychic:s.psychic,needle:s.needle,clue:s.clue,spectrum:s.spectrum,target:visible?s.target:null,options:s.psychic===id&&s.phase==='spectrum'?s.options:null,side:s.side,result:s.result,history:s.history,remaining:s.remaining,winner:s.winner,suddenRemaining:s.suddenRemaining,waiting:waitingFor(s)};
 }
 export function waitingFor(s){if(['spectrum','clue','ready'].includes(s.phase))return [s.psychic];if(s.phase==='guess')return members(s,s.active).filter(p=>p.id!==s.psychic).map(p=>p.id);if(s.phase==='side')return members(s,1-s.active).map(p=>p.id);if(s.phase==='reveal')return [...new Set([s.psychic,s.host])];return [s.host];}
+// Party stats: each mode ranks separately. Versus has two teams; co-op succeeds at the first-to-ten mark, since the game itself sets no co-op goal.
+export const COOP_GOAL=10;
+export function result(s){
+ if(s.phase!=='over')return null;
+ if(s.mode==='coop')return {kind:'coop',mode:'coop',players:s.players.map(p=>p.id),success:s.scores[0]>=COOP_GOAL,reached:s.scores[0],goal:COOP_GOAL,of:0};
+ return {kind:'versus',mode:'versus',sides:[0,1].map(t=>({players:s.players.filter(p=>p.team===t).map(p=>p.id),place:s.winner===t?1:2}))};
+}

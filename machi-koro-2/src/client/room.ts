@@ -41,7 +41,19 @@ export function recentRoom() {
   return localStorage.getItem(recentRoomKey);
 }
 
+/** A party lobby opens the table at /?room=<code> inside its own page; invite links use /room/<code>. */
+export function currentRoom() {
+  const fromQuery = new URLSearchParams(location.search).get('room')?.toLowerCase();
+  return roomPath.exec(location.pathname)?.[1]?.toLowerCase() ?? (fromQuery && validRoom.test(fromQuery) ? fromQuery : undefined);
+}
+
 export function savedSeat(roomId: string) {
+  // party-embed.js leaves a lobby seat here; it replaces any older credential kept for the same room code.
+  const ticketed = localStorage.getItem(`machi-party-seat-${roomId}`);
+  if (ticketed) {
+    localStorage.removeItem(`machi-party-seat-${roomId}`);
+    saveSeat(roomId, ticketed);
+  }
   return sessionStorage.getItem(credentialKey(roomId)) ?? localStorage.getItem(credentialKey(roomId));
 }
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, settle } from "../src/engine.js";
+import { createRoom, join, act, view, settle, result } from "../src/engine.js";
 import { BIRDS, BIRD, MATS, inDeck, covers, autoPay, playCost, cachedFood, rankPoints, powerText, BONUS, GOALS } from "../public/rules.js";
 
 const seeded = (seed = 1) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -286,4 +286,19 @@ test("every bird's power resolves on hard tables without errors", async () => {
     } catch (e) { failures.push(`${bird.name} [${bird.power}] ${edge}, ${n}p: ${e.message}`); }
   }
   assert.deepEqual(failures, []);
+});
+
+test("result is null until the game is over, then ranks every seat by the engine's final scores", () => {
+  const { s, rng } = table(3, { europe: true, oceania: true, promos: true }, 5);
+  assert.equal(result(s), null);
+  for (let guard = 0; s.phase === "play" && guard < 20000; guard++) { assert.equal(result(s), null); bot(s, rng); }
+  assert.equal(s.phase, "over");
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), s.players.map((p) => p.id).sort());
+  const placeOf = (i) => r.sides.find((x) => x.players[0] === s.players[i].id).place;
+  for (const i of s.winners) assert.equal(placeOf(i), 1);
+  s.players.forEach((_, i) => { if (!s.winners.includes(i)) assert.ok(placeOf(i) > 1); });
+  s.players.forEach((_, i) => s.players.forEach((_, j) => { if (s.final[i].total > s.final[j].total) assert.ok(placeOf(i) <= placeOf(j)); }));
 });

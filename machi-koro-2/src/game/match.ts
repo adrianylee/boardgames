@@ -569,6 +569,16 @@ export function drawMatch(game: Match) {
   game.version++;
 }
 
+// Party stats: whoever completes the win takes 1st and everyone else shares 2nd. A voted draw has no winner and
+// reports nothing, so a table cannot vote itself a shared win.
+export function result(game: Match) {
+  if (game.phase !== 'finished' || !game.winner) return null;
+  return {
+    kind: 'versus' as const, mode: null,
+    sides: game.players.map(player => ({ players: [player.id], place: player.id === game.winner ? 1 : 2 })),
+  };
+}
+
 export function skipTurn(game: Match) {
   if (game.phase === 'finished') return;
   const player = activePlayer(game);

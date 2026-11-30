@@ -30,3 +30,9 @@ export function waitingOn(s){if(s.phase==='adjudicate'||s.phase==='lobby'||s.pha
 
 export function dictionaryWords(s){return s.phase==='checking'?s.pending.words.map(w=>w.text):[];}
 export function settleDictionary(s,results){check(s.phase==='checking','No OSPD validation is pending.');const invalid=s.pending.words.map(w=>w.text).filter(w=>results[w]!==true);check(!invalid.length,'OSPD does not accept: '+invalid.join(', ')+'. Your tiles have not been committed.');s.log.push('All formed words checked against Merriam-Webster OSPD.');accept(s);}
+// Party stats: every player is their own side; the engine's winners (with its tie-break) share 1st, the rest rank by score.
+export function result(s){
+ if(s.phase!=='over')return null;
+ const place=p=>s.winners.includes(p.id)?1:Math.max(2,1+s.players.filter(q=>q.score>p.score).length);
+ return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:place(p)}))};
+}

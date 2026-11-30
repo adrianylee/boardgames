@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, newGame } from "../src/engine.js";
+import { createRoom, join, act, view, newGame, result } from "../src/engine.js";
 
 function table(seed = 1) {
   const s = createRoom("ABCD", "Ada", "a");
@@ -140,4 +140,15 @@ test("view hides the opponent's rack and both reserves", () => {
   assert.ok(Array.isArray(v.rack));
   assert.equal(typeof v.reserve[1], "number");
   assert.ok(!JSON.stringify(v).includes('"boxed":[['));
+});
+
+test("result is null while playing, then puts the winner first and the other general second", () => {
+  const s = table(); fixed(s, { racks: [[7], [7]] });
+  assert.equal(result(s), null);
+  for (const k of ["bC", "c2", "rC"]) s.stacks[k] = [{ p: 0, v: 1 }];
+  act(s, "a", { type: "place", rack: 0, node: "HR" });
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides, [{ players: ["a"], place: 1 }, { players: ["b"], place: 2 }]);
 });

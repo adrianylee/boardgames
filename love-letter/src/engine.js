@@ -194,3 +194,10 @@ export function view(s, id, online = []) {
     })),
   };
 }
+
+// Party stats: the engine's winners (everyone at the token goal) share 1st; the rest are placed by tokens.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (p, i) => (s.winners.includes(i) ? 1 : 1 + s.winners.length + s.players.filter((q, j) => !s.winners.includes(j) && q.tokens > p.tokens).length);
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(p, i) })) };
+}

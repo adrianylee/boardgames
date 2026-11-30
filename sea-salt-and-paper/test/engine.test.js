@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, buildDeck, scoreCards, scorePlayer, points, DECK } from "../src/engine.js";
+import { createRoom, join, act, view, buildDeck, scoreCards, scorePlayer, points, DECK, result } from "../src/engine.js";
 
 let uid = 1000;
 const c = (t, col = "navy") => ({ id: ++uid, t, c: col });
@@ -192,4 +192,27 @@ test("game ends at the target (2 players: 40)", () => {
   assert.deepEqual(s.winners, [0]);
   act(s, "id0", { type: "rematch" });
   assert.equal(s.phase, "lobby");
+});
+
+test("result: null mid-game, then the winner first and the rest placed by score", () => {
+  const s = table(3);
+  assert.equal(result(s), null);
+  s.players[0].score = 30;
+  s.players[1].score = 12; s.players[2].score = 5;
+  s.players[0].hand = [c("shell"), c("shell"), c("shell"), c("shell"), c("penguin")]; s.step = "play";
+  s.players[1].hand = []; s.players[1].played = []; s.players[2].hand = []; s.players[2].played = [];
+  act(s, "id0", { type: "stop" });
+  assert.equal(s.phase, "over");
+  assert.deepEqual(result(s), { kind: "versus", mode: null, sides: [{ players: ["id0"], place: 1 }, { players: ["id1"], place: 2 }, { players: ["id2"], place: 3 }] });
+  act(s, "id0", { type: "rematch" });
+  assert.equal(result(s), null);
+});
+
+test("result: four mermaids end the game with the caller first", () => {
+  const g = table();
+  g.players[0].hand = [c("mermaid", "white"), c("mermaid", "white"), c("mermaid", "white")];
+  g.discards[0].push(c("mermaid", "white"));
+  act(g, "id0", { type: "takeDiscard", pile: 0 });
+  assert.equal(result(g).sides.find((x) => x.players[0] === "id0").place, 1);
+  assert.equal(result(g).sides.find((x) => x.players[0] === "id1").place, 2);
 });

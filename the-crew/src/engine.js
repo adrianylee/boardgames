@@ -604,4 +604,13 @@ function progressView(s) {
   };
 }
 
+// Party stats: a campaign never ends, so each mission attempt is one game. It reports when the attempt resolves and
+// stays reported through the lobby and back (the same attempt resumes); Retry, Next or a new mission re-arm it.
+export function result(s) {
+  const g = s.game;
+  if (g?.stage !== "result") return null;
+  const done = g.tasks.filter((t) => t.status === "done").length;
+  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: g.result.outcome === "success", reached: done, goal: g.tasks.length, of: g.tasks.length };
+}
+
 export { MISSIONS, TASKS, COLOR_NAME };

@@ -1,5 +1,5 @@
 // Lobby and table logic around the rules engine. Pure functions over plain JSON; the Durable Object persists and broadcasts.
-import { createGame, act as gameAct, view as gameView, waitingOn as gameWaiting, normalizeOpts, SIX_SETS, robotPending, robotStep } from './engine.js';
+import { createGame, act as gameAct, view as gameView, waitingOn as gameWaiting, normalizeOpts, SIX_SETS, robotPending, robotStep, result as gameResult } from './engine.js';
 
 export const MAX_PLAYERS = 8;
 export const COLORS = ['#ff6f59', '#3a6fd8', '#f4b63b', '#2fa7b8', '#b983ff', '#4f9a3c', '#e98bb1', '#8a5a2b'];
@@ -91,3 +91,4 @@ export function waitingOn(s) { return s.phase === 'game' ? gameWaiting(s.game).f
 export const ROBOT_MS = 950;
 export const robotDue = (s) => s.phase === 'game' && robotPending(s.game);
 export function robotTick(s) { return s.phase === 'game' && robotStep(s.game); }
+export const result = (s) => (s.phase === 'game' ? gameResult(s.game) : null);

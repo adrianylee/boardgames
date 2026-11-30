@@ -30,7 +30,7 @@ For games on the shared vanilla room plumbing (most of the shelf):
    ```html
    <script src="/party-embed.js" data-app="/app.js" data-seat="local:azul-seat-{code}" data-room-param data-status="#roundTag, #bagTag"></script>
    ```
-   `data-seat` says where the client keeps its seat (`local:<key>` stores the token, `session:<key>` stores the seat JSON). Add `data-room-param` if the client reads `?room=`, and `data-module` if the app is an ES module. `data-status` lists elements whose text becomes banner chips. `data-hide` lists the game's own invite links and room codes outside its top bar, since the lobby owns inviting.
+   `data-seat` says where the client keeps its seat: `local:<key>` or `session-token:<key>` store the token, `local-json:<key>` or `session:<key>` store the seat JSON. If the game's top bar shows game information (Voidwake's renown track), set `data-bar="none"` to keep it visible and list only its invite and leave controls in `data-hide`. Vite-built games register `shared/party/vite-plugin.mjs` so the embed tag survives the build. Add `data-room-param` if the client reads `?room=`, and `data-module` if the app is an ES module. `data-status` lists elements whose text becomes banner chips. `data-hide` lists the game's own invite links and room codes outside its top bar, since the lobby owns inviting.
 4. Add `"party": true` to the game in `hub/public/games.json` (and `"bots": true` if it can fill seats with bots). `hub/test/enrolled.test.js` checks every enrolled game.
 
 Games with their own worker (Catan, Decrypto, the React games and others) need the same four pieces wired by hand.

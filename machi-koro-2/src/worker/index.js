@@ -5,6 +5,7 @@ import { controlsCommand, postgameCommand, resolveRematch, resolveVote, syncCont
 import { matchView } from '../game/view.ts';
 import { addChat, joinRoom, publicLobby, removeSeat } from './lobby.js';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
+import { PARTY_SEAT, partySeat, partyStep, reportResults, SeatError, seatTicket } from '../party.js';
 
 const ROOM_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 import {
@@ -24,6 +25,8 @@ export default {
     if (url.pathname.startsWith('/api/') && origin && origin !== url.origin) {
       return json({ error: 'Cross-origin access is forbidden.' }, 403);
     }
+
+    if (url.pathname === PARTY_SEAT && request.method === 'POST') return partySeat(request, env);
 
     const isCreate = url.pathname === '/api/rooms' && request.method === 'POST';
     const isConnect = resource === 'rooms' && ROOM_ID.test(roomId) && extra === undefined && request.method === 'GET';
@@ -75,6 +78,19 @@ export class Room extends DurableObject {
       }
     }
 
+    if (pathname === '/party' && request.method === 'POST') {
+      const { ticket, hash } = await request.json();
+      try {
+        const room = seatTicket(storage.get('room'), ticket, hash);
+        this.save(room);
+        await this.scheduleAlarm(room);
+        return json({ ok: true });
+      } catch (error) {
+        if (!(error instanceof SeatError)) throw error;
+        return json({ error: error.message }, error.status);
+      }
+    }
+
     if (!storage.get('room')) return json({ error: 'Room not found.' }, 404);
     if (this.ctx.getWebSockets().length >= 20) {
       return json({ error: 'Too many open connections.' }, 429);
@@ -104,10 +120,15 @@ export class Room extends DurableObject {
           room = storage.get('room');
           if (!room) throw new InputError('This room has expired.');
         }
+        if (room.party && !room.players.some(player => player.tokenHash === hash)) {
+          throw new InputError('This table belongs to a lobby. Ask the host for the lobby link.');
+        }
         const { player, joined } = joinRoom(room, hash, data.name);
-        if (joined) this.save(room);
         socket.serializeAttachment(player.id);
+        const started = partyStep(room, this.onlinePlayers(), this.resolutionDelay());
+        if (joined || started) this.save(room);
         this.broadcast(room);
+        await reportResults(storage, this.env);
         return;
       }
 
@@ -131,10 +152,12 @@ export class Room extends DurableObject {
       } else if (!gameCommand(room, playerId, data, Math.random, this.resolutionDelay(), online)) {
         return;
       }
+      partyStep(room, online, this.resolutionDelay());
       syncControls(room);
       this.save(room);
       if (oldResolution !== room.game?.resolution) await this.scheduleAlarm(room);
       this.broadcast(room);
+      await reportResults(storage, this.env);
     } catch (error) {
       if (!(error instanceof InputError) && !(error instanceof RuleError)) throw error;
       if (socket.readyState === WebSocket.OPEN) {

@@ -1,6 +1,6 @@
 import { displayName, InputError } from './protocol.js';
 
-const SEAT_LIMIT = 5;
+export const SEAT_LIMIT = 5;
 const CHAT_LIMIT = 80;
 
 export function joinRoom(room, tokenHash, name) {

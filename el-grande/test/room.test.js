@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoom, joinRoom, handle, frame, botToMove, botMove, act } from '../src/room.js';
+import { createRoom, joinRoom, partyRoom, handle, frame, botToMove, botMove, act } from '../src/room.js';
 import { createGame, legalCommands, awaitingPlayers } from '../src/engine.js';
 import { bid, force, skipTurn } from './helpers.js';
 
@@ -145,4 +145,18 @@ test('frames carry seat colours, host and only the viewer\'s legal commands', ()
     assert.ok(f.room.seats.every((x) => /^#/.test(x.color)));
     assert.equal(f.legal.length > 0, s.id === now);
   }
+});
+
+test('a lobby party sits down with its own ids, its host at the head and a table sized to fit', () => {
+  const room = partyRoom('WXYZ', [{ p: 'u-host', n: 'Ana' }, { p: 'u-ben', n: 'Ben' }]);
+  assert.deepEqual(room.seats.map((s) => [s.id, s.name]), [['u-host', 'Ana'], ['u-ben', 'Ben']]);
+  assert.equal(room.host, 'u-host');
+  assert.equal(room.settings.seats, 3);
+  assert.throws(() => handle(room, 'u-host', { type: 'start' }), /Fill all 3 seats/);
+  handle(room, 'u-host', { type: 'fill-bots' });
+  handle(room, 'u-host', { type: 'start' }, { random: seeded(4) });
+  assert.equal(room.phase, 'play');
+  assert.deepEqual(room.game.players.map((p) => p.id).slice(0, 2), ['u-host', 'u-ben']);
+  assert.equal(partyRoom('WXYZ', Array.from({ length: 4 }, (_, i) => ({ p: 'u' + i, n: 'P' + i }))).settings.seats, 4);
+  assert.throws(() => partyRoom('WXYZ', Array.from({ length: 6 }, (_, i) => ({ p: 'u' + i, n: 'P' + i }))), /3 to 5/);
 });

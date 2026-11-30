@@ -1,6 +1,7 @@
 // One SQLite Durable Object per table (Room) plus one global Registry that enforces the
 // three-saved-lobbies limit. Rules live in ./engine.js. See PROTOCOL.md for the wire format.
-import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, result } from "./engine.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const MAX_SAVED = 3;
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -13,6 +14,12 @@ const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 const cleanLobby = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 28);
 const validPin = (v) => /^\d{4}$/.test(String(v ?? ""));
 const newToken = () => crypto.randomUUID() + crypto.randomUUID();
+// Party rosters can repeat a display name, which this engine refuses, so later seats get a number.
+const partyJoin = (s, name, id) => {
+  let n = name, k = 1;
+  while (s.players.some((p) => p.name.toLowerCase() === n.toLowerCase())) n = `${name.slice(0, 17)} ${++k}`;
+  join(s, n, id);
+};
 const registry = (env) => env.REGISTRY.get(env.REGISTRY.idFromName("saved-lobbies"));
 const call = (stub, path, body) => stub.fetch(new Request("https://registry.internal" + path, { method: "POST", body: JSON.stringify(body ?? {}) }));
 
@@ -22,6 +29,10 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin) return json({ error: "Origin rejected" }, 403);
     try {
+      if (url.pathname === "/api/party/seat" && req.method === "POST") {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
+      }
       if (url.pathname === "/api/lobbies" && req.method === "GET") return registry(env).fetch(new Request("https://registry.internal/list"));
       if (url.pathname === "/api/create" && req.method === "POST") {
         const body = await req.clone().json().catch(() => ({}));
@@ -88,6 +99,10 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
+    autoStart(this.record, this.online(), act);
+    trackResult(this.record, result);
+    await this.ctx.storage.put("room", this.record);
+    await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
     const g = this.s.game, deadline = g?.stage === "play" && g.timer?.running ? g.timer.deadline : null;
     const casual = !this.s.lobby.persistent ? Date.now() + 60000 : null;
@@ -139,6 +154,17 @@ export class Room {
         await this.persist();
         return this.seat(id, token);
       }
+      if (action === "party") {
+        const t = await req.json();
+        if (!this.record) {
+          const state = seatRoom(t, { createRoom, join: partyJoin });
+          this.record = { state, sessions: {}, emptyAt: Date.now(), pinHash: null, pinFails: { n: 0, until: 0 }, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        }
+        if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
+        if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
+        const token = await this.mint(t.you);
+        return this.seat(t.you, token);
+      }
       if (!this.record) return json({ error: "That table does not exist or has closed." }, 404);
       if (action === "join" || action === "resume" || action === "claim") {
         if (req.method !== "POST") return json({ error: "POST required" }, 405);
@@ -174,6 +200,7 @@ export class Room {
         const name = cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         if (this.s.lobby.persistent) return json({ error: "This is a saved lobby. Claim a seat with the PIN." }, 403);
+        if (this.record.party) return json({ error: "This table belongs to a lobby. Ask the host for the lobby link." }, 403);
         const id = crypto.randomUUID();
         join(this.s, name, id);
         const token = await this.mint(id);
@@ -225,6 +252,7 @@ export class Room {
   }
   async saveOrForget(a, id) {
     if (this.s.host !== id) throw Error("Only the host can do that.");
+    if (this.record.party) throw Error("Lobby tables are kept by the lobby, not saved here.");
     if (a.type === "save") {
       if (this.s.lobby.persistent) throw Error("This lobby is already saved.");
       const name = cleanLobby(a.name);

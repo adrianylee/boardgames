@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createRoom, join, act, view, activeValue} from '../src/engine.js';
+import {createRoom, join, act, view, activeValue, result} from '../src/engine.js';
 import {DECK} from '../src/deck.js';
 
 const card = (id, top, bottom = 1) => ({id, values:[top,bottom], flipped:false, minPlayers:2});
@@ -268,5 +268,27 @@ for (let count = 2; count <= 5; count++) test(`complete games at ${count} player
     }
     assert.equal(state.phase,'over',`Game did not complete in ${steps} turns`);
     assert(state.winner);
+  }
+});
+
+test('result is null until the game is over, then places every seat by score', () => {
+  for (let count = 2; count <= 5; count++) {
+    const state = room(count), random = rng(40 + count);
+    act(state, 'p0', {type: 'start'}, random);
+    for (let step = 0; step < 4000 && state.phase !== 'over'; step++) {
+      assert.equal(result(state), null);
+      if (state.phase === 'round-over') { act(state, 'p0', {type: 'next-round'}, random); continue; }
+      const options = legalActions(state);
+      act(state, state.players[state.turn.seat].id, options[Math.floor(random() * options.length)], random);
+    }
+    assert.equal(state.phase, 'over');
+    const r = result(state);
+    assert.equal(r.kind, 'versus');
+    assert.equal(r.mode, null);
+    assert.deepEqual(r.sides.map(s => s.players[0]), state.players.map(p => p.id));
+    assert.deepEqual(r.sides.filter(s => s.place === 1).map(s => s.players[0]), [state.winner]);
+    for (const a of state.players) for (const b of state.players) {
+      if (a.score > b.score) assert.ok(r.sides.find(s => s.players[0] === a.id).place <= r.sides.find(s => s.players[0] === b.id).place);
+    }
   }
 });

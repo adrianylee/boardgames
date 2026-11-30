@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, getPlayerView, scoreLocation, assertInvariants, legalCommands, awaitingPlayers } from '../src/engine.js';
+import { createGame, applyAction, getPlayerView, scoreLocation, assertInvariants, legalCommands, awaitingPlayers, result } from '../src/engine.js';
 import { createScenarioPack, validatePack } from '../src/content.js';
 import { createBasePack } from '../src/base-pack.js';
 import { chooseCommand, playBot } from '../src/bots.js';
@@ -244,4 +244,31 @@ test('the scenario pack still runs for synthetic tests', () => {
   assert.equal(s.contentMode, 'scenario');
   const done = playOut(s, (state, id, commands) => commands[commands.length - 1]);
   assert.equal(done.phase, 'finished');
+});
+
+test('result is null until the game ends, then the winners share 1st and the rest place by score', () => {
+  const random = rng(5);
+  let s = game(4, { seed: 5 });
+  assert.equal(result(s), null);
+  let checkedMid = false;
+  while (s.phase !== 'finished') {
+    const id = awaitingPlayers(s)[0];
+    s = applyAction(s, id, playBot(s, id, { random }));
+    if (!checkedMid && s.round > 4) { assert.equal(result(s), null); checkedMid = true; }
+  }
+  const r = result(s);
+  assert.equal(r.kind, 'versus');
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map(x => x.players[0]), IDS.slice(0, 4));
+  for (const side of r.sides) {
+    const p = who(s, side.players[0]);
+    assert.equal(side.place, 1 + s.players.filter(q => q.score > p.score).length);
+    assert.equal(side.place === 1, s.winners.includes(p.id));
+  }
+  const tied = structuredClone(s);
+  tied.players[0].score = tied.players[1].score = 999;
+  tied.winners = [tied.players[0].id, tied.players[1].id];
+  const places = result(tied).sides.map(x => x.place);
+  assert.deepEqual(places.slice(0, 2), [1, 1]);
+  assert.ok(places.slice(2).every(n => n >= 3), "a shared 1st pushes the next Grande to 3rd");
 });

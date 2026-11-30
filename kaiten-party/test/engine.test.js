@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, scoreRound, scoreDesserts, handSize, dessertsFor, waitingOn } from "../src/engine.js";
+import { createRoom, join, act, view, scoreRound, scoreDesserts, handSize, dessertsFor, waitingOn, result } from "../src/engine.js";
 import { CARDS, TYPES, PRESETS, menuProblem } from "../public/cards.js";
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -247,4 +247,20 @@ test("every player count is dealt its full hand each round: 2-3 get 10, 4-5 get 
     }
     assert.equal(s.phase, "over");
   }
+});
+
+test("result is null mid-meal, then one side per diner with the winners first and the rest ranked by score", () => {
+  const s = room(4, { preset: "classic" }, 21);
+  assert.equal(result(s), null);
+  for (const p of s.players) act(s, p.id, { type: "choose", card: p.hand[0] });
+  assert.equal(result(s), null);
+  autoplay(s);
+  assert.equal(s.phase, "over");
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), s.players.map((p) => p.id).sort());
+  const seat = (x) => s.players.findIndex((p) => p.id === x.players[0]);
+  assert.deepEqual(r.sides.filter((x) => x.place === 1).map(seat).sort(), [...s.winners].sort());
+  for (const a of r.sides) for (const b of r.sides) if (s.players[seat(a)].score > s.players[seat(b)].score && a.place !== 1) assert.ok(a.place < b.place);
 });

@@ -339,3 +339,9 @@ export function view(s, id, online = []) {
       choice: i === you ? p.choice : null, ready: !!p.choice, online: online.includes(p.id), host: p.id === s.host })),
   };
 }
+
+// Party stats: one side per diner. The engine's winners (score, then most desserts) share 1st; the rest rank by score.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: s.winners.includes(i) ? 1 : Math.max(2, 1 + s.players.filter((q) => q.score > p.score).length) })) };
+}

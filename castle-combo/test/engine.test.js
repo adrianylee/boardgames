@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, waitingOn, scoreTableau, discounts, price, legalCells } from "../src/engine.js";
+import { createRoom, join, act, view, waitingOn, scoreTableau, discounts, price, legalCells, result } from "../src/engine.js";
 import { CARDS, CARD, SHIELDS } from "../src/cards.js";
 
 const BY_NAME = Object.fromEntries(CARDS.map((c) => [c.name, c]));
@@ -826,3 +826,26 @@ for (const n of [2, 3, 4, 5]) {
     }
   });
 }
+
+test("result: null until every player has nine cards, then places by points and loose gold", () => {
+  const s = table(3);
+  assert.equal(result(s), null);
+  for (let round = 0; round < 9; round++) for (let p = 0; p < 3; p++) {
+    assert.equal(result(s), null);
+    down(s, p, 0, ...SNAKE[round]);
+  }
+  assert.equal(s.phase, "over");
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players), [["id0"], ["id1"], ["id2"]]);
+  assert.deepEqual(r.sides.flatMap((x, i) => (x.place === 1 ? [i] : [])), s.winners);
+  act(s, "id0", { type: "rematch" });
+  assert.equal(result(s), null);
+});
+
+test("result: a tie on points and gold shares a place; points beat gold", () => {
+  assert.deepEqual(result(finalTurn([10, 10, 3], [3, 3, 3])).sides.map((x) => x.place), [1, 1, 3]);
+  assert.deepEqual(result(finalTurn([1, 50], [4, 3])).sides.map((x) => x.place), [1, 2]);
+  assert.deepEqual(result(finalTurn([10, 20], [3, 3])).sides.map((x) => x.place), [2, 1]);
+});

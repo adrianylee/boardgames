@@ -490,3 +490,15 @@ export function view(s, id, online = []) {
     maxPlayers: MAX_PLAYERS, minPlayers: MIN_PLAYERS,
   };
 }
+
+// Party stats: winners come from the game's own final (highest total, or the first seat when scoring is off). The rest
+// rank behind them by total, ties sharing a place.
+export function result(s) {
+  if (s.phase !== "over" || !s.final) return null;
+  const won = new Set(s.final.winners);
+  const rest = s.final.order.filter((o) => !won.has(o.id));
+  return {
+    kind: "versus", mode: null,
+    sides: s.final.order.map((o) => ({ players: [o.id], place: won.has(o.id) ? 1 : 1 + won.size + rest.filter((r) => r.total > o.total).length })),
+  };
+}

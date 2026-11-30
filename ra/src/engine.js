@@ -368,3 +368,10 @@ export function view(s, id, online = []) {
     host: undefined,
   };
 }
+
+// Party stats: every player is their own side, placed by score; the engine's winners (with the sun tie-break) share 1st.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (p, i) => (s.winners.includes(i) ? 1 : Math.max(2, 1 + s.players.filter((q) => q.score > p.score).length));
+  return { kind: "versus", mode: s.options.traders ? "traders" : null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(p, i) })) };
+}

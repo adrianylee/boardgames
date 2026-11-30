@@ -214,3 +214,10 @@ export function view(s, id, online = [], away = new Set()) {
     round: rv, history: s.history, winners: s.winners, waiting: waitingOn(s, away), you_out: me?.out ?? false,
   };
 }
+
+// Party stats: every artist is their own side; the engine's winners share 1st, the rest place by score.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (p) => (s.winners.includes(p.id) ? 1 : 1 + s.players.filter((q) => q.score > p.score).length);
+  return { kind: "versus", mode: null, sides: s.players.map((p) => ({ players: [p.id], place: place(p) })) };
+}

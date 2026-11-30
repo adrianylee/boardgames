@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, live, value, tiles, MISSIONS, allCut } from "../src/engine.js";
+import { createRoom, join, act, view, live, value, tiles, MISSIONS, allCut, result } from "../src/engine.js";
 
 let seed = 1;
 const rng = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 2 ** 32; };
@@ -190,4 +190,40 @@ test("between missions the host picks any mission and the captain passes left", 
   assert.equal(s.mission, 8);
   assert.equal(s.captain, (cap + 1) % 3);
   assert.equal(s.record[1].lost, 1);
+});
+
+test("result: a coop win or loss once the mission ends, nothing mid-mission or after an abandon", () => {
+  const dial = team(2, 1); doSetup(dial);
+  assert.equal(result(dial), null);
+  for (let guard = 0; dial.phase === "play" && guard++ < 50;) {
+    const a = cur(dial), mine = live(a)[0], other = dial.players[(dial.turn + 1) % 2];
+    const wrong = live(other).find((t) => value(t) !== value(mine));
+    if (!wrong) break;
+    act(dial, a.id, { type: "dual", mine: mine.id, targets: [wrong.id] });
+  }
+  assert.deepEqual(result(dial), { kind: "coop", mode: null, players: ["id0", "id1"], success: false, reached: 0, goal: 0, of: 0 });
+
+  const quit = team(3, 1); doSetup(quit);
+  act(quit, "id0", { type: "abandon" });
+  assert.equal(quit.phase, "lost");
+  assert.equal(result(quit), null);
+
+  let won = null;
+  for (let g = 0; g < 80 && !won; g++) {
+    const s = team(2, 1, 300 + g); doSetup(s);
+    for (let guard = 0; s.phase === "play" && guard++ < 500;) {
+      const a = cur(s), l = live(a);
+      if (l.every((t) => t.kind === "red")) { act(s, a.id, { type: "reveal" }); continue; }
+      const counts = {};
+      for (const t of s.players.flatMap(live)) counts[value(t)] = (counts[value(t)] ?? 0) + 1;
+      const solo = l.map(value).find((v) => v !== "R" && l.filter((t) => value(t) === v).length === counts[v] && (v === "Y" || counts[v] % 2 === 0));
+      if (solo !== undefined) { act(s, a.id, { type: "solo", value: solo }); continue; }
+      const mine = l.find((t) => t.kind !== "red"), v = value(mine);
+      const others = s.players.flatMap((p, i) => (i === s.turn ? [] : live(p)));
+      act(s, a.id, { type: "dual", mine: mine.id, targets: [(others.find((t) => value(t) === v) ?? others.find((t) => t.kind !== "red") ?? others[0]).id] });
+    }
+    if (s.phase === "won") won = s;
+  }
+  assert.ok(won, "an informed team wins mission 1");
+  assert.equal(result(won).success, true);
 });

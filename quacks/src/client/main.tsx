@@ -8,7 +8,7 @@ import '@fontsource/nunito/500.css';
 import '@fontsource/nunito/700.css';
 import '@fontsource/nunito/800.css';
 import './style.css';
-import { createRoom, newCredential, recentRoom, roomPath, savedSeat, useRoom, validRoom } from './room.ts';
+import { createRoom, currentRoom, newCredential, recentRoom, roomPath, savedSeat, useRoom, validRoom } from './room.ts';
 import type { Lobby } from './room.ts';
 import { ArtDefs, Token } from './art/tokens.tsx';
 import { Cauldron } from './art/Cauldron.tsx';
@@ -30,7 +30,7 @@ function Header({ status, roomId, onLeave }: { status?: 'connecting' | 'online' 
   const [settings, setSettings] = useState(false);
   const [rules, setRules] = useState(false);
   const dark = prefs.theme === 'dark' || (prefs.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  return <header className="topbar">
+  return <><header className="topbar">
     <a className="brand" href="/" aria-label="Quacks home"><img src="/favicon.svg" alt="" /><span>Quacks</span></a>
     {roomId && <span className="badge" title="Room code">{roomId.toUpperCase()}</span>}
     {status && <span className={`conn ${status === 'online' ? '' : 'off'}`} title={status === 'online' ? 'Connected' : 'Reconnecting'} aria-label={status === 'online' ? 'Connected' : 'Reconnecting'} />}
@@ -40,9 +40,10 @@ function Header({ status, roomId, onLeave }: { status?: 'connecting' | 'online' 
     <button className="icon ghost hide-narrow" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => set({ theme: dark ? 'light' : 'dark' })}><Icon name={dark ? 'sun' : 'moon'} /></button>
     <button className="icon ghost" aria-label="Settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
     {onLeave && <button className="icon ghost" aria-label="Leave room" onClick={onLeave}><Icon name="exit" /></button>}
+  </header>
     {settings && <SettingsModal onClose={() => setSettings(false)} />}
     {rules && <RulesModal onClose={() => setRules(false)} />}
-  </header>;
+  </>;
 }
 
 const DEMO_PLAYER = {
@@ -210,10 +211,10 @@ function RoomView({ id }: { id: string }) {
 }
 
 function App() {
-  const match = roomPath.exec(location.pathname);
+  const room = currentRoom();
   return <PrefsProvider>
     <ArtDefs />
-    {match ? <RoomView id={match[1].toLowerCase()} /> : <Home />}
+    {room ? <RoomView id={room} /> : <Home />}
   </PrefsProvider>;
 }
 

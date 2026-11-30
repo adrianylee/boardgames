@@ -9,6 +9,7 @@
       "/api/*"
     ]
   },
+  "services": [{ "binding": "PLATFORM", "service": "boardgames" }],
   "durable_objects": {
     "bindings": [
       {

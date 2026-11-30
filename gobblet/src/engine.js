@@ -98,3 +98,9 @@ export function view(s, id, online = []) {
     last: s.last && { ...s.last, covered: piece(s.last.covered), revealed: piece(s.last.revealed) },
   };
 }
+
+// Party stats: the player who completed a line wins; the other seat takes 2nd.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: i === s.winner ? 1 : 2 })) };
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRoom,join,act,view,waitingOn,MONSTERS,PROBE_WINDOW_MS} from '../src/engine.js';
+import {createRoom,join,act,view,waitingOn,MONSTERS,PROBE_WINDOW_MS,result} from '../src/engine.js';
 import {CARDS,DECK,TILES} from '../src/cards.js';
 
 const zero=()=>0;
@@ -330,4 +330,29 @@ test('green level 6 tiles: Have It All!, Sonic Boomer, Fluxling, Defender of Tok
 test('green level 10 tiles: Starburst, Final Push',()=>{
   const s=room(2,{wickedSide:'green'});claim(s,10,'starburst');assert.equal(P(s,0).energy,12);assert.deepEqual(P(s,0).tiles,[]);
   const t=room(2,{wickedSide:'green'});P(t,0).hp=5;claim(t,10,'final-push');assert.equal(P(t,0).hp,7);assert.equal(P(t,0).energy,2);end(t);assert.equal(cur(t),'a');
+});
+
+test('result is null until the game ends, then puts the winner first and everyone else second',()=>{
+  const s=room(3);
+  assert.equal(result(s),null);
+  skip(s);
+  assert.equal(result(s),null);
+  P(s,s.turn).stars=20;
+  const winner=cur(s);
+  skip(s);
+  assert.equal(s.phase,'over');
+  const r=result(s);
+  assert.equal(r.kind,'versus');assert.equal(r.mode,null);
+  assert.deepEqual(r.sides.map(x=>x.players[0]).sort(),s.players.map(p=>p.id).sort());
+  assert.deepEqual(r.sides.filter(x=>x.place===1).map(x=>x.players[0]),[winner]);
+  assert.ok(r.sides.filter(x=>x.players[0]!==winner).every(x=>x.place===2));
+});
+
+test('result: a sidekick pair that wins together both take first',()=>{
+  const s=room(3);
+  const [a,b]=[P(s,s.turn),P(s,(s.turn+1)%3)];
+  a.bond=b.id;P(s,(s.turn+2)%3).hp=0;a.stars=20;
+  skip(s);
+  assert.equal(s.phase,'over');
+  assert.deepEqual(result(s).sides.filter(x=>x.place===1).map(x=>x.players[0]).sort(),[a.id,b.id].sort());
 });

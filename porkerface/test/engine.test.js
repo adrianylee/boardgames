@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, act, join, view, botMove, waitingSeats, deadline, tick } from "../src/engine.js";
+import { createRoom, act, join, view, botMove, waitingSeats, deadline, tick, result } from "../src/engine.js";
 import * as pepper from "../src/pepper.js";
 import * as pest from "../src/pest.js";
 import * as hs from "../src/hs.js";
@@ -368,4 +368,48 @@ test("Hogshit: if everyone passes round to your last cards, they stand", () => {
   hs.act(g, 2, { type: "pass" }, c);
   assert.deepEqual(g.finished, [0]);
   assert.equal(g.pile.length, 0, "the stack is binned");
+});
+
+test("result is null while a game runs and names each game's winners once it ends", () => {
+  const ids = (side) => side.players.slice().sort();
+  const pep = room(4, { mode: "pepper" }, 3);
+  assert.equal(result(pep), null);
+  playOut(pep);
+  const r1 = result(pep), winner = pep.players[pep.game.winner].id;
+  assert.equal(r1.kind, "versus");
+  assert.equal(r1.mode, "pepper");
+  assert.deepEqual(r1.sides.find((x) => x.place === 1).players, [winner]);
+  assert.equal(r1.sides.find((x) => x.place === 2).players.length, 3);
+
+  const pst = playOut(room(3, { mode: "pest" }, 9));
+  const r2 = result(pst), loser = pst.players[pst.game.loser].id;
+  assert.equal(r2.mode, "pest");
+  assert.deepEqual(r2.sides.find((x) => x.place === 2).players, [loser]);
+  assert.deepEqual(ids(r2.sides.find((x) => x.place === 1)), pst.players.map((p) => p.id).filter((id) => id !== loser).sort());
+
+  const hog = room(4, { mode: "hs" }, 11);
+  assert.equal(result(hog), null);
+  playOut(hog);
+  const r3 = result(hog);
+  assert.equal(r3.mode, "hs");
+  assert.deepEqual(r3.sides.flatMap((x) => x.players).sort(), hog.players.map((p) => p.id).sort());
+  assert.deepEqual(r3.sides.slice(0, hog.game.finished.length).map((x) => x.players[0]), hog.game.finished.map((i) => hog.players[i].id));
+  act(hog, "h", { type: "lobby" });
+  assert.equal(result(hog), null, "back in the lobby the next game is not decided");
+});
+
+test("a Hogshit table that votes to stop reports the pigs that got out, then everyone else", () => {
+  const s = createRoom("ABCD", "A", "a", 5);
+  act(s, "a", { type: "opts", mode: "hs" });
+  join(s, "B", "b"); join(s, "C", "c");
+  act(s, "a", { type: "start" }, 0);
+  const g = s.game;
+  g.turn = g.leader = 0;
+  g.stage = "lead";
+  g.hands[0] = g.hands[0].slice(0, 1);
+  act(s, "a", { type: "play", rank: 4, cards: g.hands[0].slice() }, 0);
+  act(s, "b", { type: "play", cards: [g.hands[1][0]] }, 10000);
+  assert.equal(result(s), null);
+  for (const id of ["a", "b", "c"]) act(s, id, { type: "vote", yes: id === "b" }, 10001);
+  assert.deepEqual(result(s), { kind: "versus", mode: "hs", sides: [{ players: ["a"], place: 1 }, { players: ["b", "c"], place: 2 }] });
 });

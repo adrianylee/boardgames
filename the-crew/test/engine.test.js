@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, nextMission, TASKS } from "../src/engine.js";
+import { createRoom, join, act, view, nextMission, TASKS, result } from "../src/engine.js";
+import { trackResult } from "../../shared/party/server.js";
 import { missionFor } from "../src/missions.js";
 import { fullDeck } from "../src/cards.js";
 import { playAttempt } from "./bot.js";
@@ -314,4 +315,37 @@ test("reshuffle before the first trick does not cost an attempt; giving up does"
   A(s, 2, { type: "giveup" });
   assert.equal(s.game.result.outcome, "fail");
   assert.equal(s.progress.totalAttempts, 1);
+});
+
+test("party result: one coop report per resolved attempt, none mid-mission or on a lobby round trip", () => {
+  const s = table(3, 21), record = { state: s, party: { m: "M", g: "the-crew", seq: 0, reported: false, outbox: [] } };
+  const step = (fn) => { fn(); trackResult(record, result); };
+  assert.equal(result(s), null);
+  step(() => start(s, 1));
+  assert.equal(result(s), null, "briefing is mid-mission");
+  const rand = seededRand(3);
+  let outcome;
+  for (let tries = 0; tries < 60; tries++) {
+    step(() => { outcome = playAttempt(s, { rand }).outcome; });
+    const r = result(s);
+    assert.deepEqual(r.players, ["id0", "id1", "id2"]);
+    assert.equal(r.kind, "coop");
+    assert.equal(r.mode, null);
+    assert.equal(r.success, outcome === "success");
+    assert.equal(r.goal, s.game.tasks.length);
+    if (outcome === "success") break;
+    step(() => A(s, 0, { type: "retry", newTasks: true }));
+    assert.equal(result(s), null, "a retry is a new attempt in progress");
+  }
+  assert.equal(outcome, "success");
+  step(() => A(s, 0, { type: "toLobby" }));
+  step(() => start(s));
+  assert.equal(s.game.stage, "result", "the lobby round trip resumes the same resolved attempt");
+  const box = record.party.outbox;
+  assert.equal(box.length, s.progress.totalAttempts, "exactly one report per attempt");
+  assert.deepEqual(box.map((x) => x.seq), box.map((_, i) => i));
+  assert.equal(box.at(-1).result.success, true);
+  assert.ok(box.slice(0, -1).every((x) => !x.result.success));
+  step(() => A(s, 0, { type: "next" }));
+  assert.equal(result(s), null, "the next mission re-arms reporting");
 });

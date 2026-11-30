@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, CARDS, GOAL } from "../src/engine.js";
+import { createRoom, join, act, CARDS, GOAL, result } from "../src/engine.js";
 
 let seed = 1;
 const rng = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 2 ** 32; };
@@ -41,4 +41,14 @@ test("random games always finish with a winner at the token goal", () => {
     assert.equal(s.phase, "over");
     assert.ok(s.winners.every((i) => s.players[i].tokens >= GOAL[n]));
   }
+});
+
+test("result: null mid-game; the token winners share first and the rest are placed by tokens", () => {
+  const s = table(3, 7);
+  assert.equal(result(s), null);
+  s.players[0].tokens = 4; s.players[1].tokens = 2; s.players[2].tokens = 0;
+  s.phase = "over"; s.winners = [0];
+  assert.deepEqual(result(s), { kind: "versus", mode: null, sides: [{ players: ["id0"], place: 1 }, { players: ["id1"], place: 2 }, { players: ["id2"], place: 3 }] });
+  s.winners = [0, 1];
+  assert.deepEqual(result(s).sides.map((x) => x.place), [1, 1, 3]);
 });

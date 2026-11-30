@@ -5,6 +5,7 @@
   "compatibility_date": "2026-11-01",
   "dev": {"inspector_port": 9230},
   "assets": {"directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"]},
+  "services": [{"binding": "PLATFORM", "service": "boardgames"}],
   "durable_objects": {"bindings": [{"name": "ROOMS", "class_name": "BeanRoom"}]},
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["BeanRoom"]}]
 }

@@ -154,3 +154,9 @@ export function view(state, id, online = []) {
     table: structuredClone(state.table), discardCount: state.discard.length, log: [...state.log], waitingOn: waitingOn(state),
   };
 }
+// Party stats: every player is their own side, placed by score; the player who ended the game is alone in 1st.
+export function result(state) {
+  if (state.phase !== 'over') return null;
+  const place = p => p.id === state.winner ? 1 : Math.max(2, 1 + state.players.filter(q => q.score > p.score).length);
+  return {kind: 'versus', mode: null, sides: state.players.map(p => ({players: [p.id], place: place(p)}))};
+}

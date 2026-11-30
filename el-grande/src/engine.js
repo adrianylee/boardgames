@@ -659,3 +659,10 @@ export function assertInvariants(s) {
   check(new Set(placed).size === placed.length && placed.every(loc => loc === 'castillo' || region(s, loc)), 'Mobile scoreboards must sit on distinct locations');
   return true;
 }
+
+// Party stats: every Grande is their own side; the engine's winners share 1st, the rest place by score.
+export function result(s) {
+  if (s?.phase !== 'finished') return null;
+  const place = p => (s.winners.includes(p.id) ? 1 : 1 + s.players.filter(q => q.score > p.score).length);
+  return { kind: 'versus', mode: null, sides: s.players.map(p => ({ players: [p.id], place: place(p) })) };
+}

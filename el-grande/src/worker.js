@@ -1,5 +1,7 @@
 // One SQLite Durable Object per room. Table rules live in ./room.js, game rules in ./engine.js.
-import { createRoom, joinRoom, handle, frame, botToMove, botMove } from './room.js';
+import { createRoom, joinRoom, partyRoom, handle, frame, botToMove, botMove } from './room.js';
+import { result } from './engine.js';
+import { verify, trackResult, flushResults } from '../../shared/party/server.js';
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { 'Cache-Control': 'no-store' } });
 const hash = async (s) =>
@@ -18,6 +20,10 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.headers.get('Origin') && req.headers.get('Origin') !== url.origin) return json({ error: 'Origin rejected' }, 403);
     try {
+      if (url.pathname === '/api/party/seat' && req.method === 'POST') {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: 'POST', body: JSON.stringify(ticket) }));
+      }
       if (url.pathname === '/api/create' && req.method === 'POST') {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join('');
@@ -36,8 +42,9 @@ export default {
 };
 
 export class Room {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
+    this.env = env;
     this.rate = new Map();
     this.cheer = { n: 0, at: 0, by: new Map() };
     ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get('room')) ?? null; });
@@ -49,6 +56,9 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
+    trackResult(this.record, () => result(this.room.game));
+    await this.ctx.storage.put('room', this.record);
+    await flushResults(this.record, this.env);
     await this.ctx.storage.put('room', this.record);
     await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
   }
@@ -83,6 +93,15 @@ export class Room {
         await this.persist();
         return res;
       }
+      if (action === 'party') {
+        const t = await req.json();
+        if (!this.record) this.record = { room: partyRoom(t.c, t.r), sessions: {}, emptyAt: Date.now(), botAt: null, quick: false, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
+        if (!this.room.seats.some((s) => s.id === t.you)) return json({ error: 'You are not seated in this game.' }, 403);
+        const res = await this.seat(t.you);
+        await this.persist();
+        return res;
+      }
       if (!this.record) return json({ error: 'That table does not exist or has closed.' }, 404);
       if (action === 'join' || action === 'resume') {
         if (req.method !== 'POST') return json({ error: 'POST required' }, 405);
@@ -92,6 +111,7 @@ export class Room {
           if (!id || !this.room.seats.some((s) => s.id === id)) return json({ error: 'This seat has expired.' }, 403);
           return json({ code: this.room.code, id, token: b.token });
         }
+        if (this.record.party) return json({ error: 'This table belongs to a lobby. Ask the host for the lobby link.' }, 403);
         const id = joinRoom(this.room, b.name);
         const res = await this.seat(id);
         await this.persist();

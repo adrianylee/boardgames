@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, act, view, waitingOn, DEFS, SIX_SETS } from '../src/engine.js';
+import { createGame, act, view, waitingOn, DEFS, SIX_SETS, result } from '../src/engine.js';
+import { createRoom, join, act as roomAct, result as roomResult } from '../src/room.js';
 
 // Plays a whole tournament with simple, legal choices for every seat.
 function autoplay(n, opts = {}, seed = 1) {
@@ -81,4 +82,29 @@ test('every card has a name, art and rules text when it has an effect', async ()
     assert.ok(cardArt(d.id).species);
     if (d.fx) assert.ok(cardText(d), 'text for ' + d.id + ' ' + d.fx.k);
   }
+});
+
+test('result is null until the tournament ends, then places every seat', () => {
+  assert.equal(result(createGame({ players: [{ id: 'p0', name: 'P0' }, { id: 'p1', name: 'P1' }], seed: 3 })), null);
+  for (const n of [1, 2, 3, 4, 5]) {
+    const s = autoplay(n, {}, 11 + n), r = result(s);
+    assert.equal(r.kind, 'versus');
+    assert.equal(r.mode, null);
+    assert.deepEqual(r.sides.map((x) => x.players[0]), s.players.map((p) => p.id));
+    assert.equal(r.sides.filter((x) => x.place === 1).length, 1);
+    assert.equal(r.sides[s.winner].place, 1);
+    const humans = r.sides.filter((x) => x.players[0] !== 'robot').map((x) => x.place).sort();
+    if (s.mode === 'tournament') assert.deepEqual(humans, humans.map((_, i) => i + 1));
+    if (n % 2) assert.equal(r.sides.at(-1).players[0], 'robot');
+  }
+});
+
+test('the room reports a result only once its game is over', () => {
+  const room = createRoom('ABCD', 'Ana', 'a');
+  join(room, 'Bo', 'b');
+  assert.equal(roomResult(room), null);
+  roomAct(room, 'a', { type: 'start' });
+  assert.equal(roomResult(room), null);
+  room.game.phase = 'over'; room.game.winner = 1;
+  assert.deepEqual(roomResult(room).sides.map((x) => x.place), [2, 1]);
 });

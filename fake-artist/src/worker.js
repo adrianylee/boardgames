@@ -1,6 +1,7 @@
 // Room plumbing in the shape of no-thanks/src/worker.js: one SQLite Durable Object per room, rules in ./engine.js.
 // Presence is the worker's job: a seat with no open socket for GRACE ms counts as away, and the engine skips it.
-import { createRoom, join, act, settle, view, waitingOn } from "./engine.js";
+import { createRoom, join, act, settle, view, waitingOn, result } from "./engine.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -16,6 +17,10 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin) return json({ error: "Origin rejected" }, 403);
     try {
+      if (url.pathname === "/api/party/seat" && req.method === "POST") {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
+      }
       if (url.pathname === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join("");
@@ -34,8 +39,9 @@ export default {
 };
 
 export class Room {
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
+    this.env = env;
     this.rate = new Map();
     this.cheer = { n: 0, at: 0, by: new Map() };
     this.inkAt = new Map();
@@ -52,6 +58,10 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
+    autoStart(this.record, this.online(), act);
+    trackResult(this.record, result);
+    await this.ctx.storage.put("room", this.record);
+    await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
     const now = Date.now(), pending = Object.values(this.record.offAt ?? {}).map((t) => t + GRACE + 100).filter((t) => t > now);
     await this.ctx.storage.setAlarm(Math.min(now + 60000, ...pending));
@@ -81,6 +91,19 @@ export class Room {
         await this.persist();
         return this.seat(id, token);
       }
+      if (action === "party") {
+        const t = await req.json();
+        if (!this.record) {
+          const state = seatRoom(t, { createRoom, join });
+          this.record = { state, sessions: {}, offAt: Object.fromEntries(state.players.map((p) => [p.id, Date.now()])), emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        }
+        if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
+        if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
+        const token = crypto.randomUUID() + crypto.randomUUID();
+        this.record.sessions[await hash(token)] = t.you;
+        await this.persist();
+        return this.seat(t.you, token);
+      }
       if (!this.record) return json({ error: "That table does not exist or has closed." }, 404);
       if (action === "join" || action === "resume") {
         if (req.method !== "POST") return json({ error: "POST required" }, 405);
@@ -93,6 +116,7 @@ export class Room {
         const name = cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
+        if (this.record.party) return json({ error: "This table belongs to a lobby. Ask the host for the lobby link." }, 403);
         join(this.s, name, id);
         this.record.sessions[await hash(token)] = id;
         (this.record.offAt ??= {})[id] = Date.now();

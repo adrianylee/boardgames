@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, runs, cardPoints, score, chipsFor } from "../src/engine.js";
+import { createRoom, join, act, view, runs, cardPoints, score, chipsFor, result } from "../src/engine.js";
 
 let seed = 1;
 const rng = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 2 ** 32; };
@@ -147,4 +147,18 @@ test("rematch deals again and moves the starting seat left", () => {
   assert.equal(s.phase, "play");
   assert.equal(s.starter, (first + 1) % 3);
   assert.ok(s.players.every((p) => p.cards.length === 0 && p.chips === 11));
+});
+
+test("party result is null mid-game; at the end the lowest score takes 1st and ties share it", () => {
+  const s = table(4);
+  assert.equal(result(s), null);
+  while (s.phase === "play") act(s, mover(s), { type: rng() < 0.35 || s.players[s.turn].chips === 0 ? "take" : "pass" });
+  const r = result(s), rows = s.result.rows;
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]), s.players.map((p) => p.id));
+  s.result.winners.forEach((w) => assert.equal(r.sides[w].place, 1));
+  r.sides.forEach((x, i) => assert.equal(x.place, 1 + rows.filter((o) => o.score < rows[i].score).length));
+  act(s, "id0", { type: "start" }, rng);
+  assert.equal(result(s), null);
 });

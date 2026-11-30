@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { createRoom, join, act, view, waitingOn, columns, GIFT_COUNT, SHOW_MS, PENALTY_LIMIT } from "../src/engine.js";
+import { createRoom, join, act, view, waitingOn, columns, result, GIFT_COUNT, SHOW_MS, PENALTY_LIMIT } from "../src/engine.js";
 
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const ids = "abcdefgh".split("");
@@ -347,4 +347,29 @@ test("gifts.js draws exactly one distinct, named gift per card", () => {
   assert.equal(new Set(ctx.out.map((g) => g.name)).size, GIFT_COUNT);
   assert.equal(new Set(ctx.out.map((g) => g.art)).size, GIFT_COUNT);
   for (const g of ctx.out) { assert.match(g.name, /^[a-z ]{3,12}$/); assert.ok(g.art.length > 30); }
+});
+
+test("result: null until the game is over, then places by penalty points with ties sharing a place", () => {
+  const t = table(3, { rounds: true });
+  assert.equal(result(t.s), null);
+  for (let round = 1; round <= 3; round++) {
+    while (t.s.phase === "play") { const { to } = drawAndOffer(t); t.do(to, { type: "refuse" }); }
+    if (round < 3) { assert.equal(t.s.phase, "roundEnd"); assert.equal(result(t.s), null, "a finished round is not a finished game"); t.do(0, { type: "next" }); }
+  }
+  assert.equal(t.s.phase, "over");
+  const r = result(t.s), totals = t.s.players.map((p) => p.total);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players), t.s.players.map((p) => [p.id]));
+  assert.deepEqual(r.sides.map((x) => x.place), totals.map((v) => 1 + totals.filter((o) => o < v).length));
+  assert.deepEqual(r.sides.flatMap((x, i) => (x.place === 1 ? [i] : [])), t.s.result.winners);
+  t.do(0, { type: "again" });
+  assert.equal(result(t.s), null);
+});
+
+test("result: a tie for fewest points shares first place", () => {
+  const t = table(3);
+  t.s.players.forEach((p, i) => { p.total = [2, 0, 0][i]; });
+  t.s.phase = "over";
+  assert.deepEqual(result(t.s).sides.map((x) => x.place), [3, 1, 1]);
 });

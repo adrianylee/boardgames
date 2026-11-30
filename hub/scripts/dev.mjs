@@ -10,7 +10,9 @@ import { gameKey } from "../../shared/party/server.js";
 const hub = path.resolve(import.meta.dirname, "..");
 const root = path.resolve(hub, "..");
 const wrangler = path.join(hub, "node_modules", "wrangler", "bin", "wrangler.js");
-const games = JSON.parse(fs.readFileSync(path.join(hub, "public/games.json"), "utf8")).filter((g) => g.party);
+// `npm run dev -- azul the-mind` runs only those games; with no names it runs every enrolled game.
+const only = process.argv.slice(2);
+const games = JSON.parse(fs.readFileSync(path.join(hub, "public/games.json"), "utf8")).filter((g) => g.party && (!only.length || only.includes(g.id)));
 const ports = Object.fromEntries(games.map((g, i) => [g.id, 8791 + i]));
 const folder = (id) => (fs.existsSync(path.join(root, id, "wrangler.jsonc")) ? id : null);
 

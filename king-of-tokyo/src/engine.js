@@ -425,3 +425,10 @@ export function view(s,id,online=[]) {
     if(s.phase==='buy'&&!s.prompt&&me===current(s)&&has(s,me,'made-in-a-lab'))out.labTop=deck?.at(-1)??null;}
   return out;
 }
+
+// Party stats: each winner is a side in 1st (a sidekick pair wins together). The engine ranks nobody else, so every
+// other monster shares 2nd, and a game with no survivors is a shared 2nd for all.
+export function result(s) {
+  if (s.phase!=='over') return null;
+  return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:s.winners.includes(p.id)?1:2}))};
+}

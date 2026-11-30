@@ -1,6 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see faraway/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js. The protocol is written down in CONTRACT.md.
-import { createGame, apply, view, boardView, waitingOn, normalizeOpts, seatRange, RULES } from "./engine.js";
+import { createGame, apply, view, boardView, waitingOn, normalizeOpts, seatRange, RULES, result } from "./engine.js";
+import { verify, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -17,6 +18,10 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin) return json({ error: "Origin rejected" }, 403);
     try {
+      if (url.pathname === "/api/party/seat" && req.method === "POST") {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
+      }
       if (url.pathname === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join("");
@@ -85,11 +90,23 @@ export class Room {
     if (r.held && now >= r.holdUntil) r.held = null;
     return r.held ?? r.state;
   }
+  // A lobby table starts itself once everyone on the roster has it open (unless the game is flagged for setup first).
+  // Returns true when it did, so the caller sends every screen the new board.
+  autoStart() {
+    const r = this.record, online = this.online();
+    if (!r.party?.auto || r.state || !r.lobby.players.every((p) => online.includes(p.id))) return false;
+    try { LOBBY.start(r, r.lobby.host); return true; } catch { return false; }
+  }
   async persist() {
-    if (!this.record) return;
+    if (!this.record) return false;
+    const started = this.autoStart();
+    trackResult(this.record, result);
+    await this.ctx.storage.put("room", this.record);
+    await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
     const now = Date.now();
     await this.ctx.storage.setAlarm(this.record.held ? Math.min(this.record.holdUntil, now + 60000) : now + 60000);
+    return started;
   }
   send(ws, message) { try { ws.send(JSON.stringify(message)); } catch {} }
   broadcast(board = false) {
@@ -130,6 +147,20 @@ export class Room {
         await this.persist();
         return this.seat(id, token);
       }
+      if (action === "party") {
+        const t = await req.json();
+        if (!this.record) {
+          const [host, ...rest] = t.r, lobby = newLobby(t.c, host.p, host.n);
+          for (const p of rest) joinLobby(lobby, p.p, p.n);
+          this.record = { lobby, state: null, game: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        }
+        if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
+        if (this.seatOf(t.you) < 0) return json({ error: "You are not seated in this game." }, 403);
+        const token = crypto.randomUUID() + crypto.randomUUID();
+        this.record.sessions[await hash(token)] = t.you;
+        if (await this.persist()) this.broadcast(true);
+        return this.seat(t.you, token);
+      }
       if (!this.record) return json({ error: "That table does not exist or has closed." }, 404);
       if (action === "join" || action === "resume") {
         if (req.method !== "POST") return json({ error: "POST required" }, 405);
@@ -141,6 +172,7 @@ export class Room {
         }
         const name = cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
+        if (this.record.party) return json({ error: "This table belongs to a lobby. Ask the host for the lobby link." }, 403);
         if (this.record.state) return json({ error: "This game has already started." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
         joinLobby(this.record.lobby, id, name);
@@ -171,9 +203,9 @@ export class Room {
         this.record.emptyAt = null;
         // The table's creator takes the host role back after a refresh hands it on.
         if (this.players[0]?.id === id) this.record.lobby.host = id;
-        await this.persist();
-        if (this.record.state) this.send(pair[1], this.boardFrame());
-        this.broadcast();
+        const started = await this.persist();
+        if (this.record.state && !started) this.send(pair[1], this.boardFrame());
+        this.broadcast(started);
         return new Response(null, { status: 101, webSocket: pair[0] });
       }
       return json({ error: "Not found" }, 404);
@@ -256,8 +288,8 @@ export class Room {
           this.throwDice(before, out.events, now);
         }
       }
-      await this.persist();
-      this.broadcast(board);
+      const started = await this.persist();
+      this.broadcast(board || started);
     } catch (e) {
       this.send(ws, { type: "error", message: e.message });
     }

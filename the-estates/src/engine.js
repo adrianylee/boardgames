@@ -217,3 +217,10 @@ export function view(s, id, online = []) {
     })),
   };
 }
+
+// Party stats: one side per player; the engine's winners (score, then checks) share 1st, the rest rank by score.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const { rows, winners } = s.result;
+  return { kind: "versus", mode: null, sides: rows.map((r) => ({ players: [s.players[r.seat].id], place: winners.includes(r.seat) ? 1 : Math.max(2, 1 + rows.filter((q) => q.score > r.score).length) })) };
+}

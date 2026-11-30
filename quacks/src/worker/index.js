@@ -5,6 +5,7 @@ import { defaultRoomSettings, gameCommand } from './game-commands.ts';
 import { controlsCommand, resolveRematch, resolveVote } from './controls.ts';
 import { addChat, chooseColor, joinRoom, moveSeat, publicLobby, removeSeat } from './lobby.js';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
+import { PARTY_SEAT, partySeat, partyStep, reportResults, SeatError, seatTicket } from '../party.js';
 import {
   displayName, InputError, json, parseMessage, randomRoomCode, requestMessage, ROOM_ID, tokenHash,
 } from './protocol.js';
@@ -22,6 +23,7 @@ export default {
     if (url.pathname.startsWith('/api/') && origin && origin !== url.origin) {
       return json({ error: 'Cross-origin access is forbidden.' }, 403);
     }
+    if (url.pathname === PARTY_SEAT && request.method === 'POST') return partySeat(request, env);
     const isCreate = url.pathname === '/api/rooms' && request.method === 'POST';
     const isConnect = resource === 'rooms' && ROOM_ID.test(roomId ?? '') && extra === undefined && request.method === 'GET';
     if ((isCreate || isConnect) && request.headers.has('CF-Connecting-IP') && env.ROOM_LIMIT) {
@@ -68,6 +70,18 @@ export class Room extends DurableObject {
         return json({ error: error.message }, 400);
       }
     }
+    if (pathname === '/party' && request.method === 'POST') {
+      const { ticket, hash } = await request.json();
+      try {
+        const room = seatTicket(storage.get('room'), ticket, hash);
+        this.save(room);
+        await this.ctx.storage.setAlarm(room.lastActivity + ROOM_LIFETIME);
+        return json({ ok: true });
+      } catch (error) {
+        if (!(error instanceof SeatError)) throw error;
+        return json({ error: error.message }, error.status);
+      }
+    }
     if (!storage.get('room')) return json({ error: 'Room not found.' }, 404);
     if (this.ctx.getWebSockets().length >= 32) return json({ error: 'Too many open connections.' }, 429);
     const { 0: client, 1: server } = new WebSocketPair();
@@ -95,10 +109,15 @@ export class Room extends DurableObject {
           room = storage.get('room');
           if (!room) throw new InputError('This room has expired.');
         }
+        if (room.party && !room.players.some(entry => entry.tokenHash === hash)) {
+          throw new InputError('This table belongs to a lobby. Ask the host for the lobby link.');
+        }
         const { player, joined } = joinRoom(room, hash, data.name);
-        if (joined) this.save(room);
         socket.serializeAttachment(player.id);
+        const started = partyStep(room, this.onlinePlayers());
+        if (joined || started) this.save(room);
         this.broadcast(room);
+        await reportResults(storage, this.env);
         return;
       }
 
@@ -123,9 +142,11 @@ export class Room extends DurableObject {
       } else if (!gameCommand(room, playerId, data, Math.random, online)) {
         return;
       }
+      partyStep(room, online);
       if (room.game && data.type !== 'chat') room.game.version = room.game.version ?? 0;
       this.save(room);
       this.broadcast(room);
+      await reportResults(storage, this.env);
     } catch (error) {
       if (!(error instanceof InputError) && !(error instanceof RuleError)) throw error;
       if (socket.readyState === WebSocket.OPEN) {

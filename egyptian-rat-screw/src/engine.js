@@ -342,3 +342,10 @@ export function view(s, id, online, now) {
     events: s.events, seq: s.seq, timing: { window: SLAP_WINDOW, reveal: REVEAL, away: AWAY_GRACE, vote: VOTE },
   };
 }
+
+// Party stats: the last player holding cards wins. The engine does not rank the rest, so they share second place.
+// A draw vote returns to the lobby without a winner and reports nothing.
+export function result(s) {
+  if (s.phase !== "over" || s.winner == null) return null;
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: i === s.winner ? 1 : 2 })) };
+}

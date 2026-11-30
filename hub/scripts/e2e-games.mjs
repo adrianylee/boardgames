@@ -1,0 +1,75 @@
+// For each game running under `npm run dev -- <games>`: a lobby of the game's minimum size starts it with one Start,
+// every player redeems a ticket for a seat, and the table either begins by itself or (games marked "setup") waits in
+// its own lobby. Prints one line per game and exits non-zero if any failed.
+//   node scripts/e2e-games.mjs [game ...]
+import fs from "node:fs";
+import path from "node:path";
+import { seats } from "../src/games.js";
+
+const HUB = "http://localhost:8787";
+const vars = fs.readFileSync(path.join(import.meta.dirname, "../.dev.vars"), "utf8");
+const [user, pass] = vars.match(/TEST_HOST=([^:\s]+):(\S+)/).slice(1);
+const origins = JSON.parse(vars.match(/^GAME_ORIGINS=(.+)$/m)[1]);
+const list = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../public/games.json"), "utf8"));
+const only = process.argv.slice(2);
+const targets = list.filter((g) => g.party && origins[g.id] && (!only.length || only.includes(g.id)));
+
+const login = await fetch(`${HUB}/api/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: user, password: pass }) });
+const cookie = login.headers.get("set-cookie").split(";")[0];
+const post = (url, body, headers = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) }).then(async (r) => { const d = await r.json(); if (!r.ok) throw Error(d.error); return d; });
+
+// Games whose table socket is not /api/<code>/socket?token=…
+const SOCKETS = { beananza: (origin, s) => [`${origin.replace("http", "ws")}/api/rooms/${s.code}/socket`, ["bean-table", s.token]] };
+
+function listen(url, protocols) {
+  const ws = new WebSocket(url, protocols), frames = [];
+  ws.onmessage = (e) => { if (e.data !== "pong") frames.push(JSON.parse(e.data)); };
+  const until = (test, label, ms = 10000) => new Promise((resolve, reject) => {
+    const start = Date.now();
+    const tick = () => { const hit = frames.find(test); if (hit) return resolve(hit); if (Date.now() - start > ms) return reject(Error(`timed out waiting for ${label}`)); setTimeout(tick, 50); };
+    tick();
+  });
+  return { ws, frames, until, send: (m) => ws.send(JSON.stringify(m)), opened: new Promise((r, j) => { ws.onopen = r; ws.onerror = () => j(Error(`socket failed: ${url}`)); }) };
+}
+
+let failed = 0;
+for (const g of targets) {
+  const open = [];
+  try {
+    const n = Math.max(2, seats(g.players)[0]);
+    const host = await post(`${HUB}/api/party`, {}, { Cookie: cookie });
+    const people = [host];
+    for (let i = 1; i < n; i++) people.push(await post(`${HUB}/api/party/${host.code}/join`, { name: `Tester ${i}` }));
+    const lobbies = people.map((s) => listen(`ws://localhost:8787/api/party/${host.code}/socket?token=${s.token}`));
+    open.push(...lobbies);
+    await Promise.all(lobbies.map((l) => l.opened));
+    await lobbies[0].until((m) => m.type === "state" && m.state.members.filter((x) => x.online).length === n, "everyone in the lobby");
+    lobbies[0].send({ type: "pick", game: g.id });
+    lobbies[0].send({ type: "start" });
+    const frames = await Promise.all(lobbies.map((l) => l.until((m) => m.type === "state" && m.state.match?.ticket, "a ticket")));
+    const err = lobbies[0].frames.find((m) => m.type === "error");
+    if (err) throw Error(`lobby: ${err.message}`);
+    const origin = origins[g.id];
+    const tableSeats = await Promise.all(frames.map((f) => post(`${origin}/api/party/seat`, { token: f.state.match.ticket })));
+    const tables = tableSeats.map((s) => listen(...(SOCKETS[g.id]?.(origin, s) ?? [`${origin.replace("http", "ws")}/api/${s.code}/socket?token=${encodeURIComponent(s.token)}`])));
+    open.push(...tables);
+    await Promise.all(tables.map((t) => t.opened));
+    const phaseOf = (m) => m.state?.phase ?? m.state?.stage ?? m.phase;
+    if (g.setup) {
+      await tables[0].until((m) => m.type === "state", "the table");
+      console.log(`ok   ${g.id}: ${n} seated, waiting in its own setup (${phaseOf(tables[0].frames.find((m) => m.type === "state"))})`);
+    } else {
+      const started = await tables[n - 1].until((m) => m.type === "state" && phaseOf(m) && phaseOf(m) !== "lobby", "the game to start by itself");
+      console.log(`ok   ${g.id}: ${n} seated, started by itself (phase ${phaseOf(started)})`);
+    }
+    lobbies[0].send({ type: "propose-exit" });
+    for (const l of lobbies.slice(1)) l.send({ type: "vote", yes: true });
+  } catch (e) {
+    failed++;
+    console.log(`FAIL ${g.id}: ${e.message}`);
+  } finally {
+    await new Promise((r) => setTimeout(r, 300));
+    for (const s of open) try { s.ws.close(); } catch {}
+  }
+}
+process.exit(failed ? 1 : 0);

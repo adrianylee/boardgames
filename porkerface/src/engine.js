@@ -158,3 +158,21 @@ export const waitingOn = (s) => waitingSeats(s).map((i) => s.players[i].id);
 export const waitingSeat = (s) => waitingSeats(s).find((i) => s.players[i].bot || s.players[i].away) ?? -1;
 export const botToMove = (s) => waitingSeat(s) >= 0;
 export const botMove = (s, seat) => mode(s).bot(s.game, seat, () => rng(s));
+
+// Party stats, one leaderboard per game. Pepper has one winner; Pest Poker has one loser; Hogshit places pigs in the
+// order they emptied their hands. A Hogshit table that votes to stop goes back to the lobby with `results`, and the
+// pigs still holding cards share the next place.
+export function result(s) {
+  const side = (seats, place) => ({ players: seats.map((i) => s.players[i].id), place });
+  const all = s.players.map((_, i) => i);
+  if (s.phase === "lobby" && s.results?.kind === "hs") {
+    const done = s.results.finished.filter((i) => s.players[i]);
+    return { kind: "versus", mode: "hs", sides: [...done.map((i, k) => side([i], k + 1)), side(all.filter((i) => !done.includes(i)), done.length + 1)].filter((x) => x.players.length) };
+  }
+  if (s.phase !== "over") return null;
+  const g = s.game;
+  if (g.kind === "pepper") return { kind: "versus", mode: "pepper", sides: [side([g.winner], 1), side(all.filter((i) => i !== g.winner), 2)] };
+  if (g.kind === "pest") return { kind: "versus", mode: "pest", sides: [side(all.filter((i) => i !== g.loser), 1), side([g.loser], 2)] };
+  const rest = all.filter((i) => !g.finished.includes(i));
+  return { kind: "versus", mode: "hs", sides: [...g.finished.map((i, k) => side([i], k + 1)), side(rest, g.finished.length + 1)].filter((x) => x.players.length) };
+}

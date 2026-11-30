@@ -10,6 +10,7 @@ import {
   expireVotes,
   members,
   giver,
+  result,
 } from "../src/engine.js";
 function setup(n = 4, three = false, laser = false) {
   const s = createRoom("TEST", "P0", "p0");
@@ -677,4 +678,48 @@ test("public activity records the actor but never private guesses or drafts", ()
       "private clue",
     ),
   );
+});
+const sides = (r) =>
+  r.sides.map((x) => ({ players: [...x.players].sort(), place: x.place }));
+test("party result: null until the game ends, then one side per team", () => {
+  const s = setup(3, true);
+  assert.equal(result(s), null);
+  start(s);
+  round(s, { wrongOwn: true });
+  next(s);
+  assert.equal(result(s), null);
+  round(s, { wrongOwn: true });
+  next(s);
+  assert.equal(s.winner, 1);
+  assert.equal(result(s).mode, "three");
+  assert.deepEqual(sides(result(s)), [
+    { players: ["p0", "p1"], place: 2 },
+    { players: ["p2"], place: 1 },
+  ]);
+  act(s, "p0", { type: "rematch" });
+  assert.equal(result(s), null);
+
+  const f = finale();
+  assert.equal(result(f), null);
+  finalGuess(f, 1, ["a", "b", "c", "d"]);
+  finalGuess(f, 0, ["e", "f", "g", "h"]);
+  judge(f, 0, [false, true, true, true]);
+  assert.equal(f.winner, 0);
+  assert.deepEqual(sides(result(f)), [
+    { players: ["p0", "p2"], place: 1 },
+    { players: ["p1", "p3"], place: 2 },
+  ]);
+  assert.equal(result(f).mode, null);
+});
+test("party result: a shared victory puts both teams first", () => {
+  const s = finale();
+  s.provisional = "tie";
+  s.laser = true;
+  finalGuess(s, 0, ["a", "b", "c", "d"]);
+  finalGuess(s, 1, ["e", "f", "g", "h"]);
+  judge(s, 1, [true, false, false, false]);
+  judge(s, 0, [true, false, false, false]);
+  assert.equal(s.winner, "tie");
+  assert.deepEqual(result(s).sides.map((x) => x.place), [1, 1]);
+  assert.equal(result(s).mode, "laser");
 });

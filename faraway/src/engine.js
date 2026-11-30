@@ -294,3 +294,10 @@ export function view(s, id, online = []) {
     summary: hidden ? { players: s.summary.players.map((r) => ({ lit: r.lit, steps: r.steps.filter((st) => column(st) < s.reveal.step), total: null })) } : s.summary,
     winners: hidden ? null : s.winners, seq: s.seq, events: s.events, players, you, isHost: s.host === id, max: maxPlayers(s.opts) };
 }
+
+// Party stats: every player is their own side; the engine's winners (score, then fewest days) share 1st.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (p, i) => (s.winners.includes(i) ? 1 : Math.max(2, 1 + s.players.filter((q) => q.score > p.score).length));
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(p, i) })) };
+}

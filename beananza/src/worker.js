@@ -2,7 +2,8 @@ export const PLAYER_COLORS=['#db596b','#318fd3','#b58b16','#8f67d7','#249b80','#
 export function playerColor(players,random=Math.random){const free=PLAYER_COLORS.filter(c=>!players.some(p=>p.color===c));return free[Math.floor(random()*free.length)]??PLAYER_COLORS[0];}
 import { tableAction, continueAutoTurn, tidyControls, settleVotes, majority, SKIP_DELAY_MS } from './table-controls.js';
 import { RULESET, NUDGE_COOLDOWN_MS } from '../public/rules.js';
-import { act, newGame, settingsValid, viewGame, requireThat } from './engine.js';
+import { act, newGame, settingsValid, viewGame, requireThat, result } from './engine.js';
+import { verify, trackResult, flushResults } from '../../shared/party/server.js';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const hex=bytes=>[...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -31,6 +32,10 @@ export default {
     if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(request);
     try {
       requireThat(originAllowed(request),'Cross-origin requests are not allowed.');
+      if(url.pathname==='/api/party/seat'&&request.method==='POST') {
+        const ticket=await verify(env.PARTY_SECRET,(await body(request)).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(new URL('/party',url),{method:'POST',body:JSON.stringify(ticket)}));
+      }
       if(url.pathname==='/api/create'&&request.method==='POST') {
         const b=await body(request);b.settings??={mode:'base',seats:4};settingsValid(b.settings);cleanName(b.name);
         requireThat(b.password===undefined||typeof b.password==='string','Password must be text.');
@@ -68,7 +73,9 @@ export class BeanRoom {
   async save(next,exclude=null) {
     tidyControls(next);for(const p of next.players)if(!p.color)p.color=playerColor(next.players);
     next.updated=Date.now();
+    if(next.party)trackResult({party:next.party,state:next.game},result);
     await this.ctx.storage.put('room',next);this.room=next;
+    if(next.party){await flushResults(next,this.env);await this.ctx.storage.put('room',next);}
     await this.syncPresence(exclude);
   }
   liveSockets(exclude=null) {
@@ -147,6 +154,20 @@ export class BeanRoom {
           await this.save({code:b.code,host:id,revision:1,settings:{mode:b.settings.mode,seats:b.settings.seats,ruleset:RULESET},players:[{id,name,color:playerColor([]),tokenHash:await digest(token),ready:false,recent:[]}],salt,passwordHash:b.password?await passwordHash(b.password,salt):null,game:null,chat:[]});
           return json({code:b.code,token,state:this.public(id)});
         }
+        if(path==='/party') {
+          const t=await body(request);
+          if(!this.room) {
+            const settings={mode:t.r.length>5?'expanded':'base',seats:t.r.length,ruleset:RULESET};settingsValid(settings);
+            const players=[];for(const p of t.r)players.push({id:p.p,name:p.n,color:playerColor(players),tokenHash:'',ready:false,recent:[]});
+            await this.save({code:t.c,host:t.r[0].p,revision:1,settings,players,salt:secret(),passwordHash:null,game:null,chat:[],party:{m:t.m,g:t.g,auto:t.a!==false,seq:0,reported:false,outbox:[]}});
+          }
+          if(this.room.party?.m!==t.m)return json({error:'That room code is busy. Return to the lobby and start again.'},409);
+          if(!this.room.players.some(p=>p.id===t.you))return json({error:'You are not seated in this game.'},403);
+          const token=secret(),next=structuredClone(this.room);
+          next.players.find(p=>p.id===t.you).tokenHash=await digest(token);
+          await this.save(next);
+          return json({code:next.code,token,state:this.public(t.you)});
+        }
         requireThat(this.room,'Room not found or expired.');
         if(path.endsWith('/socket')) {
           requireThat(request.headers.get('Upgrade')?.toLowerCase()==='websocket','Expected a WebSocket.');
@@ -161,6 +182,7 @@ export class BeanRoom {
           return new Response(null,{status:101,webSocket:pair[0],headers:{'Sec-WebSocket-Protocol':'bean-table'}});
         }
         if(path.endsWith('/join')&&request.method==='POST') {
+          if(this.room.party)return json({error:'This table belongs to a lobby. Ask the host for the lobby link.'},403);
           const b=await body(request),ip=request.headers.get('CF-Connecting-IP')??'local';
           // Persist per-room throttles so eviction cannot reset a password-guessing budget.
           const key=await digest(ip),now=Date.now();const limits=await this.ctx.storage.get('joinLimits')??{};
@@ -210,6 +232,7 @@ export class BeanRoom {
           next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.votes=null;next.autoTurn=null;next.reminder=null;next.celebration=null;next.marketKept=[];
         } else if(action.type==='kick') {
           requireThat(p.id===next.host&&!next.game&&action.player!==p.id,'Seats can only be removed by the host before a game.');
+          requireThat(!next.party,'Seats at a lobby table come from the lobby.');
           requireThat(next.players.some(q=>q.id===action.player),'Seat not found.');next.players=next.players.filter(q=>q.id!==action.player);
         } else if(action.type==='rematch'||action.type==='returnLobby') {
           requireThat(next.game?.phase==='finished','Finish the game before returning to the lobby.');

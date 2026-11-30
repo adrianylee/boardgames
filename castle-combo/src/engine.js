@@ -361,3 +361,10 @@ export function view(s, id, online = []) {
     })),
   };
 }
+
+// Party stats: places follow the scoring tiebreak, most points and then most loose gold (see finish). Equal on both shares a place.
+export function result(s) {
+  if (s.phase !== "over" || !s.results) return null;
+  const beats = (a, b) => a.total > b.total || (a.total === b.total && a.gold > b.gold);
+  return { kind: "versus", mode: null, sides: s.results.map((r) => ({ players: [s.players[r.player].id], place: 1 + s.results.filter((o) => beats(o, r)).length })) };
+}

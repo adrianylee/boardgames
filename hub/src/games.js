@@ -1,4 +1,4 @@
-import list from "../public/games.json";
+import list from "../public/games.json" with { type: "json" };
 
 // "3–7" -> [3, 7], "2" -> [2, 2], "2+" -> [2, Infinity]. Same rule as the shelf's player filter.
 export function seats(p) {

@@ -1,5 +1,5 @@
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
-  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'self' https://*.beancryptomogul.workers.dev http://localhost:8787
   X-Robots-Tag: noindex, nofollow

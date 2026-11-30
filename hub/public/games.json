@@ -1,6 +1,8 @@
 [
   {
     "id": "beananza",
+    "party": true,
+    "setup": true,
     "name": "Beananza",
     "kind": "Trading",
     "blurb": "Trade, plant and harvest beans around a private table.",
@@ -12,6 +14,8 @@
   },
   {
     "id": "decrypto",
+    "party": true,
+    "setup": true,
     "name": "Cryptobreak",
     "kind": "Team deduction",
     "blurb": "Send three clues, crack the code, keep your words secret.",
@@ -23,6 +27,7 @@
   },
   {
     "id": "machi-koro-2",
+    "party": true,
     "name": "Dice Mogul 2",
     "kind": "City building",
     "blurb": "Earn coins on every roll and race to three landmarks.",
@@ -34,6 +39,8 @@
   },
   {
     "id": "quacks",
+    "party": true,
+    "setup": true,
     "name": "Quacks All In",
     "kind": "Push your luck",
     "blurb": "Pull ingredients from your bag and brew without blowing up.",
@@ -45,6 +52,8 @@
   },
   {
     "id": "wits-and-wagers",
+    "party": true,
+    "setup": true,
     "name": "Wits & Wagers",
     "kind": "Party trivia",
     "blurb": "Trivia where you don't need the answer — just who has it.",
@@ -56,6 +65,8 @@
   },
   {
     "id": "ra",
+    "party": true,
+    "setup": true,
     "name": "Ra",
     "kind": "Auction",
     "blurb": "Bid your sun disks for little living dioramas across three epochs of Egypt.",
@@ -67,6 +78,8 @@
   },
   {
     "id": "sea-salt-and-paper",
+    "party": true,
+    "setup": true,
     "name": "Sea Salt & Paper",
     "kind": "Set collection",
     "blurb": "Fold, collect, and call the round before the tide turns.",
@@ -90,6 +103,8 @@
   },
   {
     "id": "cryptid",
+    "party": true,
+    "setup": true,
     "name": "Cryptid",
     "kind": "Deduction",
     "blurb": "Share just enough of your clue to find the creature first.",
@@ -101,6 +116,8 @@
   },
   {
     "id": "bomb-busters",
+    "party": true,
+    "setup": true,
     "name": "Bomb Busters",
     "kind": "Co-op deduction",
     "blurb": "Cut matching wires together before the dial hits the skull.",
@@ -112,6 +129,8 @@
   },
   {
     "id": "spot-it",
+    "party": true,
+    "setup": true,
     "name": "Spot It!",
     "kind": "Speed matching",
     "blurb": "Any two cards share exactly one symbol. Be first to find it.",
@@ -123,6 +142,7 @@
   },
   {
     "id": "love-letter",
+    "party": true,
     "name": "Love Letter",
     "kind": "Deduction cards",
     "blurb": "Twenty-one cards, one Princess. Get your letter to her first.",
@@ -146,6 +166,7 @@
   },
   {
     "id": "hot-streak",
+    "party": true,
     "name": "Hot Streak",
     "kind": "Racing & betting",
     "blurb": "Bet on three races between the world's most off-brand mascots.",
@@ -157,6 +178,8 @@
   },
   {
     "id": "shadows-in-the-forest",
+    "party": true,
+    "setup": true,
     "bots": true,
     "name": "Shadows in the Forest",
     "kind": "Hide & seek",
@@ -169,6 +192,7 @@
   },
   {
     "id": "magical-athlete",
+    "party": true,
     "name": "Magical Athlete",
     "kind": "Racing chaos",
     "blurb": "Draft four oddball racers and break every rule across four races.",
@@ -180,6 +204,7 @@
   },
   {
     "id": "egyptian-rat-screw",
+    "party": true,
     "name": "Egyptian Rat Screw",
     "kind": "Slap cards",
     "blurb": "Flip, spot the pattern and slap the pile first. Timed to the thousandth.",
@@ -191,6 +216,7 @@
   },
   {
     "id": "thats-not-a-hat",
+    "party": true,
     "name": "That's Not a Hat",
     "kind": "Memory bluffing",
     "blurb": "Pass gifts face down, remember what they are, and bluff when you can't.",
@@ -202,6 +228,7 @@
   },
   {
     "id": "halli-galli",
+    "party": true,
     "name": "Halli Galli",
     "kind": "Speed reaction",
     "blurb": "Flip fruit cards and ring the bell the moment five of a kind show.",
@@ -213,6 +240,7 @@
   },
   {
     "id": "castle-combo",
+    "party": true,
     "name": "Castle Combo",
     "kind": "Tableau building",
     "blurb": "Recruit nine characters into a 3x3 grid and chain their combos.",
@@ -224,6 +252,8 @@
   },
   {
     "id": "faraway",
+    "party": true,
+    "setup": true,
     "name": "Faraway",
     "kind": "Card drafting",
     "blurb": "Walk eight Regions forwards, then score your journey backwards.",
@@ -235,6 +265,7 @@
   },
   {
     "id": "gobblet",
+    "party": true,
     "name": "Gobblet",
     "kind": "Abstract strategy",
     "blurb": "Nesting dolls close over each other. Line up four and remember who hides inside.",
@@ -246,6 +277,8 @@
   },
   {
     "id": "no-thanks",
+    "party": true,
+    "setup": true,
     "name": "No Thanks!",
     "kind": "Push your luck",
     "blurb": "Pay a chip to pass the card on, or take it. Runs count only their lowest card.",
@@ -260,6 +293,8 @@
   },
   {
     "id": "wavelength",
+    "party": true,
+    "setup": true,
     "name": "Wavelength",
     "kind": "Party guessing",
     "blurb": "Give one clue and tune the dial to your team's hidden target.",
@@ -274,6 +309,8 @@
   },
   {
     "id": "scrabble",
+    "party": true,
+    "setup": true,
     "name": "Scrabble",
     "kind": "Word building",
     "blurb": "Place letters, cross words and make every premium square count.",
@@ -288,6 +325,8 @@
   },
   {
     "id": "so-clover",
+    "party": true,
+    "setup": true,
     "name": "So Clover!",
     "kind": "Co-op words",
     "blurb": "Write four clues and rebuild each clover together.",
@@ -317,6 +356,8 @@
   },
   {
     "id": "long-shot",
+    "party": true,
+    "setup": true,
     "bots": true,
     "name": "Long Shot",
     "kind": "Dice racing",
@@ -329,6 +370,7 @@
   },
   {
     "id": "the-estates",
+    "party": true,
     "bots": true,
     "name": "The Estates",
     "kind": "Auction",
@@ -341,6 +383,8 @@
   },
   {
     "id": "king-of-tokyo",
+    "party": true,
+    "setup": true,
     "name": "King of Tokyo: Pixel Brawl",
     "kind": "Dice battle",
     "blurb": "A 16-bit monster brawl. Roll, smash and hold the Tokyo rooftop, with Wickedness in play.",
@@ -352,6 +396,7 @@
   },
   {
     "id": "coup",
+    "party": true,
     "name": "Coup: Cold War Dossier",
     "kind": "Bluffing",
     "blurb": "Claim any role, call the bluffs and burn rival files. The last agent with a live file wins.",
@@ -363,6 +408,8 @@
   },
   {
     "id": "ticket-to-ride",
+    "party": true,
+    "setup": true,
     "bots": true,
     "name": "Ticket to Ride",
     "kind": "Route building",
@@ -375,6 +422,8 @@
   },
   {
     "id": "kaiten-party",
+    "party": true,
+    "setup": true,
     "name": "Kaiten Party",
     "kind": "Card drafting",
     "blurb": "Sushi Go Party! rules: grab a dish, pass the belt, build the tastiest plate.",
@@ -386,6 +435,8 @@
   },
   {
     "id": "catan",
+    "party": true,
+    "setup": true,
     "name": "Catan",
     "kind": "Trading & building",
     "blurb": "Settle a 3D archipelago, with Seafarers, Cities & Knights and 5-6 players as options.",
@@ -397,6 +448,9 @@
   },
   {
     "id": "architects",
+    "party": true,
+    "setup": true,
+    "bots": true,
     "name": "Architects",
     "kind": "Worker placement",
     "blurb": "Send workers across a terraced island, hire apprentices and raise the Cathedral.",
@@ -408,6 +462,7 @@
   },
   {
     "id": "tiny-towns",
+    "party": true,
     "name": "Tiny Towns",
     "kind": "Town building",
     "blurb": "Name a resource, stack cubes into buildings and raise a lantern-lit forest town, with Fortune and monuments as options.",
@@ -419,6 +474,7 @@
   },
   {
     "id": "fake-artist",
+    "party": true,
     "name": "A Fake Artist Goes to New York",
     "kind": "Drawing bluff",
     "blurb": "Draw one line at a time and unmask the artist who has no idea what you're drawing.",
@@ -430,6 +486,8 @@
   },
   {
     "id": "dutch-blitz",
+    "party": true,
+    "setup": true,
     "name": "Dutch Blitz",
     "kind": "Real-time card race",
     "blurb": "Everyone plays at once. Race your Blitz pile onto the shared piles and call Blitz first.",
@@ -441,6 +499,8 @@
   },
   {
     "id": "great-dalmuti",
+    "party": true,
+    "setup": true,
     "name": "The Great Dalmuti",
     "kind": "Card shedding",
     "blurb": "Sit by class, shed your cards and climb the court. Taxes, revolutions and Jesters, for 4 to 8 players.",
@@ -452,6 +512,8 @@
   },
   {
     "id": "toy-battle",
+    "party": true,
+    "setup": true,
     "name": "Toybox Skirmish",
     "kind": "Duel",
     "blurb": "Two generals, one playroom. Cover weaker toys, grab medals and storm the enemy fort.",
@@ -464,6 +526,7 @@
   },
   {
     "id": "wingspan",
+    "party": true,
     "name": "Featherfield",
     "kind": "Engine building",
     "blurb": "Attract birds to woodland, meadow and wetland, and chain their powers into an engine.",
@@ -476,6 +539,8 @@
   },
   {
     "id": "challengers",
+    "party": true,
+    "bots": true,
     "name": "Sandcastle Open",
     "kind": "Deck building",
     "blurb": "Draft critters between rounds, then grab the pennant at a beach tournament. Watch every match live.",
@@ -488,6 +553,8 @@
   },
   {
     "id": "porkerface",
+    "party": true,
+    "setup": true,
     "bots": true,
     "name": "Porkerface",
     "kind": "Bluffing",
@@ -500,6 +567,9 @@
   },
   {
     "id": "el-grande",
+    "party": true,
+    "setup": true,
+    "bots": true,
     "name": "El Grande",
     "kind": "Area majority",
     "blurb": "Send your caballeros across Spain, follow the King and hold the most regions when they score.",
@@ -511,6 +581,7 @@
   },
   {
     "id": "the-crew",
+    "party": true,
     "name": "The Crew: Mission Deep Sea",
     "kind": "Cooperative tricks",
     "blurb": "Win the right tricks together with almost no talking. Thirty-two missions, sonar signals and saved crews that pick up where they left off.",
@@ -522,6 +593,7 @@
   },
   {
     "id": "modern-art",
+    "party": true,
     "name": "Modern Art",
     "kind": "Art auctions",
     "blurb": "Five auction types, seventy different artworks and four seasons of buying and selling.",
@@ -533,6 +605,8 @@
   },
   {
     "id": "avalon",
+    "party": true,
+    "setup": true,
     "name": "Avalon",
     "kind": "Hidden roles",
     "blurb": "Build a trusted Team, uncover hidden allegiances and send Quests into the unknown. Optional roles and expansions await.",
@@ -544,6 +618,7 @@
   },
   {
     "id": "dnup",
+    "party": true,
     "name": "DNUP",
     "kind": "Climbing cards",
     "blurb": "Play matching sets to beat the table, then rotate your hand so every card shows its other number.",
@@ -555,6 +630,8 @@
   },
   {
     "id": "voidwake",
+    "party": true,
+    "setup": true,
     "bots": true,
     "name": "Voidwake",
     "kind": "Space strategy",

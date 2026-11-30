@@ -325,3 +325,9 @@ export function view(s, id, online = []) {
     }),
   };
 }
+
+// Party stats: one side per player, ranked by the final total; equal totals share a place, as the results screen shows them.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: null, sides: s.scores.map((r) => ({ players: [s.players[r.player].id], place: 1 + s.scores.filter((q) => q.total > r.total).length })) };
+}

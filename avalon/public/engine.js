@@ -238,3 +238,5 @@ export function view(s,id,online=[]){
   pendingPlots:(s.phase==='loyalty-check'?[]:s.pendingPlots??[]).map(c=>({...c,name:PLOTS[c.kind].name})),goodMessages:s.goodMessages??0,evilMessages:s.evilMessages??0,lady:s.lady??null,excalibur:s.excalibur??null,watch:s.watch??null,
   forms:forms(s,id),log:[...s.log],winner:s.winner??null,winners:copy(s.winners??[]),partialWinners:copy(s.partialWinners??[]),reason:s.reason??null};
 }
+// Party stats: the engine's winners (the winning team, minus Rogues who did not meet their own goal) share first place.
+export function result(s){if(s.phase!=='over')return null;const losers=s.players.filter(p=>!s.winners.includes(p.id)).map(p=>p.id);return {kind:'versus',mode:null,sides:[{players:[...s.winners],place:1},...(losers.length?[{players:losers,place:2}]:[])]};}

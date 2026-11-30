@@ -393,3 +393,10 @@ export function view(s, id, online = []) {
 
 // Resolve whatever is queued up to the next question. For tools and tests that queue steps by hand.
 export const settle = (s, rng = Math.random) => run(s, rng, s.turn);
+
+// Party stats: every player is their own side, placed by final total; the engine's winners (food tie-break) share 1st.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (i) => (s.winners.includes(i) ? 1 : Math.max(2, 1 + s.final.filter((t) => t.total > s.final[i].total).length));
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(i) })) };
+}

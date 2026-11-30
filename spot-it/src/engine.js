@@ -233,3 +233,13 @@ export function view(s, id, online = []) {
     players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, top: top(p.pile) ?? null, count: p.pile.length, score: p.score, wins: p.wins, lock: p.lock, handicap: p.handicap | 0, out: !!p.out })),
   };
 }
+
+// Party stats: each mini-game ranks on its own board. Players already eliminated from a tournament are not in the game, and a game the host stops early does not count.
+export function result(s) {
+  const r = s.phase === "over" && s.result;
+  if (!r || r.why === "stopped") return null;
+  const high = s.game === "tower" || s.game === "triplet";
+  const better = (a, b) => (high ? a > b : a < b);
+  const place = (i) => (r.winners.includes(i) ? 1 : s.game === "well" ? r.order.indexOf(i) + 1 : 1 + r.order.filter((j) => better(r.scores[j], r.scores[i])).length);
+  return { kind: "versus", mode: s.game, sides: r.order.map((i) => ({ players: [s.players[i].id], place: place(i) })) };
+}

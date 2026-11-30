@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, score, count, units, fame, canClaim, waitingOn, rank, maxPlayers, settleReveal, REVEAL_STEPS } from "../src/engine.js";
+import { createRoom, join, act, view, score, count, units, fame, canClaim, waitingOn, rank, maxPlayers, settleReveal, REVEAL_STEPS, result } from "../src/engine.js";
 import { CARDS, SPIRITS } from "../public/cards.js";
 
 const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -248,4 +248,25 @@ test("final reveal: a tile flips only once every connected player is ready, and 
   assert.ok(done.winners.length >= 1);
   assert.deepEqual(done.summary.players.map((r) => r.total), s.players.map((p) => score(p).total));
   assert.throws(() => act(s, a.id, { type: "ready" }), /finished/);
+});
+
+test("party result is null until the game is over, then ranks every player by score with the engine's winner first", () => {
+  const s = table(3);
+  assert.equal(result(createRoom("ABCD", "P0", "id0")), null);
+  assert.equal(result(s), null);
+  autoplay(s, seeded(3), false);
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]), s.players.map((p) => p.id));
+  s.winners.forEach((i) => assert.equal(r.sides[i].place, 1));
+  r.sides.forEach((x, i) => { if (!s.winners.includes(i)) assert.ok(x.place >= 2); });
+});
+
+test("party result gives players with lower scores a later place and ties the same place", () => {
+  const s = table(4);
+  autoplay(s, seeded(3), false);
+  s.players.forEach((p, i) => { p.score = [30, 30, 10, 20][i]; });
+  s.winners = [0];
+  assert.deepEqual(result(s).sides.map((x) => x.place), [1, 2, 4, 3]);
 });

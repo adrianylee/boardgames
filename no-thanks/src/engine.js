@@ -150,3 +150,10 @@ export function view(s, id, online = []) {
     })),
   };
 }
+
+// Party stats: lowest score wins and equal scores share a place, as in the engine's own winners.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const rows = s.result.rows;
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: 1 + rows.filter((r) => r.score < rows[i].score).length })) };
+}

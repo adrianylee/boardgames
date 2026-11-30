@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { DECK, PLANES, DECK_SIZES, shared, createRoom, join, act } from "../src/engine.js";
+import { DECK, PLANES, DECK_SIZES, shared, createRoom, join, act, result } from "../src/engine.js";
 
 test("deck: 57 cards of 8 distinct symbols; every pair shares exactly one", () => {
   assert.equal(DECK.length, 57);
@@ -106,4 +106,24 @@ test("handicaps go up to +25 extra cards and stop there", () => {
   const t = createRoom("ABCD", "P0", "id0");
   act(t, "id0", { type: "handicap", player: 0, n: 40 });
   assert.equal(t.players[0].handicap, 25);
+});
+
+test("result: null mid-game; every mini-game ranks its players and reports under its own mode", () => {
+  for (const game of ["tower", "well", "potato", "gift", "triplet"]) {
+    const s = room(3, game);
+    assert.equal(result(s), null, game);
+    playOut(s);
+    const r = result(s);
+    assert.equal(r.kind, "versus"); assert.equal(r.mode, game);
+    assert.equal(r.sides.length, 3);
+    assert.deepEqual(r.sides.filter((x) => x.place === 1).map((x) => x.players[0]).sort(), s.result.winners.map((i) => s.players[i].id).sort(), game);
+    assert.ok(r.sides.every((x) => x.place >= 1 && x.place <= 3));
+  }
+});
+
+test("result: a game the host stops does not count", () => {
+  const s = room(2, "tower");
+  act(s, "id0", { type: "stop" });
+  assert.equal(s.phase, "over");
+  assert.equal(result(s), null);
 });

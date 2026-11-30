@@ -5,7 +5,9 @@ import {
   view,
   expireTimer,
   expireVotes,
+  result,
 } from "./engine.js";
+import { verify, seatRoom, trackResult, flushResults } from "../../shared/party/server.js";
 const json = (v, status = 200) =>
   Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -51,6 +53,15 @@ export default {
     if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin)
       return json({ error: "Origin rejected" }, 403);
     try {
+      if (url.pathname === "/api/party/seat" && req.method === "POST") {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(
+          new Request(`${url.origin}/api/${ticket.c}/party`, {
+            method: "POST",
+            body: JSON.stringify(ticket),
+          }),
+        );
+      }
       if (url.pathname === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(
@@ -70,7 +81,8 @@ export default {
       );
       if (!match) return json({ error: "Not found" }, 404);
       return env.ROOMS.get(env.ROOMS.idFromName(match[1])).fetch(req);
-    } catch {
+    } catch (e) {
+      if (url.pathname === "/api/party/seat") return json({ error: e.message }, 400);
       return json({ error: "Unable to open table. Please retry." }, 500);
     }
   },
@@ -114,13 +126,21 @@ export class Room {
   }
   async persist() {
     if (this.record) {
-      const encoded = JSON.stringify(this.record),
-        entries = { room: { chunks: Math.ceil(encoded.length / 24000) } };
-      for (let i = 0; i < entries.room.chunks; i++)
-        entries["room-" + i] = encoded.slice(i * 24000, (i + 1) * 24000);
-      await this.ctx.storage.put(entries);
+      trackResult(this.record, result);
+      await this.write();
+      if (this.record.party?.outbox.length) {
+        await flushResults(this.record, this.env);
+        await this.write();
+      }
     }
     await this.schedule();
+  }
+  async write() {
+    const encoded = JSON.stringify(this.record),
+      entries = { room: { chunks: Math.ceil(encoded.length / 24000) } };
+    for (let i = 0; i < entries.room.chunks; i++)
+      entries["room-" + i] = encoded.slice(i * 24000, (i + 1) * 24000);
+    await this.ctx.storage.put(entries);
   }
   async schedule() {
     if (!this.record) return;
@@ -185,6 +205,29 @@ export class Room {
           await this.persist();
           return this.sessionResponse(req, id, token);
         }
+        if (action === "party") {
+          const t = await req.json();
+          if (!this.record)
+            this.record = {
+              state: seatRoom(t, { createRoom, join }),
+              salt: crypto.randomUUID(),
+              password: null,
+              sessions: {},
+              emptyAt: Date.now(),
+              failures: 0,
+              blockedUntil: 0,
+              party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] },
+            };
+          if (this.record.party?.m !== t.m)
+            return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
+          if (!this.s.players.some((p) => p.id === t.you))
+            return json({ error: "You are not seated in this game." }, 403);
+          const token = crypto.randomUUID() + crypto.randomUUID();
+          this.record.sessions[await hash(token)] = t.you;
+          await this.persist();
+          this.broadcast();
+          return this.sessionResponse(req, t.you, token);
+        }
         if (!this.record) return json({ error: "This table has closed." }, 404);
         if (action === "join" || action === "resume") {
           if (req.method !== "POST")
@@ -201,6 +244,8 @@ export class Room {
               return json({ error: "This seat expired or was removed." }, 403);
             return this.sessionResponse(req, id, b.token);
           }
+          if (this.record.party)
+            return json({ error: "This table belongs to a lobby. Ask the host for the lobby link." }, 403);
           if (this.record.blockedUntil > Date.now())
             return json(
               { error: "Too many incorrect passwords. Wait one minute." },
@@ -228,7 +273,8 @@ export class Room {
           this.broadcast();
           return this.sessionResponse(req, id, token);
         }
-        const token = cookie(req, "seat_" + code);
+        // A table inside the lobby's iframe is cross-site, so its SameSite cookie never arrives; the socket also takes the token.
+        const token = url.searchParams.get("token") || cookie(req, "seat_" + code);
         const id = token && this.record.sessions[await hash(token)];
         if (!id || (this.s.banned ?? []).includes(id))
           return json({ error: "This seat expired or was removed." }, 403);
