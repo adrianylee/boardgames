@@ -79,19 +79,17 @@ function filter() {
   const q = query.value.trim().toLowerCase(), want = extras ? 0 : Number(players.value);
   let shown = 0;
   for (const el of document.querySelectorAll(extras ? "#extras-grid .game" : "#grid .game")) {
-    const ok = (!q || el.dataset.q.includes(q)) && (!want || (want >= Number(el.dataset.min) && want <= Number(el.dataset.max))) && (extras || !window.lobbyFits || window.lobbyFits(el));
+    const ok = (!q || el.dataset.q.includes(q)) && (!want || (want >= Number(el.dataset.min) && want <= Number(el.dataset.max)));
     el.hidden = !ok;
     if (ok) shown++;
   }
   const soon = document.querySelector("#grid .soon");
-  if (soon) soon.hidden = Boolean(q || want || window.lobbySize);
+  if (soon) soon.hidden = Boolean(q || want);
   const none = document.getElementById("none");
-  none.textContent = extras ? "No extras match." : window.lobbySize ? `No lobby games seat ${window.lobbySize} ${window.lobbySize === 1 ? "player" : "players"} yet. Invite someone with the link on the right.` : "No games match.";
+  none.textContent = extras ? "No extras match." : "No games match.";
   none.hidden = shown > 0 || !document.querySelector(extras ? "#extras-grid .game" : "#grid .game");
   clear.hidden = !query.value;
 }
-
-window.refilter = () => filter();
 
 // The view lives in the URL hash (#extras), so Back, Forward and shared links work. One function applies it to the page.
 function applyView() {

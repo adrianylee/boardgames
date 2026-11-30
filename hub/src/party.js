@@ -107,7 +107,7 @@ export class Party {
         const g = GAMES.get(p.game);
         if (!g?.party) throw Error("Pick a game that can be played from the lobby.");
         const roster = p.members.filter((m) => online.has(m.pid));
-        if (!fits(g, roster.length)) throw Error(`${g.name} is for ${g.players} players.`);
+        if (!fits(g, roster.length)) throw Error(`${g.name} is for ${g.players} players and ${roster.length} are connected. Someone needs to leave, or the host can remove players.`);
         const id = crypto.randomUUID(), code = letters(4), now = Date.now();
         const r = roster.map((m) => ({ p: m.pid, n: m.name }));
         await this.env.DB.batch([

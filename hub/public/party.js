@@ -17,7 +17,15 @@ function toast(text) {
 }
 
 const seats = (p) => { const n = String(p).match(/\d+/g)?.map(Number) ?? []; return n.length ? [n[0], /\+\s*$/.test(p) ? Infinity : n[1] ?? n[0]] : [1, Infinity]; };
-const fits = (g, n) => { const [min, max] = seats(g.players); return n >= 1 && n <= max && (n >= min || !!g.bots); };
+// Whether a lobby of n people can start g, and what to tell them when it cannot (or when bots will fill seats).
+function fit(g, n) {
+  const [min, max] = seats(g.players);
+  if (!g.party) return { ok: false, note: `${g.name} is not in lobbies yet. It still opens its own table in a new tab.` };
+  if (n > max) return { ok: false, note: `Too many players. ${g.name} seats at most ${max} and ${n} are in the lobby, so someone needs to leave or be removed by the host.` };
+  if (n < min && !g.bots) return { ok: false, note: `${g.name} needs at least ${min} players. Invite ${min - n} more.` };
+  if (n < min) return { ok: true, note: `Bots can fill the other ${min - n} seat${min - n > 1 ? "s" : ""}. Add them at the table before you start.` };
+  return { ok: true, note: "" };
+}
 
 let me = null, origins = {}, games = new Map(), view = null;
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
@@ -96,7 +104,8 @@ async function renderDetail() {
   const n = party ? party.members.filter((m) => m.online).length : 0;
   const picked = party?.game === g.id;
   let action = "";
-  if (party && g.party) action = host ? (fits(g, n) ? `<p class="pick-note">${picked ? "Picked for your lobby. Press Start in the lobby." : ""}</p>` : `<p class="pick-note">Not playable with ${n} in the lobby (${esc(g.players)} players).</p>`) : `<p class="pick-note">${picked ? "Your host picked this game." : ""}</p>`;
+  const f = party ? fit(g, n) : null;
+  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? "Picked for your lobby. Press Start in the lobby." : "Picked for your lobby.") : "Your host picked this game.") : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>
@@ -176,13 +185,13 @@ function renderLobby() {
     return;
   }
   const p = party, host = p.you === p.host, g = games.get(p.game), online = p.members.filter((m) => m.online).length;
-  const canStart = host && g?.party && fits(g, online) && !p.match;
+  const f = g ? fit(g, online) : null, canStart = host && f?.ok && !p.match;
   const invite = `${location.origin}/?party=${p.code}`;
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
     <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
     <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
-    ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>Start${g ? ` ${esc(g.name)}` : ""}</button>${g && !fits(g, online) ? `<p class="pick-note">${esc(g.name)} is for ${esc(g.players)} players.</p>` : ""}` : ""}
+    ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>Start${g ? ` ${esc(g.name)}` : ""}</button>${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
     <button class="btn quiet block" id="leave" type="button">${host ? "Close lobby" : "Leave lobby"}</button></div>`;
   $("#copy").onclick = async () => { try { await navigator.clipboard.writeText(invite); toast("Invite link copied."); } catch { prompt("Copy this invite link", invite); } };
   $("#start")?.addEventListener("click", () => send({ type: "start" }));
@@ -190,14 +199,6 @@ function renderLobby() {
   $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
 }
-
-// Cards the lobby can play: party-enabled games that seat everyone connected, counting bots for games that have them.
-Object.defineProperty(window, "lobbySize", { get: () => (party ? party.members.filter((m) => m.online).length : 0) });
-window.lobbyFits = (card) => {
-  if (!party) return true;
-  const g = games.get(card.dataset.id);
-  return !!g?.party && fits(g, party.members.filter((m) => m.online).length);
-};
 
 // ---------- play view ----------
 function renderPlay() {
@@ -242,12 +243,11 @@ function renderAll() {
   renderLobby();
   renderPlay();
   if (view) renderDetail();
-  window.refilter?.();
 }
 
 addEventListener("hub:view", (e) => {
   view = e.detail.game;
-  if (view && party && party.you === party.host && games.get(view)?.party && party.game !== view && !party.match) send({ type: "pick", game: view });
+  if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) send({ type: "pick", game: view });
   renderDetail();
   if (view) scrollTo({ top: 0 });
 });
