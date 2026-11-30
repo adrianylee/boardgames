@@ -356,17 +356,6 @@
     "cover": { "type": "image", "src": "covers/long-shot.webp" }
   },
   {
-    "id": "heat",
-    "name": "Heat",
-    "kind": "Racing",
-    "blurb": "Race toy cars around six diorama circuits, flooring it through the corners while you manage your engine's Heat.",
-    "players": "2–6",
-    "time": "45 min",
-    "url": "https://heat.beancryptomogul.workers.dev/",
-    "bg": "#d6b56f",
-    "cover": { "type": "image", "src": "covers/heat.webp" }
-  },
-  {
     "id": "the-estates",
     "name": "The Estates",
     "kind": "Auction",
@@ -599,5 +588,16 @@
     "url": "https://voidwake.beancryptomogul.workers.dev/",
     "bg": "#0d0907",
     "cover": { "type": "image", "src": "covers/voidwake.webp" }
+  },
+  {
+    "id": "heat",
+    "name": "Heat",
+    "kind": "Racing",
+    "blurb": "Race toy cars around six diorama circuits, flooring it through the corners while you manage your engine's Heat.",
+    "players": "2–6",
+    "time": "45 min",
+    "url": "https://heat.beancryptomogul.workers.dev/",
+    "bg": "#d6b56f",
+    "cover": { "type": "image", "src": "covers/heat.webp" }
   }
 ]
