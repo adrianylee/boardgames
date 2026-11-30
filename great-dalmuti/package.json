@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8943",
     "deploy": "wrangler deploy",
-    "check": "node --check src/engine.js && node --check src/worker.js && node --check public/app.js",
+    "check": "node --check src/engine.js && node --check src/worker.js && node --check src/bot.js && node --check public/app.js",
     "test": "node --test test/*.test.js",
     "e2e": "node test/e2e.mjs"
   },

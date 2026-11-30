@@ -1,6 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (copied from spot-it/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { botToMove, botSeat, botMove, watch } from "./bot.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -46,7 +47,25 @@ export class Room {
   async persist() {
     if (!this.record) return;
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  // Books the next bot move a second or so out so people can follow, and only while someone is watching.
+  planBot() {
+    if (!botToMove(this.s) || !this.online().length) { this.record.botAt = null; return; }
+    const at = Date.now() + 700 + Math.random() * 800, T = this.s.turn;
+    this.record.botAt = T.t === "show" ? Math.max(at, T.readyAt + 50) : at;
+  }
+  // The one path for every move, human or bot.
+  apply(id, a) {
+    const next = structuredClone(this.s);
+    act(next, id, a);
+    watch(next);
+    if (a.type === "refuse") {
+      const { loser, g, points } = next.events.findLast((event) => event.t === "refuse");
+      this.addChat({ penalty: { name: next.players[loser].name, g, points } });
+    }
+    this.record.state = next;
+    this.planBot();
   }
   broadcast() {
     const online = this.online();
@@ -109,6 +128,7 @@ export class Room {
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        if (!this.record.botAt) this.planBot();
         await this.persist();
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
@@ -137,20 +157,14 @@ export class Room {
       }
       if (a?.type === "nudge") {
         const to = this.waitingOn();
-        if (!to) throw Error("Nobody to nudge right now.");
+        if (!to || botToMove(this.s)) throw Error("Nobody to nudge right now.");
         if (to === id) throw Error("It is your move.");
         const prev = this.record.nudge;
         this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 2000 ? prev.count + 1 : 1 };
         await this.persist();
         return this.broadcast();
       }
-      const next = structuredClone(this.s);
-      act(next, id, a);
-      if (a.type === "refuse") {
-        const { loser, g, points } = next.events.findLast((event) => event.t === "refuse");
-        this.addChat({ penalty: { name: next.players[loser].name, g, points } });
-      }
-      this.record.state = next;
+      this.apply(id, a);
       await this.persist();
       this.broadcast();
     } catch (e) {
@@ -161,7 +175,7 @@ export class Room {
     try { ws.close(); } catch {}
     if (!this.record) return;
     const online = this.online();
-    if (!online.length) this.record.emptyAt ??= Date.now();
+    if (!online.length) { this.record.emptyAt ??= Date.now(); this.record.botAt = null; }
     else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
@@ -175,6 +189,15 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20) {
+      this.record.botAt = null;
+      try {
+        const seat = botSeat(this.s), a = this.online().length && seat >= 0 ? botMove(this.s, seat) : null;
+        if (a) this.apply(this.s.players[seat].id, a); else this.planBot();
+        await this.persist();
+        return this.broadcast();
+      } catch {}
     }
     await this.persist();
   }

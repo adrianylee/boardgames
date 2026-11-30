@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "check": "node --check src/cards.js && node --check src/engine.js && node --check src/worker.js && node --check public/app.js && node --check public/art.js && node --check public/sound.js",
+    "check": "node --check src/cards.js && node --check src/engine.js && node --check src/worker.js && node --check src/bot.js && node --check public/app.js && node --check public/art.js && node --check public/sound.js",
     "test": "node --test test/*.test.js"
   },
   "devDependencies": {

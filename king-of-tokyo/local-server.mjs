@@ -4,6 +4,7 @@ import {resolve,dirname,extname,sep,basename} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {randomUUID,randomInt,createHash} from 'node:crypto';
 import {createRoom,join,act,view,waitingOn} from './src/engine.js';
+import {botToMove,botMove,safeMove} from './src/bot.js';
 const root=dirname(fileURLToPath(import.meta.url)), args=process.argv.slice(2);
 const port=Number(args[args.indexOf('--port')+1])||8943;
 const rooms=new Map(), sockets=new Set();
@@ -15,7 +16,17 @@ function frame(text,opcode=1){const data=Buffer.from(text);let h;if(data.length<
 function online(room){return [...new Set([...room.clients].filter(c=>!c.socket.destroyed).map(c=>c.id))];}
 function stateFor(room,id){return {type:'state',state:{...view(room.state,id,online(room)),chat:room.chat.map(m=>({...m,p:room.state.players.findIndex(p=>p.id===m.from)})),nudge:room.nudge??null}};}
 function send(c,data){if(!c.socket.destroyed)c.socket.write(frame(typeof data==='string'?data:JSON.stringify(data)));}
-function broadcast(room){for(const c of room.clients)send(c,stateFor(room,c.id));}
+function broadcast(room){for(const c of room.clients)send(c,stateFor(room,c.id));armWindow(room);planBot(room);}
+// Bots move a beat after the last change, only while someone is connected.
+function planBot(room){
+ if(room.planned===room.state)return;
+ const id=botToMove(room.state,Infinity);if(!id||!online(room).length)return;
+ const w=room.state.window;let delay=botMove(room.state,id).type==='lock'?350:700+Math.random()*800;if(w&&!w.ids.includes(id))delay=Math.max(delay,w.until-Date.now()+30);
+ room.planned=room.state;clearTimeout(room.botTimer);
+ room.botTimer=setTimeout(()=>{const cur=botToMove(room.state);if(cur){const next=structuredClone(room.state);try{act(next,cur,botMove(next,cur));}catch{act(next,cur,safeMove(next,cur));}room.state=next;}broadcast(room);},delay);
+}
+// A Psychic Probe window closes on the server clock, so the roll resolves even if nobody acts.
+function armWindow(room){clearTimeout(room.windowTimer);const w=room.state.window;if(!w)return;room.windowTimer=setTimeout(()=>{if(room.state.window!==w)return;try{const next=structuredClone(room.state);act(next,waitingOn(next),{type:'resolve'});room.state=next;}catch{}broadcast(room);},Math.max(0,w.until-Date.now())+20);}
 function seat(room,id){const token=randomUUID()+randomUUID();room.sessions.set(digest(token),id);return {code:room.state.code,id,token};}
 const server=http.createServer(async(req,res)=>{
  try{

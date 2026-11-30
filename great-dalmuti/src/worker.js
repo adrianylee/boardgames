@@ -3,6 +3,7 @@
 // A seat the table is waiting on whose player is offline is played automatically (a pass, or the worst cards),
 // so the table keeps moving; the player gets their seat back by reconnecting with the same token.
 import { createRoom, join, leave, act, view, waitingOn, autoMove } from "./engine.js";
+import { botToMove, botMove } from "./bot.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -10,6 +11,7 @@ const hash = async (s) =>
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 const EMPTY_TTL = 30 * 60 * 1000;
 const AWAY_WAIT = 2600, AWAY_CHAIN = 1100;
+const BOT_DELAY = () => 700 + Math.random() * 800;
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 
 export default {
@@ -52,15 +54,24 @@ export class Room {
   awayWaiting() {
     const online = this.online();
     if (!online.length || !this.s || this.s.phase === "lobby" || this.s.phase === "over") return [];
-    return waitingOn(this.s).filter((id) => !online.includes(id));
+    const bots = new Set(this.s.players.filter((p) => p.bot).map((p) => p.id));
+    return waitingOn(this.s).filter((id) => !online.includes(id) && !bots.has(id));
+  }
+  // Bots wait for a human to be watching, then take a beat per move so people can follow.
+  planBot() {
+    const r = this.record;
+    if (this.online().length && botToMove(this.s) !== null) r.botAt ??= Date.now() + BOT_DELAY();
+    else r.botAt = null;
   }
   async persist() {
     if (!this.record) return;
     const r = this.record, now = Date.now();
     if (this.awayWaiting().length) r.autoAt ??= now + (r.chain ? AWAY_CHAIN : AWAY_WAIT);
     else r.autoAt = null;
+    this.planBot();
     await this.ctx.storage.put("room", r);
-    await this.ctx.storage.setAlarm(r.autoAt ? Math.max(r.autoAt, now + 10) : now + 60000);
+    const due = [r.autoAt, r.botAt].filter(Boolean);
+    await this.ctx.storage.setAlarm(due.length ? Math.max(Math.min(...due), now + 10) : now + 60000);
   }
   broadcast() {
     const online = this.online();
@@ -186,7 +197,7 @@ export class Room {
     if (!this.record) return;
     const online = this.online();
     if (!online.length) this.record.emptyAt ??= Date.now();
-    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id)) ?? this.s.host;
+    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
   }
@@ -199,6 +210,18 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (r.botAt && now >= r.botAt - 20) {
+      r.botAt = null;
+      const seat = this.online().length ? botToMove(this.s) : null;
+      if (seat !== null) {
+        const id = this.s.players[seat].id;
+        let next = structuredClone(this.s);
+        try { act(next, id, botMove(next, seat)); } catch { next = structuredClone(this.s); act(next, id, autoMove(next, id)); }
+        r.state = next;
+        await this.persist();
+        return this.broadcast();
+      }
     }
     if (r.autoAt && now >= r.autoAt - 20) {
       r.autoAt = null;

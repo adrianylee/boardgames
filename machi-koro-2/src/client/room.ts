@@ -4,7 +4,7 @@ import type { TableControls, VoteKind } from '../worker/controls.ts';
 import type { MatchAction } from '../game/match.ts';
 
 export type RoomAction = ((MatchAction | { type: 'dice-select'; dice: 1 | 2 }) & { version: number }) | { type: 'chat'; text: string }
-  | { type: 'remove'; playerId: string } | { type: 'start' } | { type: 'rematch' | 'congratulate'; version: number }
+  | { type: 'remove'; playerId: string } | { type: 'addBot'; level: 'normal' | 'hard' } | { type: 'start' } | { type: 'rematch' | 'congratulate'; version: number }
   | { type: 'nudge' } | { type: 'vote-start'; kind: VoteKind } | { type: 'vote-cast'; voteId: number; yes: boolean };
 
 export interface Seat {
@@ -12,6 +12,8 @@ export interface Seat {
   name: string;
   online: boolean;
   color?: number;
+  bot?: boolean;
+  level?: 'normal' | 'hard';
 }
 
 export interface ChatMessage {

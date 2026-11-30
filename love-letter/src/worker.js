@@ -1,6 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { botToMove, botMove } from "./bot.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -46,7 +47,13 @@ export class Room {
   async persist() {
     if (!this.record) return;
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  // Books the next bot move. Bots wait while nobody is watching, and give Guard and Baron animations time to play.
+  planBot(sinceSeq = this.s.seq) {
+    if (!botToMove(this.s) || !this.online().length) { this.record.botAt = null; return; }
+    const showy = this.s.events.some((e) => e.seq > sinceSeq && (e.t === "guardHit" || e.t === "guardMiss" || e.t === "baron"));
+    this.record.botAt = Date.now() + 700 + Math.random() * 800 + (showy ? 2500 : 0);
   }
   broadcast() {
     const online = this.online();
@@ -73,7 +80,7 @@ export class Room {
         const name = cleanName((await req.json()).name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now() };
+        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now(), botAt: null };
         await this.persist();
         return this.seat(id, token);
       }
@@ -104,6 +111,7 @@ export class Room {
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        if (!this.record.botAt) this.planBot();
         await this.persist();
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
@@ -134,16 +142,17 @@ export class Room {
       }
       if (a?.type === "nudge") {
         const to = this.waitingOn();
-        if (!to) throw Error("Nobody to nudge right now.");
+        if (!to || botToMove(this.s)) throw Error("Nobody to nudge right now.");
         if (to === id) throw Error("It is your move.");
         const prev = this.record.nudge;
         this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 2000 ? prev.count + 1 : 1 };
         await this.persist();
         return this.broadcast();
       }
-      const next = structuredClone(this.s);
+      const next = structuredClone(this.s), seq = next.seq;
       act(next, id, a);
       this.record.state = next;
+      this.planBot(seq);
       await this.persist();
       this.broadcast();
     } catch (e) {
@@ -154,7 +163,7 @@ export class Room {
     try { ws.close(); } catch {}
     if (!this.record) return;
     const online = this.online();
-    if (!online.length) this.record.emptyAt ??= Date.now();
+    if (!online.length) { this.record.emptyAt ??= Date.now(); this.record.botAt = null; }
     else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
@@ -168,6 +177,19 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20 && this.online().length) {
+      this.record.botAt = null;
+      if (botToMove(this.s)) {
+        try {
+          const next = structuredClone(this.s), seq = next.seq, seat = botToMove(next);
+          act(next, next.players[seat].id, botMove(next, seat));
+          this.record.state = next;
+          this.planBot(seq);
+          await this.persist();
+          return this.broadcast();
+        } catch (e) { console.error("bot move failed", e); }
+      }
     }
     await this.persist();
   }

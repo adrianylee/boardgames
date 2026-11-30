@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import type { BotLevel } from '../game/bot.ts';
 import type { GameView } from '../game/view.ts';
 import type { TableControls } from '../worker/controls.ts';
 import type { RoomSettings } from '../worker/game-commands.ts';
 
 export type RoomAction = Record<string, unknown> & { type: string };
 
-export interface Seat { id: string; name: string; online: boolean; color: number }
+export interface Seat { id: string; name: string; online: boolean; color: number; bot?: boolean; level?: BotLevel }
 export interface ChatMessage { id: string; playerId: string; name?: string; text: string; timestamp: number }
 export interface Lobby {
   type: 'room';

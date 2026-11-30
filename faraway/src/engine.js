@@ -14,7 +14,7 @@ export function shuffle(list, rng = Math.random) {
   return list;
 }
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 120) s.events.splice(0, s.events.length - 120); };
-const newPlayer = (id, name, n) => ({ id, name, color: SEATS[n], hand: [], played: [], sanct: [], under: {}, choice: null, offer: [], kept: null, score: null });
+const newPlayer = (id, name, n, bot = null) => ({ id, name, color: SEATS[n], ...(bot && { bot: true, level: bot }), hand: [], played: [], sanct: [], under: {}, choice: null, offer: [], kept: null, score: null });
 export const maxPlayers = (opts) => (opts.below ? 7 : 6);
 
 // A Meteor shares its duration with a base Region but counts as the higher of the two.
@@ -24,6 +24,7 @@ export function createRoom(code, name, id) {
   return { code, host: id, phase: "lobby", opts: { below: false, stars: false, veil: false, advanced: false }, players: [newPlayer(id, name, 0)],
     deck: [], market: [], sdeck: [], vdeck: [], spirits: [], vbase: {}, round: 0, order: [], turn: 0, summary: null, winners: null, seq: 0, events: [] };
 }
+const BOT_NAMES = ["Ada", "Bram", "Cleo", "Dov", "Esme", "Finn", "Gus", "Hana", "Ivo", "Juno"];
 export function join(s, name, id) {
   if (s.phase !== "lobby") fail("This game has already started.");
   if (s.players.length >= maxPlayers(s.opts)) fail(`This table is full (${maxPlayers(s.opts)} players).`);
@@ -187,6 +188,25 @@ export function act(s, id, a, rng = Math.random) {
       if (s.players.length > maxPlayers(s.opts)) s.opts.below = true;
       return;
     }
+    case "addBot": {
+      if (s.host !== id || s.phase !== "lobby") fail("Only the host can add bots in the lobby.");
+      if (a.level !== "normal" && a.level !== "hard") fail("Choose a Normal or Hard bot.");
+      if (s.players.length >= maxPlayers(s.opts)) fail(`This table is full (${maxPlayers(s.opts)} players).`);
+      const taken = (n) => s.players.some((q) => q.name.toLowerCase() === n.toLowerCase());
+      const base = BOT_NAMES.map((n) => `Bot ${n}`).find((n) => !taken(n)) ?? "Bot";
+      let name = base;
+      for (let k = 2; taken(name); k++) name = `${base} ${k}`;
+      s.players.push(newPlayer(`bot-${Math.floor(rng() * 36 ** 8).toString(36).padStart(8, "0")}`, name, s.players.length, a.level));
+      return;
+    }
+    case "removeBot": {
+      if (s.host !== id || s.phase !== "lobby") fail("Only the host can remove bots in the lobby.");
+      const at = s.players.findIndex((q) => q.id === a.id && q.bot);
+      if (at < 0) fail("That bot is not at this table.");
+      s.players.splice(at, 1);
+      s.players.forEach((q, i) => { q.color = SEATS[i]; });
+      return;
+    }
     case "start": {
       if (s.host !== id) fail("Only the host can start.");
       if (s.phase !== "lobby") fail("The game has already started.");
@@ -268,7 +288,7 @@ export function act(s, id, a, rng = Math.random) {
       if (s.phase !== "over") fail("The game is not over.");
       if (revealing(s)) fail("Finish the reveal first.");
       if (s.host !== id) fail("Only the host can set up a new game.");
-      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i));
+      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i, q.bot ? q.level : null));
       Object.assign(s, { phase: "lobby", deck: [], market: [], sdeck: [], vdeck: [], spirits: [], vbase: {}, round: 0, order: [], turn: 0, summary: null, winners: null, reveal: null });
       ev(s, { t: "lobby" });
       return;
@@ -283,8 +303,8 @@ export function view(s, id, online = []) {
   const players = s.players.map((p, i) => {
     const mine = i === you;
     return { name: p.name, color: p.color, played: p.played, sanct: p.sanct, under: p.under, score: over ? p.score : null,
-      hand: mine ? p.hand : null, handCount: p.hand.length, choice: mine ? p.choice : null, ready: !!p.choice || !!p.kept || !!s.reveal?.ready.includes(p.id), kept: mine ? p.kept : null,
-      offer: mine ? p.offer : null, offerCount: p.offer.length, clues: clues(p), online: online.includes(p.id), host: p.id === s.host };
+      hand: mine ? p.hand : null, handCount: p.hand.length, choice: mine ? p.choice : null, ready: !!p.choice || !!p.kept || !!s.reveal?.ready.includes(p.id) || (hidden && !!p.bot), kept: mine ? p.kept : null,
+      offer: mine ? p.offer : null, offerCount: p.offer.length, clues: clues(p), online: !!p.bot || online.includes(p.id), host: p.id === s.host, bot: !!p.bot, level: p.level ?? null };
   });
   const me = s.players[you];
   return { code: s.code, phase: s.phase, opts: s.opts, round: s.round, rounds: ROUNDS, market: s.market, spirits: s.spirits, vtop: s.vdeck[0] ?? null,

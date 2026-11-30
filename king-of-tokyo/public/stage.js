@@ -174,7 +174,7 @@ export function createStage(wrap) {
   function drawMonster(m) {
     const v = view(m.i), lb = labels.get(m.i); if (!v) return;
     const f = frames(m.key), t = vt - v.a0, facing = v.script ? v.face : m.loc ? (v.x <= W / 2 ? 1 : -1) : (slot(m.i).left ? 1 : -1);
-    let fr = f.idle[Math.floor(vt / 420 + m.i * .5) % 2], white = false, dx = 0, dy = 0, hide = v.gone;
+    let fr = f.idle[Math.floor(vt / f.tempo + m.i * .5) % f.idle.length], white = false, dx = 0, dy = 0, hide = v.gone;
     if (v.script) { const leg = v.script.leg; if (leg?.kind === 'strike') { const k = (vt - leg.t0) / leg.dur; fr = f.attack; dx = Math.round(Math.sin(Math.PI * Math.min(1, k * 2)) * 5) * facing; } else fr = f.idle[1]; }
     else if (v.anim === 'attack' && t < 380) { fr = f.attack; const k = Math.sin(Math.PI * Math.min(1, t / 380)); if (m.loc) dy = -Math.round(5 * k); else dx = Math.round(8 * k) * facing; }
     else if (v.anim === 'hurt' && t < 520) { fr = f.hurt; white = t < 110 || (t > 220 && t < 280); dx = -facing * (t < 300 ? 3 : 1); }

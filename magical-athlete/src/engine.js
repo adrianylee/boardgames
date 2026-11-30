@@ -7,7 +7,18 @@ import { createRace, answer, callOff, rnd, prog, rawPowers, GOLD, SILVER, CALL_A
 export const RACES = 4, MIN_PLAYERS = 2, MAX_PLAYERS = 8;
 const fail = (m) => { throw Error(m); };
 const shuffle = (s, a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const seat = (name, id) => ({ id, name, points: 0, hand: [], used: [], rerun: false });
+const seat = (name, id, bot) => ({ id, name, points: 0, hand: [], used: [], rerun: false, ...(bot ? { bot: true, level: bot } : {}) });
+export const LEVELS = ['normal', 'hard'];
+const BOT_NAMES = ['Ada', 'Bolt', 'Coco', 'Dash', 'Echo', 'Fizz', 'Gus', 'Hexa'];
+function addBot(s, level) {
+  if (!LEVELS.includes(level)) fail('Pick Normal or Hard.');
+  if (s.players.length >= MAX_PLAYERS) fail('That table is full.');
+  const taken = (n) => s.players.some((p) => p.name.toLowerCase() === n.toLowerCase());
+  const base = BOT_NAMES.find((n) => !taken('Bot ' + n)) ?? BOT_NAMES[0];
+  let name = 'Bot ' + base;
+  for (let k = 2; taken(name); k++) name = `Bot ${base} ${k}`;
+  s.players.push(seat(name, 'bot-' + Math.floor(rnd(s) * 36 ** 6).toString(36).padStart(6, '0'), level));
+}
 
 export function createRoom(code, name, id, seed = (Math.random() * 2 ** 32) >>> 0) {
   return { code, host: id, phase: 'lobby', players: [seat(name, id)], opts: { boards: [...SCHEDULE], double: false, custom: true }, rs: seed >>> 0,
@@ -38,8 +49,11 @@ const canRefresh = (d) => d.round === 0 && d.at === 0;
 function refresh(s, i) {
   const d = s.draft;
   if (!canRefresh(d)) fail('The line-up can only be refreshed before anyone drafts a racer.');
-  d.refresh = d.refresh.includes(i) ? d.refresh.filter((k) => k !== i) : [...d.refresh, i];
-  if (d.refresh.length < s.players.length) return;
+  const humans = s.players.map((p, k) => k).filter((k) => !s.players[k].bot);
+  let votes = (d.refresh.includes(i) ? d.refresh.filter((k) => k !== i) : [...d.refresh, i]).filter((k) => humans.includes(k));
+  // Bots always agree, so the vote is the humans' alone; they show as voted once any human has.
+  d.refresh = votes.length ? [...votes, ...s.players.map((p, k) => k).filter((k) => s.players[k].bot)] : [];
+  if (!humans.every((k) => votes.includes(k))) return;
   const old = d.line;
   d.line = s.deck.splice(0, old.length);
   s.deck.push(...old);
@@ -84,7 +98,7 @@ function upcoming(s) {
 }
 
 // ---------- races ----------
-const unused = (p) => p.hand.filter((c) => !p.used.includes(c));
+export const unused = (p) => p.hand.filter((c) => !p.used.includes(c));
 function pick(s, i, ids) {
   const p = s.players[i], per = perRace(s);
   if (!Array.isArray(ids) || ids.length !== per || new Set(ids).size !== per) fail(`Choose ${per} racer${per > 1 ? 's' : ''}.`);
@@ -137,6 +151,14 @@ export function act(s, id, a) {
       if (a.custom !== undefined) s.opts.custom = !!a.custom;
       return;
     }
+    case 'addBot':
+      if (!host || s.phase !== 'lobby') fail('Only the host can add a bot, before the game starts.');
+      return addBot(s, a.level);
+    case 'removeBot':
+      if (!host || s.phase !== 'lobby') fail('Only the host can remove a bot, before the game starts.');
+      if (!s.players[a.seat]?.bot) fail('That seat is not a bot.');
+      s.players.splice(a.seat, 1);
+      return;
     case 'start':
       if (!host || s.phase !== 'lobby') fail('Only the host can start the game.');
       if (s.players.length < MIN_PLAYERS) fail('You need at least 2 players.');
@@ -172,7 +194,7 @@ export function act(s, id, a) {
     case 'rematch':
       if (!host || s.phase !== 'final') fail('Only the host can start a rematch, after the final scores.');
       Object.assign(s, { phase: 'lobby', deck: [], draft: null, raceNo: 0, picks: {}, race: null, results: [], winners: [], log: [] });
-      s.players = s.players.map((p) => seat(p.name, p.id));
+      s.players = s.players.map((p) => seat(p.name, p.id, p.bot && p.level));
       return;
     default:
       fail('Unknown action.');
@@ -210,7 +232,7 @@ function raceView(s) {
 export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id), d = s.draft;
   return { code: s.code, phase: s.phase, you, host: s.players.findIndex((p) => p.id === s.host), opts: s.opts, per: perRace(s), raceNo: s.raceNo, races: RACES,
-    players: s.players.map((p, i) => ({ name: p.name, points: p.points, online: online.includes(p.id), hand: p.hand, used: p.used, rerun: p.rerun, picked: !!s.picks[i] })),
+    players: s.players.map((p, i) => ({ name: p.name, points: p.points, online: !!p.bot || online.includes(p.id), bot: !!p.bot, level: p.level ?? null, hand: p.hand, used: p.used, rerun: p.rerun, picked: !!s.picks[i] })),
     draft: d ? { line: d.line, turn: d.order[d.at], round: d.round, rounds: d.rounds, left: d.order.slice(d.at), canRefresh: canRefresh(d), refresh: d.refresh, refreshes: d.refreshes } : null,
     myPick: s.picks[you] ?? null, start: s.start, upcoming: upcoming(s), race: raceView(s), results: s.results, winners: s.winners, log: s.log.slice(-40) };
 }

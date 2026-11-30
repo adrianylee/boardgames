@@ -255,8 +255,10 @@ function renderLobby() {
   const host = S.isHost, n = S.players.length, menu = S.opts.menu;
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.bot ? `<span class="tag">Bot · ${p.level === "hard" ? "Hard" : "Normal"}</span>${host ? `<button type="button" class="btn sm" data-rmbot="${i}" aria-label="Remove ${esc(p.name)}">Remove</button>` : ""}` : ""}</li>`).join("")
     + Array.from({ length: Math.max(0, 8 - n) }, () => '<li class="empty">Open seat</li>').join("");
+  $("#botBar").hidden = !host;
+  $("#botBar").innerHTML = `<span>Add bot</span><button type="button" class="btn sm" data-bot="normal" ${n >= 8 ? "disabled" : ""}>Normal</button><button type="button" class="btn sm" data-bot="hard" ${n >= 8 ? "disabled" : ""}>Hard</button>`;
   $("#lobbyRules").innerHTML = RULES.map((r) => `<label class="rule"><span style="grid-row:1;color:var(--ink);font-weight:700;font-size:14px">${r.name}</span><span>${r.blurb}</span>${r.seg
     ? `<span class="seg">${r.seg.map(([v, l]) => `<button type="button" data-rule="${r.k}" data-val="${v}" aria-pressed="${S.opts[r.k] === v}" ${host ? "" : "disabled"}>${l}</button>`).join("")}</span>`
     : `<input type="checkbox" data-rule="${r.k}" ${S.opts[r.k] ? "checked" : ""} ${host ? "" : "disabled"}>`}</label>`).join("");
@@ -275,7 +277,7 @@ function renderLobby() {
   $("#menuErr").textContent = problem ?? "";
   $("#startBtn").hidden = !host;
   $("#startBtn").disabled = n < 2 || !!problem;
-  $("#lobbyNote").textContent = host ? (n < 2 ? "Share the invite. Kaiten Party seats 2 to 8 diners." : "Everyone seated? Start the belt.") : "The host is choosing tonight's menu…";
+  $("#lobbyNote").textContent = host ? (n < 2 ? "Share the invite or add a bot. Kaiten Party seats 2 to 8 diners." : "Everyone seated? Start the belt.") : "The host is choosing tonight's menu…";
 }
 function toggleDish(k) {
   const cat = TYPES[k].cat, pick = CATEGORIES[cat].pick;
@@ -606,6 +608,8 @@ function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "So
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
   if (!S) return;
+  const bot = e.target.closest("[data-bot]"); if (bot && S.isHost) return send({ type: "addBot", level: bot.dataset.bot });
+  const rm = e.target.closest("[data-rmbot]"); if (rm && S.isHost) return send({ type: "removeBot", seat: +rm.dataset.rmbot });
   const dish = e.target.closest("[data-dish]"); if (dish && S.isHost) return toggleDish(dish.dataset.dish);
   const pre = e.target.closest("[data-preset]"); if (pre && S.isHost) return send({ type: "opts", opts: { preset: pre.dataset.preset } });
   const rule = e.target.closest("button[data-rule]");

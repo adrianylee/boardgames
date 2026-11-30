@@ -48,7 +48,7 @@ export function Roster({ lobby, game, viewing, onView, send }: {
             </div>
           </div>
           <div className="row" style={{ gap: 6 }}>
-            {waiting && player.id !== lobby.self && game.phase !== 'finished' && <button className="nudge-btn ghost" aria-label={`Nudge ${seat?.name}`} title="Nudge"
+            {waiting && player.id !== lobby.self && !seat?.bot && game.phase !== 'finished' && <button className="nudge-btn ghost" aria-label={`Nudge ${seat?.name}`} title="Nudge"
               onClick={event => { event.stopPropagation(); if (send({ type: 'nudge', target: player.id })) { setRung(prev => ({ id: player.id, n: prev?.id === player.id ? prev.n + 1 : 1 })); clearTimeout(rungTimer.current); rungTimer.current = setTimeout(() => setRung(null), 1500); } }}>
               <Icon name="bell" size={18} className={rung?.id === player.id ? 'ringing' : ''} />
               {rung?.id === player.id && <span key={rung.n} className="nudge-count">×{rung.n}</span>}

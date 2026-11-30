@@ -36,6 +36,8 @@ input, select { font-family:var(--font-body); font-size:16px; color:var(--ink); 
 .lobby-players li { display:flex; align-items:center; gap:8px; padding:6px 10px; border:2px solid var(--line); border-left:8px solid var(--pc); border-radius:12px; background:#fff; font-weight:700; font-size:14px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .lobby-players li.empty { border:2px dashed var(--line); color:var(--muted); justify-content:center; font-weight:400; background:none; } .lobby-players li.off { opacity:.5; }
 .lobby-players em { color:var(--muted); font-style:normal; font-weight:400; font-size:12px; } .tag { margin-left:auto; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--salmon); }
+.lobby-players .btn.sm { padding:1px 10px; font-size:12px; box-shadow:0 2px 0 var(--ink); } .lobby-players .tag + .btn { margin-left:6px; }
+.botbar { display:flex; align-items:center; gap:8px; margin:-6px 0 16px; font-weight:800; font-size:13px; } .botbar span { margin-right:auto; } .botbar .btn.sm { padding:3px 14px; font-size:13px; } .botbar .btn:disabled { opacity:.45; cursor:default; }
 .rules-list { display:grid; gap:6px; }
 .rule { display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; padding:7px 10px; border:2px solid var(--line); border-radius:12px; background:#fff; text-transform:none; letter-spacing:0; color:var(--ink); font-size:14px; font-weight:700; }
 .rule span { grid-column:1; color:var(--muted); font-weight:400; font-size:12px; } .rule input[type=checkbox] { grid-row:1 / span 2; grid-column:2; width:20px; height:20px; accent-color:var(--salmon); margin:0; }

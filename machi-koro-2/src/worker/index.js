@@ -3,7 +3,8 @@ import { gameCommand } from './game-commands.ts';
 import { advanceResolution, playerStats, RuleError } from '../game/match.ts';
 import { controlsCommand, postgameCommand, resolveRematch, resolveVote, syncControls } from './controls.ts';
 import { matchView } from '../game/view.ts';
-import { addChat, joinRoom, publicLobby, removeSeat } from './lobby.js';
+import { addBot, addChat, joinRoom, publicLobby, removeSeat } from './lobby.js';
+import { botMove, botToMove } from '../game/bot.ts';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
 
 const ROOM_LIFETIME = 30 * 24 * 60 * 60 * 1000;
@@ -105,7 +106,10 @@ export class Room extends DurableObject {
           if (!room) throw new InputError('This room has expired.');
         }
         const { player, joined } = joinRoom(room, hash, data.name);
-        if (joined) this.save(room);
+        const botAt = room.botAt;
+        this.planBot(room);
+        if (joined || room.botAt !== botAt) this.save(room);
+        await this.scheduleAlarm(room);
         socket.serializeAttachment(player.id);
         this.broadcast(room);
         return;
@@ -115,12 +119,13 @@ export class Room extends DurableObject {
       if (!room) throw new InputError('This room has expired.');
       if (!room.players.some(player => player.id === playerId)) throw new InputError('This seat is no longer in the room.');
       const online = this.onlinePlayers();
-      const oldResolution = room.game?.resolution;
       if (data.type === 'remove') {
         removeSeat(room, playerId, data.playerId);
         for (const connection of this.ctx.getWebSockets()) {
           if (connection.deserializeAttachment() === data.playerId) connection.close(4003, 'The host removed your seat.');
         }
+      } else if (data.type === 'addBot') {
+        addBot(room, playerId, data.level);
       } else if (data.type === 'chat') {
         addChat(room, playerId, data.text, Date.now());
         if (room.game && room.game.phase !== 'finished') playerStats(room.game, playerId).chats++;
@@ -132,8 +137,9 @@ export class Room extends DurableObject {
         return;
       }
       syncControls(room);
+      this.planBot(room);
       this.save(room);
-      if (oldResolution !== room.game?.resolution) await this.scheduleAlarm(room);
+      await this.scheduleAlarm(room);
       this.broadcast(room);
     } catch (error) {
       if (!(error instanceof InputError) && !(error instanceof RuleError)) throw error;
@@ -156,7 +162,32 @@ export class Room extends DurableObject {
   scheduleAlarm(room) {
     return this.ctx.storage.setAlarm(Math.min(
       room.lastActivity + ROOM_LIFETIME, room.game?.phase === 'resolve' ? room.game.resolution.at : Infinity,
+      room.botAt ?? Infinity,
     ));
+  }
+
+  // Bots wait while nobody is watching, and pause 0.7 to 1.5 seconds so people can follow each move.
+  planBot(room) {
+    if (!room.game || botToMove(room.game) === null || this.onlinePlayers().size === 0) room.botAt = null;
+    else room.botAt ??= Date.now() + 700 + Math.floor(Math.random() * 800);
+  }
+
+  botTurn(room) {
+    const game = room.game;
+    const seat = game && botToMove(game);
+    if (seat === null || seat === undefined) return false;
+    const online = this.onlinePlayers();
+    if (online.size === 0) return false;
+    try {
+      const action = botMove(game, seat);
+      gameCommand(room, game.players[seat].id, { ...action, version: game.version }, Math.random, this.resolutionDelay(), online);
+    } catch (error) {
+      if (!(error instanceof RuleError)) throw error;
+      console.error('Bot move rejected:', error.message);
+      return false;
+    }
+    syncControls(room);
+    return true;
   }
 
   async alarm() {
@@ -167,10 +198,17 @@ export class Room extends DurableObject {
       for (const socket of this.ctx.getWebSockets()) socket.close(4004, 'This room has expired.');
       return;
     }
-    if (room.game && advanceResolution(room.game, this.resolutionDelay())) {
-      this.ctx.storage.kv.put('room', room);
-      this.broadcast(room);
+    let changed = !!room.game && advanceResolution(room.game, this.resolutionDelay());
+    if (room.botAt && Date.now() >= room.botAt - 20) {
+      room.botAt = null;
+      if (this.botTurn(room)) {
+        changed = true;
+        room.lastActivity = Date.now();
+      }
     }
+    this.planBot(room);
+    if (changed) this.broadcast(room);
+    this.ctx.storage.kv.put('room', room);
     await this.scheduleAlarm(room);
   }
 
@@ -186,7 +224,12 @@ export class Room extends DurableObject {
     const room = this.ctx.storage.kv.get('room');
     if (!room) return;
     const online = this.onlinePlayers(socket);
+    if (online.size === 0 && room.botAt) {
+      room.botAt = null;
+      this.ctx.storage.kv.put('room', room);
+    }
     if (resolveVote(room, online) || resolveRematch(room, online)) {
+      this.planBot(room);
       this.save(room);
       await this.scheduleAlarm(room);
     }

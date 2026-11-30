@@ -13,7 +13,9 @@ export function shuffle(list, rng = Math.random) {
   return list;
 }
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 160) s.events.splice(0, s.events.length - 160); };
-const newPlayer = (id, name, n) => ({ id, name, color: SEATS[n], hand: [], tray: [], desserts: [], score: 0, ura: 0, choice: null });
+const BOT_NAMES = ["Sushi Bot", "Nori", "Wasabi", "Maki", "Tamago", "Ebi", "Unagi", "Ikura"];
+export const BOT_LEVELS = ["normal", "hard"];
+const newPlayer = (id, name, n, bot = false, level = null) => ({ id, name, color: SEATS[n], hand: [], tray: [], desserts: [], score: 0, ura: 0, choice: null, ...(bot && { bot: true, level }) });
 export const DEFAULT_OPTS = { preset: "first", menu: PRESETS.first.types, rounds: 3, pass: "left", gentle: false, hideScores: false, anyCount: false };
 
 export function createRoom(code, name, id) {
@@ -36,7 +38,7 @@ const ofKind = (p, k) => p.tray.filter((e) => kind(e) === k);
 const icons = (es) => es.reduce((a, e) => a + (eff(e).icons ?? 0), 0);
 const matches = (id, name) => { const c = card(id); return c.type === name || `${c.type}.${c.v}` === name; };
 
-function place(s, pi, id, { copy, flips } = {}) {
+export function place(s, pi, id, { copy, flips } = {}) {
   const p = s.players[pi], c = card(id), e = { id, turn: s.turn };
   if (c.type === "menu") { s.queue.push({ kind: "menu", pi, num: c.num, id }); return; }
   if (c.type === "takeout") {
@@ -85,7 +87,7 @@ function resolve(s) {
   while (s.queue.length) {
     const q = s.queue[0], p = s.players[q.pi];
     if (q.kind === "menu") {
-      if (!s.deck.length) { s.queue.shift(); continue; }
+      if (!s.deck.slice(0, 4).some((c) => card(c).type !== "menu")) { s.queue.shift(); continue; }
       s.menu = { pi: q.pi, id: q.id, drawn: s.deck.splice(0, 4) };
       s.phase = "menu";
       ev(s, { t: "menu", by: q.pi });
@@ -252,6 +254,24 @@ export function act(s, id, a, rng = Math.random) {
       for (const k of ["gentle", "hideScores", "anyCount"]) if (typeof o[k] === "boolean") s.opts[k] = o[k];
       return;
     }
+    case "addBot": {
+      if (s.host !== id) fail("Only the host can add bots.");
+      if (s.phase !== "lobby") fail("Bots can only join before the meal starts.");
+      if (s.players.length >= MAX_PLAYERS) fail("This table is full (8 diners).");
+      if (!BOT_LEVELS.includes(a.level)) fail("Pick Normal or Hard.");
+      const name = BOT_NAMES.find((b) => !s.players.some((q) => q.name.toLowerCase() === b.toLowerCase())) ?? `Bot ${s.players.length + 1}`;
+      s.players.push(newPlayer("bot-" + Math.floor(rng() * 1e12).toString(36) + s.players.length, name, s.players.length, true, a.level));
+      return;
+    }
+    case "removeBot": {
+      if (s.host !== id) fail("Only the host can remove bots.");
+      if (s.phase !== "lobby") fail("Bots can only leave before the meal starts.");
+      const at = a.seat;
+      if (!s.players[at]?.bot) fail("That bot is not at this table.");
+      s.players.splice(at, 1);
+      s.players.forEach((q, i) => { q.color = SEATS[i]; });
+      return;
+    }
     case "start": {
       if (s.host !== id) fail("Only the host can start.");
       if (s.phase !== "lobby") fail("The meal has already started.");
@@ -317,7 +337,7 @@ export function act(s, id, a, rng = Math.random) {
     case "rematch": {
       if (s.phase !== "over") fail("The meal is not over.");
       if (s.host !== id) fail("Only the host can set up a new meal.");
-      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i));
+      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i, q.bot, q.level));
       Object.assign(s, { phase: "lobby", deck: [], pool: [], inPlay: [], round: 0, turn: 0, queue: [], menu: null, summary: null, winners: null });
       ev(s, { t: "lobby" });
       return;
@@ -336,6 +356,7 @@ export function view(s, id, online = []) {
     winners: s.winners, seq: s.seq, events: s.events, you, isHost: s.host === id, uraPlace: s.uraPlace,
     players: s.players.map((p, i) => ({ name: p.name, color: p.color, tray: p.tray, desserts: p.desserts, ura: p.ura,
       score: hide && i !== you ? null : p.score, handCount: p.hand.length, hand: i === you ? p.hand : null,
-      choice: i === you ? p.choice : null, ready: !!p.choice, online: online.includes(p.id), host: p.id === s.host })),
+      choice: i === you ? p.choice : null, ready: !!p.choice, online: !!p.bot || online.includes(p.id), host: p.id === s.host,
+      bot: !!p.bot, level: p.level ?? null })),
   };
 }

@@ -19,20 +19,24 @@ export function createRoom(code, name, id) {
   return { code, host: id, players: [{ id, name }], phase: "lobby", first: 0, score: [0, 0], seq: 0, ...fresh(0) };
 }
 
+const LEVELS = ["normal", "hard"];
+const BOT_NAMES = { normal: "Normal bot", hard: "Hard bot" };
+
 export function join(s, name, id) {
   if (s.players.some((p) => p.id === id)) return;
   if (s.players.length >= 2) throw Error("This table already has two players.");
   s.players.push({ id, name });
 }
 
-const opponentLineThrough = (s, to) => {
-  const o = 1 - s.turn;
+const opponentLineThrough = (s, p, to) => {
+  const o = 1 - p;
   return tos(s.cells[to])?.p === o && LINES.some((l) => l.includes(to) && l.filter((i) => tos(s.cells[i])?.p === o).length === 3);
 };
 
-export function legal(s) {
-  if (s.phase !== "play") return [];
-  const out = [], p = s.turn, srcs = [];
+export const legal = (s) => (s.phase === "play" ? movesFor(s, s.turn) : []);
+
+export function movesFor(s, p) {
+  const out = [], srcs = [];
   s.res[p].forEach((st, i) => { if (st.length) srcs.push(["r", i]); });
   s.cells.forEach((st, i) => { if (tos(st)?.p === p) srcs.push(["c", i]); });
   for (const [kind, i] of srcs) {
@@ -41,7 +45,7 @@ export function legal(s) {
       if (kind === "c" && i === to) continue;
       const t = tos(s.cells[to]);
       if (t && t.s >= pc.s) continue;
-      if (t && kind === "r" && !opponentLineThrough(s, to)) continue;
+      if (t && kind === "r" && !opponentLineThrough(s, p, to)) continue;
       out.push([kind, i, to]);
     }
   }
@@ -66,6 +70,22 @@ function move(s, by, kind, i, to) {
 export function act(s, id, a) {
   const me = s.players.findIndex((p) => p.id === id);
   if (me < 0) throw Error("You are not seated at this table.");
+  if (a?.type === "addBot") {
+    if (s.host !== id) throw Error("Only the host can add a bot.");
+    if (s.phase === "play") throw Error("Add a bot between games.");
+    if (s.players.length >= 2) throw Error("This table is full.");
+    if (!LEVELS.includes(a.level)) throw Error("Pick Normal or Hard.");
+    s.players.push({ id: "bot-" + Math.floor(Math.random() * 1e12).toString(36), name: BOT_NAMES[a.level], bot: true, level: a.level });
+    return;
+  }
+  if (a?.type === "removeBot") {
+    if (s.host !== id) throw Error("Only the host can remove a bot.");
+    if (s.phase === "play") throw Error("Remove a bot between games.");
+    if (!s.players[a.seat]?.bot) throw Error("That seat is not a bot.");
+    s.players.splice(a.seat, 1);
+    s.score = [0, 0];
+    return;
+  }
   if (a?.type === "start") {
     if (s.phase === "play") throw Error("A game is already running.");
     if (s.players.length < 2) throw Error("Waiting for a second player.");
@@ -91,7 +111,7 @@ export function view(s, id, online = []) {
   const piece = (x) => (x ? { p: x.p, s: x.s } : null);
   return {
     code: s.code, phase: s.phase, you, isHost: s.host === id, first: s.first, score: s.score,
-    players: s.players.map((p, i) => ({ name: p.name, team: TEAMS[i].name, color: TEAMS[i].color, online: online.includes(p.id) })),
+    players: s.players.map((p, i) => ({ name: p.name, team: TEAMS[i].name, color: TEAMS[i].color, online: !!p.bot || online.includes(p.id), bot: !!p.bot, level: p.level ?? null })),
     cells: s.cells.map((st) => piece(tos(st))),
     res: s.res.map((r) => r.map((st) => ({ s: tos(st)?.s ?? 0, n: st.length }))),
     turn: s.turn, winner: s.winner, line: s.line,

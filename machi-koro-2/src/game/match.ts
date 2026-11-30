@@ -67,6 +67,7 @@ export interface Match extends OpeningState {
   stats?: Record<string, PlayerStats>;
   turnStartedAt?: number;
   turnBeganAt?: number;
+  bots?: Record<string, 'normal' | 'hard'>;
   choice: Choice | null;
   extraTurn: boolean;
   receivedCoins: boolean;

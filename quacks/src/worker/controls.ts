@@ -13,7 +13,7 @@ export interface TableControls {
   result?: { revision: number; text: string; at: number };
 }
 
-interface Room { game: Game | null; controls?: TableControls; players: { id: string; name: string }[]; nextGameVersion?: number }
+interface Room { game: Game | null; controls?: TableControls; players: { id: string; name: string; bot?: boolean }[]; nextGameVersion?: number }
 
 export function resolveVote(room: Room, connected: ReadonlySet<string>, random: Rng = Math.random) {
   const { game, controls } = room;
@@ -47,9 +47,12 @@ function endGameNow(game: Game) {
 
 export function resolveRematch(room: Room, connected: ReadonlySet<string>) {
   if (room.game?.phase !== 'finished') return false;
-  const seats = room.players.filter(seat => connected.has(seat.id));
+  const seats = room.players.filter(seat => seat.bot || connected.has(seat.id));
+  const people = seats.filter(seat => !seat.bot);
   const ready = room.controls?.replayReady;
-  if (!seats.length || !ready || seats.some(seat => !ready.includes(seat.id))) return false;
+  if (!people.length || !ready || people.some(seat => !ready.includes(seat.id))) return false;
+  const host = seats.indexOf(people[0]);
+  if (host > 0) seats.unshift(...seats.splice(host, 1));
   room.nextGameVersion = room.game.version + 1;
   room.players = seats;
   room.game = null;

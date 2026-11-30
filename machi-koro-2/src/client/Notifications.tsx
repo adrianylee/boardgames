@@ -27,7 +27,7 @@ export function Notifications({ lobby, send, notices }: { lobby: Lobby; send: (a
   const result = lobby.controls?.result;
   const payments = (lobby.game?.events ?? []).filter(event => event.payment?.payerId === lobby.self && event.payment.at + 8000 > now);
   const vote = lobby.controls?.vote;
-  const electorate = lobby.players.filter(player => player.online);
+  const electorate = lobby.players.filter(player => player.online && !player.bot);
   const yes = electorate.filter(player => vote?.ballots[player.id] === true).length;
   const names = new Map(lobby.players.map(player => [player.id, player.name]));
   const latest = lobby.game?.events?.at(-1)?.id;

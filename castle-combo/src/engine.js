@@ -2,7 +2,8 @@
 //
 // State: { code, host, phase: "lobby" | "play" | "over", players, turn, keyUsed, turnCount, messenger,
 //          decks, display, discards, closed (each keyed by "castle" | "village"), results, winners, seq, events }
-// Player: { id, name, color, gold, keys, tableau: [{ id, faceDown, r, c, gold }] }  (entry gold sits on a purse card)
+// Player: { id, name, color, gold, keys, tableau: [{ id, faceDown, r, c, gold }], bot?: true, level?: "normal" | "hard" }
+//         (entry gold sits on a purse card; bots are played by ./bot.js)
 // A turn is { s.turn, s.keyUsed }: at most one key, then exactly one buy. The game ends when every
 // player holds CARDS_EACH cards.
 
@@ -134,6 +135,8 @@ const room = (e) => CARD[e.id].score.cap - goldOn(e);
 
 // ---------- room ----------
 const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k], gold: 0, keys: 0, tableau: [] });
+export const BOT_LEVELS = ["normal", "hard"];
+const BOT_NAMES = ["Sir Bot", "Lady Cog", "Brother Gear", "Dame Sprocket", "Lord Widget"];
 const emptyBoard = () => ({ castle: [], village: [] });
 
 export function createRoom(code, name, id) {
@@ -146,6 +149,19 @@ export function join(s, name, id) {
   if (s.players.length >= MAX_PLAYERS) fail(`This table is full (${MAX_PLAYERS} players).`);
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken at this table.");
   s.players.push(newPlayer(id, name, s.players.length));
+}
+function addBot(s, a, rng) {
+  if (!BOT_LEVELS.includes(a.level)) fail("Choose a Normal or Hard bot.");
+  if (s.players.length >= MAX_PLAYERS) fail(`This table is full (${MAX_PLAYERS} players).`);
+  const taken = (n) => s.players.some((p) => p.name.toLowerCase() === n.toLowerCase());
+  const name = BOT_NAMES.find((n) => !taken(n)) ?? `Bot ${s.players.length + 1}`;
+  const id = "bot-" + Math.floor(rng() * 36 ** 8).toString(36) + s.seq + s.players.length;
+  s.players.push({ ...newPlayer(id, name, s.players.length), bot: true, level: a.level });
+}
+function removeBot(s, a) {
+  if (!s.players[a.seat]?.bot) fail("Pick a bot to remove.");
+  s.players.splice(a.seat, 1);
+  s.players.forEach((p, k) => { p.color = SEATS[k]; });
 }
 function emit(s, e) { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > MAX_EVENTS) s.events.splice(0, s.events.length - MAX_EVENTS); }
 
@@ -322,6 +338,8 @@ function rematch(s) {
 const ACTIONS = {
   start: { phase: "lobby", host: true, wrong: "Only the host can start the game.", run: (s, pi, a, rng) => startGame(s, rng) },
   rematch: { phase: "over", host: true, wrong: "Only the host can set up a new game.", run: (s) => rematch(s) },
+  addBot: { phase: "lobby", host: true, wrong: "Only the host can add bots.", run: (s, pi, a, rng) => addBot(s, a, rng) },
+  removeBot: { phase: "lobby", host: true, wrong: "Only the host can remove bots.", run: (s, pi, a) => removeBot(s, a) },
   key: { phase: "play", turn: true, run: useKey },
   buy: { phase: "play", turn: true, run: buy },
 };
@@ -357,7 +375,7 @@ export function view(s, id, online = []) {
     players: s.players.map((p) => ({
       name: p.name, color: p.color, gold: p.gold, keys: p.keys, tableau: resolve(p), discounts: discounts(p),
       score: s.phase === "lobby" ? null : scoreTableau(p.tableau, p.keys),
-      online: online.includes(p.id), host: p.id === s.host,
+      bot: !!p.bot, level: p.level ?? null, online: !!p.bot || online.includes(p.id), host: p.id === s.host,
     })),
   };
 }

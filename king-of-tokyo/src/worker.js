@@ -1,6 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see love-letter/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { botToMove, botMove, safeMove } from "./bot.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -47,7 +48,17 @@ export class Room {
   async persist() {
     if (!this.record) return;
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  // Books the next bot move a beat from now so people can follow it. Bots wait while nobody is watching.
+  // Holding or releasing a die is quick; a Psychic Probe window makes the bot on the clock wait for it to close.
+  planBot() {
+    const id = botToMove(this.s, Infinity);
+    if (!id || !this.online().length) { this.record.botAt = null; return; }
+    const w = this.s.window, now = Date.now();
+    let delay = botMove(this.s, id).type === "lock" ? 350 : 700 + Math.random() * 800;
+    if (w && !w.ids.includes(id)) delay = Math.max(delay, w.until - now + 30);
+    this.record.botAt = now + delay;
   }
   broadcast() {
     const online = this.online();
@@ -74,7 +85,7 @@ export class Room {
         const name = cleanName((await req.json()).name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now() };
+        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now(), botAt: null };
         await this.persist();
         return this.seat(id, token);
       }
@@ -105,6 +116,7 @@ export class Room {
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        if (!this.record.botAt) this.planBot();
         await this.persist();
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
@@ -147,6 +159,7 @@ export class Room {
         const to = this.waitingOn();
         if (!to) throw Error("Nobody to nudge right now.");
         if (to === id) throw Error("It is your move.");
+        if (this.s.players.find((p) => p.id === to)?.bot) throw Error("Bots do not need a nudge.");
         const prev = this.record.nudge;
         this.record.nudge = { id: (prev?.id ?? 0) + 1, from: id, to, at: now, count: prev && prev.from === id && prev.to === to && now - prev.at < 2000 ? prev.count + 1 : 1 };
         await this.persist();
@@ -155,6 +168,8 @@ export class Room {
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;
+      this.armWindow();
+      this.planBot();
       await this.persist();
       for (const w of this.ctx.getWebSockets()) if (!next.players.some((p) => p.id === w.deserializeAttachment()?.id)) w.close(4002, "Removed from the table");
       this.broadcast();
@@ -162,11 +177,25 @@ export class Room {
       try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
     }
   }
+  // A Psychic Probe window closes on the server clock, so the roll resolves even if nobody acts.
+  armWindow() {
+    clearTimeout(this.windowTimer);
+    const w = this.s?.window;
+    if (!w) return;
+    this.windowTimer = setTimeout(async () => {
+      if (this.s?.window?.until !== w.until) return;
+      try { const next = structuredClone(this.s); act(next, waitingOn(next), { type: "resolve" }); this.record.state = next; } catch {}
+      this.armWindow();
+      this.planBot();
+      await this.persist();
+      this.broadcast();
+    }, Math.max(0, w.until - Date.now()) + 20);
+  }
   async webSocketClose(ws) {
     try { ws.close(); } catch {}
     if (!this.record) return;
     const online = this.online();
-    if (!online.length) this.record.emptyAt ??= Date.now();
+    if (!online.length) { this.record.emptyAt ??= Date.now(); this.record.botAt = null; }
     else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
@@ -180,6 +209,19 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20) {
+      this.record.botAt = null;
+      const id = botToMove(this.s);
+      if (id) {
+        const next = structuredClone(this.s);
+        try { act(next, id, botMove(next, id)); } catch { act(next, id, safeMove(next, id)); }
+        this.record.state = next;
+        this.armWindow();
+      }
+      this.planBot();
+      await this.persist();
+      return this.broadcast();
     }
     await this.persist();
   }

@@ -3,13 +3,16 @@ import { RuleError } from '../game/engine.ts';
 import { matchView } from '../game/view.ts';
 import { defaultRoomSettings, gameCommand } from './game-commands.ts';
 import { controlsCommand, resolveRematch, resolveVote } from './controls.ts';
-import { addChat, chooseColor, joinRoom, moveSeat, publicLobby, removeSeat } from './lobby.js';
+import { addBot, addChat, chooseColor, joinRoom, moveSeat, publicLobby, removeSeat } from './lobby.js';
+import { botMove, botsToMove } from './bots.ts';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
 import {
   displayName, InputError, json, parseMessage, randomRoomCode, requestMessage, ROOM_ID, tokenHash,
 } from './protocol.js';
 
 const ROOM_LIFETIME = 30 * 24 * 60 * 60 * 1000;
+const BOT_DELAY = [700, 1500];
+const withBots = (room, online) => new Set([...online, ...room.players.filter(seat => seat.bot).map(seat => seat.id)]);
 
 export default {
   async fetch(request, env) {
@@ -98,6 +101,7 @@ export class Room extends DurableObject {
         const { player, joined } = joinRoom(room, hash, data.name);
         if (joined) this.save(room);
         socket.serializeAttachment(player.id);
+        await this.planBot(room);
         this.broadcast(room);
         return;
       }
@@ -116,15 +120,18 @@ export class Room extends DurableObject {
         moveSeat(room, playerId, data.playerId, data.direction);
       } else if (data.type === 'color') {
         chooseColor(room, playerId, data.color);
+      } else if (data.type === 'addBot') {
+        addBot(room, playerId, data.level);
       } else if (data.type === 'chat') {
         addChat(room, playerId, data.text, Date.now());
       } else if (['nudge', 'vote-start', 'vote-cast', 'rematch', 'cheer'].includes(data.type)) {
         controlsCommand(room, playerId, data, online);
-      } else if (!gameCommand(room, playerId, data, Math.random, online)) {
+      } else if (!gameCommand(room, playerId, data, Math.random, withBots(room, online))) {
         return;
       }
       if (room.game && data.type !== 'chat') room.game.version = room.game.version ?? 0;
       this.save(room);
+      await this.planBot(room);
       this.broadcast(room);
     } catch (error) {
       if (!(error instanceof InputError) && !(error instanceof RuleError)) throw error;
@@ -148,7 +155,36 @@ export class Room extends DurableObject {
       for (const socket of this.ctx.getWebSockets()) socket.close(4004, 'This room has expired.');
       return;
     }
-    await this.ctx.storage.setAlarm(room.lastActivity + ROOM_LIFETIME);
+    if (room.botAt && Date.now() >= room.botAt - 20) {
+      room.botAt = null;
+      let moved = false;
+      if (this.onlinePlayers().size) {
+        for (const seat of botsToMove(room)) {
+          if (!botsToMove(room).some(entry => entry.id === seat.id)) continue;
+          const command = botMove(room, seat.id);
+          if (!command) continue;
+          gameCommand(room, seat.id, command, Math.random);
+          moved = true;
+        }
+      }
+      if (moved) {
+        this.save(room);
+        await this.planBot(room);
+        this.broadcast(room);
+        return;
+      }
+      this.ctx.storage.kv.put('room', room);
+    }
+    await this.ctx.storage.setAlarm(Math.min(room.botAt ?? Infinity, room.lastActivity + ROOM_LIFETIME));
+  }
+
+  /** Books the next bot move unless one is already booked. Bots only play while a person is connected. */
+  async planBot(room, closedSocket) {
+    const due = botsToMove(room).length > 0 && this.onlinePlayers(closedSocket).size > 0;
+    if (!due) room.botAt = null;
+    else if (!room.botAt) room.botAt = Date.now() + BOT_DELAY[0] + Math.floor(Math.random() * (BOT_DELAY[1] - BOT_DELAY[0]));
+    this.ctx.storage.kv.put('room', room);
+    await this.ctx.storage.setAlarm(Math.min(room.botAt ?? Infinity, room.lastActivity + ROOM_LIFETIME));
   }
 
   onlinePlayers(closedSocket) {
@@ -164,6 +200,7 @@ export class Room extends DurableObject {
     if (!room) return;
     const online = this.onlinePlayers(socket);
     if (resolveVote(room, online) || resolveRematch(room, online)) this.save(room);
+    await this.planBot(room, socket);
     this.broadcast(room, socket);
   }
 

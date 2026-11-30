@@ -27,7 +27,8 @@ export function fullDeck() { const d = []; for (let m = 0; m < 4; m++) PER.forEa
 
 function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 200) s.events.splice(0, s.events.length - 200); };
-const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k % SEATS.length], money: 10, hand: [], tickets: [], submitted: null });
+const newPlayer = (id, name, k, bot = false, level = null) => ({ id, name, color: SEATS[k % SEATS.length], money: 10, hand: [], tickets: [], submitted: null, bot, level });
+const BOT_NAMES = ["Clover", "Dash", "Biscuit", "Pepper", "Rusty", "Ziggy", "Maple", "Juno"];
 
 export function createRoom(code, name, id) {
   return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], mascots: [], race: 0, firstDrafter: 0, stacks: [], sides: [], sideBet: null, draft: null, deck: [], raceDeck: [], burned: [], discard: [], flipped: [], runners: [], podium: [], back: 1, stats: null, payouts: null, seq: 0, events: [] };
@@ -39,7 +40,7 @@ export function join(s, name, id) {
   s.players.push(newPlayer(id, name, s.players.length));
 }
 const ticketsEach = (n) => (n === 2 ? 3 : 2);
-const addEach = (n) => (n === 2 ? 2 : 1);
+export const addEach = (n) => (n === 2 ? 2 : 1);
 export const waitingOn = (s) => {
   if (s.phase === "draft") return s.players[s.draft.order[0]]?.id ?? null;
   if (s.phase === "double") return s.players.find((p) => p.tickets.length && !p.tickets.some((t) => t.double))?.id ?? null;
@@ -171,7 +172,7 @@ function endCheck(s) {
   payout(s);
   return true;
 }
-function sideAnswer(s, places) {
+export function sideAnswer(s, places) {
   const st = s.stats, r = s.runners;
   switch (s.sideBet) {
     case 0: return st.dq >= 1; case 1: return st.dq >= 2; case 2: return st.oob >= 1; case 3: return st.ko >= 1; case 4: return st.collisions >= 1;
@@ -202,8 +203,25 @@ function payout(s) {
 export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
   if (!p) fail("You are not at this table.");
-  const host = s.host === id, n = s.players.length;
+  const host = s.host === id, n = s.players.length, inLobby = s.phase === "lobby" || s.phase === "over";
   switch (a?.type) {
+    case "addBot": {
+      if (!host) fail("Only the host can add bots.");
+      if (!inLobby) fail("Add bots between games.");
+      if (n >= 8) fail("The table is full (8 players).");
+      if (a.level !== "normal" && a.level !== "hard") fail("Choose a Normal or Hard bot.");
+      const name = BOT_NAMES.find((b) => !s.players.some((x) => x.name.toLowerCase() === b.toLowerCase())) ?? `Bot ${n + 1}`;
+      s.players.push(newPlayer("bot-" + Math.floor(rng() * 1e12).toString(36) + n, name, n, true, a.level));
+      return;
+    }
+    case "removeBot": {
+      if (!host) fail("Only the host can remove bots.");
+      if (!inLobby) fail("Remove bots between games.");
+      if (!s.players[Number(a.seat)]?.bot) fail("Pick a bot to remove.");
+      s.players.splice(Number(a.seat), 1);
+      s.players.forEach((q, k) => { q.color = SEATS[k % SEATS.length]; });
+      return;
+    }
     case "start": if (!host) fail("Only the host can start."); if (!["lobby", "over"].includes(s.phase)) fail("A game is running."); return startGame(s, rng);
     case "draft": {
       if (s.phase !== "draft") fail("Not drafting now.");
@@ -270,7 +288,7 @@ export function view(s, id, online = []) {
     mascotTiers: MASCOT_TIERS, sideTiers: SIDE_TIERS, sideBets: SIDE_BETS, sideBet: s.sideBet, stacks: s.stacks, draft: s.draft,
     raceDeck: s.phase === "draft" || s.phase === "submit" || s.phase === "double" ? s.raceDeck : null, deckLeft: s.deck.length, burned: s.burned.length,
     flipped: s.flipped.slice(-12), runners: s.runners, podium: s.podium, back: s.back, payouts: s.payouts, stats: s.stats, cheers: s.cheers ?? [0, 0, 0, 0], prev: s.prev ?? null, seq: s.seq, events: s.events,
-    players: s.players.map((p, i) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, money: p.money, tickets: p.tickets, submitted: !!p.submitted,
+    players: s.players.map((p, i) => ({ name: p.name, color: p.color, bot: !!p.bot, level: p.bot ? p.level : null, online: !!p.bot || online.includes(p.id), host: p.id === s.host, money: p.money, tickets: p.tickets, submitted: !!p.submitted,
       hand: i === you ? p.hand : null, handCount: p.hand.length })),
   };
 }

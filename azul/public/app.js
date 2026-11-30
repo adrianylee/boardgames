@@ -213,8 +213,10 @@ function render() {
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.bot ? `<span class="tag">Bot · ${p.level === "hard" ? "Hard" : "Normal"}</span>${S.isHost ? `<button class="btn sm" type="button" data-rmbot="${i}">Remove</button>` : ""}` : ""}</li>`).join("")
     + Array.from({ length: 4 - S.players.length }, () => '<li class="empty">Open seat</li>').join("");
+  $("#botRow").hidden = !S.isHost;
+  for (const b of document.querySelectorAll("[data-addbot]")) b.disabled = S.players.length >= 4;
   $("#startBtn").hidden = !S.isHost;
   $("#startBtn").disabled = S.players.length < 2;
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Share the invite — Azul needs 2 to 4 players." : "Everyone here? Start when ready.") : "Waiting for the host to start the game…";
@@ -259,7 +261,7 @@ function boardHTML(p, i, mode) {
   const floor = mine && pick ? `<button class="floor" data-place="floor" aria-label="Drop on the floor line">${fl}</button>` : `<div class="floor">${fl}</div>`;
   const active = S.phase === "play" && S.turn === i;
   return `<section class="pb ${mode} ${active ? "turn" : ""} ${p.online ? "" : "off"}" data-p="${i}" style="--pc:${p.color}">
-    <header><i class="dot"></i><b>${esc(p.name)}</b>${i === S.you ? "<em>(you)</em>" : ""}${active ? "<em>· choosing</em>" : ""}${p.online ? "" : "<em>· away</em>"}<span class="score">${p.score}<small>pts</small></span></header>
+    <header><i class="dot"></i><b>${esc(p.name)}</b>${i === S.you ? "<em>(you)</em>" : ""}${p.bot ? `<em>(bot, ${p.level})</em>` : ""}${active ? "<em>· choosing</em>" : ""}${p.online ? "" : "<em>· away</em>"}<span class="score">${p.score}<small>pts</small></span></header>
     <div class="pbody"><div class="lines">${lines}</div><div class="arrow" aria-hidden="true"></div><div class="wall">${wall}</div></div>${floor}</section>`;
 }
 function waitingOn() {
@@ -275,7 +277,7 @@ function renderStatus() {
   else if (S.phase === "over") t = `Game over — ${S.winners.map((i) => pname(i)).join(" & ")} ${S.winners.length > 1 ? "share the win" : S.winners[0] === S.you ? "win" : "wins"}.`;
   $("#status").innerHTML = t;
   const w = waitingOn(), el = $("#nudge");
-  if (w < 0 || w === S.you || S.you < 0) { el.innerHTML = ""; return; }
+  if (w < 0 || w === S.you || S.you < 0 || S.players[w].bot) { el.innerHTML = ""; return; }
   const n = S.nudge, mine = n && n.from === S.you && n.to === w && Date.now() - nudgeAt < 2000;
   el.innerHTML = `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}</button>`;
 }
@@ -366,6 +368,10 @@ document.addEventListener("click", (e) => {
     send({ type: "take", src: pick.src === "centre" ? "centre" : Number(pick.src), color: pick.color, line });
     pick = null; return;
   }
+  const ab = e.target.closest("[data-addbot]");
+  if (ab) return ab.disabled || send({ type: "addBot", level: ab.dataset.addbot });
+  const rb = e.target.closest("[data-rmbot]");
+  if (rb) return send({ type: "removeBot", seat: Number(rb.dataset.rmbot) });
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act;

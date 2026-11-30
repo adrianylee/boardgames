@@ -20,7 +20,8 @@ function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Ma
 // The court: every card discarded or removed this round, in order (2-player set-aside cards first).
 const toCourt = (s, by, c, how) => { (s.court ??= []).push({ c, by, how }); };
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 120) s.events.splice(0, s.events.length - 120); };
-const newPlayer = (id, name, k) => ({ id, name, color: SEATS[k], hand: [], discards: [], out: false, protected: false, tokens: 0, spy: false, peek: null });
+const newPlayer = (id, name, k, level) => ({ id, name, color: SEATS[k], hand: [], discards: [], out: false, protected: false, tokens: 0, spy: false, peek: null, ...(level && { bot: true, level }) });
+const BOT_NAMES = ["Ada", "Bram", "Cleo", "Dov", "Edda", "Finn"];
 
 export function createRoom(code, name, id) {
   return { code, host: id, phase: "lobby", players: [newPlayer(id, name, 0)], deck: [], aside: null, faceUp: [], turn: 0, round: 0, pending: null, roundResult: null, winners: null, seq: 0, events: [] };
@@ -74,6 +75,24 @@ export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
   if (!p) fail("You are not at this table.");
   const host = s.host === id, n = s.players.length;
+  if (a?.type === "addBot") {
+    if (!host) fail("Only the host can add bots.");
+    if (s.phase !== "lobby" && s.phase !== "over") fail("Add bots between games.");
+    if (n >= 6) fail("The table is full (6 players).");
+    if (a.level !== "normal" && a.level !== "hard") fail("Choose Normal or Hard.");
+    const name = BOT_NAMES.map((b) => `${b} (bot)`).find((b) => !s.players.some((x) => x.name.toLowerCase() === b.toLowerCase())) ?? `Bot ${n + 1}`;
+    s.players.push(newPlayer(`bot-${Math.floor(rng() * 1e9).toString(36)}${n}`, name, n, a.level));
+    return;
+  }
+  if (a?.type === "removeBot") {
+    if (!host) fail("Only the host can remove bots.");
+    if (s.phase !== "lobby" && s.phase !== "over") fail("Remove bots between games.");
+    const q = s.players[Number(a.seat)];
+    if (!q?.bot) fail("That seat is not a bot.");
+    s.players.splice(Number(a.seat), 1);
+    s.players.forEach((x, i) => { x.color = SEATS[i]; });
+    return;
+  }
   if (a?.type === "start") {
     if (!host) fail("Only the host can start.");
     if (s.phase === "play" || s.phase === "roundEnd") fail("A game is in progress.");
@@ -188,7 +207,7 @@ export function view(s, id, online = []) {
     deck: s.deck.length, asideGone: s.aside == null, faceUp: s.faceUp, court: s.court ?? [], cards: CARDS, pending: s.pending, roundResult: s.roundResult, winners: s.winners,
     seq: s.seq, events: s.events,
     players: s.players.map((p, i) => ({
-      name: p.name, color: SEATS[i % SEATS.length], online: online.includes(p.id), host: p.id === s.host,
+      name: p.name, color: SEATS[i % SEATS.length], online: !!p.bot || online.includes(p.id), bot: !!p.bot, level: p.level ?? null, host: p.id === s.host,
       hand: i === you || (reveal && !p.out) ? p.hand : null, handCount: p.hand.length, discards: p.discards, out: p.out, protected: p.protected, tokens: p.tokens, spy: p.spy,
       peek: i === you ? p.peek : null,
     })),

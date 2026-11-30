@@ -1,6 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see azul/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 import { createRoom, join, act, view, waitingOn } from "./engine.js";
+import { botSeat, botMove } from "./bot.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -46,7 +47,11 @@ export class Room {
   async persist() {
     if (!this.record) return;
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  // Books the next bot move a beat from now so players can follow it. Bots wait while nobody is watching.
+  planBot() {
+    this.record.botAt = botSeat(this.s) >= 0 && this.online().length ? Date.now() + 700 + Math.random() * 800 : null;
   }
   broadcast() {
     const online = this.online();
@@ -74,7 +79,7 @@ export class Room {
         const name = cleanName((await req.json()).name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now() };
+        this.record = { state: createRoom(code, name, id), sessions: { [await hash(token)]: id }, emptyAt: Date.now(), botAt: null };
         await this.persist();
         return this.seat(id, token);
       }
@@ -105,6 +110,7 @@ export class Room {
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        if (!this.record.botAt) this.planBot();
         // The table's creator takes the host role back after a refresh hands it on.
         if (this.s.players[0]?.id === id) this.s.host = id;
         await this.persist();
@@ -157,6 +163,7 @@ export class Room {
       const next = structuredClone(this.s);
       act(next, id, a);
       this.record.state = next;
+      this.planBot();
       await this.persist();
       this.broadcast();
     } catch (e) {
@@ -167,7 +174,7 @@ export class Room {
     try { ws.close(); } catch {}
     if (!this.record) return;
     const online = this.online();
-    if (!online.length) this.record.emptyAt ??= Date.now();
+    if (!online.length) { this.record.emptyAt ??= Date.now(); this.record.botAt = null; }
     else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
@@ -181,6 +188,18 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20) {
+      this.record.botAt = null;
+      const seat = botSeat(this.s);
+      if (seat >= 0 && this.online().length) {
+        const next = structuredClone(this.s);
+        act(next, next.players[seat].id, botMove(next, seat));
+        this.record.state = next;
+        this.planBot();
+        await this.persist();
+        return this.broadcast();
+      }
     }
     await this.persist();
   }

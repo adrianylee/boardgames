@@ -6,6 +6,8 @@ export const JESTER = 13;
 export const MIN_PLAYERS = 4, MAX_PLAYERS = 8;
 export const RANK_NAMES = { 1: "Dalmuti", 2: "Archbishop", 3: "Earl Marshal", 4: "Baroness", 5: "Abbess", 6: "Knight", 7: "Seamstress", 8: "Mason", 9: "Cook", 10: "Shepherdess", 11: "Stonecutter", 12: "Peasants", 13: "Jester" };
 export const HAND_CHOICES = [3, 5, 10, 15, 20];
+export const BOT_LEVELS = ["normal", "hard"];
+const BOT_NAMES = ["Bot Ada", "Bot Bruno", "Bot Cleo", "Bot Dax", "Bot Edda", "Bot Finn", "Bot Gwen", "Bot Hugo"];
 export const DEFAULT_OPTS = { stripped: true, firstRevolution: false, scoring: true, hands: 5, exchange: false };
 
 const fail = (m) => { throw Error(m); };
@@ -89,6 +91,19 @@ export function setOpts(s, id, o) {
   s.opts = n;
 }
 
+export function addBot(s, id, level) {
+  if (s.phase !== "lobby") fail("Bots can only be added in the lobby.");
+  if (id !== s.host) fail("Only the host can add a bot.");
+  if (!BOT_LEVELS.includes(level)) fail("Pick a Normal or Hard bot.");
+  if (s.players.length + s.pending.length >= MAX_PLAYERS) fail(`The table is full (${MAX_PLAYERS} players).`);
+  const taken = new Set([...s.players, ...s.pending].map((p) => p.name.toLowerCase()));
+  const name = BOT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? fail("That name is taken at this table.");
+  let bid;
+  do bid = "bot-" + Math.floor(rand(s) * 2 ** 32).toString(36); while (s.players.some((p) => p.id === bid));
+  s.players.push({ id: bid, name, bot: true, level });
+  s.scores[bid] = 0;
+}
+
 export function kick(s, id, target) {
   if (s.phase !== "lobby") fail("Players cannot be removed after the game starts.");
   if (id !== s.host) fail("Only the host can remove a player.");
@@ -100,9 +115,11 @@ export function kick(s, id, target) {
 export function leave(s, id) {
   if (s.phase !== "lobby") return false;
   if (s.players.length < 2) return false;
-  s.players = s.players.filter((p) => p.id !== id);
+  const rest = s.players.filter((p) => p.id !== id);
+  if (!rest.some((p) => !p.bot)) return false;
+  s.players = rest;
   delete s.scores[id];
-  if (s.host === id) s.host = s.players[0].id;
+  if (s.host === id) s.host = rest.find((p) => !p.bot).id;
   return true;
 }
 
@@ -411,6 +428,7 @@ export function act(s, id, a) {
   }
   switch (a?.type) {
     case "opts": return setOpts(s, id, a.opts ?? {});
+    case "addBot": return addBot(s, id, a.level);
     case "kick": return kick(s, id, s.players[a.seat]?.id);
     case "start": return start(s, id);
     case "deal": return deal(s, id);
@@ -473,8 +491,8 @@ export function view(s, id, online = []) {
     code: s.code, phase: s.phase, host: seatOf(s, s.host), you, pendingYou: s.pending.some((p) => p.id === id),
     n, opts: s.opts, hand: s.hand,
     players: s.players.map((p, i) => ({
-      name: p.name, cls: s.phase === "lobby" ? null : classOf(i, n), cards: inHand ? s.hands[p.id]?.length ?? 0 : null,
-      out: outPlace(p), online: online.includes(p.id), score: s.scores[p.id] ?? 0,
+      name: p.name, bot: !!p.bot, level: p.level ?? null, cls: s.phase === "lobby" ? null : classOf(i, n), cards: inHand ? s.hands[p.id]?.length ?? 0 : null,
+      out: outPlace(p), online: !!p.bot || online.includes(p.id), score: s.scores[p.id] ?? 0,
     })),
     pending: s.pending.map((p) => ({ name: p.name, you: p.id === id })),
     placing: s.placing ? { name: s.pending.find((p) => p.id === s.placing.id)?.name ?? "", options: s.placing.options } : null,

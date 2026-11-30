@@ -1,7 +1,7 @@
 import { mountLanding, FOOTER } from './landing.js';
 import { createStage } from './stage.js';
 import { monsterKey, monsterColor, paintPortrait, drawFace, FACES } from './sprites.js';
-import { sound, sfx, bell } from './sound.js';
+import { sound, music, sfx, bell } from './sound.js';
 import { cardHTML, miniHTML, paintArt, glyph } from './cardart.js';
 
 const app = document.querySelector('#app');
@@ -14,6 +14,7 @@ const HINT = { roll:'CLICK DICE TO HOLD / R TO ROLL', resolve:'RESOLVING THE DIC
 const SIDE_BLURB = { orange:'THE CLASSIC ORANGE FACES.', green:'THE GREEN FACES ONLY.', mix:'EACH TILE LANDS ON A RANDOM SIDE.' };
 const DEMO = [['nightjaw', 'NIGHTJAW'], ['hydra', 'BRINE HYDRA'], ['coil', 'COIL KING'], ['rex', 'PYLON REX'], ['mantis', 'NEON MANTIS'], ['golem', 'SCRAP GOLEM']];
 const LEVELS = [3, 6, 10];
+const PROBE_WINDOW_MS = 3500;
 
 let state = null, session = null, ws = null, retry = null, attempt = 0;
 let mode = null, stage = null, conn = { text: 'OFFLINE', live: false }, attract = null;
@@ -156,6 +157,8 @@ function onState(s) {
 function update(old) {
   const snap = old && mode === 'game' ? snapshot() : null;
   stage.setModel(stageModel());
+  const me = state.players[meIdx()];
+  music.theme(mode === 'game' && state.phase !== 'over' && me?.hp > 0 && me.location ? 'tokyo' : 'city');
   setConn(conn.text, conn.live);
   if (mode === 'lobby') updateLobby();
   else {
@@ -166,7 +169,7 @@ function update(old) {
   }
   updateChat();
 }
-const ctrl = (invite) => `<div class="ctrl"><button class="mini" data-ui="invite">${invite}</button><button class="mini" data-ui="rules">RULES</button><button class="mini ${sound.on ? 'on' : ''}" data-ui="sfx">SFX ${sound.on ? 'ON' : 'OFF'}</button><button class="mini" data-ui="leave">EXIT</button></div>`;
+const ctrl = (invite) => `<div class="ctrl"><button class="mini" data-ui="invite">${invite}</button><button class="mini" data-ui="rules">RULES</button><button class="mini ${sound.on ? 'on' : ''}" data-ui="sfx">SFX ${sound.on ? 'ON' : 'OFF'}</button><button class="mini ${music.on ? 'on' : ''}" data-ui="music">BGM ${music.on ? 'ON' : 'OFF'}</button><button class="mini" data-ui="leave">EXIT</button></div>`;
 const stageHTML = extra => `<main class="stagewrap" id="stageWrap"><div class="stage-inner"><canvas></canvas><div class="overlay"></div></div>${extra}</main>`;
 const chatHTML = () => `<div class="panel" id="chatPanel"><div class="ph"><span>MONSTER RADIO</span><span>CHAT</span></div><div id="chatMsgs"></div><form id="chatForm"><input id="chatInput" class="field" maxlength="300" placeholder="SAY SOMETHING" aria-label="Chat message" autocomplete="off"><button class="btn sm alt">SEND</button></form></div>`;
 function paintPortraits(root = document) {
@@ -182,14 +185,14 @@ function mountLobby() {
   ${FOOTER}</div>`;
   setStage($('#stageWrap'));
 }
-// Player select: all twelve monsters. A taken one names its owner; clicking a free one switches to it.
+// Player select: every monster in the catalog. A taken one names its owner; clicking a free one switches to it.
 function updateLobby() {
   const n = state.players.length, host = state.host === state.me, mine = state.players[meIdx()]?.monster;
   $('#banner').innerHTML = `<span>PLAYER SELECT</span><b>${n} / 6 MONSTERS</b>`;
   const owner = id => state.players.findIndex(p => p.monster === id);
   $('#cast').innerHTML = `<div class="ph"><span>PLAYER SELECT</span><span>${n} OF 6 SEATS</span></div><div class="castgrid">${state.monsters.map((m, k) => {
     const i = owner(m.id), p = state.players[i], me = m.id === mine, c = monsterColor({ monster: m.id }, k);
-    const line = p ? `<span class="own">${esc(p.name)}</span>${p.id === state.me ? '<span class="tag">YOU</span>' : ''}${p.id === state.host ? '<span class="tag host">HOST</span>' : ''}<span class="dot ${state.online.includes(p.id) ? 'on' : ''}" title="${state.online.includes(p.id) ? 'Connected' : 'Disconnected'}"></span>` : '<span class="free">FREE</span>';
+    const line = p ? `<span class="own">${esc(p.name)}</span>${p.id === state.me ? '<span class="tag">YOU</span>' : ''}${p.id === state.host ? '<span class="tag host">HOST</span>' : ''}${p.bot ? `<span class="tag">BOT ${esc(p.level.toUpperCase())}</span>` : ''}<span class="dot ${state.online.includes(p.id) ? 'on' : ''}" title="${state.online.includes(p.id) ? 'Connected' : 'Disconnected'}"></span>` : '<span class="free">FREE</span>';
     return `<button class="seat${p ? ' taken' : ''}${me ? ' mine' : ''}" style="--c:${c}" ${p && !me ? 'disabled' : ''} ${p ? '' : `data-send='${esc(JSON.stringify({ type: 'monster', id: m.id }))}'`} aria-pressed="${me}" title="${esc(m.name)}${p ? ' (' + esc(p.name) + ')' : ''}">
       <canvas class="por" width="22" height="22" data-mon="${esc(m.id)}" data-k="${k}"></canvas><span class="who"><b>${esc(m.name.toUpperCase())}</b><small>${line}</small></span></button>`;
   }).join('')}</div>`;
@@ -199,16 +202,20 @@ function updateLobby() {
   <label class="check"><input id="wickToggle" type="checkbox" ${state.wickedness ? 'checked' : ''} ${lock}> WICKEDNESS TILES</label>
   <div class="seg3" role="group" aria-label="Wickedness tile side">${['orange', 'green', 'mix'].map(k => `<button class="sidebtn ${k}${side === k ? ' on' : ''}" aria-pressed="${side === k}" ${host && state.wickedness ? '' : 'disabled'} data-send='${esc(JSON.stringify({ type: 'settings', wickedSide: k }))}'>${k.toUpperCase()}</button>`).join('')}</div>
   <p class="note">${state.wickedness ? SIDE_BLURB[side] : 'NO TILES TONIGHT.'} 75 POWER CARDS, 20 TWO-SIDED TILES.</p>
+  ${botPanel(host, n)}
   <button class="btn" data-act="start" ${!host || n < 2 ? 'disabled' : ''}>${host ? (n < 2 ? 'NEED 2 PLAYERS' : 'START THE NIGHT') : 'WAITING FOR HOST'}</button>`;
 }
 
+const botPanel = (host, n) => !host ? '' : `<div class="botbar"><span>ADD BOT</span>${['normal', 'hard'].map(level => `<button class="btn sm alt" ${n >= 6 ? 'disabled' : ''} data-send='${esc(JSON.stringify({ type: 'addBot', level }))}'>${level.toUpperCase()}</button>`).join('')}</div>`
+  + state.players.filter(p => p.bot).map(p => `<div class="botrow"><span>${esc(p.name)} <small>BOT ${esc(p.level.toUpperCase())}</small></span><button class="btn sm" data-send='${esc(JSON.stringify({ type: 'removeBot', id: p.id }))}'>REMOVE</button></div>`).join('');
+
 function hudPanel(p, i, right) {
-  const segs = Array.from({ length: 10 }, () => '<span class="seg en"></span>').join('');
   return `<div class="pp ${right ? 'right' : ''}" data-i="${i}" style="--c:${color(i)}">
   <canvas class="por" width="22" height="22" data-por="${i}" title="${esc(monsterName(p.monster))}"></canvas>
-  <div class="nmrow"><span class="tag">${i === meIdx() ? 'YOU' : 'P' + (i + 1)}</span><span class="nm">${esc(p.name)}</span><span class="dot"></span><span class="crown"></span><span class="turnmark">${right ? '&gt;' : '&lt;'}</span></div>
+  <div class="nmrow"><span class="tag">${i === meIdx() ? 'YOU' : p.bot ? 'BOT' : 'P' + (i + 1)}</span><span class="nm">${esc(p.name)}</span><span class="dot"></span><span class="crown"></span><span class="turnmark">${right ? '&gt;' : '&lt;'}</span></div>
   <div class="hpwrap"><div class="hp"><div class="chip"></div><div class="main"></div><div class="ticks"></div></div><span class="hpn"></span></div>
-  <div class="stats"><span class="vpbox"><span class="lab">VP</span><span class="vpn">00</span></span><span class="enbox"><span class="lab">EN</span>${segs}<span class="enn">0</span></span>${state.wickedness ? '<span class="wkbox"><span class="lab">WK</span><span class="wkn">0</span></span>' : ''}<span class="ctrs"></span></div>
+  <div class="vpwrap" title="Victory points: first to 20 wins"><div class="vpbar"><div class="fill"></div><div class="ticks"></div></div><span class="vpn">00</span></div>
+  <div class="stats"><span class="enbox"><span class="lab">EN</span><span class="enicons"></span><span class="enn">0</span></span>${state.wickedness ? '<span class="wkbox"><span class="lab">WK</span><span class="wkn">0</span></span>' : ''}<span class="ctrs"></span></div>
   <div class="minis"></div></div>`;
 }
 function mountGame() {
@@ -239,7 +246,6 @@ function paintPanel(i) {
   el.classList.toggle('dead', hp <= 0);
   el.classList.toggle('tokyo', !!p.location);
   el.classList.toggle('low', hp > 0 && hp <= 3);
-  el.classList.toggle('full', en >= 10);
   q('.crown').textContent = p.location === 'bay' ? 'BAY' : 'TOKYO';
   q('.dot').classList.toggle('on', state.online.includes(p.id));
   q('.dot').title = state.online.includes(p.id) ? 'Connected' : 'Disconnected';
@@ -252,7 +258,12 @@ function paintPanel(i) {
   q('.hpn').textContent = hp;
   const vp = q('.vpn'), v = pad(stars);
   if (vp.textContent !== v) { vp.textContent = v; vp.classList.remove('bump'); void vp.offsetWidth; vp.classList.add('bump'); }
-  el.querySelectorAll('.seg.en').forEach((s, k) => s.classList.toggle('on', k < Math.min(10, en)));
+  q('.vpbar .fill').style.width = Math.min(20, stars) / 20 * 100 + '%';
+  el.classList.toggle('won', stars >= 20);
+  const bolts = q('.enicons'), have = bolts.children.length;
+  for (let k = have; k < en; k++) { const b = document.createElement('i'); b.className = bolts.dataset.ready ? 'bolt fresh' : 'bolt'; b.style.animationDelay = (k - have) * 60 + 'ms'; bolts.append(b); }
+  for (let k = have; k > en; k--) bolts.lastChild.remove();
+  bolts.style.setProperty('--n', Math.max(2, en)); bolts.dataset.ready = 1;
   q('.enn').textContent = en;
   if (q('.wkn')) q('.wkn').textContent = p.wicked;
   const ctrs = [p.poison ? `<span class="ctr psn" title="${p.poison} poison: lose 1 health each per counter at the end of the turn">PSN ${p.poison}</span>` : '',
@@ -293,7 +304,7 @@ function updateTrack(snap) {
     const cell = el.querySelector(`.tcell[data-v="${Math.min(10, p.wicked)}"]`);
     if (tok.parentNode !== cell) cell.appendChild(tok);
   });
-  el.querySelectorAll('.tcell').forEach(c => { c.style.setProperty('--n', Math.max(2, c.children.length)); c.classList.toggle('crowd', c.children.length > 2); });
+  el.querySelectorAll('.tcell').forEach(c => c.style.setProperty('--n', Math.max(2, c.children.length)));
   if (snap && !reduced()) state.players.forEach((p, i) => {
     const from = snap.tokens[i], tok = el.querySelector(`.tok[data-i="${i}"]`); if (!from || !tok) return;
     const to = tok.getBoundingClientRect(), dx = from.left - to.left, dy = from.top - to.top;
@@ -340,6 +351,17 @@ function settleModes() {
   if (pick && !ab.some(a => a.pick === pick.card && a.can)) pick = null;
   if (chooser && !ab.some(a => a.chooser === chooser && a.can)) chooser = null;
 }
+// The probe window is timed on the server clock; the countdown here runs from when this client first saw it.
+let probeWin = null;
+function windowLeft() {
+  const w = state.window; if (!w) { probeWin = null; clearInterval(windowLeft.iv); windowLeft.iv = null; return 0; }
+  if (probeWin?.until !== w.until) {
+    probeWin = { until: w.until, end: Date.now() + PROBE_WINDOW_MS };
+    if (w.ids.includes(state.me)) { toast('PSYCHIC PROBE: REROLL ONE OF THEIR DICE NOW, OR PASS.'); sfx('turn'); }
+    windowLeft.iv ??= setInterval(() => { if (mode === 'game') updateDice(); }, 250);
+  }
+  return Math.max(0, Math.ceil((probeWin.end - Date.now()) / 1000));
+}
 function dieHTML(i) { return `<button class="die" data-die="${i}"><canvas width="13" height="13"></canvas></button>`; }
 function animateRoll(idx, short) {
   clearInterval(rollIv); rolling.clear();
@@ -366,9 +388,13 @@ function updateDice(old) {
   if (sameTurn && state.rolls > old.rolls) animateRoll(dice.map((_, i) => i).filter(i => state.rolls === 1 || !locked[i]));
   else if (sameTurn) animateRoll(dice.map((f, i) => f !== old.dice[i] ? i : -1).filter(i => i >= 0), true);
   const dweller = mine && me && has(me, 'background-dweller') && dice.some((f, i) => f === '3' && !locked[i]);
-  const act = mine && ph === 'roll' && !state.prompt;
+  const win = state.window, left = windowLeft(), act = mine && ph === 'roll' && !state.prompt && !win;
+  const bonusFrom = dice.length - Math.min(dice.length, state.bonusDice ?? 0), tampered = state.ts?.tampered ?? {};
   $$('#dice .die').forEach((el, i) => {
-    const f = dice[i] ?? null, held = ph === 'roll' && !!locked[i];
+    const f = dice[i] ?? null, held = ph === 'roll' && !!locked[i], by = idxOf(tampered[i]);
+    el.classList.toggle('bonus', i >= bonusFrom); el.classList.toggle('tampered', by >= 0);
+    el.style.setProperty('--tc', by >= 0 ? color(by) : 'transparent');
+    el.title = by >= 0 ? `Rerolled by ${nameOf(by)}'s Psychic Probe` : i >= bonusFrom ? 'Extra die from a card' : '';
     el.classList.toggle('kept', held); el.classList.toggle('spent', !!f && ph !== 'roll'); el.classList.toggle('pick', !!pick);
     el.disabled = !(pick ? f : act && state.rolls > 0 && state.rolls < rollsMax);
     el.setAttribute('aria-label', `Die ${i + 1}: ${LABEL[f] || 'not rolled'}${held ? ', held' : ''}`);
@@ -377,7 +403,8 @@ function updateDice(old) {
   let b = '';
   if (ph === 'roll' && !pick) {
     const more = state.rolls < rollsMax, can = act && (more ? !(state.rolls && locked.every(Boolean)) : dweller);
-    b += `<button class="btn" data-act="roll" ${can ? '' : 'disabled'}>${!state.rolls ? 'ROLL' : more || !dweller ? 'REROLL' : 'REROLL 3S'}</button><button class="btn alt" data-act="resolve" ${act && state.rolls ? '' : 'disabled'}>RESOLVE</button>`;
+    b += `<button class="btn" data-act="roll" ${can ? '' : 'disabled'}>${!state.rolls ? 'ROLL' : more || !dweller ? 'REROLL' : 'REROLL 3S'}</button><button class="btn alt" data-act="resolve" ${act && state.rolls ? '' : 'disabled'}>${win ? `PROBE? ${left}` : 'RESOLVE'}</button>`;
+    if (win?.ids.includes(state.me)) b += `<button class="btn sm alt" data-send='${esc(JSON.stringify({ type: 'pass' }))}'>PASS ${left}</button>`;
   }
   if (pick?.die !== undefined) b += `<div class="faces"><span class="lab">TURN DIE ${pick.die + 1} INTO</span>${FACES.map(f => `<button class="btn sm face" data-face="${f}" aria-label="${LABEL[f]}"><canvas width="13" height="13" data-face="${f}"></canvas></button>`).join('')}</div>`;
   const ab = abilities();
@@ -385,6 +412,7 @@ function updateDice(old) {
   const w = idxOf(state.waiting);
   if (!state.prompt && state.waiting !== state.me && w >= 0 && ph !== 'over') b += `<button class="btn alt sm" id="nudgeBtn" data-ui="nudge" title="Nudge ${esc(nameOf(w))}">NUDGE${nudgeN ? ' ×' + nudgeN : ''}</button>`;
   const hint = pick ? (pick.card === 'probe' ? `PICK ONE OF ${tag(cur)}'S DICE TO REROLL` : pick.die === undefined ? 'PICK A DIE TO CHANGE' : 'PICK THE NEW FACE')
+    : win && ph === 'roll' ? (win.ids.includes(state.me) ? `PROBE A DIE OR PASS: ${left}` : `RIVALS MAY PSYCHIC PROBE: ${left}`)
     : state.prompt ? (state.prompt.player === state.me ? 'YOUR CALL' : `WAITING FOR ${tag(w)}`)
     : state.waiting === state.me ? HINT[ph] ?? '' : ph === 'over' ? HINT.over : `WAITING FOR ${tag(w)}`;
   b += `<div class="hint">${hint}${state.stomp ? `<br><span class="stomp">STOMP: ${tag(idxOf(state.stomp))}</span>` : ''}</div>`;
@@ -708,7 +736,7 @@ function effects(old, s, snap) {
       const n = p.energy - o.energy, k = Math.min(n, 10);
       const src = i === T && fromDice.includes('energy') ? diceAt(['energy']) : i === T && fromCard ? fromCard : null;
       hold(i, 'energy', o.energy);
-      later(lag, () => stage.float(i, `+${n} EN`, '#3ff0ff'));
+      later(lag, () => stage.float(i, `+${n} EN`, '#39ff14'));
       fly(src || here(), `.pp[data-i="${i}"] .enbox`, 'cube', k, lag, j => { step(i, 'energy', j === k - 1); flashPanel(i, 'charged'); sfx('cube'); if (i === meIdx()) $('#shopEn').textContent = shown(i, 'energy'); });
     }
     if (p.energy < o.energy && !spenders.has(i) && p.hp > 0) later(lag, () => stage.float(i, `-${o.energy - p.energy} EN`, '#1a8fa0'));
@@ -791,6 +819,7 @@ const ui = {
   async invite() { try { const u = new URL(location.href); u.searchParams.set('room', state.code); await navigator.clipboard.writeText(u.toString()); toast('ROOM INVITE COPIED.'); } catch { toast(`ROOM ${state.code}: SHARE THIS PAGE URL.`); } },
   rules() { $('#help').showModal(); },
   sfx() { sound.set(!sound.on); $$('[data-ui="sfx"]').forEach(b => { b.textContent = 'SFX ' + (sound.on ? 'ON' : 'OFF'); b.classList.toggle('on', sound.on); }); },
+  music() { music.set(!music.on); $$('[data-ui="music"]').forEach(b => { b.textContent = 'BGM ' + (music.on ? 'ON' : 'OFF'); b.classList.toggle('on', music.on); }); },
   steal() { shopView = shopView === 'steal' ? 'market' : 'steal'; updateShop(); },
   cancel() { pick = chooser = null; refresh(); },
   leave, nudge

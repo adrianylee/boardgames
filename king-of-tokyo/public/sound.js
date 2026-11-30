@@ -45,3 +45,85 @@ export const sound = {
 };
 export const sfx = (name, delay = 0) => { if (!on) return; if (delay > 0) setTimeout(() => SFX[name]?.(), delay); else SFX[name]?.(); };
 export function bell() { tone(1568, .5, 'triangle', .09); setTimeout(() => tone(2093, .7, 'triangle', .07), 140); }
+
+// Soundtrack: a 4-bar loop per theme, sequenced on the audio clock. A theme change waits for the next bar.
+// City prowls in A minor; Tokyo is the brighter, faster loop for a monster holding the city.
+const bars = s => s.trim().split('|').map(b => b.trim().split(/\s+/));
+const SONGS = {
+  city: {
+    bpm: 104, lead: 'triangle', leadV: .045, arpV: .018, bassV: .07,
+    chords: [[57, 60, 64], [53, 57, 60], [55, 59, 62], [52, 55, 59]],
+    bass: 'r . r . . . r . r . r . . . o .', arp: '0 . 1 . 2 . 1 . 0 . 1 . 2 . 1 .',
+    drums: 'k . . . s . . . k . k . s . . .', hats: '. . h . . . h . . . h . . . h h',
+    melody: bars(`69 . . 72 . . 76 . 74 . 72 . 71 . . . | 72 . . 69 . . 65 . 67 . 69 . . . . . |
+                  71 . . 67 . . 62 . 67 . 71 . 74 . . . | 76 . . . 74 . 71 . 67 . . . 64 . . .`)
+  },
+  tokyo: {
+    bpm: 152, lead: 'square', leadV: .035, arpV: .016, bassV: .075,
+    chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
+    bass: 'r o r o r o r o r o r o r o f o', arp: '. 0 . 1 . 2 . 1 . 0 . 1 . 2 . 1',
+    drums: 'k . . . s . . k k . k . s . . .', hats: 'h . h h h . h h h . h h h . h h',
+    melody: bars(`72 . 76 . 79 . 76 . 84 . 79 . 76 . 79 . | 74 . 79 . 83 . 79 . 86 . 83 . 79 . 74 . |
+                  76 . 72 . 69 . 72 . 76 . 81 . 79 . 76 . | 77 . 76 . 74 . 72 . 74 . 76 . 77 . 79 .`)
+  }
+};
+for (const s of Object.values(SONGS)) for (const k of ['bass', 'arp', 'drums', 'hats']) s[k] = s[k].split(' ');
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+let musicOn = true, want = 'city', cur = null, step = 0, nextT = 0, timer = null, bus = null, hiss = null;
+try { musicOn = localStorage.getItem('kom-music') !== 'off'; } catch {}
+
+function note(m, t, d, type, v) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = hz(m);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  o.connect(g).connect(bus); o.start(t); o.stop(t + d + .02);
+}
+function drum(kind, t) {
+  if (kind === 'k') {
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .12);
+    g.gain.setValueAtTime(.22, t); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+    o.connect(g).connect(bus); o.start(t); o.stop(t + .16); return;
+  }
+  hiss ??= (() => { const b = AC.createBuffer(1, AC.sampleRate * .2, AC.sampleRate), c = b.getChannelData(0); for (let i = 0; i < c.length; i++) c[i] = Math.random() * 2 - 1; return b; })();
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(), d = kind === 's' ? .13 : .035;
+  f.type = kind === 's' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 's' ? 1800 : 7000;
+  g.gain.setValueAtTime(kind === 's' ? .14 : .05, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  s.buffer = hiss; s.connect(f).connect(g).connect(bus); s.start(t); s.stop(t + d + .02);
+}
+function playStep(song, i, t) {
+  const bar = Math.floor(i / 16), k = i % 16, ch = song.chords[bar], len = 60 / song.bpm / 4;
+  const b = song.bass[k], a = song.arp[k], lead = song.melody[bar][k];
+  if (b !== '.') note(ch[0] - 12 + (b === 'o' ? 12 : b === 'f' ? 7 : 0), t, len * 1.6, 'square', song.bassV);
+  if (a !== '.') note(ch[+a] + 12, t, len * .9, 'square', song.arpV);
+  if (lead !== '.') note(+lead, t, len * 1.9, song.lead, song.leadV);
+  if (song.drums[k] !== '.') drum(song.drums[k], t);
+  if (song.hats[k] !== '.') drum('h', t);
+}
+function pump() {
+  if (nextT < AC.currentTime) nextT = AC.currentTime + .05;
+  while (nextT < AC.currentTime + .15) {
+    if (step % 16 === 0 && cur !== want) { cur = want; step = 0; }
+    const song = SONGS[cur];
+    playStep(song, step, nextT);
+    nextT += 60 / song.bpm / 4; step = (step + 1) % 64;
+  }
+}
+function sync() {
+  if (AC) AC.onstatechange ??= sync;
+  const live = musicOn && AC && AC.state === 'running';
+  if (live && !timer) {
+    bus ??= (() => { const g = AC.createGain(); g.connect(AC.destination); return g; })();
+    bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setTargetAtTime(.9, AC.currentTime, .05);
+    cur = null; step = 0; nextT = 0; timer = setInterval(pump, 25); pump();
+  } else if (!live && timer) {
+    clearInterval(timer); timer = null; bus.gain.setTargetAtTime(0, AC.currentTime, .03);
+  }
+}
+addEventListener('pointerdown', () => setTimeout(sync, 50), { capture: true });
+addEventListener('keydown', () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); else if (AC.state === 'suspended') AC.resume(); } catch {} setTimeout(sync, 50); }, { capture: true });
+export const music = {
+  get on() { return musicOn; },
+  set(v) { musicOn = v; try { localStorage.setItem('kom-music', v ? 'on' : 'off'); } catch {} sync(); },
+  theme(name) { want = SONGS[name] ? name : 'city'; sync(); }
+};

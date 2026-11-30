@@ -47,10 +47,10 @@ test('30 seeded random games finish with every invariant intact',()=>{
     for(const p of s.players)for(let k=0;k<3;k++){const c=pick(rng,s.deck);if(CARD[c].kind==='keep'&&c!=='mimic')p.cards.push(c);}
     let steps=0;
     while(s.phase!=='over'&&steps++<4000){
-      const id=waitingOn(s),a=move(s,rng);if(s.prompt)seen.add(s.prompt.kind);
+      const w=s.window,id=w?w.ids[0]:waitingOn(s),a=w?(rng()<.5?{type:'probe',index:Math.floor(rng()*s.dice.length)}:{type:'pass'}):move(s,rng);if(s.prompt)seen.add(s.prompt.kind);if(w)seen.add('window');
       s=structuredClone(s);act(s,id,a,rng);check(s);
     }
     assert.equal(s.phase,'over',`game ${g} ended within 4000 actions`);
   }
-  for(const kind of ['tile','yield','react','hearts','opportunist','metamorph','freezeTime'])assert.ok(seen.has(kind),`simulation reached a ${kind} prompt`);
+  for(const kind of ['tile','yield','react','hearts','opportunist','metamorph','freezeTime','window'])assert.ok(seen.has(kind),`simulation reached a ${kind} prompt`);
 });

@@ -95,15 +95,15 @@ function renderDesk() {
   const nd = S.nudge, mineN = nd && nd.from === S.you && Date.now() - nudgeAt < NUDGE_WINDOW;
   $("#desk").innerHTML = S.players.map((p, i) => {
     const turn = i === w, can = targeting && !p.out && !p.protected && (choosing.card === 5 || i !== S.you);
-    const nudge = turn && i !== S.you && S.you >= 0 ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(p.name)}${mineN && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
+    const nudge = turn && i !== S.you && S.you >= 0 && !p.bot ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(p.name)}${mineN && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
     const prot = p.protected && !p.out && S.phase === "play";
     return `<div class="env ${turn ? "turn" : ""} ${p.out && S.phase === "play" ? "out" : ""} ${prot ? "prot" : ""} ${i === S.you ? "me" : ""} ${can ? "target" : ""}" data-env="${i}" ${can ? `data-target="${i}" role="button" tabindex="0"` : ""}>
       ${prot ? '<i class="halo" aria-hidden="true"></i>' : ""}
-      <h3><i style="background:${p.color}"></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.spy && S.phase === "play" ? `<span class="spyb" title="Played a Spy this round">${em(0)}</span>` : ""}</h3>
+      <h3><i style="background:${p.color}"></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.bot ? ` <span class="flag">bot · ${p.level === "hard" ? "Hard" : "Normal"}</span>` : ""}${p.spy && S.phase === "play" ? `<span class="spyb" title="Played a Spy this round">${em(0)}</span>` : ""}</h3>
       <div class="seals" title="${p.tokens} favor token${p.tokens === 1 ? "" : "s"}">${Array.from({ length: S.goal }, (_, k) => `<span class="seal ${k < p.tokens ? "" : "empty"}">${k < p.tokens ? SEAL : ""}</span>`).join("")}${p.tokens > S.goal ? Array.from({ length: p.tokens - S.goal }, () => `<span class="seal">${SEAL}</span>`).join("") : ""}</div>
       ${p.out && S.phase === "play" ? '<span class="flag outf">Out of the round</span><span class="stamp">Out</span>' : prot ? '<span class="flag prot">Protected by the Handmaid</span>' : turn ? '<span class="flag">Taking a turn…</span>' : '<span class="flag">&nbsp;</span>'}
       ${i !== S.you && !p.out && S.phase === "play" ? `<div class="backs">${Array.from({ length: p.handCount }, () => "<i></i>").join("")}</div>` : ""}
-      <div class="disc">${p.discards.map((c) => `<span class="mini" data-tip="${c}"><b>${c}</b>${cname(c)}</span>`).join("") || '<span class="flag">No cards played yet</span>'}</div>${nudge}</div>`;
+      <div class="disc">${p.discards.map((c) => `<span class="mini" data-tip="${c}"><b>${c}</b>${cname(c)}</span>`).join("") || '<span class="flag">No cards played yet</span>'}</div>${nudge}${S.phase === "lobby" && S.isHost && p.bot ? `<button class="btn sm" data-rmbot="${i}">Remove</button>` : ""}</div>`;
   }).join("");
 }
 function renderDeskOld() {
@@ -123,7 +123,7 @@ function renderMid() {
   const pile = S.phase === "lobby" ? "" : `<div class="deck" title="Draw pile">${S.deck}<small>draw pile · ${S.deck} card${S.deck === 1 ? "" : "s"}</small></div>`;
   $("#pile").innerHTML = pile;
   let st = "";
-  if (S.phase === "lobby") st = `${S.players.length} suitor${S.players.length === 1 ? "" : "s"} at the table. ${S.isHost ? `<div class="actions"><button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>Begin the courtship</button><button class="btn" data-act="copy">Copy invite</button></div>` : "Waiting for the host to begin…"}`;
+  if (S.phase === "lobby") st = `${S.players.length} suitor${S.players.length === 1 ? "" : "s"} at the table. ${S.isHost ? `<div class="actions"><button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>Begin the courtship</button><button class="btn" data-act="copy">Copy invite</button></div><div class="actions"><button class="btn sm" data-addbot="normal" ${S.players.length >= 6 ? "disabled" : ""}>Add bot: Normal</button><button class="btn sm" data-addbot="hard" ${S.players.length >= 6 ? "disabled" : ""}>Add bot: Hard</button></div>` : "Waiting for the host to begin…"}`;
   else if (S.phase === "play") {
     const w = S.pending?.by ?? S.turn;
     st = myTurn() ? (choosing ? `Choose ${choosing.card === 5 ? "any suitor (even yourself)" : "another suitor"} for your <b>${cname(choosing.card)}</b> — click their envelope. <div class="actions"><button class="btn" data-act="cancel">Cancel</button></div>` : "Your turn: <b>play one of your two letters</b>.")
@@ -205,6 +205,8 @@ document.addEventListener("click", (e) => {
   const mv = e.target.closest("[data-mv]"); if (mv && chan) { const o = chan.order, at = o.indexOf(Number(mv.dataset.mv)), to = mv.dataset.dir === "down" ? at - 1 : at + 1; if (to >= 0 && to < o.length) [o[at], o[to]] = [o[to], o[at]]; openModal(chancellorHTML()); return; }
   const ca = e.target.closest("[data-act='chanBack'],[data-act='chanDone']");
   if (ca && chan) { if (ca.dataset.act === "chanBack") { chan.keep = null; openModal(chancellorHTML()); } else { send({ type: "chancellor", keep: chan.keep, order: chan.order }); chan = null; closeModal(); } return; }
+  const ab = e.target.closest("[data-addbot]"); if (ab) { if (!ab.disabled) send({ type: "addBot", level: ab.dataset.addbot }); return; }
+  const rb = e.target.closest("[data-rmbot]"); if (rb) { send({ type: "removeBot", seat: Number(rb.dataset.rmbot) }); return; }
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
   const a = b.dataset.act;
   if (a === "cancel") { choosing = null; closeModal(); render(); }

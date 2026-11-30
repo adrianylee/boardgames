@@ -140,13 +140,15 @@ function render() {
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  const seats = S.players.map((p, i) => `<li style="--pc:${p.color}"><i class="dot">${esc(p.name.slice(0, 1).toUpperCase())}</i><b>${esc(p.name)}</b>${i === S.you ? '<span class="you">you</span>' : ""}${p.host ? '<span class="tag">Host</span>' : ""}<span class="live${p.online ? " on" : ""}" title="${p.online ? "Online" : "Offline"}"></span></li>`);
+  const seats = S.players.map((p, i) => `<li style="--pc:${p.color}"><i class="dot">${esc(p.name.slice(0, 1).toUpperCase())}</i><b>${esc(p.name)}</b>${i === S.you ? '<span class="you">you</span>' : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.bot ? `<span class="tag bot">Bot &middot; ${p.level === "hard" ? "Hard" : "Normal"}</span>` : ""}<span class="live${p.online ? " on" : ""}" title="${p.online ? "Online" : "Offline"}"></span>${p.bot && S.isHost ? `<button class="btn small" type="button" data-act="removeBot" data-seat="${i}">Remove</button>` : ""}</li>`);
   while (seats.length < 5) seats.push('<li class="empty">Waiting for a player…</li>');
   put($("#lobbyPlayers"), seats.join(""));
   $("#lobbyCount").textContent = `${S.players.length} of 5`;
   const start = $("#startBtn"), n = S.players.length;
   start.hidden = !S.isHost; start.disabled = n < 2;
-  $("#lobbyNote").textContent = S.isHost ? (n < 2 ? "Share the invite link. You need at least 2 players to start." : "Everyone here? Start when you are ready.") : "Waiting for the host to start the game…";
+  $("#botBar").hidden = !S.isHost;
+  for (const b of $$("#botBar button")) b.disabled = n >= 5;
+  $("#lobbyNote").textContent = S.isHost ? (n < 2 ? "Share the invite link or add a bot. You need at least 2 players to start." : "Everyone here? Start when you are ready.") : "Waiting for the host to start the game…";
 }
 
 // Top bar
@@ -164,7 +166,7 @@ function renderBar() {
   else text = `${pname(S.turn)} is choosing…`;
   t.className = "banner" + (mine ? " mine" : "");
   put(t, text);
-  const waiting = S.phase === "play" && S.turn !== S.you ? S.turn : -1;
+  const waiting = S.phase === "play" && S.turn !== S.you && !S.players[S.turn].bot ? S.turn : -1;
   const n = S.nudge, badge = n && n.from === S.you && n.to === waiting && Date.now() - nudgeAt < 1500 ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : "";
   const unread = !chatOpen ? unreadChat() : 0;
   put($("#tools"), [
@@ -226,7 +228,7 @@ function renderOpps() {
     return `<div class="opp${turn ? " turn" : ""}${p.online ? "" : " off"}" data-opp="${i}" data-p="${i}" style="--pc:${p.color}" role="button" tabindex="0" title="See ${esc(p.name)}'s castle">
       <div class="mini">${gridHTML(p.tableau, { cls: "g-opp" })}</div>
       <div class="oinfo">
-        <div class="oname"><span class="dot"></span><b>${esc(p.name)}</b><span class="live${p.online ? " on" : ""}" title="${p.online ? "Online" : "Offline"}"></span></div>
+        <div class="oname"><span class="dot"></span><b>${esc(p.name)}</b>${p.bot ? '<span class="tag bot">Bot</span>' : ""}<span class="live${p.online ? " on" : ""}" title="${p.online ? "Online" : "Offline"}"></span></div>
         <div class="ostats"><span class="stat gold" title="Gold">${Art.coin()}<b>${p.gold}</b></span><span class="stat keys" title="Keys">${Art.key()}<b>${p.keys}</b></span>${discHTML(p)}</div>
         <div class="oscore" title="${esc(scoreTip(p))}"><b>${p.score?.total ?? 0}</b><small>pts</small></div>
         ${turn ? '<div class="flag go">Playing</div>' : side ? `<div class="flag">${side} neighbour</div>` : ""}
@@ -806,6 +808,8 @@ document.addEventListener("click", (e) => {
       case "results": resultsDismissed = false; return openResults(true);
       case "closeModal": return closeModal();
       case "rematch": return send({ type: "rematch" });
+      case "addBot": return send({ type: "addBot", level: b.dataset.level });
+      case "removeBot": return send({ type: "removeBot", seat: Number(b.dataset.seat) });
     }
   }
   if (!S || S.phase === "lobby") return;

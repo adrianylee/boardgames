@@ -6,7 +6,11 @@ export const MONSTERS = [
   {id:'nightjaw',name:'Nightjaw'},{id:'moth',name:'Velvet Moth'},{id:'coil',name:'Coil King'},
   {id:'ape',name:'Moon Ape'},{id:'ghost',name:'Static Ghost'},{id:'bloom',name:'Iron Bloom'},
   {id:'hydra',name:'Brine Hydra'},{id:'rex',name:'Pylon Rex'},{id:'kraken',name:'Smog Kraken'},
-  {id:'wyrm',name:'Ember Wyrm'},{id:'golem',name:'Scrap Golem'},{id:'mantis',name:'Neon Mantis'}
+  {id:'wyrm',name:'Ember Wyrm'},{id:'golem',name:'Scrap Golem'},{id:'mantis',name:'Neon Mantis'},
+  {id:'gummy',name:'Gummy Glob'},{id:'toad',name:'Magma Toad'},{id:'yeti',name:'Frost Yeti'},
+  {id:'angler',name:'Abyss Angler'},{id:'bot',name:'Tin Titan'},{id:'lich',name:'Bone Lich'},
+  {id:'kitsune',name:'Nine-Tail Kit'},{id:'cactus',name:'Cactus Kong'},{id:'eyegore',name:'Eyegore'},
+  {id:'shroom',name:'Spore Shroom'},{id:'bat',name:'Vamp Bat'},{id:'gator',name:'Groove Gator'}
 ];
 
 // [id, name, cost, kind, text, copies]. Base set, then the promo cards.

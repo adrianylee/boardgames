@@ -288,15 +288,16 @@ function renderLobby() {
     el.className = 'agent' + (p.online ? '' : ' away');
     put(el, `<span class="pushpin"></span><div class="polaroid"><span class="clip"></span>${mug(p.id)}<div class="plate">${N(p)}</div></div>
       <div class="agent-info"><div class="tag">AGENT ${N(p)} <small>· ${STATIONS[seatOf(p.id) % 6]}</small></div>
-      ${p.id === s.me ? '<span class="away-flag">YOU</span>' : ''}${p.id === s.host ? '<span class="away-flag">HOST</span>' : ''}${p.online ? '' : '<span class="away-flag">AWAY</span>'}</div>`);
+      ${p.id === s.me ? '<span class="away-flag">YOU</span>' : ''}${p.id === s.host ? '<span class="away-flag">HOST</span>' : ''}${p.bot ? `<span class="away-flag">BOT · ${p.level.toUpperCase()}</span>` : ''}${p.online ? '' : '<span class="away-flag">AWAY</span>'}</div>`);
   }
   const host = s.me === s.host;
   put($('#casefile'), `<h2>CASE ${esc(s.code)} · ROSTER</h2>
     <p>${s.players.length} of 6 agents on file. Each begins with two sealed files and two tokens. In a two-player game the first agent starts with one token.</p>
-    <ul class="roster">${s.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${String(i + 1).padStart(2, '0')} · ${N(p)}<small>${[p.id === s.me && 'YOU', p.id === s.host && 'HOST', !p.online && 'AWAY'].filter(Boolean).join(' · ')}</small></li>`).join('')}</ul>
+    <ul class="roster">${s.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${String(i + 1).padStart(2, '0')} · ${N(p)}<small>${[p.id === s.me && 'YOU', p.id === s.host && 'HOST', p.bot && 'BOT · ' + p.level.toUpperCase(), !p.online && 'AWAY'].filter(Boolean).join(' · ')}</small>${host && p.bot ? `<button class="pbtn" data-cmd="rmbot:${esc(p.id)}">REMOVE</button>` : ''}</li>`).join('')}</ul>
     ${host ? `<label><input id="variant" type="checkbox" ${s.variant ? 'checked' : ''}> Two-player draft variant. Choose one file, then draw one.</label>
       <div class="ctl"><button class="pbtn solid" data-cmd="start" ${s.players.length < 2 ? 'disabled' : ''}>DEAL THE FILES</button><button class="pbtn" data-cmd="copy">COPY INVITE</button></div>
-      ${s.players.length < 2 ? '<p>Invite at least one rival with the case number or the invite link.</p>' : ''}`
+      <div class="ctl"><button class="pbtn" data-cmd="addbot:normal" ${s.players.length >= 6 ? 'disabled' : ''}>ADD BOT · NORMAL</button><button class="pbtn" data-cmd="addbot:hard" ${s.players.length >= 6 ? 'disabled' : ''}>ADD BOT · HARD</button></div>
+      ${s.players.length < 2 ? '<p>Invite at least one rival with the case number or the invite link, or add a bot.</p>' : ''}`
       : `<p>Waiting for the host to deal<span class="dots"></span></p><div class="ctl"><button class="pbtn" data-cmd="copy">COPY INVITE</button></div>`}`);
   renderChat();
 }
@@ -444,7 +445,7 @@ function panelSpec(me, waiting) {
     }
     default: spec = { mode: 'status', kicker: 'BUREAU WIRE', title: wait('Waiting for the court') };
   }
-  if (waiting.length && !waiting.includes(s.me) && s.phase !== 'over') {
+  if (waiting.length && !waiting.includes(s.me) && s.phase !== 'over' && !waiting.every((id) => person(id)?.bot)) {
     const count = Date.now() - nudgeAt < NUDGE_WINDOW && nudgeCount > 1 ? ` ×${nudgeCount}` : '';
     (spec.buttons ||= []).push({ label: `<span class="nudge">${BELL}NUDGE${count}</span>`, cmd: 'nudge' });
   }
@@ -621,6 +622,8 @@ function command(c) {
     case 'tab': return showEntryTab(v);
     case 'resume': return connect(seat);
     case 'rules': case 'settings': case 'legal': return $('#' + k).showModal();
+    case 'addbot': return send({ type: 'addBot', level: v });
+    case 'rmbot': return send({ type: 'removeBot', id: v });
     case 'copy': return copyInvite();
     case 'leave': return leave();
     case 'op':

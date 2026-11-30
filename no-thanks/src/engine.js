@@ -3,6 +3,8 @@ const fail = (m) => { throw Error(m); };
 
 export const LOW = 3, HIGH = 35, REMOVED = 9;
 export const MIN_PLAYERS = 3, MAX_PLAYERS = 7;
+export const LEVELS = ["normal", "hard"];
+const BOT_NAMES = ["Pip", "Juno", "Moss", "Tilly", "Bramble", "Fig", "Ozzy"];
 export const chipsFor = (n) => (n <= 5 ? 11 : n === 6 ? 9 : 7);
 
 // Runs of consecutive numbers, each sorted ascending: [3, 13, 14, 15, 16, 25] -> [[3], [13, 14, 15, 16], [25]].
@@ -100,6 +102,16 @@ export function act(s, id, a, rng = Math.random) {
       if (s.phase === "play") fail("Options are fixed during a game.");
       s.options.openChips = !!a.openChips;
       return;
+    case "addBot": {
+      if (!host) fail("Only the host can add bots.");
+      if (s.phase === "play") fail("Bots can only be added between games.");
+      if (!LEVELS.includes(a.level)) fail("Pick Normal or Hard.");
+      if (s.players.length >= MAX_PLAYERS) fail(`The table is full (${MAX_PLAYERS} players).`);
+      const taken = new Set(s.players.map((q) => q.name.toLowerCase()));
+      const name = BOT_NAMES.find((n) => !taken.has(n.toLowerCase())) ?? `Bot ${s.players.length + 1}`;
+      s.players.push({ ...newPlayer(`bot-${rng().toString(36).slice(2, 10)}`, name), bot: true, level: a.level });
+      return;
+    }
     case "kick": {
       if (!host) fail("Only the host can remove players.");
       if (s.phase === "play") fail("Players can only be removed between games.");
@@ -144,7 +156,7 @@ export function view(s, id, online = []) {
     auto: s.players[you]?.auto?.card === s.card ? s.players[you].auto.upTo : null,
     arrivals: you >= 0 && s.phase === "play" ? arrivals(s, you) : null,
     players: s.players.map((p, i) => ({
-      name: p.name, online: online.includes(p.id), host: p.id === s.host,
+      name: p.name, online: !!p.bot || online.includes(p.id), bot: !!p.bot, level: p.level ?? null, host: p.id === s.host,
       chips: i === you || over || s.options.openChips ? p.chips : null, cards: [...p.cards].sort((a, b) => a - b),
       points: cardPoints(p.cards),
     })),

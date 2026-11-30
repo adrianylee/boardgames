@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node local-server.mjs --port 8946",
     "dev:cloudflare": "wrangler dev --port 8946",
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/*.test.js test/*.test.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

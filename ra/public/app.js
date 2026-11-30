@@ -263,13 +263,15 @@ function render() {
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}"><span class="avatar">${esc(p.name[0].toUpperCase())}</span>${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}"><span class="avatar">${esc(p.name[0].toUpperCase())}</span>${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.bot ? `<span class="tag bot">${p.level === "hard" ? "Hard" : "Normal"} bot</span>` : ""}${p.bot && S.isHost ? `<button class="btn sm" data-act="removeBot" data-seat="${i}" type="button">Remove</button>` : ""}</li>`).join("")
     + Array.from({ length: 5 - S.players.length }, () => '<li class="empty">Open seat</li>').join("");
   $("#tradersInput").checked = S.options.traders;
   $("#tradersInput").disabled = !S.isHost;
+  $("#botRow").hidden = !S.isHost;
+  for (const b of document.querySelectorAll('#botRow [data-act="addBot"]')) b.disabled = S.players.length >= 5;
   $("#startBtn").hidden = !S.isHost;
   $("#startBtn").disabled = S.players.length < 2;
-  $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Share the invite — Ra needs 2 to 5 players." : "Everyone here? Start when ready.") : "Waiting for the host to start the game…";
+  $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Share the invite or add a bot — Ra needs 2 to 5 players." : "Everyone here? Start when ready.") : "Waiting for the host to start the game…";
 }
 const isActive = (i) => (S.phase === "play" && S.turn === i) || (S.phase === "auction" && S.auction.order[S.auction.pos] === i) || (S.phase === "disaster" && S.pending.player === i);
 // Sun disks. On your own board they are the bid buttons while it is your bid.
@@ -325,7 +327,7 @@ function boardHTML(p, i, mode) {
   return `<section class="board ${mode} ${mine ? "mine" : ""} ${isActive(i) ? "turn" : ""} ${p.online ? "" : "off"} ${traders ? "" : "notrade"} ${live ? "bidding" : ""}" data-p="${i}" style="--pc:${p.color}" aria-label="${esc(p.name)}'s board">
     <header class="bhead"><span class="avatar">${esc(p.name[0].toUpperCase())}</span><span class="pname">${esc(p.name)}${mine ? " <em>(you)</em>" : ""}</span>
       ${S.phase === "auction" && S.auction.ra === i ? '<span class="raflag" title="Ra player: bids last">Ra</span>' : ""}
-      ${p.online ? "" : '<span class="offflag">away</span>'}
+      ${p.bot ? `<span class="offflag" title="${p.level === "hard" ? "Hard" : "Normal"} bot">bot</span>` : p.online ? "" : '<span class="offflag">away</span>'}
       <span class="score" title="Points">${p.score}<small>pts</small></span></header>
     <div class="bgrid">
       ${zone("pharaoh", "Pharaohs", slotHTML(p, "pharaoh"))}
@@ -451,7 +453,7 @@ function waitingOn() {
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
 function renderNudge() {
   const t = waitingOn(), el = $("#nudge");
-  if (t < 0 || t === S.you || S.you < 0) return (el.innerHTML = "");
+  if (t < 0 || t === S.you || S.you < 0 || S.players[t].bot) return (el.innerHTML = "");
   const n = S.nudge, mine = n && n.from === S.you && n.to === t && Date.now() - nudgeAt < 2000;
   el.innerHTML = `<button class="btn ghost nudgebtn" data-act="nudge" title="Ring ${esc(S.players[t].name)}'s bell">${BELL}Nudge ${esc(S.players[t].name)}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}</button>`;
 }
@@ -573,6 +575,8 @@ document.addEventListener("click", (e) => {
   else if (a === "retake") { closeModal(); connect(); }
   else if (a === "closeScoring") { dismissedScoring = S.scoring.epoch + S.phase; closeModal(); }
   else if (a === "discard") send({ type: "discard", picks });
+  else if (a === "addBot") send({ type: "addBot", level: b.dataset.level });
+  else if (a === "removeBot") send({ type: "removeBot", seat: Number(b.dataset.seat) });
   else send({ type: a });
 });
 document.addEventListener("keydown", (e) => {

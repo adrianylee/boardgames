@@ -161,9 +161,9 @@ function renderOpps() {
   const nd = S.nudge, mine = nd && nd.from === S.you && Date.now() - nudgeAt < 1500;
   $("#opps").innerHTML = order.map((i) => {
     const p = S.players[i], d = D.players[i] ?? { chips: null, cards: [] }, turn = S.phase === "play" && D.turn === i;
-    const canNudge = turn && !playing && S.turn === i && S.phase === "play";
+    const canNudge = turn && !playing && S.turn === i && S.phase === "play" && !p.bot;
     return `<article class="seat opp ${turn ? "turn" : ""} ${p.online ? "" : "off"}" data-seat="${i}">
-      <div class="who"><span class="dot ${p.online ? "" : "off"}"></span><b>${esc(p.name)}</b>${p.host ? '<span class="host">host</span>' : ""}</div>
+      <div class="who"><span class="dot ${p.online ? "" : "off"}"></span><b>${esc(p.name)}</b>${p.host ? '<span class="host">host</span>' : ""}${p.bot ? `<span class="host">bot · ${p.level}</span>` : ""}</div>
       <span class="state">${canNudge ? `<button class="nudge" data-act="nudge">Nudge${mine && nd.count > 1 ? ` ×${nd.count}` : ""}</button>` : turn ? "deciding…" : p.online ? `cards ${points(d.cards)}` : "offline"}</span>
       <div class="fist chipsrc ${d.chips != null ? "known" : ""}" title="${d.chips != null ? plural(d.chips, "chip") : "Chips are kept hidden"}">${d.chips != null ? d.chips : "?"}</div>
       <div class="runs">${d.cards.length ? runsHTML(d.cards, "sm") : '<span class="hint">no cards yet</span>'}</div>
@@ -220,7 +220,8 @@ function renderMe() {
 function lobbyHTML() {
   const host = S.isHost, k = n();
   return `<div class="lobby"><h2>Room ${S.code}</h2>
-    <ol>${S.players.map((p, i) => `<li><span class="dot ${p.online ? "" : "off"}"></span><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>${p.host ? '<span class="tag">host</span>' : ""}${host && i !== S.you ? `<button class="btn sm" data-kick="${i}">Remove</button>` : ""}</li>`).join("")}</ol>
+    <ol>${S.players.map((p, i) => `<li><span class="dot ${p.online ? "" : "off"}"></span><b>${esc(p.name)}${i === S.you ? " (you)" : ""}</b>${p.host ? '<span class="tag">host</span>' : ""}${p.bot ? `<span class="tag">bot · ${p.level}</span>` : ""}${host && i !== S.you ? `<button class="btn sm" data-kick="${i}">Remove</button>` : ""}</li>`).join("")}</ol>
+    ${host ? `<div class="row"><span class="hint">Add a bot</span><button class="btn sm" data-bot="normal" ${k >= 7 ? "disabled" : ""}>Normal</button><button class="btn sm" data-bot="hard" ${k >= 7 ? "disabled" : ""}>Hard</button></div>` : ""}
     <p class="hint">${k < 3 ? `Waiting for ${plural(3 - k, "more player")}. ` : ""}Up to 7 can play. Each starts with ${k <= 5 ? 11 : k === 6 ? 9 : 7} chips.</p>
     <div class="row">${host ? `<label><input type="checkbox" id="openChips" ${S.options.openChips ? "checked" : ""}> Show everyone's chips</label>` : `<span class="hint">Chips are ${S.options.openChips ? "shown" : "hidden"}. Waiting for the host to start.</span>`}</div>
     <div class="row"><button class="btn teal" data-act="copy">Copy invite link</button>${host ? `<button class="btn pink" data-act="start" ${k < 3 ? "disabled" : ""}>Deal the cards</button>` : ""}</div></div>`;
@@ -333,6 +334,7 @@ function celebrate({ seed = 0, ribbons = true, sound, stamp, colors = CONFETTI }
 document.addEventListener("click", (e) => {
   const au = e.target.closest("[data-auto]");
   if (au && !au.disabled) { send({ type: "auto", upTo: au.dataset.auto === "off" ? null : Number(au.dataset.auto) }); return; }
+  const bot = e.target.closest("[data-bot]"); if (bot && !bot.disabled) { send({ type: "addBot", level: bot.dataset.bot }); return; }
   const kick = e.target.closest("[data-kick]"); if (kick) { send({ type: "kick", seat: Number(kick.dataset.kick) }); return; }
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
   const a = b.dataset.act;

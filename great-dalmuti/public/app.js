@@ -186,9 +186,11 @@ function renderLobby() {
   const host = S.you === S.host, n = S.players.length, o = S.opts;
   $('#lobbyCode').textContent = S.code; $('#shareLink').value = inviteUrl(S.code);
   $('#seatCount').innerHTML = `<small>${n} of ${S.maxPlayers}, needs ${S.minPlayers} to start</small>`;
-  const rows = S.players.map((p, i) => `<li class="seat${p.online ? '' : ' away'}" style="--pc:${CLASS_COLOR.gd}">${avatarSvg('m', p.name).replace('class="avatar"', 'class="avatar" style="width:30px;height:34px"')}<span><b>${esc(p.name)}${i === S.you ? ' <em>(you)</em>' : ''}</b><small>${p.online ? 'Online' : 'Away'}</small></span>${i === S.host ? '<span class="tag host">Host</span>' : ''}<i class="presence${p.online ? ' on' : ''}" aria-label="${p.online ? 'Online' : 'Away'}"></i>${host && i !== S.you ? `<button class="link-btn" data-kick="${i}" type="button">Remove</button>` : ''}</li>`);
+  const rows = S.players.map((p, i) => `<li class="seat${p.online ? '' : ' away'}" style="--pc:${CLASS_COLOR.gd}">${avatarSvg('m', p.name).replace('class="avatar"', 'class="avatar" style="width:30px;height:34px"')}<span><b>${esc(p.name)}${i === S.you ? ' <em>(you)</em>' : ''}</b><small>${p.bot ? 'Bot' : p.online ? 'Online' : 'Away'}</small></span>${i === S.host ? '<span class="tag host">Host</span>' : ''}${p.bot ? `<span class="tag">bot · ${p.level}</span>` : `<i class="presence${p.online ? ' on' : ''}" aria-label="${p.online ? 'Online' : 'Away'}"></i>`}${host && i !== S.you ? `<button class="link-btn" data-kick="${i}" type="button">Remove</button>` : ''}</li>`);
   for (let i = n; i < Math.min(S.maxPlayers, Math.max(S.minPlayers, n + 1)); i++) rows.push(`<li class="seat open"><span><b>Open seat</b><small>${i < S.minPlayers ? 'Needed to start' : 'Optional'}</small></span></li>`);
   $('#seatList').innerHTML = rows.join('');
+  $('#botBar').hidden = !host;
+  for (const b of document.querySelectorAll('[data-addbot]')) b.disabled = n >= S.maxPlayers;
   const hr = [];
   if (n <= 5) hr.push(ruleRow('Stripped deck', 'Four players drop the Peasants and Stonecutters (57 cards). Five drop the Peasants (68 cards).', toggle('stripped', o.stripped, host)));
   hr.push(ruleRow('First deal revolution', 'No taxes on the first hand. A Greater Peon with both Jesters can still call a greater revolution.', toggle('firstRevolution', o.firstRevolution, host)));
@@ -198,7 +200,7 @@ function renderLobby() {
   if (n >= 6) hr.push(ruleRow('Merchant exchange', 'During taxes the highest Merchant may swap one card, blind, with another Merchant.', toggle('exchange', o.exchange, host)));
   $('#ruleList').innerHTML = hr.join('');
   $('#startBtn').hidden = !host; $('#startBtn').disabled = n < S.minPlayers;
-  $('#lobbyNote').textContent = host ? (n < S.minPlayers ? `Waiting for ${S.minPlayers - n} more player${S.minPlayers - n > 1 ? 's' : ''}. Share the invite link.` : 'The Greater Dalmuti is decided by a draw. Start when everyone is here.') : 'Waiting for the host to start.';
+  $('#lobbyNote').textContent = host ? (n < S.minPlayers ? `Waiting for ${S.minPlayers - n} more player${S.minPlayers - n > 1 ? 's' : ''}. Share the invite link or add bots.` : 'The Greater Dalmuti is decided by a draw. Start when everyone is here.') : 'Waiting for the host to start.';
   $('#lobbyErr').textContent = '';
 }
 $('#ruleList').addEventListener('click', (e) => {
@@ -211,6 +213,7 @@ $('#seatList').addEventListener('click', (e) => {
   const i = Number(b.dataset.kick), p = S.players[i];
   if (confirm(`Remove ${p.name} from the table?`)) send({ type: 'kick', seat: i });
 });
+$('#botBar').addEventListener('click', (e) => { const b = e.target.closest('[data-addbot]'); if (b && !b.disabled) send({ type: 'addBot', level: b.dataset.addbot }); });
 $('#startBtn').addEventListener('click', () => send({ type: 'start' }));
 async function copyInvite(btn) {
   const url = inviteUrl(room), span = btn.querySelector('span') ?? btn, old = span.textContent;
@@ -220,7 +223,7 @@ async function copyInvite(btn) {
 $('#shareCopy').addEventListener('click', (e) => copyInvite(e.currentTarget));
 $('#copyBtn').addEventListener('click', (e) => copyInvite(e.currentTarget));
 $('#leaveBtn').addEventListener('click', (e) => {
-  if (screen === 'lobby' && S && S.players.length > 1) { e.preventDefault(); send({ type: 'leave' }); store.del(KEY.seat(room)); setTimeout(() => { location.href = '/'; }, 200); }
+  if (screen === 'lobby' && S && S.players.filter((p) => !p.bot).length > 1) { e.preventDefault(); send({ type: 'leave' }); store.del(KEY.seat(room)); setTimeout(() => { location.href = '/'; }, 200); }
 });
 
 /* ---------- banner tools ---------- */
@@ -416,7 +419,7 @@ function renderDock() {
       acts += `<label class="autoopt"><input type="checkbox" data-auto ${autoPass ? 'checked' : ''}> Auto-pass when stuck</label>`;
     } else if (S.turn >= 0 && you >= 0) {
       const p = pl[S.turn]; st = `${p.name}'s turn.`; sub = p.online ? '' : 'Away from the table. They will be passed automatically.';
-      if (p.online) acts += nudgeBtn();
+      if (p.online && !p.bot) acts += nudgeBtn();
     }
   } else if (S.phase === 'tax') {
     if (taxMine) {
@@ -426,12 +429,12 @@ function renderDock() {
       mine = true; st = 'Merchant exchange. Swap one card with another Merchant, blind.'; sub = 'Pick one card from your hand and a Merchant to swap with.';
       const others = pl.map((p, i) => [p, i]).filter(([, i]) => i >= 2 && i <= S.n - 3 && i !== you);
       acts += others.map(([p, i]) => `<button class="primary" data-swap="${i}" ${sel.size === 1 && !pending ? '' : 'disabled'}>Swap with ${esc(p.name)}</button>`).join('') + '<button class="secondary" data-swap="-1">Keep my cards</button>';
-    } else { st = 'Taxes are being collected.'; sub = 'Waiting on ' + S.waiting.map((i) => pl[i].name).join(', ') + '.'; if (S.waiting.some((i) => i !== you && pl[i].online)) acts += nudgeBtn(); }
+    } else { st = 'Taxes are being collected.'; sub = 'Waiting on ' + S.waiting.map((i) => pl[i].name).join(', ') + '.'; if (S.waiting.some((i) => i !== you && pl[i].online && !pl[i].bot)) acts += nudgeBtn(); }
   } else if (S.phase === 'revolution') { st = S.revo === you ? 'You hold both Jesters.' : `${pl[S.revo].name} may call a revolution.`; mine = S.revo === you; }
   else if (S.phase === 'deal') {
     const gp = pl[S.n - 1]; mine = S.placing ? you === 0 : you === S.n - 1;
     st = S.placing ? `${pl[0].name} picks a Merchant seat for ${S.placing.name}.` : you === S.n - 1 ? 'You are the Greater Peon. Deal the cards.' : `${gp.name} deals the next hand.`;
-    if (!mine && S.waiting.some((i) => i !== you && pl[i].online)) acts += nudgeBtn();
+    if (!mine && S.waiting.some((i) => i !== you && pl[i].online && !pl[i].bot)) acts += nudgeBtn();
   } else if (S.phase === 'over') st = 'The game is over.';
   status.className = 'status' + (mine ? ' mine' : ''); status.innerHTML = `${esc(st)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
   actions.innerHTML = acts;
@@ -440,7 +443,7 @@ function renderDock() {
 }
 function nudgeBtn() {
   const n = S.nudge, mineN = n && n.from === S.you && nudgeShown === n.id;
-  const who = S.waiting.filter((i) => i !== S.you && S.players[i].online).map((i) => S.players[i].name);
+  const who = S.waiting.filter((i) => i !== S.you && S.players[i].online && !S.players[i].bot).map((i) => S.players[i].name);
   return `<button class="secondary nudgebtn" data-nudge title="Shake the player the table is waiting on"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg>Nudge ${esc(who.join(', '))}${mineN ? `<span class="nudgecount">&times;${n.count}</span>` : ''}</button>`;
 }
 function renderHand() {
