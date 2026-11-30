@@ -1,0 +1,153 @@
+// The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
+// platform only through signed tickets (party -> game) and signed results (game -> platform).
+import { verify } from "../../shared/party/server.js";
+import { parseResult, outcomes } from "./stats.js";
+import { GAMES } from "./games.js";
+export { Party } from "./party.js";
+
+const json = (v, status = 200, headers = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", ...headers } });
+const enc = new TextEncoder();
+const hex = (buf) => Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, "0")).join("");
+const sha = async (s) => hex(await crypto.subtle.digest("SHA-256", enc.encode(s)));
+const SESSION_DAYS = 30;
+const USERNAME = /^[A-Za-z0-9_][A-Za-z0-9_ .-]{1,18}[A-Za-z0-9_]$/;
+
+async function pbkdf2(password, saltHex) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const salt = Uint8Array.from(saltHex.match(/../g), (h) => parseInt(h, 16));
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256));
+}
+const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+
+function checkPassword(pw) {
+  if (typeof pw !== "string" || pw.length < 8 || pw.length > 200) throw Error("Use a password of at least 8 characters.");
+}
+function checkUsername(u) {
+  const name = String(u ?? "").trim();
+  if (!USERNAME.test(name)) throw Error("Usernames are 3 to 20 letters, numbers, spaces, dots, dashes or underscores.");
+  return name;
+}
+
+function cookie(req, name) {
+  return (req.headers.get("Cookie") ?? "").split(/;\s*/).map((c) => c.split("=")).find(([k]) => k === name)?.[1] ?? null;
+}
+function sessionCookie(req, token, maxAge) {
+  const secure = new URL(req.url).protocol === "https:" ? "; Secure" : "";
+  return `sid=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`;
+}
+async function startSession(env, req, userId) {
+  const token = hex(crypto.getRandomValues(new Uint8Array(32)));
+  await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha(token), userId, Date.now() + SESSION_DAYS * 86400000).run();
+  return sessionCookie(req, token, SESSION_DAYS * 86400);
+}
+async function currentUser(env, req) {
+  const token = cookie(req, "sid");
+  if (!token) return null;
+  return env.DB.prepare("SELECT u.id, u.username, u.email FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
+}
+
+function gameOrigins(env) {
+  const dev = env.GAME_ORIGINS ? JSON.parse(env.GAME_ORIGINS) : {};
+  return Object.fromEntries([...GAMES.values()].filter((g) => g.party).map((g) => [g.id, dev[g.id] ?? new URL(g.url).origin]));
+}
+
+const party = (env, code) => env.PARTIES.get(env.PARTIES.idFromName(code));
+const letters = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v) => String.fromCharCode(65 + (v % 26))).join("");
+
+async function routes(req, env, url) {
+  const p = url.pathname, body = () => req.json();
+  if (p === "/api/me") return json({ user: await currentUser(env, req), games: gameOrigins(env) });
+
+  if (p === "/api/signup" && req.method === "POST") {
+    const b = await body(), username = checkUsername(b.username);
+    checkPassword(b.password);
+    const email = String(b.email ?? "").trim() || null;
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error("That email address does not look right.");
+    if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first()) return json({ error: "That username is taken." }, 409);
+    const id = crypto.randomUUID(), salt = newSalt();
+    await env.DB.prepare("INSERT INTO users (id, username, email, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, username, email, await pbkdf2(b.password, salt), salt, Date.now()).run();
+    return json({ user: { id, username, email } }, 200, { "Set-Cookie": await startSession(env, req, id) });
+  }
+  if (p === "/api/login" && req.method === "POST") {
+    const b = await body();
+    const u = await env.DB.prepare("SELECT * FROM users WHERE username = ?").bind(String(b.username ?? "").trim()).first();
+    if (!u || (await pbkdf2(String(b.password ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Wrong username or password." }, 401);
+    return json({ user: { id: u.id, username: u.username, email: u.email } }, 200, { "Set-Cookie": await startSession(env, req, u.id) });
+  }
+  if (p === "/api/logout" && req.method === "POST") {
+    const token = cookie(req, "sid");
+    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha(token)).run();
+    return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(req, "", 0) });
+  }
+
+  if (p === "/api/internal/result" && req.method === "POST") {
+    const t = await verify(env.PARTY_SECRET, (await body()).token);
+    const result = parseResult(t.result);
+    const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
+    if (!match || match.status !== "live" || match.game !== t.game) return json({ error: "Match is closed." }, 409);
+    const { results: seats } = await env.DB.prepare("SELECT seat, user_id FROM match_players WHERE match_id = ?").bind(t.match).all();
+    const rows = outcomes(result, new Map(seats.map((s) => [s.seat, s.user_id])));
+    const now = Date.now();
+    if (rows.length) await env.DB.batch(rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now)));
+    await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match }) });
+    return json({ ok: true, counted: rows.length });
+  }
+
+  const m = p.match(/^\/api\/party\/([A-Z]{4})\/(join|socket)$/);
+  if (m) {
+    if (m[2] === "socket") return party(env, m[1]).fetch(req);
+    const b = await body(), user = await currentUser(env, req);
+    return party(env, m[1]).fetch("https://party/join", { method: "POST", body: JSON.stringify({ name: b.name, token: b.token, user }) });
+  }
+
+  const user = await currentUser(env, req);
+  if (!user) return json({ error: "Sign in first." }, 401);
+
+  if (p === "/api/party" && req.method === "POST") {
+    for (let i = 0; i < 8; i++) {
+      const code = letters(4), res = await party(env, code).fetch("https://party/create", { method: "POST", body: JSON.stringify({ code, user }) });
+      if (res.status !== 409) return res;
+    }
+    return json({ error: "Please try again." }, 503);
+  }
+  if (p === "/api/account" && req.method === "POST") {
+    const b = await body(), u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
+    if ((await pbkdf2(String(b.current ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Your current password is wrong." }, 401);
+    if (b.username != null && b.username !== u.username) {
+      const name = checkUsername(b.username);
+      if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ? AND id != ?").bind(name, user.id).first()) return json({ error: "That username is taken." }, 409);
+      await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(name, user.id).run();
+    }
+    if (b.email !== undefined) await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(String(b.email).trim() || null, user.id).run();
+    if (b.password) {
+      checkPassword(b.password);
+      const salt = newSalt();
+      await env.DB.prepare("UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?").bind(await pbkdf2(b.password, salt), salt, user.id).run();
+    }
+    return json({ user: await env.DB.prepare("SELECT id, username, email FROM users WHERE id = ?").bind(user.id).first() });
+  }
+  if (p === "/api/stats/me") {
+    const { results } = await env.DB.prepare("SELECT game, mode, kind, SUM(won) AS wins, COUNT(*) AS played FROM results WHERE user_id = ? GROUP BY game, mode, kind ORDER BY game, mode").bind(user.id).all();
+    return json({ stats: results });
+  }
+  if (p === "/api/leaderboard") {
+    const game = url.searchParams.get("game");
+    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played FROM results r JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id ORDER BY r.mode, CAST(SUM(r.won) AS REAL) / COUNT(*) DESC, COUNT(*) DESC, u.username").bind(game).all();
+    return json({ rows: results });
+  }
+  return json({ error: "Not found" }, 404);
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
+    const origin = req.headers.get("Origin");
+    if (origin && origin !== url.origin && !url.pathname.startsWith("/api/internal/")) return json({ error: "Origin rejected" }, 403);
+    try {
+      return await routes(req, env, url);
+    } catch (e) {
+      return json({ error: e.message || "Something went wrong." }, 400);
+    }
+  },
+};

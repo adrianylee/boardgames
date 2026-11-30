@@ -23,6 +23,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/party.css">
 </head>
 <body>
 <div class="wrap">
@@ -43,18 +44,33 @@
         <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
       </div>
     </div>
+    <div class="account" id="account"></div>
     <button class="mode" id="mode" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg>
       <span class="knob" aria-hidden="true"></span>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
     </button>
   </header>
+  <div class="shell">
+  <div class="shelf">
   <h1 class="sr-only" id="title">Board Games</h1>
   <p class="note" id="note">Extras are other sites, made by other people. They are not part of this hub, and each one opens in a new tab.</p>
   <main class="grid" id="grid" aria-label="Games"></main>
   <section class="grid" id="extras-grid" aria-label="Extras"></section>
   <p class="none" id="none" role="status" hidden>No games match.</p>
+  <section class="detail" id="detail" aria-live="polite"></section>
+  </div>
+  <aside class="lobby" id="lobby" aria-label="Lobby"></aside>
+  </div>
 </div>
+<section class="play" id="play" hidden>
+  <header class="game-banner" id="banner"></header>
+  <div class="play-stage"><iframe id="table" title="Game table" allow="autoplay; fullscreen; clipboard-write"></iframe><p class="play-msg" id="play-msg" role="alert" hidden></p></div>
+</section>
+<dialog class="sheet" id="auth" aria-labelledby="auth-title"></dialog>
+<dialog class="sheet wide" id="settings" aria-labelledby="settings-title"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script src="/app.js" defer></script>
+<script src="/party.js" type="module"></script>
 </body>
 </html>

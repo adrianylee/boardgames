@@ -1,7 +1,11 @@
 {
   "name": "boardgames",
+  "main": "src/worker.js",
   "compatibility_date": "2026-04-07",
   "workers_dev": true,
   "preview_urls": false,
-  "assets": { "directory": "./public", "not_found_handling": "404-page" }
+  "assets": { "directory": "./public", "binding": "ASSETS", "not_found_handling": "404-page", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "boardgames", "database_id": "REPLACE_WITH_D1_ID", "migrations_dir": "migrations" }],
+  "durable_objects": { "bindings": [{ "name": "PARTIES", "class_name": "Party" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Party"] }]
 }

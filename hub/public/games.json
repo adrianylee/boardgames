@@ -78,6 +78,7 @@
   },
   {
     "id": "azul",
+    "party": true,
     "name": "Azul",
     "kind": "Tile drafting",
     "blurb": "Draft glazed tiles and dress the palace wall.",
@@ -133,6 +134,7 @@
   },
   {
     "id": "just-one",
+    "party": true,
     "name": "Just One",
     "kind": "Co-op words",
     "blurb": "Pin one-word clues to the board, but matching clues cancel out.",
@@ -155,6 +157,7 @@
   },
   {
     "id": "shadows-in-the-forest",
+    "bots": true,
     "name": "Shadows in the Forest",
     "kind": "Hide & seek",
     "blurb": "Sneak through a random forest in real time and gather before the lantern finds you.",
@@ -174,39 +177,6 @@
     "url": "https://magical-athlete.beancryptomogul.workers.dev/",
     "bg": "#ffc72c",
     "cover": { "type": "image", "src": "magical-athlete.svg" }
-  },
-  {
-    "id": "cliffhoof",
-    "name": "Cliffhoof",
-    "kind": "Dice climbing",
-    "blurb": "Roll, group your dice, and race your goats to the peaks.",
-    "players": "2–4",
-    "time": "30 min",
-    "url": "https://cliffhoof.jasonxyz.workers.dev/",
-    "bg": "#101a3a",
-    "cover": { "type": "image", "src": "cliffhoof.svg" }
-  },
-  {
-    "id": "last-call",
-    "name": "Last Call",
-    "kind": "Bluffing",
-    "blurb": "Four chairs, twenty cards and a revolver with a single round.",
-    "players": "1–4",
-    "time": "20 min",
-    "url": "https://last-call.jasonxyz.workers.dev/",
-    "bg": "#2a1608",
-    "cover": { "type": "image", "src": "last-call.svg" }
-  },
-  {
-    "id": "cactus",
-    "name": "Cactus",
-    "kind": "Memory cards",
-    "blurb": "Peek, swap blind, and call Cactus when you're lowest.",
-    "players": "2+",
-    "time": "20 min",
-    "url": "https://cactus-cards.jasonxyz.workers.dev/",
-    "bg": "#eef2ec",
-    "cover": { "type": "image", "src": "cactus.svg" }
   },
   {
     "id": "egyptian-rat-screw",
@@ -332,6 +302,7 @@
   },
   {
     "id": "the-mind",
+    "party": true,
     "name": "The Mind",
     "kind": "Silent co-op",
     "blurb": "Play every card in ascending order without sharing your numbers.",
@@ -346,6 +317,7 @@
   },
   {
     "id": "long-shot",
+    "bots": true,
     "name": "Long Shot",
     "kind": "Dice racing",
     "blurb": "Roll the dice, back your horses and push your luck around a sunny toy racecourse.",
@@ -357,6 +329,7 @@
   },
   {
     "id": "the-estates",
+    "bots": true,
     "name": "The Estates",
     "kind": "Auction",
     "blurb": "Bid, build and bury your rivals in a golden-hour construction site.",
@@ -390,6 +363,7 @@
   },
   {
     "id": "ticket-to-ride",
+    "bots": true,
     "name": "Ticket to Ride",
     "kind": "Route building",
     "blurb": "Claim railways across Europe or the Nordic Countries, dig tunnels, sail ferries and finish your tickets.",
@@ -514,6 +488,7 @@
   },
   {
     "id": "porkerface",
+    "bots": true,
     "name": "Porkerface",
     "kind": "Bluffing",
     "blurb": "Skull, Cockroach Poker and BS at a 3D pig bar: hide a pepper, slide a party cup with a pest underneath, or yell Hogshit at a liar.",
@@ -580,6 +555,7 @@
   },
   {
     "id": "voidwake",
+    "bots": true,
     "name": "Voidwake",
     "kind": "Space strategy",
     "blurb": "Lead, follow or seize the initiative as rival powers race for renown across a ruined star sector. Leaders and Legacies optional.",

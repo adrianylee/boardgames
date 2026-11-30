@@ -1,0 +1,54 @@
+// Party plumbing for game Workers. The platform (hub/) signs a ticket naming the match, the room code and the
+// roster; the game seats players from it and reports one standard Result when a game ends. See shared/party/README.md.
+
+const enc = new TextEncoder();
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const key = (secret) => crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+
+export async function sign(secret, payload) {
+  const body = b64url(enc.encode(JSON.stringify(payload)));
+  return `${body}.${b64url(await crypto.subtle.sign("HMAC", await key(secret), enc.encode(body)))}`;
+}
+
+export async function verify(secret, token) {
+  const [body, mac] = String(token ?? "").split(".");
+  if (!body || !mac || !secret) throw Error("Invalid ticket.");
+  if (!(await crypto.subtle.verify("HMAC", await key(secret), unb64url(mac), enc.encode(body)))) throw Error("Invalid ticket.");
+  const payload = JSON.parse(new TextDecoder().decode(unb64url(body)));
+  if (!(payload.exp > Date.now())) throw Error("This ticket has expired. Return to the lobby.");
+  return payload;
+}
+
+// Builds a fresh room from a ticket roster: the first roster entry is the party host and therefore the table host.
+export function seatRoom(ticket, { createRoom, join }) {
+  const [host, ...rest] = ticket.r;
+  const s = createRoom(ticket.c, host.n, host.p);
+  for (const p of rest) join(s, p.n, p.p);
+  return s;
+}
+
+// Call after every state change. Queues a signed report the first time `result(state)` is non-null for this game,
+// and re-arms when the table starts another game (result becomes null again). Delivery retries until it succeeds.
+export function trackResult(record, result) {
+  const party = record.party;
+  if (!party) return;
+  const r = result(record.state);
+  if (!r) { if (party.reported) { party.reported = false; party.seq++; } return; }
+  if (party.reported) return;
+  party.reported = true;
+  (party.outbox ??= []).push({ match: party.m, game: party.g, seq: party.seq, result: r });
+}
+
+export async function flushResults(record, env) {
+  const box = record.party?.outbox;
+  if (!box?.length || !env.PLATFORM || !env.PARTY_SECRET) return;
+  while (box.length) {
+    const token = await sign(env.PARTY_SECRET, { ...box[0], exp: Date.now() + 5 * 60000 });
+    try {
+      const res = await env.PLATFORM.fetch("https://platform/api/internal/result", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+      if (!res.ok && res.status !== 409) return;
+    } catch { return; }
+    box.shift();
+  }
+}
