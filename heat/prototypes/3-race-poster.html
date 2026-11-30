@@ -1,0 +1,1242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat Grand Prix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Anton&family=Bebas+Neue&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f1e6cc;--paper2:#e6d6b0;--ink:#16182a;--navy:#1d2b53;--verm:#e0412b;--teal:#1f8a86;--mustard:#e9b230;
+  --shade:rgba(29,43,83,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:400 15px/1.3 "Bebas Neue",Impact,sans-serif;letter-spacing:.04em;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.38;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .18  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+button{font:inherit;color:inherit;cursor:pointer;letter-spacing:inherit}
+.app{display:grid;grid-template-rows:auto 1fr auto;height:100vh}
+header{display:flex;align-items:center;gap:18px;padding:8px 18px 4px;border-bottom:4px solid var(--ink);position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:3px;background:var(--verm);transform:translateX(3px)}
+.title{position:relative;line-height:.8}
+.title .gp{font:400 52px/0.85 Anton,sans-serif;color:var(--navy);text-shadow:3px 2px 0 rgba(31,138,134,.75),-2px -1px 0 rgba(224,65,43,.55);letter-spacing:.02em}
+.title .script{position:absolute;left:236px;top:-4px;font:400 46px/1 Yellowtail,cursive;color:var(--verm);transform:rotate(-8deg);text-shadow:2px 2px 0 var(--paper),3px 3px 0 rgba(22,24,42,.6)}
+.sub{font:400 13px/1.1 "Alfa Slab One",serif;color:var(--teal);letter-spacing:.12em;margin-top:6px}
+.racecard{margin-left:auto;display:flex;gap:6px;align-items:stretch}
+.rc{border:2.5px solid var(--ink);background:var(--paper);padding:3px 10px 1px;text-align:center;box-shadow:3px 3px 0 var(--navy)}
+.rc small{display:block;font-size:11px;color:var(--teal);letter-spacing:.14em}
+.rc b{font:400 26px/1 Anton,sans-serif;color:var(--navy)}
+.rc.next b{color:var(--verm)}
+.hbtn{border:2.5px solid var(--ink);background:var(--mustard);padding:6px 12px;font-size:18px;box-shadow:3px 3px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.hbtn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+.hbtn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.hbtn.alt{background:var(--paper)}
+.hbtn.red{background:var(--verm);color:var(--paper)}
+.hbtn.teal{background:var(--teal);color:var(--paper)}
+.hbtn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:3px 3px 0 var(--ink)}
+
+main{display:grid;grid-template-columns:1fr 330px;min-height:0;gap:0}
+#board{position:relative;overflow:hidden;border-right:4px solid var(--ink);background:
+  radial-gradient(circle at 70% 30%, rgba(233,178,48,.18), transparent 60%), var(--paper)}
+#track{width:100%;height:100%;display:block;cursor:grab}
+#track:active{cursor:grabbing}
+.boardtools{position:absolute;right:12px;top:12px;display:flex;gap:8px;z-index:5}
+.ticker{position:absolute;left:0;right:0;bottom:0;height:34px;background:var(--navy);color:var(--paper);display:flex;align-items:center;overflow:hidden;border-top:3px solid var(--ink);z-index:5}
+.ticker .lbl{background:var(--verm);height:100%;display:flex;align-items:center;padding:0 12px;font:400 17px Anton,sans-serif;letter-spacing:.08em}
+.ticker .msg{padding:0 14px;font-size:20px;white-space:nowrap;animation:tick .35s ease-out}
+@keyframes tick{from{transform:translateY(26px);opacity:0}}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:6}
+.stamp{position:absolute;transform:translate(-50%,-50%) rotate(-9deg);font:400 30px/1 Anton,sans-serif;color:var(--verm);border:4px solid currentColor;padding:2px 10px 0;border-radius:4px;background:rgba(241,230,204,.82);white-space:nowrap;animation:stamp 1.25s ease-out forwards;letter-spacing:.04em;
+  text-shadow:2px 1px 0 rgba(31,138,134,.5)}
+.stamp.big{font-size:64px;border-width:6px;padding:4px 18px 0}
+.stamp.teal{color:var(--teal)} .stamp.navy{color:var(--navy)} .stamp.mustard{color:#b07d06}
+@keyframes stamp{0%{transform:translate(-50%,-50%) rotate(-20deg) scale(2.6);opacity:0}14%{transform:translate(-50%,-50%) rotate(-9deg) scale(.94);opacity:1}22%{transform:translate(-50%,-50%) rotate(-9deg) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%) rotate(-9deg) scale(1)}}
+.puff{position:absolute;pointer-events:none;width:30px;height:38px;transform:translate(-50%,-50%);animation:puff 1s ease-out forwards}
+@keyframes puff{to{transform:translate(-50%,-160%) scale(.5) rotate(25deg);opacity:0}}
+.bigflip{position:absolute;left:50%;top:70px;transform:translateX(-50%);perspective:600px;z-index:7}
+.bigflip .ticket{animation:bigspin .75s cubic-bezier(.3,.8,.4,1) both}
+@keyframes bigspin{from{transform:rotateY(540deg) scale(.4);opacity:0}to{transform:rotateY(0) scale(1.25);opacity:1}}
+.bigflip.out{transition:opacity .3s,transform .3s;opacity:0;transform:translateX(-50%) translateY(-30px)}
+
+aside{display:flex;flex-direction:column;min-height:0;background:var(--paper2);position:relative}
+aside::before{content:"";position:absolute;inset:0;background:radial-gradient(var(--shade) 1.1px,transparent 1.5px) 0 0/7px 7px;pointer-events:none}
+.panel{position:relative;padding:10px 14px}
+.panel h3{margin:0 0 6px;font:400 22px/1 Anton,sans-serif;color:var(--navy);letter-spacing:.06em;display:flex;align-items:baseline;gap:8px}
+.panel h3 em{font:400 22px Yellowtail,cursive;color:var(--verm);letter-spacing:0}
+.prog{list-style:none;margin:0;padding:0;counter-reset:s;columns:2;column-gap:12px}
+.prog li{counter-increment:s;font-size:17px;padding:1px 0 3px;position:relative;color:rgba(22,24,42,.55);transition:color .2s;break-inside:avoid}
+.prog li::before{content:counter(s) ". ";font-family:"Alfa Slab One";font-size:12px;color:var(--teal)}
+.prog li.on{color:var(--ink)}
+.prog li.on::after{content:"";position:absolute;left:14px;right:4px;bottom:0;height:6px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 6' preserveAspectRatio='none'><path d='M1 4 C 20 1, 40 6, 60 3 S 90 2, 99 3' stroke='%23e0412b' stroke-width='2.6' fill='none' stroke-linecap='round'/></svg>") 0 0/100% 100%;animation:under .35s ease-out}
+@keyframes under{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.pit{flex:1;display:flex;flex-direction:column;min-height:0}
+.pitboard{position:relative;flex:1;background:var(--ink);border:4px solid var(--ink);box-shadow:inset 0 0 0 2px var(--mustard);margin:0 2px;min-height:300px;overflow:hidden}
+.row{position:absolute;left:6px;right:6px;height:60px;display:grid;grid-template-columns:30px 40px 1fr;align-items:center;gap:6px;color:var(--paper);transition:top .5s cubic-bezier(.4,1.4,.5,1),background .2s;border-bottom:1px dashed rgba(241,230,204,.2);padding:2px 4px}
+.row.act{background:rgba(233,178,48,.18)}
+.row.fin{opacity:.6}
+.row .pos{font:400 30px/1 Anton,sans-serif;color:var(--mustard);text-align:center}
+.row .sw{width:36px;height:36px;border-radius:50%;border:3px solid var(--paper);display:grid;place-items:center;font:400 18px Anton,sans-serif;color:var(--paper);text-shadow:1px 1px 0 var(--ink)}
+.row .nm{font-size:19px;line-height:1;display:flex;gap:6px;align-items:baseline}
+.row .meta{font-size:13px;color:rgba(241,230,204,.7);letter-spacing:.1em}
+.row .meta b{color:var(--mustard);font-weight:400}
+.row .slot{display:flex;gap:3px;height:30px;margin-top:2px;perspective:300px}
+.mini{width:21px;height:29px;border-radius:2px;background:var(--paper);color:var(--navy);font:400 16px/29px Anton,sans-serif;text-align:center;position:relative;animation:minin .35s ease-out both;border:1.5px solid var(--paper)}
+.mini.back{background:repeating-linear-gradient(45deg,var(--verm) 0 3px,var(--paper) 3px 6px);border-color:var(--paper)}
+.mini.k-upgrade{background:var(--teal);color:var(--paper)}
+.mini.k-stress{background:var(--verm);color:var(--paper)}
+.mini.k-heat{background:#000;color:var(--verm)}
+.mini.dud{opacity:.35;text-decoration:line-through}
+.mini.flip{animation:miniflip .45s ease-out both}
+.mini.spin{animation:minispin .7s ease-out both}
+.mini.gone{transition:all .35s;opacity:0;transform:translateY(12px)}
+@keyframes minin{from{transform:translateX(-40px) rotate(-14deg);opacity:0}}
+@keyframes miniflip{from{transform:rotateY(180deg)}}
+@keyframes minispin{from{transform:rotateY(720deg) scale(1.8)}}
+
+.dash{display:grid;grid-template-columns:128px 158px 1fr 286px;grid-template-rows:minmax(0,1fr);gap:0;border-top:4px solid var(--ink);height:224px;background:var(--paper);position:relative}
+.dash>div{border-right:3px solid var(--ink);position:relative;padding:8px;min-height:0}
+.dash>div:last-child{border-right:0}
+.lab{font:400 13px/1 "Alfa Slab One",serif;letter-spacing:.14em;color:var(--teal);text-align:center}
+.gauge{display:flex;flex-direction:column;align-items:center}
+.gauge>svg{width:62px;height:124px;flex:none}
+.gauge .lab{white-space:nowrap;font-size:12px}
+#mercury{transition:y .6s cubic-bezier(.4,1.5,.5,1),height .6s cubic-bezier(.4,1.5,.5,1)}
+.chips{display:flex;flex-wrap:wrap;gap:1px;justify-content:center;width:112px;min-height:22px;margin-top:2px}
+.chip{width:15px;height:20px}
+.chip.pop{animation:chippop .4s ease-out}
+@keyframes chippop{from{transform:scale(2) rotate(20deg)}}
+.piles{position:absolute;left:4px;right:4px;bottom:4px;display:flex;justify-content:space-between;font-size:12px;color:var(--navy)}
+#discardPile,#deckPile{border:2px solid var(--ink);padding:1px 4px;background:var(--paper2)}
+.knob{position:relative;width:140px;height:150px;margin:4px auto 0}
+.knob svg{position:absolute;inset:0}
+.gpos{position:absolute;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;border:3px dashed rgba(22,24,42,.4);background:transparent;font:400 22px Anton,sans-serif;color:rgba(22,24,42,.4);display:grid;place-items:center;transition:all .2s}
+.gpos.ok{border:3px solid var(--navy);color:var(--navy);background:rgba(233,178,48,.25)}
+.gpos.ok:hover{background:var(--mustard);transform:scale(1.08)}
+.gpos .cost{position:absolute;top:-10px;right:-14px;font-size:11px;background:var(--verm);color:var(--paper);padding:0 3px;border-radius:2px}
+.ball{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7 0 18%,transparent 19%),var(--verm);border:3px solid var(--ink);box-shadow:3px 4px 0 rgba(22,24,42,.6);display:grid;place-items:center;font:400 24px Anton,sans-serif;color:var(--paper);pointer-events:none;z-index:2}
+.knob.locked .gpos{pointer-events:none}
+.handwrap{display:flex;flex-direction:column;min-width:0}
+#hand{flex:1;min-height:0;display:flex;align-items:flex-end;justify-content:center;padding:0 6px 6px;gap:0;min-width:0}
+.ticket{position:relative;width:86px;height:136px;flex:0 1 86px;min-width:40px;margin:0 -2px;cursor:pointer;filter:drop-shadow(3px 4px 0 rgba(22,24,42,.55));transition:transform .25s cubic-bezier(.3,1.6,.5,1),filter .2s;transform-origin:50% 100%}
+.ticket .face{position:absolute;inset:0;display:flex;flex-direction:column;align-items:stretch;background:var(--paper);
+  -webkit-mask:radial-gradient(circle 4px at 0 50%,#0000 97%,#000) 0 0/51% 11px repeat-y,radial-gradient(circle 4px at 100% 50%,#0000 97%,#000) 100% 0/51% 11px repeat-y;
+          mask:radial-gradient(circle 4px at 0 50%,#0000 97%,#000) 0 0/51% 11px repeat-y,radial-gradient(circle 4px at 100% 50%,#0000 97%,#000) 100% 0/51% 11px repeat-y}
+.ticket .main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 6px 4px;position:relative;background:linear-gradient(var(--band) 0 22px,transparent 22px)}
+.ticket .kind{font:400 12px/12px "Alfa Slab One",serif;color:var(--paper);letter-spacing:.1em}
+.ticket .num{font:400 56px/1 Anton,sans-serif;color:var(--navy);text-shadow:2px 2px 0 rgba(224,65,43,.35)}
+.ticket .adm{font-size:11px;color:var(--teal);letter-spacing:.16em}
+.ticket .stub{height:34px;border-top:2px dashed rgba(22,24,42,.55);display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--navy);transition:transform .3s cubic-bezier(.3,1.6,.5,1);background:var(--paper2)}
+.ticket{--band:var(--mustard)}
+.ticket.k-upgrade{--band:var(--teal)}
+.ticket.k-upgrade .num{color:var(--teal)}
+.ticket.k-stress{--band:var(--navy)}
+.ticket.k-stress .main{background:linear-gradient(var(--band) 0 22px,transparent 22px),radial-gradient(rgba(224,65,43,.45) 1.4px,transparent 1.8px) 0 0/6px 6px,var(--paper)}
+.ticket.k-stress .num{color:var(--verm)}
+.ticket.k-heat{--band:var(--verm)}
+.ticket.k-heat .face{background:var(--ink)}
+.ticket.k-heat .main{background:linear-gradient(var(--band) 0 22px,transparent 22px)}
+.ticket.k-heat .num{color:var(--verm);font-size:42px}
+.ticket.k-heat .adm{color:var(--mustard)}
+.ticket.k-heat .stub{background:#2a2a35;color:var(--paper)}
+.ticket:hover{transform:translateY(-8px)}
+.ticket.sel{transform:translateY(-26px) rotate(-4deg)}
+.ticket.sel .stub{transform:translate(4px,9px) rotate(6deg)}
+.ticket.sel::after{content:"";position:absolute;left:4px;right:4px;bottom:31px;height:4px;background:repeating-linear-gradient(90deg,var(--ink) 0 3px,transparent 3px 6px);opacity:.5}
+.ticket.dim{filter:grayscale(.7) drop-shadow(3px 4px 0 rgba(22,24,42,.3));opacity:.55;cursor:not-allowed}
+.ticket.dim:hover{transform:none}
+.ticket.cool{transform:translateY(-14px);animation:coolglow 1s ease-in-out infinite alternate}
+@keyframes coolglow{to{filter:drop-shadow(0 0 8px var(--teal)) drop-shadow(3px 4px 0 rgba(22,24,42,.55))}}
+.ticket.deal{animation:deal .45s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes deal{from{transform:translate(-160px,-60px) rotate(-30deg);opacity:0}}
+.flyer{position:fixed;z-index:60;pointer-events:none}
+.ctrl{display:flex;flex-direction:column;gap:7px}
+.ctrl .h{font:400 24px/1 Anton,sans-serif;color:var(--navy)}
+.ctrl .h em{font:400 22px Yellowtail,cursive;color:var(--verm)}
+.ctrl .p{font-size:16px;line-height:1.15}
+.ctrl .p b{color:var(--verm);font-weight:400}
+.ctrl .p i{font-style:normal;color:var(--teal)}
+.ctrl .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctrl .big{font-size:24px;padding:6px 18px}
+.step{display:inline-flex;align-items:center;border:2.5px solid var(--ink);background:var(--paper)}
+.step button{border:0;background:var(--mustard);width:30px;height:30px;font-size:20px}
+.step span{min-width:30px;text-align:center;font:400 22px Anton}
+.tog{border:2.5px solid var(--ink);background:var(--paper);padding:4px 10px;font-size:17px}
+.tog.on{background:var(--verm);color:var(--paper)}
+.warn{color:var(--verm)}
+
+.overlay{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(22,24,42,.55);animation:fade .3s}
+.overlay[hidden]{display:none}
+@keyframes fade{from{opacity:0}}
+.poster{position:relative;width:min(560px,92vw);max-height:92vh;overflow:auto;background:var(--paper);border:6px solid var(--ink);box-shadow:10px 10px 0 var(--verm),10px 10px 0 4px var(--ink);padding:26px 30px;animation:drop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes drop{from{transform:translateY(-60px) rotate(-3deg);opacity:0}}
+.poster::before{content:"";position:absolute;inset:0;background:radial-gradient(rgba(31,138,134,.22) 1.3px,transparent 1.7px) 0 0/8px 8px;pointer-events:none;-webkit-mask:linear-gradient(160deg,#000,transparent 55%);mask:linear-gradient(160deg,#000,transparent 55%)}
+.poster h1{margin:0;font:400 74px/.86 Anton,sans-serif;color:var(--navy);text-shadow:4px 3px 0 rgba(31,138,134,.7),-2px -2px 0 rgba(224,65,43,.5)}
+.poster .scr{font:400 48px/1 Yellowtail,cursive;color:var(--verm);transform:rotate(-6deg);display:inline-block;margin:-8px 0 6px 40px}
+.poster p,.poster li{font-size:18px;line-height:1.25}
+.poster ul{padding-left:20px;margin:6px 0}
+.poster li::marker{color:var(--verm)}
+.seg{display:flex;gap:6px;margin:4px 0 14px}
+.seg button{border:3px solid var(--ink);background:var(--paper);width:48px;height:48px;font:400 26px Anton,sans-serif;transition:transform .15s}
+.seg button.on{background:var(--navy);color:var(--paper);transform:rotate(-4deg) scale(1.06);box-shadow:3px 3px 0 var(--verm)}
+.flabel{font:400 14px "Alfa Slab One";letter-spacing:.14em;color:var(--teal)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px 0 10px}
+.pod{width:140px;text-align:center}
+.pod .blk{border:4px solid var(--ink);display:grid;place-items:center;font:400 54px Anton,sans-serif;color:var(--paper);text-shadow:3px 3px 0 var(--ink);animation:rise .7s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes rise{from{transform:scaleY(0);transform-origin:bottom}}
+.pod .nm{font-size:24px}
+.pod svg{width:120px;height:60px;animation:pcar .8s .4s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes pcar{from{transform:translateY(-120px) rotate(-30deg);opacity:0}}
+.rest{font-size:19px;text-align:center}
+.confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:45;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
+@keyframes flash{0%,100%{fill:var(--paper)}30%,70%{fill:var(--verm)}}
+@keyframes pulse{0%,100%{transform:scale(1)}40%{transform:scale(1.35)}}
+.roundel.flash .rd-face{animation:flash .32s 4}
+.roundel.flash{animation:pulse .6s 2;transform-box:fill-box;transform-origin:center}
+.roundel.clean .rd-face{animation:flashok .5s 2}
+@keyframes flashok{50%{fill:#9fd8cf}}
+.flagwave{transform-box:fill-box;transform-origin:left center;animation:wave 1s ease-in-out infinite alternate}
+@keyframes wave{to{transform:skewY(-12deg) scaleX(.9)}}
+@media (max-width:980px){
+  body{overflow:auto}
+  .app{height:auto}
+  main{grid-template-columns:1fr}
+  #board{height:56vh;border-right:0}
+  .dash{grid-template-columns:110px 150px 1fr;height:auto}
+  .dash>div:last-child{grid-column:1/-1;border-top:3px solid var(--ink)}
+  .racecard .rc:nth-child(n+3){display:none}
+  .title .gp{font-size:36px}.title .script{font-size:30px;left:166px;top:-4px}
+}
+@media (max-width:620px){
+  header{flex-wrap:wrap;padding:8px 16px}
+  .dash{grid-template-columns:1fr 1fr}
+  .handwrap{grid-column:1/-1;order:-1;border-right:0!important;border-bottom:3px solid var(--ink)}
+  .ticket{height:118px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="title"><div class="gp">GRAND PRIX</div><div class="script">Heat</div><div class="sub">CIRCUIT DES DUNES · PEDAL TO THE METAL</div></div>
+    <div class="racecard">
+      <div class="rc"><small>ROUND</small><b id="rcRound">1</b></div>
+      <div class="rc"><small>LAP</small><b id="rcLap">1/1</b></div>
+      <div class="rc"><small>POSITION</small><b id="rcPos">P1</b></div>
+      <div class="rc next"><small id="rcNextLbl">NEXT CORNER</small><b id="rcNext">-</b></div>
+    </div>
+    <button class="hbtn alt" id="howBtn">HOW TO PLAY</button>
+    <button class="hbtn" id="newBtn">NEW RACE</button>
+  </header>
+  <main>
+    <div id="board">
+      <svg id="track" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="boardtools">
+        <button class="hbtn alt" id="paceBtn" title="Animation pace">PACE 1×</button>
+        <button class="hbtn teal" id="viewBtn" title="V">WHOLE CIRCUIT</button>
+      </div>
+      <div class="fx" id="fx"></div>
+      <div class="ticker"><div class="lbl">RADIO</div><div class="msg" id="tickMsg">Welcome to the Circuit des Dunes.</div></div>
+    </div>
+    <aside>
+      <div class="panel">
+        <h3>PROGRAMME <em>of the round</em></h3>
+        <ol class="prog" id="prog"></ol>
+      </div>
+      <div class="panel pit">
+        <h3>PIT BOARD <em>standings</em></h3>
+        <div class="pitboard" id="pitboard"></div>
+      </div>
+    </aside>
+  </main>
+  <div class="dash">
+    <div class="gauge">
+      <div class="lab">ENGINE HEAT</div>
+      <svg viewBox="0 0 70 150" id="thermo">
+        <rect x="24" y="6" width="22" height="118" rx="11" fill="#f1e6cc" stroke="#16182a" stroke-width="3"/>
+        <rect id="mercury" x="29" y="110" width="12" height="12" fill="#e0412b"/>
+        <rect x="29" y="12" width="12" height="108" fill="url(#dotsHot)" opacity=".35"/>
+        <circle cx="35" cy="132" r="15" fill="#e0412b" stroke="#16182a" stroke-width="3"/>
+        <circle cx="30" cy="127" r="4" fill="#f1e6cc" opacity=".6"/>
+        <g id="thermoTicks" font-family="Bebas Neue" font-size="10" fill="#1d2b53"></g>
+        <text x="4" y="14" font-family="Anton" font-size="10" fill="#e0412b">HOT</text>
+        <text x="50" y="118" font-family="Anton" font-size="10" fill="#1f8a86">COOL</text>
+      </svg>
+      <div class="chips" id="chips"></div>
+      <div class="piles"><span id="deckPile">DECK 0</span><span id="discardPile">DISC 0</span></div>
+    </div>
+    <div>
+      <div class="lab">GEAR BOX · 1-4</div>
+      <div class="knob" id="knob">
+        <svg viewBox="0 0 140 150">
+          <rect x="6" y="4" width="128" height="142" rx="16" fill="#1d2b53"/>
+          <rect x="6" y="4" width="128" height="142" rx="16" fill="url(#dotsHot)" opacity=".25"/>
+          <path d="M40 26 V124 M100 26 V124 M40 75 H100" stroke="#16182a" stroke-width="14" stroke-linecap="round" fill="none"/>
+          <path d="M40 26 V124 M100 26 V124 M40 75 H100" stroke="#e9b230" stroke-width="2" stroke-dasharray="4 5" fill="none"/>
+        </svg>
+        <button class="gpos" data-g="1" style="left:40px;top:26px">1</button>
+        <button class="gpos" data-g="2" style="left:40px;top:124px">2</button>
+        <button class="gpos" data-g="3" style="left:100px;top:26px">3</button>
+        <button class="gpos" data-g="4" style="left:100px;top:124px">4</button>
+        <div class="ball" id="ball">1</div>
+      </div>
+    </div>
+    <div class="handwrap">
+      <div class="lab" id="handLbl">YOUR HAND · RACE TICKETS</div>
+      <div id="hand"></div>
+    </div>
+    <div class="ctrl" id="ctrl"></div>
+  </div>
+</div>
+
+<div class="overlay" id="setup">
+  <div class="poster">
+    <h1>GRAND<br>PRIX</h1><div class="scr">de Heat</div>
+    <p>Sunday at the Circuit des Dunes. One lap or two, flat out, against the works drivers.</p>
+    <div class="flabel">DRIVERS ON THE GRID</div>
+    <div class="seg" id="segPlayers"></div>
+    <div class="flabel">LAPS</div>
+    <div class="seg" id="segLaps"></div>
+    <div class="row2" style="display:flex;gap:10px;margin-top:10px">
+      <button class="hbtn red" id="startBtn" style="font-size:28px;padding:8px 26px">START RACE</button>
+      <button class="hbtn alt" id="howBtn2" style="font-size:22px">HOW TO PLAY</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="how" hidden>
+  <div class="poster">
+    <h1 style="font-size:56px">HOW TO<br>RACE</h1><div class="scr">in brief</div>
+    <ul>
+      <li><b>Shift.</b> Pick a gear (keys 1-4). Up or down one is free, two costs 1 Heat.</li>
+      <li><b>Play.</b> Play exactly as many tickets as your gear. Their values add up to your speed.</li>
+      <li><b>Stress</b> tickets flip the deck until a speed card shows: a gamble.</li>
+      <li><b>Corners.</b> Each roundel shows a speed limit. Cross it faster and you pay the difference in Heat from your engine. Can't pay? You spin out, drop to 1st gear and take Stress.</li>
+      <li><b>React.</b> In 1st and 2nd gear you can cool Heat tickets back to the engine. Boost pays 1 Heat to flip for extra speed. Last place gets Adrenaline (+1 space, +1 cooldown).</li>
+      <li><b>Slipstream.</b> End next to or right behind a car and you may draft 2 extra spaces.</li>
+      <li><b>Heat</b> tickets clog your hand. Too many and you can't play a gear: you stall.</li>
+      <li>First across the line after the final lap wins.</li>
+    </ul>
+    <p style="font-size:15px;color:#1f8a86">Scroll or drag the circuit to look around. V toggles whole-circuit view. Enter confirms.</p>
+    <button class="hbtn red" id="howClose" style="font-size:24px">TO THE GRID</button>
+  </div>
+</div>
+
+<div class="overlay" id="podiumOv" hidden>
+  <div class="poster" style="width:min(640px,94vw);text-align:center">
+    <h1 style="font-size:84px">WINNERS</h1><div class="scr" style="margin-left:0">Grand Prix de Heat</div>
+    <div class="podium" id="podium"></div>
+    <div class="rest" id="podRest"></div>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px">
+      <button class="hbtn red" id="rematchBtn" style="font-size:28px;padding:8px 26px">REMATCH</button>
+      <button class="hbtn alt" id="setupBtn" style="font-size:22px">NEW SETUP</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as H from './heat.js';
+
+const S = 40;
+const NS = 'http://www.w3.org/2000/svg';
+const INK = {paper:'#f1e6cc', ink:'#16182a', navy:'#1d2b53', verm:'#e0412b', teal:'#1f8a86', mustard:'#e9b230'};
+const STEPS = ['Shift', 'Play', 'Reveal & Move', 'Adrenaline', 'React', 'Slipstream', 'Check Corner', 'Discard', 'Replenish'];
+const $ = s => document.querySelector(s);
+const sv = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const latOf = spot => (spot === 0 ? -0.22 : 0.22);
+const ease = t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
+const easeOut = t => 1 - (1 - t) ** 3;
+
+const settings = {players: 4, laps: 1};
+let state, track;
+const ui = {mode: 'idle', gear: 1, sel: new Set(), cool: 0, boost: false, fast: false, pace: 1, follow: true, zoom: 15, focus: 0, step: 0, busy: false, pan: null};
+const view = [];
+const carEls = [];
+const roundels = [];
+
+const human = () => state.cars[0];
+const frame = () => new Promise(r => { let done = false; const f = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 40); });
+const wait = ms => ui.fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms / ui.pace));
+async function tween(ms, fn) {
+  if (ui.fast) { fn(1); return; }
+  ms /= ui.pace;
+  const t0 = performance.now();
+  for (;;) {
+    const t = Math.min(1, (performance.now() - t0) / ms);
+    fn(t);
+    if (t >= 1) return;
+    await frame();
+  }
+}
+
+function wpt(d, lat = 0) {
+  const p = track.at(d);
+  return {x: (p.x - Math.sin(p.angle) * lat) * S, y: -(p.y + Math.cos(p.angle) * lat) * S, deg: -p.angle * 180 / Math.PI};
+}
+const pathAlong = (lat, d0, d1, step = 0.12) => {
+  const pts = [];
+  for (let d = d0; d <= d1 + 1e-6; d += step) { const p = wpt(d, lat); pts.push(`${p.x.toFixed(1)},${p.y.toFixed(1)}`); }
+  return 'M' + pts.join('L');
+};
+
+// ---------- Circuit ----------
+const svg = $('#track');
+let layers;
+function flame(fill = INK.verm, inner = INK.mustard) {
+  return `<svg viewBox="0 0 20 26" class="chip"><path d="M10 1 C 13 7, 19 10, 18 17 C 17 23, 13 25, 10 25 C 6 25, 2 22, 2 17 C 2 12, 6 11, 6 6 C 8 8, 8 10, 9 11 C 10 7, 9 4, 10 1 Z" fill="${fill}" stroke="#16182a" stroke-width="1.6"/><path d="M10 13 C 12 16, 14 18, 13 21 C 12 23.5, 8 23.5, 7.5 21 C 7 18.5, 9 17, 10 13 Z" fill="${inner}"/></svg>`;
+}
+
+function buildCircuit() {
+  svg.innerHTML = `<defs>
+    <pattern id="dotsTeal" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="3.5" cy="3.5" r="1.7" fill="${INK.teal}"/></pattern>
+    <pattern id="dotsTealBig" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle cx="4.5" cy="4.5" r="3" fill="${INK.teal}"/></pattern>
+    <pattern id="dotsInk" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><circle cx="2" cy="2" r="1.3" fill="${INK.ink}"/></pattern>
+    <pattern id="dotsHot" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1.2" fill="${INK.verm}"/></pattern>
+    <pattern id="dotsMust" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(15)"><circle cx="4" cy="4" r="2.2" fill="${INK.mustard}"/></pattern>
+    <pattern id="cheq" width="${S * .24}" height="${S * .24}" patternUnits="userSpaceOnUse"><rect width="${S * .24}" height="${S * .24}" fill="#fff"/><rect width="${S * .12}" height="${S * .12}" fill="#111"/><rect x="${S * .12}" y="${S * .12}" width="${S * .12}" height="${S * .12}" fill="#111"/></pattern>
+    <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".04" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3.5"/></filter>
+  </defs>`;
+  layers = {};
+  for (const k of ['ground', 'road', 'marks', 'deco', 'under', 'cars', 'over']) layers[k] = sv('g', {id: 'L-' + k}, svg);
+  const L = track.length;
+  const loop = pathAlong(0, 0, L) + 'Z';
+  const B = track.bounds;
+
+  // Paper sun and halftone sky blocks behind
+  sv('circle', {cx: (B.maxX - 3) * S, cy: -(B.maxY + 1) * S, r: 5 * S, fill: 'url(#dotsMust)', opacity: .7}, layers.ground);
+  sv('path', {d: loop, fill: 'url(#dotsTeal)', opacity: .45}, layers.ground);
+  sv('path', {d: loop, fill: 'url(#dotsTealBig)', opacity: .25, transform: 'translate(5 3)'}, layers.ground);
+
+  // asphalt with a misregistered navy plate
+  sv('path', {d: loop, fill: 'none', stroke: INK.navy, 'stroke-width': S * 1.12, opacity: .35, transform: 'translate(5 4)', 'stroke-linejoin': 'round'}, layers.road);
+  sv('path', {d: loop, fill: 'none', stroke: INK.ink, 'stroke-width': S * 1.34, 'stroke-linejoin': 'round'}, layers.road);
+  sv('path', {d: loop, fill: 'none', stroke: INK.paper, 'stroke-width': S * 1.2, 'stroke-linejoin': 'round'}, layers.road);
+  sv('path', {d: loop, fill: 'none', stroke: '#2a2b33', 'stroke-width': S * 1.04, 'stroke-linejoin': 'round'}, layers.road);
+  sv('path', {d: loop, fill: 'none', stroke: 'url(#dotsInk)', 'stroke-width': S * 1.04, opacity: .5}, layers.road);
+  sv('path', {d: loop, fill: 'none', stroke: INK.paper, 'stroke-width': 1.4, 'stroke-dasharray': '6 7', opacity: .55}, layers.road);
+
+  // painted space ticks
+  for (let i = 0; i < L; i++) {
+    const a = wpt(i, -.5), b = wpt(i, .5);
+    sv('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: INK.paper, 'stroke-width': 1.6, opacity: .8}, layers.marks);
+    if (i % 5 === 0 && i) {
+      const p = wpt(i + .5, 0);
+      const t = sv('text', {x: p.x, y: p.y + 3, 'font-family': 'Bebas Neue', 'font-size': 9, fill: INK.paper, opacity: .5, 'text-anchor': 'middle', transform: `rotate(${p.deg + 90} ${p.x} ${p.y})`}, layers.marks);
+      t.textContent = i;
+    }
+  }
+  // grid boxes
+  for (let i = -1; i >= -3; i--) for (const spot of [0, 1]) {
+    const p = wpt(i + .5, latOf(spot));
+    sv('path', {d: `M${-S * .28} ${-S * .17} H${S * .32} V${S * .17} H${-S * .28}`, fill: 'none', stroke: INK.paper, 'stroke-width': 1.6, transform: `translate(${p.x} ${p.y}) rotate(${p.deg})`, opacity: .8}, layers.marks);
+  }
+
+  // kerbs and corner lines
+  for (const c of track.corners) {
+    for (const lat of [-.6, .6]) {
+      const d = pathAlong(lat, c.line - 2.4, c.line + 2.4, .08);
+      sv('path', {d, fill: 'none', stroke: INK.verm, 'stroke-width': S * .16}, layers.marks);
+      sv('path', {d, fill: 'none', stroke: '#fff', 'stroke-width': S * .16, 'stroke-dasharray': `${S * .2} ${S * .2}`}, layers.marks);
+    }
+    const a = wpt(c.line, -.52), b = wpt(c.line, .52);
+    sv('line', {x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: INK.mustard, 'stroke-width': 4}, layers.marks);
+  }
+
+  // start line
+  const s0 = wpt(0, 0);
+  const sg = sv('g', {transform: `translate(${s0.x} ${s0.y}) rotate(${s0.deg})`}, layers.marks);
+  sv('rect', {x: -S * .12, y: -S * .52, width: S * .24, height: S * 1.04, fill: 'url(#cheq)'}, sg);
+
+  buildPits();
+  buildRoundels();
+}
+
+function buildPits() {
+  const s0 = wpt(0, 0);
+  const g = sv('g', {transform: `translate(${s0.x} ${s0.y}) rotate(${s0.deg})`}, layers.deco);
+  const rough = sv('g', {filter: 'url(#rough)'}, g);
+  sv('rect', {x: -S * 3, y: S * .9, width: S * 13, height: S * .3, fill: '#5b5a60', stroke: INK.ink, 'stroke-width': 2}, rough);
+  const garages = 9;
+  for (let i = 0; i < garages; i++) {
+    const x = S * (0.6 + i * 1.05);
+    sv('rect', {x, y: S * 1.3, width: S * .95, height: S * .75, fill: i % 2 ? INK.paper : INK.mustard, stroke: INK.ink, 'stroke-width': 2.5}, rough);
+    sv('rect', {x: x + 4, y: S * 1.3 + 4, width: S * .95 - 8, height: 6, fill: [INK.verm, INK.teal, INK.navy][i % 3]}, rough);
+  }
+  // control tower
+  sv('rect', {x: S * 4.1, y: S * 2.1, width: S * 1.6, height: S * 1.1, fill: INK.navy, stroke: INK.ink, 'stroke-width': 3}, rough);
+  sv('rect', {x: S * 4.3, y: S * 2.3, width: S * 1.2, height: S * .3, fill: INK.paper}, rough);
+  sv('line', {x1: S * 5.6, y1: S * 2.1, x2: S * 5.6, y2: S * 1.2, stroke: INK.ink, 'stroke-width': 2}, g);
+  sv('rect', {x: S * 5.6, y: S * 1.2, width: S * .5, height: S * .3, fill: 'url(#cheq)', class: 'flagwave'}, g);
+  // grandstand with crowd
+  sv('rect', {x: S * -1, y: S * 3.4, width: S * 12, height: S * 1.6, fill: '#e6d6b0', stroke: INK.ink, 'stroke-width': 3}, rough);
+  sv('path', {d: `M${-S} ${S * 3.4} L${S * 11} ${S * 3.4} L${S * 10.4} ${S * 3.0} L${-S * .4} ${S * 3.0} Z`, fill: INK.verm, stroke: INK.ink, 'stroke-width': 2.5}, rough);
+  for (let i = 0; i < 12; i++) sv('rect', {x: S * (-1 + i), y: S * 3.0, width: S * .5, height: S * .4, fill: INK.paper}, rough);
+  const cols = [INK.verm, INK.teal, INK.navy, INK.mustard, INK.ink, '#fff'];
+  for (let r = 0; r < 4; r++) for (let i = 0; i < 46; i++) {
+    sv('circle', {cx: S * (-.8 + i * .255 + (r % 2) * .12), cy: S * (3.65 + r * .33), r: 3.4, fill: cols[(i * 7 + r * 3) % cols.length]}, g);
+  }
+  const t = sv('text', {x: S * 5, y: S * 5.8, 'text-anchor': 'middle', 'font-family': 'Yellowtail', 'font-size': 34, fill: INK.verm}, g);
+  t.textContent = 'Tribune Principale';
+  // spectator dots around corners outside
+  for (const c of track.corners) {
+    const side = -Math.sign(c.turn);
+    for (let k = 0; k < 26; k++) {
+      const p = wpt(c.line - 2 + (k % 13) * .32, side * (1.05 + Math.floor(k / 13) * .28));
+      sv('circle', {cx: p.x, cy: p.y, r: 2.8, fill: cols[(k * 5) % cols.length], opacity: .9}, layers.ground);
+    }
+  }
+}
+
+const ROUNDEL_LAT = {Oasis: -2.0, Hairpin: -1.9, Dune: 1.9, Mesa: -1.9, 'Long Bend': -2.1, 'Last Call': -2.0};
+function buildRoundels() {
+  roundels.length = 0;
+  track.corners.forEach((c, i) => {
+    const lat = ROUNDEL_LAT[c.name] ?? -Math.sign(c.turn) * 1.9;
+    const p = wpt(c.line, lat), q = wpt(c.line, Math.sign(lat) * .7);
+    sv('line', {x1: q.x, y1: q.y, x2: p.x, y2: p.y, stroke: INK.ink, 'stroke-width': 2, 'stroke-dasharray': '3 3'}, layers.deco);
+    const g = sv('g', {class: 'roundel', transform: `translate(${p.x} ${p.y})`}, layers.deco);
+    const inner = sv('g', {}, g);
+    sv('circle', {r: S * .78, fill: INK.navy, transform: 'translate(4 4)', opacity: .5}, inner);
+    sv('circle', {r: S * .78, class: 'rd-face', fill: INK.paper, stroke: INK.verm, 'stroke-width': S * .17}, inner);
+    sv('circle', {r: S * .78 + S * .1, fill: 'none', stroke: INK.ink, 'stroke-width': 2}, inner);
+    sv('circle', {r: S * .56, fill: 'none', stroke: INK.ink, 'stroke-width': 1.5}, inner);
+    const t = sv('text', {y: S * .3, 'text-anchor': 'middle', 'font-family': 'Anton', 'font-size': S * .9, fill: INK.ink}, inner);
+    t.textContent = c.limit;
+    sv('rect', {x: -S * .95, y: S * .72, width: S * 1.9, height: S * .38, fill: INK.ink, transform: 'rotate(-4)'}, inner);
+    const n = sv('text', {y: S * 1.02, 'text-anchor': 'middle', 'font-family': 'Bebas Neue', 'font-size': S * .32, fill: INK.mustard, 'letter-spacing': '1', transform: 'rotate(-4)'}, inner);
+    n.textContent = `${i + 1} · ${c.name.toUpperCase()}`;
+    roundels.push({g, p, corner: c});
+  });
+}
+
+function carMarkup(color, num) {
+  const s = S;
+  const wave = y => `<path d="M${-.42 * s} ${y * s} q ${-.12 * s} ${-.1 * s} ${-.24 * s} 0 t ${-.24 * s} 0 t ${-.24 * s} 0 t ${-.24 * s} 0" fill="none" stroke="${INK.teal}" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="7 4"/>`;
+  return `
+  <g class="draft" opacity="0">${wave(-.13)}${wave(.13)}</g>
+  <g class="lines" opacity="0">${[-.13, 0, .13].map((y, i) => `<line x1="${-(.44 + (i % 2) * .08) * s}" y1="${y * s}" x2="${-(1.05 + (i % 2) * .3) * s}" y2="${y * s}" stroke="${INK.ink}" stroke-width="2" stroke-linecap="round"/>`).join('')}</g>
+  <ellipse cx="4" cy="5" rx="${.4 * s}" ry="${.19 * s}" fill="url(#dotsInk)" opacity=".8"/>
+  ${[[-.22, -.16], [-.22, .16], [.2, -.14], [.2, .14]].map(([x, y]) => `<rect x="${(x - .07) * s}" y="${(y - .045) * s}" width="${.14 * s}" height="${.09 * s}" rx="1.5" fill="${INK.ink}"/>`).join('')}
+  <path d="M${-.34 * s} 0 C ${-.34 * s} ${-.13 * s}, ${.05 * s} ${-.12 * s}, ${.37 * s} ${-.035 * s} L ${.37 * s} ${.035 * s} C ${.05 * s} ${.12 * s}, ${-.34 * s} ${.13 * s}, ${-.34 * s} 0 Z" fill="${color}" stroke="${INK.ink}" stroke-width="1.6"/>
+  <path d="M${-.3 * s} ${-.03 * s} C ${0} ${-.07 * s}, ${.2 * s} ${-.05 * s}, ${.34 * s} ${-.02 * s}" stroke="#fff" stroke-width="1.4" opacity=".55" fill="none"/>
+  <rect x="${-.42 * s}" y="${-.14 * s}" width="${.07 * s}" height="${.28 * s}" fill="${INK.ink}"/>
+  <ellipse cx="${-.1 * s}" cy="0" rx="${.08 * s}" ry="${.055 * s}" fill="${INK.ink}"/>
+  <circle cx="${-.11 * s}" cy="0" r="${.035 * s}" fill="${INK.paper}"/>
+  <circle cx="${.14 * s}" cy="0" r="${.085 * s}" fill="${INK.paper}" stroke="${INK.ink}" stroke-width="1"/>
+  <text x="${.14 * s}" y="${.045 * s}" text-anchor="middle" font-family="Anton" font-size="${.12 * s}" fill="${INK.ink}" transform="rotate(90 ${.14 * s} 0)">${num}</text>`;
+}
+
+function buildCars() {
+  layers.cars.innerHTML = '';
+  carEls.length = 0;
+  for (const car of state.cars) {
+    const g = sv('g', {class: 'car'}, layers.cars);
+    g.innerHTML = carMarkup(car.color, car.seat + 1);
+    carEls[car.seat] = g;
+    placeCar(car.seat, car.pos + .5, latOf(car.spot));
+  }
+}
+function placeCar(seat, d, lat, spin = 0) {
+  const p = wpt(d, lat);
+  view[seat] = {d, lat, x: p.x, y: p.y};
+  carEls[seat].setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${(p.deg + spin).toFixed(1)})`);
+}
+const syncCars = () => state.cars.forEach(c => { placeCar(c.seat, c.pos + .5, latOf(c.spot)); carEls[c.seat].style.opacity = c.finished ? .45 : 1; });
+
+// ---------- Camera ----------
+const cam = {x: 0, y: 0, w: 900};
+function wholeBox() {
+  const B = track.bounds, m = 3.2;
+  return {x0: (B.minX - m) * S, x1: (B.maxX + m) * S, y0: -(B.maxY + m) * S, y1: -(B.minY - m - 3.3) * S};
+}
+function camTarget() {
+  const box = $('#board').getBoundingClientRect();
+  const asp = (box.height - 34) / Math.max(1, box.width);
+  if (ui.pan) return {...ui.pan, asp};
+  if (ui.follow && view[ui.focus]) return {x: view[ui.focus].x, y: view[ui.focus].y + S * 0.6, w: ui.zoom * S, asp};
+  const b = wholeBox();
+  return {x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, w: Math.max(b.x1 - b.x0, (b.y1 - b.y0) / asp), asp};
+}
+function camLoop() {
+  if (track) {
+    const t = camTarget();
+    const k = ui.fast ? 1 : 0.09;
+    cam.x += (t.x - cam.x) * k; cam.y += (t.y - cam.y) * k; cam.w += (t.w - cam.w) * k;
+    const w = cam.w, hh = w * t.asp;
+    svg.setAttribute('viewBox', `${(cam.x - w / 2).toFixed(1)} ${(cam.y - hh / 2 + 17 * w / $('#board').clientWidth).toFixed(1)} ${w.toFixed(1)} ${hh.toFixed(1)}`);
+  }
+  requestAnimationFrame(camLoop);
+}
+function snapCam() { const t = camTarget(); Object.assign(cam, {x: t.x, y: t.y, w: t.w}); }
+function screenOf(x, y) {
+  const m = svg.getScreenCTM(); const br = $('#board').getBoundingClientRect();
+  const pt = svg.createSVGPoint(); pt.x = x; pt.y = y;
+  const q = pt.matrixTransform(m);
+  return {x: q.x - br.left, y: q.y - br.top};
+}
+
+// ---------- FX ----------
+function stamp(text, at, cls = '', ms = 1250) {
+  if (ui.fast) return;
+  const e = h('div', 'stamp ' + cls, text);
+  e.style.left = at.x + 'px'; e.style.top = at.y + 'px';
+  e.style.animationDuration = ms / ui.pace + 'ms';
+  $('#fx').appendChild(e);
+  setTimeout(() => e.remove(), ms / ui.pace + 50);
+}
+const carScreen = (seat, dy = -38) => { const v = view[seat]; const p = screenOf(v.x, v.y); return {x: p.x, y: p.y + dy}; };
+const SECOND = {is: 'are', crosses: 'cross', catches: 'catch', slides: 'slide', takes: 'take', spins: 'spin', reveals: 'reveal', boosts: 'boost', discards: 'discard', cools: 'cool', shifts: 'shift'};
+function ticker(msg) {
+  msg = msg.replace(/^You (\w+)/, (all, v) => 'You ' + (SECOND[v] || v));
+  const m = $('#tickMsg');
+  if (ui.fast) { m.textContent = msg; return; }
+  const n = m.cloneNode(); n.textContent = msg; m.replaceWith(n);
+}
+function flyEl(node, from, to, ms = 650, rot = 0) {
+  if (ui.fast) return;
+  node.classList.add('flyer');
+  node.style.left = from.left + 'px'; node.style.top = from.top + 'px';
+  node.style.width = from.width + 'px'; node.style.height = from.height + 'px';
+  document.body.appendChild(node);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2), dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const sc = Math.max(.2, Math.min(1, to.width / from.width));
+  node.animate([
+    {transform: 'translate(0,0) rotate(0) scale(1)', opacity: 1},
+    {transform: `translate(${dx * .5}px,${dy * .5 - 70}px) rotate(${rot / 2}deg) scale(${(1 + sc) / 2 + .1})`, opacity: 1, offset: .5},
+    {transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${sc})`, opacity: .2},
+  ], {duration: ms / ui.pace, easing: 'cubic-bezier(.4,.1,.4,1)', fill: 'forwards'});
+  setTimeout(() => node.remove(), ms / ui.pace + 30);
+}
+function flyFlames(n, fromEl, toEl, cool = false) {
+  if (ui.fast || !fromEl || !toEl) return;
+  const fr = fromEl.getBoundingClientRect(), tr = toEl.getBoundingClientRect();
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    const f = h('div', '', flame(cool ? INK.teal : INK.verm, cool ? INK.paper : INK.mustard));
+    flyEl(f, {left: fr.left + fr.width / 2 - 10 + i * 6, top: fr.top + fr.height / 2 - 13, width: 20, height: 26}, {left: tr.left + tr.width / 2 - 10, top: tr.top + tr.height / 2 - 13, width: 20, height: 26}, 700, 220);
+  }, i * 110 / ui.pace);
+}
+function puffs(at, n, cool = false) {
+  if (ui.fast) return;
+  for (let i = 0; i < n; i++) {
+    const f = h('div', 'puff', flame(cool ? INK.teal : INK.verm, cool ? INK.paper : INK.mustard));
+    f.style.left = at.x + (i - (n - 1) / 2) * 20 + 'px'; f.style.top = at.y + 'px';
+    f.style.animationDelay = i * 90 + 'ms';
+    f.firstChild.style.width = '100%'; f.firstChild.style.height = '100%';
+    $('#fx').appendChild(f);
+    setTimeout(() => f.remove(), 1300);
+  }
+}
+async function dust(seat) {
+  if (ui.fast) return;
+  const v = view[seat];
+  const g = sv('g', {}, layers.over);
+  const blobs = [...Array(11)].map((_, i) => {
+    const a = i / 11 * Math.PI * 2;
+    return {c: sv('circle', {cx: v.x, cy: v.y, r: 4, fill: i % 3 ? INK.paper : INK.mustard, stroke: INK.ink, 'stroke-width': 2}, g), dx: Math.cos(a), dy: Math.sin(a), r: 8 + (i % 4) * 4};
+  });
+  tween(1100, t => {
+    const e = easeOut(t);
+    blobs.forEach(b => { b.c.setAttribute('cx', v.x + b.dx * e * 34); b.c.setAttribute('cy', v.y + b.dy * e * 34); b.c.setAttribute('r', 3 + b.r * e); b.c.setAttribute('opacity', 1 - t * t); });
+  }).then(() => g.remove());
+}
+function bigFlip(card, label) {
+  if (ui.fast) return;
+  const w = h('div', 'bigflip');
+  const t = makeTicket(card); t.style.cursor = 'default';
+  w.appendChild(t);
+  w.appendChild(h('div', 'stamp navy', label)).style.cssText = 'left:50%;top:150px;font-size:20px';
+  $('#fx').appendChild(w);
+  setTimeout(() => w.classList.add('out'), 900 / ui.pace);
+  setTimeout(() => w.remove(), 1300 / ui.pace);
+}
+function confetti() {
+  const cols = [INK.verm, INK.teal, INK.mustard, INK.navy, INK.paper];
+  for (let i = 0; i < 150; i++) {
+    const c = h('div', 'confetti');
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.background = cols[i % cols.length];
+    c.style.borderRadius = i % 3 ? '0' : '50%';
+    c.style.setProperty('--dx', (Math.random() * 200 - 100) + 'px');
+    c.style.setProperty('--r', (Math.random() * 1440 - 720) + 'deg');
+    c.style.animationDuration = 2.4 + Math.random() * 2.6 + 's';
+    c.style.animationDelay = Math.random() * 1.2 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 6500);
+  }
+}
+
+// ---------- Tickets ----------
+function makeTicket(c) {
+  const kinds = {speed: 'SPEED', upgrade: 'UPGRADE', stress: 'STRESS', heat: 'HEAT'};
+  const num = c.kind === 'stress' ? '?' : c.kind === 'heat' ? flame() : c.value;
+  const t = h('div', `ticket k-${c.kind}`, `<div class="face"><div class="main"><div class="kind">${kinds[c.kind]}</div><div class="num">${num}</div><div class="adm">${c.kind === 'heat' ? 'NOT PLAYABLE' : 'ADMIT ONE'}</div></div><div class="stub">No. ${c.id.slice(1).padStart(3, '0')} · GP</div></div>`);
+  if (c.kind === 'heat') { const s = t.querySelector('.num svg'); s.style.width = '40px'; s.style.height = '52px'; }
+  t.dataset.id = c.id;
+  return t;
+}
+const order = c => ({speed: 0, upgrade: 0, stress: 1, heat: 2})[c.kind] * 10 + c.value;
+function renderHand(dest) {
+  const wrap = $('#hand');
+  const hand = [...human().hand].sort((a, b) => order(a) - order(b));
+  const existing = new Map([...wrap.children].map(e => [e.dataset.id, e]));
+  const target = {pit: () => rowEl(0).querySelector('.slot'), engine: () => $('#chips'), discard: () => $('#discardPile')}[dest]?.();
+  for (const [id, e] of existing) if (!hand.some(c => c.id === id)) {
+    if (target) {
+      const r = e.getBoundingClientRect();
+      const tr = target.getBoundingClientRect();
+      const clone = e.cloneNode(true); clone.classList.remove('sel', 'cool', 'dim', 'deal');
+      flyEl(clone, r, {left: tr.left, top: tr.top, width: 24, height: 34}, 600, dest === 'pit' ? 8 : -30);
+    }
+    e.remove();
+    ui.sel.delete(id);
+  }
+  let k = 0;
+  for (const c of hand) {
+    let e = existing.get(c.id);
+    if (!e) {
+      e = makeTicket(c);
+      if (!ui.fast) { e.classList.add('deal'); e.style.animationDelay = (k++ * 80) / ui.pace + 'ms'; e.addEventListener('animationend', () => e.classList.remove('deal'), {once: true}); }
+      e.addEventListener('click', () => clickTicket(c.id));
+    }
+    wrap.appendChild(e);
+  }
+  refreshHand();
+}
+function refreshHand() {
+  const car = human();
+  const heatIds = car.hand.filter(c => c.kind === 'heat').map(c => c.id).slice(0, ui.mode === 'react' ? ui.cool : 0);
+  for (const e of $('#hand').children) {
+    const c = car.hand.find(x => x.id === e.dataset.id);
+    if (!c) continue;
+    const dim = (ui.mode === 'plan' && !H.playable(c)) || (ui.mode === 'discard' && !H.discardable(c)) || ['wait', 'react', 'slip', 'done', 'idle'].includes(ui.mode) && false;
+    e.classList.toggle('dim', dim);
+    e.classList.toggle('sel', ui.sel.has(c.id));
+    e.classList.toggle('cool', heatIds.includes(c.id));
+  }
+  $('#handLbl').textContent = ui.mode === 'discard' ? 'PICK TICKETS TO DISCARD' : ui.mode === 'plan' ? `PICK ${ui.gear} TICKET${ui.gear > 1 ? 'S' : ''} · ${ui.sel.size}/${ui.gear}` : 'YOUR HAND · RACE TICKETS';
+}
+function clickTicket(id) {
+  const c = human().hand.find(x => x.id === id);
+  if (!c) return;
+  if (ui.mode === 'plan') {
+    if (!H.playable(c)) return;
+    if (ui.sel.has(id)) ui.sel.delete(id);
+    else { if (ui.sel.size >= ui.gear) ui.sel.delete([...ui.sel][0]); ui.sel.add(id); }
+  } else if (ui.mode === 'discard') {
+    if (!H.discardable(c)) return;
+    ui.sel.has(id) ? ui.sel.delete(id) : ui.sel.add(id);
+  } else return;
+  refreshHand(); renderCtrl();
+}
+
+// ---------- Gear knob ----------
+const GPOS = {1: [40, 26], 2: [40, 124], 3: [100, 26], 4: [100, 124]};
+let ballAt = 1;
+function moveBall(g, instant) {
+  const ball = $('#ball');
+  const [x0, y0] = GPOS[ballAt], [x1, y1] = GPOS[g];
+  ball.textContent = g;
+  const k = [[x0, y0], [x0, 75], [x1, 75], [x1, y1]].map(([x, y]) => ({transform: `translate(${x}px,${y}px)`}));
+  ballAt = g;
+  if (instant || ui.fast) { ball.style.transform = k[3].transform; return; }
+  ball.animate(x0 === x1 ? [k[0], k[3]] : k, {duration: 420 / ui.pace, easing: 'cubic-bezier(.5,0,.3,1.3)', fill: 'forwards'});
+  ball.style.transform = k[3].transform;
+}
+function renderKnob() {
+  const car = human();
+  const opts = ui.mode === 'plan' ? H.planOptions(state, 0).gears : [];
+  $('#knob').classList.toggle('locked', ui.mode !== 'plan');
+  for (const b of document.querySelectorAll('.gpos')) {
+    const g = +b.dataset.g, o = opts.find(x => x.gear === g);
+    b.classList.toggle('ok', !!o);
+    b.innerHTML = g + (o?.heatCost ? '<span class="cost">+1 HEAT</span>' : '');
+  }
+  const g = ui.mode === 'plan' ? ui.gear : car.gear;
+  if (g !== ballAt) moveBall(g);
+}
+function setGear(g) {
+  if (ui.mode !== 'plan') return;
+  if (!H.planOptions(state, 0).gears.some(x => x.gear === g)) return;
+  ui.gear = g;
+  while (ui.sel.size > g) ui.sel.delete([...ui.sel].pop());
+  renderKnob(); refreshHand(); renderCtrl(); setStep(0);
+}
+
+// ---------- HUD ----------
+function rowEl(seat) {
+  let r = document.getElementById('row' + seat);
+  if (!r) {
+    const car = state.cars[seat];
+    r = h('div', 'row', `<div class="pos"></div><div class="sw" style="background:${car.color}">${seat + 1}</div><div><div class="nm"><span>${car.name.toUpperCase()}</span><span class="meta"></span></div><div class="slot"></div></div>`);
+    r.id = 'row' + seat;
+    $('#pitboard').appendChild(r);
+  }
+  return r;
+}
+function renderPit() {
+  const st = H.standings(state);
+  const pitch = Math.min(62, Math.max(48, ($('#pitboard').clientHeight - 8) / st.length));
+  st.forEach((car, i) => {
+    const r = rowEl(car.seat);
+    r.style.top = 4 + i * pitch + 'px';
+    r.style.height = pitch - 2 + 'px';
+    r.querySelector('.pos').textContent = car.finished ? 'P' + car.place : i + 1;
+    r.querySelector('.meta').innerHTML = car.finished ? '<b>FLAG</b>' : `G<b>${car.gear}</b> · LAP <b>${H.lapOf(state, car)}</b> · HEAT <b>${car.engine.length}</b>`;
+    r.classList.toggle('act', state.turn === car.seat || (ui.mode === 'plan' && car.seat === 0));
+    r.classList.toggle('fin', car.finished);
+  });
+}
+function addMinis(seat, cards, how = '') {
+  const slot = rowEl(seat).querySelector('.slot');
+  cards.forEach((c, i) => {
+    const m = h('div', `mini ${how === 'back' ? 'back' : 'k-' + c.kind} ${how === 'spin' ? 'spin' : ''}`, how === 'back' ? '' : miniLabel(c));
+    m.dataset.id = c.id;
+    if (!ui.fast) m.style.animationDelay = i * 70 / ui.pace + 'ms';
+    slot.appendChild(m);
+  });
+}
+const miniLabel = c => c.kind === 'stress' ? 'S' : c.kind === 'heat' ? 'H' : c.value;
+function clearMinis(seat) {
+  for (const m of rowEl(seat).querySelectorAll('.mini')) { m.classList.add('gone'); setTimeout(() => m.remove(), ui.fast ? 0 : 350); }
+}
+function renderGauge() {
+  const car = human();
+  const max = Math.max(7, car.engine.length);
+  const used = Math.max(0, max - car.engine.length) / max;
+  const hh = 12 + used * 98;
+  const m = $('#mercury'); m.setAttribute('y', 122 - hh); m.setAttribute('height', hh);
+  const chips = $('#chips');
+  const want = car.engine.length;
+  while (chips.children.length > want) chips.lastChild.remove();
+  while (chips.children.length < want) { const d = h('div', ui.fast ? '' : 'pop', flame()); d.style.display = 'contents'; chips.appendChild(d.firstChild); }
+  $('#deckPile').textContent = 'DECK ' + car.deck.length;
+  $('#discardPile').textContent = 'DISC ' + car.discard.length;
+}
+function renderInfo() {
+  const car = human();
+  $('#rcRound').textContent = state.round;
+  $('#rcLap').textContent = `${H.lapOf(state, car)}/${state.laps}`;
+  const st = H.standings(state);
+  $('#rcPos').textContent = car.finished ? 'P' + car.place : `P${st.indexOf(car) + 1}`;
+  const nc = H.nextCorner(state, car.pos);
+  if (car.finished) { $('#rcNextLbl').textContent = 'RESULT'; $('#rcNext').textContent = 'FLAG'; return; }
+  const toFinish = state.finishLine - car.pos;
+  if (!nc || nc.abs > state.finishLine) { $('#rcNextLbl').textContent = 'TO THE FLAG'; $('#rcNext').textContent = toFinish + ' SP'; return; }
+  $('#rcNextLbl').textContent = nc.name.toUpperCase();
+  $('#rcNext').textContent = `LIMIT ${nc.limit} · IN ${nc.abs - car.pos}`;
+}
+function setStep(i) {
+  ui.step = i;
+  [...$('#prog').children].forEach((li, k) => li.classList.toggle('on', k === i));
+}
+function renderHud() { renderPit(); renderGauge(); renderInfo(); renderKnob(); }
+
+// corner preview: what crossing corners at a given speed would cost
+function cornerCost(from, to, speed) {
+  let cost = 0; const list = [];
+  let c = H.nextCorner(state, from);
+  while (c && c.abs <= to && c.abs <= state.finishLine) {
+    const over = Math.max(0, speed - c.limit);
+    cost += over; list.push({...c, over});
+    c = H.nextCorner(state, c.abs);
+  }
+  return {cost, list};
+}
+function costLine(from, speed, budget) {
+  const {cost, list} = cornerCost(from, from + speed, speed);
+  if (!list.length) return `<i>no corner on this run</i>`;
+  const names = list.map(c => `${c.name} (${c.limit})`).join(', ');
+  if (cost > budget) return `${names}: <b>SPIN-OUT RISK</b> (+${cost} heat, ${budget} left)`;
+  return `${names}: ${cost ? `<b>+${cost} HEAT</b>` : '<i>clean</i>'}`;
+}
+
+// ---------- Controls ----------
+function renderCtrl() {
+  const c = $('#ctrl');
+  const car = human();
+  if (ui.mode === 'plan') {
+    const opt = H.planOptions(state, 0);
+    const gopt = opt.gears.find(g => g.gear === ui.gear);
+    const clutter = opt.playableCount < ui.gear;
+    const sel = car.hand.filter(x => ui.sel.has(x.id));
+    const fixed = sel.filter(x => x.kind !== 'stress').reduce((s, x) => s + x.value, 0);
+    const nS = sel.filter(x => x.kind === 'stress').length;
+    const lo = fixed, hi = fixed + 5 * nS;
+    const budget = car.engine.length - (gopt?.heatCost || 0);
+    const ready = clutter || sel.length === ui.gear;
+    let p;
+    if (clutter) p = `<span class="warn">Hand cluttered with Heat.</span> You can't fill gear ${ui.gear}: you stall in place and drop to 1st.`;
+    else if (!sel.length) p = `Gear <b>${ui.gear}</b>${gopt?.heatCost ? ' (+1 heat)' : ''}. Pick ${ui.gear} ticket${ui.gear > 1 ? 's' : ''}.`;
+    else p = `Speed <b>${lo === hi ? lo : lo + '-' + hi}</b>${nS ? ' <i>(stress flips)</i>' : ''}<br>${costLine(car.pos, lo, budget)}${hi !== lo ? `<br><span style="opacity:.75">at ${hi}: ${costLine(car.pos, hi, budget)}</span>` : ''}`;
+    c.innerHTML = `<div class="h">YOUR STINT <em>plan it</em></div><div class="p">${p}</div><div class="row2"><button class="hbtn red big" id="go" ${ready ? '' : 'disabled'}>${clutter ? 'STALL' : 'LOCK IN'}</button></div>`;
+    $('#go').onclick = submitPlan;
+  } else if (ui.mode === 'react') {
+    const o = H.reactOptions(state);
+    const t = state.turnInfo;
+    c.innerHTML = `<div class="h">REACT <em>in the cockpit</em></div>
+      <div class="p">Speed <b>${o.speed}</b>${o.adrenaline ? ' <i>+1 adrenaline</i>' : ''}. ${costLine(t.startPos, car.pos + (o.adrenaline ? 1 : 0) - t.startPos, car.engine.length)}</div>
+      <div class="row2"><span class="p">COOL</span><span class="step"><button id="cm">-</button><span id="cv">${ui.cool}</span><button id="cp">+</button></span><span class="p"><i>max ${o.cooldown}</i></span>
+      <button class="tog ${ui.boost ? 'on' : ''}" id="bst" ${o.canBoost ? '' : 'disabled'}>BOOST · 1 HEAT</button></div>
+      <div class="row2"><button class="hbtn red big" id="go">GO</button></div>`;
+    $('#cm').onclick = () => { ui.cool = Math.max(0, ui.cool - 1); refreshHand(); renderCtrl(); };
+    $('#cp').onclick = () => { ui.cool = Math.min(o.cooldown, ui.cool + 1); refreshHand(); renderCtrl(); };
+    $('#bst').onclick = () => { ui.boost = !ui.boost; renderCtrl(); };
+    $('#go').onclick = submitReact;
+  } else if (ui.mode === 'slip') {
+    const t = state.turnInfo;
+    c.innerHTML = `<div class="h">SLIPSTREAM <em>in the draft</em></div>
+      <div class="p">Tuck in for <b>+2 spaces</b>. Corners still check at speed ${t.speed}.<br>${costLine(t.startPos, car.pos + 2 - t.startPos, car.engine.length).replace(/^/, '')}</div>
+      <div class="row2"><button class="hbtn teal big" id="go">DRAFT +2</button><button class="hbtn alt" id="no">STAY</button></div>`;
+    $('#go').onclick = () => submitSlip(true);
+    $('#no').onclick = () => submitSlip(false);
+    draftLines(0, true);
+  } else if (ui.mode === 'discard') {
+    c.innerHTML = `<div class="h">PIT STOP <em>tidy the hand</em></div><div class="p">Discard any speed tickets you don't want, then draw back to ${H.HAND_SIZE}. Heat and Stress stay.</div>
+      <div class="row2"><button class="hbtn red big" id="go">${ui.sel.size ? `DISCARD ${ui.sel.size} & DRAW` : 'KEEP ALL & DRAW'}</button></div>`;
+    $('#go').onclick = submitDiscard;
+  } else if (ui.mode === 'done') {
+    c.innerHTML = `<div class="h">CHEQUERED <em>flag!</em></div><div class="p">You finished P${car.place}. The others are still racing.</div><div class="row2"><button class="hbtn red big" id="go">SKIP TO RESULTS</button></div>`;
+    $('#go').onclick = () => { ui.fast = true; c.querySelector('#go').disabled = true; };
+  } else {
+    const who = state && state.turn != null ? state.cars[state.turn] : null;
+    c.innerHTML = `<div class="h">ON THE RADIO <em>stand by</em></div><div class="p">${who && who.seat !== 0 ? `${who.name} is driving.` : 'The field is on the move.'}</div>`;
+  }
+}
+function setMode(m) {
+  ui.mode = m;
+  if (m !== 'slip' && state) draftLines(0, false);
+  renderCtrl(); refreshHand(); renderKnob(); if (state) renderPit();
+}
+function draftLines(seat, on) { const g = carEls[seat]?.querySelector('.draft'); if (g) g.setAttribute('opacity', on ? 1 : 0); }
+
+async function submitPlan() {
+  if (ui.busy || ui.mode !== 'plan') return;
+  const opt = H.planOptions(state, 0);
+  const clutter = opt.playableCount < ui.gear;
+  const cards = clutter ? [] : [...ui.sel];
+  if (!clutter && cards.length !== ui.gear) return;
+  ui.busy = true;
+  setStep(1);
+  setMode('wait');
+  const ev = H.act(state, {type: 'plan', seat: 0, gear: ui.gear, cards});
+  renderHand('pit');
+  await wait(450);
+  await run(ev);
+  ui.busy = false;
+  advance();
+}
+async function submitReact() {
+  if (ui.busy) return; ui.busy = true;
+  setMode('wait');
+  const ev = H.act(state, {type: 'react', seat: 0, cooldown: ui.cool, boost: ui.boost});
+  await run(ev);
+  ui.busy = false; advance();
+}
+async function submitSlip(take) {
+  if (ui.busy) return; ui.busy = true;
+  setMode('wait');
+  await run(H.act(state, {type: 'slip', seat: 0, take}));
+  ui.busy = false; advance();
+}
+async function submitDiscard() {
+  if (ui.busy) return; ui.busy = true;
+  const cards = [...ui.sel];
+  setMode('wait');
+  await run(H.act(state, {type: 'discard', seat: 0, cards}));
+  ui.busy = false; advance();
+}
+
+// ---------- Event animation ----------
+async function run(events) {
+  const mine = state;
+  for (const ev of events) { if (state !== mine) throw new Error('stale'); await show(ev); renderHud(); }
+}
+const nm = seat => state.cars[seat].name;
+async function show(ev) {
+  const s = ev.seat, me = s === 0;
+  switch (ev.type) {
+    case 'shift':
+      if (!me) ticker(`${nm(s)} shifts ${ev.from} → ${ev.to}`);
+      break;
+    case 'heat':
+      if (me) { flyFlames(ev.n, $('#chips'), $('#discardPile')); if (ev.reason !== 'corner') ticker(`You burn ${ev.n} heat (${ev.reason})`); }
+      else puffs(carScreen(s), ev.n);
+      await wait(me ? 450 : 250);
+      break;
+    case 'planned':
+      setStep(1);
+      if (me) addMinis(0, state.cars[0].play);
+      else { addMinis(s, Array(ev.count).fill({kind: 'speed', id: '', value: 0}), 'back'); ticker(`${nm(s)} slides ${ev.count} ticket${ev.count > 1 ? 's' : ''} face down`); }
+      await wait(me ? 200 : 260);
+      break;
+    case 'resolve':
+      setStep(2);
+      ticker('Lights out! Order: ' + ev.order.map(nm).join(', '));
+      await wait(500);
+      break;
+    case 'turn':
+      ui.focus = s; ui.pan = null;
+      renderPit(); renderCtrl();
+      await wait(450);
+      break;
+    case 'reveal': {
+      setStep(2);
+      const slot = rowEl(s).querySelector('.slot');
+      slot.innerHTML = '';
+      ev.cards.forEach((c, i) => { const m = h('div', `mini k-${c.kind} flip`, miniLabel(c)); m.style.animationDelay = i * 90 / ui.pace + 'ms'; slot.appendChild(m); });
+      ticker(`${nm(s)} reveals ${ev.cards.map(c => c.kind === 'stress' ? 'STRESS' : c.kind === 'heat' ? 'HEAT' : c.value).join(' + ')}`);
+      await wait(380);
+      break;
+    }
+    case 'flip':
+      addMinis(s, [ev.card], 'spin');
+      if (!ev.kept) rowEl(s).querySelector('.slot').lastChild.classList.add('dud');
+      if (ev.reason === 'stress' || me) bigFlip(ev.card, `${ev.reason.toUpperCase()} FLIP${ev.kept ? '' : ' · MISS'}`);
+      await wait(me || ev.reason === 'stress' ? 750 : 300);
+      break;
+    case 'speed':
+      stamp(`SPEED ${ev.speed}`, carScreen(s, -46), me ? '' : 'navy', 1000);
+      await wait(350);
+      break;
+    case 'cluttered':
+      stamp('STALLED!', carScreen(s), 'big');
+      ticker(`${nm(s)} is cluttered with heat and stalls`);
+      await wait(800);
+      break;
+    case 'move':
+      if (ev.reason === 'adrenaline') setStep(3);
+      if (ev.reason === 'boost') setStep(4);
+      if (ev.reason === 'slipstream') setStep(5);
+      await animMove(ev);
+      if (ev.blocked) { stamp('BLOCKED', carScreen(s), 'mustard', 900); await wait(250); }
+      break;
+    case 'adrenaline':
+      setStep(3);
+      stamp('ADRENALINE +1', carScreen(s, -60), 'teal', 1100);
+      await wait(400);
+      break;
+    case 'cooldown':
+      setStep(4);
+      if (me) { renderHand('engine'); ticker(`You cool ${ev.n} heat back into the engine`); }
+      else { puffs(carScreen(s), ev.n, true); ticker(`${nm(s)} cools ${ev.n} heat`); }
+      await wait(600);
+      break;
+    case 'boost':
+      setStep(4);
+      stamp(`BOOST +${ev.value}`, carScreen(s, -60), 'mustard', 1100);
+      ticker(`${nm(s)} boosts for +${ev.value}`);
+      await wait(300);
+      break;
+    case 'slipstream':
+      setStep(5);
+      draftLines(s, true);
+      ticker(`${nm(s)} catches the slipstream`);
+      await wait(350);
+      break;
+    case 'corner': {
+      setStep(6);
+      const r = roundels.find(x => x.corner.name === ev.corner.name);
+      if (r && !ui.fast) {
+        const cls = ev.over ? 'flash' : 'clean';
+        r.g.classList.remove('flash', 'clean'); void r.g.getBBox(); r.g.classList.add(cls);
+        setTimeout(() => r.g.classList.remove(cls), 1400);
+        if (ev.over) stamp(`+${ev.over} HEAT`, screenOf(r.p.x, r.p.y - S * 1.3), '', 1300);
+      }
+      ticker(ev.over ? `${nm(s)} takes ${ev.corner.name} at ${ev.speed}: ${ev.over} over the limit!` : `${nm(s)} takes ${ev.corner.name} at ${ev.speed}, clean`);
+      await wait(ev.over ? 650 : 250);
+      break;
+    }
+    case 'spinout':
+      setStep(6);
+      await animSpin(ev);
+      if (me) renderHand();
+      ticker(`${nm(s)} spins at ${ev.corner.name}! Back to 1st, +${ev.stress} stress`);
+      break;
+    case 'discard':
+      setStep(7);
+      if (me) renderHand('discard');
+      else ticker(`${nm(s)} discards ${ev.n}`);
+      await wait(me ? 450 : 150);
+      break;
+    case 'reshuffle':
+      setStep(8);
+      if (me) ticker('Your discard is reshuffled into the deck');
+      break;
+    case 'draw':
+      setStep(8);
+      clearMinis(s);
+      draftLines(s, false);
+      if (me) { renderHand(); await wait(400); } else await wait(150);
+      break;
+    case 'cross':
+      stamp('FLAG!', carScreen(s), 'navy big', 1200);
+      ticker(`${nm(s)} crosses the line`);
+      await wait(600);
+      break;
+    case 'finish':
+      ticker(`${nm(s)} classified P${ev.place}`);
+      carEls[s].style.transition = 'opacity .8s'; carEls[s].style.opacity = .45;
+      if (me) { stamp(`P${ev.place}!`, carScreen(s), 'big', 1600); await wait(900); }
+      break;
+    case 'round':
+      setStep(0);
+      ticker(`Round ${ev.round}. Pick your gear.`);
+      for (const c of state.cars) clearMinis(c.seat);
+      await wait(250);
+      break;
+    case 'over':
+      break;
+  }
+}
+async function animMove(ev) {
+  const s = ev.seat;
+  const d0 = ev.from + .5, d1 = ev.to + .5, l0 = latOf(ev.fromSpot), l1 = latOf(ev.spot);
+  const dist = Math.abs(d1 - d0);
+  if (!dist && l0 === l1) return;
+  const lines = carEls[s].querySelector('.lines');
+  if (dist >= 3) lines.setAttribute('opacity', 1);
+  await tween(Math.min(2000, 300 + dist * 130), t => {
+    const e = ease(t);
+    placeCar(s, d0 + (d1 - d0) * e, l0 + (l1 - l0) * Math.min(1, t * 2));
+    lines.setAttribute('opacity', dist >= 3 ? Math.sin(Math.PI * t) : 0);
+  });
+  lines.setAttribute('opacity', 0);
+  placeCar(s, d1, l1);
+}
+async function animSpin(ev) {
+  const s = ev.seat;
+  const p0 = view[s];
+  dust(s);
+  stamp('SPIN!', carScreen(s, -20), 'big', 1500);
+  const d0 = p0.d, d1 = ev.to + .5, l0 = p0.lat, l1 = latOf(ev.spot);
+  await tween(1200, t => {
+    const e = easeOut(t);
+    placeCar(s, d0 + (d1 - d0) * e, l0 + (l1 - l0) * e + Math.sin(t * Math.PI) * .5, 900 * e);
+  });
+  placeCar(s, d1, l1);
+}
+
+// ---------- Flow ----------
+async function advance() {
+  try {
+    for (let guard = 0; guard < 2000; guard++) {
+      renderHud();
+      if (state.phase === 'over') return finishRace();
+      const L = H.legal(state);
+      if (state.phase === 'plan') {
+        const bots = L.filter(l => state.cars[l.seat].bot);
+        for (const l of bots) await run(H.act(state, H.botAction(state, l.seat)));
+        if (L.some(l => l.seat === 0)) { ui.focus = 0; ui.pan = null; enterPlan(); return; }
+        continue;
+      }
+      const l = L[0];
+      if (l.seat !== 0) {
+        if (human().finished && ui.mode !== 'done') setMode('done');
+        await run(H.act(state, H.botAction(state, l.seat)));
+        continue;
+      }
+      if (l.kind === 'react') { ui.cool = H.reactOptions(state).cooldown; ui.boost = false; setStep(4); setMode('react'); return; }
+      if (l.kind === 'slip') { setStep(5); setMode('slip'); return; }
+      if (l.kind === 'discard') { ui.sel.clear(); setStep(7); setMode('discard'); return; }
+    }
+  } catch (err) { if (err.message === 'stale') return; console.error(err); ticker('Engine error: ' + err.message); }
+}
+function enterPlan() {
+  ui.sel.clear();
+  ui.gear = human().gear;
+  setStep(0);
+  setMode('plan');
+}
+function finishRace() {
+  ui.fast = false;
+  syncCars();
+  setMode('idle');
+  const cars = state.finishOrder.map(s => state.cars[s]);
+  const pod = $('#podium');
+  pod.innerHTML = '';
+  const heights = [150, 110, 80], cols = [INK.mustard, INK.teal, INK.verm];
+  for (const i of [1, 0, 2]) {
+    const c = cars[i]; if (!c) continue;
+    const d = h('div', 'pod', `<svg viewBox="${-S * .55} ${-S * .3} ${S * 1.1} ${S * .6}">${carMarkup(c.color, c.seat + 1)}</svg><div class="nm">${c.name.toUpperCase()}</div><div class="blk" style="height:${heights[i]}px;background:${cols[i]};animation-delay:${i * .15}s">${i + 1}</div>`);
+    pod.appendChild(d);
+  }
+  $('#podRest').textContent = cars.slice(3).map((c, i) => `P${i + 4} ${c.name}`).join('  ·  ');
+  const me = human();
+  stamp(me.place === 1 ? 'VICTOIRE!' : `P${me.place}`, carScreen(0), 'big', 1600);
+  setTimeout(() => { $('#podiumOv').hidden = false; confetti(); }, 900);
+}
+
+function newRace() {
+  ui.fast = false; ui.busy = false; ui.pan = null; ui.focus = 0;
+  state = H.createRace({players: settings.players, laps: settings.laps, seed: Date.now() & 0xffffff});
+  track = state.track;
+  buildCircuit();
+  buildCars();
+  $('#pitboard').innerHTML = '';
+  $('#hand').innerHTML = '';
+  ballAt = 1; moveBall(1, true);
+  snapCam();
+  renderHand();
+  renderHud();
+  ticker(`${settings.players} cars on the grid, ${settings.laps} lap${settings.laps > 1 ? 's' : ''}. Good luck.`);
+  advance();
+}
+
+// ---------- Wiring ----------
+$('#prog').innerHTML = STEPS.map(s => `<li>${s}</li>`).join('');
+const ticks = $('#thermoTicks');
+for (let i = 0; i <= 7; i++) { const y = 122 - 12 - i * 14; sv('line', {x1: 46, x2: 52, y1: y, y2: y, stroke: '#16182a', 'stroke-width': 1.5}, ticks); }
+function seg(id, vals, key) {
+  const el = $(id);
+  el.innerHTML = vals.map(v => `<button data-v="${v}" class="${settings[key] === v ? 'on' : ''}">${v}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (!b) return; settings[key] = +b.dataset.v; seg(id, vals, key); };
+}
+seg('#segPlayers', [2, 3, 4, 5, 6], 'players');
+seg('#segLaps', [1, 2], 'laps');
+$('#startBtn').onclick = () => { $('#setup').hidden = true; newRace(); };
+$('#howBtn').onclick = $('#howBtn2').onclick = () => { $('#how').hidden = false; };
+$('#howClose').onclick = () => { $('#how').hidden = true; };
+$('#newBtn').onclick = () => { ui.fast = true; $('#podiumOv').hidden = true; $('#setup').hidden = false; };
+$('#rematchBtn').onclick = () => { $('#podiumOv').hidden = true; newRace(); };
+$('#setupBtn').onclick = () => { $('#podiumOv').hidden = true; $('#setup').hidden = false; };
+for (const b of document.querySelectorAll('.gpos')) b.onclick = () => setGear(+b.dataset.g);
+const toggleView = () => { ui.follow = !ui.follow; ui.pan = null; $('#viewBtn').textContent = ui.follow ? 'WHOLE CIRCUIT' : 'FOLLOW CAR'; };
+$('#viewBtn').onclick = toggleView;
+$('#paceBtn').onclick = () => { ui.pace = ui.pace === 1 ? 2 : ui.pace === 2 ? 4 : 1; $('#paceBtn').textContent = `PACE ${ui.pace}×`; };
+svg.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (!ui.follow && !ui.pan) { ui.follow = true; $('#viewBtn').textContent = 'WHOLE CIRCUIT'; }
+  ui.zoom = Math.max(7, Math.min(40, ui.zoom * (e.deltaY > 0 ? 1.12 : 0.89)));
+  if (ui.pan) ui.pan.w = ui.zoom * S;
+}, {passive: false});
+let drag = null;
+svg.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false}; svg.setPointerCapture(e.pointerId); });
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const k = cam.w / svg.clientWidth;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  if (drag.moved) { ui.pan = {x: drag.cx - dx * k, y: drag.cy - dy * k, w: cam.w}; Object.assign(cam, {x: ui.pan.x, y: ui.pan.y}); }
+});
+svg.addEventListener('pointerup', () => { drag = null; });
+svg.addEventListener('dblclick', () => { ui.pan = null; });
+document.addEventListener('keydown', e => {
+  if (!$('#setup').hidden || !$('#how').hidden) { if (e.key === 'Escape') $('#how').hidden = true; return; }
+  if (e.key >= '1' && e.key <= '4') setGear(+e.key);
+  else if (e.key === 'Enter') { const g = $('#go'); if (g && !g.disabled) g.click(); }
+  else if (e.key.toLowerCase() === 'v') toggleView();
+});
+window.addEventListener('resize', () => { if (track) snapCam(); });
+requestAnimationFrame(camLoop);
+</script>
+</body>
+</html>
