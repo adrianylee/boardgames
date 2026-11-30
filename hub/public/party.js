@@ -105,7 +105,7 @@ async function renderDetail() {
   const picked = party?.game === g.id;
   let action = "";
   const f = party ? fit(g, n) : null;
-  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? "Picked for your lobby. Press Start in the lobby." : "Picked for your lobby.") : "Your host picked this game.") : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}`;
+  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? "Picked for your lobby. Press Start in the lobby." : "Picked for your lobby.") : "Your host picked this game.") : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>
