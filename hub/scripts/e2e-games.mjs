@@ -11,12 +11,14 @@ const vars = fs.readFileSync(path.join(import.meta.dirname, "../.dev.vars"), "ut
 const [user, pass] = vars.match(/TEST_HOST=([^:\s]+):(\S+)/).slice(1);
 const origins = JSON.parse(vars.match(/^GAME_ORIGINS=(.+)$/m)[1]);
 const list = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../public/games.json"), "utf8"));
-const only = process.argv.slice(2);
+// --seats-only stops after every ticket is redeemed, for games whose table socket speaks its own protocol.
+const seatsOnly = process.argv.includes("--seats-only");
+const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const targets = list.filter((g) => g.party && origins[g.id] && (!only.length || only.includes(g.id)));
 
-const login = await fetch(`${HUB}/api/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: user, password: pass }) });
+const login = await fetch(`${HUB}/api/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: user, password: pass }), signal: AbortSignal.timeout(15000) });
 const cookie = login.headers.get("set-cookie").split(";")[0];
-const post = (url, body, headers = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) }).then(async (r) => { const d = await r.json(); if (!r.ok) throw Error(d.error); return d; });
+const post = (url, body, headers = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }).catch((e) => { throw Error(`${url}: ${e.message}`); }).then(async (r) => { const d = await r.json(); if (!r.ok) throw Error(d.error); return d; });
 
 // Games whose table socket is not /api/<code>/socket?token=…
 const SOCKETS = { beananza: (origin, s) => [`${origin.replace("http", "ws")}/api/rooms/${s.code}/socket`, ["bean-table", s.token]] };
@@ -51,6 +53,12 @@ for (const g of targets) {
     if (err) throw Error(`lobby: ${err.message}`);
     const origin = origins[g.id];
     const tableSeats = await Promise.all(frames.map((f) => post(`${origin}/api/party/seat`, { token: f.state.match.ticket })));
+    if (seatsOnly) {
+      console.log(`ok   ${g.id}: ${n} tickets redeemed for table ${tableSeats[0].code}`);
+      lobbies[0].send({ type: "propose-exit" });
+      for (const l of lobbies.slice(1)) l.send({ type: "vote", yes: true });
+      continue;
+    }
     const tables = tableSeats.map((s) => listen(...(SOCKETS[g.id]?.(origin, s) ?? [`${origin.replace("http", "ws")}/api/${s.code}/socket?token=${encodeURIComponent(s.token)}`])));
     open.push(...tables);
     await Promise.all(tables.map((t) => t.opened));
