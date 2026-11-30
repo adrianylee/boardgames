@@ -498,7 +498,7 @@ const mineIn = (sys, p = ME()) => { const s = G().board[sys].ships[p]; return s 
 const freshIn = (sys, p = ME()) => G().board[sys].ships[p]?.[0] ?? 0;
 const controls = (sys, p = ME()) => G().board[sys].control === p;
 const systemsWhere = (fn) => Object.keys(G().board).filter(fn);
-function act(params) { send({ type: 'act', ...params }); ui.flow = null; }
+function act(params) { send({ type: 'act', ...params }); ui.flow = null; renderTable(); }
 
 function startAction(action, via = null, src = 'pip') {
   const base = { action, via, src };
@@ -507,7 +507,7 @@ function startAction(action, via = null, src = 'pip') {
   const pickSys = (title, hint, filter, onSystem, more = {}) => { ui.flow = { title, hint, pick: 'system', targets: () => systemsWhere(filter), onSystem, ...more }; renderTable(); };
   const pickCouncil = (title, hint, onCouncil) => { ui.flow = { title, hint, pick: 'council', onCouncil }; renderTable(); };
   switch (via ?? action) {
-    case 'tax': case 'cultivate': return pickSys(via ? NEW[via].name : 'Tax', 'Click a city to tax.', (s) => g.board[s].buildings.some((b) => b.kind === 'city') || (P.leader === 'l13' && mineIn(s) > 0), (s) => chooseBuilding(s, (b) => b.kind === 'city', (bid) => {
+    case 'tax': case 'cultivate': return pickSys(via ? NEW[via].name : 'Tax', 'Click a city to tax.', (s) => g.board[s].buildings.some((b) => taxable(g, P, s, b)) || (P.leader === 'l13' && mineIn(s) > 0), (s) => chooseBuilding(s, (b) => taxable(g, P, s, b), (bid) => {
       const extra = {};
       if (bid === 'slot') extra.building = 'slot'; else extra.building = bid;
       const types = g.map[s].kind === 'gate' ? gateTypes(s) : [];
@@ -528,7 +528,7 @@ function startAction(action, via = null, src = 'pip') {
         title: 'Build', hint: 'Choose what to build, then click a system.', pick: 'system', kind: ui.lastBuild ?? 'city',
         controls: () => `<div class="seg">${['city', 'starport', 'ship'].map((k) => `<button data-do="flow:${k}" class="${ui.flow.kind === k ? 'on' : ''}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div>`,
         on: (k) => { ui.flow.kind = ui.lastBuild = k; renderTable(); },
-        targets: () => systemsWhere((s) => ui.flow.kind === 'ship' ? g.board[s].buildings.some((b) => b.kind === 'starport' && (b.p === ME() || P.legacies.includes('x20'))) : (mineIn(s) > 0 || g.board[s].buildings.some((b) => b.p === ME()))),
+        targets: () => systemsWhere((s) => ui.flow.kind === 'ship' ? g.board[s].buildings.some((b) => b.kind === 'starport' && (b.p === ME() || P.legacies.includes('x20'))) : (g.map[s].kind === 'planet' && mineIn(s) > 0 && (g.map[s].slots - g.board[s].buildings.filter((b) => !b.extra).length > 0 || (ui.flow.kind === 'city' && P.legacies.includes('x09'))))),
         onSystem: (s) => simple({ sys: s, kind: ui.flow.kind, ruthless: ui.flow.kind === 'ship' && P.leader === 'l10' && !g.turn.used.ruthless && confirm('Driven: damage this starport to build a second ship?') }),
       };
       return renderTable();
@@ -618,7 +618,7 @@ function startMove(base) {
   const g = G(), P = PL(ME());
   const flow = ui.flow = {
     title: 'Move', hint: 'Click a system with your ships.', pick: 'system', from: null, path: [], fresh: 0, damaged: 0,
-    targets: () => flow.from === null ? systemsWhere((s) => mineIn(s) > 0) : g.map[flow.path.at(-1) ?? flow.from].adj,
+    targets: () => flow.from === null ? systemsWhere((s) => mineIn(s) > 0) : moveTargets(g, P, flow),
     onSystem: (s) => {
       if (flow.from === null) {
         flow.from = s; const [f, d] = g.board[s].ships[ME()] ?? [0, 0];
@@ -642,6 +642,34 @@ function startMove(base) {
     confirmLabel: 'Move',
   };
   renderTable();
+}
+// Mirrors the engine's tax checks so only cities you can actually tax light up.
+function taxable(g, P, s, b) {
+  if (b.kind !== 'city') return false;
+  const me = ME(), L = P.leader && LEADER[P.leader], has = (k) => !!L?.abilities.some((a) => a.key === k);
+  const ctl = g.board[s].control === me, seer = g.markers.some((m) => m.at === 'seer'), conq = g.markers.some((m) => m.at === 'conqueror');
+  if ((g.turn.taxed ?? []).includes(b.id) && !(P.legacies.includes('x23') && conq)) return false;
+  if (b.p === me) return !has('principled') && (!has('callow') || ctl);
+  return ctl || (has('inspiring') && mineIn(s) > 0) || (P.legacies.includes('x20') && seer);
+}
+// Mirrors the engine: one step, then Slipstream from your starport continues through gates nobody else controls.
+function moveTargets(g, P, flow) {
+  const me = ME(), at = flow.path.at(-1) ?? flow.from;
+  if (!flow.path.length) return g.map[at].adj;
+  const L = P.leader && LEADER[P.leader];
+  const ancient = L?.abilities.some((a) => a.key === 'ancient');
+  const communion = P.legacies.includes('x20') && g.markers.some((m) => m.at === 'seer');
+  const sling = ancient ? g.map[flow.from].kind === 'gate' : g.board[flow.from].buildings.some((b) => b.kind === 'starport' && (b.p === me || communion));
+  const free = (s) => g.map[s].kind === 'gate' && (g.board[s].control === null || g.board[s].control === undefined || g.board[s].control === me);
+  let can = sling && flow.path.every(free);
+  const surge = P.legacies.includes('x03') && !(flow.damaged > 0);
+  if (!can && surge) {
+    // Surge Engines: one extra step once the slipstream (or first step) ends.
+    let stop = flow.path.findIndex((s) => !sling || !free(s));
+    if (stop === -1) stop = flow.path.length - 1;
+    if (flow.path.length - 1 === stop) can = true;
+  }
+  return can ? g.map[at].adj : [];
 }
 const stepper = (label, key, v, max) => `<span class="step">${label}<button data-do="flow:${key}:-" ${v <= 0 ? 'disabled' : ''}>−</button><b>${v}</b><button data-do="flow:${key}:+" ${v >= max ? 'disabled' : ''}>+</button></span>`;
 
@@ -670,7 +698,7 @@ function resMenu(slot) {
 // Prelude abilities on Syndicate cards and Legacies.
 function startCardUse(c) {
   const g = G(), P = PL(ME());
-  const use = (extra = {}) => { send({ type: 'use', card: c, ...extra }); ui.flow = null; };
+  const use = (extra = {}) => { send({ type: 'use', card: c, ...extra }); ui.flow = null; renderTable(); };
   const rivals = g.players.map((_, q) => q).filter((q) => q !== ME());
   const pickSys = (hint, filter, go) => { ui.flow = { title: (COUNCIL[c] ?? LEGACY[c]).name, hint, pick: 'system', targets: () => systemsWhere(filter), onSystem: go }; renderTable(); };
   switch (c) {

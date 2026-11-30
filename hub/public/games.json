@@ -577,5 +577,16 @@
     "url": "https://dnup.beancryptomogul.workers.dev/",
     "bg": "#f3e8d3",
     "cover": { "type": "image", "src": "covers/dnup.webp" }
+  },
+  {
+    "id": "voidwake",
+    "name": "Voidwake",
+    "kind": "Space strategy",
+    "blurb": "Lead, follow or seize the initiative as rival powers race for renown across a ruined star sector. Leaders and Legacies optional.",
+    "players": "2–4",
+    "time": "90 min",
+    "url": "https://voidwake.beancryptomogul.workers.dev/",
+    "bg": "#0d0907",
+    "cover": { "type": "image", "src": "covers/voidwake.webp" }
   }
 ]
