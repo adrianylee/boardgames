@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createRoom, join, act, view, activeValue, validateDeck} from '../src/engine.js';
-import {PROVISIONAL_DECK} from '../src/deck.js';
+import {createRoom, join, act, view, activeValue} from '../src/engine.js';
+import {DECK} from '../src/deck.js';
 
 const card = (id, top, bottom = 1) => ({id, values:[top,bottom], flipped:false, minPlayers:2});
 function room(count = 3) {
@@ -40,38 +40,36 @@ function legalActions(state) {
   });
 }
 
-test('provisional inventory is explicit, valid and deals at every count', () => {
-  assert.equal(validateDeck(PROVISIONAL_DECK).length,40);
+test('each player count deals its own deck with the published number distribution', () => {
+  const expected = {
+    2: {hand:13, counts:[7,7,6,6,6,6,6,4,3,1]},
+    3: {hand:10, counts:[8,8,7,7,7,7,6,5,3,2]},
+    4: {hand:9, counts:[10,10,9,8,8,8,7,6,4,2]},
+    5: {hand:8, counts:[10,10,10,9,9,9,8,7,5,3]},
+  };
   for (let count = 2; count <= 5; count++) {
     const state = room(count);
     act(state,'p0',{type:'start'},rng(count));
+    const cards = state.players.flatMap(p => p.hand);
+    assert(state.players.every(p => p.hand.length === expected[count].hand),`${count} players get ${expected[count].hand} cards each`);
+    const tally = Array(10).fill(0);
+    cards.forEach(c => c.values.forEach(v => tally[v - 1]++));
+    assert.deepEqual(tally,expected[count].counts,`number distribution at ${count} players`);
+    assert.equal(cards.filter(c => c.start).length,1);
+    assert.deepEqual([...cards.find(c => c.start).values].sort(),[1,5]);
     assert.equal(state.players[state.turn.seat].hand.some(c => c.start),true);
     assert.equal(state.turn.zone,count === 2 ? 1 : 0);
-    assert.equal(new Set(inventory(state)).size,inventory(state).length);
-    assert(state.players.every(p => p.hand.length === state.players[0].hand.length));
-    assert.equal(view(state,'p0').provisional,true);
+    assert.equal(new Set(inventory(state)).size,cards.length);
   }
+  assert.equal(DECK.length,40);
 });
-test('only host can configure/start; malformed deck and commands leave state unchanged', () => {
+test('only the host can start; rejected commands leave state unchanged', () => {
   const state = room();
-  for (const [id,action] of [['p1',{type:'start'}],['p1',{type:'configure',deck:PROVISIONAL_DECK}],['p0',{type:'configure',deck:[]}],['missing',{type:'start'}]]) {
+  for (const [id,action] of [['p1',{type:'start'}],['p0',{type:'configure',deck:[]}],['missing',{type:'start'}]]) {
     const before = structuredClone(state);
     assert.throws(() => act(state,id,action));
     assert.deepEqual(state,before);
   }
-  const deck = structuredClone(PROVISIONAL_DECK);
-  deck[0].values = [0,11];
-  assert.throws(() => validateDeck(deck));
-  deck[0].values = [1,2]; deck[1].id = deck[0].id;
-  assert.throws(() => validateDeck(deck));
-});
-test('host imports a replacement inventory and play never mutates it', () => {
-  const state = room();
-  act(state,'p0',{type:'configure',deck:PROVISIONAL_DECK});
-  assert.equal(state.provisional,false);
-  act(state,'p0',{type:'start'},rng(4));
-  assert.deepEqual(state.deckManifest,PROVISIONAL_DECK);
-  assert.throws(() => act(state,'p0',{type:'configure',deck:PROVISIONAL_DECK}));
 });
 test('private views expose only the requesting hand and detached copies', () => {
   const state = fixture();

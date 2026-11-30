@@ -1,4 +1,4 @@
-import {PROVISIONAL_DECK, DECK_NOTICE} from './deck.js';
+import {DECK} from './deck.js';
 const check = (condition, message) => { if (!condition) throw Error(message); };
 const shuffle = (cards, random) => {
   for (let i = cards.length - 1; i > 0; i--) {
@@ -12,24 +12,8 @@ const rotate = card => ({...card, flipped: !card.flipped});
 const area = (state, seat, zone) => state.table.find(set => set.seat === seat && set.zone === zone);
 const note = (state, text) => { state.log.push(text); state.log = state.log.slice(-80); };
 
-export function validateDeck(deck) {
-  check(Array.isArray(deck) && deck.length === 40, 'A DNUP deck must contain 40 cards.');
-  check(new Set(deck.map(c => c.id)).size === 40, 'Every card needs a unique id.');
-  for (const card of deck) {
-    check(typeof card.id === 'string' && card.id.length > 0, 'Card ids must be nonempty strings.');
-    check(Array.isArray(card.values) && card.values.length === 2 && card.values.every(v => Number.isInteger(v) && v >= 1 && v <= 10), 'Each card needs two values from 1 to 10.');
-    check([2, 3, 4, 5].includes(card.minPlayers), 'Each card needs its minimum player count.');
-  }
-  const stars = deck.filter(c => c.start);
-  check(stars.length === 1 && stars[0].minPlayers === 2 && [...stars[0].values].sort().join() === '1,5', 'Exactly one 1/5 card must carry the starting star and remain at every count.');
-  for (let count = 2; count <= 5; count++) {
-    const length = deck.filter(c => c.minPlayers <= count).length;
-    check(length >= count && length % count === 0, 'The cards for each player count must deal evenly.');
-  }
-  return deck.map(({id, values, minPlayers, start}) => ({id, values: [...values], minPlayers, start: !!start}));
-}
 export function createRoom(code, name, id) {
-  return {code, host: id, phase: 'lobby', players: [{id, name, hand: [], score: 0}], table: [], discard: [], log: [], round: 0, turn: null, out: [], deckManifest: structuredClone(PROVISIONAL_DECK), provisional: true, winner: null};
+  return {code, host: id, phase: 'lobby', players: [{id, name, hand: [], score: 0}], table: [], discard: [], log: [], round: 0, turn: null, out: [], winner: null};
 }
 export function join(state, name, id) {
   check(state.phase === 'lobby', 'The round has already started.');
@@ -39,7 +23,7 @@ export function join(state, name, id) {
 }
 function deal(state, random) {
   const count = state.players.length;
-  const cards = shuffle(state.deckManifest.filter(c => c.minPlayers <= count).map(card => ({...card, values: [...card.values], flipped: random() < .5})), random);
+  const cards = shuffle(DECK.filter(c => c.minPlayers <= count).map(card => ({...card, values: [...card.values], flipped: random() < .5})), random);
   state.players.forEach(player => { player.hand = []; });
   cards.forEach((card, i) => state.players[i % count].hand.push(card));
   state.table = [];
@@ -100,16 +84,9 @@ function finishTurn(state) {
 function apply(state, id, action, random) {
   const seat = state.players.findIndex(p => p.id === id);
   check(seat >= 0, 'Seat not found.');
-  if (action.type === 'configure') {
-    check(id === state.host && state.phase === 'lobby', 'Only the host may configure a waiting table.');
-    state.deckManifest = validateDeck(action.deck);
-    state.provisional = action.provisional === true;
-    return;
-  }
   if (action.type === 'start') {
     check(id === state.host && state.phase === 'lobby', 'Only the host may start a waiting table.');
     check(state.players.length >= 2, 'Invite at least one other player.');
-    validateDeck(state.deckManifest);
     deal(state, random);
     return;
   }
@@ -174,7 +151,6 @@ export function view(state, id, online = []) {
     code: state.code, host: state.host, phase: state.phase, me: id, round: state.round,
     turn: state.turn && {...state.turn}, winner: state.winner, out: [...state.out],
     players: state.players.map(player => ({id: player.id, name: player.name, score: player.score, count: player.hand.length, hand: player.id === id ? structuredClone(player.hand) : undefined, online: online.includes(player.id)})),
-    table: structuredClone(state.table), discardCount: state.discard.length, log: [...state.log],
-    provisional: state.provisional, deckNotice: state.provisional ? DECK_NOTICE : 'Host-supplied inventory. Verify its contents against your physical cards.', waitingOn: waitingOn(state),
+    table: structuredClone(state.table), discardCount: state.discard.length, log: [...state.log], waitingOn: waitingOn(state),
   };
 }

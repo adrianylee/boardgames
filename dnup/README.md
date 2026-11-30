@@ -1,6 +1,6 @@
 # DNUP
 
-A multiplayer table for two to five players in the Harbor Lights theme. Each card half prints its number upright and upside down, the active half is lit in its value colour and the half it rotates to is dark, and a bar marks 6 and 9.
+A multiplayer table for two to five players. Each card shows its active number large in the top left corner, with the number on the other end in a badge beneath it. The same pair is printed upside down in the opposite corner, so a card reads from across the table. A bar marks 6 and 9. Your hand is sorted by the active number. The site shell follows the house layout: Create and Join tabs, `/?room=ABCD` invite links, a lobby, and a top bar with Copy invite, theme, sound, rules and leave.
 
 ## Run
 
@@ -8,11 +8,9 @@ Run `npm run dev` from this folder and open http://localhost:8957. Create a tabl
 
 Run `npm test` for the engine tests. Run `node test/transport-smoke.mjs http://localhost:8957 3` from this folder against the running server for room authentication, reconnect, command rejection, and private-deck checks.
 
-## Deck limitation
+## Deck
 
-The supplied `rules_en.pdf` contains the rules but no complete inventory of paired values and player-count removal marks. The user authorized a clearly labeled provisional deck. Its 40 value pairs and removal groups are synthetic. It deals 24, 30, 36, or 40 cards at two, three, four, or five players. These counts and pairs are not claimed to match the physical deck.
-
-The lobby and table display the limitation. A host can paste an official inventory into the lobby to replace it. Each JSON card has `id`, `values: [top, bottom]`, `minPlayers`, and `start`. Exactly one retained card must be the starred 1/5. Each count must deal evenly. Imported data is host-supplied and is not automatically certified as official.
+`src/deck.js` lists all 40 cards with the fewest players each is used at. 26 cards have no removal symbol, 4 join at three players, 6 at four, and 4 at five. That deals 26, 30, 36 or 40 cards, which is 13, 10, 9 or 8 per player. The list comes from a community transcription of the published deck by player count. Its number totals match the transcription at every count, and every pair in the rulebook examples appears in it. The engine test asserts the hand sizes and the per-number totals at each count.
 
 ## Rules and decisions
 
@@ -26,6 +24,6 @@ The server clears a previous set when it advances into that player's turn, befor
 
 ## Structure
 
-`src/engine.js` owns player hands, orientation, areas, scores, and transitions. Commands apply to a copy and commit only on success. `view` returns only the requesting player's hand and detached public values. `src/deck.js` holds the replaceable provisional inventory. The transport is copied from the existing Coup table. The public interface sends commands and renders the private view.
+`src/engine.js` owns player hands, orientation, areas, scores, and transitions. Commands apply to a copy and commit only on success. `view` returns only the requesting player's hand and detached public values. `src/deck.js` holds the card list. The transport is copied from the existing Coup table. The public interface sends commands and renders the private view.
 
-Tests cover setup at every count, deck import, atomic command rejection, private views, subset plays, same-size conflicts, rotated returns, opponent-only add and take, mandatory discard, both scoring positions, immediate victory, two-player turn order and self-clashes, and full-game card conservation.
+Tests cover the deck and number totals at every count, atomic command rejection, private views, subset plays, same-size conflicts, rotated returns, opponent-only add and take, mandatory discard, both scoring positions, immediate victory, two-player turn order and self-clashes, and full-game card conservation.

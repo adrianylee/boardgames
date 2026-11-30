@@ -115,8 +115,10 @@ export function makePest(kind, royal = false) {
         blob(0.08, 0.05, 0.12, sx * 0.26, 0.18, 0.68);
         const pin = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.14, 5), m); pin.rotation.x = Math.PI / 2; pin.position.set(sx * 0.22, 0.18, 0.8); body.add(pin);
       }
-      for (let k = 0; k < 5; k++) { const a = k / 4; blob(0.07 - a * 0.015, 0.07 - a * 0.015, 0.07, 0, 0.2 + Math.sin(a * 2.6) * 0.45, -0.36 - Math.sin(a * 1.7) * 0.22 + a * a * 0.3); }
-      { const st = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), m); st.position.set(0, 0.68, 0.06); st.rotation.x = 2.3; body.add(st); }
+      { // The tail: overlapping segments along one arc up from the rump and over the back, ending in the sting.
+        const arc = new THREE.CatmullRomCurve3([[0, 0.17, -0.3], [0, 0.34, -0.5], [0, 0.6, -0.46], [0, 0.72, -0.22], [0, 0.64, -0.02]].map((p) => new THREE.Vector3(...p)));
+        for (let k = 0; k <= 10; k++) { const p = arc.getPoint(k / 10), r = 0.075 - k * 0.0025; blob(r, r, r, p.x, p.y, p.z); }
+        const st = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.14, 5), m); st.position.set(0, 0.58, 0.04); st.rotation.x = 2.5; body.add(st); }
       headY = 0.26; headZ = 0.36; break;
     case "spider":
       blob(0.26, 0.22, 0.3, 0, 0.32, -0.22); blob(0.14, 0.11, 0.15, 0, 0.28, 0.14);

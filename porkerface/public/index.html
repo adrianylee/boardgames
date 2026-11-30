@@ -22,8 +22,7 @@
   <span class="chip" id="modeChip" hidden></span>
   <span class="spacer"></span>
   <button class="btn ghost" id="copyInvite" hidden title="Copy invite link"><span class="ico">🔗</span><span class="txt">Copy invite link</span></button>
-  <button class="icon" id="musicBtn" aria-label="Music" title="Music" aria-pressed="true">♫</button>
-  <button class="icon" id="sfxBtn" aria-label="Sound effects" title="Sound effects" aria-pressed="true">🔊</button>
+  <button class="icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
   <button class="icon" id="rulesBtn" aria-label="Rules" title="Rules">?</button>
   <button class="icon" id="leaveBtn" aria-label="Leave table" title="Leave table" hidden>⇥</button>
 </header>
@@ -32,7 +31,12 @@
   <section class="hero">
     <p class="eyebrow">The Muddy Trough · a pig bar</p>
     <h1>Porker<br>face</h1>
-    <p class="lede">Three bluffing games for 3 to 10 pigs around one round table. Hide a pepper among your truffles, slide a party cup with a pest underneath, or yell "Hogshit!" at a liar.</p>
+    <p class="lede">Three bluffing games for 3 to 10 pigs around one round table at The Muddy Trough.</p>
+    <div class="game-tiles">
+      <div class="tile"><img id="tilePepper" alt=""><b>Pepper</b><small>Skull · 3–6 pigs</small><span>Hide a pepper among your truffles. Bite one and you're chugging water.</span></div>
+      <div class="tile"><img id="tilePest" alt=""><b>Pest Poker</b><small>Cockroach Poker · 3–6 pigs</small><span>Slide a party cup with a pest underneath. Guess wrong and it bites.</span></div>
+      <div class="tile"><img id="tileHs" alt=""><b>Hogshit</b><small>BS · 3–10 pigs</small><span>Play cards face down and lie about them. Get caught and take the stack.</span></div>
+    </div>
   </section>
   <section class="entry card">
     <div class="segmented" role="tablist" id="entryTabs">
@@ -91,8 +95,17 @@
 <main id="table" class="screen" hidden>
   <div id="banner" class="banner" hidden></div>
   <div id="prompt" class="prompt" hidden></div>
+  <button id="viewBtn" class="view-btn" hidden><kbd>Space</kbd> View your cards</button>
+  <button id="hsBtn" class="btn hogshit fixed" hidden disabled>🐷 HOGSHIT! <small>(H)</small></button>
   <div id="emotes" class="emotes"></div>
-  <div id="pestEmotes" class="pest-emotes" hidden></div>
+  <aside id="index" class="index" hidden>
+    <button id="indexTab" class="index-tab" aria-expanded="false" aria-controls="indexPanel">Index</button>
+    <div id="indexPanel" class="index-panel">
+      <h2>Index</h2>
+      <p class="small">Key to every card in this game.</p>
+      <div class="guide" id="indexCards"></div>
+    </div>
+  </aside>
   <div id="gestures" class="gestures" hidden></div>
   <ol id="log" class="log"></ol>
   <p class="hint" id="hint">Drag or push the mouse to an edge to look · wheel to zoom · Space raises your cards · G for gestures</p>
@@ -107,12 +120,23 @@
   <p>All truffles: your plate flips over. Do it twice and you feast and win. Find a pepper and you eat it, and the pepper's owner picks one of your coasters (blind) to throw away. If it was your own pepper, you choose. Lose every coaster and your plate fills with peppers. The last pig left also wins.</p>
   <h3>Pest Poker</h3>
   <p>Slide a card under the party cup to another pig and name a pest, truthfully or not. That pig says "It is" or "It is not", or peeks and passes it on with a new claim to a pig who has not seen it. The last pig must call. Whoever is wrong gets attacked and keeps the card face up. The first pig with four of one pest (or no cards when it is their turn) loses.</p>
+  <p class="small">In game, the <b>Index</b> tab on the right edge shows every Pest Poker card.</p>
   <h3>Hogshit</h3>
   <p>All the pig cards are dealt out. A pig with the most cards leads by playing any number of cards face down and naming a rank. Going round the table, each pig plays more cards "of that rank" or passes, and passing pigs can come back in next time round. When everyone passes back to the last pig who played, they add more or bin the stack for good. Anyone can yell "Hogshit!" at the last play: the cards are flipped, and whoever was wrong takes the whole stack. Your last cards only count once nobody calls them; then the table votes to play on or stop.</p>
   <p><b>Standard:</b> no leader. Pigs play Aces, then 2s, then 3s, round and round, and nobody may pass. <b>Jokers</b> are wild. <b>Two decks</b> suit big tables.</p>
   <p><b>Royal:</b> a crowned pest is right as its pest or as "Royal", and makes you take the top penalty card too. The Shadow Joker is right for any pest but "Royal". The blank is always wrong. Get either and you must place one card of the last claim, or any two cards.</p>
 </dialog>
 
+<dialog id="settings">
+  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
+  <h2>Settings</h2>
+  <label class="slider"><span>Music</span><input type="range" id="musicVol" min="0" max="100" step="1"><output id="musicOut"></output></label>
+  <label class="slider"><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="1"><output id="sfxOut"></output></label>
+  <div class="slider"><span>Graphics</span>
+    <div class="segmented" id="gfxPick"><button type="button" data-gfx="0">Low</button><button type="button" data-gfx="1">Medium</button><button type="button" data-gfx="2">High</button></div>
+  </div>
+  <p class="small">Low keeps the bar plain for slower computers. High adds the full bar, lights and more detailed pigs.</p>
+</dialog>
 <div id="toast" class="toast" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 <script src="legal.js" data-game="Skull and Cockroach Poker" data-publisher="Space Cowboys, Asmodee and Drei Magier Spiele" data-buy="https://www.dreimagier.de/"></script>

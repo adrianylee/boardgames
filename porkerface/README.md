@@ -24,14 +24,15 @@ while more than six pigs are at the table.
   them, and then the table votes to play on (the winner spectates) or go back
   to the lobby.
 
-Every seat gets a pig breed (Landrace, Berkshire, Piétrain, Duroc, Mangalica,
+Every seat gets a pig breed (Landrace, Berkshire, Large White, Duroc, Tamworth,
 Hampshire; breeds repeat past six pigs) and its own colour. Your cards or
 coasters sit in your hooves at the bottom of the screen: click to pick, Space
 to raise them (other pigs see your cards cover your eyes, never what you pick).
 Drag, or push the mouse to a side edge, to look around; the wheel zooms, and
 zoomed-in pigs grow eye stalks for everyone else. G opens the gestures (point,
 shake, nod, wave, roll eyes) and keys 1 to 6 are emotes. Each game has its own
-generated music and card sounds, with music and sound toggles. The host can
+generated music and card sounds. Settings (⚙) has music and sound sliders and
+Low, Medium and High graphics (High by default: the full bar and more detailed pigs). The host can
 add bots.
 
 ## Layout
@@ -43,7 +44,8 @@ add bots.
   animation kit. It mirrors the table, has the game's `mode-*.js` module play
   each server event, then eases the props to where the server says they rest.
 - `public/viewmodel.js` draws your own hooves and hand. `public/cardart.js` draws
-  every card face and back, and `public/audio.js` synthesizes the music and sounds.
+  the pig deck, `public/pestcards.js` the plain Pest Poker cards, and `public/audio.js`
+  synthesizes the music and sounds. `public/room.js` builds the bar at each graphics level.
 - `public/pigs.js` builds the pig model and the bacon and skeleton remains. `public/pests.js` builds the pests and crowns.
 - `public/app.js` handles the landing, lobby and HUD. It only offers a move once every animation has finished.
 

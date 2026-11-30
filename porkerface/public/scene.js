@@ -3,15 +3,18 @@
 // to where the model says it rests. reset() rebuilds the mirror from a server view, so the picture never drifts.
 import * as THREE from "three";
 import { makePig, makeSkeleton, makeBacon, pigMods, SEAT_COLORS, PIG_LOOKS } from "./pigs.js";
-import { makePest } from "./pests.js";
+import { pestIconUrl } from "./pesticons.js";
 import { createViewmodel } from "./viewmodel.js";
-import { drawPestCard, drawPestBack, drawPigCard, drawPigBack, CARD_W, CARD_H } from "./cardart.js";
+import { drawPigCard, drawPigBack, CARD_W, CARD_H } from "./cardart.js";
+import { drawPestCardFace, drawPestCardBack, LOOK } from "./pestcards.js";
+import { roundedCard } from "./cardgeo.js";
+import { buildRoom } from "./room.js";
 import pepperMode from "./mode-pepper.js";
 import pestMode from "./mode-pest.js";
 import hsMode from "./mode-hs.js";
 
 const MODES = { pepper: pepperMode, pest: pestMode, hs: hsMode };
-const T = 1.06, SEAT_R = 2.62, TABLE_R = 2.0, BASE_PITCH = 0.47;
+const T = 1.06, SEAT_R = 2.62, BASE_PITCH = 0.47;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const easeIO = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const easeOut = (k) => 1 - Math.pow(1 - k, 3);
@@ -83,7 +86,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 60);
   scene.add(camera);
 
-  buildRoom(scene);
+  let gfx = 2, room = buildRoom(scene, gfx);
   scene.add(new THREE.HemisphereLight(0xffd9a8, 0x1c0f0a, 0.55));
   const lamp = new THREE.SpotLight(0xffc27a, 70, 9, 0.95, 0.55, 1.6);
   lamp.position.set(0, 4.2, 0);
@@ -153,7 +156,8 @@ export function createWorld(canvas, labelsEl, hooks) {
 
   // ---------------------------------------------------------------- seats, pigs, labels
   let seats = [], me = 0, n = 0, mode = null, model = null, vm = null, view = null, myMods = {};
-  const seatAngle = (i) => ((i - me) * Math.PI * 2) / n;
+  // Seats run clockwise seen from above: the pig after you sits on your left.
+  const seatAngle = (i) => (-(i - me) * Math.PI * 2) / n;
   const dirOf = (i) => new THREE.Vector3(Math.sin(seatAngle(i)), 0, Math.cos(seatAngle(i)));
   const sideOf = (i) => { const d = dirOf(i); return new THREE.Vector3(d.z, 0, -d.x); };
   const at = (i, r, side = 0, y = T) => dirOf(i).multiplyScalar(r).add(sideOf(i).multiplyScalar(side)).setY(y);
@@ -170,7 +174,7 @@ export function createWorld(canvas, labelsEl, hooks) {
     n = players.length;
     seats = players.map((p, i) => {
       const color = SEAT_COLORS[p.color ?? p.pig];
-      const pig = makePig(p.pig, color, pigMods(p.name)), root = pig.root;
+      const pig = makePig(p.pig, color, pigMods(p.name), gfx), root = pig.root;
       root.position.copy(dirOf(i).multiplyScalar(SEAT_R));
       root.rotation.y = seatAngle(i) + Math.PI;
       scene.add(root);
@@ -242,7 +246,26 @@ export function createWorld(canvas, labelsEl, hooks) {
     return null;
   }
   function pick(e) { const p = hitOf(e); if (p) hooks.onPick?.(p); }
-  canvas.addEventListener("pointermove", (e) => { if (!drag) canvas.style.cursor = hitOf(e) ? "pointer" : ""; });
+  canvas.addEventListener("pointermove", (e) => { if (!drag) canvas.style.cursor = hitOf(e) ? "pointer" : ""; showTip(e); });
+  canvas.addEventListener("pointerleave", () => showTip(null));
+  // Hover tips: a mesh tagged with userData.tip gets a summary from its mode, as HTML so it reads the same at any graphics level.
+  const tipEl = Object.assign(document.createElement("div"), { className: "table-tip", hidden: true });
+  document.body.append(tipEl);
+  function showTip(e) {
+    let html = null;
+    if (e && !(drag?.moved > 6) && mode) {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const tip = ray.intersectObjects(props.children, true).find((h) => h.object.userData.tip)?.object.userData.tip;
+      if (tip) html = MODES[mode].tip?.(kit, tip) ?? null;
+    }
+    tipEl.hidden = !html;
+    if (!html) return;
+    if (tipEl.dataset.html !== html) { tipEl.innerHTML = html; tipEl.dataset.html = html; }
+    tipEl.style.left = Math.min(e.clientX + 16, innerWidth - tipEl.offsetWidth - 8) + "px";
+    tipEl.style.top = Math.max(8, e.clientY - tipEl.offsetHeight - 12) + "px";
+  }
 
   // ---------------------------------------------------------------- shared materials
   const props = new THREE.Group();
@@ -253,26 +276,25 @@ export function createWorld(canvas, labelsEl, hooks) {
     if (!coasterTex.has(key)) coasterTex.set(key, new THREE.MeshStandardMaterial({ map: canvasTex(256, 256, (g, s) => drawCoaster(g, s, face, color)).tex, roughness: 0.55 }));
     return coasterTex.get(key);
   }
-  const cardEdge = new THREE.MeshStandardMaterial({ color: 0xf3ead8 });
   const backs = {
-    pest: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPestBack(g)).tex, roughness: 0.6 }),
-    pig: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPigBack(g)).tex, roughness: 0.6 }),
+    pest: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPestCardBack(g)).tex, roughness: 0.6, alphaTest: 0.5 }),
+    pig: new THREE.MeshStandardMaterial({ map: canvasTex(CARD_W, CARD_H, (g) => drawPigBack(g)).tex, roughness: 0.6, alphaTest: 0.5 }),
   };
   const faces = new Map();
   const isPig = (info) => "r" in info;
   function cardFace(info) {
     const key = isPig(info) ? `p${info.r}.${info.s}` : info.k + (info.royal ? "*" : "");
     if (!faces.has(key)) {
-      const { tex, canvas: c } = canvasTex(CARD_W, CARD_H, (g) => (isPig(info) ? drawPigCard(g, info) : drawPestCard(g, info)));
-      faces.set(key, { url: null, canvas: c, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5 }) });
+      const { tex, canvas: c } = canvasTex(CARD_W, CARD_H, (g) => (isPig(info) ? drawPigCard(g, info) : drawPestCardFace(g, info)));
+      faces.set(key, { url: null, canvas: c, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.5, alphaTest: 0.5 }) });
     }
     return faces.get(key);
   }
   const backMat = (kind) => backs[kind];
-  const cardGeo = new THREE.BoxGeometry(0.17, 0.004, 0.24);
+  const cardGeo = roundedCard(0.17, 0.24, 0.0146);
   function makeCard(info, kind = info && isPig(info) ? "pig" : "pest") {
     const face = info ? cardFace(info).mat : backs[kind];
-    const m = new THREE.Mesh(cardGeo, [cardEdge, cardEdge, face, backs[kind], cardEdge, cardEdge]);
+    const m = new THREE.Mesh(cardGeo, [face, backs[kind]]);
     m.castShadow = true; m.receiveShadow = true;
     return m;
   }
@@ -347,10 +369,11 @@ export function createWorld(canvas, labelsEl, hooks) {
   const EMO = { laugh: "😂", angry: "😡", shock: "😱", love: "😍", cry: "😭", smug: "😏" };
   function emote(i, e) {
     const s = seats[i];
-    if (s && e.startsWith("pest:")) return pestEmote(s, e.slice(5));
-    if (!s || !EMO[e]) return;
+    const pest = e.startsWith("pest:") && LOOK[e.slice(5)] ? e.slice(5) : null;
+    if (!s || (!EMO[e] && !pest)) return;
     const el = s.label.querySelector(".emote");
-    el.textContent = EMO[e];
+    if (pest) el.innerHTML = `<img src="${pestIconUrl(pest, LOOK[pest].icon)}" alt="">`;
+    else el.textContent = EMO[e];
     el.hidden = false;
     el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
     clearTimeout(s.emoT);
@@ -362,22 +385,6 @@ export function createWorld(canvas, labelsEl, hooks) {
     if (e === "love") emitParticles("spark", (i === me ? at(me, 1.9, 0, T + 0.4) : headOf(i)).add(new THREE.Vector3(0, 0.3, 0)), 10, { color: "#ff6b9a", vy: 0.5 });
     if (e === "cry") { s.pig.droop(0.35); setTimeout(() => s.pig.droop(0), 1800); }
     if (e === "smug") s.pig.nod(0.6);
-  }
-  function pestEmote(s, kind) {
-    hooks.sfx?.("pop");
-    const pest = makePest(kind, false), root = pest.root;
-    const spot = (s.i === me ? at(me, 1.95, 0.85, T + 0.55) : s.root.position.clone().setY(2.35 * s.pig.size * (s.pig.mods?.tall ? 1.85 : 1) + 0.15));
-    root.position.copy(spot);
-    root.lookAt(camera.position.x, spot.y, camera.position.z);
-    root.scale.setScalar(0.01);
-    scene.add(root);
-    live.add(pest);
-    pest.frenzy = 0.6;
-    tween(2.4, (k) => {
-      const pop = k < 0.15 ? k / 0.15 : k > 0.85 ? (1 - k) / 0.15 : 1;
-      root.scale.setScalar(0.45 * Math.min(1, pop * 1.15));
-      root.position.y = spot.y + Math.abs(Math.sin(k * Math.PI * 4)) * 0.08;
-    }, (k) => k).then(() => { scene.remove(root); live.delete(pest); });
   }
   // Gestures move the 3D pig for everyone else; for you they move your hooves or the camera.
   function gesture(i, g, yaw = 0, pitch = 0) {
@@ -456,7 +463,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   const kit = {
     THREE, T, scene, props, camera, tween, wait, easeIO, easeOut, lerp, emitParticles, confetti, settle, snap, quatFrom,
     at, dirOf, sideOf, seatAngle, headOf, heldPos, bubble, callout, setFocus, makeCard, cardFace, backMat, coasterMat,
-    showBacon, showSkeleton, setSpicy, live, hooks,
+    showBacon, showSkeleton, setSpicy, live, hooks, cinematic,
     get seats() { return seats; }, get me() { return me; }, get n() { return n; }, get model() { return model; }, set model(m) { model = m; },
     get view() { return view; }, get vm() { return vm; }, get hidden() { return hidden(); },
     sfx: (name, opt) => hooks.sfx?.(name, opt),
@@ -470,6 +477,7 @@ export function createWorld(canvas, labelsEl, hooks) {
   }
   function reset(v) {
     view = v;
+    cinematic(null);
     props.clear();
     for (const s of seats) restorePig(s);
     setSpicy(null);
@@ -507,7 +515,13 @@ export function createWorld(canvas, labelsEl, hooks) {
 
   // ---------------------------------------------------------------- per-frame
   const clock = new THREE.Clock();
-  let wantLook = { yaw: 0, pitch: BASE_PITCH, zoom: 0 }, lastHandTop = -1;
+  let wantLook = { yaw: 0, pitch: BASE_PITCH, zoom: 0 }, lastHandTop = -1, cine = null;
+  // A short cut-away camera, used when your own pig is the star (it shows your pig and hides your hooves).
+  function cinematic(pos, look) {
+    cine = pos ? { pos: pos.clone(), look: look.clone() } : null;
+    if (seats[me]) seats[me].root.visible = !!cine;
+    vm?.hide(!!cine || me < 0);
+  }
   const camHigh = () => mode && MODES[mode].spectating?.(kit);
   function frame() {
     const raw = Math.min(0.25, clock.getDelta()), dt = Math.min(0.05, raw), t = clock.elapsedTime;
@@ -544,6 +558,7 @@ export function createWorld(canvas, labelsEl, hooks) {
       camera.up.set(Math.sin(roll), Math.cos(roll), 0);
       camera.lookAt(camera.position.clone().add(dir));
       camera.up.set(0, 1, 0);
+      if (cine) { camera.position.lerp(cine.pos, 1); camera.lookAt(cine.look); }
       const fov = baseFov * (1 - cam.zoom * 0.6);
       if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
       const moved = Math.abs(wantLook.yaw - cam.yaw) > 0.03 || Math.abs(wantLook.pitch - cam.pitch) > 0.03 || Math.abs(wantLook.zoom - cam.zoom) > 0.03;
@@ -572,6 +587,7 @@ export function createWorld(canvas, labelsEl, hooks) {
     for (const p of live) p.update(dt);
     if (mode) MODES[mode].frame?.(kit, dt, t, tasks.size === 0);
     stepSpicy(dt, t);
+    room.update(dt, t);
     stepParticles(dt);
     renderer.render(scene, camera);
     placeLabels();
@@ -603,8 +619,22 @@ export function createWorld(canvas, labelsEl, hooks) {
   resize();
   requestAnimationFrame(frame);
 
+  // Graphics level: 0 is the plain bar, 2 (the default) the full bar with sharper shadows and more detailed pigs.
+  function setGraphics(level) {
+    if (level === gfx) return;
+    gfx = level;
+    room.dispose();
+    room = buildRoom(scene, gfx);
+    renderer.setPixelRatio(gfx === 0 ? 1 : gfx === 1 ? Math.min(devicePixelRatio, 1.25) : Math.min(devicePixelRatio, 1.75));
+    lamp.shadow.mapSize.setScalar(gfx === 0 ? 512 : gfx === 1 ? 1024 : 2048);
+    lamp.shadow.map?.dispose();
+    lamp.shadow.map = null;
+    setTable.key = null;
+    resize();
+  }
+
   return {
-    setTable, reset, sync, play, setHand, bubble, emote, gesture, setPickable, setFocus, setSpicy,
+    setTable, reset, sync, play, setGraphics, setHand, bubble, emote, gesture, setPickable, setFocus, setSpicy,
     set fast(v) { fast = v; },
     status(i, text, flags = {}) {
       const s = seats[i];
@@ -622,96 +652,4 @@ export function createWorld(canvas, labelsEl, hooks) {
     look() { return { yaw: cam.yaw, pitch: cam.pitch - BASE_PITCH }; },
     cardImage(info) { const f = cardFace(info); f.url ??= f.canvas.toDataURL("image/png"); return f.url; },
   };
-}
-
-export function buildRoom(scene) {
-  const wood = (w, h, base, line) => canvasTex(w, h, (g) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 32) {
-      g.fillStyle = line; g.fillRect(0, y, w, 2);
-      for (let k = 0; k < 6; k++) { g.fillStyle = `rgba(0,0,0,${0.04 + Math.random() * 0.06})`; g.fillRect(Math.random() * w, y + 4 + Math.random() * 24, 40 + Math.random() * 120, 1.5); }
-    }
-  }).tex;
-  const floorTex = wood(512, 512, "#3b2416", "#21130b");
-  floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-  floorTex.repeat.set(6, 6);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 48), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 }));
-  floor.rotation.x = -Math.PI / 2;
-  floor.receiveShadow = true;
-  scene.add(floor);
-  const wallTex = wood(512, 256, "#2a1a10", "#170d07");
-  wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
-  wallTex.repeat.set(10, 2);
-  wallTex.rotation = Math.PI / 2;
-  const walls = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 6, 40, 1, true), new THREE.MeshStandardMaterial({ map: wallTex, side: THREE.BackSide, roughness: 0.9 }));
-  walls.position.y = 3;
-  scene.add(walls);
-
-  const bar = new THREE.Group();
-  bar.position.set(0, 0, -6.6);
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(7, 1.1, 0.9), new THREE.MeshStandardMaterial({ color: 0x4a2a17, roughness: 0.5 }));
-  counter.position.y = 0.55;
-  const top = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 1.05), new THREE.MeshStandardMaterial({ color: 0x6b3d20, roughness: 0.3 }));
-  top.position.y = 1.12;
-  bar.add(counter, top);
-  const hues = [0x7a2a10, 0x2c6a2a, 0x9a7a20, 0x3a2a6a, 0x8a1a2a, 0xc0a060];
-  for (let shelf = 0; shelf < 3; shelf++) {
-    const plank = new THREE.Mesh(new THREE.BoxGeometry(6.6, 0.06, 0.35), new THREE.MeshStandardMaterial({ color: 0x3a2112 }));
-    plank.position.set(0, 1.8 + shelf * 0.7, -0.75);
-    bar.add(plank);
-    for (let k = 0; k < 16; k++) {
-      const hgt = 0.3 + Math.random() * 0.2, color = hues[(k * 7 + shelf * 3) % hues.length];
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, hgt, 10), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.15, transparent: true, opacity: 0.85 }));
-      b.position.set(-3 + k * 0.4 + Math.random() * 0.1, 1.83 + hgt / 2 + shelf * 0.7, -0.75);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, 0.12, 8), b.material);
-      neck.position.y = hgt / 2 + 0.06;
-      b.add(neck);
-      bar.add(b);
-    }
-  }
-  const glowBar = new THREE.PointLight(0xff8a3a, 8, 6, 1.6);
-  glowBar.position.set(0, 2.6, -0.2);
-  bar.add(glowBar);
-  scene.add(bar);
-
-  for (const [x, z] of [[-5.2, 3.6], [5.4, 3.2], [-5.6, -2.8], [5.8, -3.4]]) {
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 1.1, 20), new THREE.MeshStandardMaterial({ color: 0x5b3820, roughness: 0.8 }));
-    barrel.position.set(x, 0.55, z);
-    for (const y of [-0.35, 0.35]) { const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.51, 0.025, 6, 24), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, metalness: 0.6 })); hoop.rotation.x = Math.PI / 2; hoop.position.y = y; barrel.add(hoop); }
-    scene.add(barrel);
-  }
-  for (const a of [0.9, 2.2, 4.1, 5.4]) {
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 }));
-    bulb.position.set(Math.sin(a) * 7.6, 2.6, Math.cos(a) * 7.6);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow("rgba(255,170,80,0.9)"), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    halo.position.copy(bulb.position);
-    halo.scale.setScalar(1.6);
-    scene.add(bulb, halo);
-  }
-
-  const table = new THREE.Group();
-  const felt = new THREE.Mesh(new THREE.CylinderGeometry(TABLE_R - 0.12, TABLE_R - 0.12, 0.04, 64), new THREE.MeshStandardMaterial({ color: 0x5e1d24, roughness: 0.95 }));
-  felt.position.y = T - 0.02;
-  felt.receiveShadow = true;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(TABLE_R - 0.06, 0.09, 12, 72), new THREE.MeshStandardMaterial({ color: 0x3a1f10, roughness: 0.4 }));
-  rim.rotation.x = Math.PI / 2;
-  rim.position.y = T - 0.01;
-  rim.castShadow = rim.receiveShadow = true;
-  const slab = new THREE.Mesh(new THREE.CylinderGeometry(TABLE_R, TABLE_R - 0.1, 0.12, 64), new THREE.MeshStandardMaterial({ color: 0x4a2814, roughness: 0.6 }));
-  slab.position.y = T - 0.1;
-  slab.castShadow = true;
-  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, T - 0.15, 16), new THREE.MeshStandardMaterial({ color: 0x3a1f10 }));
-  post.position.y = (T - 0.15) / 2;
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.8, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0x2c170b }));
-  foot.position.y = 0.04;
-  table.add(felt, rim, slab, post, foot);
-  scene.add(table);
-
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.45, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x1d3a2a, side: THREE.DoubleSide, roughness: 0.4, metalness: 0.4 }));
-  shade.position.set(0, 4.35, 0);
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe0a0 }));
-  bulb.position.set(0, 4.2, 0);
-  const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 2, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
-  cord.position.set(0, 5.5, 0);
-  scene.add(shade, bulb, cord);
 }

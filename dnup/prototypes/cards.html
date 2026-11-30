@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>DNUP card face prototypes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root { --ink: #1f1d36; --paper: #fbf6ec; --felt: #f1e7d6; font: 15px Nunito, sans-serif; color: var(--ink) }
+body { margin: 0; padding: 24px; background: radial-gradient(circle at 20% 0%, #fff8ea, var(--felt) 60%) }
+h2 { font: 600 20px Fredoka, sans-serif; margin: 26px 0 10px }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end }
+.v1{--h:#f25f5c}.v2{--h:#ff9f1c}.v3{--h:#ffca3a}.v4{--h:#8ac926}.v5{--h:#2ec4b6}.v6{--h:#3a86ff}.v7{--h:#8f5cf7}.v8{--h:#ff6fa3}.v9{--h:#1f9e74}.v10{--h:#7a5c99}
+
+.card { position: relative; width: 92px; height: 140px; border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 0 2px 0 rgba(31,29,54,.15), 0 8px 18px rgba(31,29,54,.18); border: 3px solid #fff; flex: none }
+.idx { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 3px; z-index: 2 }
+.idx.top { top: 6px; left: 7px }
+.idx.bot { bottom: 6px; right: 7px; transform: rotate(180deg) }
+.idx b { font: 700 34px/1 Fredoka, sans-serif; color: var(--ink) }
+.idx i { font: 700 13px/1 Fredoka, sans-serif; font-style: normal; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff }
+.u6 > b, .u9 > b, .u6i > i, .u9i > i { text-decoration: underline 2px; text-underline-offset: 2px }
+.star { position: absolute; z-index: 3; right: 8px; top: 8px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #f2a900; display: grid; place-items: center; font-size: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.25) }
+
+/* A: two tides, halves in each value's colour with a soft diagonal seam */
+.A { background: linear-gradient(160deg, var(--a) 0 46%, var(--b) 54% 100%) }
+
+/* B: paper ribbon, cream card with a swoosh running from the top value to the bottom value */
+.B svg { position: absolute; inset: 0; width: 100%; height: 100% }
+
+/* C: tinted panels, cream card with a pale wash per half and a solid strip by each index */
+.C::before, .C::after { content: ""; position: absolute; left: 0; right: 0; height: 50% }
+.C::before { top: 0; background: linear-gradient(90deg, var(--a) 0 30px, color-mix(in srgb, var(--a) 28%, var(--paper)) 30px) }
+.C::after { bottom: 0; background: linear-gradient(270deg, var(--b) 0 30px, color-mix(in srgb, var(--b) 28%, var(--paper)) 30px) }
+.C .idx b { color: var(--ink) }
+.C .idx.top { left: 3px } .C .idx.bot { right: 3px }
+.C .idx { width: 26px }
+.C .idx b { font-size: 26px }
+
+.lift { transform: translateY(-14px); outline: 3px solid var(--ink); outline-offset: 2px }
+</style></head>
+<body>
+<p>Hand is sorted by the active (upright) number. Each card shows its active number once, upright at top left, with its other number in the badge. The same pair is repeated upside down at bottom right for anyone across the table.</p>
+<div id="out"></div>
+<script>
+const hand = [[1,5,1],[1,7],[2,9],[3,8],[5,2],[6,4],[7,3],[8,10],[9,6],[10,1]];
+const color = v => getComputedStyle(document.querySelector('.v'+v) || document.body).getPropertyValue('--h');
+const idx = (big, small, where) => `<span class="idx ${where} u${big} u${small}i"><b>${big}</b><i>${small}</i></span>`;
+const ribbon = (a, b) => `<svg viewBox="0 0 92 140" preserveAspectRatio="none"><defs><linearGradient id="g${a}-${b}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--a)"/><stop offset="1" stop-color="var(--b)"/></linearGradient></defs><path d="M40 -10 C 95 30, -5 110, 52 150" stroke="url(#g${a}-${b})" stroke-width="30" fill="none" stroke-linecap="round" opacity=".9"/></svg>`;
+const card = (opt, [a, b, star]) => `<span class="card ${opt}" style="--a:var(--c${a});--b:var(--c${b})">${opt === 'B' ? ribbon(a, b) : ''}${idx(a, b, 'top')}${idx(b, a, 'bot')}${star ? '<span class="star">★</span>' : ''}</span>`;
+const vars = Array.from({length: 10}, (_, i) => `--c${i+1}:${['#f25f5c','#ff9f1c','#ffca3a','#8ac926','#2ec4b6','#3a86ff','#8f5cf7','#ff6fa3','#1f9e74','#7a5c99'][i]}`).join(';');
+document.documentElement.style.cssText += vars;
+document.getElementById('out').innerHTML = [['A', 'Two tides'], ['B', 'Paper ribbon'], ['C', 'Tinted panels']].map(([opt, name]) =>
+  `<h2>${opt}. ${name}</h2><div class="row">${hand.map((c, i) => card(opt, c).replace('class="card', i === 3 ? 'class="lift card' : 'class="card')).join('')}</div>`).join('');
+</script>
+</body></html>

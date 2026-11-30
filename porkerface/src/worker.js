@@ -66,7 +66,7 @@ export class Room {
   broadcast() {
     const online = this.online();
     for (const w of this.ctx.getWebSockets()) {
-      try { w.send(JSON.stringify({ type: "state", state: view(this.s, w.deserializeAttachment().id, online) })); } catch {}
+      try { w.send(JSON.stringify({ type: "state", now: Date.now(), state: view(this.s, w.deserializeAttachment().id, online) })); } catch {}
     }
   }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
@@ -152,7 +152,7 @@ export class Room {
       if (now - rate.time > 10000) { rate.time = now; rate.n = 0; }
       this.rate.set(id, rate);
       if (++rate.n > 80) throw Error("Please slow down.");
-      if (a?.type === "sync") return ws.send(JSON.stringify({ type: "state", state: view(this.s, id, this.online()) }));
+      if (a?.type === "sync") return ws.send(JSON.stringify({ type: "state", now: Date.now(), state: view(this.s, id, this.online()) }));
       if (a?.type === "away" && a.on && this.online().includes(this.s.players[a.seat]?.id)) throw Error("That pig is here.");
       const next = structuredClone(this.s), seq = next.seq;
       act(next, id, a, now);

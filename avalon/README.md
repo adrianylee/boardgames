@@ -14,10 +14,10 @@ Local rooms live in memory and close when the server restarts. The Cloudflare Wo
 
 | Query | Table | Reused assets |
 | --- | --- | --- |
-| `?style=coup` | Dossier board with pinned portraits and private files | Coup SVG portrait symbols and palette |
+| `?style=coup` | Dossier board with pinned portraits and private files | Original Avalon SVG portraits per character, night-blue and gold palette |
 | `?style=athlete` | Stadium council with rubber-hose racers | Magical Athlete art kit and actual racer drawings |
 | `?style=blitz` | Stamped card table | Dutch Blitz SVG figures, motifs, and palette |
-| `?style=3d` | Orbitable spatial council with raised Quest tokens and standing cards | Coup portrait objects on CSS 3D stands |
+| `?style=3d` | Orbitable spatial council with raised Quest tokens and standing cards | Avalon portrait objects on CSS 3D stands |
 
 The 3D table supports dragging its empty table area and a keyboard-accessible orbit slider. Action controls stay in a flat panel for readability. Layouts adapt to mobile widths. Private roles can be concealed before handing over a device.
 

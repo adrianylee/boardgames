@@ -2,6 +2,7 @@ import {createRoom,join,act,view,waitingOn,ROLES,QUEST_SIZES,PLOT_DECK_SMALL,PLO
 import {spriteSVG,figureSVG,SUIT} from './art/blitz/art.js';
 import {ATHLETE_IDS} from './art/catalog.js';
 import {cardSymbol,plotSymbol} from './symbols.js';
+import {AVALON_DEFS,roleSVG,seatSVG} from './art/avalon.js';
 
 const $=id=>document.getElementById(id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,9 +10,7 @@ const styles=['coup','athlete','blitz','3d'];
 const style=styles.includes(new URLSearchParams(location.search).get('style'))?new URLSearchParams(location.search).get('style'):'coup';
 document.body.className=style==='3d'?'three':style;
 document.querySelectorAll('#styles a').forEach(a=>a.classList.toggle('active',new URL(a.href).searchParams.get('style')===style));
-const spriteResponse=await fetch('art/coup.svg');
-if(spriteResponse.ok)$('sprites').innerHTML=(await spriteResponse.text())+spriteSVG();
-else $('sprites').innerHTML=spriteSVG();
+$('sprites').innerHTML=AVALON_DEFS+spriteSVG();
 
 let state,demo,seat='demo-0',credentials,socket,reconnectTimer,showPrivate=true,scenario='base',orbit=0;
 const names=['Morgan','Rowan','Ellis','Sage','Ash','Reed','Finley','River','Arden','Wren'];
@@ -57,9 +56,8 @@ $('rules-toggle').onclick=()=>$('rules').showModal();$('close-rules').onclick=()
 function art(index,roleKey=null){
  if(style==='athlete')return `<svg viewBox="-65 -135 130 140" aria-hidden="true">${globalThis.MAArt.racer(ATHLETE_IDS[index%ATHLETE_IDS.length],{bob:false})}</svg>`;
  if(style==='blitz')return figureSVG(index%2===0,SUIT[index%4],'council-figure');
- return `<svg viewBox="0 0 ${roleKey?'100 120':'80 96'}" aria-hidden="true"><use href="#${roleKey?`r-${roleKey}`:`m${index%6}`}" width="${roleKey?100:80}" height="${roleKey?120:96}"/></svg>`;
+ return roleKey?roleSVG(roleKey):seatSVG(index);
 }
-function roleArt(roleKey){return ['assassin','morgana','evilRogue','evilSorcerer','evilMessenger','mordred','minion','brute','lunatic','revealer','trickster','oberon'].includes(roleKey)?'assassin':['percival','cleric','goodRogue','goodSorcerer'].includes(roleKey)?'captain':'duke';}
 const person=id=>state.players.find(p=>p.id===id)?.name??'—';
 const phaseLabels={lobby:'Gather the council',team:'The Leader assembles a Team',vote:'The council votes',quest:'The Quest is under way','charge-vote':'Charge holders cast the first votes',watch:'The Leader assigns the Watch',trap:'One card is set aside',excalibur:'Excalibur changes the outcome',lady:'The Lady examines an allegiance','plot-window':'A Plot card opportunity','plot-distribute':'The Leader distributes Plot cards','plot-immediate':'A Plot takes effect',recruitment:'The Assassin attempts recruitment',assassination:'One final accusation',over:'The council’s fate is decided'};
 function fieldHTML(field){
@@ -85,7 +83,7 @@ function render(){
  html+=`<div class="roster">${state.players.map((p,i)=>{const angle=(i/state.players.length*360-90)*Math.PI/180,x=Math.cos(angle)*39,y=Math.sin(angle)*39;const team=state.team.includes(p.id);const roleLabel=p.role?state.roleNames[p.role]:null;const submitted=state.submissions.includes(p.id);return `<${demo?'button':'div'} class="seat ${p.id===seat?'selected':''} ${state.leader===p.id?'leader':''} ${team?'team':''}" style="--tilt:${(i%3-1)*2}deg;--x:${x.toFixed(1)}%;--y:${y.toFixed(1)}%" ${demo?`data-seat="${esc(p.id)}" aria-label="View ${esc(p.name)}’s seat"`:''}><span class="seat-art">${art(i)}</span><span class="seat-name">${esc(p.name)}${p.id===seat?' · you':''}</span><span class="seat-meta">${roleLabel?esc(roleLabel):submitted?'Card committed':state.voted.includes(p.id)?'Vote cast':team?'On the Team':'Council member'}${state.watch===p.id?' · Watch':''}</span>${team?'<span class="pick">T</span>':''}</${demo?'button':'div'}>`;}).join('')}</div></div>`;
  html+=`<div class="evidence"><h2>${state.phase==='over'?`${esc(state.winner==='good'?'Good':'Evil')} prevails`:state.team.length?'The proposed Team':'The round table'}</h2><p>${state.phase==='over'?esc(state.reason):state.team.length?state.team.map(id=>esc(person(id))).join(' · '):state.phase==='lobby'?'Share your room code, choose any expansions, and deal the roles.':`The Leader is ${esc(person(state.leader))}. Discuss what you know, conceal what you must, and choose who to trust.`}</p>${state.phase==='over'&&state.partialWinners.length?`<p>Partial Rogue victory: ${state.partialWinners.map(id=>esc(person(id))).join(', ')}.</p>`:''}${state.faceup.map(item=>`<span class="tally">${esc(person(item.id))}: ${esc(item.card)}</span>`).join('')}${Object.entries(state.votes).map(([id,vote])=>`<span class="tally ${vote?'approve':'reject'}">${esc(person(id))} ${vote?'approves':'rejects'}</span>`).join('')}<div class="stats"><span>${successes} SUCCESS</span><span>${fails} FAIL</span><span>${state.rejects}/5 REJECTED</span>${state.lady?`<span>LADY: ${esc(person(state.lady))}</span>`:''}</div></div></section>`;
  html+='<aside class="sidebar">';
- if(state.private)html+=`<section class="private-card"><span class="eyebrow">Your allegiance</span>${showPrivate?`<div class="portrait">${art(current,roleArt(state.private.role))}</div><h2>${esc(state.private.roleName)}</h2><span class="alignment">${state.private.team}${state.private.assassin?' · also the Assassin':''}</span><ul>${state.private.information.length?state.private.information.map(info=>`<li>${esc(info)}</li>`).join(''):'<li>You have no additional private knowledge.</li>'}</ul>${state.private.messagesUsed?`<p class="reveal">${state.private.messagesUsed}${state.private.role==='evilMessenger'?'':'/2'} Message cards used</p>`:''}`:'<h2>Keep your role secret</h2><p>Your role and private knowledge are visible only to this seat.</p>'}<button id="private-toggle" class="reveal">${showPrivate?'Conceal private information':'Reveal my role'}</button></section>`;
+ if(state.private)html+=`<section class="private-card"><span class="eyebrow">Your allegiance</span>${showPrivate?`<div class="portrait">${art(current,state.private.role)}</div><h2>${esc(state.private.roleName)}</h2><span class="alignment">${state.private.team}${state.private.assassin?' · also the Assassin':''}</span><ul>${state.private.information.length?state.private.information.map(info=>`<li>${esc(info)}</li>`).join(''):'<li>You have no additional private knowledge.</li>'}</ul>${state.private.messagesUsed?`<p class="reveal">${state.private.messagesUsed}${state.private.role==='evilMessenger'?'':'/2'} Message cards used</p>`:''}`:'<h2>Keep your role secret</h2><p>Your role and private knowledge are visible only to this seat.</p>'}<button id="private-toggle" class="reveal">${showPrivate?'Conceal private information':'Reveal my role'}</button></section>`;
  html+=`<section class="actions"><span class="eyebrow">${esc(name)}’s decision</span><h2>${state.forms.length?'Your move':'The council deliberates'}</h2>${formsHTML()}${state.players[current]?.plots.length?`<div class="plotlist">Held Plot cards: ${state.players[current].plots.map(c=>esc(c.name)).join(', ')}</div>`:''}</section></aside></div>`;
  html+=lobbyHTML();html+=`<details class="log"><summary>Council record</summary><ol>${state.log.map(line=>`<li>${esc(line)}</li>`).join('')}</ol></details>`;
  $('app').innerHTML=html;

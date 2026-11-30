@@ -521,7 +521,7 @@
     "time": "20 min",
     "url": "https://porkerface.beancryptomogul.workers.dev/",
     "bg": "#120a07",
-    "cover": { "type": "image", "src": "covers/porkerface.webp?v=2" }
+    "cover": { "type": "image", "src": "covers/porkerface.webp?v=4" }
   },
   {
     "id": "el-grande",
@@ -575,7 +575,7 @@
     "players": "2–5",
     "time": "20 min",
     "url": "https://dnup.beancryptomogul.workers.dev/",
-    "bg": "#0c1b33",
+    "bg": "#f3e8d3",
     "cover": { "type": "image", "src": "covers/dnup.webp" }
   }
 ]

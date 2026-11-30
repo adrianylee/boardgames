@@ -2,11 +2,12 @@
 // pepper burns. Lowered, the hand is an arc peeking up from the bottom of the screen; raised (Space), the cards lie in
 // flat rows sized to the screen, so even a huge hand stays readable. Cards always draw over the hooves.
 import * as THREE from "three";
+import { roundedCard } from "./cardgeo.js";
 
 const ease = (k, dt) => 1 - Math.exp(-k * dt);
 const lerp = (a, b, k) => a + (b - a) * k;
 const CARD_W = 0.1, CARD_H = 0.14, COASTER_W = 0.12;
-const CARD = new THREE.BoxGeometry(CARD_W, CARD_H, 0.0012), COASTER = new THREE.CylinderGeometry(COASTER_W / 2, COASTER_W / 2, 0.012, 32).rotateX(Math.PI / 2);
+const CARD = roundedCard(CARD_W, CARD_H, CARD_W * 0.086, "z"), COASTER = new THREE.CylinderGeometry(COASTER_W / 2, COASTER_W / 2, 0.012, 32).rotateX(Math.PI / 2);
 const ARM = new THREE.CylinderGeometry(0.045, 0.055, 1, 12).translate(0, 0.5, 0).rotateX(Math.PI / 2);
 const DEPTH = 0.56;
 
@@ -51,7 +52,7 @@ export function createViewmodel(camera, { skin, hoof, thick = 1 }) {
       if (!m || m.userData.face !== x.face) {
         if (m) fan.remove(m);
         const e = overlay(edge), f = overlay(x.face), b = overlay(x.back);
-        m = x.kind === "coaster" ? new THREE.Mesh(COASTER, [e, f, b]) : new THREE.Mesh(CARD, [e, e, e, e, f, b]);
+        m = x.kind === "coaster" ? new THREE.Mesh(COASTER, [e, f, b]) : new THREE.Mesh(CARD, [f, b]);
         m.userData = { face: x.face, pick: { kind: "hand", seat: x.key } };
         m.position.set(0, -0.6, -0.66);
         fan.add(m);
@@ -64,7 +65,8 @@ export function createViewmodel(camera, { skin, hoof, thick = 1 }) {
   // Where every item rests, in camera space, lowered (an arc at the bottom) and raised (flat rows across the screen).
   function slots(n, halfW, halfH, w) {
     const lowered = [], raised = [];
-    const step = n ? Math.min(0.15, 2.1 / n) : 0, R = 0.3, baseY = -halfH + 0.01;
+    // Lowered, only the top edge of the hand peeks in from the bottom of the screen.
+    const step = n ? Math.min(0.15, 2.1 / n) : 0, R = 0.3, baseY = -halfH - CARD_H * 0.36;
     const fit = (k) => (k > 1 ? Math.min(w * 0.82, (halfW * 2 - w - 0.02) / (k - 1)) : 0);
     let rows = 1, perRow = n, gap = fit(n);
     while (rows < 3 && n > 1 && gap < 0.03) { rows++; perRow = Math.ceil(n / rows); gap = fit(perRow); }
