@@ -62,8 +62,8 @@ export const PIECES = { cities: 5, starports: 5, ships: 15, envoys: 10 };
 
 // ---- Map -------------------------------------------------------------------------------------------------
 // Six sectors in a ring, numbered clockwise from the top. Each has a gate (on the inner ring) and three planets,
-// a/b/c in clockwise order. A planet touches its own gate and its neighbours in the same sector, and nothing else:
-// the only way across a sector line is gate to gate.
+// a/b/c in clockwise order. Planets in a sector touch their neighbours; across sector lines they touch unless a
+// rift separates them (rifts lie on the 6|1, 1|2, 3|4 and 4|5 lines).
 const PLANETS = {
   1: [["arms", 2], ["fuel", 1], ["alloy", 2]],
   2: [["psi", 1], ["arms", 1], ["artifact", 2]],
@@ -72,6 +72,7 @@ const PLANETS = {
   5: [["arms", 1], ["artifact", 1], ["psi", 2]],
   6: [["alloy", 1], ["fuel", 2], ["psi", 1]],
 };
+export const RIFTS = [[6, 1], [1, 2], [3, 4], [4, 5]];
 
 export function buildMap() {
   const systems = {};
@@ -89,6 +90,7 @@ export function buildMap() {
     for (const L of "abc") link(`g${s}`, `${s}${L}`);
     link(`${s}a`, `${s}b`);
     link(`${s}b`, `${s}c`);
+    if (!RIFTS.some(([x, y]) => x === s && y === n)) link(`${s}c`, `${n}a`);
   }
   return systems;
 }

@@ -16,14 +16,18 @@ function room(n = 3, opts = { setup: "3-home" }) {
 }
 const clear = (g) => { for (const b of Object.values(g.board)) { b.ships = {}; b.buildings = []; } };
 
-test("map: covered sectors join the gates either side", () => {
+test("map: rifts and out-of-play paths", () => {
   const m = makeMap([2, 5]);
   assert.ok(!m["2a"] && !m["g2"]);
   assert.ok(m.g1.adj.includes("g3"), "gates either side of a covered sector touch");
+  const full = makeMap([]);
+  assert.ok(!full["1c"].adj.includes("2a"), "rift between 1 and 2");
+  assert.ok(full["2c"].adj.includes("3a"), "2c touches 3a");
+  assert.ok(full["5c"].adj.includes("6a"), "5c touches 6a");
 });
 
-// A move may cross a sector line only from gate to gate. Inside a sector a planet reaches its gate and its neighbours.
-test("moves never cross a sector border except gate to gate", () => {
+// Across a sector line a move goes gate to gate, or planet to planet where no rift separates them.
+test("moves cross a sector border only gate to gate or over a thin border", () => {
   const { s, g, id } = room(4, { setup: "4-mix-1" });
   const L = g.initiative, ring = [1, 2, 4, 5, 6];
   g.players[L].hand = ["transit-3"];
@@ -31,7 +35,7 @@ test("moves never cross a sector border except gate to gate", () => {
   const legal = (a, b) => {
     const A = g.map[a], B = g.map[b];
     if (A.kind === "gate" && B.kind === "gate") { const d = Math.abs(ring.indexOf(A.sector) - ring.indexOf(B.sector)); return d === 1 || d === ring.length - 1; }
-    if (A.sector !== B.sector) return false;
+    if (A.sector !== B.sector) { const [p, q] = A.sector < B.sector ? [A, B] : [B, A]; return A.kind === "planet" && B.kind === "planet" && ((p.id === "5c" && q.id === "6a") || (p.id === "2c" && q.id === "3a")); }
     return A.kind === "gate" || B.kind === "gate" || Math.abs(A.index - B.index) === 1;
   };
   let crossings = 0;
@@ -44,7 +48,7 @@ test("moves never cross a sector border except gate to gate", () => {
     if (legal(from, to)) { go(); assert.deepEqual(c.game.board[to].ships[L], [1, 0], `${from} to ${to}`); if (g.map[from].sector !== g.map[to].sector) crossings++; }
     else assert.throws(go, /adjacent/, `${from} to ${to} must be blocked`);
   }
-  assert.equal(crossings, ring.length * 2, "each gate reaches the two gates beside it");
+  assert.equal(crossings, ring.length * 2 + 2, "each gate reaches the two gates beside it, and 5c and 6a touch");
 });
 
 // The faces printed on each die. A roll is reported as { type, face } and drawn from the shared DICE table.

@@ -423,6 +423,6 @@
 #table #tip .r{display:flex;gap:6px;align-items:center;margin-top:2px;color:#c9d1f2}
 #table #tip .r i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
 #table .nudge:disabled{opacity:.3;cursor:default}
-#table .lcard p{color:#1c1814}
+#table .lcard p,#table #decision .lcard p{color:#1c1814}
 #table #frame:has(#battle.open) #decision{visibility:hidden}
 #table #lpop .who{white-space:nowrap}
