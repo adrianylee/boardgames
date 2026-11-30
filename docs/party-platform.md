@@ -1,0 +1,175 @@
+# How the Board Games site works
+
+This explains the lobby platform on the `party-platform-slice` branch: what players see, how the pieces connect, and how each game is handled. It is written for the site owner and for whoever works on the code next. Nothing here is deployed yet.
+
+## In one paragraph
+
+Everyone visits one address, the hub. The hub shows the shelf of 52 games, handles accounts and keeps the lobbies. A signed-in host opens a lobby, friends join with a link (no account needed), and the host picks a game card. When the host starts it, every player's screen switches to that game, played inside the hub page. The game still runs on its own Cloudflare Worker with its own look, rules and sound. When a game ends, the game's Worker tells the hub who won, and the hub updates that game's leaderboard. The host can then bring everyone back to the same lobby and pick another game.
+
+## The pieces
+
+| Piece | Where | What it does |
+| --- | --- | --- |
+| Hub Worker (`boardgames`) | `hub/` | Serves the shelf page, accounts, lobbies and leaderboards. |
+| Accounts and stats database (D1) | `hub/migrations/` | Users, sign-in sessions, matches, results. |
+| Lobby (`Party` Durable Object) | `hub/src/party.js` | One per lobby code. Members, host, chosen game, the running match, the leave vote. |
+| Game Workers | one folder per game | Unchanged games, plus a small lobby entrance and a `result()` function. |
+| The contract | `shared/party/` | Ticket signing, the embed script, the enroll script. Shared by every game. |
+
+```mermaid
+flowchart LR
+  B[Player's browser on the hub page] -- page, sign-in, lobby socket --> H[Hub Worker]
+  H --- D[(D1: users, sessions, matches, results)]
+  H --- P[Party Durable Object per lobby]
+  B -- iframe with a signed ticket --> G[Game Worker]
+  G -- signed result, internal link --> H
+```
+
+## What players see
+
+**Anyone (no account).** Opens the site and sees the shelf exactly as before. Clicking a card opens that game's page with its details. Rankings there are only shown to signed-in players. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does.
+
+**Signed-in player.** Can host lobbies, sees every game's leaderboard, and has Settings: personal record for every game, username, email, password, Google link.
+
+**Host.** Presses "Start a lobby" (right column), copies the invite link, waits for friends to appear in the member list, and clicks a card on the left to pick the game. The lobby panel then shows the game and either "Start <game>" or "Set up <game>" (see below). The host can remove people from the lobby.
+
+**Inside a game.** The shelf disappears and the game fills the page under one standard banner. The banner always shows the hub logo, the game's name, the lobby code, who is playing, the game's own buttons (rules, sound and so on, copied from the game's hidden top bar) and the way back to the lobby. Everything below the banner is the game exactly as it looks on its own site.
+
+## Accounts, usernames and passwords
+
+There are two ways to have an account. Both give the same account; a player can use either or both.
+
+- **Username and password.** Username is 3 to 20 characters (letters, numbers, spaces, dots, dashes, underscores), unique ignoring case. Password is at least 8 characters. Email is optional and only kept for future password recovery. Passwords are never stored: the hub stores a PBKDF2-SHA256 hash (100,000 rounds, random salt per account).
+- **Continue with Google.** One click. The hub uses Google's standard sign-in with PKCE, so it never sees the Google password. A new Google account gets a username made from the player's Google name, and Settings opens so they can change it. A password user can link Google from Settings. Google-only accounts have no password until they set one. This needs a Google Cloud client ID and secret on the hub; without them the button is hidden.
+
+Signing in creates a session that lasts 30 days, held in an HttpOnly cookie. The database keeps only a hash of the session token.
+
+**Changing a username** needs no password. It shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account's internal id, not the name. A game already in progress keeps the old name until the next game. A **password change** needs the current password, unless the account has none yet.
+
+**Not built yet:** "forgot password" emails. That needs an email provider (for example Resend). Until then a password user who forgets their password can only sign in with Google, if they linked it.
+
+## Lobbies
+
+- Only signed-in players can create one. Codes are four capital letters.
+- Up to 20 people can be in a lobby. Names must be unique within the lobby.
+- **The host never changes.** If the host's connection drops, the lobby waits 30 seconds (so a page refresh is harmless), then closes for everyone. Someone makes a new lobby.
+- People who join while a game is running wait in the lobby and are in the next game.
+
+## Picking a game
+
+Every card stays visible. When the host picks one, the lobby checks whether the connected players fit:
+
+| Situation | What happens |
+| --- | --- |
+| Players fit the game's range | Start is enabled. |
+| Fewer than the minimum, game has bots | Start is enabled. A note says bots will fill the remaining seats at the table. |
+| Fewer than the minimum, no bots | Start is disabled. A note says how many more people are needed. |
+| More than the maximum | Start is disabled with "Too many players". Someone leaves or the host removes them. |
+
+## Starting: "Start" games and "Set up" games
+
+Every game has exactly one Start press.
+
+- **Start games (23).** The lobby's Start takes everyone into the game and the game begins by itself as soon as every player's screen has loaded. "Play again" inside the game works the same way.
+  Dice Mogul 2, Azul, Love Letter, Just One, Hot Streak, Magical Athlete, Cliffhoof, Cactus, Egyptian Rat Screw, That's Not a Hat, Halli Galli, Castle Combo, Gobblet, The Mind, The Estates, Coup, Tiny Towns, A Fake Artist Goes to New York, Featherfield, Sandcastle Open, The Crew, Modern Art, DNUP.
+- **Set up games (29).** These have choices to make before play (expansions, maps, teams, modes, adding bots). The lobby button reads "Set up <game>". Everyone lands in the game's own setup screen, where the host chooses and presses the game's own Start.
+  Beananza, Cryptobreak, Quacks All In, Wits & Wagers, Ra, Sea Salt & Paper, Cryptid, Bomb Busters, Spot It!, Shadows in the Forest, Last Call, Faraway, No Thanks!, Wavelength, Scrabble, So Clover!, Long Shot, King of Tokyo, Ticket to Ride, Kaiten Party, Catan, Architects, Dutch Blitz, The Great Dalmuti, Toybox Skirmish, Porkerface, El Grande, Avalon, Voidwake.
+
+Moving a game from one group to the other is one line in `hub/public/games.json` (`"setup": true`). A Start game played from the lobby uses its default options, so for example Coup's two-player draft and Egyptian Rat Screw's slap rules can't be changed unless it is moved to the Set up group.
+
+Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, The Estates, Ticket to Ride, Architects, Sandcastle Open, Porkerface, El Grande, Voidwake.
+
+## Returning to the lobby and switching games
+
+- **After a game ends.** The banner shows "Back to lobby" to the host. One click brings everyone back to the same lobby. Everyone else sees "Game over. The host will bring everyone back." Players can also use the game's own "play again"; each finished game is recorded.
+- **During a game.** Anyone playing can press "Back to lobby…", which starts a vote. It passes when a majority of the players who are connected agree (2 of 2, 2 of 3, 3 of 4, 3 of 5). Once enough players vote Stay that a majority is out of reach, the vote is dropped. A game left this way never counts toward anyone's stats.
+- **Switching games.** Once back in the lobby, the host clicks another card and presses Start (or Set up). Everyone currently connected goes to the new game together, including people who joined while the last game was running. No new link or code is needed.
+
+## Results and leaderboards
+
+Every game has a `result()` function that returns nothing while the game is running and one standard report when it ends:
+
+- **Versus:** a list of sides with their places. Free-for-all games have one side per player; team games have one side per team. Place 1 wins; ties share a place.
+- **Co-op:** the players, and whether the team succeeded.
+
+The hub turns a report into stats with these rules:
+
+- Only accounts get stats. Guests count as real opponents but have no record.
+- **Wins against only bots don't count.** A versus game counts for you only if at least one other person (guest or account) was on another side.
+- **Co-op counts** when at least two people played together.
+- **Abandoned games never count.** That includes games left by vote, games still running when the host returns everyone to the lobby, and games whose lobby closed.
+- Each leaderboard is per game, and per mode where a game has truly different modes. It shows the record (wins and losses, or successes out of games for co-op) and the percentage.
+
+**Co-op success rules:**
+
+| Game | A success is |
+| --- | --- |
+| The Mind | Completing 8 of 12 levels (2 players), 7 of 10 (3), 6 of 8 (4). |
+| Just One | 8 or more of the 13 cards guessed. |
+| Bomb Busters | Winning the mission (an abandoned mission doesn't count). |
+| So Clover! | At least two thirds of the maximum score (chosen here; the game has no pass mark). |
+| The Crew | Each mission attempt is one result: success or failure. |
+| Wavelength, co-op mode | 10 points or more (chosen here; matches the versus target). |
+
+**Team versus games:** Cryptobreak, Avalon (good against evil, with the Rogue rules), Wavelength versus mode, Shadows in the Forest team mode.
+
+**Separate leaderboards by mode:** Wavelength (versus, co-op), Shadows in the Forest (team, solo), Catan (base, Seafarers, Cities & Knights, both), Spot It! (each mini-game), Porkerface (its three games), Last Call (Cards, Dice, Gilded Bid), Cryptid (advanced), Cryptobreak (three-player, laser), Ra (Traders), Beananza (expansion), Wits & Wagers (PvP).
+
+**Games that report more than once per sitting:** Cactus has no final round, so each finished round is one result. The Crew reports each mission attempt. Spot It! tournaments report each mini-game.
+
+**Early endings that never count:** Spot It! stopped games, Quacks games ended early by vote, Dice Mogul 2 voted draws, Bomb Busters abandoned missions, Beananza agreed draws. (A Last Call round with no winner does count, with every player in second place.)
+
+## How the connections work
+
+```mermaid
+sequenceDiagram
+  participant Host as Host's browser (hub page)
+  participant Lobby as Party object (hub)
+  participant DB as D1
+  participant Frame as Game iframe (game's own site)
+  participant Game as Game Worker
+  Host->>Lobby: Start (over the lobby socket)
+  Lobby->>DB: record the match and who is playing
+  Lobby-->>Host: a signed ticket for each player
+  Host->>Frame: load the game with ?ticket=…
+  Frame->>Game: redeem the ticket (party-embed.js)
+  Game-->>Frame: a normal seat for that player
+  Note over Game: everyone is seated from the lobby roster, then the game runs as always
+  Game->>Lobby: signed result, over Cloudflare's internal Worker link
+  Lobby->>DB: write leaderboard rows (once per game)
+  Lobby-->>Host: "Game over", Back to lobby
+```
+
+1. **Lobby socket.** Each player's hub page keeps a WebSocket open to their lobby's Durable Object. Member lists, the chosen game, votes and match state all travel over it.
+2. **Ticket.** When the host starts, the lobby signs one ticket per player. A ticket names the match, the game's room code, the full roster and that player's seat, and expires after 12 hours.
+3. **Embed.** The hub page loads the game's own site in an iframe with the ticket. The game's page loads `party-embed.js` first. It trades the ticket for a seat, saves the seat where that game's client already looks for one, hides the game's own top bar and invite links, and sends the game's buttons up to the hub banner. Then the game's own code starts, unchanged.
+4. **Seating.** The game Worker checks the ticket's signature, builds the room from the roster the first time (the lobby host is the table host) and gives the player a normal seat token. It refuses anyone not on the roster and refuses ordinary joins to a lobby's table.
+5. **Result.** After every move the game Worker checks `result()`. The first time it returns a report, the Worker sends it to the hub through a Cloudflare service binding (an internal Worker-to-Worker link, not the public internet). If delivery fails it retries on the next change at the table. The hub accepts each report once, so a retry can't double-count.
+6. **Back to lobby.** The hub marks the match closed. Anything the game reports after that is ignored.
+
+**Keys.** The hub holds one master secret. Each game holds only its own key, derived from the master, so a leaked game key can't forge tickets or results for any other game. Players' browsers never hold a key, so nobody can fake a win.
+
+**Framing.** Some games used to forbid being shown inside another page. Beananza, Cryptobreak, Dice Mogul 2, Quacks and Cliffhoof now allow the hub's address (`boardgames.beancryptomogul.workers.dev`, assumed from the Worker name). If the hub moves to another address, those games' `_headers` or page headers need the new one.
+
+## Modularity: adding and fixing games safely
+
+- Every game is still its own Worker with its own deploy. The deploy workflow only redeploys folders that changed. A broken deploy breaks only that game's frame inside the hub; the shelf, accounts, lobbies and every other game keep working.
+- Removing `"party": true` from a game in `games.json` takes it out of lobbies at once (its card then opens its own site), without touching the game.
+- Every game's own site still works for standalone tables, exactly as before. Those tables don't use accounts or count toward stats.
+- `hub/test/enrolled.test.js` checks every enrolled game's wiring and its single Start. `hub/scripts/e2e-games.mjs` runs a real lobby through any set of running games (`npm run dev -- <games>` starts just those).
+- **Adding a game:** write its `result()` with a test, run `node shared/party/enroll.mjs <folder>` (or wire the same pieces by hand for a custom worker), set the embed tag in its page, and add `"party": true` to its card. `shared/party/README.md` has the steps.
+
+## Before the first deploy
+
+1. Create the database: `wrangler d1 create boardgames`, then put its id in `hub/wrangler.jsonc`.
+2. Set the hub's master secret: `wrangler secret put PARTY_SECRET` in `hub/`.
+3. Set each game's derived key (command in `shared/party/README.md`).
+4. For Google sign-in: create a Web OAuth client in Google Cloud with `https://<hub address>/api/auth/google/callback` as a redirect URI, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub.
+5. Deploy the hub first (games bind to it), then the games.
+
+## Known limits
+
+- No "forgot password" email yet.
+- Not yet played end to end through the live hub: most games' full playthroughs, the production addresses and Google's real sign-in. Local checks cover seating, single Start, results, renames, voting and game switching.
+- Some games show small seams inside the frame: Set up games show their own setup screen with their own host controls, and a few keep their own small chat or status panels.
+- Faraway reports its winner as soon as the game ends, while the score reveal is still animating.
