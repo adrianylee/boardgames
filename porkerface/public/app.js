@@ -3,6 +3,8 @@
 import { createWorld, drawCoaster } from "./scene.js";
 import { PIG_LOOKS, SEAT_COLORS } from "./pigs.js";
 import { PESTS, claimName } from "./pests.js";
+import { LOOK } from "./pestcards.js";
+import { pestIconUrl } from "./pesticons.js";
 import { createAudio } from "./audio.js";
 import { fontsReady } from "./cardart.js";
 import { rankName } from "./mode-hs.js";
@@ -555,32 +557,33 @@ $("#startBtn").onclick = () => send({ type: "start" });
 
 // ---------------------------------------------------------------- emotes, gestures, sound, keys
 function renderTools() {
-  const pestMode = view?.game?.kind === "pest";
-  $("#pestEmotes").hidden = !pestMode;
-  if (pestMode && !$("#pestEmotes").childElementCount) {
-    const guide = document.createElement("button");
-    guide.className = "guide-btn"; guide.textContent = "🃏"; guide.title = "Card guide"; guide.setAttribute("aria-label", "Card guide");
-    guide.onclick = openGuide;
-    $("#pestEmotes").append(guide);
-    for (const k of KINDS) {
-      const b = document.createElement("button");
-      b.title = PESTS[k].name; b.setAttribute("aria-label", PESTS[k].name);
-      b.style.backgroundImage = `url(${world.cardImage({ k })})`;
-      b.onclick = () => send({ type: "emote", e: "pest:" + k });
-      $("#pestEmotes").append(b);
-    }
-  }
-  if ($("#emotes").childElementCount) return;
+  const pestMode = view?.game?.kind === "pest", royal = !!view?.game?.royal;
+  $("#index").hidden = !pestMode;
+  if ($("#index").dataset.royal !== String(royal)) { $("#index").dataset.royal = royal; $("#indexCards").innerHTML = ""; }
+  if (!pestMode) $("#index").classList.remove("open");
+  // One emote menu: the faces, then in Pest Poker one button per pest, all the same round buttons.
+  const menu = $("#emotes"), want = pestMode ? "pest" : "plain";
+  if (menu.dataset.mode === want) return;
+  menu.dataset.mode = want;
+  menu.innerHTML = "";
   for (const [e, icon] of EMOTES) {
     const b = document.createElement("button");
     b.textContent = icon; b.title = e; b.setAttribute("aria-label", e);
     b.onclick = () => send({ type: "emote", e });
-    $("#emotes").append(b);
+    menu.append(b);
+  }
+  if (pestMode) for (const k of KINDS) {
+    const b = document.createElement("button");
+    b.className = "pest"; b.title = PESTS[k].name; b.setAttribute("aria-label", PESTS[k].name);
+    b.innerHTML = `<img src="${pestIconUrl(k, LOOK[k].icon)}" alt="">`;
+    b.onclick = () => send({ type: "emote", e: "pest:" + k });
+    menu.append(b);
   }
   const g = document.createElement("button");
   g.className = "gesture-btn"; g.textContent = "✋"; g.title = "Gestures (G)"; g.setAttribute("aria-label", "Gestures");
   g.onclick = () => toggleGestures();
-  $("#emotes").append(g);
+  menu.append(g);
+  if ($("#gestures").childElementCount) return;
   $("#gestures").innerHTML = GESTURES.map(([k, icon, label], i) => `<button data-gesture="${k}"><span>${icon}</span>${label}<kbd>${i + 1}</kbd></button>`).join("");
   $("#gestures").querySelectorAll("[data-gesture]").forEach((b) => (b.onclick = () => doGesture(b.dataset.gesture)));
 }
@@ -600,17 +603,17 @@ function syncSettings() {
   $("#sfxVol").value = settings.sfx; $("#sfxOut").textContent = settings.sfx + "%";
   for (const b of document.querySelectorAll("#gfxPick button")) b.classList.toggle("on", Number(b.dataset.gfx) === settings.gfx);
 }
-// The card guide: every Pest Poker card face, drawn on first open.
-function openGuide() {
-  const box = $("#guideCards");
+// The Index: a key to every Pest Poker card in this game, on a tab at the right edge, drawn on first open.
+function toggleIndex() {
+  const box = $("#indexCards");
   if (!box.childElementCount) {
-    const cards = [...KINDS.map((k) => ({ k })), ...KINDS.filter((k) => k !== "spider").map((k) => ({ k, royal: true })), { k: "joker" }, { k: "blank" }];
-    box.innerHTML = cards.map((c) => `<figure><img src="${world.cardImage(c)}" alt=""><figcaption>${c.royal ? "Royal " : ""}${c.k === "joker" ? "Shadow Joker" : c.k === "blank" ? "Nothing" : PESTS[c.k].name}</figcaption></figure>`).join("");
+    const extra = view?.game?.royal ? [...KINDS.filter((k) => k !== "spider").map((k) => ({ k, royal: true })), { k: "joker" }, { k: "blank" }] : [];
+    box.innerHTML = [...KINDS.map((k) => ({ k })), ...extra].map((c) => `<figure><img src="${world.cardImage(c)}" alt=""><figcaption>${c.royal ? "Royal " : ""}${PESTS[c.k].name}</figcaption></figure>`).join("");
   }
-  $("#rules").close();
-  $("#cardGuide").showModal();
+  const open = $("#index").classList.toggle("open");
+  $("#indexTab").setAttribute("aria-expanded", open);
 }
-$("#openGuide").onclick = openGuide;
+$("#indexTab").onclick = toggleIndex;
 $("#settingsBtn").onclick = () => { syncSettings(); $("#settings").showModal(); };
 $("#musicVol").oninput = (e) => { settings.music = Number(e.target.value); audio.unlock(); audio.setMusicVolume(settings.music / 100); localStorage.setItem(KEY.music, settings.music); syncSettings(); };
 $("#sfxVol").oninput = (e) => { settings.sfx = Number(e.target.value); audio.unlock(); audio.setSfxVolume(settings.sfx / 100); localStorage.setItem(KEY.sfx, settings.sfx); syncSettings(); };

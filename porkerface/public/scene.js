@@ -3,10 +3,10 @@
 // to where the model says it rests. reset() rebuilds the mirror from a server view, so the picture never drifts.
 import * as THREE from "three";
 import { makePig, makeSkeleton, makeBacon, pigMods, SEAT_COLORS, PIG_LOOKS } from "./pigs.js";
-import { makePest } from "./pests.js";
+import { pestIconUrl } from "./pesticons.js";
 import { createViewmodel } from "./viewmodel.js";
 import { drawPigCard, drawPigBack, CARD_W, CARD_H } from "./cardart.js";
-import { drawPestCardFace, drawPestCardBack } from "./pestcards.js";
+import { drawPestCardFace, drawPestCardBack, LOOK } from "./pestcards.js";
 import { roundedCard } from "./cardgeo.js";
 import { buildRoom } from "./room.js";
 import pepperMode from "./mode-pepper.js";
@@ -246,7 +246,26 @@ export function createWorld(canvas, labelsEl, hooks) {
     return null;
   }
   function pick(e) { const p = hitOf(e); if (p) hooks.onPick?.(p); }
-  canvas.addEventListener("pointermove", (e) => { if (!drag) canvas.style.cursor = hitOf(e) ? "pointer" : ""; });
+  canvas.addEventListener("pointermove", (e) => { if (!drag) canvas.style.cursor = hitOf(e) ? "pointer" : ""; showTip(e); });
+  canvas.addEventListener("pointerleave", () => showTip(null));
+  // Hover tips: a mesh tagged with userData.tip gets a summary from its mode, as HTML so it reads the same at any graphics level.
+  const tipEl = Object.assign(document.createElement("div"), { className: "table-tip", hidden: true });
+  document.body.append(tipEl);
+  function showTip(e) {
+    let html = null;
+    if (e && !(drag?.moved > 6) && mode) {
+      const r = canvas.getBoundingClientRect();
+      ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      const tip = ray.intersectObjects(props.children, true).find((h) => h.object.userData.tip)?.object.userData.tip;
+      if (tip) html = MODES[mode].tip?.(kit, tip) ?? null;
+    }
+    tipEl.hidden = !html;
+    if (!html) return;
+    if (tipEl.dataset.html !== html) { tipEl.innerHTML = html; tipEl.dataset.html = html; }
+    tipEl.style.left = Math.min(e.clientX + 16, innerWidth - tipEl.offsetWidth - 8) + "px";
+    tipEl.style.top = Math.max(8, e.clientY - tipEl.offsetHeight - 12) + "px";
+  }
 
   // ---------------------------------------------------------------- shared materials
   const props = new THREE.Group();
@@ -350,10 +369,11 @@ export function createWorld(canvas, labelsEl, hooks) {
   const EMO = { laugh: "😂", angry: "😡", shock: "😱", love: "😍", cry: "😭", smug: "😏" };
   function emote(i, e) {
     const s = seats[i];
-    if (s && e.startsWith("pest:")) return pestEmote(s, e.slice(5));
-    if (!s || !EMO[e]) return;
+    const pest = e.startsWith("pest:") && LOOK[e.slice(5)] ? e.slice(5) : null;
+    if (!s || (!EMO[e] && !pest)) return;
     const el = s.label.querySelector(".emote");
-    el.textContent = EMO[e];
+    if (pest) el.innerHTML = `<img src="${pestIconUrl(pest, LOOK[pest].icon)}" alt="">`;
+    else el.textContent = EMO[e];
     el.hidden = false;
     el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
     clearTimeout(s.emoT);
@@ -365,22 +385,6 @@ export function createWorld(canvas, labelsEl, hooks) {
     if (e === "love") emitParticles("spark", (i === me ? at(me, 1.9, 0, T + 0.4) : headOf(i)).add(new THREE.Vector3(0, 0.3, 0)), 10, { color: "#ff6b9a", vy: 0.5 });
     if (e === "cry") { s.pig.droop(0.35); setTimeout(() => s.pig.droop(0), 1800); }
     if (e === "smug") s.pig.nod(0.6);
-  }
-  function pestEmote(s, kind) {
-    hooks.sfx?.("pop");
-    const pest = makePest(kind, false), root = pest.root;
-    const spot = (s.i === me ? at(me, 1.95, 0.85, T + 0.55) : s.root.position.clone().setY(2.35 * s.pig.size * (s.pig.mods?.tall ? 1.85 : 1) + 0.15));
-    root.position.copy(spot);
-    root.lookAt(camera.position.x, spot.y, camera.position.z);
-    root.scale.setScalar(0.01);
-    scene.add(root);
-    live.add(pest);
-    pest.frenzy = 0.6;
-    tween(2.4, (k) => {
-      const pop = k < 0.15 ? k / 0.15 : k > 0.85 ? (1 - k) / 0.15 : 1;
-      root.scale.setScalar(0.45 * Math.min(1, pop * 1.15));
-      root.position.y = spot.y + Math.abs(Math.sin(k * Math.PI * 4)) * 0.08;
-    }, (k) => k).then(() => { scene.remove(root); live.delete(pest); });
   }
   // Gestures move the 3D pig for everyone else; for you they move your hooves or the camera.
   function gesture(i, g, yaw = 0, pitch = 0) {

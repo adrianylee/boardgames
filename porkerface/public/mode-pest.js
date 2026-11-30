@@ -1,7 +1,9 @@
 // Pest Poker on the table: the party cup, face-up rows of pests and the Royal penalty pile. Hands live in the pigs'
 // hooves. Every pest has its own attack when it gets loose.
 import * as THREE from "three";
-import { makePest, claimName } from "./pests.js";
+import { makePest, claimName, PESTS } from "./pests.js";
+import { LOOK } from "./pestcards.js";
+import { pestIconUrl } from "./pesticons.js";
 
 const KIND_ORDER = ["cockroach", "mosquito", "fly", "lice", "rat", "scorpion", "spider", "stinkbug"];
 const FULL = 1.4, MINI = 0.27;
@@ -268,6 +270,7 @@ export default {
       kinds.forEach((kind, slot) => (rows[kind] ?? []).forEach((c, depth) => {
         let m = P.cards.get(c.id);
         if (!m) { m = k.makeCard(c, "pest"); P.cards.set(c.id, m); k.props.add(m); m.position.copy(k.heldPos(i)); }
+        m.userData.tip = { seat: i };
         live.add(c.id);
         targets.set(m, { pos: at(i, 1.5 - depth * 0.06, (slot - (kinds.length - 1) / 2) * 0.19, T + 0.003 + depth * 0.005), quat: quatFrom(false, seatAngle(i) + Math.PI) });
       }));
@@ -285,6 +288,25 @@ export default {
         if (P.penalty.top) { P.penalty.top.position.set(0, T + 0.004 + Math.max(0, M.penalty.n - 1) * 0.004, 0); P.penalty.top.rotation.y = 0.3; k.props.add(P.penalty.top); }
       }
     }
+  },
+  // Hovering a pig's face-up row: who it is and what they have, the pest closest to four first.
+  tip(k, { seat }) {
+    const row = k.model?.rows?.[seat];
+    if (!row?.length) return null;
+    const count = {}, per = {};
+    for (const c of row) {
+      const key = c.k + (c.royal ? "*" : "");
+      count[key] = (count[key] ?? 0) + 1;
+      per[c.k] = (per[c.k] ?? 0) + 1;
+    }
+    const kindOf = (key) => key.replace("*", "");
+    const keys = Object.keys(count).sort((a, b) => per[kindOf(b)] - per[kindOf(a)] || count[b] - count[a]);
+    const name = (k.view?.players?.[seat]?.name ?? "Pig").replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+    const lines = keys.map((key) => {
+      const kind = kindOf(key);
+      return `<li class="${per[kind] >= 3 ? "danger" : ""}"><img src="${pestIconUrl(kind, LOOK[kind]?.icon ?? "#ccc", 48)}" alt=""><b>${count[key]}×</b> ${key.endsWith("*") ? "Royal " : ""}${PESTS[kind]?.name ?? kind}</li>`;
+    });
+    return `<h4>${name}</h4><ul>${lines.join("")}</ul><small>${row.length} face up · four of one pest loses</small>`;
   },
   held(k, i) { return { n: k.model.loser === i ? 0 : k.model.deck[i], kind: "card", mat: k.backMat("pest") }; },
   myItems(k, v) {
@@ -313,21 +335,16 @@ export default {
       case "offer": {
         const s = seats[e.from];
         s.pig.reach(1, new THREE.Euler(-1.5, 0, 0.1, "YXZ"));
-        const src = k.heldPos(e.from);
         M.deck[e.from]--;
         M.cup = { at: e.from };
         await k.settle(0.35);
-        const card = k.makeCard(null, "pest"), p1 = at(e.from, 1.0, 0, T + 0.004);
-        card.rotation.set(Math.PI, k.seatAngle(e.from), 0);
-        k.props.add(card);
+        // No card slides across: the cup comes down on the spot, and for the pig who knows, the mini pest is already inside.
+        const p1 = at(e.from, 1.0, 0, T), c0 = cup.position.clone(), up = p1.clone().setY(T + 0.45);
         k.sfx("cardSlide");
-        await tween(0.45, (t) => { card.position.lerpVectors(src, p1, t); card.position.y += Math.sin(t * Math.PI) * 0.15; });
-        const c0 = cup.position.clone(), up = p1.clone().setY(T + 0.45);
         await tween(0.3, (t) => cup.position.lerpVectors(c0, up, t));
-        await tween(0.25, (t) => cup.position.lerpVectors(up, p1.clone().setY(T), t), k.easeOut);
-        k.sfx("cup");
-        k.props.remove(card);
         if (e.from === k.me) setKnown(knownCard(k));
+        await tween(0.25, (t) => cup.position.lerpVectors(up, p1, t), k.easeOut);
+        k.sfx("cup");
         s.pig.reach(1, null);
         M.cup = { at: e.to };
         callout(e.from, `It's a ${claimName(e.claim)}!`);

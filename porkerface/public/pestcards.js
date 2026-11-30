@@ -3,11 +3,12 @@
 // every corner. No text, so the colours and silhouettes do the identifying.
 import * as THREE from "three";
 import { makePest } from "./pests.js";
+import { drawPestIcon } from "./pesticons.js";
 
 export const CARD_RADIUS = 22;
 const W = 256, H = 360, INK = "#15141c";
 // Panel gradient (top light, bottom dark), an extra glow colour for variation, and the corner silhouette colour.
-const LOOK = {
+export const LOOK = {
   cockroach: { top: "#ffb347", bottom: "#c2361b", glow: "#ffd37a", icon: "#ff5a36" },
   mosquito: { top: "#b8c4f2", bottom: "#2e3f94", glow: "#e2dcff", icon: "#b49cf2" },
   fly: { top: "#9df0ee", bottom: "#127c94", glow: "#e6fffd", icon: "#3fd4e4" },
@@ -34,20 +35,11 @@ function snapshot(info, view) {
     rig = { renderer, scene, cam };
   }
   const { renderer, scene, cam } = rig, pest = makePest(info.k, info.royal);
-  if (view === "icon") {
-    // A flat silhouette seen from above, tinted the pest's corner colour.
-    const flat = new THREE.MeshBasicMaterial({ color: LOOK[info.k].icon });
-    pest.root.traverse((o) => { if (o.isMesh) o.material = flat; });
-    cam.position.set(0, 2.5, 0.001);
-    cam.lookAt(0, 0, 0);
-    cam.fov = 26;
-  } else {
-    if (info.k === "rat" || info.k === "scorpion") pest.root.scale.setScalar(0.8);
-    pest.root.rotation.y = -0.55;
-    cam.position.set(0.95, 1.05, 1.5);
-    cam.lookAt(0, 0.26, 0);
-    cam.fov = 30;
-  }
+  if (info.k === "rat" || info.k === "scorpion") pest.root.scale.setScalar(0.8);
+  pest.root.rotation.y = -0.55;
+  cam.position.set(0.95, 1.05, 1.5);
+  cam.lookAt(0, 0.26, 0);
+  cam.fov = 30;
   cam.updateProjectionMatrix();
   pest.update(0.3);
   scene.add(pest.root);
@@ -58,7 +50,27 @@ function snapshot(info, view) {
   c.getContext("2d").drawImage(renderer.domElement, 0, 0);
   return c;
 }
-const icons = new Map(), arts = new Map();
+const arts = new Map();
+
+// Crops the render to the pest itself and adds a dark ink outline, like the drawn originals.
+function inked(src) {
+  const d = src.getContext("2d").getImageData(0, 0, src.width, src.height).data;
+  let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (d[(y * src.width + x) * 4 + 3] > 20) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const w = Math.max(1, x1 - x0 + 1), h = Math.max(1, y1 - y0 + 1), pad = 6;
+  const out = document.createElement("canvas");
+  out.width = w + pad * 2; out.height = h + pad * 2;
+  const g = out.getContext("2d"), ink = document.createElement("canvas");
+  ink.width = out.width; ink.height = out.height;
+  const ig = ink.getContext("2d");
+  ig.drawImage(src, x0, y0, w, h, pad, pad, w, h);
+  ig.globalCompositeOperation = "source-in";
+  ig.fillStyle = "#15121c";
+  ig.fillRect(0, 0, ink.width, ink.height);
+  for (let a = 0; a < 8; a++) g.drawImage(ink, Math.cos(a * Math.PI / 4) * 3, Math.sin(a * Math.PI / 4) * 3);
+  g.drawImage(src, x0, y0, w, h, pad, pad, w, h);
+  return out;
+}
 const cached = (map, key, make) => map.get(key) ?? map.set(key, make()).get(key);
 
 const seeded = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
@@ -116,12 +128,11 @@ export function drawPestCardFace(g, info) {
     g.fillText("?", W / 2, H / 2);
     g.textBaseline = "alphabetic";
   } else {
-    const art = cached(arts, k + (info.royal ? "*" : ""), () => snapshot({ ...info, k }, "art"));
-    g.shadowColor = "rgba(10,8,20,0.55)";
-    g.shadowOffsetX = 4;
-    g.shadowOffsetY = 6;
-    g.drawImage(art, (W - 250) / 2, 62, 250, 250);
-    g.shadowColor = "transparent";
+    // Scaled to sit wholly inside the torn panel, with a margin, whatever the pest's shape.
+    const art = cached(arts, k + (info.royal ? "*" : ""), () => inked(snapshot({ ...info, k }, "art")));
+    const boxW = 164, boxH = 200, scale = Math.min(boxW / art.width, boxH / art.height);
+    const aw = art.width * scale, ah = art.height * scale;
+    g.drawImage(art, (W - aw) / 2, 64 + (H - 128 - ah) / 2, aw, ah);
   }
   g.restore();
   g.lineWidth = 3;
@@ -130,14 +141,8 @@ export function drawPestCardFace(g, info) {
   g.stroke();
 
   if (k !== "blank") {
-    const icon = cached(icons, k, () => snapshot({ k }, "icon")), s = 46;
-    for (const [x, y, r] of [[8, 8, 0], [W - 8 - s, 8, 0], [8, H - 8 - s, Math.PI], [W - 8 - s, H - 8 - s, Math.PI]]) {
-      g.save();
-      g.translate(x + s / 2, y + s / 2);
-      g.rotate(r);
-      g.drawImage(icon, -s / 2, -s / 2, s, s);
-      g.restore();
-    }
+    const s = 40;
+    for (const [x, y, r] of [[8, 8, 0], [W - 8 - s, 8, 0], [8, H - 8 - s, Math.PI], [W - 8 - s, H - 8 - s, Math.PI]]) drawPestIcon(g, k, x, y, s, look.icon, r);
   }
 }
 
