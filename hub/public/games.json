@@ -651,7 +651,6 @@
     "players": "1–8",
     "time": "45 min",
     "url": "https://sandcastle-open.beancryptomogul.workers.dev/",
-    "dev": "Lots of bugs, in development",
     "bg": "#f1d9a6",
     "theme": "#bfe9f0",
     "cover": { "type": "image", "src": "covers/challengers.webp" }

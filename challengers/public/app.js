@@ -55,14 +55,26 @@ function trainerChip(pi) {
   return `<span class="trchip${t.used ? ' used' : ''}" data-id="tr:${t.id}">${esc(trainerName(t.id))}${flips ? `<i>${t.used ? 'flipped' : 'flip ready'}</i>` : ''}</span>`;
 }
 
+const peekRow = (pw, name, tag, text) => `<div class="sprow"><b class="pw">${pw}</b><span class="nm">${esc(name)}</span><span class="lv">${esc(tag)}</span><p>${esc(text)}</p></div>`;
+function setPeek(k) {
+  const rows = Object.values(DEFS).filter((d) => d.set === k).map((d) => {
+    const I = info(d.id), t = I.text;
+    return peekRow(d.pow, I.name, `${d.lvl} x${d.copies}`, t ? `${t.when ? t.when + ': ' : ''}${t.text}` : 'No ability.');
+  });
+  return `<div class="setpeek"><h4>${esc(SETS[k][0])}</h4>${rows.join('')}</div>`;
+}
+function trainersPeek() {
+  const rows = TRAINERS.map((t) => { const x = trainerText(t); return peekRow('T', trainerName(t.id), t.flip ? 'flip' : 'always', [...x.always, x.flip && `Flip: ${x.flip}`].filter(Boolean).join(' ')); });
+  return `<div class="setpeek wide"><h4>Trainers Expansion</h4>${rows.join('')}</div>`;
+}
 // ---------- hover / tap peek ----------
 const peek = $('#peek');
 let peekT = 0;
 function showPeek(id, x, y) {
   clearTimeout(peekT);
   if (!id) { peek.hidden = true; return; }
-  peek.innerHTML = id.startsWith('tr:') ? trainerCard(id.slice(3)) : bigCard(id); peek.hidden = false;
-  const w = 230, h = peek.offsetHeight || 330;
+  peek.innerHTML = id.startsWith('tr:') ? trainerCard(id.slice(3)) : id.startsWith('set:') ? setPeek(id.slice(4)) : id === 'trainers' ? trainersPeek() : bigCard(id); peek.hidden = false;
+  const w = peek.offsetWidth || 230, h = peek.offsetHeight || 330;
   const left = x + 18 + w > innerWidth ? Math.max(8, x - w - 18) : x + 18;
   peek.style.left = left + 'px'; peek.style.top = Math.max(8, Math.min(innerHeight - h - 8, y - h / 2)) + 'px';
 }
@@ -219,12 +231,12 @@ function renderLobby() {
     ${host ? '' : '<p class="muted">Only the host can change these.</p>'}
     <label class="switch"><input type="checkbox" data-act="base"${o.base ? ' checked' : ''}${dis}> Add the six original base-game sets</label>
     <h3>Basic set</h3>
-    <div class="seg"><button data-act="basic" data-v="R" aria-pressed="${o.basic === 'R'}"${dis}>Sunburst</button><button data-act="basic" data-v="Y" aria-pressed="${o.basic === 'Y'}"${host && o.base ? '' : ' disabled'}>Boardwalk</button></div>
+    <div class="seg"><button data-act="basic" data-id="set:R" data-v="R" aria-pressed="${o.basic === 'R'}"${dis}>Sunburst</button><button data-act="basic" data-id="set:Y" data-v="Y" aria-pressed="${o.basic === 'Y'}"${host && o.base ? '' : ' disabled'}>Boardwalk</button></div>
     <p class="muted" style="font-size:14px">${o.basic === 'R' ? 'Sunburst cards count as every set.' : 'Boardwalk is the base game’s basic set.'}</p>
     <h3>Pick 5 sets <span class="muted">(${o.sets.length} of 5)</span> ${host ? '<button class="btn sm alt" data-act="random">Shuffle</button>' : ''}</h3>
-    <div class="setgrid">${groups.map((k) => `<button class="setchip" style="--c:${SETS[k][1]}" data-act="set" data-v="${k}" aria-pressed="${o.sets.includes(k)}"${dis}><i></i>${esc(SETS[k][0])}${SET_GROUPS.base.includes(k) ? ' <span class="muted" style="font-weight:500;font-size:12px">base</span>' : ''}</button>`).join('')}</div>
+    <div class="setgrid">${groups.map((k) => `<button class="setchip" style="--c:${SETS[k][1]}" data-act="set" data-id="set:${k}" data-v="${k}" aria-pressed="${o.sets.includes(k)}"${dis}><i></i>${esc(SETS[k][0])}${SET_GROUPS.base.includes(k) ? ' <span class="muted" style="font-weight:500;font-size:12px">base</span>' : ''}</button>`).join('')}</div>
     <h3>Expansion</h3>
-    <label class="switch"><input type="checkbox" data-act="trainers"${o.trainers ? ' checked' : ''}${dis}> Trainers Expansion (16 cards)</label>
+    <label class="switch" data-id="trainers"><input type="checkbox" data-act="trainers"${o.trainers ? ' checked' : ''}${dis}> Trainers Expansion (16 cards)</label>
     <p class="muted" style="font-size:14px">${o.trainers ? `${n === 1 ? 'You pick one of the 16 trainers in round 1.' : `Everyone is dealt ${n <= 5 ? 3 : 2} trainers in round 1 and keeps one.`} A trainer bends a rule for you all tournament, or has a flip ability you can use once per match.${n % 2 ? ' Robo-Crab gets one more Crab Drone and no trainer.' : ''}` : 'Off. Turn it on to give every player a trainer with a rule of their own.'}</p>
     <h3>Robo-Crab strength</h3>
     <div class="seg">${[1, 2, 3, 4, 5].map((v) => `<button data-act="robot" data-v="${v}" aria-pressed="${o.robotLevel === v}"${dis}>${v}</button>`).join('')}</div>
@@ -299,13 +311,13 @@ function evText(m, e) {
   const who = (si) => pname(m.sides[si].pi), you = (si) => m.sides[si].pi === G.me, vb = (si, a, b) => `${who(si)} ${you(si) ? a : b}`;
   switch (e.t) {
     case 'open': return `${vb(e.side, 'reveal', 'reveals')} first.`;
-    case 'reveal': return `${vb(e.side, 'reveal', 'reveals')} <b>${esc(nameOfU(e.u))}</b>.`;
+    case 'reveal': return `${vb(e.side, 'reveal', 'reveals')} <b${UID.has(e.u) ? ` data-id="${UID.get(e.u)}"` : ''}>${esc(nameOfU(e.u))}</b>.`;
     case 'flag': return e.need === 0 ? `${vb(e.side, 'plant', 'plants')} the pennant with ${e.have}.` : `${vb(e.side, 'take', 'takes')} the pennant: ${e.have} beats ${e.need}.`;
     case 'short': return `${who(e.side)}: ${e.have} of ${e.need}. Keep going.`;
     case 'bench': return `${plural(e.us.length, 'card')} to ${you(e.side) ? 'your' : who(e.side) + '’s'} beach chairs.`;
     case 'fans': return `${vb(e.side, 'get', 'gets')} ${plural(e.v, 'fan')}.`;
     case 'ask': return `${vb(e.side, 'are', 'is')} choosing…`;
-    case 'flip': return `${vb(e.side, 'flip', 'flips')} <b>${esc(trainerName(e.id))}</b>.`;
+    case 'flip': return `${vb(e.side, 'flip', 'flips')} <b data-id="tr:${e.id}">${esc(trainerName(e.id))}</b>.`;
     case 'over': return `<b>${vb(e.winner, 'win', 'wins')}.</b> ${who(1 - e.winner)} ${esc(e.reason)}`;
     default: return '';
   }
@@ -380,7 +392,7 @@ const FX_TITLE = {
 function promptHTML(m, si) {
   const p = m.prompt, key = `${m.id}:${m.ev.at(-1)?.n}`;
   if (selKey !== key) { selKey = key; sel = []; }
-  const src = p.src != null ? `<b>${esc(nameOfU(p.src))}</b>: ` : p.trainer ? `<b>${esc(trainerName(p.trainer))}</b>: ` : '';
+  const src = p.src != null ? `<b${UID.has(p.src) ? ` data-id="${UID.get(p.src)}"` : ''}>${esc(nameOfU(p.src))}</b>: ` : p.trainer ? `<b data-id="tr:${p.trainer}">${esc(trainerName(p.trainer))}</b>: ` : '';
   const box = (title, body, btns = '') => `<div class="prompt"><h4>${src}${title}</h4>${body}<div class="row">${btns}</div></div>`;
   switch (p.k) {
     case 'topOrBottom': {
