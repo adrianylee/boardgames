@@ -278,3 +278,9 @@ export function view(s, id, online = []) {
       cubes: s.pieces.flat().filter((x) => x.p === i && x.k === "cube").length, discs: s.pieces.flat().filter((x) => x.p === i && x.k === "disc").length })),
   };
 }
+
+// Party stats: whoever found the habitat wins and everyone else shares 2nd. Advanced clues rank on their own board.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: s.options.advanced ? "advanced" : null, sides: s.players.map((p, i) => ({ players: [p.id], place: i === s.winner ? 1 : 2 })) };
+}

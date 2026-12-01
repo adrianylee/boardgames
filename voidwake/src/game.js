@@ -1221,7 +1221,7 @@ export function useCard(s, g, p, a) {
       log(g, `${nm(g, p)} discards ${cardName(c)} to place a ship in every gate.`);
       break;
     }
-    case "brig-keepers": case "outriders": case "marshals": threeShips(); break;
+    case "brig-jailers": case "outriders": case "marshals": threeShips(); break;
     case "loyal": if (c !== "s15") fail("That card has no prelude ability."); threeShips(); break;
     case "web-agents": {
       if (T.acts > 0) fail("Seize before anything else in your prelude.");

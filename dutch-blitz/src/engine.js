@@ -184,3 +184,9 @@ export function view(s, id, online = [], now = Date.now()) {
     events: s.events,
   };
 }
+
+// Party stats: the game ends when a round takes someone to the target; everyone is ranked by total, ties share a place.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: null, sides: s.players.map((p) => ({ players: [p.id], place: 1 + s.players.filter((q) => q.total > p.total).length })) };
+}

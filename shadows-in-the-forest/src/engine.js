@@ -332,3 +332,16 @@ export function view(s, id, online = []) {
     players: s.players.map((p, i) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, role: s.phase === "lobby" ? null : i === lampOwner ? "seeker" : "shadow" })),
   };
 }
+
+// Party stats: team games rank two sides, the lantern against the Shadowlings. Solo games rank every body by its
+// score. The mode comes from the winner, since the host can switch the table's mode again once a game is over.
+const seatId = (s, x) => (x.owner >= 0 ? s.players[x.owner].id : `bot:${x.bot.name}`);
+export function result(s) {
+  if (s.phase !== "over") return null;
+  if (s.winner === "solo") return { kind: "versus", mode: "solo", sides: s.sh.map((x) => ({ players: [seatId(s, x)], place: 1 + s.sh.filter((o) => o.score > x.score).length })) };
+  const lantern = s.seekerBot ? `bot:${s.seekerBot.name}` : s.players[s.seeker].id;
+  return { kind: "versus", mode: "team", sides: [
+    { players: [lantern], place: s.winner === "seeker" ? 1 : 2 },
+    { players: s.sh.map((x) => seatId(s, x)), place: s.winner === "shadows" ? 1 : 2 },
+  ] };
+}

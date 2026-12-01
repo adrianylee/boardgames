@@ -14,7 +14,7 @@
 <main id="home" class="screen" hidden>
   <div class="card-panel">
     <h1>Spot it!</h1>
-    <p class="lede">Any two cards share exactly one symbol. Be the first to find it.</p>
+    <p class="lede">Any two cards share exactly one symbol. Be the first to find it, or start a table on your own and race the clock in Time Trial.</p>
     <form id="seatForm" autocomplete="off">
       <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Juno"></label>
       <label>Room code <span class="opt">(blank to start a new table)</span><input id="codeInput" maxlength="4" placeholder="ABCD"></label>
@@ -37,7 +37,7 @@
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 <script src="/footprints.js"></script>
 <script src="/symbols.js"></script>
-<script src="/app.js"></script>
+<script src="/party-embed.js" data-app="/app.js" data-seat="local:si-seat-{code}" data-room-param data-status="#modeTag, #tourTag" data-hide=".invite"></script>
 <script src="/legal.js" data-game="Spot It!" data-publisher="Zygomatic or Asmodee" data-buy="https://www.miniaturemarket.com/Spot-It-Classic-Pocket/ASMSP104" defer></script>
 </body>
 </html>

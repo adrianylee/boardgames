@@ -1,6 +1,7 @@
 // Room plumbing in the house pattern (catan/src/worker.js): one SQLite Durable Object per room, WebSocket play.
 // The rules engine is ./engine.js; ./table.js holds the seats, the shared log and the bots for one game.
-import { startTable, act, setAuto, autoDue, autoStep, seatFrame, waitingOn, pidOf } from './table.js';
+import { startTable, act, setAuto, autoDue, autoStep, seatFrame, waitingOn, pidOf, result } from './table.js';
+import { verify, seatRoom, trackResult, flushResults } from '../../shared/party/server.js';
 import { MIN_SEATS, MAX_SEATS } from '../public/scenario.js';
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -18,6 +19,10 @@ export default {
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     if (req.headers.get('Origin') && req.headers.get('Origin') !== url.origin) return json({ error: 'Origin rejected' }, 403);
     try {
+      if (url.pathname === '/api/party/seat' && req.method === 'POST') {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: 'POST', body: JSON.stringify(ticket) }));
+      }
       if (url.pathname === '/api/create' && req.method === 'POST') {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join('');
@@ -87,7 +92,9 @@ export class Room {
     if (!this.record) return;
     const r = this.record, due = r.game && !r.stuck ? autoDue(r.game) : null, now = Date.now();
     r.autoAt = due === null ? null : r.autoAt ?? now + due;
+    if (r.party) trackResult({ party: r.party, state: r.game }, result);
     await this.ctx.storage.put('room', r);
+    if (r.party?.outbox.length) { await flushResults(r, this.env); await this.ctx.storage.put('room', r); }
     // Bots wait while nobody is connected, so a table left alone does not play itself out.
     await this.ctx.storage.setAlarm(r.autoAt && this.online().length ? Math.max(r.autoAt, now + 10) : now + IDLE_ALARM);
   }
@@ -128,6 +135,19 @@ export class Room {
         await this.persist();
         return this.seat(id, token);
       }
+      if (action === 'party') {
+        const t = await req.json();
+        if (!this.record) {
+          const lobby = seatRoom(t, { createRoom: (c, name, id) => newLobby(c, id, name), join: (l, name, id) => joinLobby(l, id, name) });
+          this.record = { lobby, game: null, gameNo: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        }
+        if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
+        if (this.seatOf(t.you) < 0) return json({ error: 'You are not seated in this game.' }, 403);
+        const token = crypto.randomUUID() + crypto.randomUUID();
+        this.record.sessions[await hash(token)] = t.you;
+        await this.persist();
+        return this.seat(t.you, token);
+      }
       if (!this.record) return json({ error: 'That table does not exist or has closed.' }, 404);
       if (action === 'join' || action === 'resume') {
         if (req.method !== 'POST') return json({ error: 'POST required' }, 405);
@@ -137,6 +157,7 @@ export class Room {
           if (!id || this.seatOf(id) < 0) return json({ error: 'This seat has expired.' }, 403);
           return this.seat(id, b.token);
         }
+        if (this.record.party) return json({ error: 'This table belongs to a lobby. Ask the host for the lobby link.' }, 403);
         const name = cleanName(b.name);
         if (!name || name.length > 20) return json({ error: 'Use a name of 1–20 characters.' }, 400);
         if (this.record.game) return json({ error: 'This game has already started.' }, 400);
@@ -210,6 +231,7 @@ export class Room {
           r.game = null; r.cheer = r.nudge = r.stuck = null;
         } else if (!r.game) {
           if (!LOBBY[a?.type]) fail('The game has not started.');
+          if (r.party && (a.type === 'kick' || a.type === 'leave')) fail('Seats at a lobby table come from the lobby.');
           gone = LOBBY[a.type](r, id, a) ?? null;
         } else if (a?.type === 'auto') {
           setAuto(r.game, pidOf(r.game, id), a.on);

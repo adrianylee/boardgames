@@ -1,0 +1,13 @@
+{
+  "name": "boardgames-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test test/*.test.js",
+    "deploy": "npm test && wrangler d1 migrations apply boardgames --remote && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.162.0"
+  }
+}

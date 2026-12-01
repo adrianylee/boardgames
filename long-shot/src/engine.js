@@ -801,3 +801,10 @@ export function botMove(s, seat, rng = Math.random) {
   const { score, ...a } = c;
   return { type: "act", ...a };
 }
+
+// Party stats: one side per player, ranked by the engine's own totals; the engine's winners share 1st.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const { rows, winners } = s.result;
+  return { kind: "versus", mode: null, sides: rows.map((r) => ({ players: [s.players[r.seat].id], place: winners.includes(r.seat) ? 1 : 1 + rows.filter((q) => q.total > r.total).length })), scores: Object.fromEntries(rows.map((r) => [s.players[r.seat].id, r.total])) };
+}

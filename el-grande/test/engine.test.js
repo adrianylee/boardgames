@@ -1,337 +1,275 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, getPlayerView, scoreLocation, assertInvariants } from '../src/engine.js';
+import { createGame, applyAction, getPlayerView, scoreLocation, assertInvariants, legalCommands, awaitingPlayers, result } from '../src/engine.js';
 import { createScenarioPack, validatePack } from '../src/content.js';
+import { createBasePack } from '../src/base-pack.js';
+import { chooseCommand, playBot } from '../src/bots.js';
+import { IDS, STANDARD, act, arrange, at, bid, game, playOut, ready, rng, skipTurn, who } from './helpers.js';
 
-const ids = ['a', 'b', 'c', 'd'];
-const start = (count = 4, options = {}) => createGame(ids.slice(0, count), { pack: createScenarioPack(), seed: 42, ...options });
-const command = (s, id, c) => applyAction(s, id, c);
-function bid(s, values = [9, 8, 7, 6]) {
-  const first = s.firstPlayer;
-  for (let i = 0; i < s.players.length; i++) s = command(s, s.players[(first + i) % s.players.length].id, { type: 'play-power', value: values[i] });
-  return s;
-}
-const current = s => s.players[s.turnOrder[s.turnIndex]].id;
-function turn(s, options = {}) {
-  const id = current(s);
-  s = command(s, id, { type: 'recruit', count: options.recruit ?? 0 });
-  const chosen = options.cardId ? s.openCards.find(c => c.id === options.cardId) : s.openCards.find(c => c.effect.kind !== 'king');
-  s = command(s, id, { type: 'choose-action', cardId: chosen.id, order: options.order ?? 'place-first' });
-  if (s.phase === 'place') s = command(s, id, { type: 'place', placements: options.placements ?? [] });
-  s = command(s, id, { type: 'special', ...(options.special ?? { skip: true }) });
-  if (s.phase === 'place') s = command(s, id, { type: 'place', placements: options.placements ?? [] });
-  return s;
-}
-function withEffect(kind, extra = {}) {
-  const pack = createScenarioPack();
-  for (const stack of pack.stacks.slice(0, 4)) for (const c of stack) c.effect = { kind, ...extra };
-  return pack;
-}
-function selectSpecial(s, kind, extra = {}) {
-  s = bid(s);
-  const id = current(s);
-  s = command(s, id, { type: 'recruit', count: 0 });
-  s = command(s, id, { type: 'choose-action', cardId: s.openCards.find(c => c.effect.kind === kind).id, order: 'special-first' });
-  return [s, id];
-}
-function setPieces(s, location, counts) {
-  for (const p of s.players) {
-    const old = s.regions.find(r => r.id === location).pieces[p.id];
-    s.regions.find(r => r.id === location).pieces[p.id] = counts[p.id] ?? 0;
-    p.province += old - (counts[p.id] ?? 0);
+const first = s => s.regions.map(r => [r.id, r.scores[0]]);
+
+test('the base pack is the real Spain board and the 45-card deck', () => {
+  const pack = createBasePack();
+  assert.equal(pack.mode, 'base');
+  assert.deepEqual(pack.regions.map(r => r.name), ['Galicia', 'Pais Vasco', 'Aragon', 'Cataluna', 'Castilla la Vieja', 'Castilla la Nueva', 'Valencia', 'Sevilla', 'Granada']);
+  assert.deepEqual(first(pack), [['galicia', 4], ['pais-vasco', 5], ['aragon', 5], ['cataluna', 4], ['castilla-vieja', 6], ['castilla-nueva', 7], ['valencia', 5], ['sevilla', 4], ['granada', 6]]);
+  assert.deepEqual(pack.regions.find(r => r.id === 'castilla-vieja').neighbors.sort(), ['aragon', 'castilla-nueva', 'galicia', 'pais-vasco']);
+  assert.deepEqual(pack.castilloScores, [5, 3, 1]);
+  assert.deepEqual(pack.scoringTiles, [[8, 4, 0], [4, 0, 0]]);
+  assert.deepEqual(pack.stacks.map(s => s.length), [11, 11, 11, 11, 1]);
+  assert.deepEqual(pack.stacks.map(s => [...new Set(s.map(c => c.placements))]), [[1], [2], [3], [4], [5]]);
+  assert.deepEqual(Object.values(pack.recruitment), [5, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 0, 0]);
+});
+
+test('validatePack accepts 10 or 11 cards per stack and rejects malformed content', () => {
+  const ten = createBasePack(); ten.stacks = ten.stacks.map((s, i) => i < 4 ? s.slice(0, 10) : s);
+  assert.equal(validatePack(ten), ten);
+  const twelve = createBasePack(); twelve.stacks[0].push({ ...twelve.stacks[0][0], id: 'extra' });
+  assert.throws(() => validatePack(twelve), /10 or 11/);
+  const unknown = createBasePack(); unknown.stacks[0][0].effect = { kind: 'infiltration' };
+  assert.throws(() => validatePack(unknown), /Unsupported/);
+  const lopsided = createBasePack(); lopsided.regions[0].neighbors = ['granada'];
+  assert.throws(() => validatePack(lopsided), /symmetric/);
+  assert.throws(() => createGame(IDS.slice(0, 2)), /3-5 players/);
+  assert.throws(() => createGame(IDS.slice(0, 4), { expansions: ['new-regency'] }), /Unsupported game option/);
+  assert.throws(() => createGame(IDS.slice(0, 4), { mergeStacks: true }), /three-player/);
+});
+
+test('setup: Grande and 2 Caballeros per player in distinct drawn regions, King apart, 7 Court and 21 Province', () => {
+  for (const n of [3, 4, 5]) {
+    const s = game(n);
+    assert.equal(new Set([s.king, ...s.players.map(p => p.grande)]).size, n + 1);
+    for (const p of s.players) {
+      assert.equal(p.court, 7); assert.equal(p.province, 21); assert.equal(at(s, p.grande).pieces[p.id], 2);
+    }
+    assert.equal(s.openCards.length, 5); assert.deepEqual(JSON.parse(JSON.stringify(s)), s);
   }
-}
-
-test('missing and malformed production content cannot silently start', () => {
-  assert.throws(() => createGame(ids), /Missing content pack/);
-  assert.throws(() => createGame(ids.slice(0, 2), { pack: createScenarioPack() }), /two-player dummy/);
-  assert.throws(() => start(4, { expansions: ['new-regency'] }), /Expansion/);
-  const pack = createScenarioPack(); pack.stacks[0][0].effect = { kind: 'infiltration' };
-  assert.throws(() => validatePack(pack), /Unsupported card effect/);
+  assert.equal(createGame(IDS.slice(0, 4), { seed: 9 }).king, createGame(IDS.slice(0, 4), { seed: 9 }).king);
 });
 
-test('setup conserves 30 pieces, separates starting regions, and returns serializable state', () => {
-  const s = start();
-  assert.equal(s.players[0].court, 7); assert.equal(s.players[0].province, 21);
-  assert.equal(new Set([s.king, ...s.players.map(p => p.grande)]).size, 5);
-  assert.deepEqual(JSON.parse(JSON.stringify(s)), s); assertInvariants(s);
+test('Power cards are played clockwise from the first player with unique values; turns run high to low', () => {
+  const s = game();
+  assert.throws(() => act(s, 'b', { type: 'play-power', value: 9 }), /turn/);
+  let t = act(s, 'a', { type: 'play-power', value: 8 });
+  assert.throws(() => act(t, 'b', { type: 'play-power', value: 8 }), /already played/);
+  for (const [id, value] of [['b', 3], ['c', 5], ['d', 9]]) t = act(t, id, { type: 'play-power', value });
+  assert.deepEqual(t.turnOrder.map(i => t.players[i].id), ['d', 'a', 'c', 'b']);
+  assert.equal(t.phase, 'recruit'); assert.deepEqual(awaitingPlayers(t), ['d']);
 });
 
-test('power bids are clockwise and unique, then turns descend', () => {
-  const s = start();
-  assert.throws(() => command(s, 'b', { type: 'play-power', value: 9 }), /turn/);
-  const t = command(s, 'a', { type: 'play-power', value: 9 });
-  assert.throws(() => command(t, 'b', { type: 'play-power', value: 9 }), /already played/);
-  let u = command(t, 'b', { type: 'play-power', value: 3 });
-  u = command(u, 'c', { type: 'play-power', value: 5 });
-  u = command(u, 'd', { type: 'play-power', value: 8 });
-  assert.deepEqual(u.turnOrder.map(i => u.players[i].id), ['a', 'd', 'c', 'b']);
-  assert.equal(s.players[0].powers.length, 13);
+test('recruitment follows the power table and rejected commands leave the state untouched', () => {
+  const limits = { 1: 5, 2: 5, 3: 4, 4: 4, 5: 3, 6: 3, 7: 2, 8: 2, 9: 2, 10: 1, 11: 1, 12: 0, 13: 0 };
+  const seen = [];
+  for (const values of [[13, 12, 11], [10, 9, 8], [7, 6, 5], [4, 3, 2], [1, 13, 12]]) {
+    let s = game(3);
+    for (const [i, id] of ['a', 'b', 'c'].entries()) s = act(s, id, { type: 'play-power', value: values[i] });
+    while (s.phase === 'recruit') {
+      const id = s.turn.player; const limit = limits[s.bids[id]]; const before = structuredClone(s);
+      assert.throws(() => act(s, id, { type: 'recruit', count: limit + 1 }), /limit/);
+      assert.deepEqual(s, before);
+      const t = act(s, id, { type: 'recruit', count: limit });
+      assert.equal(who(t, id).court, 7 + limit); seen.push(s.bids[id]);
+      s = skipTurn(s, undefined, limit);
+    }
+  }
+  assert.deepEqual([...new Set(seen)].sort((a, b) => a - b), Array.from({ length: 13 }, (_, i) => i + 1));
 });
 
-test('power 9 recruits 2, 12 and 13 recruit none; rejection is atomic', () => {
-  let s = bid(start()); const before = structuredClone(s);
-  assert.throws(() => command(s, 'a', { type: 'recruit', count: 3 }), /limit/);
-  assert.deepEqual(s, before);
-  s = command(s, 'a', { type: 'recruit', count: 2 });
-  assert.equal(s.players[0].court, 9); assert.equal(s.players[0].province, 19);
-  const t = bid(start(), [13, 12, 11, 10]);
-  assert.throws(() => command(t, 'a', { type: 'recruit', count: 1 }), /limit/);
+test('an exhausted Province lets you recruit from your own regions, never the Castillo or King region', () => {
+  let s = arrange(game(), { pieces: { cataluna: { a: 21 }, 'castilla-vieja': { a: 2 } } });
+  for (const [id, value] of [['a', 9], ['b', 8], ['c', 7], ['d', 6]]) s = act(s, id, { type: 'play-power', value });
+  assert.equal(who(s, 'a').province, 0);
+  const t = act(s, 'a', { type: 'recruit', count: 1, fallback: [{ region: 'cataluna', count: 1 }] });
+  assert.equal(who(t, 'a').court, 8);
+  assert.throws(() => act(s, 'a', { type: 'recruit', count: 1, fallback: [{ region: 'castillo', count: 1 }] }), /cannot take/);
+  assert.throws(() => act(s, 'a', { type: 'recruit', count: 1, fallback: [{ region: 'castilla-vieja', count: 1 }] }), /cannot take/);
 });
 
-test('exhaustion fallback uses unlocked regions and cannot draw from Castillo', () => {
-  let s = bid(start()); const p = s.players[0];
-  const r = s.regions.find(r => r.id !== s.king && r.id !== p.grande);
-  r.pieces.a += p.province; p.province = 0;
-  const t = command(s, 'a', { type: 'recruit', count: 2, fallback: [{ region: r.id, count: 2 }] });
-  assert.equal(t.players[0].court, 9); assertInvariants(t);
-  assert.throws(() => command(s, 'a', { type: 'recruit', count: 2, fallback: [{ region: 'castillo', count: 2 }] }), /cannot take/);
+test('placement goes to regions neighbouring the King or the Castillo, within the card and Court limits', () => {
+  let s = bid(arrange(game(), STANDARD));
+  s = act(s, 'a', { type: 'recruit', count: 0 });
+  const card = s.openCards.find(c => c.placements === 2);
+  s = act(s, 'a', { type: 'choose-action', cardId: card.id, order: 'place-first' });
+  assert.throws(() => act(s, 'a', { type: 'place', placements: [{ to: 'castilla-vieja', count: 1 }] }), /King's region/);
+  assert.throws(() => act(s, 'a', { type: 'place', placements: [{ to: 'sevilla', count: 1 }] }), /neighbor/);
+  assert.throws(() => act(s, 'a', { type: 'place', placements: [{ to: 'galicia', count: 3 }] }), /card limit/);
+  assert.throws(() => act(s, 'a', { type: 'special', skip: true }), /place command/);
+  const t = act(s, 'a', { type: 'place', placements: [{ to: 'castillo', count: 1 }, { to: 'aragon', count: 1 }] });
+  assert.equal(t.castillo.a, 1); assert.equal(at(t, 'aragon').pieces.a, 5); assert.equal(who(t, 'a').court, 5);
 });
 
-test('regular placement is adjacent, limited by card and Court, and cannot touch the King', () => {
-  let s = bid(start()); s = command(s, 'a', { type: 'recruit', count: 0 });
-  s = command(s, 'a', { type: 'choose-action', cardId: s.openCards[0].id, order: 'place-first' });
-  const neighbor = s.regions.find(r => r.id === s.king).neighbors[0];
-  assert.throws(() => command(s, 'a', { type: 'place', placements: [{ to: s.king, count: 1 }] }), /King/);
-  assert.throws(() => command(s, 'a', { type: 'place', placements: [{ to: neighbor, count: 2 }] }), /limit/);
-  const t = command(s, 'a', { type: 'place', placements: [{ to: 'castillo', count: 1 }] });
-  assert.equal(t.castillo.a, 1); assert.equal(t.players[0].court, 6);
+test('ties score the next lower position; empty players score nothing; 3 players use two positions', () => {
+  const s = arrange(game(), { pieces: { aragon: { a: 2, b: 2, c: 2, d: 1 } } });
+  assert.deepEqual(scoreLocation(s, 'aragon'), { a: 4, b: 4, c: 4, d: 1 });
+  at(s, 'aragon').pieces = { a: 3, b: 2, c: 2, d: 0 };
+  assert.deepEqual(scoreLocation(s, 'aragon'), { a: 5, b: 1, c: 1, d: 0 });
+  const three = arrange(game(3), { pieces: { valencia: { a: 3, b: 2, c: 1 } } });
+  assert.deepEqual(scoreLocation(three, 'valencia'), { a: 5, b: 3, c: 0 });
 });
 
-test('moving the King before placement changes adjacency and steps cannot interleave', () => {
-  let s = bid(start()); const newKing = s.regions.find(r => r.id !== s.king).id;
-  const neighbor = s.regions.find(r => r.id === newKing).neighbors[0];
-  s = turn(s, { cardId: 'your-majesty', order: 'special-first', special: { region: newKing }, placements: [{ to: neighbor, count: 5 }] });
-  assert.equal(s.king, newKing); assert.equal(s.regions.find(r => r.id === neighbor).pieces.a >= 5, true);
-  assert.equal(s.decks.at(-1).length, 1);
-  assert.throws(() => command(s, current(s), { type: 'special', skip: true }), /recruit/i);
+test('King and Grande bonuses go only to a sole first place', () => {
+  const s = arrange(game(), { king: 'granada', grandes: { a: 'granada' }, pieces: { granada: { a: 3, b: 2, c: 1 } } });
+  assert.deepEqual(scoreLocation(s, 'granada'), { a: 6 + 2 + 2, b: 3, c: 1, d: 0 });
+  at(s, 'granada').pieces.b = 3;
+  assert.deepEqual(scoreLocation(s, 'granada'), { a: 3, b: 3, c: 1, d: 0 });
 });
 
-test('movement observes ownership, one-source constraint, and never exits Castillo', () => {
-  let s = start(4, { pack: withEffect('move', { max: 5, owner: 'any', source: 'one' }) });
-  let owner; [s, owner] = selectSpecial(s, 'move');
-  const source = s.players[1].grande;
-  const t = command(s, owner, { type: 'special', moves: [{ player: 'b', from: source, to: 'castillo', count: 2 }] });
-  assert.equal(t.castillo.b, 2);
-  assert.throws(() => command(s, owner, { type: 'special', moves: [{ player: 'b', from: 'castillo', to: source, count: 1 }] }), /Movement cannot/);
+test('general scoring: secret discs, Castillo scored first, its Caballeros move, the King region sends them to Court', () => {
+  let s = arrange(game(4, { shortGame: true }), { ...STANDARD, castillo: { a: 3, b: 1 } });
+  while (s.phase !== 'secret') s = s.phase === 'power' ? bid(s) : skipTurn(s);
+  assert.equal(s.round, 3);
+  s = act(s, 'a', { type: 'secret', region: 'cataluna' });
+  assert.deepEqual(getPlayerView(s, 'b').pending.choices, {});
+  s = act(s, 'b', { type: 'secret', region: 'castilla-vieja' });
+  s = act(s, 'c', { type: 'secret', region: null });
+  s = act(s, 'd', { type: 'secret', region: 'sevilla' });
+  assert.equal(s.lastScoring[0].location, 'castillo'); assert.deepEqual(s.lastScoring[0].points, { a: 5, b: 3, c: 0, d: 0 });
+  assert.deepEqual(s.lastScoring.slice(1).map(x => x.location), s.regions.map(r => r.id));
+  assert.equal(at(s, 'cataluna').pieces.a, 3); assert.equal(who(s, 'b').court, 7);
+  assert.equal(s.lastScoring.find(x => x.location === 'cataluna').points.a, 4);
+  assert.deepEqual(s.lastReveal.choices, { a: 'cataluna', b: 'castilla-vieja', c: null, d: 'sevilla' });
+  assert.equal(s.phase, 'power'); assert.equal(s.round, 5);
 });
 
-test('score ties demote one position regardless tie size; zero pieces receive none', () => {
-  const s = start(); const r = s.regions.find(r => r.id !== s.king && !s.players.some(p => p.grande === r.id)).id;
-  setPieces(s, r, { a: 2, b: 2, c: 2, d: 1 });
-  assert.deepEqual(scoreLocation(s, r), { a: 3, b: 3, c: 3, d: 1 });
-  setPieces(s, r, { a: 3, b: 2, c: 2, d: 1 });
-  assert.deepEqual(scoreLocation(s, r), { a: 5, b: 1, c: 1, d: 0 });
-  setPieces(s, r, { a: 1 }); assert.deepEqual(scoreLocation(s, r), { a: 5, b: 0, c: 0, d: 0 });
+test('a general-scoring disc that names no region is revealed as unclear and returns the Caballeros to Court', () => {
+  let s = arrange(game(4, { shortGame: true }), { ...STANDARD, castillo: { a: 3, b: 1 } });
+  while (s.phase !== 'secret') s = s.phase === 'power' ? bid(s) : skipTurn(s);
+  s = act(s, 'a', { type: 'secret', region: 'portugal' });
+  s = act(s, 'b', { type: 'secret', region: 'castillo' });
+  s = act(s, 'c', { type: 'secret', region: 'france' });
+  s = act(s, 'd', { type: 'secret' });
+  assert.deepEqual(s.lastReveal.choices, { a: null, b: null, c: null, d: null });
+  assert.equal(who(s, 'a').court, 7); assert.equal(who(s, 'b').court, 7);
+  assert.deepEqual(s.castillo, { a: 0, b: 0, c: 0, d: 0 });
 });
 
-test('bonuses apply only to an untied first place and Grande never adds majority', () => {
-  const s = start(); const r = s.king; s.players[0].grande = r;
-  setPieces(s, r, { a: 3, b: 2 }); assert.equal(scoreLocation(s, r).a, 9);
-  setPieces(s, r, { a: 2, b: 2 }); assert.deepEqual(scoreLocation(s, r), { a: 3, b: 3, c: 0, d: 0 });
-});
-
-test('three-player game awards only two scoring positions', () => {
-  const s = start(3); const r = s.regions.find(r => r.id !== s.king && !s.players.some(p => p.grande === r.id)).id;
-  setPieces(s, r, { a: 3, b: 2, c: 1 }); assert.deepEqual(scoreLocation(s, r), { a: 5, b: 3, c: 0 });
-});
-
-test('hidden information excludes Castillo counts, deck order, opposing hands, and secret choices', () => {
-  let s = start(); s.castillo.a = 2; s.players[0].court -= 2;
+test('player views hide the Castillo split, deck order, opposing hands and pending secret choices', () => {
+  const s = arrange(game(), { castillo: { a: 2, c: 1 } });
   const view = getPlayerView(s, 'b');
-  assert.equal(view.castillo, undefined); assert.equal(view.decks, undefined); assert.equal(view.pack.stacks, undefined);
-  assert.equal(view.players[0].powers, undefined); assert.equal(view.players[1].powers.length, 13);
-  assert.equal(JSON.stringify(view).includes('castillo":{"a"'), false);
+  assert.deepEqual(view.castillo, { b: 0 }); assert.equal(view.decks, undefined);
+  assert.deepEqual(view.deckCounts, [10, 10, 10, 10, 0]);
+  assert.equal(view.players[0].powers, undefined); assert.equal(view.players[0].powerCount, 13);
+  assert.equal(view.players[1].powers.length, 13); assert.deepEqual(view.players[1].discardedPowers, []);
+  assert.equal(view.viewer, 'b'); assert.deepEqual(view.awaiting, ['a']);
+  assert.equal(JSON.stringify(view).includes('"stacks"'), false);
 });
 
-test('nine rounds finish with three scorings and retain the reusable King card', () => {
-  let s = start(); let scorings = 0;
+test('commands are rejected for the wrong player, phase, or a finished game', () => {
+  const s = game();
+  assert.throws(() => act(s, 'z', { type: 'play-power', value: 1 }), /Unknown player/);
+  assert.throws(() => act(s, 'a', { type: 'recruit', count: 1 }), /play-power/);
+  assert.throws(() => act(s, 'a', { type: 'play-power', value: 14 }), /not in hand/);
+  assert.throws(() => act(s, 'a', null), /Command type/);
+  let t = bid(s);
+  t = act(t, 'a', { type: 'recruit', count: 0 });
+  assert.throws(() => act(t, 'a', { type: 'choose-action', cardId: 'nope', order: 'place-first' }), /unavailable/);
+  assert.throws(() => act(t, 'a', { type: 'choose-action', cardId: t.openCards[0].id, order: 'both' }), /place-first/);
+  const done = playOut(game(3, { shortGame: true }), (state, id, commands) => commands[0]);
+  assert.equal(done.phase, 'finished'); assert.ok(done.winners.length >= 1);
+  assert.throws(() => act(done, 'a', { type: 'play-power', value: 1 }), /finished/);
+});
+
+test('short game plays rounds 2,3,5,6,8,9 with three general scorings; merged three-player stacks show four cards', () => {
+  const rounds = []; let scorings = 0;
+  playOut(game(4, { shortGame: true }), (s, id, commands) => {
+    if (s.phase === 'power' && !Object.keys(s.bids).length) rounds.push(s.round);
+    if (s.phase === 'secret' && !Object.keys(s.pending.choices).length && s.pending.kind === 'general') scorings++;
+    return commands.find(c => c.skip) ?? commands[0];
+  });
+  assert.deepEqual(rounds, [2, 3, 5, 6, 8, 9]); assert.equal(scorings, 3);
+  let three = game(3, { mergeStacks: true });
+  assert.equal(three.openCards.length, 4); assert.equal(three.decks[1].length, 21);
+  three = bid(three); while (three.phase !== 'power') three = skipTurn(three);
+  assert.equal(three.openCards.length, 4); assertInvariants(three);
+});
+
+test('every command legalCommands offers is accepted, across a whole seeded game', () => {
+  let s = game(4, { seed: 21 }); const random = rng(21); let checked = 0;
   while (s.phase !== 'finished') {
-    if (s.phase === 'power') {
-      const vals = s.players.map(p => p.powers.find(v => !Object.values(s.bids).includes(v)));
-      const taken = [];
-      const first = s.firstPlayer;
-      for (let i = 0; i < s.players.length; i++) {
-        const p = s.players[(first + i) % s.players.length];
-        const value = p.powers.find(v => !taken.includes(v)); taken.push(value);
-        s = command(s, p.id, { type: 'play-power', value });
+    const waiting = awaitingPlayers(s);
+    for (const id of IDS.slice(0, 4).filter(id => !waiting.includes(id))) assert.deepEqual(legalCommands(s, id), []);
+    const id = waiting[Math.floor(random() * waiting.length)];
+    const commands = legalCommands(s, id);
+    assert.ok(commands.length, `no legal command in ${s.phase}`);
+    for (const c of commands) { applyAction(s, id, c); checked++; }
+    s = applyAction(s, id, commands[Math.floor(random() * commands.length)]);
+  }
+  assert.ok(checked > 1000);
+});
+
+for (const n of [3, 4, 5]) {
+  test(`a full 9-round ${n}-player game of seeded random legal play ends with invariants and private views intact`, () => {
+    for (const seed of [1, 2]) {
+      let s = game(n, { seed }); const random = rng(seed * 7 + n); let generalScorings = 0;
+      while (s.phase !== 'finished') {
+        const waiting = awaitingPlayers(s);
+        const id = waiting[Math.floor(random() * waiting.length)];
+        const commands = legalCommands(s, id);
+        const before = s.phase === 'secret' && s.pending.kind === 'general' && !Object.keys(s.pending.choices).length;
+        s = applyAction(s, id, commands[Math.floor(random() * commands.length)]);
+        if (before) generalScorings++;
+        assertInvariants(s);
+        const view = getPlayerView(s, id);
+        assert.deepEqual(Object.keys(view.castillo), [id]);
+        assert.ok(view.players.every(p => p.id === id || p.powers === undefined));
+        if (view.pending?.choices) assert.ok(Object.keys(view.pending.choices).every(k => k === id));
       }
-    } else if (s.phase === 'recruit') s = turn(s);
-    else if (s.phase === 'secret') {
-      scorings++;
-      const king = s.king;
-      const first = s.players[0].id;
-      s = command(s, first, { type: 'secret', region: king });
-      const view = getPlayerView(s, s.players[1].id);
-      assert.deepEqual(view.pending.choices, {});
-      for (const p of s.players.slice(1)) s = command(s, p.id, { type: 'secret', region: null });
-    } else assert.fail(s.phase);
-    assertInvariants(s);
-  }
-  assert.equal(scorings, 3); assert.equal(s.round, 9); assert.equal(s.phase, 'finished');
-  assert.equal(s.players.every(p => p.powers.length === 4), true);
-  assert.throws(() => command(s, 'a', { type: 'play-power', value: 10 }), /finished/);
+      assert.equal(s.round, 9); assert.equal(generalScorings, 3);
+      assert.ok(s.players.every(p => p.powers.length + p.discardedPowers.length === 13));
+      assert.ok(s.winners.every(id => who(s, id).score === Math.max(...s.players.map(p => p.score))));
+    }
+  });
+}
+
+for (const n of [3, 4, 5]) {
+  test(`${n} bots finish a full game using only their player views`, () => {
+    const random = rng(n);
+    const s = playOut(game(n, { seed: 40 + n }), (state, id) => playBot(state, id, { random }));
+    assert.equal(s.phase, 'finished'); assertInvariants(s);
+    assert.ok(s.players.some(p => p.score > 0));
+  });
+}
+
+test('the bot picks a legal command from a view and prefers scoring well', () => {
+  const s = ready('score-chosen', { ...STANDARD, pieces: { ...STANDARD.pieces, cataluna: { a: 3 } } });
+  const commands = legalCommands(s, 'a');
+  const choice = chooseCommand(getPlayerView(s, 'a'), commands, { random: rng(1) });
+  assert.ok(commands.some(c => JSON.stringify(c) === JSON.stringify(choice)));
+  assert.ok(scoreLocation(s, choice.region).a >= 4, `bot scored ${choice.region}`);
+  assert.throws(() => chooseCommand(getPlayerView(s, 'b'), []), /no legal command/);
 });
 
-test('Castillo scores before redistribution, invalid discs return to Court', () => {
-  let s = start(4, { shortGame: true });
-  for (let r = 0; r < 2; r++) {
-    const values = r === 0 ? [9, 8, 7, 6] : [5, 4, 3, 2];
-    s = bid(s, values);
-    for (let i = 0; i < 4; i++) s = turn(s, { placements: current(s) === 'a' ? [{ to: 'castillo', count: 1 }] : [] });
-  }
-  assert.equal(s.phase, 'secret'); const king = s.king;
-  const courtBefore = s.players[0].court;
-  for (const p of s.players) s = command(s, p.id, { type: 'secret', region: king });
-  assert.equal(s.players[0].court, courtBefore + 2);
-  assert.equal(s.lastScoring[0].location, 'castillo'); assert.equal(s.lastScoring[0].points.a, 5);
-  assert.equal(Object.values(s.castillo).reduce((a, b) => a + b), 0);
-  assert.equal(s.round, 5);
+test('the scenario pack still runs for synthetic tests', () => {
+  const s = createGame(IDS.slice(0, 3), { pack: createScenarioPack(), seed: 4 });
+  assert.equal(s.contentMode, 'scenario');
+  const done = playOut(s, (state, id, commands) => commands[commands.length - 1]);
+  assert.equal(done.phase, 'finished');
 });
 
-test('Empowerment recovers the current card but lowest bid still gets first-player marker', () => {
-  let s = start(4, { pack: withEffect('recover-power') }); s = bid(s);
-  for (let i = 0; i < 4; i++) {
-    const id = current(s); const value = s.bids[id];
-    s = turn(s, { special: { value } });
-  }
-  assert.equal(s.firstPlayer, 3); assert.equal(s.players[3].powers.includes(6), true);
-  assert.equal(s.players[3].discardedPowers.includes(6), false);
-});
-
-test('withdrawal opponents choose in clockwise order and must return as many as possible', () => {
-  let s = start(4, { pack: withEffect('withdrawal', { max: 3 }) }); let owner;
-  [s, owner] = selectSpecial(s, 'withdrawal'); s = command(s, owner, { type: 'special' });
-  assert.equal(s.phase, 'response');
-  assert.throws(() => command(s, 'c', { type: 'respond', removals: [{ from: 'court', count: 3 }] }), /turn/);
-  assert.throws(() => command(s, 'b', { type: 'respond', removals: [] }), /as many/);
-  for (const id of ['b', 'c', 'd']) s = command(s, id, { type: 'respond', removals: [{ from: 'court', count: 3 }] });
-  assert.equal(s.phase, 'place'); assert.equal(s.players[1].court, 4); assert.equal(s.players[1].province, 24);
-});
-
-test('Militia can ignore adjacency but cannot enter Castillo or the King region', () => {
-  let s = start(4, { pack: withEffect('place-own', { max: 2 }) }); let owner;
-  [s, owner] = selectSpecial(s, 'place-own');
-  assert.throws(() => command(s, owner, { type: 'special', placements: [{ to: 'castillo', count: 1 }] }), /Militia/);
-  const destination = s.regions.find(r => r.id !== s.king && !s.regions.find(x => x.id === s.king).neighbors.includes(r.id)).id;
-  const t = command(s, owner, { type: 'special', placements: [{ to: destination, count: 2 }] });
-  assert.equal(t.regions.find(r => r.id === destination).pieces[owner] >= 2, true);
-});
-
-
-test('Intrigue movement quotas prevent replacing two own moves with extra opposing moves', () => {
-  let s = start(4, { pack: withEffect('move', { max: 4, owner: 'any', maxOwn: 2, maxOpposing: 2 }) }); let owner;
-  [s, owner] = selectSpecial(s, 'move');
-  const a = s.players[1].grande, b = s.players[2].grande;
-  assert.throws(() => command(s, owner, { type: 'special', moves: [{ player: 'b', from: a, to: 'castillo', count: 2 }, { player: 'c', from: b, to: 'castillo', count: 1 }] }), /Too many opposing/);
-});
-
-test('Coup locks each opponent secret choice and moves only that opponent’s pieces', () => {
-  let s = start(4, { pack: withEffect('coup') }); let owner;
-  [s, owner] = selectSpecial(s, 'coup'); const from = s.players[1].grande;
-  const to = s.regions.find(r => r.id !== s.king && r.id !== from).id;
-  s = command(s, owner, { type: 'special', region: from });
-  s = command(s, 'b', { type: 'secret', region: to });
-  assert.throws(() => command(s, 'b', { type: 'secret', region: to }), /already locked/);
-  assert.deepEqual(getPlayerView(s, 'c').pending.choices, {});
-  for (const id of ['c', 'd']) s = command(s, id, { type: 'secret', region: to });
-  assert.equal(s.regions.find(r => r.id === from).pieces.b, 0);
-  assert.equal(s.regions.find(r => r.id === to).pieces.b, 2); assert.equal(s.phase, 'place');
-});
-
-test('Enactment changes score values, cannot stack or remove a tile in the King’s region', () => {
-  let s = start(4, { pack: withEffect('scoring-tile') }); let owner;
-  [s, owner] = selectSpecial(s, 'scoring-tile');
-  const r = s.regions.find(r => r.id !== s.king && !s.players.some(p => p.grande === r.id)).id;
-  setPieces(s, r, { a: 3, b: 2 });
-  const t = command(s, owner, { type: 'special', tileId: 'tile-1', region: r });
-  assert.deepEqual(scoreLocation(t, r), { a: 4, b: 0, c: 0, d: 0 });
-  const u = structuredClone(s); u.tiles[0].location = s.king;
-  assert.throws(() => command(u, owner, { type: 'special', tileId: 'tile-1', region: r }), /remove tile/);
-  assert.throws(() => command(s, owner, { type: 'special', tileId: 'tile-1', region: s.king }), /Invalid scoring/);
-});
-
-test('Revelation scores Castillo without redistributing its pieces', () => {
-  let s = start(4, { pack: withEffect('revelation') }); let owner;
-  s.castillo.a = 2; s.players[0].court -= 2; s.castillo.b = 1; s.players[1].court -= 1;
-  [s, owner] = selectSpecial(s, 'revelation');
-  const t = command(s, owner, { type: 'special' });
-  assert.deepEqual(t.castillo, { a: 2, b: 1, c: 0, d: 0 });
-  assert.equal(t.players[0].score, 5); assert.equal(t.players[1].score, 3);
-});
-
-test('Veto pauses an announced special and prevents the whole special without blocking placement', () => {
-  const pack = createScenarioPack();
-  for (const c of pack.stacks[0]) c.effect = { kind: 'veto' };
-  for (const c of pack.stacks[1]) c.effect = { kind: 'revelation' };
-  let s = bid(start(4, { pack }));
-  const vetoId = s.openCards[0].id;
-  s = turn(s, { cardId: vetoId, special: {} });
-  assert.equal(s.vetoes.length, 1); assert.equal(s.actionDiscard.includes(vetoId), false);
-  const p = current(s); s = command(s, p, { type: 'recruit', count: 0 });
-  s = command(s, p, { type: 'choose-action', cardId: s.openCards.find(c => c.effect.kind === 'revelation').id, order: 'special-first' });
-  s = command(s, p, { type: 'special' }); assert.equal(s.phase, 'veto');
-  assert.equal(getPlayerView(s, 'a').pending.command.type, 'special');
-  assert.throws(() => command(s, p, { type: 'veto', prevent: true }), /turn/);
-  s = command(s, 'a', { type: 'veto', prevent: true });
-  assert.equal(s.phase, 'place'); assert.equal(s.vetoes.length, 0); assert.equal(s.actionDiscard.includes(vetoId), true);
-  s = command(s, p, { type: 'place', placements: [] }); assert.equal(s.phase, 'recruit');
-});
-
-test('Rivalries scores exactly-once selections after simultaneous commitments', () => {
-  let s = start(4, { pack: withEffect('rivalries') }); let owner;
-  [s, owner] = selectSpecial(s, 'rivalries'); s = command(s, owner, { type: 'special' });
-  const [r1, r2, r3] = s.regions.map(r => r.id);
-  for (const [id, r] of [['a', r1], ['b', r1], ['c', r2], ['d', r3]]) s = command(s, id, { type: 'secret', region: r });
-  assert.deepEqual(s.lastScoring.map(v => v.location), [r2, r3]); assert.equal(s.phase, 'place');
-});
-
-test('short schedule plays six rounds and three general scorings; tied winners share victory', () => {
-  let s = start(4, { shortGame: true });
-  // Equal empty boards make each of four opponents score zero, demonstrating a shared finish.
-  for (const r of s.regions) for (const p of s.players) { p.province += r.pieces[p.id]; r.pieces[p.id] = 0; }
-  const rounds = [];
+test('result is null until the game ends, then the winners share 1st and the rest place by score', () => {
+  const random = rng(5);
+  let s = game(4, { seed: 5 });
+  assert.equal(result(s), null);
+  let checkedMid = false;
   while (s.phase !== 'finished') {
-    if (s.phase === 'power') {
-      rounds.push(s.round); const used = []; const first = s.firstPlayer;
-      for (let i = 0; i < 4; i++) { const p = s.players[(first + i) % 4]; const value = p.powers.find(v => !used.includes(v)); used.push(value); s = command(s, p.id, { type: 'play-power', value }); }
-    } else if (s.phase === 'recruit') s = turn(s);
-    else if (s.phase === 'secret') for (const p of s.players) s = command(s, p.id, { type: 'secret', region: null });
-    else assert.fail(s.phase);
+    const id = awaitingPlayers(s)[0];
+    s = applyAction(s, id, playBot(s, id, { random }));
+    if (!checkedMid && s.round > 4) { assert.equal(result(s), null); checkedMid = true; }
   }
-  assert.deepEqual(rounds, [2, 3, 5, 6, 8, 9]); assert.deepEqual(s.winners, ids);
-});
-
-test('five-player setup and merged three-player stacks remain executable', () => {
-  let five = createGame(['a', 'b', 'c', 'd', 'e'], { pack: createScenarioPack() });
-  for (const [i, id] of ['a', 'b', 'c', 'd', 'e'].entries()) five = command(five, id, { type: 'play-power', value: 13 - i });
-  assert.equal(five.players.length, 5); assert.equal(five.phase, 'recruit'); assertInvariants(five);
-  let three = start(3, { mergeStacks: true }); assert.equal(three.openCards.length, 4);
-  three = bid(three, [9, 8, 7]); for (let i = 0; i < 3; i++) three = turn(three);
-  assert.equal(three.round, 2); assert.equal(three.openCards.length, 4); assertInvariants(three);
-});
-
-test('Veto redaction does not reveal a private recovered Power-card choice', () => {
-  const pack = createScenarioPack();
-  for (const c of pack.stacks[0]) c.effect = { kind: 'veto' };
-  for (const c of pack.stacks[1]) c.effect = { kind: 'recover-power' };
-  let s = bid(start(4, { pack })); s = turn(s, { cardId: s.openCards[0].id, special: {} });
-  const id = current(s); s = command(s, id, { type: 'recruit', count: 0 });
-  s = command(s, id, { type: 'choose-action', cardId: s.openCards.find(c => c.effect.kind === 'recover-power').id, order: 'special-first' });
-  s = command(s, id, { type: 'special', value: s.bids[id] });
-  assert.equal(getPlayerView(s, 'a').pending.command.value, undefined);
-  assert.equal(getPlayerView(s, id).pending.command.value, s.bids[id]);
-});
-
-
-test('Veto holder sees announced public choices before deciding', () => {
-  const pack = createScenarioPack(); for (const c of pack.stacks[0]) c.effect = { kind: 'veto' };
-  let s = bid(start(4, { pack })); s = turn(s, { cardId: s.openCards[0].id, special: {} });
-  const id = current(s); const destination = s.regions.find(r => r.id !== s.king).id;
-  s = command(s, id, { type: 'recruit', count: 0 });
-  s = command(s, id, { type: 'choose-action', cardId: 'your-majesty', order: 'special-first' });
-  s = command(s, id, { type: 'special', region: destination });
-  assert.equal(getPlayerView(s, 'a').pending.command.region, destination);
-  s = command(s, 'a', { type: 'veto', prevent: false });
-  assert.equal(s.king, destination); assert.equal(s.phase, 'place');
+  const r = result(s);
+  assert.equal(r.kind, 'versus');
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map(x => x.players[0]), IDS.slice(0, 4));
+  for (const side of r.sides) {
+    const p = who(s, side.players[0]);
+    assert.equal(side.place, 1 + s.players.filter(q => q.score > p.score).length);
+    assert.equal(side.place === 1, s.winners.includes(p.id));
+    assert.equal(r.scores[p.id], p.score);
+  }
+  const tied = structuredClone(s);
+  tied.players[0].score = tied.players[1].score = 999;
+  tied.winners = [tied.players[0].id, tied.players[1].id];
+  const places = result(tied).sides.map(x => x.place);
+  assert.deepEqual(places.slice(0, 2), [1, 1]);
+  assert.ok(places.slice(2).every(n => n >= 3), "a shared 1st pushes the next Grande to 3rd");
 });

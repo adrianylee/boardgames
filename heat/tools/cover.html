@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat cover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:960px;height:600px;overflow:hidden}
+body{background:linear-gradient(180deg,#74bfee 0%,#cde6ef 45%,#f8e2bd 100%);font-family:Fredoka,sans-serif}
+#table{position:fixed;left:0;top:0;width:8px;height:8px;opacity:0}
+#shot{position:fixed;inset:0;width:960px;height:600px;display:block}
+.plate{position:fixed;left:50%;top:26px;transform:translateX(-50%);background:rgba(255,250,241,.95);border-radius:22px;padding:4px 44px 14px;text-align:center;box-shadow:0 12px 30px rgba(92,48,20,.22),0 2px 6px rgba(92,48,20,.1)}
+.plate.hide{display:none}
+.name{font:700 104px/1 Fredoka;color:#d8463a;letter-spacing:1px;text-shadow:0 4px 0 #a9322a,0 7px 0 #fff}
+.sub{margin-top:6px;font:600 21px/1 Fredoka;letter-spacing:7px;color:#1f5fa8;text-transform:uppercase;padding-left:7px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="table"></canvas>
+<canvas id="shot"></canvas>
+<div class="plate" id="plate"><div class="name">Heat</div><div class="sub">Pedal to the Metal</div></div>
+<script type="module">
+// Hub cover render: one circuit with its theme and the six cars bunched through a corner, framed by a fixed camera
+// with no UI, under the title plate. Query: track, corner (index into track.corners), dist, elev, az (radians),
+// tx/ty (target offset in track units), back (spaces of cars before the corner line), notitle.
+import * as THREE from 'three';
+import {CAR_COLORS} from '/kit.js';
+import {createTable} from '/scene.js';
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+if (q.has('notitle')) document.getElementById('plate').classList.add('hide');
+await document.fonts.load('700 104px Fredoka');
+
+const table = await createTable(document.getElementById('table'), null);
+await table.load(q.get('track') ?? 'borgo');
+const kit = table.kit, track = kit.track;
+const corner = track.corners[num('corner', 0)];
+table.setCars(CAR_COLORS.map((color, seat) => ({seat, color})));
+const back = num('back', 4);
+CAR_COLORS.forEach((_, seat) => table.placeCar(seat, corner.line - back + seat, seat % 2));
+
+kit.sun.shadow.mapSize.set(4096, 4096);
+kit.sun.shadow.map?.dispose();
+kit.sun.shadow.map = null;
+
+const canvas = document.getElementById('shot');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true, preserveDrawingBuffer: true});
+renderer.setPixelRatio(devicePixelRatio);
+renderer.setSize(960, 600, false);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = kit.root.parent;
+const camera = new THREE.PerspectiveCamera(num('fov', 34), 960 / 600, 0.2, 400);
+const at = track.at(corner.line);
+const target = new THREE.Vector3(at.x + num('tx', 0), 0, -(at.y + num('ty', 0)));
+const dist = num('dist', 16), elev = num('elev', 0.75), az = num('az', 0.3);
+camera.position.set(target.x + dist * Math.cos(elev) * Math.sin(az), dist * Math.sin(elev), target.z + dist * Math.cos(elev) * Math.cos(az));
+camera.lookAt(target);
+camera.setViewOffset(960, 600, 0, -num('lift', 0), 960, 600);
+camera.updateProjectionMatrix();
+
+// The table keeps rendering its own hidden canvas every frame, so the sun casts shadows only during this draw.
+kit.sun.castShadow = false;
+function draw() {
+  for (const s of kit.signs) s.g.rotation.y = Math.atan2(camera.position.x - s.g.position.x, camera.position.z - s.g.position.z);
+  kit.sun.castShadow = true;
+  renderer.render(scene, camera);
+  kit.sun.castShadow = false;
+}
+draw();
+setTimeout(draw, 500);
+document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

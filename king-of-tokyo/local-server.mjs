@@ -15,7 +15,9 @@ function frame(text,opcode=1){const data=Buffer.from(text);let h;if(data.length<
 function online(room){return [...new Set([...room.clients].filter(c=>!c.socket.destroyed).map(c=>c.id))];}
 function stateFor(room,id){return {type:'state',state:{...view(room.state,id,online(room)),chat:room.chat.map(m=>({...m,p:room.state.players.findIndex(p=>p.id===m.from)})),nudge:room.nudge??null}};}
 function send(c,data){if(!c.socket.destroyed)c.socket.write(frame(typeof data==='string'?data:JSON.stringify(data)));}
-function broadcast(room){for(const c of room.clients)send(c,stateFor(room,c.id));}
+function broadcast(room){for(const c of room.clients)send(c,stateFor(room,c.id));armWindow(room);}
+// A Psychic Probe window closes on the server clock, so the roll resolves even if nobody acts.
+function armWindow(room){clearTimeout(room.windowTimer);const w=room.state.window;if(!w)return;room.windowTimer=setTimeout(()=>{if(room.state.window!==w)return;try{const next=structuredClone(room.state);act(next,waitingOn(next),{type:'resolve'});room.state=next;}catch{}broadcast(room);},Math.max(0,w.until-Date.now())+20);}
 function seat(room,id){const token=randomUUID()+randomUUID();room.sessions.set(digest(token),id);return {code:room.state.code,id,token};}
 const server=http.createServer(async(req,res)=>{
  try{

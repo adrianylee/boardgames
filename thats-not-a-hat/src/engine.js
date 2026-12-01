@@ -155,3 +155,9 @@ export function view(s, id, online = []) {
     round: s.round, rounds: s.rounds, result: s.result, seq: s.seq, events: s.events, now: Date.now(), limit: PENALTY_LIMIT, maxPlayers: MAX_PLAYERS,
   };
 }
+
+// Party stats: fewest penalty points wins and ties share a place. Reported once, when the last round ends.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: null, sides: s.players.map((p) => ({ players: [p.id], place: 1 + s.players.filter((q) => q.total < p.total).length })) };
+}

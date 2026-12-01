@@ -1131,3 +1131,17 @@ export function view(s, id, online = []) {
   if (v.discGuesses && s.phase === "disc") v.discGuesses[1 - t] = null;
   return v;
 }
+// Party stats: one side per team, from the engine's winner (a shared victory or an agreed draw puts both teams first).
+// Three-player (one interceptor) and Laser games rank separately from the standard game.
+export function result(s) {
+  if (s.phase !== "ended") return null;
+  const mode = [s.three && "three", s.laser && "laser"].filter(Boolean).join("-") || null;
+  return {
+    kind: "versus",
+    mode,
+    sides: [0, 1].map((t) => ({
+      players: members(s, t).map((p) => p.id),
+      place: s.winner === "tie" || s.winner === t ? 1 : 2,
+    })),
+  };
+}

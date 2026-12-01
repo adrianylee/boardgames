@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1b110c">
+<title>Splendor &amp; Spirits</title>
+<meta name="description" content="Splendor & Spirits: an online cocktail-bar take on Splendor for 2 to 4 players.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="site" id="siteTop">
+  <a class="brand" href="/" title="Splendor &amp; Spirits home"><img src="/favicon.svg" alt=""><b>Splendor &amp; Spirits</b></a>
+  <button class="pill" id="roomTag" type="button" title="Copy the invite link" hidden></button>
+  <span class="grow"></span>
+  <button class="tb-btn" id="inviteBtn" type="button" hidden><span aria-hidden="true">⧉</span><span class="lbl">Copy invite link</span></button>
+  <button class="ib" id="soundBtn" type="button" aria-label="Sound" title="Sound" aria-pressed="true">♪</button>
+  <button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
+  <button class="ib" id="leaveBtn" type="button" aria-label="Leave the table" title="Leave the table" hidden>⇥</button>
+</header>
+
+<main id="home" class="screen" hidden>
+  <section class="hero">
+    <p class="kicker">A private bar for 2 to 4 players</p>
+    <h1 class="logo">Splendor <i>&amp;</i> Spirits</h1>
+    <p class="lede">Collect bottles of rum, vodka, whisky, tequila and gin. Mix them into famous cocktails, build your bar, and win over the patrons. First to 15 points calls last orders.</p>
+    <div class="fan" id="heroFan" aria-hidden="true"></div>
+  </section>
+  <section class="entry" id="entry">
+    <div class="seg" role="tablist" id="entryTabs">
+      <button type="button" role="tab" data-tab="create" aria-selected="true" class="on">Create room</button>
+      <button type="button" role="tab" data-tab="join" aria-selected="false">Join room</button>
+    </div>
+    <h2 id="joinTitle" hidden>Join the bar</h2>
+    <form id="seatForm" autocomplete="off">
+      <label id="codeField" hidden>Room code<input id="codeInput" maxlength="80" placeholder="ABCD" autocapitalize="characters" spellcheck="false"></label>
+      <label>Your name<input id="nameInput" maxlength="20" required placeholder="e.g. Vesper"></label>
+      <button class="btn primary" id="seatBtn" type="submit">Create room</button>
+      <p class="err" id="homeErr" role="alert"></p>
+    </form>
+    <a class="quiet" id="resumeLink" hidden></a>
+    <a class="quiet" id="newLink" href="/" hidden>Start a new room instead</a>
+  </section>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <section class="lobbycard" id="lobbyCard"></section>
+</main>
+
+<main id="game" hidden>
+  <div id="stage">
+    <div id="hdr">
+      <a class="hbrand" href="/" title="Splendor &amp; Spirits home">SPLENDOR <i>&amp;</i> SPIRITS</a>
+      <button class="pill" id="roomTag2" type="button" title="Copy the invite link"></button>
+      <div id="prompt"></div>
+      <div class="tools">
+        <button class="tb-btn" id="talkBtn" type="button" aria-pressed="false" title="Bar log and chat">Bar talk<span class="badge" id="unread" hidden></span></button>
+        <button class="tb-btn" id="inviteBtn2" type="button" title="Copy invite link"><span aria-hidden="true">⧉</span> Invite</button>
+        <button class="ib" id="soundBtn2" type="button" aria-label="Sound" title="Sound" aria-pressed="true">♪</button>
+        <button class="ib" id="rulesBtn2" type="button" aria-label="Rules" title="Rules">?</button>
+        <button class="ib" id="leaveBtn2" type="button" aria-label="Leave the table" title="Leave the table">⇥</button>
+      </div>
+    </div>
+    <div id="nobles"></div>
+    <div id="market"></div>
+    <div id="bank"></div>
+    <div id="track"></div>
+    <div id="players"></div>
+    <aside id="talk" hidden>
+      <h3>Bar talk</h3>
+      <ol id="logList"></ol>
+      <ol id="chatList"></ol>
+      <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="300" placeholder="Say something to the bar"><button class="btn" type="submit">Send</button></form>
+    </aside>
+    <div id="fxlayer"></div>
+    <canvas id="fxc" width="1280" height="800"></canvas>
+    <div id="dialog" class="dialog"></div>
+  </div>
+</main>
+
+<div id="tip"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:splendor-seat-{code}" data-room-param data-bar="none" data-hide="#siteTop, #hdr .hbrand, #roomTag2, #inviteBtn2, #leaveBtn2, #lobbyCard .share, #lobbyCard .code, #lobbyCard .x"></script>
+<script src="/legal.js" defer></script>
+</body>
+</html>

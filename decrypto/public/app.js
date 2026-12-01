@@ -101,7 +101,7 @@ function openSocket() {
   clearTimeout(retryTimer);
   if (!seat) return;
   ws = new WebSocket(
-    `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/${seat.code}/socket`,
+    `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/${seat.code}/socket?token=${encodeURIComponent(seat.token)}`,
   );
   const socket = ws;
   ws.onopen = () => {
@@ -895,6 +895,9 @@ $("#leave-room").addEventListener("click", leave);
 $("#how-to-play").addEventListener("click", () => $("#full-rules").showModal());
 $("#close-rules").addEventListener("click", () => $("#full-rules").close());
 render();
+// A lobby seat arrives through party-embed.js.
+const partySeat = inviteCode && localStorage.getItem("decrypto-party-" + inviteCode);
+if (partySeat) enter("resume", { code: inviteCode, token: partySeat });
 
 function showNotices() {
   for (const n of state.notices ?? []) {

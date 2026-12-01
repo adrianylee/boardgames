@@ -40,6 +40,7 @@ function endGameNow(game: Game) {
   game.phase = 'finished';
   game.stage = null;
   game.finishedAt = Date.now();
+  game.endedEarly = true;
   const best = Math.max(...game.players.map(entry => entry.vp));
   game.winners = game.players.filter(entry => entry.vp === best).map(entry => entry.id);
   game.events.push({ id: ++game.nextId, at: Date.now(), text: 'The table ended the game early.', round: game.round, kind: 'finish' });

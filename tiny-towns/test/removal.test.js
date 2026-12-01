@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, removePlayer, getLegalActions, getPlayerView, assertInvariants } from '../src/engine.js';
+import { createGame, applyAction, removePlayer, getLegalActions, getPlayerView, assertInvariants, result } from '../src/engine.js';
 
 const SUPPLY = ['farm', 'well', 'chapel', 'tavern', 'theater', 'factory'];
 const start = (players, extra = {}) => createGame({ players, seed: 11, buildings: SUPPLY, ...extra });
@@ -192,4 +192,23 @@ test('removal at every point of random games keeps the game finishable', () => {
     }
     assert.ok(s.phase === 'ended' || s.order.every(id => s.players[id].status !== 'active'), `game ${game} ended or no one is active`);
   }
+});
+
+test('result is null mid-game, then follows the final ranking with a seat that left placed last', () => {
+  let s = name(start(['a', 'b', 'c']));
+  s = place(s, 'c');
+  assert.equal(result(s), null);
+  s = removePlayer(s, 'c');
+  assert.equal(result(s), null);
+  const end = playOut(s);
+  const r = result(end);
+  assert.equal(r.kind, 'versus');
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map(x => x.players[0]), end.result.ranking);
+  assert.deepEqual(r.sides.at(-1), { players: ['c'], place: 3 });
+  assert.deepEqual(r.scores, Object.fromEntries(end.result.ranking.map(id => [id, end.result.scores[id].total])));
+  for (const side of r.sides) assert.equal(side.place === 1, end.result.winners.includes(side.players[0]));
+  const tied = structuredClone(end);
+  tied.result.winners = ['a', 'b'];
+  assert.deepEqual(result(tied).sides.map(x => x.place), [1, 1, 3]);
 });

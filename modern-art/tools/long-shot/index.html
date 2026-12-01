@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Long Shot card screenshot capture</title>
+<style>body{margin:20px;font:16px system-ui;color:#182b25;background:#f4e8ce}canvas{display:block;width:720px;height:560px;margin-top:15px}button,select{font:inherit;padding:10px;margin:4px}#floats{display:none}.previews{display:flex;flex-wrap:wrap;gap:12px}.previews figure{margin:0;width:180px}.previews img{width:180px}.previews figcaption{font-size:14px}#status{font-weight:bold}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<h1>Long Shot original scene captures</h1><p>Render the real game’s objects with distinct cameras, then save sixteen PNG card artworks into the Modern Art folder.</p><button id="all" disabled>Capture all 16 artworks</button><select id="subject" aria-label="Capture subject"></select><button id="one" disabled>Capture selected artwork</button><p id="status" role="status">Loading original scene…</p><canvas id="scene"></canvas><div id="floats"></div><section class="previews" id="previews"></section>
+<script type="module">
+import {createScene} from './scene.js';
+const presets = await (await fetch('presets.json')).json();
+const scene = createScene(document.querySelector('canvas'),document.querySelector('#floats'),[0xe05e4a,0x5594cf,0xf2c94c,0x67a961,0xe689ab,0x9272bf,0xe99a4b,0x62bdc4]);
+scene.drawTote({title:'Race day',horses:Array.from({length:8},(_,i)=>({pos:i+1,place:null,odds:[5,4,3]}))});
+scene.showDice?.(3,2);
+const select=document.querySelector('#subject'),status=document.querySelector('#status');
+select.innerHTML=presets.map((p,i)=>`<option value="${i}">${p.title}</option>`).join('');
+document.querySelectorAll('button').forEach(b=>b.disabled=false);status.textContent='Ready to capture 16 different subjects.';
+async function capture(p){
+ status.textContent='Capturing '+p.title;
+ const blob=await scene.captureView(p);
+ if(!blob||blob.size<1000)throw Error('Capture was empty: '+p.file);
+ const response=await fetch('/capture/'+p.file,{method:'POST',headers:{'Content-Type':'image/png'},body:blob});
+ if(!response.ok)throw Error(await response.text());
+ const figure=document.createElement('figure'),image=document.createElement('img'),caption=document.createElement('figcaption');image.src=URL.createObjectURL(blob);caption.textContent=p.title;figure.append(image,caption);document.querySelector('#previews').append(figure);
+}
+document.querySelector('#all').onclick=async()=>{try{document.querySelector('#previews').replaceChildren();for(const p of presets)await capture(p);status.textContent='Saved all 16 unique Long Shot screenshots.';}catch(e){status.textContent=e.message;}};
+document.querySelector('#one').onclick=async()=>{try{const p=presets[select.value];await capture(p);status.textContent='Saved '+p.file;}catch(e){status.textContent=e.message;}};
+</script></html>

@@ -329,3 +329,51 @@ test("kick votes use connected seats and recalculate on disconnect", async () =>
   assert.equal(r.s.tableVote.passed, true);
   assert.equal(r.s.players.some((p) => p.id === target.id), false);
 });
+test("a lobby ticket seats its roster, opens the socket by token and reports the ended game", async () => {
+  const reports = [];
+  const ctx = context(),
+    r = new Room(ctx, {
+      PARTY_SECRET: "k",
+      PLATFORM: {
+        fetch: async (url, init) => {
+          reports.push(JSON.parse(init.body).token);
+          return new Response("{}");
+        },
+      },
+    });
+  await ctx.pending;
+  const roster = ["a", "b", "c", "d"].map((p) => ({ p, n: p.toUpperCase() }));
+  const ticket = (you) => ({ c: "TEST", m: "m1", g: "decrypto", a: false, r: roster, you });
+  const seats = [];
+  for (const p of roster) {
+    const res = await r.fetch(request("party", ticket(p.p)));
+    assert.equal(res.status, 200);
+    seats.push(await res.json());
+  }
+  assert.equal(r.s.host, "a");
+  assert.equal(r.s.players.length, 4);
+  assert.equal(
+    (await r.fetch(request("party", { ...ticket("a"), m: "other" }))).status,
+    409,
+  );
+  assert.equal((await r.fetch(request("join", { name: "Eve" }))).status, 403);
+  const socket = await r.fetch(
+    new Request(`https://game.test/api/TEST/socket?token=${seats[1].token}`, {
+      headers: { Upgrade: "websocket" },
+    }),
+  );
+  assert.ok(socket.webSocket);
+  assert.equal(ctx.sockets.at(-1).messages.at(-1).state.me, "b");
+  assert.equal(reports.length, 0);
+  r.s.phase = "ended";
+  r.s.winner = r.s.players.find((p) => p.id === "c").team;
+  await r.persist();
+  assert.equal(reports.length, 1);
+  const { verify } = await import("../../shared/party/server.js");
+  const report = await verify("k", reports[0]);
+  assert.equal(report.match, "m1");
+  const winners = report.result.sides.find((s) => s.place === 1).players;
+  assert.ok(winners.includes("c"));
+  await r.persist();
+  assert.equal(reports.length, 1);
+});

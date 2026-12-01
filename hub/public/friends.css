@@ -1,0 +1,20 @@
+/* Friends page (#friends), the lobby's Add friend buttons and the invite banner (friends.js). */
+.friends-page { display:none; padding-bottom:90px; animation: rise .4s cubic-bezier(.2,.7,.2,1) both; }
+:root[data-view="friends"] #grid, :root[data-view="friends"] #none { display:none; }
+:root[data-view="friends"] .friends-page { display:block; }
+:root[data-view="friends"] #friends-link { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, var(--card)); }
+:root[data-view="stats"] #friends-link { border-color:var(--line); background:var(--card); }
+
+.friend-list { list-style:none; margin:18px 0 0; padding:0; display:grid; gap:8px; max-width:640px; }
+.friend-list li { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px; background:var(--card); border:1.5px solid var(--line); }
+.friend-list .who { display:flex; flex-direction:column; gap:2px; }
+.friend-status { font-size:13px; color:var(--muted); }
+
+.add-friend { font:inherit; font-size:12px; font-weight:600; color:var(--accent); background:none; border:1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius:99px; padding:2px 9px; cursor:pointer; white-space:nowrap; }
+.add-friend:hover { background:color-mix(in srgb, var(--accent) 10%, transparent); }
+.add-friend:disabled { opacity:.5; cursor:default; }
+
+.invite-banner { position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:60; display:grid; gap:8px; width:min(480px, calc(100vw - 24px)); }
+.invite-banner[hidden] { display:none; }
+.invite { display:flex; align-items:center; gap:10px; padding:10px 10px 10px 16px; border-radius:16px; background:var(--card); color:var(--ink); border:1.5px solid var(--accent); box-shadow:0 10px 30px rgba(0,0,0,.22); font-size:14.5px; animation: rise .3s cubic-bezier(.2,.7,.2,1) both; }
+.invite > span:first-child { flex:1; min-width:0; }

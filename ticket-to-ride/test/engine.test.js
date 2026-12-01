@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, botStep, botToMove, waitingOn } from "../src/engine.js";
+import { createRoom, join, act, view, botStep, botToMove, waitingOn, result } from "../src/engine.js";
 import { MAPS, CARD_TYPES, emptyHand, handCount, paymentOptions, routeState, seededRng, ticketPath } from "../public/rules.js";
 
 const route = (map, a, b, pick = () => true) => MAPS[map].routes.find((r) => ((r.a === a && r.b === b) || (r.a === b && r.b === a)) && pick(r));
@@ -191,4 +191,27 @@ test("map and seat limits", () => {
   act(s, "ann", { type: "start" }, seededRng(3));
   assert.equal(s.phase, "setup");
   assert.equal(botToMove(s), false);
+});
+
+test("result is null until the game is over, then ranks every player by total", () => {
+  const s = createRoom("ABCD", "Ann", "ann"), rng = seededRng(3);
+  act(s, "ann", { type: "addBot" }); act(s, "ann", { type: "addBot" });
+  s.players[0].bot = true;
+  assert.equal(result(s), null);
+  act(s, "ann", { type: "start" }, rng);
+  for (let steps = 0; s.phase !== "over"; steps++) {
+    assert.ok(steps < 4000, "the game ends");
+    assert.equal(result(s), null);
+    assert.ok(botStep(s, rng));
+  }
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), s.players.map((p) => p.id).sort());
+  const total = (x) => s.scores[s.players.findIndex((p) => p.id === x.players[0])].total;
+  for (const a of r.sides) for (const b of r.sides) {
+    if (total(a) > total(b)) assert.ok(a.place < b.place);
+    if (total(a) === total(b)) assert.equal(a.place, b.place);
+  }
+  assert.ok(r.sides.some((x) => x.place === 1));
 });

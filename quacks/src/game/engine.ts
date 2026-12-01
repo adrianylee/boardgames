@@ -132,6 +132,8 @@ export interface Game {
   rolls: { id: number; playerId: string; face: DieFace; at: number }[];
   winners: string[];
   finishedAt?: number;
+  /** Set when the table votes to stop before round 9 is scored. */
+  endedEarly?: true;
 }
 
 // ---------------------------------------------------------------- helpers
@@ -1493,6 +1495,14 @@ function finishGame(game: Game) {
   leaders = leaders.filter(p => p.finalSpace === far);
   game.winners = leaders.map(p => p.id);
   log(game, 'The game is over!', undefined, { kind: 'finish' });
+}
+
+// Party stats: every brewer is their own side, placed by victory points; the winners (with the farthest-pot tie-break)
+// share 1st. A game the table voted to stop early reports nothing.
+export function result(game: Game) {
+  if (game.phase !== 'finished' || game.endedEarly) return null;
+  const place = (p: PlayerState) => (game.winners.includes(p.id) ? 1 : Math.max(2, 1 + game.players.filter(q => q.vp > p.vp).length));
+  return { kind: 'versus' as const, mode: null, sides: game.players.map(p => ({ players: [p.id], place: place(p) })) };
 }
 
 // ---------------------------------------------------------------- automation (votes / tests)

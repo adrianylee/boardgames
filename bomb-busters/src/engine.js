@@ -1181,3 +1181,10 @@ export function view(s, id, online = []) {
     })),
   };
 }
+
+// Party stats: the team wins or loses together, and a won mission's number is the furthest the team got. A mission the
+// host abandons does not count.
+export function result(s) {
+  if (s.phase !== "won" && !(s.phase === "lost" && s.result?.why !== "abandoned")) return null;
+  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: s.phase === "won", reached: s.phase === "won" ? s.mission : 0, unit: "mission", goal: 0, of: 0 };
+}

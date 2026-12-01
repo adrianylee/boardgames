@@ -15,7 +15,9 @@ const shuffle = (a,rng) => { for(let i=a.length-1;i>0;i--){const j=Math.floor(rn
 const int = (v,lo,hi) => Number.isInteger(v)&&v>=lo&&v<=hi;
 function event(s,text) { s.events.push({id:++s.seq,text});s.events=s.events.slice(-80); }
 
-let RNG = Math.random, BUF = null;
+let RNG = Math.random, BUF = null, NOW = 0;
+// A resolve waits this long while a rival could still Psychic Probe the active monster's dice.
+export const PROBE_WINDOW_MS = 3500;
 const face = () => FACES[Math.floor(RNG()*6)];
 const emit = step => BUF.push(step);
 function exec(s,fn) { const outer=BUF;BUF=[];try{fn();s.queue.unshift(...BUF);}finally{BUF=outer;} }
@@ -230,7 +232,7 @@ function draw(s) { if(!s.deck.length&&s.discard.length)s.deck=shuffle(s.discard.
 function refill(s,reveal) { while(s.market.length<3){const c=draw(s);if(!c)break;s.market.push(c);if(reveal)emit({t:'opportunist',card:c,asked:[]});} }
 function begin(s,minus) {
   const p=current(s);if(s.stomp===p.id)s.stomp=null;
-  s.ts={minus,bonusRolls:0,dealt:0,starsGained:0,quills:0,ones:false,attacked:false,herd:false,jumped:{},wings:{},probed:[],smashed:{},ended:false};
+  s.ts={minus,bonusRolls:0,dealt:0,starsGained:0,quills:0,ones:false,attacked:false,herd:false,jumped:{},wings:{},probed:[],tampered:{},smashed:{},ended:false};s.window=null;
   s.phase='roll';s.rolls=0;s.prompt=null;const n=diceCount(s,p);s.dice=Array(n).fill(null);s.locked=Array(n).fill(false);
   event(s,`${p.name}'s turn.`);
   if(p.location){gainStars(s,p,2);event(s,`${p.name} begins the turn in Tokyo.`);}
@@ -238,7 +240,7 @@ function begin(s,minus) {
 }
 function start(s,rng) {
   if(s.players.length<2)fail('At least two monsters are required.');
-  s.players=s.players.map(p=>player(p.name,p.id,p.monster));s.deck=shuffle([...DECK],rng);s.discard=[];s.market=[];refill(s,false);
+  s.players=s.players.map(p=>({...player(p.name,p.id,p.monster),...(p.bot?{bot:p.bot}:{})}));s.deck=shuffle([...DECK],rng);s.discard=[];s.market=[];refill(s,false);
   s.available=TILE_PAIRS.map(pair=>s.wickedSide==='mix'?(rng()<.5?pair.orange:pair.green):pair[s.wickedSide]);
   s.round=1;s.extra=[];s.stomp=null;s.queue=[];s.prompt=null;delete s.winners;
   let candidates=s.players.map((_,i)=>i),rounds=0;
@@ -327,10 +329,10 @@ const ANSWER_TYPES = {tile:['tile','skipTile']};
 
 function rollAction(s,p) {
   const max=rollsMax(s,p);
-  if(s.rolls<max){if(s.rolls&&s.locked.every(Boolean))fail('Unlock a die before rolling again.');s.dice=s.dice.map((f,i)=>s.rolls&&s.locked[i]?f:face());s.rolls++;event(s,`${p.name} rolls ${s.rolls} of ${max}.`);return;}
+  if(s.rolls<max){if(s.rolls&&s.locked.every(Boolean))fail('Unlock a die before rolling again.');s.dice=s.dice.map((f,i)=>{if(s.rolls&&s.locked[i])return f;delete s.ts.tampered[i];return face();});s.rolls++;event(s,`${p.name} rolls ${s.rolls} of ${max}.`);return;}
   const threes=s.dice.map((f,i)=>f==='3'&&!s.locked[i]?i:-1).filter(i=>i>=0);
   if(!has(s,p,'background-dweller')||!threes.length)fail(`You have used all ${max} rolls.`);
-  for(const i of threes)s.dice[i]=face();event(s,`${p.name} rerolls their 3s.`);
+  for(const i of threes){s.dice[i]=face();delete s.ts.tampered[i];}event(s,`${p.name} rerolls their 3s.`);
 }
 function changeDie(s,p,a) {
   if(!s.rolls)fail('Roll the dice first.');if(!int(a.index,0,s.dice.length-1)||!FACES.includes(a.face))fail('Choose a die and a face.');
@@ -338,7 +340,7 @@ function changeDie(s,p,a) {
   else if(a.card==='stretchy'){if(!has(s,p,'stretchy')||p.energy<2)fail('Stretchy costs 2 energy.');p.energy-=2;}
   else if(a.card==='plot-twist'){const src=sources(s,p,'plot-twist')[0];if(!src)fail('You have no Plot Twist.');discardSource(s,p,src);}
   else fail('Choose Herd Culler, Stretchy or Plot Twist.');
-  s.dice[a.index]=a.face;event(s,`${p.name} turns a die into ${a.face}.`);
+  s.dice[a.index]=a.face;delete s.ts.tampered[a.index];event(s,`${p.name} turns a die into ${a.face}.`);
 }
 function extraRoll(s,p,a) {
   if(a.card==='smoke-cloud'){const src=sources(s,p,'smoke-cloud').find(x=>(p.tokens[x.key]??0)>0);if(!src)fail('No Smoke Cloud charges left.');p.tokens[src.key]--;if(!p.tokens[src.key])discardSource(s,p,src);}
@@ -347,11 +349,13 @@ function extraRoll(s,p,a) {
   s.ts.bonusRolls++;event(s,`${p.name} earns an extra reroll.`);
 }
 const inPlay = s => ['roll','resolve','buy','end'].includes(s.phase);
+const probers = s => alive(s).filter(q=>q!==current(s)&&sources(s,q,'psychic-probe').length&&!s.ts.probed.includes(q.id)).map(q=>q.id);
+function leaveWindow(s,id) { if(!s.window)return;s.window.ids=s.window.ids.filter(x=>x!==id);if(!s.window.ids.length){s.window=null;emit({t:'resolve'});} }
 
 export function waitingOn(s) { if(s.phase==='lobby'||s.phase==='over')return s.host;return s.prompt?s.prompt.player:current(s)?.id; }
-export function act(s,id,a,rng=Math.random) {
+export function act(s,id,a,rng=Math.random,now=Date.now()) {
   if(!a||typeof a!=='object'||typeof a.type!=='string')fail('Invalid action.');const p=byId(s,id);if(!p)fail('Seat not found.');
-  RNG=rng;s.queue??=[];
+  RNG=rng;NOW=now;s.queue??=[];
   exec(s,()=>dispatch(s,p,a,rng));
   run(s);
 }
@@ -367,7 +371,7 @@ function dispatch(s,p,a,rng) {
     if(s.phase!=='lobby')fail('Monsters are chosen in the lobby.');if(!MONSTERS.some(m=>m.id===a.id))fail('Unknown monster.');
     if(s.players.some(q=>q!==p&&q.monster===a.id))fail('That monster is taken.');p.monster=a.id;return;
   }
-  if(a.type==='restart'){if(id!==s.host||s.phase!=='over')fail('The host may restart after the game.');s.phase='lobby';s.players=s.players.map(q=>player(q.name,q.id,q.monster));s.queue=[];s.prompt=null;event(s,'A new night begins.');return;}
+  if(a.type==='restart'){if(id!==s.host||s.phase!=='over')fail('The host may restart after the game.');s.phase='lobby';s.players=s.players.map(q=>({...player(q.name,q.id,q.monster),...(q.bot?{bot:q.bot}:{})}));s.queue=[];s.prompt=null;event(s,'A new night begins.');return;}
   // Abilities usable at any time, by any living monster.
   if(a.type==='rapidHeal'){if(!inPlay(s)||p.hp<=0||!has(s,p,'rapid-healing')||p.energy<2||p.hp>=maxHp(s,p))fail('Rapid Healing needs 2 energy and missing health.');p.energy-=2;heal(s,p,1);event(s,`${p.name} spends 2 energy on Rapid Healing.`);return;}
   if(a.type==='sleepWalker'){if(!inPlay(s)||p.hp<=0||!has(s,p,'sleep-walker')||p.energy<3)fail('Sleep Walker needs 3 energy.');p.energy-=3;gainStars(s,p,1);event(s,`${p.name} sleepwalks to 1 star.`);return;}
@@ -375,8 +379,11 @@ function dispatch(s,p,a,rng) {
     const src=sources(s,p,'psychic-probe')[0];
     if(s.phase!=='roll'||s.prompt||!s.rolls||p===current(s)||p.hp<=0||!src||s.ts.probed.includes(id))fail('Psychic Probe rerolls one die of the active monster once per turn.');
     if(!int(a.index,0,s.dice.length-1))fail('Choose a die.');
-    s.ts.probed.push(id);s.dice[a.index]=face();event(s,`${p.name}'s Psychic Probe rerolls a die into ${s.dice[a.index]}.`);
-    if(s.dice[a.index]==='heart')discardSource(s,p,src);return;
+    s.ts.probed.push(id);s.ts.tampered[a.index]=id;s.dice[a.index]=face();event(s,`${p.name}'s Psychic Probe rerolls a die into ${s.dice[a.index]}.`);
+    if(s.dice[a.index]==='heart')discardSource(s,p,src);return leaveWindow(s,id);
+  }
+  if(a.type==='pass'){
+    if(!s.window?.ids.includes(id))fail('Nothing to pass on right now.');event(s,`${p.name} lets the roll stand.`);return leaveWindow(s,id);
   }
   if(s.prompt){
     const pr=s.prompt;if(id!==pr.player)fail('Wait for the highlighted monster.');
@@ -385,13 +392,19 @@ function dispatch(s,p,a,rng) {
   }
   if(id!==waitingOn(s))fail('Wait for the highlighted monster.');
   if(s.phase==='roll'){
+    if(s.window&&a.type!=='resolve')fail('Your dice are locked in while rivals decide on Psychic Probe.');
     if(a.type==='roll')return rollAction(s,p);
     if(a.type==='lock'){if(!s.rolls)fail('Dice cannot be held now.');if(!int(a.index,0,s.dice.length-1))fail('Choose a die.');s.locked[a.index]=!s.locked[a.index];return;}
     if(a.type==='change')return changeDie(s,p,a);
     if(a.type==='extraRoll')return extraRoll(s,p,a);
     if(a.type==='mimic'){if(s.rolls||!p.cards.includes('mimic')||p.energy<1)fail('Change Mimic for 1 energy before your first roll.');p.energy--;return setCopy(s,p,'mimic',a.owner,a.card);}
     if(a.type==='fluxling'){if(s.rolls||!hasTile(p,'fluxling'))fail('Change Fluxling before your first roll.');return setCopy(s,p,'flux',a.owner,a.card);}
-    if(a.type==='resolve'){if(!s.rolls)fail('Roll the dice first.');return emit({t:'resolve'});}
+    if(a.type==='resolve'){
+      if(!s.rolls)fail('Roll the dice first.');
+      if(s.window){if(NOW<s.window.until)fail('Rivals can still Psychic Probe your dice.');s.window=null;return emit({t:'resolve'});}
+      const ids=probers(s);if(!ids.length)return emit({t:'resolve'});
+      s.window={until:NOW+PROBE_WINDOW_MS,ids};event(s,`${p.name} locks in the dice. Psychic Probe holders may react.`);return;
+    }
   }
   if(s.phase==='buy'){
     if(a.type==='buy')return buy(s,p,a.id,a.from);
@@ -407,8 +420,63 @@ export function view(s,id,online=[]) {
   out.catalog={cards:CARDS,tiles:TILES};out.monsters=MONSTERS;
   out.players=out.players.map((p,i)=>{const live=s.players[i];return {...p,maxHp:maxHp(s,live),
     mimicActive:Boolean(p.mimic&&sources(s,live,p.mimic.card).some(x=>x.via==='mimic')),fluxActive:Boolean(p.flux&&sources(s,live,p.flux.card).some(x=>x.via==='flux'))};});
-  if(s.ts&&s.phase!=='lobby')out.rollsMax=rollsMax(s,current(s));
+  if(s.ts&&s.phase!=='lobby'){out.rollsMax=rollsMax(s,current(s));out.bonusDice=sum(s,current(s),'dice');}
   if(me&&s.phase!=='lobby'){out.prices=Object.fromEntries(CARDS.map(c=>[c.id,price(s,me,c.id)]));
     if(s.phase==='buy'&&!s.prompt&&me===current(s)&&has(s,me,'made-in-a-lab'))out.labTop=deck?.at(-1)??null;}
   return out;
+}
+
+// Party stats: each winner is a side in 1st (a sidekick pair wins together). The engine ranks nobody else, so every
+// other monster shares 2nd, and a game with no survivors is a shared 2nd for all.
+export function result(s) {
+  if (s.phase!=='over') return null;
+  return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:s.winners.includes(p.id)?1:2}))};
+}
+
+// Bots. Each move is one step of a turn: roll, then hold the dice it wants (one die per step), reroll the rest, resolve,
+// then buy what it can afford. It answers every prompt with a safe choice. Hard heals and leaves Tokyo earlier and
+// saves energy for the stronger cards (cost 4 or more); Normal heals and leaves later and buys on a whim.
+export function botMoves(s, id, level, rng = Math.random) {
+  const p = byId(s, id), hard = level === 'hard';
+  if (!p || s.phase === 'lobby' || s.phase === 'over' || p.hp <= 0) return [];
+  if (s.window?.ids.includes(id) && current(s) !== p) return [{ type: 'pass' }];
+  const pr = s.prompt;
+  if (pr) {
+    if (pr.player !== id) return [];
+    switch (pr.kind) {
+      case 'tile': return [...pr.options.map((tid) => ({ type: 'tile', id: tid })), { type: 'skipTile' }];
+      case 'yield': return [{ type: 'yield', leave: p.hp <= (hard ? 6 : 4) }, { type: 'yield', leave: true }];
+      case 'react': return [{ type: 'react', use: null }];
+      case 'hearts': { const poison = Math.min(pr.poison, pr.hearts), shrink = Math.min(pr.shrink, pr.hearts - poison); return [{ type: 'hearts', poison, shrink, heal: {} }]; }
+      case 'mimic': case 'fluxling': return (pr.options ?? copyOptions(s)).map((o) => ({ type: pr.kind, ...o }));
+      case 'batteries': return [{ type: 'batteries', amount: Math.min(pr.max ?? 0, p.energy) }, { type: 'batteries', amount: 0 }];
+      case 'metamorph': return [{ type: 'metamorph', ids: [] }];
+      case 'opportunist': return [{ type: 'opportunist', buy: hard && p.energy >= pr.price }, { type: 'opportunist', buy: false }];
+      case 'unstableDna': return [{ type: 'unstableDna', card: null }];
+      case 'freezeTime': return [{ type: 'freezeTime', take: true }];
+      default: return [{ type: pr.kind }];
+    }
+  }
+  if (current(s) !== p) return [];
+  if (s.phase === 'roll') {
+    if (s.window) return [{ type: 'resolve' }];
+    if (!s.rolls) return [{ type: 'roll' }];
+    const inTokyo = !!p.location, tokyoHeld = s.players.some((q) => q.location && q !== p);
+    const count = (f) => s.dice.filter((d) => d === f).length;
+    const want = (f) => {
+      if (f === 'claw') return inTokyo || tokyoHeld;
+      if (f === 'heart') return !inTokyo && p.hp <= (hard ? 6 : 4);
+      if (f === 'energy') return true;
+      return count(f) >= 3;
+    };
+    const toggle = s.dice.findIndex((f, i) => want(f) !== !!s.locked[i]);
+    if (toggle >= 0 && !(want(s.dice[toggle]) && s.locked.filter((l, i) => !l && i !== toggle).length === 0 && s.rolls < rollsMax(s, p))) return [{ type: 'lock', index: toggle }, { type: 'resolve' }];
+    return s.rolls < rollsMax(s, p) && s.locked.some((l) => !l) ? [{ type: 'roll' }, { type: 'resolve' }] : [{ type: 'resolve' }];
+  }
+  if (s.phase === 'buy') {
+    const affordable = s.market.filter((cid) => p.energy >= price(s, p, cid));
+    const pick = hard ? affordable.filter((c) => price(s, p, c) >= 4) : affordable.filter(() => rng() < 0.5);
+    return [...pick.map((cid) => ({ type: 'buy', id: cid, from: 'market' })), { type: 'end' }];
+  }
+  return [];
 }

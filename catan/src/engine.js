@@ -16,6 +16,17 @@ export { PROGRESS, COST, LIMITS, RES, COMM };
 export const RULES = { cost: COST, limits: LIMITS, progress: PROGRESS, tracks: TRACKS, cityCommodity: CITY_COMM };
 export const DEFAULT_TARGET = (o) => (o.seafarers ? (o.ck ? 16 : 14) : o.ck ? 13 : 10);
 export const seatRange = (o) => (o.players56 ? [5, 6] : [2, 4]);
+// Party stats: the first to reach the target on their own turn wins; the others rank behind them by final points.
+// Expansions rank on their own boards (a Cities & Knights game to 13 is not a base game to 10); 5-6 players is just a larger table.
+export function result(s) {
+  if (!s || s.phase !== "over") return null;
+  const points = s.players.map((_, i) => vp(s, i)), rest = s.players.map((_, i) => i).filter((i) => i !== s.winner);
+  const mode = [s.opts.seafarers && "seafarers", s.opts.ck && "cities-knights"].filter(Boolean).join("-") || null;
+  return {
+    kind: "versus", mode,
+    sides: s.players.map((p, i) => ({ players: [p.id], place: i === s.winner ? 1 : 2 + rest.filter((j) => points[j] > points[i]).length })),
+  };
+}
 
 export function normalizeOpts(o = {}) {
   const opts = { seafarers: !!o.seafarers, ck: !!o.ck, players56: !!o.players56, fixedBoard: !!o.fixedBoard };

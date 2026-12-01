@@ -31,6 +31,7 @@
     <span class="chip" id="roomTag"></span><span class="chip" id="mapTag"></span>
     <div class="topr"><button class="ib on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button></div>
   </header>
+  <div class="gimmick" id="gimmick" hidden></div>
   <section id="lobby" hidden></section>
   <section id="play" hidden>
     <div class="side opp" id="oppSide"></div>
@@ -42,7 +43,7 @@
 </main>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card paper" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script type="module" src="/app.js"></script>
+<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:tb-seat-{code}" data-room-param data-status="#mapTag" data-hide="#lobby [data-act=copy]"></script>
 <script src="/legal.js" data-game="Toy Battle" data-publisher="Repos Production" data-buy="https://www.rprod.com/en/toy-battle" defer></script>
 </body>
 </html>

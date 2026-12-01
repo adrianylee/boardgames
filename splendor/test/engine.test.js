@@ -179,7 +179,7 @@ test('malformed and unauthorized commands reject atomically',()=>{
   const s=start();rejectedUnchanged(s,'b',{type:'reserve',tier:1},'WRONG_PLAYER');
   rejectedUnchanged(s,'a',{type:'buy',cardId:s.market[3][0]},'CANNOT_AFFORD');
   rejectedUnchanged(s,'a',{type:'takeDouble',color:'black',tokens:99},'INVALID_ACTION');
-  rejectedUnchanged(s,'a',{type:'pass'},'INVALID_ACTION');
+  rejectedUnchanged(s,'a',{type:'pass'},'CANNOT_PASS');
 });
 test('an entire seeded game reaches final scoring through legal commands with conserved inventory',()=>{
   let s=start(2,1234);
@@ -238,4 +238,14 @@ test('an exhausted market slot cannot be reserved as a card', () => {
   assertInvariants(s);
   rejectedUnchanged(s, 'a', { type: 'reserve', cardId: null }, 'UNKNOWN_CARD');
   assertInvariants(s);
+});
+
+test('a player who can do nothing passes, and a full round of passes ends the game', () => {
+  const s = createGame({ players: ['a', 'b'], seed: 7 });
+  for (const c of COLORS) s.bank[c] = 0;
+  s.bank.gold = 0;
+  for (const p of s.players) p.reserved = [...s.market[1].splice(0, 2), s.market[2].shift()];
+  assert.deepEqual(getLegalActions(s, 'a'), [{ type: 'pass' }]);
+  const after = applyAction(applyAction(s, 'a', { type: 'pass' }), 'b', { type: 'pass' });
+  assert.equal(after.phase, 'finished');
 });

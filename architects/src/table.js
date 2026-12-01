@@ -86,6 +86,19 @@ export function autoStep(g) {
   return true;
 }
 
+/* Party stats: one side per seat in the engine's finishing order (total, then virtue, then silver), so its winners
+   share 1st. A bot seat has no user id and reports under its seat id. */
+export function result(g) {
+  const s = g?.state;
+  if (s?.phase !== 'finished') return null;
+  const key = (p) => [s.scores[p.id].total, p.virtue, p.resources.silver];
+  const beats = (q, p) => { const a = key(q), b = key(p), i = a.findIndex((x, k) => x !== b[k]); return i >= 0 && a[i] > b[i]; };
+  return { kind: 'versus', mode: null, sides: s.players.map((p) => {
+    const x = seat(g, p.id);
+    return { players: [x.bot ? 'bot-' + x.pid : x.id], place: 1 + s.players.filter((q) => beats(q, p)).length };
+  }) };
+}
+
 /* What one seat may see. A null pid is a watcher with no hand. */
 export function seatFrame(g, pid) {
   const s = g.state, mine = !!pid && canAct(g, pid);

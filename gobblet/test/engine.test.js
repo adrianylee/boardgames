@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, legal, view, waitingOn } from "../src/engine.js";
+import { createRoom, join, act, legal, view, waitingOn, result } from "../src/engine.js";
 
 function table() { const s = createRoom("ABCD", "Ann", "a"); join(s, "Bo", "b"); act(s, "a", { type: "start" }); return s; }
 const mv = (s, id, from, to) => act(s, id, { type: "move", from, to });
@@ -70,4 +70,24 @@ test("random games always end or keep offering moves", () => {
       mv(s, s.players[s.turn].id, [kind, i], to);
     }
   }
+});
+
+test("party result is null until a line is made, then puts the winner first", () => {
+  const s = table();
+  assert.equal(result(createRoom("ABCD", "Ann", "a")), null);
+  assert.equal(result(s), null);
+  mv(s, "a", ["r", 0], 0); mv(s, "b", ["r", 0], 4);
+  mv(s, "a", ["r", 0], 1); mv(s, "b", ["r", 0], 5);
+  mv(s, "a", ["r", 0], 2); mv(s, "b", ["r", 1], 2);
+  mv(s, "a", ["r", 1], 6); mv(s, "b", ["c", 2], 7);
+  mv(s, "a", ["r", 2], 3);
+  assert.deepEqual(result(s), { kind: "versus", mode: null, sides: [{ players: ["a"], place: 1 }, { players: ["b"], place: 2 }] });
+});
+
+test("party result follows the rematch: null again once the next game starts", () => {
+  const s = table();
+  s.phase = "over"; s.winner = 1;
+  assert.deepEqual(result(s).sides.map((x) => x.place), [2, 1]);
+  act(s, "a", { type: "start" });
+  assert.equal(result(s), null);
 });

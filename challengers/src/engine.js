@@ -833,3 +833,16 @@ export function view(s, pid) {
     log: s.log.slice(0, 30),
   };
 }
+
+// Party stats. Duel and solo end with one winner. A tournament puts the two finalists first (the Final's winner, then
+// the loser) and ranks everyone else by the engine's own standings; the robot, who never ranks, is placed last.
+export function result(s) {
+  if (s.phase !== 'over') return null;
+  const places = new Map();
+  if (s.mode === 'tournament') {
+    const order = rank(s), finalists = order.slice(0, 2);
+    [s.winner, ...finalists.filter((i) => i !== s.winner), ...order.filter((i) => !finalists.includes(i))].forEach((i, n) => places.set(i, n + 1));
+  } else s.players.forEach((_, i) => places.set(i, i === s.winner ? 1 : 2));
+  const last = places.size + 1;
+  return { kind: 'versus', mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: places.get(i) ?? last })) };
+}

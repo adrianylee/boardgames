@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, waitingOn, settleBell, card, fiveOf, judge, compensation, ringStanding, pushRtt, rttOf,
+import { createRoom, join, act, view, waitingOn, settleBell, result, card, fiveOf, judge, compensation, ringStanding, pushRtt, rttOf,
   DECK_SIZE, FRUITS, COMP_CAP, GRACE, FLIP_GAP, LOCK_WIN, LOCK_WRONG } from "../src/engine.js";
 
 const B = 0, S = 14, L = 28, P = 42;            // first card id of banana, strawberry, lime, plum
@@ -572,4 +572,36 @@ test("fuzz: random tables keep all 56 cards, keep live players stocked, and reac
     assert.ok(s.result.winners.length >= 1);
     assert.equal(s.result.ranking.length, n);
   }
+});
+
+test("result: null while the game runs, then the engine's ranking as places", () => {
+  const t = table(3), { s } = t;
+  s.turn = 0;
+  t.give([[c(L, 1)], [c(S, 1)], [c(P, 1), c(P, 2)]]);
+  t.flip(0);
+  assert.equal(result(s), null);
+  t.flip(1);
+  assert.equal(s.phase, "over");
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides, [{ players: ["c"], place: 1 }, { players: ["b"], place: 2 }, { players: ["a"], place: 3 }]);
+  t.do(0, { type: "again" });
+  assert.equal(result(s), null);
+});
+
+test("result: a tie for the most cards shares first place; a player knocked out ranks below the rest", () => {
+  const t = table(4, { variant: "short" }), { s } = t;
+  s.turn = 0;
+  t.give([[c(L, 1)], [c(S, 1), c(S, 2), c(S, 3)], [c(P, 1), c(P, 2)], [c(B, 1), c(B, 2), c(B, 3)]]);
+  t.flip(0);
+  assert.equal(s.phase, "play");
+  s.players[3].draw = [];
+  s.players[3].out = true;
+  s.outOrder.push(3);
+  t.flip(1);
+  assert.equal(s.phase, "over");
+  assert.equal(s.result.reason, "short");
+  assert.deepEqual(s.result.winners, [1, 2]);
+  assert.deepEqual(Object.fromEntries(result(s).sides.map((x) => [x.players[0], x.place])), { a: 4, b: 1, c: 1, d: 3 });
 });

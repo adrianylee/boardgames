@@ -67,6 +67,8 @@ export interface Match extends OpeningState {
   stats?: Record<string, PlayerStats>;
   turnStartedAt?: number;
   turnBeganAt?: number;
+  startedAt?: number;
+  finishedAt?: number;
   choice: Choice | null;
   extraTurn: boolean;
   receivedCoins: boolean;
@@ -78,7 +80,7 @@ export interface Match extends OpeningState {
 export function startMatch(ids: string[], random = Math.random): Match {
   const game: Match = {
     ...startGame(ids, CARDS, random),
-    roll: null, turnStartedAt: Date.now(), turnBeganAt: Date.now(), choice: null, extraTurn: false, receivedCoins: false,
+    roll: null, turnStartedAt: Date.now(), turnBeganAt: Date.now(), startedAt: Date.now(), choice: null, extraTurn: false, receivedCoins: false,
     winner: null, version: 0, events: [],
   };
   game.propertyCoins = {};
@@ -526,6 +528,7 @@ function performBuild(game: Match, cardId: string | null, delay: number) {
       if (active.landmarks.length === 3 || card.effect.kind === 'win') {
         game.phase = 'finished';
         game.winner = active.id;
+        game.finishedAt = Date.now();
         log(game, active, 'wins the game!', 'win');
         return;
       }
@@ -567,6 +570,23 @@ export function drawMatch(game: Match) {
   delete game.resolvingStep;
   log(game, activePlayer(game), 'agrees to end the game in a draw.');
   game.version++;
+}
+
+// Party stats: whoever completes the win takes 1st and everyone else shares 2nd. A voted draw has no winner and
+// reports nothing, so a table cannot vote itself a shared win.
+export function result(game: Match) {
+  if (game.phase !== 'finished' || !game.winner) return null;
+  // Per-player numbers for the hub's stats table; their labels and totals are declared in hub/public/games.json.
+  const seconds = game.startedAt && game.finishedAt ? Math.round((game.finishedAt - game.startedAt) / 1000) : null;
+  const stats = Object.fromEntries(game.players.map(player => {
+    const s = playerStats(game, player.id);
+    return [player.id, { stolen: s.stolen, earned: s.earned, built: s.built ?? 0, ...(player.id === game.winner && seconds !== null ? { fastestWin: seconds } : {}) }];
+  }));
+  return {
+    kind: 'versus' as const, mode: null,
+    sides: game.players.map(player => ({ players: [player.id], place: player.id === game.winner ? 1 : 2 })),
+    stats,
+  };
 }
 
 export function skipTurn(game: Match) {

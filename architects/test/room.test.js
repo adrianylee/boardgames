@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 globalThis.WebSocketRequestResponsePair ??= class {};
 const { Room } = await import('../src/worker.js');
 
-function fakeRoom() {
+function fakeRoom(env = {}) {
   const data = new Map(), sockets = [];
   const ctx = {
     storage: { get: async (k) => structuredClone(data.get(k)), put: async (k, v) => { data.set(k, structuredClone(v)); }, setAlarm: async () => {}, deleteAll: async () => data.clear() },
@@ -12,7 +12,7 @@ function fakeRoom() {
     setWebSocketAutoResponse: () => {},
     getWebSockets: () => sockets,
   };
-  const room = new Room(ctx, {});
+  const room = new Room(ctx, env);
   const call = async (action, body, code = 'ABCD') => {
     const res = await room.fetch(new Request(`http://x/api/${code}/${action}`, { method: 'POST', body: JSON.stringify(body) }));
     return { status: res.status, body: await res.json() };
@@ -78,4 +78,36 @@ test('sockets get seat views that hide other hands, a bot plays from the alarm, 
   assert.equal(b.last().nudge.from, 'p1');
   await a.say({ type: 'congratulate' });
   assert.match(a.errors().at(-1), /end/);
+});
+
+test('a lobby ticket seats the roster in order, refuses ordinary joins and kicks, and reports the finished game once', async () => {
+  const reports = [];
+  const { room, call, connect } = fakeRoom({ PARTY_SECRET: 'k', PLATFORM: { fetch: async (url, init) => { reports.push(JSON.parse(init.body).token); return new Response('{}'); } } });
+  const roster = [{ p: 'u-ana', n: 'Ana' }, { p: 'u-ben', n: 'Ben' }];
+  const ticket = (you) => ({ c: 'ABCD', m: 'match-1', g: 'architects', a: false, r: roster, you });
+  const ana = await call('party', ticket('u-ana')), ben = await call('party', ticket('u-ben'));
+  assert.deepEqual([ana.status, ben.status], [200, 200]);
+  assert.equal(ana.body.id, 'u-ana');
+  assert.equal(room.record.lobby.host, 'u-ana');
+  assert.equal((await call('party', { ...ticket('u-ana'), m: 'match-2' })).status, 409);
+  assert.equal((await call('party', ticket('u-eve'))).status, 403);
+  assert.equal((await call('join', { name: 'Eve' })).status, 403);
+  const a = connect('u-ana');
+  await a.say({ type: 'kick', seat: 1 });
+  assert.match(a.errors().at(-1), /come from the lobby/);
+  await a.say({ type: 'opts', opts: { seats: 3 } });
+  await a.say({ type: 'start' });
+  assert.deepEqual(room.record.game.seats.map((s) => s.id), ['u-ana', 'u-ben', null]);
+  for (const s of room.record.game.seats) s.auto = !s.bot || undefined;
+  for (let i = 0; i < 5000 && room.record.game.state.phase !== 'finished'; i++) { room.record.autoAt = 1; await room.alarm(); }
+  assert.equal(room.record.game.state.phase, 'finished');
+  assert.equal(reports.length, 1);
+  const { verify } = await import('../../shared/party/server.js');
+  const report = await verify('k', reports[0]);
+  assert.equal(report.match, 'match-1');
+  assert.deepEqual(report.result.sides.map((x) => x.players[0]), ['u-ana', 'u-ben', 'bot-p3']);
+  room.record.autoAt = 1; await room.alarm();
+  assert.equal(reports.length, 1, 'reported once');
+  await a.say({ type: 'rematch' });
+  assert.equal(room.record.party.seq, 1, 'a rematch re-arms the next report');
 });

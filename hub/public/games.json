@@ -1,6 +1,9 @@
 [
   {
     "id": "beananza",
+    "score": { "label": "Best coins", "agg": "max" },
+    "party": true,
+    "setup": true,
     "name": "Beananza",
     "kind": "Trading",
     "blurb": "Trade, plant and harvest beans around a private table.",
@@ -8,10 +11,13 @@
     "time": "45 min",
     "url": "https://bean-table.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f6efdc,#e3d6b4)",
+    "theme": "#304c37",
     "cover": { "type": "image", "src": "covers/beananza.webp?v=2" }
   },
   {
     "id": "decrypto",
+    "party": true,
+    "setup": true,
     "name": "Cryptobreak",
     "kind": "Team deduction",
     "blurb": "Send three clues, crack the code, keep your words secret.",
@@ -19,10 +25,13 @@
     "time": "30 min",
     "url": "https://cryptobreak.beancryptomogul.workers.dev/",
     "bg": "#202122",
+    "theme": "#202122",
     "cover": { "type": "image", "src": "covers/decrypto.webp" }
   },
   {
     "id": "machi-koro-2",
+    "party": true,
+    "stats": [{ "key": "stolen", "label": "Coins stolen", "agg": "sum" }, { "key": "earned", "label": "Coins earned", "agg": "sum" }, { "key": "built", "label": "Buildings built", "agg": "sum" }, { "key": "fastestWin", "label": "Fastest win", "agg": "min", "format": "duration" }],
     "name": "Dice Mogul 2",
     "kind": "City building",
     "blurb": "Earn coins on every roll and race to three landmarks.",
@@ -30,10 +39,13 @@
     "time": "45 min",
     "url": "https://dice-mogul-2.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#bfe8ff,#7cc4f2)",
+    "theme": "#a9e1ff",
     "cover": { "type": "image", "src": "covers/machi-koro-2.webp" }
   },
   {
     "id": "quacks",
+    "party": true,
+    "setup": true,
     "name": "Quacks All In",
     "kind": "Push your luck",
     "blurb": "Pull ingredients from your bag and brew without blowing up.",
@@ -41,10 +53,14 @@
     "time": "45 min",
     "url": "https://quacks.beancryptomogul.workers.dev/",
     "bg": "#2a1745",
+    "theme": "#2a1745",
     "cover": { "type": "image", "src": "covers/quacks.webp" }
   },
   {
     "id": "wits-and-wagers",
+    "score": { "label": "Best money", "agg": "max" },
+    "party": true,
+    "setup": true,
     "name": "Wits & Wagers",
     "kind": "Party trivia",
     "blurb": "Trivia where you don't need the answer — just who has it.",
@@ -52,10 +68,13 @@
     "time": "25 min",
     "url": "https://wits-and-wagers.beancryptomogul.workers.dev/",
     "bg": "#eadfc6",
+    "theme": "#15382c",
     "cover": { "type": "image", "src": "covers/wits.webp" }
   },
   {
     "id": "ra",
+    "party": true,
+    "setup": true,
     "name": "Ra",
     "kind": "Auction",
     "blurb": "Bid your sun disks for little living dioramas across three epochs of Egypt.",
@@ -63,10 +82,13 @@
     "time": "45 min",
     "url": "https://ra.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(180deg,#fde9c2,#f1cc90)",
+    "theme": "#7d1d22",
     "cover": { "type": "image", "src": "covers/ra.webp" }
   },
   {
     "id": "sea-salt-and-paper",
+    "party": true,
+    "setup": true,
     "name": "Sea Salt & Paper",
     "kind": "Set collection",
     "blurb": "Fold, collect, and call the round before the tide turns.",
@@ -74,10 +96,12 @@
     "time": "30 min",
     "url": "https://sea-salt-and-paper.beancryptomogul.workers.dev/",
     "bg": "#c9a777",
+    "theme": "#c9a777",
     "cover": { "type": "image", "src": "covers/sea-salt-and-paper.webp" }
   },
   {
     "id": "azul",
+    "party": true,
     "name": "Azul",
     "kind": "Tile drafting",
     "blurb": "Draft glazed tiles and dress the palace wall.",
@@ -85,10 +109,13 @@
     "time": "40 min",
     "url": "https://azul.beancryptomogul.workers.dev/",
     "bg": "#efece6",
+    "theme": "#efece6",
     "cover": { "type": "image", "src": "covers/azul.webp" }
   },
   {
     "id": "cryptid",
+    "party": true,
+    "setup": true,
     "name": "Cryptid",
     "kind": "Deduction",
     "blurb": "Share just enough of your clue to find the creature first.",
@@ -96,10 +123,13 @@
     "time": "45 min",
     "url": "https://cryptid.beancryptomogul.workers.dev/",
     "bg": "#2a1810",
+    "theme": "#0e1828",
     "cover": { "type": "image", "src": "covers/cryptid.webp" }
   },
   {
     "id": "bomb-busters",
+    "party": true,
+    "setup": true,
     "name": "Bomb Busters",
     "kind": "Co-op deduction",
     "blurb": "Cut matching wires together before the dial hits the skull.",
@@ -107,21 +137,28 @@
     "time": "30 min",
     "url": "https://bomb-busters.beancryptomogul.workers.dev/",
     "bg": "#f2efe8",
+    "theme": "#f2efe8",
     "cover": { "type": "image", "src": "bomb-busters.svg" }
   },
   {
     "id": "spot-it",
+    "scoreModes": { "time-trial": { "label": "Fastest", "agg": "min", "format": "duration" } },
+    "party": true,
+    "boards": [{ "id": "standard", "label": "Party games", "modes": ["tower", "well", "potato", "gift", "triplet"] }, { "id": "time-trial", "label": "Time trial", "modes": ["time-trial"] }],
+    "setup": true,
     "name": "Spot It!",
     "kind": "Speed matching",
     "blurb": "Any two cards share exactly one symbol. Be first to find it.",
-    "players": "2–8",
+    "players": "1–8",
     "time": "15 min",
     "url": "https://spot-it.beancryptomogul.workers.dev/",
     "bg": "#f4efe6",
+    "theme": "#f4efe6",
     "cover": { "type": "image", "src": "covers/spot-it.webp" }
   },
   {
     "id": "love-letter",
+    "party": true,
     "name": "Love Letter",
     "kind": "Deduction cards",
     "blurb": "Twenty-one cards, one Princess. Get your letter to her first.",
@@ -129,10 +166,12 @@
     "time": "20 min",
     "url": "https://love-letter.beancryptomogul.workers.dev/",
     "bg": "#22362b",
+    "theme": "#22362b",
     "cover": { "type": "image", "src": "covers/love-letter.webp" }
   },
   {
     "id": "just-one",
+    "party": true,
     "name": "Just One",
     "kind": "Co-op words",
     "blurb": "Pin one-word clues to the board, but matching clues cancel out.",
@@ -140,10 +179,13 @@
     "time": "20 min",
     "url": "https://just-one.beancryptomogul.workers.dev/",
     "bg": "#b98a56",
+    "theme": "#b98a56",
     "cover": { "type": "image", "src": "covers/just-one.webp" }
   },
   {
     "id": "hot-streak",
+    "score": { "label": "Best money", "agg": "max" },
+    "party": true,
     "name": "Hot Streak",
     "kind": "Racing & betting",
     "blurb": "Bet on three races between the world's most off-brand mascots.",
@@ -151,10 +193,15 @@
     "time": "30 min",
     "url": "https://hot-streak.beancryptomogul.workers.dev/",
     "bg": "#f4ead6",
+    "theme": "#f4ead6",
     "cover": { "type": "image", "src": "hot-streak.svg" }
   },
   {
     "id": "shadows-in-the-forest",
+    "party": true,
+    "boards": [{ "id": "team", "label": "Team", "modes": ["team"] }, { "id": "solo", "label": "Every shadow for itself", "modes": ["solo"] }],
+    "setup": true,
+    "bots": true,
     "name": "Shadows in the Forest",
     "kind": "Hide & seek",
     "blurb": "Sneak through a random forest in real time and gather before the lantern finds you.",
@@ -162,10 +209,12 @@
     "time": "20 min",
     "url": "https://shadows-in-the-forest.beancryptomogul.workers.dev/",
     "bg": "#a9ddd2",
+    "theme": "#2a3d4a",
     "cover": { "type": "image", "src": "shadows-in-the-forest.svg" }
   },
   {
     "id": "magical-athlete",
+    "party": true,
     "name": "Magical Athlete",
     "kind": "Racing chaos",
     "blurb": "Draft four oddball racers and break every rule across four races.",
@@ -173,43 +222,57 @@
     "time": "30 min",
     "url": "https://magical-athlete.beancryptomogul.workers.dev/",
     "bg": "#ffc72c",
+    "theme": "#ffc72c",
     "cover": { "type": "image", "src": "magical-athlete.svg" }
   },
   {
     "id": "cliffhoof",
+    "score": { "label": "Best score", "agg": "max" },
+    "party": true,
+    "bots": true,
     "name": "Cliffhoof",
     "kind": "Dice climbing",
     "blurb": "Roll, group your dice, and race your goats to the peaks.",
     "players": "2–4",
     "time": "30 min",
-    "url": "https://cliffhoof.jasonxyz.workers.dev/",
+    "url": "https://cliffhoof.beancryptomogul.workers.dev/",
     "bg": "#101a3a",
+    "theme": "#9fcac4",
     "cover": { "type": "image", "src": "cliffhoof.svg" }
   },
   {
     "id": "last-call",
+    "party": true,
+    "boards": [{ "id": "cards", "label": "Cards", "modes": ["cards"] }, { "id": "dice", "label": "Dice", "modes": ["dice"] }, { "id": "gilded-bid", "label": "Gilded Bid", "modes": ["gilded-bid"] }],
+    "setup": true,
+    "bots": true,
     "name": "Last Call",
     "kind": "Bluffing",
     "blurb": "Four chairs, twenty cards and a revolver with a single round.",
     "players": "1–4",
     "time": "20 min",
-    "url": "https://last-call.jasonxyz.workers.dev/",
+    "url": "https://last-call.beancryptomogul.workers.dev/",
     "bg": "#2a1608",
+    "theme": "#0b0705",
     "cover": { "type": "image", "src": "last-call.svg" }
   },
   {
     "id": "cactus",
+    "score": { "label": "Lifetime points", "agg": "sum", "resettable": true },
+    "party": true,
     "name": "Cactus",
     "kind": "Memory cards",
     "blurb": "Peek, swap blind, and call Cactus when you're lowest.",
     "players": "2+",
     "time": "20 min",
-    "url": "https://cactus-cards.jasonxyz.workers.dev/",
+    "url": "https://cactus-cards.beancryptomogul.workers.dev/",
     "bg": "#eef2ec",
+    "theme": "#ffffff",
     "cover": { "type": "image", "src": "cactus.svg" }
   },
   {
     "id": "egyptian-rat-screw",
+    "party": true,
     "name": "Egyptian Rat Screw",
     "kind": "Slap cards",
     "blurb": "Flip, spot the pattern and slap the pile first. Timed to the thousandth.",
@@ -217,10 +280,12 @@
     "time": "15 min",
     "url": "https://egyptianratscrew.beancryptomogul.workers.dev/",
     "bg": "#174a3b",
+    "theme": "#f3e9d2",
     "cover": { "type": "image", "src": "covers/egyptian-rat-screw.webp" }
   },
   {
     "id": "thats-not-a-hat",
+    "party": true,
     "name": "That's Not a Hat",
     "kind": "Memory bluffing",
     "blurb": "Pass gifts face down, remember what they are, and bluff when you can't.",
@@ -228,10 +293,12 @@
     "time": "15 min",
     "url": "https://thats-not-a-hat.beancryptomogul.workers.dev/",
     "bg": "#fbfaf6",
+    "theme": "#fbfaf6",
     "cover": { "type": "image", "src": "thats-not-a-hat.svg" }
   },
   {
     "id": "halli-galli",
+    "party": true,
     "name": "Halli Galli",
     "kind": "Speed reaction",
     "blurb": "Flip fruit cards and ring the bell the moment five of a kind show.",
@@ -239,10 +306,12 @@
     "time": "15 min",
     "url": "https://halli-galli.beancryptomogul.workers.dev/",
     "bg": "#c58c55",
+    "theme": "#c58c55",
     "cover": { "type": "image", "src": "covers/halli-galli.webp" }
   },
   {
     "id": "castle-combo",
+    "party": true,
     "name": "Castle Combo",
     "kind": "Tableau building",
     "blurb": "Recruit nine characters into a 3x3 grid and chain their combos.",
@@ -250,10 +319,13 @@
     "time": "25 min",
     "url": "https://castle-combo.beancryptomogul.workers.dev/",
     "bg": "#6fb2df",
+    "theme": "#6fb2df",
     "cover": { "type": "image", "src": "covers/castle-combo.png" }
   },
   {
     "id": "faraway",
+    "party": true,
+    "setup": true,
     "name": "Faraway",
     "kind": "Card drafting",
     "blurb": "Walk eight Regions forwards, then score your journey backwards.",
@@ -261,10 +333,12 @@
     "time": "30 min",
     "url": "https://faraway.beancryptomogul.workers.dev/",
     "bg": "#f3f0ea",
+    "theme": "#eceef3",
     "cover": { "type": "image", "src": "covers/faraway.webp" }
   },
   {
     "id": "gobblet",
+    "party": true,
     "name": "Gobblet",
     "kind": "Abstract strategy",
     "blurb": "Nesting dolls close over each other. Line up four and remember who hides inside.",
@@ -272,10 +346,15 @@
     "time": "15 min",
     "url": "https://gobblet.beancryptomogul.workers.dev/",
     "bg": "#1b1512",
+    "theme": "#1b1512",
     "cover": { "type": "image", "src": "covers/gobblet.webp" }
   },
   {
     "id": "no-thanks",
+    "score": { "label": "Lowest score", "agg": "min" },
+    "party": true,
+    "bots": true,
+    "setup": true,
     "name": "No Thanks!",
     "kind": "Push your luck",
     "blurb": "Pay a chip to pass the card on, or take it. Runs count only their lowest card.",
@@ -283,6 +362,7 @@
     "time": "20 min",
     "url": "https://no-thanks.beancryptomogul.workers.dev/",
     "bg": "#f2efe6",
+    "theme": "#f2efe6",
     "cover": {
       "type": "image",
       "src": "no-thanks.svg"
@@ -290,6 +370,9 @@
   },
   {
     "id": "wavelength",
+    "party": true,
+    "boards": [{ "id": "versus", "label": "Teams", "modes": ["versus"] }, { "id": "coop", "label": "Co-op", "modes": ["coop"] }],
+    "setup": true,
     "name": "Wavelength",
     "kind": "Party guessing",
     "blurb": "Give one clue and tune the dial to your team's hidden target.",
@@ -297,6 +380,7 @@
     "time": "30 min",
     "url": "https://wavelength.beancryptomogul.workers.dev/",
     "bg": "#ede7d8",
+    "theme": "#ffffff",
     "cover": {
       "type": "image",
       "src": "covers/wavelength.webp"
@@ -304,6 +388,9 @@
   },
   {
     "id": "scrabble",
+    "score": { "label": "Best score", "agg": "max" },
+    "party": true,
+    "setup": true,
     "name": "Scrabble",
     "kind": "Word building",
     "blurb": "Place letters, cross words and make every premium square count.",
@@ -311,6 +398,7 @@
     "time": "60 min",
     "url": "https://scrabble.beancryptomogul.workers.dev/",
     "bg": "#d7c6a9",
+    "theme": "#ffffff",
     "cover": {
       "type": "image",
       "src": "covers/scrabble.webp"
@@ -318,6 +406,8 @@
   },
   {
     "id": "so-clover",
+    "party": true,
+    "setup": true,
     "name": "So Clover!",
     "kind": "Co-op words",
     "blurb": "Write four clues and rebuild each clover together.",
@@ -325,6 +415,7 @@
     "time": "30 min",
     "url": "https://so-clover.beancryptomogul.workers.dev/",
     "bg": "#e4e9cf",
+    "theme": "#ffffff",
     "cover": {
       "type": "image",
       "src": "covers/so-clover.webp"
@@ -332,6 +423,7 @@
   },
   {
     "id": "the-mind",
+    "party": true,
     "name": "The Mind",
     "kind": "Silent co-op",
     "blurb": "Play every card in ascending order without sharing your numbers.",
@@ -339,6 +431,7 @@
     "time": "20 min",
     "url": "https://the-mind.beancryptomogul.workers.dev/",
     "bg": "#e7e1d2",
+    "theme": "#0b1220",
     "cover": {
       "type": "image",
       "src": "covers/the-mind.webp"
@@ -346,6 +439,10 @@
   },
   {
     "id": "long-shot",
+    "score": { "label": "Best total", "agg": "max" },
+    "party": true,
+    "setup": true,
+    "bots": true,
     "name": "Long Shot",
     "kind": "Dice racing",
     "blurb": "Roll the dice, back your horses and push your luck around a sunny toy racecourse.",
@@ -353,10 +450,14 @@
     "time": "25 min",
     "url": "https://long-shot.beancryptomogul.workers.dev/",
     "bg": "#bfe3f2",
+    "theme": "#9fd0ea",
     "cover": { "type": "image", "src": "covers/long-shot.webp" }
   },
   {
     "id": "the-estates",
+    "score": { "label": "Best score", "agg": "max" },
+    "party": true,
+    "bots": true,
     "name": "The Estates",
     "kind": "Auction",
     "blurb": "Bid, build and bury your rivals in a golden-hour construction site.",
@@ -364,10 +465,14 @@
     "time": "45 min",
     "url": "https://the-estates.beancryptomogul.workers.dev/",
     "bg": "#fbd98f",
+    "theme": "#f8b679",
     "cover": { "type": "image", "src": "covers/the-estates.webp" }
   },
   {
     "id": "king-of-tokyo",
+    "party": true,
+    "bots": true,
+    "setup": true,
     "name": "King of Tokyo: Pixel Brawl",
     "kind": "Dice battle",
     "blurb": "A 16-bit monster brawl. Roll, smash and hold the Tokyo rooftop, with Wickedness in play.",
@@ -375,10 +480,13 @@
     "time": "30 min",
     "url": "https://king-of-tokyo.beancryptomogul.workers.dev/",
     "bg": "#120c2a",
+    "theme": "#0a0620",
     "cover": { "type": "image", "src": "king-of-tokyo.svg" }
   },
   {
     "id": "coup",
+    "party": true,
+    "bots": true,
     "name": "Coup: Cold War Dossier",
     "kind": "Bluffing",
     "blurb": "Claim any role, call the bluffs and burn rival files. The last agent with a live file wins.",
@@ -386,10 +494,14 @@
     "time": "15 min",
     "url": "https://coup.beancryptomogul.workers.dev/",
     "bg": "#3b2a1c",
+    "theme": "#3b2a1c",
     "cover": { "type": "image", "src": "coup.svg" }
   },
   {
     "id": "ticket-to-ride",
+    "party": true,
+    "setup": true,
+    "bots": true,
     "name": "Ticket to Ride",
     "kind": "Route building",
     "blurb": "Claim railways across Europe or the Nordic Countries, dig tunnels, sail ferries and finish your tickets.",
@@ -397,10 +509,14 @@
     "time": "45 min",
     "url": "https://ticket-to-ride.beancryptomogul.workers.dev/",
     "bg": "#ead6a6",
+    "theme": "#2a1d14",
     "cover": { "type": "image", "src": "covers/ticket-to-ride.webp" }
   },
   {
     "id": "kaiten-party",
+    "party": true,
+    "bots": true,
+    "setup": true,
     "name": "Kaiten Party",
     "kind": "Card drafting",
     "blurb": "Sushi Go Party! rules: grab a dish, pass the belt, build the tastiest plate.",
@@ -408,10 +524,13 @@
     "time": "20 min",
     "url": "https://kaiten-party.beancryptomogul.workers.dev/",
     "bg": "#24345a",
+    "theme": "#fbf4e6",
     "cover": { "type": "image", "src": "kaiten-party.svg" }
   },
   {
     "id": "catan",
+    "party": true,
+    "setup": true,
     "name": "Catan",
     "kind": "Trading & building",
     "blurb": "Settle a 3D archipelago, with Seafarers, Cities & Knights and 5-6 players as options.",
@@ -419,10 +538,14 @@
     "time": "90 min",
     "url": "https://catan.beancryptomogul.workers.dev/",
     "bg": "#4bb5d1",
+    "theme": "#4bb5d1",
     "cover": { "type": "image", "src": "covers/catan.webp" }
   },
   {
     "id": "architects",
+    "party": true,
+    "setup": true,
+    "bots": true,
     "name": "Architects",
     "kind": "Worker placement",
     "blurb": "Send workers across a terraced island, hire apprentices and raise the Cathedral.",
@@ -430,10 +553,14 @@
     "time": "60 min",
     "url": "https://architects.beancryptomogul.workers.dev",
     "bg": "#f3eee2",
+    "theme": "#f3eee2",
     "cover": { "type": "image", "src": "covers/architects.webp" }
   },
   {
     "id": "tiny-towns",
+    "score": { "label": "Best score", "agg": "max" },
+    "party": true,
+    "bots": true,
     "name": "Tiny Towns",
     "kind": "Town building",
     "blurb": "Name a resource, stack cubes into buildings and raise a lantern-lit forest town, with Fortune and monuments as options.",
@@ -441,10 +568,12 @@
     "time": "45 min",
     "url": "https://tiny-towns.beancryptomogul.workers.dev/",
     "bg": "#0a1317",
+    "theme": "#0e1a1f",
     "cover": { "type": "image", "src": "covers/tiny-towns.webp" }
   },
   {
     "id": "fake-artist",
+    "party": true,
     "name": "A Fake Artist Goes to New York",
     "kind": "Drawing bluff",
     "blurb": "Draw one line at a time and unmask the artist who has no idea what you're drawing.",
@@ -452,10 +581,13 @@
     "time": "20 min",
     "url": "https://fake-artist.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f7f4ed,#e4dccd)",
+    "theme": "#f3efe7",
     "cover": { "type": "image", "src": "covers/fake-artist.webp" }
   },
   {
     "id": "dutch-blitz",
+    "party": true,
+    "setup": true,
     "name": "Dutch Blitz",
     "kind": "Real-time card race",
     "blurb": "Everyone plays at once. Race your Blitz pile onto the shared piles and call Blitz first.",
@@ -463,10 +595,13 @@
     "time": "20 min",
     "url": "https://dutch-blitz.beancryptomogul.workers.dev/",
     "bg": "#ffc72c",
+    "theme": "#ffc72c",
     "cover": { "type": "image", "src": "covers/dutch-blitz.webp" }
   },
   {
     "id": "great-dalmuti",
+    "party": true,
+    "setup": true,
     "name": "The Great Dalmuti",
     "kind": "Card shedding",
     "blurb": "Sit by class, shed your cards and climb the court. Taxes, revolutions and Jesters, for 4 to 8 players.",
@@ -474,34 +609,42 @@
     "time": "30 min",
     "url": "https://great-dalmuti.beancryptomogul.workers.dev/",
     "bg": "#26101a",
+    "theme": "#2a0f1a",
     "cover": { "type": "image", "src": "covers/great-dalmuti.webp" }
   },
   {
     "id": "toy-battle",
+    "party": true,
+    "setup": true,
     "name": "Toybox Skirmish",
     "kind": "Duel",
     "blurb": "Two generals, one playroom. Cover weaker toys, grab medals and storm the enemy fort.",
     "players": "2",
     "time": "20 min",
     "url": "https://toybox-skirmish.beancryptomogul.workers.dev/",
-    "dev": "Lots of bugs, in development",
     "bg": "#fbf8ef",
+    "theme": "#fbf8ef",
     "cover": { "type": "image", "src": "covers/toy-battle.webp" }
   },
   {
     "id": "wingspan",
+    "score": { "label": "Best score", "agg": "max" },
+    "party": true,
+    "bots": true,
     "name": "Featherfield",
     "kind": "Engine building",
     "blurb": "Attract birds to woodland, meadow and wetland, and chain their powers into an engine.",
     "players": "1–5",
     "time": "40–70 min",
     "url": "https://featherfield.beancryptomogul.workers.dev/",
-    "dev": "Lots of bugs, in development",
     "bg": "linear-gradient(160deg,#f3f1e8,#d9e4ec)",
+    "theme": "#f3f1e8",
     "cover": { "type": "image", "src": "covers/featherfield.webp" }
   },
   {
     "id": "challengers",
+    "party": true,
+    "bots": true,
     "name": "Sandcastle Open",
     "kind": "Deck building",
     "blurb": "Draft critters between rounds, then grab the pennant at a beach tournament. Watch every match live.",
@@ -510,6 +653,156 @@
     "url": "https://sandcastle-open.beancryptomogul.workers.dev/",
     "dev": "Lots of bugs, in development",
     "bg": "#f1d9a6",
+    "theme": "#bfe9f0",
     "cover": { "type": "image", "src": "covers/challengers.webp" }
+  },
+  {
+    "id": "porkerface",
+    "party": true,
+    "boards": [{ "id": "pepper", "label": "Pepper", "modes": ["pepper"] }, { "id": "pest", "label": "Pest Poker", "modes": ["pest"] }, { "id": "hs", "label": "Hogshit", "modes": ["hs"] }],
+    "setup": true,
+    "bots": true,
+    "name": "Porkerface",
+    "kind": "Bluffing",
+    "blurb": "Skull, Cockroach Poker and BS at a 3D pig bar: hide a pepper, slide a party cup with a pest underneath, or yell Hogshit at a liar.",
+    "players": "3–10",
+    "time": "20 min",
+    "url": "https://porkerface.beancryptomogul.workers.dev/",
+    "bg": "#120a07",
+    "theme": "#120a07",
+    "cover": { "type": "image", "src": "covers/porkerface.webp?v=4" }
+  },
+  {
+    "id": "el-grande",
+    "score": { "label": "Best score", "agg": "max" },
+    "party": true,
+    "setup": true,
+    "bots": true,
+    "name": "El Grande",
+    "kind": "Area majority",
+    "blurb": "Send your caballeros across Spain, follow the King and hold the most regions when they score.",
+    "players": "3–5",
+    "time": "60 min",
+    "url": "https://el-grande.beancryptomogul.workers.dev/",
+    "bg": "linear-gradient(180deg,#d9a171,#014b61)",
+    "theme": "#0f1a2b",
+    "cover": { "type": "image", "src": "covers/el-grande.webp" }
+  },
+  {
+    "id": "the-crew",
+    "saves": true,
+    "party": true,
+    "name": "The Crew: Mission Deep Sea",
+    "kind": "Cooperative tricks",
+    "blurb": "Win the right tricks together with almost no talking. Thirty-two missions, sonar signals and saved crews that pick up where they left off.",
+    "players": "3–5",
+    "time": "30 min",
+    "url": "https://the-crew-deep-sea.beancryptomogul.workers.dev/",
+    "bg": "#06192a",
+    "theme": "#041826",
+    "cover": { "type": "image", "src": "covers/the-crew.webp" }
+  },
+  {
+    "id": "modern-art",
+    "score": { "label": "Best money", "agg": "max" },
+    "party": true,
+    "bots": true,
+    "name": "Modern Art",
+    "kind": "Art auctions",
+    "blurb": "Five auction types, seventy different artworks and four seasons of buying and selling.",
+    "players": "3–5",
+    "time": "45 min",
+    "url": "https://modern-art.beancryptomogul.workers.dev/?style=salon",
+    "bg": "#e9e5da",
+    "theme": "#e9e5da",
+    "cover": { "type": "image", "src": "covers/modern-art.svg" }
+  },
+  {
+    "id": "avalon",
+    "party": true,
+    "bots": true,
+    "setup": true,
+    "name": "Avalon",
+    "kind": "Hidden roles",
+    "blurb": "Build a trusted Team, uncover hidden allegiances and send Quests into the unknown. Optional roles and expansions await.",
+    "players": "5–10",
+    "time": "30 min",
+    "url": "https://avalon.beancryptomogul.workers.dev/?style=dossier",
+    "bg": "#35261d",
+    "theme": "#35261d",
+    "cover": { "type": "image", "src": "covers/avalon.svg" }
+  },
+  {
+    "id": "dnup",
+    "party": true,
+    "name": "DNUP",
+    "kind": "Climbing cards",
+    "blurb": "Play matching sets to beat the table, then rotate your hand so every card shows its other number.",
+    "players": "2–5",
+    "time": "20 min",
+    "url": "https://dnup.beancryptomogul.workers.dev/",
+    "bg": "#f3e8d3",
+    "theme": "#f3e8d3",
+    "cover": { "type": "image", "src": "covers/dnup.webp" }
+  },
+  {
+    "id": "voidwake",
+    "party": true,
+    "setup": true,
+    "bots": true,
+    "name": "Voidwake",
+    "kind": "Space strategy",
+    "blurb": "Lead, follow or seize the initiative as rival powers race for renown across a ruined star sector. Leaders and Legacies optional.",
+    "players": "2–4",
+    "time": "90 min",
+    "url": "https://voidwake.beancryptomogul.workers.dev/",
+    "bg": "#0d0907",
+    "theme": "#03040a",
+    "cover": { "type": "image", "src": "covers/voidwake.webp" }
+  },
+  {
+    "id": "heat",
+    "party": true,
+    "setup": true,
+    "bots": true,
+    "score": { "label": "Best finish", "agg": "min" },
+    "name": "Heat",
+    "kind": "Racing",
+    "blurb": "Race toy cars around six diorama circuits, flooring it through the corners while you manage your engine's Heat.",
+    "players": "2–6",
+    "time": "45 min",
+    "url": "https://heat.beancryptomogul.workers.dev/",
+    "bg": "#d6b56f",
+    "theme": "#9fd0ea",
+    "cover": { "type": "image", "src": "covers/heat.webp" }
+  },
+  {
+    "id": "splendor",
+    "party": true,
+    "bots": true,
+    "score": { "label": "Best score", "agg": "max" },
+    "name": "Splendor & Spirits",
+    "kind": "Engine building",
+    "blurb": "Collect bottles of spirit, mix famous cocktails and win over the patrons. First bar to 15 points calls last orders.",
+    "players": "2–4",
+    "time": "30 min",
+    "url": "https://splendor-spirits.beancryptomogul.workers.dev/",
+    "bg": "#2a1a12",
+    "theme": "#1b110c",
+    "cover": { "type": "image", "src": "covers/splendor.webp" }
+  },
+  {
+    "id": "the-gang",
+    "party": true,
+    "setup": true,
+    "name": "The Gang: Night Shift",
+    "kind": "Cooperative poker",
+    "blurb": "Rank your hidden poker hands with clearance keycards, no talking allowed, and crack the vault before three alarms.",
+    "players": "3–10",
+    "time": "20 min",
+    "url": "https://the-gang.beancryptomogul.workers.dev/",
+    "bg": "#0a1414",
+    "theme": "#04070a",
+    "cover": { "type": "image", "src": "covers/the-gang.webp" }
   }
 ]

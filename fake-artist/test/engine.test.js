@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, settle, view, waitingOn, normalise, sameTitle, PALETTE, MAX_PLAYERS } from "../src/engine.js";
+import { createRoom, join, act, settle, view, waitingOn, normalise, sameTitle, result, PALETTE, MAX_PLAYERS } from "../src/engine.js";
 
 const LINE = [100, 100, 200, 150, 300, 120];
 // rng that returns the given values in order, then 0.
@@ -248,6 +248,26 @@ test("first to the target score ends the game; a shared top score is a shared wi
   assert.equal(s.history[0].lines.length, 8, "the log keeps the finished drawing");
   assert.equal(s.history[0].fake, fake);
   assert.equal(s.history[0].qm, "p0");
+});
+
+test("result is null mid-game and ranks every artist once the target is reached", () => {
+  const s = table(5, { fake: 0 });
+  s.opts.target = 3;
+  const fake = s.round.fake;
+  s.players.find((p) => p.id === fake).score = 1;
+  s.players.find((p) => p.id === "p0").score = 1;
+  assert.equal(result(s), null);
+  drawAll(s);
+  assert.equal(result(s), null);
+  voteAll(s, s.round.dealt.find((id) => id !== fake));
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.equal(r.sides.length, 5);
+  const placeOf = (id) => r.sides.find((x) => x.players[0] === id).place;
+  assert.equal(placeOf("p0"), 1);
+  assert.equal(placeOf(fake), 1);
+  for (const p of s.players) if (p.id !== "p0" && p.id !== fake) assert.equal(placeOf(p.id), 3);
 });
 
 test("a rematch resets scores and the log", () => {

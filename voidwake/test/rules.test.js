@@ -1,7 +1,8 @@
 // Targeted rule checks on hand-built positions.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, act } from "../src/engine.js";
+import { createRoom, act, view } from "../src/engine.js";
+import { DICE } from "../src/data.js";
 import { controller, openSlots, cityBonus, makeMap } from "../src/state.js";
 
 function room(n = 3, opts = { setup: "3-home" }) {
@@ -23,6 +24,72 @@ test("map: rifts and out-of-play paths", () => {
   assert.ok(!full["1c"].adj.includes("2a"), "rift between 1 and 2");
   assert.ok(full["2c"].adj.includes("3a"), "2c touches 3a");
   assert.ok(full["5c"].adj.includes("6a"), "5c touches 6a");
+});
+
+// Across a sector line a move goes gate to gate, or planet to planet where no rift separates them.
+test("moves cross a sector border only gate to gate or over a thin border", () => {
+  const { s, g, id } = room(4, { setup: "4-mix-1" });
+  const L = g.initiative, ring = [1, 2, 4, 5, 6];
+  g.players[L].hand = ["transit-3"];
+  act(s, id(L), { type: "play", card: "transit-3" });
+  const legal = (a, b) => {
+    const A = g.map[a], B = g.map[b];
+    if (A.kind === "gate" && B.kind === "gate") { const d = Math.abs(ring.indexOf(A.sector) - ring.indexOf(B.sector)); return d === 1 || d === ring.length - 1; }
+    if (A.sector !== B.sector) { const [p, q] = A.sector < B.sector ? [A, B] : [B, A]; return A.kind === "planet" && B.kind === "planet" && ((p.id === "5c" && q.id === "6a") || (p.id === "2c" && q.id === "3a")); }
+    return A.kind === "gate" || B.kind === "gate" || Math.abs(A.index - B.index) === 1;
+  };
+  let crossings = 0;
+  for (const from of Object.keys(g.map)) for (const to of Object.keys(g.map)) {
+    if (from === to) continue;
+    const c = structuredClone(s);
+    for (const b of Object.values(c.game.board)) { b.ships = {}; b.buildings = []; }
+    c.game.board[from].ships = { [L]: [1, 0] };
+    const go = () => act(c, id(L), { type: "act", src: "pip", action: "move", from, groups: [{ path: [to], fresh: 1, damaged: 0 }] });
+    if (legal(from, to)) { go(); assert.deepEqual(c.game.board[to].ships[L], [1, 0], `${from} to ${to}`); if (g.map[from].sector !== g.map[to].sector) crossings++; }
+    else assert.throws(go, /adjacent/, `${from} to ${to} must be blocked`);
+  }
+  assert.equal(crossings, ring.length * 2 + 2, "each gate reaches the two gates beside it, and 5c and 6a touch");
+});
+
+// The faces printed on each die. A roll is reported as { type, face } and drawn from the shared DICE table.
+const PRINTED = {
+  skirmish: [["hit"], ["hit"], ["hit"], [], [], []],
+  assault: [["hit", "hit"], ["hit", "hit", "self"], ["hit", "intercept"], ["hit", "self"], ["hit", "self"], []],
+  raid: [["key", "key", "intercept"], ["self", "key"], ["bhit", "key"], ["bhit", "self"], ["bhit", "self"], ["intercept"]],
+};
+test("battle dice only ever show their printed faces", () => {
+  const key = (f) => [...f].sort().join("+");
+  const seen = { skirmish: new Set(), assault: new Set(), raid: new Set() };
+  for (let seed = 1; seed <= 40; seed++) {
+    const s = createRoom("DICE", "A", "a", seed);
+    act(s, "a", { type: "addBot" }); act(s, "a", { type: "addBot" });
+    act(s, "a", { type: "opts", opts: { leaders: "off", legacies: "off", setup: "3-home" } });
+    act(s, "a", { type: "start" });
+    const g = s.game, id = (p) => s.players[p].id;
+    if (g.stack.at(-1)?.kind === "mulligan") act(s, id(g.stack.at(-1).p), { type: "choose", redraw: false });
+    clear(g);
+    const L = g.initiative, R = (L + 1) % 3;
+    g.board["3b"].ships = { [L]: [15, 0], [R]: [3, 0] };
+    g.board["3b"].buildings = [{ id: "c1", p: R, kind: "city", fresh: true }];
+    g.players[L].hand = ["warfare-2"];
+    act(s, id(L), { type: "play", card: "warfare-2" });
+    act(s, id(L), { type: "act", src: "pip", action: "battle", sys: "3b", defender: R });
+    act(s, id(L), { type: "choose", assault: 6, skirmish: 6, raid: 3 });
+    const shown = view(s, id(L)).game;
+    assert.equal(shown.lastRoll.rolls.length, 15);
+    const tally = { hit: 0, self: 0, intercept: 0, bhit: 0, key: 0 };
+    for (const r of shown.lastRoll.rolls) {
+      const face = DICE[r.type][r.face];
+      assert.ok(PRINTED[r.type].some((f) => key(f) === key(face)), `${r.type} die showed ${key(face) || "blank"}`);
+      seen[r.type].add(key(face));
+      for (const sym of PRINTED[r.type][r.face]) tally[sym]++;
+    }
+    assert.deepEqual(shown.battle.faces, tally, "the roll is resolved from the printed faces");
+  }
+  for (const type of Object.keys(PRINTED)) {
+    assert.deepEqual(DICE[type].map(key), PRINTED[type].map(key), `${type} die`);
+    assert.deepEqual([...seen[type]].sort(), [...new Set(PRINTED[type].map(key))].sort(), `every ${type} face turns up`);
+  }
 });
 
 test("control needs strictly more fresh ships", () => {

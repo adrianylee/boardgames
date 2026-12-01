@@ -18,8 +18,12 @@ that links to every game.
 | `bomb-busters/` | Bomb Busters | `bomb-busters` |
 | `gobblet/` | Gobblet | `gobblet` |
 | `no-thanks/` | No Thanks! | `no-thanks` |
+| `porkerface/` | Porkerface (Skull and Cockroach Poker) | `porkerface` |
 | `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
 | `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
+| `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
+| `modern-art/` | Modern Art (Salon) | `modern-art` |
+| `avalon/` | Avalon (Dossier) | `avalon` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Crew: Mission Deep Sea</title>
+  <meta name="theme-color" content="#041826">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="table.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23c8913a'/%3E%3Ccircle cx='32' cy='32' r='23' fill='%230b4d63'/%3E%3Cpath d='M14 36c0-5 6-8 15-8h8c6 0 10 3 10 8s-4 8-10 8h-8c-9 0-15-3-15-8z' fill='%23ffd166'/%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="sea" aria-hidden="true"><div class="caustics"></div><div class="caustics two"></div><div class="rays"></div><div class="bubbles"></div></div>
+  <div class="flood" aria-hidden="true"></div>
+
+  <header class="banner">
+    <a class="brand" href="/" data-act="home"><span id="brandMark"></span><span class="brand-name">The Crew <small>Deep Sea</small></span></a>
+    <span class="room-pill" id="roomPill" hidden><span class="dot" id="connDot" title="Connecting"></span><span id="roomCode"></span></span>
+    <div class="banner-tools">
+      <button class="btn ghost sm copy-invite" id="copyInvite" data-act="copy-invite" hidden><span id="copyIcon"></span><span class="lbl">Copy invite link</span></button>
+      <div class="gear-wrap" id="gearWrap" hidden>
+        <button class="icon-btn" id="gearBtn" data-act="gear" aria-haspopup="menu" aria-expanded="false" aria-label="Host controls" title="Host controls"></button>
+        <div class="menu" id="gearMenu" role="menu" hidden></div>
+      </div>
+      <button class="icon-btn" id="themeBtn" data-act="theme" aria-label="Toggle light theme" title="Theme" aria-pressed="false"></button>
+      <button class="icon-btn" id="soundBtn" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="false"></button>
+      <button class="icon-btn" id="rulesBtn" data-act="rules" aria-label="Rules" title="Rules"></button>
+      <button class="icon-btn" id="leaveBtn" data-act="leave" aria-label="Leave table" title="Leave table" hidden></button>
+    </div>
+  </header>
+
+  <main id="landing" class="screen" hidden></main>
+  <main id="lobby" class="screen" hidden></main>
+  <main id="table" class="screen table-screen" hidden></main>
+
+  <footer class="legal-note" id="legal">Fan-made private table. Not affiliated with KOSMOS or Thomas Sing. Buy the game from your local store.</footer>
+
+  <dialog id="dlg" class="dlg" aria-labelledby="dlgTitle"><div id="dlgBody"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sr-only" id="announce" aria-live="polite"></div>
+
+  <script src="/party-embed.js" data-app="app.js" data-module data-room-param data-seat="local-json:crew-seat-{code}" data-bar="header.banner" data-hide=".lobby-head .eyebrow, .code-box, .lobby-card .share, .saved-box"></script>
+</body>
+</html>

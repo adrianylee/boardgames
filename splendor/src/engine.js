@@ -132,7 +132,7 @@ function endAction(state, p) {
 }
 const ACTION_KEYS = {
   take: ['type', 'colors'], takeDouble: ['type', 'color'], reserve: ['type', 'cardId', 'tier'],
-  buy: ['type', 'cardId', 'payment'], returnTokens: ['type', 'tokens'], chooseNoble: ['type', 'nobleId'],
+  buy: ['type', 'cardId', 'payment'], returnTokens: ['type', 'tokens'], chooseNoble: ['type', 'nobleId'], pass: ['type'],
 };
 export function applyAction(original, playerId, action) {
   check(original && original.game === 'splendor', 'INVALID_STATE', 'Expected an authoritative Splendor state.');
@@ -157,6 +157,15 @@ export function applyAction(original, playerId, action) {
     awardNoble(state, p, action.nobleId); finishTurn(state, p); return state;
   }
   check(state.phase === 'turn', 'WRONG_PHASE', 'Not an action phase.');
+  // A player who can take no gems, buy nothing and reserve nothing passes (the rulebook's rule); otherwise the table would stall.
+  if (action.type === 'pass') {
+    check(getLegalActions(original, playerId).every(a => a.type === 'pass'), 'CANNOT_PASS', 'You can only pass when no other action is possible.');
+    // A whole round of passes means nobody can ever act again, so that round is the last.
+    state.passes = (state.passes ?? 0) + 1;
+    if (state.passes >= state.order.length) state.finalRound = true;
+    finishTurn(state, p); return state;
+  }
+  state.passes = 0;
   if (action.type === 'take') {
     const available = COLORS.filter(c => state.bank[c] > 0).length;
     check(Array.isArray(action.colors) && action.colors.length > 0 && action.colors.length <= 3 && new Set(action.colors).size === action.colors.length, 'INVALID_TAKE', 'Choose distinct gem colors.');
@@ -257,5 +266,5 @@ export function getLegalActions(state, playerId) {
     if (p.reserved.length < 3 && state.decks[tier].length) result.push({ type: 'reserve', tier });
   }
   for (const cardId of p.reserved) if (paymentFor(state, playerId, cardId)) result.push({ type: 'buy', cardId });
-  return result;
+  return result.length ? result : [{ type: 'pass' }];
 }

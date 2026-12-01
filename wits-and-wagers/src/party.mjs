@@ -1,0 +1,89 @@
+// Party lobby glue for this table (shared/party/README.md): seats a room from a hub ticket, starts it on the lobby's
+// single Start and reports each finished game to the hub.
+import { verify, seatRoom, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
+import { GameError, MAX_PLAYERS, addPlayer, applyAction, newRoom, result } from './game/room.mjs';
+import { ROOM_CODE, cleanName, tokenHash } from './worker/identity.mjs';
+
+export const PARTY_SEAT = '/api/party/seat';
+
+const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+
+// The same ticket always yields the same credential, so a reloaded lobby page resumes its seat.
+async function seatToken(secret, ticket) {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(`seat:${ticket.m}:${ticket.you}`));
+  return Array.from(new Uint8Array(mac), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function partySeat(request, env) {
+  let ticket;
+  try {
+    ticket = await verify(env.PARTY_SECRET, (await request.json()).token);
+  } catch (error) {
+    return json({ error: error instanceof SyntaxError ? 'Invalid ticket.' : error.message }, 403);
+  }
+  const code = String(ticket.c).toUpperCase();
+  if (!ROOM_CODE.test(code)) return json({ error: 'Invalid ticket.' }, 400);
+  const token = await seatToken(env.PARTY_SECRET, ticket);
+  const seated = await env.ROOMS.getByName(code).fetch('https://room.internal/party', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ticket, auth: await tokenHash(token) }),
+  });
+  return seated.ok ? json({ code, token }) : seated;
+}
+
+// The table needs a short, unique name for every seat, which the hub does not promise.
+function seatPlayer(room, name, id, now) {
+  const base = cleanName([...String(name ?? '')].slice(0, 20).join('')) ?? 'Player';
+  const taken = (candidate) => room.players.some((p) => p.name.toLocaleLowerCase() === candidate.toLocaleLowerCase());
+  let unique = base;
+  for (let n = 2; taken(unique); n += 1) unique = `${base} ${n}`;
+  addPlayer(room, { id, auth: null, name: unique }, now);
+  return room;
+}
+
+/** Returns the room this ticket seats, built from the roster the first time, with the ticket holder's credential set. */
+export function seatTicket(room, ticket, auth, now) {
+  if (!room) {
+    if (ticket.r.length > MAX_PLAYERS) throw new GameError(`This game seats up to ${MAX_PLAYERS} players.`);
+    room = seatRoom(ticket, {
+      createRoom: (code, name, id) => seatPlayer(newRoom(code.toUpperCase(), now), name, id, now),
+      join: (table, name, id) => seatPlayer(table, name, id, now),
+    });
+    room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
+  }
+  if (room.party?.m !== ticket.m) throw new GameError('That room code is busy. Return to the lobby and start again.', 409);
+  const player = room.players.find((p) => p.id === ticket.you && !p.left);
+  if (!player) throw new GameError('You are not seated in this game.', 403);
+  player.auth = auth;
+  return room;
+}
+
+const progress = (party) => `${party.reported}:${party.seq}:${party.outbox.length}`;
+
+/** Call after every room change. Returns true when it started a game or queued a report, so the caller saves. */
+export function partyStep(room, online, now, deps) {
+  if (!room.party) return false;
+  const before = progress(room.party);
+  const record = { party: room.party, state: room };
+  autoStart(record, [...online], (next, _host, action) =>
+    applyAction(next, next.players.find((p) => p.id === next.hostId), action, now, deps, online));
+  const started = record.state !== room;
+  // autoStart works on a copy; callers keep broadcasting this room object.
+  if (started) Object.assign(room, record.state);
+  trackResult({ party: room.party, state: room }, result);
+  return started || progress(room.party) !== before;
+}
+
+/** Sends queued reports. Other messages may save the room while a report is in flight, so only the delivered entries are removed from the stored room. */
+export async function reportResults(storage, key, env) {
+  const queued = storage.get(key)?.party?.outbox ?? [];
+  if (!queued.length) return;
+  const record = { party: { outbox: [...queued] } };
+  await flushResults(record, env);
+  const delivered = new Set(queued.filter((report) => !record.party.outbox.includes(report)).map((report) => report.seq));
+  const room = storage.get(key);
+  if (!delivered.size || !room?.party) return;
+  room.party.outbox = room.party.outbox.filter((report) => !delivered.has(report.seq));
+  storage.put(key, room);
+}

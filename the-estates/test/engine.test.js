@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, stepBot, waitingOn, botSeat, START_CASH } from "../src/engine.js";
+import { createRoom, join, act, view, stepBot, waitingOn, botSeat, START_CASH, result } from "../src/engine.js";
 import {
   COMPANIES, ROOFTOPS, LOTS, WHITE, newBoard, offers, targets, place, ended, requirement, rowComplete,
   buildingScores, rowScores, pieceKey, targetKey,
@@ -494,4 +494,24 @@ test("a rematch deals a fresh site and moves the start one seat left", () => {
   assert.equal(s.turn, (first + 1) % 3);
   assert.equal(s.board.yard.flat().filter(Boolean).length, 24);
   assert.ok(s.players.every((p) => p.cash === 12 && p.stash === 0));
+});
+
+test("result: null mid-game, then one side per player with the winners in first", () => {
+  const s = table(3, 11);
+  assert.equal(result(s), null);
+  s.players.forEach((p) => { p.bot = true; });
+  for (let n = 0; s.phase === "play"; n++) {
+    assert.ok(n < 5000, "the game ends");
+    assert.ok(stepBot(s, rng), "a bot always has a move");
+    if (s.phase === "play") assert.equal(result(s), null);
+  }
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), s.players.map((p) => p.id).sort());
+  const seatOf = (x) => s.players.findIndex((p) => p.id === x.players[0]);
+  assert.deepEqual(r.sides.filter((x) => x.place === 1).map(seatOf).sort(), [...s.result.winners].sort());
+  const score = (x) => s.result.rows[seatOf(x)].score;
+  assert.deepEqual(r.scores, Object.fromEntries(r.sides.map((x) => [x.players[0], score(x)])));
+  for (const a of r.sides) for (const b of r.sides) if (score(a) > score(b)) assert.ok(a.place <= b.place);
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, fullDeck } from "../src/engine.js";
+import { createRoom, join, act, fullDeck, result } from "../src/engine.js";
 
 let seed = 9;
 const rng = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 2 ** 32; };
@@ -43,4 +43,12 @@ test("full games run 3 races, always finish, and money never goes negative", () 
     assert.equal(s.phase, "over", `game ${g} stuck in ${s.phase}`);
     assert.ok(s.players.every((p) => p.money >= 0));
   }
+});
+
+test("result: null mid-game; players are placed by money once the meeting ends", () => {
+  seed = 41; const s = createRoom("ABCD", "P0", "id0"); join(s, "P1", "id1"); join(s, "P2", "id2");
+  act(s, "id0", { type: "start" }, rng);
+  assert.equal(result(s), null);
+  s.phase = "over"; s.players[0].money = 12; s.players[1].money = 30; s.players[2].money = 12;
+  assert.deepEqual(result(s), { kind: "versus", mode: null, sides: [{ players: ["id0"], place: 2 }, { players: ["id1"], place: 1 }, { players: ["id2"], place: 2 }], scores: { id0: 12, id1: 30, id2: 12 } });
 });

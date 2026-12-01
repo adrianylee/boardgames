@@ -161,3 +161,10 @@ export function view(s, id, online = []) {
     players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, late: !!p.late })),
   };
 }
+
+// Party stats: a team succeeds with 8 or more of the 13 cards guessed.
+export const SUCCESS_CARDS = 8;
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: s.score >= SUCCESS_CARDS, reached: s.score, unit: "cards", goal: SUCCESS_CARDS, of: CARDS };
+}

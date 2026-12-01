@@ -58,3 +58,9 @@ export function view(s,id,online=[]){
 }
 export function canChat(s,id){const me=s.players.findIndex(p=>p.id===id);return me>=0&&!(s.phase==='resolve'&&me===s.spectator);}
 export function waitingOn(s){if(s.phase==='clues')return s.players.find(p=>!p.ready)?.id;if(s.phase==='resolve')return s.players[(s.spectator+1)%s.players.length].id;return s.host;}
+// Party stats: one clover per player, up to 6 points each. The game sets no pass mark, so a team succeeds with two thirds of the points.
+export function result(s){
+ if(s.phase!=='over')return null;
+ const of=6*s.players.length,goal=Math.ceil(of*2/3);
+ return {kind:'coop',mode:null,players:s.players.map(p=>p.id),success:s.total>=goal,reached:s.total,unit:'points',goal,of};
+}

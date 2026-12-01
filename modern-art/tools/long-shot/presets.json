@@ -1,0 +1,207 @@
+[
+  {
+    "file": "horse-1.png",
+    "title": "Horse 1 · Chestnut on red silks",
+    "subject": "Long Shot original horse 1",
+    "horse": 0,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-2.png",
+    "title": "Horse 2 · Cream horse on blue silks",
+    "subject": "Long Shot original horse 2",
+    "horse": 1,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-3.png",
+    "title": "Horse 3 · Bay horse on yellow silks",
+    "subject": "Long Shot original horse 3",
+    "horse": 2,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-4.png",
+    "title": "Horse 4 · White horse on green silks",
+    "subject": "Long Shot original horse 4",
+    "horse": 3,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-5.png",
+    "title": "Horse 5 · Brown horse on pink silks",
+    "subject": "Long Shot original horse 5",
+    "horse": 4,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-6.png",
+    "title": "Horse 6 · Black horse on purple silks",
+    "subject": "Long Shot original horse 6",
+    "horse": 5,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-7.png",
+    "title": "Horse 7 · Copper horse on orange silks",
+    "subject": "Long Shot original horse 7",
+    "horse": 6,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "horse-8.png",
+    "title": "Horse 8 · Grey horse on turquoise silks",
+    "subject": "Long Shot original horse 8",
+    "horse": 7,
+    "offset": [
+      -4.3,
+      2.4,
+      4.9
+    ]
+  },
+  {
+    "file": "ducks.png",
+    "title": "The infield ducks",
+    "subject": "Close view of an original duck in the infield pond",
+    "duck": 0,
+    "offset": [
+      1.4,
+      1.1,
+      2.3
+    ]
+  },
+  {
+    "file": "racecourse.png",
+    "title": "The whole racecourse",
+    "subject": "Original complete stadium oval",
+    "target": [
+      0,
+      0,
+      -1
+    ],
+    "offset": [
+      39,
+      42,
+      48
+    ]
+  },
+  {
+    "file": "grandstand.png",
+    "title": "The grandstand",
+    "subject": "Original grandstand and spectators",
+    "target": [
+      0,
+      3,
+      -14
+    ],
+    "offset": [
+      11,
+      9,
+      21
+    ]
+  },
+  {
+    "file": "winners-circle.png",
+    "title": "The winner’s circle",
+    "subject": "Original flower arch and podium",
+    "target": [
+      -3.6,
+      1,
+      -2.4
+    ],
+    "offset": [
+      4,
+      4.5,
+      7
+    ]
+  },
+  {
+    "file": "stables.png",
+    "title": "The paddock stables",
+    "subject": "Original western stable building",
+    "target": [
+      -23.6,
+      2,
+      -6
+    ],
+    "offset": [
+      6,
+      5,
+      8
+    ]
+  },
+  {
+    "file": "tote-board.png",
+    "title": "The tote board",
+    "subject": "Original colored race scoreboard",
+    "target": [
+      9.6,
+      2,
+      -1.6
+    ],
+    "offset": [
+      0.5,
+      2,
+      8.5
+    ]
+  },
+  {
+    "file": "clubhouse.png",
+    "title": "The clubhouse",
+    "subject": "Original eastern clubhouse building",
+    "target": [
+      23.2,
+      2,
+      -8
+    ],
+    "offset": [
+      -7,
+      5,
+      -9
+    ]
+  },
+  {
+    "file": "dice-tray.png",
+    "title": "The dice tray",
+    "subject": "Original felt dice tray and race dice",
+    "target": [
+      15,
+      0.3,
+      13.6
+    ],
+    "offset": [
+      3,
+      5,
+      6
+    ],
+    "dice": true
+  }
+]

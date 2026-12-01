@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createRoom,join,act,view,waitingOn,MONSTERS} from '../src/engine.js';
+import {createRoom,join,act,view,waitingOn,MONSTERS,PROBE_WINDOW_MS,result} from '../src/engine.js';
 import {CARDS,DECK,TILES} from '../src/cards.js';
 
 const zero=()=>0;
@@ -22,8 +22,8 @@ test('catalog holds every official card with copies and token markup',()=>{
   assert.equal(TILES.length,20);assert.deepEqual([3,6,10].map(l=>TILES.filter(t=>t.level===l).length),[8,8,4]);
 });
 
-test('twelve monsters: random free monster on join, lobby switching, taken ids rejected',()=>{
-  assert.equal(MONSTERS.length,12);
+test('twenty-four monsters: random free monster on join, lobby switching, taken ids rejected',()=>{
+  assert.equal(MONSTERS.length,24);
   const s=createRoom('TEST','Ada','a');for(let i=1;i<6;i++)join(s,'P'+i,String(i));
   assert.equal(new Set(s.players.map(p=>p.monster)).size,6);
   const free=MONSTERS.find(m=>!s.players.some(p=>p.monster===m.id)).id;
@@ -79,6 +79,25 @@ test('smash pauses for the victim to yield and the attacker enters',()=>{
 test('5-player Bay vacates when a monster is eliminated',()=>{
   const s=room(5);P(s,0).location='city';P(s,1).location='bay';P(s,2).hp=1;roll(s,['claw','claw','1','2','3','heart']);
   assert.equal(P(s,2).hp,0);assert.equal(P(s,1).location,null);assert.equal(P(s,3).hp,8);
+});
+
+test('resolving waits for Psychic Probe holders, who can probe or pass',()=>{
+  const ready=()=>{const s=room(3);P(s,1).cards.push('psychic-probe');s.dice=['1','1','1','2','2','claw'];s.locked=s.dice.map(()=>false);s.rolls=1;return s;};
+  const s=ready();act(s,'a',{type:'resolve'},zero,1000);
+  assert.equal(s.phase,'roll','dice wait while a rival holds Psychic Probe');assert.deepEqual(s.window,{until:1000+PROBE_WINDOW_MS,ids:['1']});
+  assert.throws(()=>act(s,'a',{type:'roll'},zero,1500),/locked in/);assert.throws(()=>act(s,'a',{type:'resolve'},zero,1500),/Psychic Probe/);
+  act(s,'1',{type:'probe',index:0},()=>.99,1600);assert.deepEqual(s.ts.tampered,{0:'1'});assert.equal(s.phase,'buy','the last probe closes the window and resolves');
+  const t=ready();act(t,'a',{type:'resolve'},zero,0);act(t,'1',{type:'pass'},zero,10);assert.equal(t.phase,'buy','passing resolves at once');
+  const u=ready();act(u,'a',{type:'resolve'},zero,0);act(u,'a',{type:'resolve'},zero,PROBE_WINDOW_MS);assert.equal(u.phase,'buy','the window expires on its own');
+  const v=room(3);v.dice=['1','1','1','2','2','claw'];v.locked=v.dice.map(()=>false);v.rolls=1;act(v,'a',{type:'resolve'},zero,0);assert.equal(v.phase,'buy','no probe holders: no wait');
+});
+
+test('Tokyo Bay opens only while five or more monsters are alive',()=>{
+  const attack=(n,dead)=>{const s=room(n);for(const i of dead)P(s,i).hp=0;P(s,1).location='city';roll(s,['claw','1','2','3','1','2']);if(s.prompt?.kind==='yield')act(s,'1',{type:'yield',leave:false});return s;};
+  assert.equal(attack(5,[]).players[0].location,'bay','5 alive: attacker takes the Bay beside a City holder who stays');
+  assert.equal(attack(6,[4]).players[0].location,'bay','6 seats with 5 alive still open the Bay');
+  assert.equal(attack(6,[4,5]).players[0].location,null,'6 seats with 4 alive: no Bay');
+  assert.equal(attack(4,[]).players[0].location,null,'4 players never use the Bay');
 });
 
 test('win is checked at end of turn; eliminated monsters cannot win; market stays private',()=>{
@@ -311,4 +330,29 @@ test('green level 6 tiles: Have It All!, Sonic Boomer, Fluxling, Defender of Tok
 test('green level 10 tiles: Starburst, Final Push',()=>{
   const s=room(2,{wickedSide:'green'});claim(s,10,'starburst');assert.equal(P(s,0).energy,12);assert.deepEqual(P(s,0).tiles,[]);
   const t=room(2,{wickedSide:'green'});P(t,0).hp=5;claim(t,10,'final-push');assert.equal(P(t,0).hp,7);assert.equal(P(t,0).energy,2);end(t);assert.equal(cur(t),'a');
+});
+
+test('result is null until the game ends, then puts the winner first and everyone else second',()=>{
+  const s=room(3);
+  assert.equal(result(s),null);
+  skip(s);
+  assert.equal(result(s),null);
+  P(s,s.turn).stars=20;
+  const winner=cur(s);
+  skip(s);
+  assert.equal(s.phase,'over');
+  const r=result(s);
+  assert.equal(r.kind,'versus');assert.equal(r.mode,null);
+  assert.deepEqual(r.sides.map(x=>x.players[0]).sort(),s.players.map(p=>p.id).sort());
+  assert.deepEqual(r.sides.filter(x=>x.place===1).map(x=>x.players[0]),[winner]);
+  assert.ok(r.sides.filter(x=>x.players[0]!==winner).every(x=>x.place===2));
+});
+
+test('result: a sidekick pair that wins together both take first',()=>{
+  const s=room(3);
+  const [a,b]=[P(s,s.turn),P(s,(s.turn+1)%3)];
+  a.bond=b.id;P(s,(s.turn+2)%3).hp=0;a.stars=20;
+  skip(s);
+  assert.equal(s.phase,'over');
+  assert.deepEqual(result(s).sides.filter(x=>x.place===1).map(x=>x.players[0]).sort(),[a.id,b.id].sort());
 });

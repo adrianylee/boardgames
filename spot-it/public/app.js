@@ -86,7 +86,7 @@ function logLine(e) {
     case "gift": return [`${P(e.by)} gave ${P(e.to)} the poisoned gift ${sym(e.sym)}`, e.by];
     case "potato": return [`${P(e.by)} passed the potato to ${P(e.to)} ${sym(e.sym)}`, e.by];
     case "triplet": return [`${P(e.by)} took a ${sym(e.sym)} triplet`, e.by];
-    case "wrong": return [`${P(e.by)} tapped wrong: 3 s penalty`, e.by, "bad"];
+    case "wrong": return [`${P(e.by)} tapped wrong: ${S.lockMs / 1000} s penalty`, e.by, "bad"];
     case "finished": return [`${P(e.by)} finished ${ord(e.place)}!`, e.by, "big"];
     case "roundEnd": return [`${P(e.loser)} is stuck with every card. Round ${e.round} ends.`, e.loser];
     case "eliminated": return [`${P(e.who)} is eliminated from the tournament`, e.who, "bad big"];
@@ -94,7 +94,8 @@ function logLine(e) {
     case "vote": return [`${P(e.by)} ${e.on ? "voted" : "withdrew their vote"} to end the tournament (${e.yes}/${e.of})`, e.by];
     case "tourEnded": return ["The table voted to end the tournament.", null, "big"];
     case "cheer": return [`${P(e.by)} cheers on ${P(e.to)}`, e.by];
-    case "over": return [`Game over: ${e.winners.map(P).join(" & ")} ${e.winners.length > 1 ? "win" : e.winners[0] === S.you ? "win" : "wins"}`, e.winners[0], "big"];
+    case "over": if ("seconds" in e) return [e.seconds == null ? "Time Trial stopped" : `${P(e.winners[0])} cleared the deck in ${e.seconds.toFixed(1)} s`, e.winners[0], "big"];
+      return [`Game over: ${e.winners.map(P).join(" & ")} ${e.winners.length > 1 ? "win" : e.winners[0] === S.you ? "win" : "wins"}`, e.winners[0], "big"];
   }
   return null;
 }
@@ -106,7 +107,7 @@ function onState(next) {
   for (const e of evs) {
     const l = logLine(e); if (l) { LOG.push(l); if (!["wrong", "cheer", "vote"].includes(e.t)) lastNarr = l[0]; }
     if (first) continue;
-    if (["take", "drop", "gift", "potato", "triplet"].includes(e.t)) { if (e.by === S.you) sfx.good(); else sfx.other(); fx.push(e.by); if (e.t === "triplet") picks = []; }
+    if (["take", "drop", "gift", "potato", "triplet", "flip"].includes(e.t)) { if (e.by === S.you) sfx.good(); else sfx.other(); fx.push(e.by); if (e.t === "triplet") picks = []; }
     if (e.t === "wrong" && e.by === S.you) { sfx.bad(); picks = []; const m = document.querySelector(".seat.me"); if (m) { m.classList.remove("shake"); void m.offsetWidth; m.classList.add("shake"); } }
     if (e.t === "finished") sfx.finish();
     if (e.t === "over") sfx.win();
@@ -139,16 +140,17 @@ function render() {
 }
 function renderLobby() {
   if (S.phase === "play") { $("#lobbybar").innerHTML = S.isHost ? `<button class="btn sm" data-act="stop">End game</button>` : ""; return; }
-  const g = S.games[S.game], st = S.settings, h = S.isHost, dis = h ? "" : "disabled", locked = tourLive();
+  const g = S.games[S.game], st = S.settings, h = S.isHost, dis = h ? "" : "disabled", locked = tourLive(), solo = S.game === S.solo;
   const hcApplies = S.handicapGames.includes(S.game);
-  $("#lobbybar").innerHTML = `<div class="gamepick">${Object.entries(S.games).map(([k, v]) => `<button class="gp ${k === S.game ? "sel" : ""}" data-game="${k}" ${h ? "" : "disabled"}><b>${v.name}</b><small>${v.goal}</small></button>`).join("")}</div>
+  const canStart = solo ? S.players.length === 1 : inGame().length >= 2 || S.settings.tournament;
+  $("#lobbybar").innerHTML = `<div class="gamepick">${Object.entries(S.games).map(([k, v]) => `<button class="gp ${k === S.game ? "sel" : ""}" data-game="${k}" ${h && (k !== S.solo || S.players.length === 1) ? "" : "disabled"}><b>${v.name}</b><small>${k === S.solo && S.players.length > 1 ? "One player only." : v.goal}</small></button>`).join("")}</div>
     <div class="settings">
-      <div class="set"><h4>Deck</h4><div class="seg">${S.deckSizes.map((n) => `<button type="button" data-deck="${n}" class="${st.deckSize === n ? "on" : ""}" ${dis}>${n}</button>`).join("")}</div>
+      ${solo ? `<div class="set"><h4>Deck</h4><div class="deckinfo">The standard 55 cards, shuffled · 2 s penalty per wrong tap</div></div>` : `<div class="set"><h4>Deck</h4><div class="seg">${S.deckSizes.map((n) => `<button type="button" data-deck="${n}" class="${st.deckSize === n ? "on" : ""}" ${dis}>${n}</button>`).join("")}</div>
         <div class="deckinfo">${st.deckSize} cards · ${{ 55: 8, 57: 8, 73: 9, 91: 10 }[st.deckSize]} symbols each${st.deckSize === S.deckStd ? " (standard)" : st.deckSize === 73 ? " · adds the puppy" : st.deckSize === 91 ? " · adds the puppy and the dog" : ""}</div></div>
       <div class="set"><h4>Tournament</h4><label class="switch"><input type="checkbox" data-set="tour" ${st.tournament ? "checked" : ""} ${h && !locked ? "" : "disabled"}>Eliminate the worst player each game</label>${locked ? `<small>Tournament in progress: no new players can join.</small>` : ""}</div>
       <div class="set"><h4>Balancing · extra starting cards (up to +25)</h4><small>${hcApplies ? "Applies to this game." : "Only applies to The Well, Poisoned Gift and Hot Potato."}</small>
-        ${S.players.map((p, i) => `<div class="row"><span>${esc(p.name)}</span><span class="step">${h ? `<button data-hc="${i}" data-d="-1" aria-label="Fewer">−</button>` : ""}<b>+${p.handicap}</b>${h ? `<button data-hc="${i}" data-d="1" aria-label="More">+</button>` : ""}</span></div>`).join("")}</div>
-      <div class="set" style="display:flex;flex-direction:column;gap:8px">${h ? `<button class="btn primary" data-act="start" ${inGame().length < 2 && !S.settings.tournament ? "disabled" : ""}>${tourLive() ? `Start tournament game ${S.tour.game + 1}` : `Start ${g.name}`}</button>` : "<span class='pill'>Waiting for the host…</span>"}
+        ${S.players.map((p, i) => `<div class="row"><span>${esc(p.name)}</span><span class="step">${h ? `<button data-hc="${i}" data-d="-1" aria-label="Fewer">−</button>` : ""}<b>+${p.handicap}</b>${h ? `<button data-hc="${i}" data-d="1" aria-label="More">+</button>` : ""}</span></div>`).join("")}</div>`}
+      <div class="set" style="display:flex;flex-direction:column;gap:8px">${h ? `<button class="btn primary" data-act="start" ${canStart ? "" : "disabled"}>${tourLive() ? `Start tournament game ${S.tour.game + 1}` : `Start ${g.name}`}</button>` : "<span class='pill'>Waiting for the host…</span>"}
         <span class="invite"><input readonly value="${location.origin}/?room=${S.code}" aria-label="Invite link"><button class="btn sm" data-act="copy">Copy invite</button></span></div>
     </div>`;
 }
@@ -156,11 +158,11 @@ function seatHTML(pi, size, flip) {
   const p = S.players[pi], me = pi === S.you, t = now(), locked = p.lock > t, myLock = S.players[S.you]?.lock > t;
   const dim = (me && locked && S.game !== "gift") || (!me && myLock && S.game === "gift") ? "dim" : "";
   const done = finishedSet().includes(pi);
-  const label = S.game === "potato" ? `${p.count} in hand · ${p.score} pts` : `${p.count}`;
+  const label = S.game === "potato" ? `${p.count} in hand · ${p.score} pts` : S.game === S.solo ? `${p.count} left` : `${p.count}`;
   const iAmOut = S.players[S.you]?.out && tourLive();
   const cheerBtn = iAmOut && !p.out && !me ? ` <button class="cheerbtn" data-cheer="${pi}">📣 Cheer</button>` : "";
   const bubble = cheers[pi]?.until > Date.now() ? `<div class="bubble cheer ${flip ? "flip" : ""}">${cheers[pi].text}</div>` : done && S.players.length > 1 ? `<div class="bubble ${flip ? "flip" : ""}">“${esc(tauntFor(pi))}”</div>` : "";
-  const bar = me && locked ? `<div class="lockbar"><i style="animation-duration:3000ms;animation-delay:-${Math.max(0, 3000 - (p.lock - t))}ms"></i></div>` : "";
+  const bar = me && locked ? `<div class="lockbar"><i style="animation-duration:${S.lockMs}ms;animation-delay:-${Math.max(0, S.lockMs - (p.lock - t))}ms"></i></div>` : "";
   return `<div class="seat ${me ? "me" : ""} ${dim} ${done ? "done" : ""}" data-p="${pi}" style="--c:${p.color}"><span class="name">${me ? "You" : esc(p.name)}<span class="cnt">${label}</span>${cheerBtn}</span>${disc(p.top, size, `data-player="${pi}"`)}${bar}${bubble}</div>`;
 }
 function renderTable() {
@@ -186,8 +188,9 @@ function renderTable() {
   const rows = Math.max(1, left.length, right.length), sideW = (W - Math.max(C, M) - 60) / 2;
   const OS = Math.max(70, Math.min((H - 10) / rows - lab - 18, sideW - 30, tap ? 260 : 210));
   const side = (list, flip) => `<div class="tcol">${list.map((pi) => seatHTML(pi, OS, flip)).join("")}</div>`;
-  const center = hasCenter ? `<div class="seat center-seat">${disc(S.center.top, C, 'data-center="1"')}<small>${g === "well" ? "The well" : g === "gift" ? "The poisoned gift" : "Centre pile"} · ${S.center.count}</small></div>` : "";
-  tbl.innerHTML = `${spectHTML}<div class="tgrid">${side(left, false)}<div class="tmid">${one ? `<div class="row">${seatHTML(opp[0], O1, false)}</div>` : ""}${center}${meIn ? seatHTML(S.you, M, false) : ""}</div>${side(right, true)}</div>`;
+  const center = hasCenter ? `<div class="seat center-seat">${disc(S.center.top, C, 'data-center="1"')}<small>${g === "well" ? "The well" : g === "gift" ? "The poisoned gift" : g === S.solo ? "Face up" : "Centre pile"} · ${S.center.count}</small></div>` : "";
+  const clock = g === S.solo ? `<div class="ttclock" id="ttClock">${clockText()}</div>` : "";
+  tbl.innerHTML = `${spectHTML}<div class="tgrid">${side(left, false)}<div class="tmid">${clock}${one ? `<div class="row">${seatHTML(opp[0], O1, false)}</div>` : ""}${center}${meIn ? seatHTML(S.you, M, false) : ""}</div>${side(right, true)}</div>`;
 }
 function renderLeft() {
   if ($("#leftPanel").hidden) return;
@@ -214,6 +217,7 @@ function renderTour() {
 }
 function showResult() {
   const r = S.result; if (!r) return;
+  if (S.game === S.solo) return modal(`<h2>${r.seconds == null ? "Time Trial stopped" : `${r.seconds.toFixed(1)} s`}</h2><p>${r.seconds == null ? "Stopped runs don't count toward the leaderboard." : "You cleared all 55 cards."}</p><div class="foot"><button class="btn primary" data-act="close">Back to the table</button></div>`);
   const lowWins = ["well", "gift", "potato"].includes(S.game);
   const rows = r.order.map((i, k) => [S.players[i], r.scores[i], i, k]);
   const elim = r.eliminated != null ? `<div class="banner">${r.eliminated === S.you ? "You are" : `${esc(S.players[r.eliminated].name)} is`} eliminated from the tournament.</div>` : "";
@@ -223,6 +227,12 @@ function showResult() {
     <p style="color:var(--muted);font-size:13px">${lowWins ? "Fewest wins." : "Most wins."}</p>
     <div class="foot"><button class="btn primary" data-act="close">Back to the table</button></div>`);
 }
+// The official time comes from the server when the deck runs out; this clock only animates the run.
+function clockText() {
+  if (S.phase === "over" && S.result?.seconds != null) return `${S.result.seconds.toFixed(1)} s`;
+  return S.started ? `${(Math.max(0, now() - S.started) / 1000).toFixed(1)} s` : "0.0 s";
+}
+setInterval(() => { const el = S?.phase === "play" && $("#ttClock"); if (el) el.textContent = clockText(); }, 100);
 window.addEventListener("resize", () => S && render());
 let tickBucket = 0;
 setInterval(() => {
@@ -244,7 +254,7 @@ document.addEventListener("click", (e) => {
   if (sym && S?.phase === "play" && S.game !== "triplet") {
     const d = sym.closest(".disc"), s = Number(sym.dataset.sym);
     const pl = d.dataset.player != null ? Number(d.dataset.player) : null;
-    if (S.game === "tower" || S.game === "well") send({ type: "match", sym: s });
+    if (S.game === "tower" || S.game === "well" || S.game === S.solo) send({ type: "match", sym: s });
     else if (pl != null && pl !== S.you) send({ type: "match", sym: s, target: pl });
     else toast(S.game === "gift" ? "Tap the matching symbol on another player's card." : "Tap the shared symbol on another player's card.");
     return;

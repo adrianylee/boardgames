@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat theme preview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font:600 13px/1.3 Nunito,system-ui,sans-serif;color:#2e2a24;background:linear-gradient(180deg,#9fd0ea 0%,#cfe7e9 45%,#f4e6cb 100%)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#floats{position:fixed;inset:0;pointer-events:none}
+.fl{position:absolute;left:0;top:0;font:700 16px Fredoka;white-space:nowrap;text-shadow:0 0 3px #fff,0 2px 0 #fff}
+.landing{position:absolute;left:0;top:0;font:700 12px Fredoka;white-space:nowrap;background:var(--pc);color:#fff;border-radius:999px;padding:2px 8px}
+.bar{position:fixed;left:10px;top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:rgba(255,250,241,.94);border-radius:14px;padding:8px 10px;box-shadow:0 10px 28px rgba(92,64,24,.16)}
+.bar b{font:700 17px Fredoka;color:#d8463a}
+select,button{font:800 12px Nunito;border:0;border-radius:10px;padding:7px 10px;background:#fff;box-shadow:0 2px 0 #e2d2b3,0 0 0 1px #efe4cf inset;cursor:pointer}
+button.on{background:#2e2a24;color:#fff3d6}
+#info{color:#7a6c5b}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="floats"></div>
+<div class="bar">
+  <b>Theme preview</b>
+  <select id="track"></select>
+  <button id="drive">Drive a lap</button>
+  <button id="events">Fire events</button>
+  <button id="line">Landing line</button>
+  <button id="home">Overview</button>
+  <span id="info"></span>
+</div>
+<script type="module">
+// Renders one circuit with the kit and its theme, six parked cars, orbit controls and a car that drives the lap.
+// ?track=<id> picks the circuit. "Fire events" sends spinout, cross, finish and over to the theme's onEvent.
+import {TRACKS} from '/tracks.js';
+import {CAR_COLORS} from '/kit.js';
+import {createTable} from '/scene.js';
+
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const table = await createTable($('#c'), $('#floats'));
+window.table = table;
+let driving = 0;
+
+$('#track').innerHTML = TRACKS.map(t => `<option value="${t.id}">${t.name} (${t.theme})</option>`).join('');
+async function show(id) {
+  driving++;
+  const palette = await table.load(id);
+  document.body.style.background = `linear-gradient(180deg,${palette.sky[0]} 0%,${palette.sky[1]} 45%,${palette.sky[2]} 100%)`;
+  table.setCars(CAR_COLORS.map((color, seat) => ({seat, color})));
+  CAR_COLORS.forEach((_, seat) => table.placeCar(seat, -1 - Math.floor(seat / 2), seat % 2));
+  const t = table.track, meshes = [];
+  table.kit.root.traverse(o => { if (o.isMesh) meshes.push(o.isInstancedMesh ? o.count : 1); });
+  $('#info').textContent = `${t.length} spaces, ${t.corners.length} corners, ${meshes.length} meshes, ${meshes.reduce((a, b) => a + b, 0)} instances`;
+  history.replaceState(null, '', '?track=' + id);
+  $('#track').value = id;
+}
+$('#track').onchange = e => show(e.target.value);
+$('#home').onclick = () => table.focusHome();
+$('#drive').onclick = async () => {
+  const run = ++driving, len = table.track.length;
+  for (let pos = -1; pos < len - 1 && run === driving;) {
+    const step = 2 + Math.floor(Math.random() * 6), to = Math.min(len - 1, pos + step);
+    table.focusCar(0);
+    await table.moveCar(0, pos, 0, to, 0);
+    const corner = table.track.corners.find(c => c.line > pos && c.line <= to);
+    if (corner) await table.cornerPulse(corner.line, step > corner.limit, `T${corner.n} ${corner.name}`);
+    pos = to;
+  }
+  if (run === driving) { table.placeCar(0, -1, 0); table.focusHome(); }
+};
+$('#events').onclick = async () => {
+  for (const e of [{type: 'spinout', seat: 1}, {type: 'cross', seat: 0}, {type: 'finish', seat: 0, place: 1}, {type: 'over', order: [0, 1, 2, 3, 4, 5]}]) table.emit(e);
+  table.focusPodium();
+  for (let seat = 0; seat < 6; seat++) { table.flag(seat); await table.toPodium(seat, seat + 1); }
+  table.confetti();
+};
+let lineOn = false;
+$('#line').onclick = () => {
+  lineOn = !lineOn;
+  $('#line').classList.toggle('on', lineOn);
+  table.setLanding(lineOn ? {seat: 1, from: -1, spot: 1, toMin: 6, toMax: 9, labelMin: 'Speed 7', labelMax: 'up to 10'} : null);
+};
+await show(TRACKS.some(t => t.id === params.get('track')) ? params.get('track') : TRACKS[0].id);
+</script>
+</body>
+</html>

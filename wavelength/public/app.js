@@ -14,7 +14,6 @@ const ICON={
  motion:svg('M4 12c2.5-5 5.5-5 8 0s5.5 5 8 0M4 6h3M4 18h3'),
  still:svg('M4 12h16M4 6h3M4 18h3'),
  help:svg('M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm-2.6-11.4A2.7 2.7 0 0 1 12 7.8c1.5 0 2.7 1 2.7 2.3 0 2-2.7 2.1-2.7 3.9m0 3h.01'),
- gear:svg('M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.4 7.4 0 0 0-.1-1.3l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-2.2-1.3L14.3 3h-4l-.4 2.5a7.6 7.6 0 0 0-2.2 1.3l-2.4-1-2 3.4 2 1.6a7.4 7.4 0 0 0 0 2.6l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 2.2 1.3l.4 2.5h4l.4-2.5a7.6 7.6 0 0 0 2.2-1.3l2.4 1 2-3.4-2-1.6c.1-.4.1-.9.1-1.3z'),
  link:svg('M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2'),
  exit:svg('M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10'),
  quiet:svg('M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18'),
@@ -23,7 +22,7 @@ const ICON={
  party:svg('M4 20 9 7l8 8-13 5zM14 4l1 2m4 3 2-1m-4-4 1-2m-3 7 4-4'),
  send:svg('M4 12 20 4l-6 16-3-7-7-1z'),
 };
-let state=null,seat=null,leaving=false,preview=0,dialTimer=null,draggingDial=false,landed=false,menuOpen=false;
+let state=null,seat=null,leaving=false,preview=0,dialTimer=null,draggingDial=false,landed=false;
 let chatTab='table',seen=null,chatDraft='',clueDraft='',pressed='',nudgeMark=null,cheerMark=null,shownScores={},lastChatCount=0;
 const params=new URLSearchParams(location.search);
 const pref=(key,fallback)=>{try{return localStorage.getItem(key)??fallback;}catch{return fallback;}};
@@ -67,12 +66,12 @@ const nameAt=i=>state?.players[i]?.name??'Someone';
 const fadeTimers={};
 function fadeLater(kind,window){clearTimeout(fadeTimers[kind]);render();fadeTimers[kind]=setTimeout(render,window+50);}
 function onNudge(e){if(!state)return;const me=myIndex();if(e.from===me){nudgeMark={key:pressed,count:e.count,until:Date.now()+NUDGE_WINDOW};fadeLater('nudge',NUDGE_WINDOW);}if(e.to.includes(me)){bell();shake();notice(nameAt(e.from)+' nudged you'+(e.count>1?' ×'+e.count:'')+'.','nudged');}}
-function onCelebrate(e){const ribbons=e.n%2===0;burst(e.n,ribbons,ribbons?'confetti-pop-sound-effect.mp3':'confetti-pop.mp3');cheerMark={n:e.n,until:Date.now()+CHEER_WINDOW};fadeLater('cheer',CHEER_WINDOW);if(e.n===1&&e.from!==myIndex())notice(nameAt(e.from)+' sends congratulations.');}
+function onCelebrate(e){const ribbons=e.n%2===0&&state?.phase==='over';burst(e.n,ribbons,ribbons?'confetti-pop-sound-effect.mp3':'confetti-pop.mp3');cheerMark={n:e.n,until:Date.now()+CHEER_WINDOW};fadeLater('cheer',CHEER_WINDOW);if(e.n===1&&e.from!==myIndex())notice(nameAt(e.from)+(state.phase==='over'?' sends congratulations.':' cheers.'));}
 // Every screen sees the same state change, so a local burst on bullseye or game end is already in sync.
 function autoCelebrate(prev,next){if(!prev||prev.code!==next.code)return;const shown=s=>s.phase==='reveal'||s.phase==='over',afterScreen=900;
  if(next.phase==='over'&&prev.phase!=='over')setTimeout(()=>{burst(next.round,true,'confetti-pop-sound-effect.mp3');setTimeout(()=>burst(next.round+1,false),700);},afterScreen);
  else if(next.phase==='reveal'&&next.result?.bullseye&&!(shown(prev)&&prev.round===next.round))setTimeout(()=>burst(next.round,true,'confetti-pop-sound-effect.mp3'),afterScreen);}
-function onState(next){const prev=state;state=next;if(!seen)seen={table:maxId('table'),team:maxId('team'),log:maxId('log')};if(state.mode!=='versus'&&chatTab==='team')chatTab='table';if(state.me!==state.host)menuOpen=false;autoCelebrate(prev,next);if(!draggingDial){preview=state.needle??0;render();}}
+function onState(next){const prev=state;state=next;if(!seen)seen={table:maxId('table'),team:maxId('team'),log:maxId('log')};if(state.mode!=='versus'&&chatTab==='team')chatTab='table';autoCelebrate(prev,next);if(!draggingDial){preview=state.needle??0;render();}}
 const maxId=ch=>ch==='log'?state.history.length:Math.max(0,...(state.chat||[]).filter(m=>m.channel===ch).map(m=>m.id));
 
 const RADIO_ART='<svg viewBox="0 0 500 420" class="landing-art"><g fill="none" stroke="#ffd9cc" stroke-width="3"><circle cx="250" cy="200" r="170"/><circle cx="250" cy="200" r="130"/><circle cx="250" cy="200" r="90"/></g><rect x="70" y="150" width="360" height="230" rx="28" fill="#fff" stroke="#1d2433" stroke-width="4"/><rect x="98" y="178" width="304" height="70" rx="10" fill="#1d2433"/><path d="M114 222H386M146 192v36M186 200v28M226 200v28M266 192v36M306 200v28M346 200v28" stroke="#13c4b5" stroke-width="3"/><path d="M290 186v54" stroke="#ff3b30" stroke-width="6" stroke-linecap="round"/><circle cx="345" cy="315" r="40" fill="#e8431f"/><circle cx="345" cy="315" r="24" fill="none" stroke="#fff" stroke-width="4"/><g stroke="#ffc21a" stroke-width="6" stroke-linecap="round">'+Array.from({length:6},(_,i)=>'<path d="M110 '+(282+i*14)+'H270"/>').join('')+'</g></svg>';
@@ -80,31 +79,29 @@ const CREDIT='Not affiliated with CMYK. Made using AI assistance. Please support
 function landing(){mountLanding({root:app,title:'Wavelength',image:RADIO_ART,credit:CREDIT,room:params.get('room'),resume:seat?.code,onCreate:()=>enter(false),onJoin:()=>enter(true),onResume:()=>{leaving=false;link.retry=0;reconnect();}});}
 async function enter(joining){const name=$('#name').value.trim(),code=$('#code').value.trim().toUpperCase();if(!name)throw Error('Enter your name first.');if(joining&&!/^[A-Z]{4}$/.test(code))throw Error('Enter a four-letter room code.');connect(await post(joining?'/api/'+code+'/join':'/api/create',{name}));}
 
-// Top bar: brand and room on the left; settings, Copy invite and Exit on the right.
+// Top bar: brand and room on the left; sound, animations, rules, Copy invite and Exit on the right.
 const iconButton=(id,icon,label,extra='')=>'<button class="icon-button" id="'+id+'" aria-label="'+label+'" title="'+label+'"'+extra+'>'+icon+'</button>';
-function topbar(){const s=state,host=s&&s.me===s.host;
+function topbar(){const s=state;
  return '<header class="topbar"><div class="brand"><span class="brand-tile">'+ICON.dial+'</span><span class="brand-name">Wavelength</span>'+(s?'<span class="room-code" title="Room code">'+s.code+'</span><i id="conn-dot" class="conn" data-conn="'+link.status+'" title="'+LABELS[link.status]+'" aria-label="'+LABELS[link.status]+'" role="img"></i>':'')+'</div><div class="bar-actions">'
  +iconButton('sound-toggle',settings.sound?ICON.sound:ICON.mute,'Sound',' aria-pressed="'+settings.sound+'"')
  +iconButton('motion-toggle',settings.motion?ICON.motion:ICON.still,'Animations',' aria-pressed="'+settings.motion+'"')
  +iconButton('rules-open',ICON.help,'Rules')
- +(host?'<div class="menu-wrap">'+iconButton('menu-toggle',ICON.gear,'Host options',' aria-expanded="'+menuOpen+'" aria-controls="host-menu"')+(menuOpen?hostMenu():'')+'</div>':'')
  +(s?'<button class="secondary" id="copy" title="Copy invite link">'+ICON.link+'<span class="copy-label">Copy invite</span></button>'+iconButton('leave',ICON.exit,'Exit'):'')+'</div></header>';}
-function hostMenu(){const s=state;if(s.phase==='lobby')return '<div class="menu panel" id="host-menu"><b class="menu-title">Mode</b><div class="segmented" role="group" aria-label="Mode"><button data-mode="versus" aria-pressed="'+(s.mode==='versus')+'">Two teams</button><button data-mode="coop" aria-pressed="'+(s.mode==='coop')+'">Co-op</button></div><label class="check"><input type="checkbox" id="extreme" '+(s.lessExtreme?'checked':'')+'> Fewer edge targets</label></div>';
- return '<div class="menu panel" id="host-menu"><button class="danger" data-action="restart">Reset game</button></div>';}
+function lobbySettings(host){const s=state,d=host?'':' disabled';return '<div class="lobby-settings" role="group" aria-label="Game settings"><div class="segmented" role="group" aria-label="Mode"><button data-mode="versus" aria-pressed="'+(s.mode==='versus')+'"'+d+'>Two teams</button><button data-mode="coop" aria-pressed="'+(s.mode==='coop')+'"'+d+'>Co-op</button></div><label class="check"><input type="checkbox" id="extreme" '+(s.lessExtreme?'checked':'')+d+'> Fewer edge targets</label></div>';}
 
 const teamName=t=>state.mode==='coop'?'Team':t===0?'Left team':'Right team';
 const dot=p=>'<span class="pdot" style="--player:'+p.color+'"></span>';
 const byId=id=>state.players.find(p=>p.id===id);
 function badge(key){return nudgeMark&&nudgeMark.key===key&&Date.now()<nudgeMark.until?'<span class="press-count">×'+nudgeMark.count+'</span>':'';}
 function nudgeButton(){const s=state,w=s.waiting||[];if(s.phase==='over'||!w.length||w.includes(s.me))return '';const who=w.length===1?byId(w[0])?.name:s.mode==='coop'?'guessers':teamName(byId(w[0])?.team);return '<button class="secondary nudge" data-nudge="">'+ICON.bell+'<span>Nudge '+esc(who)+'</span>'+badge('nudge:')+'</button>';}
-function cheerButton(){const n=cheerMark&&Date.now()<cheerMark.until?'<span class="celebrate-count">×'+cheerMark.n+'</span>':'';return '<button class="secondary congrats" data-celebrate>'+ICON.party+'<span>Congratulate</span>'+n+'</button>';}
+function cheerButton(label){const n=cheerMark&&Date.now()<cheerMark.until?'<span class="celebrate-count">×'+cheerMark.n+'</span>':'';return '<button class="secondary congrats" data-celebrate>'+ICON.party+'<span>'+label+'</span>'+n+'</button>';}
 const canStart=s=>s.mode==='coop'?s.players.length>=2:[0,1].every(t=>s.players.filter(p=>p.team===t).length>=2);
 
 // Turn banner: who is the Psychic, the one action, and the buttons for it.
 function banner(){const s=state,me=byId(s.me),psychic=s.psychic===s.me,P=byId(s.psychic),r=s.result;
  let title,sub,acts='';
  if(s.phase==='lobby'){const ready=canStart(s);title=s.me===s.host?'Start the game':'Waiting for host';sub=(s.mode==='coop'?'Co-op · 7 cards':'Two teams · first to 10')+(ready?'':' · '+(s.mode==='coop'?'Need 2 players':'Need 2 per team'));
-  acts=s.me===s.host?'<button class="primary" data-action="start" '+(ready?'':'disabled')+'>Start</button>':nudgeButton();}
+  acts=lobbySettings(s.me===s.host)+(s.me===s.host?'<button class="primary" data-action="start" '+(ready?'':'disabled')+'>Start</button>':nudgeButton());}
  else{
   const guesser=!psychic&&(s.mode==='coop'||me.team===s.active),opponent=s.mode==='versus'&&me.team!==s.active;
   const who=dot(P)+'<b>'+esc(P?.name)+'</b> is the Psychic';
@@ -117,8 +114,8 @@ function banner(){const s=state,me=byId(s.me),psychic=s.psychic===s.me,P=byId(s.
   if(psychic&&['guess','side'].includes(s.phase))acts+='<span class="quiet-chip" title="Psychic stays quiet until the reveal">'+ICON.quiet+'Stay quiet</span>';
   if(s.phase==='reveal'){title=s.mode==='coop'?'+'+r.points:'+'+r.points+' '+teamName(r.team)+(r.opponent?' · +1 '+teamName(1-r.team):'');
    sub=(r.bullseye?'Bullseye · ':'')+(s.mode==='coop'?s.remaining+' cards left':s.suddenRemaining!==null?'Sudden death':'Round '+s.round);
-   acts=cheerButton()+((psychic||s.me===s.host)?'<button class="primary" data-action="next">Next round</button>':'');}
-  if(s.phase==='over'){title=s.mode==='coop'?s.scores[0]+' points':teamName(s.winner)+' wins';sub=s.mode==='coop'?'Game over':s.scores[0]+' – '+s.scores[1];acts=cheerButton()+(s.me===s.host?'<button class="primary" data-action="restart">New game</button>':'');}
+   acts=cheerButton('Cheer')+((psychic||s.me===s.host)?'<button class="primary" data-action="next">Next round</button>':'');}
+  if(s.phase==='over'){title=s.mode==='coop'?s.scores[0]+' points':teamName(s.winner)+' wins';sub=s.mode==='coop'?'Game over':s.scores[0]+' – '+s.scores[1];acts=cheerButton('Congratulate')+(s.me===s.host?'<button class="primary" data-action="restart">New game</button>':'');}
   if(!['reveal','over'].includes(s.phase)||!(psychic||s.me===s.host))acts+=nudgeButton();}
  return '<section class="panel turn-banner" data-phase="'+s.phase+'"><div class="turn-text"><h1 data-motion-key="title-'+s.round+'-'+s.phase+'">'+title+'</h1><p>'+sub+'</p></div><div class="turn-actions">'+acts+'</div></section>';}
 
@@ -159,10 +156,9 @@ function table(){const s=state;return (link.status==='elsewhere'?'<div class="el
 
 function bind(){
  $('#sound-toggle').onclick=()=>toggle('sound');$('#motion-toggle').onclick=()=>toggle('motion');$('#rules-open').onclick=()=>$('#rules-dialog').showModal();
- if($('#menu-toggle'))$('#menu-toggle').onclick=e=>{e.stopPropagation();menuOpen=!menuOpen;render();};
  if(!state)return;
  const all=sel=>document.querySelectorAll(sel);
- all('[data-action]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='restart'&&state.phase!=='over'&&!confirm('End this game and return everyone to the lobby?'))return;if(b.dataset.action==='restart')menuOpen=false;if(b.dataset.action==='lock'){clearTimeout(dialTimer);send({type:'dial',value:preview});}send({type:b.dataset.action});});
+ all('[data-action]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='restart'&&state.phase!=='over'&&!confirm('End this game and return everyone to the lobby?'))return;if(b.dataset.action==='lock'){clearTimeout(dialTimer);send({type:'dial',value:preview});}send({type:b.dataset.action});});
  all('[data-team]').forEach(b=>b.onclick=()=>send({type:'team',team:Number(b.dataset.team)}));
  all('[data-color]').forEach(b=>b.onclick=()=>send({type:'color',color:b.dataset.color}));
  all('[data-mode]').forEach(b=>b.onclick=()=>send({type:'configure',mode:b.dataset.mode,lessExtreme:state.lessExtreme}));
@@ -175,7 +171,7 @@ function bind(){
  all('[data-chat-tab]').forEach(b=>b.onclick=()=>{chatTab=b.dataset.chatTab;render();$('#chatinput')?.focus();});
  if($('.tabs'))$('.tabs').onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();chatTab=tabs[(tabs.indexOf(chatTab)+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];render();$('#tab-'+chatTab)?.focus();}};
  $('#copy').onclick=async()=>{const u=new URL(location);u.searchParams.set('room',state.code);u.searchParams.set('mode','join');try{await navigator.clipboard.writeText(u.href);notice('Invite copied · '+state.code);}catch{notice(u.href);}};
- $('#leave').onclick=()=>{leaving=true;menuOpen=false;dropSocket();state=null;setStatus('idle');render();};
+ $('#leave').onclick=()=>{leaving=true;dropSocket();state=null;setStatus('idle');render();};
  if($('#play-here'))$('#play-here').onclick=()=>{link.retry=0;reconnect();};
  if($('#clueform')){$('#clueinput').oninput=e=>{clueDraft=e.target.value;};$('#clueform').onsubmit=e=>{e.preventDefault();send({type:'clue',text:$('#clueinput').value});clueDraft='';};}
  if($('#chatform')){$('#chatinput').oninput=e=>{chatDraft=e.target.value;};$('#chatform').onsubmit=e=>{e.preventDefault();const text=$('#chatinput').value;if(!text.trim())return;send({type:'chat',text,channel:chatTab==='team'?'team':'table'});chatDraft='';$('#chatinput').value='';};}
@@ -185,8 +181,6 @@ function bind(){
  if($('#slider')){$('#slider').onpointerdown=e=>{draggingDial=true;e.currentTarget.setPointerCapture(e.pointerId);};$('#slider').onpointerup=e=>{preview=Number(e.currentTarget.value);finishDial();};$('#slider').onlostpointercapture=()=>{if(draggingDial){draggingDial=false;render();}};$('#slider').oninput=e=>setDial(Number(e.target.value));$('#slider').onchange=e=>{preview=Number(e.target.value);finishDial();};$('#slider').onpointercancel=()=>{draggingDial=false;render();};}
  if(canDial&&$('#dial')){let dragging=false;const el=$('#dial');el.classList.add('can-drag');const update=e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*600-300,y=(e.clientY-r.top)/r.height*330-300;const a=Math.atan2(-y,-x)*180/Math.PI;setDial(a<0?(x<0?0:180):a);};el.onpointerdown=e=>{dragging=true;draggingDial=true;el.setPointerCapture(e.pointerId);update(e);};el.onpointermove=e=>{if(dragging)update(e);};el.onpointerup=e=>{update(e);dragging=false;finishDial();};el.onpointercancel=()=>{dragging=false;draggingDial=false;render();};}
 }
-document.addEventListener('click',e=>{if(menuOpen&&!e.target.closest('.menu-wrap')){menuOpen=false;render();}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){menuOpen=false;render();$('#menu-toggle')?.focus();}});
 // After each render: count changed scores up, keep the chat scrolled to the newest line, mark the open tab read.
 function afterRender(){
  app.querySelectorAll('[data-score]').forEach(el=>{const k=el.dataset.score,to=Number(el.textContent),from=shownScores[k];shownScores[k]=to;if(from===undefined||from===to||quiet())return;const start=performance.now(),tick=now=>{const p=Math.min(1,(now-start)/600);if(el.isConnected&&shownScores[k]===to){el.textContent=String(Math.round(from+(to-from)*(1-(1-p)**3)));if(p<1)requestAnimationFrame(tick);}};requestAnimationFrame(tick);el.animate([{transform:'scale(1)'},{transform:'scale(1.35)',offset:.35},{transform:'scale(1)'}],{duration:750,easing:'cubic-bezier(.2,.9,.3,1.2)'});});

@@ -1,7 +1,7 @@
 // Full games played by bots at every player count, with and without Leaders and Legacies.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, act, autoMove, waitingOn, view } from "../src/engine.js";
+import { createRoom, act, autoMove, waitingOn, view, result } from "../src/engine.js";
 import { SETUPS } from "../src/data.js";
 
 function conserve(s) {
@@ -65,5 +65,28 @@ test("every setup card starts", () => {
     for (let i = 1; i < x.players; i++) act(s, "h", { type: "addBot" });
     act(s, "h", { type: "start" });
     assert.equal(s.game.setup, x.id);
+  }
+});
+
+test("result is null until the game is over, then places every seat by renown", () => {
+  for (const n of [2, 3, 4]) {
+    const s = createRoom("TEST", "Host", "h", 31 + n);
+    for (let i = 1; i < n; i++) act(s, "h", { type: "addBot" });
+    s.players[0].bot = true;
+    assert.equal(result(s), null);
+    act(s, "h", { type: "start" });
+    for (let steps = 0; s.phase === "play" && steps < 20000; steps++) {
+      assert.equal(result(s), null);
+      const [id] = waitingOn(s);
+      act(s, id, autoMove(s, id));
+    }
+    assert.equal(s.phase, "over");
+    const r = result(s), renown = s.game.result.renown;
+    assert.equal(r.kind, "versus");
+    assert.equal(r.mode, null);
+    assert.deepEqual(r.sides.map((x) => x.players[0]), s.players.map((p) => p.id));
+    assert.deepEqual(r.sides.flatMap((x, i) => (x.place === 1 ? [i] : [])), [s.game.result.winner]);
+    assert.equal(renown[s.game.result.winner], Math.max(...renown));
+    r.sides.forEach((a, i) => r.sides.forEach((b, j) => { if (renown[i] > renown[j]) assert.ok(a.place <= b.place); }));
   }
 });

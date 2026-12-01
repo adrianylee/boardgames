@@ -78,3 +78,76 @@ export function act(s,id,a){const me=player(s,id);check(me,'Seat not found.');
 }
 export function view(s,id,online=[]){const p=s.pending;return {code:s.code,host:s.host,me:id,phase:s.phase,turn:s.turn,variant:s.variant,players:s.players.map(x=>({id:x.id,name:x.name,coins:x.coins,online:online.includes(x.id),cards:x.cards.map(c=>({role:x.id===id||c.revealed?c.role:null,revealed:c.revealed}))})),treasury:s.treasury,deckCount:s.deck?.length??15,log:s.log,winner:s.winner,pending:p?{actor:p.actor,action:p.action,target:p.target,paid:p.paid,passed:p.passed,block:p.block,challenge:p.challenge}:null,loss:s.loss?{id:s.loss.id}:null,exchange:s.exchange?.id===id?s.exchange:null,selected:!!s.selections?.[id],selectionCount:s.selections?Object.keys(s.selections).length:0};}
 export function waitingOn(s){if(s.phase==='turn')return s.players[s.turn].id;if(s.phase==='loss')return s.loss.id;if(s.phase==='prove')return s.pending.challenge.claimant;if(s.phase==='exchange')return s.exchange.id;if(s.phase==='select')return s.players.find(p=>!s.selections[p.id])?.id;if(['respond','block','block-response'].includes(s.phase)){const eligible=s.phase==='block'?blockers(s):responders(s);return eligible.find(p=>!s.pending.passed.includes(p.id))?.id;}return s.host;}
+// Party stats: the last player with influence wins; the engine records no elimination order, so everyone else shares 2nd.
+export function result(s){if(s.phase!=='over')return null;return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:p.id===s.winner?1:2}))};}
+
+// Bots. Each reads only its own hidden cards and the revealed ones. Hard claims honestly, challenges a claim only when
+// every copy of that role is accounted for, blocks with what it holds, and bluffs a Contessa only to survive. Normal
+// also bluffs Tax now and then and challenges on a hunch.
+const VALUE = { Duke: 5, Captain: 4, Assassin: 3, Contessa: 2, Ambassador: 1 };
+export function botMoves(s, id, level, rng = Math.random) {
+  const me = player(s, id), hard = level === 'hard';
+  if (!me || s.phase === 'lobby' || s.phase === 'over') return [];
+  const hidden = me.cards.map((c, i) => ({ ...c, i })).filter((c) => !c.revealed), holds = (role) => hidden.some((c) => c.role === role);
+  const seen = (role) => s.players.reduce((n, p) => n + p.cards.filter((c) => c.role === role && (c.revealed || p.id === id)).length, 0);
+  const bluffing = (role) => seen(role) >= 3;
+  const pass = { type: 'pass' };
+  if (s.phase === 'select') return s.selections?.[id] ? [] : [...ROLES].sort((a, b) => VALUE[b] - VALUE[a]).map((role) => ({ type: 'select', role }));
+  if (!alive(me)) return [];
+  const rivals = live(s).filter((p) => p.id !== id).sort((a, b) => b.cards.filter((c) => !c.revealed).length - a.cards.filter((c) => !c.revealed).length || b.coins - a.coins);
+  const target = rivals[0]?.id;
+  if (s.phase === 'turn') {
+    if (s.players[s.turn].id !== id) return [];
+    const go = (action, t) => ({ type: 'action', action, ...(t ? { target: t } : {}) });
+    if (me.coins >= 7) return [go('coup', target), go('income')];
+    const plan = [];
+    if (holds('Assassin') && me.coins >= 3 && rng() < 0.6) plan.push(go('assassinate', target));
+    if (holds('Duke')) plan.push(go('tax'));
+    const rich = [...rivals].sort((a, b) => b.coins - a.coins)[0];
+    // Bots don't remember being blocked, so a blockable move (steal, aid, assassinate) only sometimes wins the turn's
+    // choice; otherwise two bots could block each other forever.
+    if (holds('Captain') && rich?.coins >= 2 && rng() < 0.5) plan.push(go('steal', rich.id));
+    if (!hard && rng() < 0.25) plan.unshift(go('tax'));
+    if (holds('Ambassador') && hidden.length && hidden.every((c) => VALUE[c.role] <= 2)) plan.push(go('exchange'));
+    if (rng() < 0.5) plan.push(go('aid'));
+    plan.push(go('income'));
+    return plan;
+  }
+  const p = s.pending;
+  if (s.phase === 'respond' || s.phase === 'block-response') {
+    if (p.passed.includes(id)) return [];
+    const role = s.phase === 'respond' ? ACTIONS[p.action].role : p.block.role;
+    const claimant = s.phase === 'respond' ? p.actor : p.block.id;
+    if (claimant === id) return [];
+    const doomed = s.phase === 'respond' && p.action === 'assassinate' && p.target === id && hidden.length === 1 && !holds('Contessa');
+    const challenge = bluffing(role) || doomed || (!hard && rng() < 0.08);
+    return challenge ? [{ type: 'challenge' }, pass] : [pass, { type: 'challenge' }];
+  }
+  if (s.phase === 'block') {
+    if (p.passed.includes(id)) return [];
+    const roles = ACTIONS[p.action].blocks ?? [];
+    const own = roles.find(holds);
+    if (own) return [{ type: 'block', role: own }, pass];
+    if (p.action === 'assassinate' && p.target === id && hidden.length === 1) return [{ type: 'block', role: 'Contessa' }, pass];
+    if (!hard && p.target === id && rng() < 0.2) return [{ type: 'block', role: roles[0] }, pass];
+    return [pass];
+  }
+  if (s.phase === 'prove') {
+    if (p.challenge.claimant !== id) return [];
+    const card = hidden.find((c) => c.role === p.challenge.role);
+    return card ? [{ type: 'prove', index: card.i }, { type: 'concede' }] : [{ type: 'concede' }];
+  }
+  if (s.phase === 'loss') {
+    if (s.loss.id !== id) return [];
+    return [...hidden].sort((a, b) => VALUE[a.role] - VALUE[b.role]).map((c) => ({ type: 'lose', index: c.i }));
+  }
+  if (s.phase === 'exchange') {
+    if (s.exchange.id !== id) return [];
+    const order = s.exchange.pool.map((role, i) => ({ role, i })).sort((a, b) => VALUE[b.role] - VALUE[a.role]);
+    const keep = [];
+    for (const c of order) if (keep.length < s.exchange.count && !keep.some((k) => s.exchange.pool[k] === c.role)) keep.push(c.i);
+    for (const c of order) if (keep.length < s.exchange.count && !keep.includes(c.i)) keep.push(c.i);
+    return [{ type: 'exchange', keep }];
+  }
+  return [];
+}

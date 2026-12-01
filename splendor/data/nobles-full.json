@@ -1,0 +1,138 @@
+[
+  {
+    "id": "noble-black-red-white",
+    "points": 3,
+    "requirement": {
+      "black": 3,
+      "white": 3,
+      "red": 3,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "68 Splendor Instructions.pdf",
+      "page": 2
+    },
+    "status": "source-visible"
+  },
+  {
+    "id": "noble-black-white",
+    "points": 3,
+    "requirement": {
+      "black": 4,
+      "white": 4,
+      "red": 0,
+      "blue": 0,
+      "green": 0
+    },
+    "source": {
+      "file": "68 Splendor Instructions.pdf",
+      "page": 2
+    },
+    "status": "source-visible"
+  },
+  {
+    "id": "noble-black-red-green",
+    "points": 3,
+    "requirement": {
+      "black": 3,
+      "white": 0,
+      "red": 3,
+      "blue": 0,
+      "green": 3
+    },
+    "source": {
+      "file": "68 Splendor Instructions.pdf",
+      "page": 2
+    },
+    "status": "source-visible"
+  },
+  {
+    "id": "noble-white-blue-green",
+    "points": 3,
+    "requirement": {
+      "black": 0,
+      "white": 3,
+      "red": 0,
+      "blue": 3,
+      "green": 3
+    },
+    "source": {
+      "file": "68 Splendor Instructions.pdf",
+      "page": 3
+    },
+    "status": "source-visible"
+  },
+  {
+    "id": "noble-blue-green-red",
+    "points": 3,
+    "requirement": {
+      "black": 0,
+      "white": 0,
+      "red": 3,
+      "blue": 3,
+      "green": 3
+    },
+    "status": "recalled-unverified"
+  },
+  {
+    "id": "noble-black-blue-white",
+    "points": 3,
+    "requirement": {
+      "black": 3,
+      "white": 3,
+      "red": 0,
+      "blue": 3,
+      "green": 0
+    },
+    "status": "recalled-unverified"
+  },
+  {
+    "id": "noble-blue-white",
+    "points": 3,
+    "requirement": {
+      "black": 0,
+      "white": 4,
+      "red": 0,
+      "blue": 4,
+      "green": 0
+    },
+    "status": "recalled-unverified"
+  },
+  {
+    "id": "noble-green-red",
+    "points": 3,
+    "requirement": {
+      "black": 0,
+      "white": 0,
+      "red": 4,
+      "blue": 0,
+      "green": 4
+    },
+    "status": "recalled-unverified"
+  },
+  {
+    "id": "noble-green-blue",
+    "points": 3,
+    "requirement": {
+      "black": 0,
+      "white": 0,
+      "red": 0,
+      "blue": 4,
+      "green": 4
+    },
+    "status": "recalled-unverified"
+  },
+  {
+    "id": "noble-black-red",
+    "points": 3,
+    "requirement": {
+      "black": 4,
+      "white": 0,
+      "red": 4,
+      "blue": 0,
+      "green": 0
+    },
+    "status": "recalled-unverified"
+  }
+]

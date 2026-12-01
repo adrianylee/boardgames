@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startTable, act, autoStep, autoDue, seatFrame, waitingOn, pidOf } from '../src/table.js';
+import { startTable, act, autoStep, autoDue, seatFrame, waitingOn, pidOf, result } from '../src/table.js';
 import { botMove } from '../src/legal.js';
 import { GUILD_TOTAL } from '../public/scenario.js';
 
@@ -97,4 +97,29 @@ test('a full three-seat game with people and a bot reaches scoring through act()
   assert.equal(g.state.phase, 'finished');
   assert.ok(g.log.length > 0);
   assert.ok(g.log.every((e) => !/\{b:/.test(e.text) || !/^Keep/.test(e.text)), 'kept plans are never named in the log');
+});
+
+test('the party result is null mid-game, then places every seat (bots by seat id) with the engine winners first', () => {
+  const g = startTable(humans(1), 3, 77);
+  assert.equal(result(g), null);
+  for (let i = 0; i < 40; i++) autoStep(g);
+  assert.equal(result(g), null, 'mid-game');
+  g.seats[0].auto = true;
+  drain(g);
+  assert.equal(g.state.phase, 'finished');
+  const r = result(g);
+  assert.equal(r.kind, 'versus');
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]), ['user-0', 'bot-p2', 'bot-p3']);
+  const byPid = Object.fromEntries(g.state.players.map((p, i) => [p.id, r.sides[i].place]));
+  assert.deepEqual(Object.keys(byPid).filter((pid) => byPid[pid] === 1).sort(), [...g.state.winners].sort());
+});
+
+test('tied seats share a place and the next seat skips past them', () => {
+  const g = startTable([], 3, 5);
+  drain(g);
+  const s = g.state;
+  for (const p of s.players) { s.scores[p.id].total = 10; p.virtue = 0; p.resources.silver = 0; }
+  s.scores.p3.total = 4;
+  assert.deepEqual(result(g).sides.map((x) => x.place), [1, 1, 3]);
 });

@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-27",
+  "games": 2596,
+  "commands": 221842,
+  "invalidConfigurations": 33,
+  "phases": [
+    "assassination",
+    "charge-vote",
+    "excalibur",
+    "lady",
+    "loyalty-check",
+    "plot-distribute",
+    "plot-immediate",
+    "plot-window",
+    "quest",
+    "recruitment",
+    "team",
+    "trap",
+    "vote",
+    "watch"
+  ],
+  "result": "passed",
+  "coverage": "Valid role pairs and all 16 module combinations at ten players, plus base module combinations and valid individual role groups at five through nine players.",
+  "limits": "This checks form-driven progression, termination, and private projections. Printed rule outcomes are checked separately by the engine suite and independent source probes. It does not enumerate all larger role subsets or every possible decision history."
+}

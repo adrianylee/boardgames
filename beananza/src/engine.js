@@ -277,3 +277,9 @@ export function viewGame(g,pid) {
       fields:p.fields.map((f,i)=>({type:f[0]?.type??null,count:f.length,value:f.length?payout(f[0].type,f.length):0,canHarvest:g.phase!=='finished'&&canHarvest(p,i)}))})),
     offers:g.offers.map(o=>({...o,give:available(g,o.from).filter(c=>o.give.includes(c.id))}))};
 }
+// Party stats: the engine's final ranking (coins, then clockwise distance from the starter) is the finishing order.
+// An agreed draw ends the game with no ranking, so it reports nothing.
+export function result(g) {
+  if(g?.phase!=='finished'||!g.ranking)return null;
+  return {kind:'versus',mode:g.mode==='base'?null:g.mode,sides:g.ranking.map((r,i)=>({players:[r.id],place:i+1})),scores:Object.fromEntries(g.ranking.map(r=>[r.id,r.score]))};
+}

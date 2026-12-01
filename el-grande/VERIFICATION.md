@@ -1,16 +1,15 @@
 # Verification record
 
-Verified on November 23, 2026 against the integrated repository files.
+Verified on November 26, 2026 with Node 26.13.0 on Windows against the WSL checkout.
 
-- `27` behavior tests passed for this game with no failures or skips.
-- The combined run passed all 93 tests across the three requested engines.
-- An independent read-only review checked correctness, hidden information, rejected-command atomicity, and declared source limits.
-- Full scenario games reached scoring through legal commands with inventory invariants. Scenario content is explicitly identified.
+`npm test` (which runs `node --test test/`) passed 62 tests with no failures or skips in about 2.2 seconds.
 
-Engine SHA-256 at verification: `c7dc3ccd00b59fcb488cfb9113b43eeb9981f8f0abb71b47901eaa13dd784c0a`.
+- 30 tests in `test/cards.test.js` exercise every one of the 45 action cards through commands and check what players can observe. A final test fails if any card ID lacks a behaviour test.
+- `test/engine.test.js` checks the board and deck data, setup for 3 to 5 players, bidding, recruitment for all 13 Power values, Province exhaustion, placement, ties and bonuses, three-player scoring, general scoring with secret discs, player views, rejected commands with atomic state, the short game and merged stacks.
+- One seeded 4-player game applies every command `legalCommands` offers at every step, over a thousand checks.
+- Seeded random legal play finishes two 9-round games each for 3, 4 and 5 players with three general scorings, `assertInvariants` after every step and private views checked after every step.
+- Bots finish full games for 3, 4 and 5 players using only `getPlayerView` output.
 
-The rulebook examples and rule conditions are mapped to behavior tests in ENGINE.md. The complete production deck and recruitment table are absent, so they are not claimed as verified.
+`prototypes/themes/test-core.mjs` is outside this suite. It bundles its own copy of the old engine API and a pack with the retired effect kinds, so it fails against the new content schema. It needs updating with the prototype.
 
-Run `npm test` in this folder to repeat the behavior checks. Source-comparison scripts, where supplied, require `pypdf` and the original PDFs. See `SOURCE_NOTES.md` and `ENGINE.md` for exact unsupported content and interpretations. A passing test does not certify an absent production deck or an unsupported rule.
-
-The presentation overlay contract is separate from mechanical state. No theme, UI, server, hosting configuration, or deployment was created.
+The board's second and third scoreboard values for Aragon, Cataluna, both Castillas and Valencia are best readings of a low-resolution image. See `SOURCE_NOTES.md`.

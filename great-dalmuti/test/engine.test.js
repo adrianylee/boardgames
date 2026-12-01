@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  createRoom, join, act, view, waitingOn, autoMove, deckFor, fullDeck, classOf, legalPlays, placeOptions, bestCards, JESTER,
+  createRoom, join, act, view, waitingOn, autoMove, deckFor, fullDeck, classOf, legalPlays, placeOptions, bestCards, result, JESTER,
 } from "../src/engine.js";
 
 const NAMES = ["Ana", "Ben", "Cai", "Dev", "Eli", "Fay", "Gus", "Hal"];
@@ -590,4 +590,34 @@ test("no card appears or vanishes during play", () => {
   const left = s.inHand.reduce((k, pid) => k + s.hands[pid].length, 0);
   assert.equal(played + left, before);
   assert.equal(s.phase, "deal");
+});
+
+test("result is null mid-game, then ranks by total with the game's own winners first", () => {
+  const s = seated(4, 31, { scoring: true, hands: 3, stripped: false, firstRevolution: true });
+  assert.equal(result(s), null);
+  for (let hand = 1; hand <= 3; hand++) {
+    act(s, s.players[3].id, { type: "deal" });
+    if (s.phase === "revolution") act(s, s.revo.id, { type: "revolution", call: false });
+    if (s.phase === "tax") for (const p of s.tax.pairs) act(s, p.from, { type: "tax", cards: autoMove(s, p.from).cards });
+    let guard = 0;
+    while (s.phase === "play" && guard++ < 2000) act(s, s.players[s.turn].id, autoMove(s, s.players[s.turn].id));
+    if (hand < 3) assert.equal(result(s), null);
+  }
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.deepEqual(r.sides.filter((x) => x.place === 1).map((x) => x.players[0]).sort(), [...s.final.winners].sort());
+  assert.equal(r.sides.length, 4);
+});
+
+test("result without scoring puts only the first seat in first place", () => {
+  const s = seated(4, 31, { scoring: false, hands: 3, firstRevolution: true });
+  act(s, s.players[3].id, { type: "deal" });
+  if (s.phase === "revolution") act(s, s.revo.id, { type: "revolution", call: false });
+  if (s.phase === "tax") for (const p of s.tax.pairs) act(s, p.from, { type: "tax", cards: autoMove(s, p.from).cards });
+  let guard = 0;
+  while (s.phase === "play" && guard++ < 2000) act(s, s.players[s.turn].id, autoMove(s, s.players[s.turn].id));
+  act(s, "p0", { type: "finish" });
+  const r = result(s), first = r.sides.filter((x) => x.place === 1);
+  assert.deepEqual(first.map((x) => x.players[0]), [s.players[0].id]);
+  assert.ok(r.sides.every((x) => x.place >= 1 && x.place <= 4));
 });

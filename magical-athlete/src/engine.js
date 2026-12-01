@@ -216,3 +216,10 @@ export function view(s, id, online = []) {
 }
 // Static reference data for the client: every racer card, the boards and the twist cards.
 export const meta = () => ({ racers: publicRacers(), boards: BOARDS, schedule: SCHEDULE, twists: TWISTS, gold: GOLD, silver: SILVER, fin: FIN, markers: MARKERS, corners: [CORNER1, CORNER2], min: MIN_PLAYERS, max: MAX_PLAYERS });
+
+// Party stats: places by total points after race four. Tied players share a place and the next place is skipped,
+// as in the final standings the client shows.
+export function result(s) {
+  if (s.phase !== 'final') return null;
+  return { kind: 'versus', mode: null, sides: s.players.map((p) => ({ players: [p.id], place: 1 + s.players.filter((q) => q.points > p.points).length })) };
+}

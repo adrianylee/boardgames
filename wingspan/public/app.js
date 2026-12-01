@@ -1,6 +1,7 @@
 // Featherfield client. Renders the server's view and turns clicks into actions.
-import { BIRD, BIRDS, FOOD, HAB, HABS, TRADE_AT, EGG_COST, NEST, COLORS, CUBES, SETS, BONUS_BY, GOAL_BY, GOAL_PTS, powerColor, powerText, autoPay, bonusPoints, tally } from "./rules.js";
-import { birdSVG, FOOD_SVG, NEST_SVG } from "./paint.js";
+import { BIRD, BIRDS, FOOD, HAB, HABS, EGG_COST, NEST, COLORS, CUBES, SETS, BONUS_BY, GOAL_BY, GOAL_PTS, REGIONS, matOf, inDeck, wingText, powerText, playCost, cachedFood, bonusPoints, tally } from "./rules.js";
+import { birdSVG, FOOD_SVG, NEST_SVG, rangeSVG } from "./paint.js";
+import { throwDice, lifeOf, REST_MS } from "./dice.js";
 
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
@@ -8,7 +9,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 let S = null, ws = null, seat = null, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
 let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, lastTurnMine = false, lastRound = 0;
-let selected = null, setupPick = null;
+let selected = null, setupPick = null, cacheFirst = false;
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
@@ -71,15 +72,17 @@ const food = (k, cls = "") => `<i class="fi ${cls}" title="${FOOD[k].name}">${FO
 const costHTML = (b) => !b.cost.length ? '<span title="Free">free</span>' : b.cost.map((k) => food(k)).join(b.alt ? "/" : "");
 const FOOD_BY_NAME = Object.fromEntries(Object.entries(FOOD).map(([k, v]) => [v.name.toLowerCase(), k]));
 const powerHTML = (code) => esc(powerText(code)).replace(/\[([a-z ]+)\]/g, (m, n) => FOOD_BY_NAME[n] ? `<span title="${n}">${FOOD_SVG[FOOD_BY_NAME[n]]}</span>` : n);
+const rangeText = (b) => b.range.map((k) => REGIONS[k]).join(", ");
 function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null } = {}) {
-  const b = BIRD[id], pc = powerColor(b.power);
+  const b = BIRD[id], pc = b.color;
   const badges = placed ? `<div class="c-badges"><div class="eggs">${Array.from({ length: b.eggs }, (_, i) => `<i class="egg ${i < placed.eggs ? "on" : ""}"></i>`).join("")}</div>${placed.cache ? `<span class="pill cache">${placed.cache} cached</span>` : ""}${placed.tuck ? `<span class="pill">${placed.tuck} tucked</span>` : ""}</div>` : "";
   return `<${tag} class="card ${cls}" ${attrs} ${tag === "button" ? 'type="button"' : ""} aria-label="${esc(b.name)}">
     <span class="c-head"><span class="c-habs">${b.hab.map((h) => `<i class="hb hb-${h}" title="${HAB[h].name}"></i>`).join("")}</span><span class="c-cost">${costHTML(b)}</span></span>
     <span class="c-name">${esc(b.name)}</span><span class="c-latin">${esc(b.latin)}</span>
     <span class="c-art"><img alt="" src="${art(id)}" loading="lazy"></span>
-    <span class="c-stats"><b class="c-pts" title="Points">${b.pts}</b><span title="${NEST[b.nest]} nest">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Egg limit">${FOOD_SVG.egg}${b.eggs}</span><span title="Wingspan">${b.len} cm</span></span>
+    <span class="c-stats"><b class="c-pts" title="Points">${b.pts}</b><span title="${NEST[b.nest]} nest">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Egg limit">${FOOD_SVG.egg}${b.eggs}</span><span title="Wingspan">${wingText(b)}</span></span>
     ${b.power ? `<span class="c-power" title="${esc(powerText(b.power))}" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
+    <span class="c-foot">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>${esc(rangeText(b))}</span></span>
     ${b.set !== "b" && !placed ? `<span class="c-set">${SETS[b.set]}</span>` : ""}${badges}</${tag}>`;
 }
 const bonusHTML = (id, me, tag = "div", attrs = "") => {
@@ -94,16 +97,18 @@ function onState(next) {
   const prevRound = S?.round;
   S = next;
   if (S.seq < logSeq) { LOG = []; logSeq = 0; }
-  if (S.phase !== "play" || S.prompt?.k !== "act") selected = null;
+  if (S.phase !== "play" || !["act", "playExtra"].includes(S.prompt?.k)) { selected = null; cacheFirst = false; }
   const n = S.nudge;
   if (!first && n && n.id > lastNudge && n.to === S.me) { sfx("bell"); toast(`<b>${pname(n.from)}</b> nudged you. It's your move.`); }
   lastNudge = n?.id ?? 0;
   const cid = S.chat?.at(-1)?.id ?? 0; if (!first && cid > lastChat && S.chat.at(-1).p !== S.me) sfx("chat"); lastChat = cid;
   const mine = S.phase === "play" && S.prompt && S.prompt.k !== "wait";
   if (!first && mine && !lastTurnMine) sfx("turn"); lastTurnMine = mine;
-  if (!first && S.round !== prevRound && S.round > 1 && S.phase === "play") { sfx("round"); toast(`Round ${S.round}: ${CUBES[S.round - 1]} actions each.`); }
+  if (!first && S.round !== prevRound && S.round > 1 && S.phase === "play") { sfx("round"); toast(`Round ${S.round}: ${S.cubes} actions each.`); }
   if (!first && S.phase === "over" && prevRound) sfx("fanfare");
-  render(); first = false;
+  const receivedAt = performance.now();
+  const throws = rollsIn(receivedAt);
+  render(); throws.forEach((t) => t()); first = false;
 }
 function render() {
   if (S.phase === "lobby") { show("lobby"); return renderLobby(); }
@@ -121,11 +126,12 @@ function renderLobby() {
   $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li class="${p.online ? "" : "off"}" style="--pc:${p.color}">${esc(p.name)}${i === S.host ? '<span class="tag">host</span>' : ""}</li>`).join("") + Array.from({ length: 5 - S.players.length }, () => '<li class="empty">open seat</li>').join("");
   const lock = S.isHost ? "" : "disabled";
   $("#lobbyOpts").innerHTML = `
-    <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="europe" ${S.opts.europe ? "checked" : ""} ${lock}><b>Europe</b><span>57 European birds, round-end powers, and new bonus cards and goals.</span></label>
-    <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="oceania" ${S.opts.oceania ? "checked" : ""} ${lock}><b>Oceania</b><span>67 birds, nectar as a wild food that washes away at round end, game-end powers, nectar majorities.</span></label>
+    <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="europe" ${S.opts.europe ? "checked" : ""} ${lock}><b>Europe</b><span>${BIRDS.filter((b) => b.set === "e").length} European birds, round-end powers, and new bonus cards and goals.</span></label>
+    <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="oceania" ${S.opts.oceania ? "checked" : ""} ${lock}><b>Oceania</b><span>${BIRDS.filter((b) => b.set === "o").length} birds, the Oceania player mat, nectar as a wild food that washes away at round end, game-end powers, nectar majorities.</span></label>
+    <label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="promos" ${S.opts.promos ? "checked" : ""} ${lock}><b>Promo packs</b><span>${BIRDS.filter((b) => b.set === "p").length} birds from the six regional promo packs${S.opts.oceania ? "" : " (nectar eaters need Oceania)"}.</span></label>
     <div class="opt-row locked" style="grid-template-columns:1fr"><b>Round goals</b><span>Competitive ranks players each round. Friendly gives 1 point per item, up to 5.</span>
       <div class="seg" style="margin-top:6px"><button type="button" data-goals="compete" aria-pressed="${S.opts.goals === "compete"}" ${lock}>Competitive</button><button type="button" data-goals="friendly" aria-pressed="${S.opts.goals === "friendly"}" ${lock}>Friendly</button></div></div>`;
-  const n = BIRDS.filter((b) => b.set === "b" || (S.opts.europe && b.set === "e") || (S.opts.oceania && b.set === "o")).length;
+  const n = BIRDS.filter((b) => inDeck(b, S.opts)).length;
   $("#startBtn").hidden = !S.isHost;
   $("#lobbyNote").textContent = S.isHost ? `${n} birds in the deck. Start when everyone is seated.` : `Waiting for ${S.players[S.host]?.name ?? "the host"} to start. ${n} birds in the deck.`;
 }
@@ -162,57 +168,111 @@ function waitingIdx() {
   return S.prompt.k === "wait" ? S.prompt.p : S.me;
 }
 const P = () => S.prompt ?? {};
+const spanOf = (row) => row.reduce((a, x) => a + (x.wide ? 2 : 1), 0);
+const eggsHeld = (p) => HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m + x.eggs, 0), 0);
+// `only` on a prompt lists food kinds as a string; other prompts reuse the field for birds or cards.
+const fnames = (ks) => (typeof ks === "string" ? [...ks].map((k) => FOOD[k].name.toLowerCase()).join(" or ") : "food");
+/* ---------- dice throws ---------- */
+// Each roll in the server log is thrown once over the Birdfeeder. The result is already applied, so a feeder roll only hides the
+// feeder's dice until its throw has landed. Late joiners see the throw at its true age.
+const seenRolls = new Set();
+let feederHeldUntil = 0, feederHold = 0;
+// Returns the throws to start once the table is drawn. Marking feeder rolls as held first lets the feeder render hidden from its first frame.
+function rollsIn(receivedAt) {
+  const rolls = S.rolls ?? [];
+  if (rolls.length && rolls.at(-1).id < Math.max(0, ...seenRolls)) seenRolls.clear();
+  const start = [];
+  for (const r of rolls) {
+    if (seenRolls.has(r.id)) continue;
+    seenRolls.add(r.id);
+    const age = () => Math.max(0, S.serverNow - r.at) + (performance.now() - receivedAt);
+    if (age() >= lifeOf(r)) continue;
+    if (r.kind === "feeder") {
+      const until = performance.now() + r.duration + REST_MS.feeder - age();
+      if (until > feederHeldUntil) { feederHeldUntil = until; clearTimeout(feederHold); feederHold = setTimeout(() => $("#feederBody .dice")?.classList.remove("held"), until - performance.now()); }
+    }
+    start.push(() => {
+      if (age() < r.duration) window.sfxRoll?.(r.duration, age());
+      throwDice($("#feederThrow"), r, { set: S.opts.oceania ? "oceania" : "base", age });
+    });
+  }
+  return start;
+}
 function renderFeeder() {
-  const live = P().k === "food";
-  const dice = S.feeder.map((f, i) => { const parts = f.split("/"); return `<div class="die ${parts.length > 1 ? "two" : ""} ${live ? "live" : ""}">${parts.map((k) => `<button class="half" data-die="${i}" data-f="${k}" ${live ? "" : "tabindex=-1"} aria-label="Take ${FOOD[k].name}">${FOOD_SVG[k]}</button>`).join("")}</div>`; }).join("");
-  $("#feeder").innerHTML = `<h4>Birdfeeder</h4><div class="dice">${dice}</div><p class="outside">${5 - S.feeder.length} ${5 - S.feeder.length === 1 ? "die" : "dice"} outside${live && S.canReroll ? ` · <button class="icon-btn" data-act="reroll">Reroll</button>` : ""}</p>`;
+  if (!$("#feederBody")) $("#feeder").innerHTML = '<div id="feederBody"></div><div id="feederThrow"></div>';
+  const pr = P(), live = pr.k === "food";
+  const ok = (k) => live && (!pr.only || pr.only.includes(k));
+  const dice = S.feeder.map((f, i) => { const parts = f.split("/"); return `<div class="die ${parts.length > 1 ? "two" : ""} ${parts.some(ok) ? "live" : ""}">${parts.map((k) => `<button class="half" data-die="${i}" data-f="${k}" ${ok(k) ? "" : "tabindex=-1"} aria-label="Take ${FOOD[k].name}">${FOOD_SVG[k]}</button>`).join("")}</div>`; }).join("");
+  $("#feederBody").innerHTML = `<h4>Birdfeeder</h4><div class="dice ${performance.now() < feederHeldUntil ? "held" : ""}">${dice}</div><p class="outside">${5 - S.feeder.length} ${5 - S.feeder.length === 1 ? "die" : "dice"} outside${live && S.canReroll ? ` · <button class="icon-btn" data-act="reroll">Reroll</button>` : ""}</p>`;
+}
+// Can this food in the supply answer the current prompt?
+function foodLive(f) {
+  const pr = P(); if (!(me().food[f] > 0)) return false;
+  if (pr.k === "trade") { const pay = matOf(S.opts)[pr.hab].pay; return pay.includes("food") || (pay.includes("nectar") && f === "n"); }
+  if (pr.k === "reset") return true;
+  if (pr.k === "foods") return !pr.only || pr.only.includes(f);
+  return false;
+}
+// Cached food that may pay the current prompt instead of food from the supply: [{ h, i, f }], one per bird and kind.
+function cachedLive() {
+  const pr = P(), why = pr.k === "foods" && !pr.supply ? "power" : pr.k === "reset" || (pr.k === "trade" && matOf(S.opts)[pr.hab].pay.includes("food")) ? "mat" : null;
+  if (!why) return [];
+  const seen = new Set();
+  return cachedFood(me(), why).filter((t) => (pr.k !== "foods" || !pr.only || pr.only.includes(t.f)) && !seen.has(t.h + t.i + t.f) && seen.add(t.h + t.i + t.f));
 }
 function renderSupply() {
-  const p = me(), k = P().k, tradeFood = k === "trade" && P().hab === "grassland";
-  const keys = S.opts.oceania ? ["w", "s", "f", "b", "m", "n"] : ["w", "s", "f", "b", "m"];
-  $("#supply").innerHTML = `<h4>Your food</h4><div class="foods">${keys.map((f) => `<button class="food ${p.food[f] ? "" : "zero"} ${tradeFood && p.food[f] ? "live" : ""}" data-food="${f}" title="${FOOD[f].name}">${FOOD_SVG[f]}${p.food[f]}</button>`).join("")}</div>`;
+  const p = me(), keys = S.opts.oceania ? ["w", "s", "f", "b", "m", "n"] : ["w", "s", "f", "b", "m"];
+  $("#supply").innerHTML = `<h4>Your food</h4><div class="foods">${keys.map((f) => `<button class="food ${p.food[f] ? "" : "zero"} ${foodLive(f) ? "live" : ""}" data-food="${f}" title="${FOOD[f].name}">${FOOD_SVG[f]}${p.food[f]}</button>`).join("")}</div>`;
 }
 function renderTray() {
-  const live = P().k === "cards";
-  $("#tray").innerHTML = `<h4>Bird tray</h4><div class="tray">${S.tray.map((id, i) => cardHTML(id, { tag: "button", cls: live ? "live" : "", attrs: `data-tray="${i}"` })).join("")}<button class="deck ${live ? "live" : ""}" data-tray="deck">Deck<small>${S.deck} cards</small></button></div>`;
+  const pr = P(), deck = pr.k === "cards", pick = (id) => deck || (pr.k === "trayPick" && (!pr.only || pr.only.includes(id))) || (pr.k === "playExtra" && pr.from === "tray" && canPlay(me(), id));
+  $("#tray").innerHTML = `<h4>Bird tray</h4><div class="tray">${S.tray.map((id, i) => cardHTML(id, { tag: "button", cls: `${pick(id) ? "live" : ""} ${selected === id ? "sel" : ""}`, attrs: `data-tray="${i}"` })).join("")}<button class="deck ${deck ? "live" : ""}" data-tray="deck">Deck<small>${S.deck} cards</small></button></div>`;
 }
 function renderGoals() {
   const side = S.opts.goals === "friendly" ? "Friendly: 1 point per item, up to 5" : "Competitive";
   $("#goals").innerHTML = `<h4>Round goals</h4><ol class="goals">${S.goals.map((g, i) => {
     const done = S.goalCounts[i], cls = i + 1 === S.round ? "now" : i + 1 < S.round || S.phase === "over" ? "done" : "";
     if (!GOAL_BY[g]) return "";
-    const right = done ? `you ${done.counts[S.me]} → ${done.pts[S.me]}` : S.opts.goals === "friendly" ? `you ${GOAL_BY[g].f(me())}` : `${GOAL_PTS[i].join("·")} · you ${GOAL_BY[g].f(me())}`;
+    const right = done?.gone ? "cached on a bird" : done ? `you ${done.counts[S.me]} → ${done.pts[S.me]}` : S.opts.goals === "friendly" ? `you ${GOAL_BY[g].f(me())}` : `${GOAL_PTS[i].join("·")} · you ${GOAL_BY[g].f(me())}`;
     return `<li class="${cls}"><i>${i + 1}</i><span>${esc(GOAL_BY[g].text)}</span><em>${right}</em></li>`;
   }).join("")}</ol><p class="goalnote">${side}</p>`;
 }
+// Where the selected bird may go: a fresh space, or (Red Kite, Cassowary) over a bird already there.
+function placing() { const k = P().k; return selected && (k === "act" || k === "playExtra") ? BIRD[selected] : null; }
+const onTopOk = (b, h) => b?.power === "wOnTop" && b.hab.includes(h);
+const replaceOk = (b, h) => !!b?.power?.startsWith("wReplace:") && h === { f: "forest", g: "grassland", w: "wetland" }[b.power.split(":")[1]];
+const spaceNote = (row, sp) => [sp.reset && row.reset.toLowerCase(), sp.trades && `${sp.trades > 1 ? "twice: " : ""}${row.trade.toLowerCase()}`].filter(Boolean).join(" · ");
 function renderMat() {
-  const p = me(), pr = P(), canAct = pr.k === "act";
+  const p = me(), pr = P(), canAct = pr.k === "act", mat = matOf(S.opts), sel = placing();
   $("#mat").innerHTML = HABS.map((h) => {
-    const row = p.board[h], col = row.length, n = HAB[h].gains[col];
-    const eggsHeld = HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m + x.eggs, 0), 0);
-    const selOk = selected && BIRD[selected].hab.includes(h) && col < 5 && eggsHeld >= EGG_COST[col];
-    const head = `<button class="row-head ${canAct && !selected ? "live" : ""}" data-act-hab="${h}" style="--pc:${p.color}"><b>${HAB[h].name}</b><span>${HAB[h].action}</span><em>${n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em>${TRADE_AT[col] ? `<small>+ trade: ${HAB[h].trade.toLowerCase()}</small>` : ""}<span class="cubes">${"<i></i>".repeat(p.cubes[h])}</span></button>`;
-    const slots = Array.from({ length: 5 }, (_, i) => {
-      const x = row[i];
-      if (x) {
-        const live = ((pr.k === "eggs" || pr.k === "layOn") && x.eggs < BIRD[x.id].eggs) || (pr.k === "trade" && pr.hab === "wetland" && x.eggs) || (pr.k === "eggOff" && x.eggs && !(pr.hab === h && pr.i === i)) || (pr.k === "repeat" && pr.hab === h && pr.opts.includes(i));
-        return `<div class="slot">${cardHTML(x.id, { tag: "button", cls: live ? "live" : "", attrs: `data-bird="${h}:${i}"`, placed: x })}</div>`;
-      }
-      const open = i === col && selOk;
-      return `<div class="slot ${open ? "open" : ""}" ${open ? `data-slot="${h}" role="button" tabindex="0"` : ""}><span class="slot-cost">${EGG_COST[i] ? `${EGG_COST[i]}×${FOOD_SVG.egg}` : ""}</span><span class="slot-gain">+${HAB[h].gains[i + 1] ?? HAB[h].gains[5]}</span></div>`;
-    }).join("");
-    return `<section class="row row-${h}"><div style="display:contents">${head}</div><div class="slots">${slots}</div></section>`;
+    const row = p.board[h], col = spanOf(row), rowMat = mat[h], space = rowMat.spaces[Math.min(col, 5)];
+    const width = sel?.power === "wSideways" ? 2 : 1;
+    const eggCost = pr.k !== "playExtra" ? EGG_COST[col] : pr.free || pr.noEgg ? 0 : Math.max(0, EGG_COST[col] - (pr.eggOff ?? 0));
+    const selOk = sel && sel.hab.includes(h) && (pr.k !== "playExtra" || !pr.target || pr.target === h) && col + width <= 5 && eggsHeld(p) >= eggCost;
+    const note = spaceNote(rowMat, space);
+    const head = `<button class="row-head ${canAct && !selected ? "live" : ""}" data-act-hab="${h}" style="--pc:${p.color}"><b>${HAB[h].name}</b><span>${HAB[h].action}</span><em>${space.n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em>${note ? `<small>+ ${note}</small>` : ""}<span class="cubes">${"<i></i>".repeat(p.cubes[h])}</span></button>`;
+    const birds = row.map((x, i) => {
+      const live = ((pr.k === "eggs" || pr.k === "layOn") && x.eggs < BIRD[x.id].eggs && (!pr.only || pr.only.some(([a, b]) => a === h && b === i)))
+        || (pr.k === "trade" && mat[pr.hab].pay.includes("egg") && x.eggs > 0) || (pr.k === "eggOff" && x.eggs > 0 && !(pr.other && pr.hab === h && pr.i === i))
+        || (pr.k === "repeat" && pr.hab === h && pr.opts.includes(i)) || (pr.k === "bird" && pr.only.some(([a, b]) => a === h && b === i)) || onTopOk(sel, h) || replaceOk(sel, h);
+      return `<div class="slot" style="grid-column:span ${x.wide ? 2 : 1}">${cardHTML(x.id, { tag: "button", cls: live ? "live" : "", attrs: `data-bird="${h}:${i}"`, placed: x })}</div>`;
+    });
+    const empty = Array.from({ length: 5 - col }, (_, k) => {
+      const at = col + k, next = rowMat.spaces[at + 1], open = k === 0 && selOk, marks = (next.reset ? "↻" : "") + "+".repeat(next.trades);
+      return `<div class="slot ${open ? "open" : ""}" ${open ? `data-slot="${h}" role="button" tabindex="0"` : ""} title="${esc(spaceNote(rowMat, next) || "No upgrade")}"><span class="slot-cost">${EGG_COST[at] ? `${EGG_COST[at]}×${FOOD_SVG.egg}` : ""}</span><span class="slot-gain">+${next.n}</span>${marks ? `<span class="slot-mark">${marks}</span>` : ""}</div>`;
+    });
+    return `<section class="row row-${h}"><div style="display:contents">${head}</div><div class="slots">${birds.join("")}${empty.join("")}</div></section>`;
   }).join("");
 }
+// Can p play this bird now? Food (or the Goshawk's cards), or the Red Kite's free play over a bird.
+const canPlay = (p, id) => !!P().free || !!playCost(BIRD[id], p.food, p.hand.length - (p.hand.includes(id) ? 1 : 0), S.opts.oceania, cachedFood(p, "play")) || (BIRD[id].power === "wOnTop" && BIRD[id].hab.some((h) => p.board[h].length > 0));
 function renderHand() {
   const p = me(), pr = P();
   $("#handCount").textContent = p.hand?.length ?? 0;
-  const live = (id) => pr.k === "tuck" || (pr.k === "trade" && pr.hab === "forest") || (pr.k === "playExtra" && BIRD[id].hab.includes(pr.target) && !!autoPay(BIRD[id], p.food, S.opts.oceania) && HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m + x.eggs, 0), 0) >= EGG_COST[p.board[pr.target].length]);
-  $("#hand").innerHTML = (p.hand ?? []).map((id) => {
-    const afford = !!autoPay(BIRD[id], p.food, S.opts.oceania);
-    return cardHTML(id, { tag: "button", cls: `${selected === id ? "sel" : ""} ${pr.k === "act" && !afford ? "poor" : ""} ${live(id) ? "live" : ""}`, attrs: `data-hand="${id}"` });
-  }).join("");
-  $("#bonus").innerHTML = `<h4>Bonus</h4>${(p.bonus ?? []).map((id) => bonusHTML(id, p)).join("")}`;
+  const live = (id) => (pr.k === "tuck" && (!pr.only || pr.only.includes(id))) || pr.k === "card" || (pr.k === "trade" && matOf(S.opts)[pr.hab].pay.includes("card"))
+    || (pr.k === "playExtra" && !pr.from && !pr.cards && BIRD[id].hab.some((h) => !pr.target || pr.target === h) && canPlay(p, id));
+  $("#hand").innerHTML = (p.hand ?? []).map((id) => cardHTML(id, { tag: "button", cls: `${selected === id ? "sel" : ""} ${pr.k === "act" && !canPlay(p, id) ? "poor" : ""} ${live(id) ? "live" : ""}`, attrs: `data-hand="${id}"` })).join("");
+  $("#bonus").innerHTML = `<h4>Bonus</h4>${(p.bonus ?? []).map((id) => bonusHTML(id, p)).join("")}${(S.shared ?? []).map((id) => bonusHTML(id, p).replace("<b>", "<b>Everyone scores: ")).join("")}`;
 }
 function renderPlayers() {
   const w = waitingIdx();
@@ -234,27 +294,53 @@ function renderChat() {
   if (tab === "chat") chatSeen = chat.at(-1)?.id ?? chatSeen;
   const unread = chat.filter((m) => m.id > chatSeen && m.p !== S.me).length; $("#chatBadge").hidden = !unread; $("#chatBadge").textContent = unread;
 }
+const PAY_HOW = { card: "a card in your hand", food: "a food in your supply", egg: "a bird with an egg", nectar: "a nectar in your supply" };
 function renderPrompt() {
   const el = $("#prompt"), pr = P(); el.className = "";
   if (S.phase !== "play") { el.innerHTML = S.phase === "setup" ? (me().setup?.done ? "Waiting for everyone to choose their start." : "") : ""; el.className = "wait"; return; }
   const skip = (t = "Skip") => `<button class="btn" data-act="skip">${t}</button>`;
-  const hab = pr.hab && BIRD[me().board[pr.hab]?.[pr.i]?.id]?.name;
+  const src = BIRD[S.players[pr.owner ?? S.me]?.board[pr.hab]?.[pr.i]?.id], who = src ? `${esc(src.name)}: ` : "";
+  const row = pr.hab && matOf(S.opts)[pr.hab];
+  const foodsFx = { trade: "discard 1 food to swap it for another kind", discardPlay: `discard 1 food to play another bird in your ${HAB[pr.target]?.name}`,
+    payTuck: `discard 1 ${pr.only ? fnames(pr.only) : "food"} to tuck ${pr.n} cards`,
+    roundTuck: `discard up to ${pr.max} ${pr.only ? fnames(pr.only) : "food"}, tucking 1 card for each (${pr.count ?? 0} so far)`, kea: `discard food to draw more bonus cards (${pr.drawn?.length ?? 0} drawn)` }[pr.fx] ?? esc(pr.text ?? "discard food");
+  // Cached food a bird lets you spend here, offered beside the supply.
+  const cached = cachedLive().map((t) => `<button class="food" data-cfood="${t.f}" data-from="${t.h}:${t.i}" title="Cached on ${esc(BIRD[me().board[t.h][t.i].id].name)}">${FOOD_SVG[t.f]} cached</button>`).join("");
+  const cachedNote = cached ? ` Or spend cached food: <span class="chooser">${cached}</span>` : "";
+  const look = (o) => pr.look === "bonus" && BONUS_BY[o.v] ? bonusHTML(o.v, me(), "button", `data-pick="${esc(o.v)}" style="color:var(--ink);white-space:normal;width:220px"`)
+    : pr.look === "cards" && BIRD[o.v] ? cardHTML(o.v, { tag: "button", attrs: `data-pick="${esc(o.v)}"` }) : `<button class="btn" data-pick="${esc(o.v)}">${esc(o.label)}</button>`;
+  const playWhat = pr.cards ? "one of these birds" : pr.from === "tray" ? "a bird from the tray" : "another bird";
+  const playCostNote = pr.free ? " at no cost" : pr.noEgg ? " for no eggs" : pr.eggOff ? ` for ${pr.eggOff} egg less` : "";
+  // The drawn cards cover part of the mat, so they fold away once one is chosen.
+  const playHow = pr.cards && pr.cards.includes(selected) ? `Place ${esc(BIRD[selected].name)} in a lit space. <button class="btn" data-act="unselect">Choose another</button>`
+    : pr.cards ? `<span class="chooser">${pr.cards.map((id) => cardHTML(id, { tag: "button", cls: selected === id ? "sel" : "", attrs: `data-offer="${id}"` })).join("")}</span> Click one, then a lit space.`
+    : pr.from === "tray" ? "Click it in the tray, then a lit space." : pr.target ? "Click it in your hand." : "Click it in your hand, then a lit space.";
+  const cacheToggle = selected && cachedFood(me(), "play").length ? ` <button class="btn" data-act="cachefirst" aria-pressed="${cacheFirst}">${cacheFirst ? "Paying with cached food first" : "Pay with cached food first"}</button>` : "";
+  const tuckLeft = pr.then === "upTo" ? pr.left - pr.count : pr.then === "row" ? pr.targets.length - pr.count : 1;
+  const chooseKeys = (pr.only ? [...pr.only] : ["w", "s", "f", "b", "m", ...(S.opts.oceania ? ["n"] : [])]).filter((f) => f !== pr.not);
+  const sel = selected && BIRD[selected];
   const t = {
-    act: selected ? `Place ${esc(BIRD[selected].name)} in a lit space. <button class="btn" data-act="unselect">Cancel</button>` : "Your turn: play a bird from your hand, or pick a habitat to use its action.",
-    trade: `Optional: ${HAB[pr.hab]?.trade.toLowerCase()}. ${{ forest: "Click a card in your hand.", grassland: "Click a food in your supply.", wetland: "Click a bird with an egg." }[pr.hab]} ${skip("No thanks")}`,
-    food: `Take ${pr.n} food from the birdfeeder.`,
+    act: sel ? `Place ${esc(sel.name)} in a lit space${sel.power === "wOnTop" ? " or on top of a lit bird" : ""}${sel.power?.startsWith("wReplace:") ? " or over a lit bird to replace it" : ""}.${cacheToggle} <button class="btn" data-act="unselect">Cancel</button>` : "Your turn: play a bird from your hand, or pick a habitat to use its action.",
+    trade: `Optional: ${row?.trade.toLowerCase()}. Click ${row?.pay.map((k) => PAY_HOW[k]).join(" or ")}.${cachedNote} ${skip("No thanks")}`,
+    reset: `Optional: ${row?.reset?.toLowerCase()}. Click a food in your supply.${cachedNote} ${skip("No thanks")}`,
+    food: `${who}Take ${pr.n} ${pr.only ? fnames(pr.only) : "food"} from the birdfeeder${pr.cache ? " to cache on the bird" : ""}.`,
     eggs: `Lay ${pr.n} more egg${pr.n > 1 ? "s" : ""} on your birds. ${skip("Stop")}`,
-    layOn: `${hab ?? "Power"}: lay 1 egg on any of your birds. ${skip()}`,
+    layOn: `${who}lay 1 egg on ${pr.only ? "a lit bird" : "any of your birds"}. ${skip()}`,
+    bird: `${who}${esc(pr.text ?? "click a lit bird")}. ${pr.optional ? skip("Done") : ""}`,
     cards: `Draw ${pr.n} more card${pr.n > 1 ? "s" : ""} from the tray or the deck.`,
-    tuck: `${hab}: tuck a card from your hand? ${skip()}`,
-    eggOff: `${hab}: discard an egg from another bird for 2 food? ${skip()}`,
-    chooseFood: `Choose a food (${pr.n} left): <span class="chooser">${["w", "s", "f", "b", "m", ...(S.opts.oceania ? ["n"] : [])].map((f) => `<button class="food" data-choose="${f}">${FOOD_SVG[f]}</button>`).join("")}</span>`,
-    repeat: `${hab}: pick another brown power in this row to use again. ${skip()}`,
-    playExtra: `${hab}: play another bird in your ${HAB[pr.target]?.name}. Click it in your hand. ${skip()}`,
-    bonusPick: `Keep one bonus card: <span class="chooser">${(pr.opts ?? []).map((id) => bonusHTML(id, me(), "button", `data-bonus="${id}" style="color:var(--ink);white-space:normal;width:220px"`)).join("")}</span>`,
+    tuck: `${who}tuck ${pr.only ? "a lit card" : "a card"} from your hand${tuckLeft > 1 ? ` (up to ${tuckLeft} more)` : ""}? ${skip(pr.count ? "Stop" : "Skip")}`,
+    card: pr.optional ? `${who}discard any cards from your hand (${pr.count ?? 0} so far). ${skip("Done")}` : `Discard ${pr.n} card${pr.n > 1 ? "s" : ""} from your hand.`,
+    eggOff: `${who}discard an egg from ${pr.other ? "another bird" : "one of your birds"}${pr.food ? ` for ${pr.food} food` : ` to draw ${pr.draw} cards`}? ${skip()}`,
+    chooseFood: `${pr.all ? "Name a food every player gains" : `Choose a food (${pr.n} left)`}: <span class="chooser">${chooseKeys.map((f) => `<button class="food" data-choose="${f}">${FOOD_SVG[f]}</button>`).join("")}</span>`,
+    repeat: `${who}pick another ${src?.power === "repeatHunt" ? "hunting" : "brown"} power in this row to use again. ${skip()}`,
+    playExtra: `${who}play ${playWhat} in ${pr.target ? `your ${HAB[pr.target]?.name}` : "any habitat"}${playCostNote}. ${playHow}${cacheToggle} ${skip()}`,
+    bonusPick: `Keep ${pr.keep > 1 ? pr.keep : "one"} bonus card${pr.keep > 1 ? "s" : ""}: <span class="chooser">${(pr.opts ?? []).map((id) => bonusHTML(id, me(), "button", `data-bonus="${id}" style="color:var(--ink);white-space:normal;width:220px"`)).join("")}</span>`,
+    pick: `${who}${pr.text ? `${esc(pr.text)}: ` : ""}<span class="chooser">${(pr.opts ?? []).map(look).join("")}</span> ${pr.optional ? skip() : ""}`,
+    foods: `${who}${foodsFx}. Click a food in your supply.${cachedNote} ${pr.optional === false ? "" : skip(pr.max > 1 ? "Done" : "Skip")}`,
+    trayPick: `${who}take a lit card from the bird tray.`,
     wait: `Waiting for ${pname(pr.p)}…`,
   }[pr.k] ?? "";
-  el.innerHTML = t; if (pr.k === "wait") el.className = "wait";
+  el.innerHTML = t; if (pr.k === "wait") el.className = "wait"; else if (/class="card/.test(t)) el.className = "tall";
 }
 
 /* ---------- clicks ---------- */
@@ -265,36 +351,51 @@ $("#stage").addEventListener("click", (e) => {
   if (d.act === "skip") return send({ type: "skip" });
   if (d.act === "reroll") return send({ type: "reroll" });
   if (d.act === "unselect") { selected = null; return render(); }
+  if (d.act === "cachefirst") { cacheFirst = !cacheFirst; return render(); }
+  if (d.cfood) { const [h, i] = d.from.split(":"), from = [h, +i]; return send(pr.k === "trade" ? { type: "trade", food: d.cfood, from } : { type: "food", f: d.cfood, from }); }
+  if (d.offer) { selected = selected === d.offer ? null : d.offer; sfx("pick"); return render(); }
   if (d.view != null) return +d.view === S.me ? null : viewBoard(+d.view);
   if (d.tab) return setTab(d.tab);
   if (t.id === "rulesBtn") return openModal(rulesHTML());
   if (t.id === "soundBtn") { toggleSound(); return syncSound(); }
   if (d.die != null) return pr.k === "food" && send({ type: "die", i: +d.die, f: d.f });
   if (d.choose) return send({ type: "food", f: d.choose });
+  if (d.pick != null) return send({ type: "pick", v: d.pick });
   if (d.bonus) return send({ type: "bonus", id: d.bonus });
-  if (d.tray != null) return pr.k === "cards" && send({ type: "draw", from: d.tray === "deck" ? "deck" : +d.tray });
-  if (d.food) return pr.k === "trade" && pr.hab === "grassland" && send({ type: "trade", food: d.food });
+  if (d.tray != null && pr.k === "playExtra" && pr.from === "tray" && d.tray !== "deck") {
+    const id = S.tray[+d.tray]; if (!canPlay(me(), id)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
+    if (pr.target) return send({ type: "play", bird: id, ...playWith() });
+    selected = selected === id ? null : id; sfx("pick"); return render();
+  }
+  if (d.tray != null) return (pr.k === "cards" || pr.k === "trayPick") && send({ type: "draw", from: d.tray === "deck" ? "deck" : +d.tray });
+  if (d.food) return foodLive(d.food) && send(pr.k === "trade" ? { type: "trade", food: d.food } : { type: "food", f: d.food });
   if (d.actHab) { if (pr.k !== "act") return; if (selected) return; sfx("pick"); return send({ type: "action", hab: d.actHab }); }
-  if (d.slot) { if (pr.k === "act" && selected) { send({ type: "play", bird: selected, hab: d.slot }); selected = null; sfx("flip"); } return; }
+  if (d.slot) { if (placing()) { send({ type: "play", bird: selected, hab: d.slot, ...playWith() }); selected = null; sfx("flip"); } return; }
   if (d.bird) {
-    const [h, i] = d.bird.split(":");
-    if (pr.k === "eggs" || pr.k === "layOn" || pr.k === "eggOff") return send({ type: "egg", hab: h, i: +i });
-    if (pr.k === "trade" && pr.hab === "wetland") return send({ type: "trade", hab: h, i: +i });
+    const [h, i] = d.bird.split(":"), sel = placing();
+    if (onTopOk(sel, h)) { send({ type: "play", bird: selected, hab: h, onTop: +i }); selected = null; sfx("flip"); return; }
+    if (replaceOk(sel, h)) { send({ type: "play", bird: selected, hab: h, replace: +i }); selected = null; sfx("flip"); return; }
+    if (pr.k === "eggs" || pr.k === "layOn" || pr.k === "eggOff" || pr.k === "bird") return send({ type: "egg", hab: h, i: +i });
+    if (pr.k === "trade") return send({ type: "trade", hab: h, i: +i });
     if (pr.k === "repeat") return send({ type: "bird", i: +i });
     return peek(BIRD[me().board[h][+i].id]);
   }
   if (d.hand) {
     const id = d.hand;
     if (pr.k === "tuck") return send({ type: "tuck", card: id });
-    if (pr.k === "trade" && pr.hab === "forest") return send({ type: "trade", card: id });
-    if (pr.k === "playExtra") return send({ type: "play", bird: id });
-    if (pr.k === "act") {
-      if (!autoPay(BIRD[id], me().food, S.opts.oceania)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
+    if (pr.k === "card") return send({ type: "card", card: id });
+    if (pr.k === "trade") return send({ type: "trade", card: id });
+    if (pr.k === "playExtra" && (pr.from || pr.cards)) return peek(BIRD[id]);
+    if (pr.k === "playExtra" && pr.target) return send({ type: "play", bird: id, ...playWith() });
+    if (pr.k === "act" || pr.k === "playExtra") {
+      if (!canPlay(me(), id)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
       selected = selected === id ? null : id; sfx("pick"); return render();
     }
     return peek(BIRD[id]);
   }
 });
+// Extra fields for a play message: whether cached food should be spent before food from the supply.
+const playWith = () => (cacheFirst && cachedFood(me(), "play").length ? { cacheFirst: true } : {});
 $("#stage").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset.slot) { e.preventDefault(); e.target.click(); } });
 $("#chatForm").addEventListener("submit", (e) => { e.preventDefault(); const v = $("#chatInput").value.trim(); if (v) send({ type: "chat", text: v }); $("#chatInput").value = ""; });
 function setTab(next) { tab = next; for (const b of $$(".tabs [data-tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === tab)); $("#log").hidden = tab !== "log"; $("#chat").hidden = tab !== "chat"; if (S) renderChat(); }
@@ -318,10 +419,10 @@ $("#modal").addEventListener("click", (e) => {
   }
 });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden && $("#modal").dataset.kind !== "setup") closeModal(); });
-function peek(b) { openModal(`<div style="display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start"><div class="pick-grid">${cardHTML(b.id, { cls: "" }).replace('class="card ', 'style="width:260px;height:340px" class="card ')}</div><div><h2>${esc(b.name)}</h2><p><i>${esc(b.latin)}</i></p><p>Lives in: ${b.hab.map((h) => HAB[h].name).join(", ")}. ${NEST[b.nest]} nest, up to ${b.eggs} eggs. Wingspan ${b.len} cm. ${b.pts} points.</p>${b.power ? `<p><b>${COLORS[powerColor(b.power)].label}:</b> ${powerHTML(b.power)}</p>` : "<p>No power.</p>"}<div class="modal-foot"><button class="btn" data-act="close">Close</button></div></div></div>`); }
+function peek(b) { openModal(`<div style="display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start"><div class="pick-grid">${cardHTML(b.id, { cls: "" }).replace('class="card ', 'style="width:260px;height:340px" class="card ')}</div><div><h2>${esc(b.name)}</h2><p><i>${esc(b.latin)}</i></p><p>Lives in: ${b.hab.map((h) => HAB[h].name).join(", ")}. ${NEST[b.nest]}${["none", "any"].includes(b.nest) ? "" : " nest"}, up to ${b.eggs} eggs. Wingspan ${wingText(b)}. ${b.pts} points.${b.hunter ? " Hunter." : ""}${b.flock ? " Flocking." : ""}</p><p>Native to ${esc(rangeText(b))}.</p>${b.power ? `<p><b>${COLORS[b.color].label}:</b> ${powerHTML(b.power)}</p>` : "<p>No power.</p>"}<div class="modal-foot"><button class="btn" data-act="close">Close</button></div></div></div>`); }
 function viewBoard(i) {
   const p = S.players[i];
-  openModal(`<h2>${esc(p.name)}'s field</h2><p class="sub">${p.score} points showing · ${p.handCount} cards in hand · bonus cards hidden</p><div class="board-view">${HABS.map((h) => `<div class="brow" style="--w:${HAB[h].color}"><div class="bh">${HAB[h].name}</div>${Array.from({ length: 5 }, (_, k) => p.board[h][k] ? `<div class="slot">${cardHTML(p.board[h][k].id, { placed: p.board[h][k] })}</div>` : '<div class="slot"></div>').join("")}</div>`).join("")}</div><div class="modal-foot"><button class="btn" data-act="close">Close</button></div>`);
+  openModal(`<h2>${esc(p.name)}'s field</h2><p class="sub">${p.score} points showing · ${p.handCount} cards in hand · bonus cards hidden</p><div class="board-view">${HABS.map((h) => `<div class="brow" style="--w:${HAB[h].color}"><div class="bh">${HAB[h].name}</div>${p.board[h].map((x) => `<div class="slot" style="grid-column:span ${x.wide ? 2 : 1}">${cardHTML(x.id, { placed: x })}</div>`).join("")}${'<div class="slot"></div>'.repeat(5 - spanOf(p.board[h]))}</div>`).join("")}</div><div class="modal-foot"><button class="btn" data-act="close">Close</button></div>`);
 }
 function renderFinal() {
   $("#modal").dataset.final = "1";
@@ -341,15 +442,17 @@ function rulesHTML() {
   <li><b>Woodland, gain food:</b> take dice from the birdfeeder. If every die shows the same food you may reroll them.</li>
   <li><b>Meadow, lay eggs:</b> put eggs on birds, up to each bird's egg limit.</li>
   <li><b>Wetland, draw cards:</b> take from the face-up tray or the deck. The tray refills at the end of your turn.</li>
-  <li>Every second space in a row also offers an optional trade for one more of what that row gives.</li>
+  <li>Each row gives more as it fills. Marked spaces (+) offer an optional upgrade: discard a card, food or egg for one more of what the row gives. With Oceania, the Oceania mat is used: its rows differ, and spaces marked ↻ let you discard a food to reset the birdfeeder or the bird tray.</li>
   <li>After a habitat action, the brown powers in that row fire from right to left.</li></ul>
   <h3>Powers</h3><ul>
   <li><b style="color:${COLORS.brown.bg}">When activated</b>: each time you use that habitat's action.</li>
   <li><b style="color:${COLORS.white.bg}">When played</b>: once, as the bird comes into play.</li>
   <li><b style="color:${COLORS.pink.bg}">Once between turns</b>: triggers on another player's action and resolves for you automatically.</li>
-  <li><b style="color:${COLORS.teal.bg}">Round end</b> (Europe) and <b style="color:${COLORS.yellow.bg}">Game end</b> (Oceania) powers fire on their own.</li></ul>
+  <li><b style="color:${COLORS.teal.bg}">Round end</b> (Europe) powers fire before the round goal is scored; <b style="color:${COLORS.yellow.bg}">Game end</b> (Oceania) powers fire after round 4.</li>
+  <li>Flightless birds count as any wingspan for hunts and bonus cards. The map in each card's footer shows where the bird lives.</li></ul>
   <h3>Rounds and scoring</h3><ul>
   <li>Rounds give ${CUBES.join(", ")} actions each. After each round the round goal is scored and the tray is refreshed.</li>
+  <li>Some birds let you spend the food cached on them. When that food can pay for something, it is offered next to your supply; when you play a bird, your supply pays first unless you choose otherwise.</li>
   <li>At the end: bird points, bonus cards, round goals, 1 per egg, 1 per cached food, 1 per tucked card${S?.opts.oceania ? ", and 5/2 points for the most nectar spent in each habitat" : ""}.</li>
   ${S?.opts.oceania ? "<li>Nectar is wild when paying for birds or trading. Unspent nectar is lost at round end.</li>" : ""}</ul>
   <div class="modal-foot"><button class="btn" data-act="close">Close</button></div>`;

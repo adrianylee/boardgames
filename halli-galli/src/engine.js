@@ -243,3 +243,16 @@ export function view(s, id, online = [], now = 0) {
     result: s.result, events: s.events,
   };
 }
+
+// Party stats: places follow the engine's own ranking. Every winner (a tie can share the win) is first; among the other
+// players still in, equal draw piles tie, and players knocked out rank by elimination, last out first.
+export function result(s) {
+  if (s.phase !== "over" || !s.result) return null;
+  const sides = [];
+  s.result.ranking.forEach((r, i) => {
+    const prev = s.result.ranking[i - 1];
+    const tied = prev && !r.win && !prev.win && !r.out && !prev.out && prev.cards === r.cards;
+    sides.push({ players: [s.players[r.p].id], place: r.win ? 1 : tied ? sides[i - 1].place : i + 1 });
+  });
+  return { kind: "versus", mode: null, sides };
+}

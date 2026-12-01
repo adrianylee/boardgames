@@ -157,3 +157,10 @@ export function view(s, id, online = []) {
   return { ...rest, you: s.players.findIndex((p) => p.id === id), isHost: s.host === id, bagCount: bag.length, lidCount: lid.length,
     players: s.players.map((p) => ({ ...p, id: undefined, online: online.includes(p.id), host: p.id === s.host })), host: undefined };
 }
+
+// Party stats: every player is their own side, placed by score; the engine's winners (with the row tie-break) share 1st.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (p, i) => (s.winners.includes(i) ? 1 : Math.max(2, 1 + s.players.filter((q) => q.score > p.score).length));
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(p, i) })) };
+}

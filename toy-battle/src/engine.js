@@ -278,3 +278,9 @@ export function view(s, id, online = []) {
 }
 
 export const _test = { slotsFor, connected, topOf, str };
+
+// Party stats: the engine names the winner when the game ends (H.Q. captured, medals, or a stalled general).
+export function result(s) {
+  if (s.phase !== "over") return null;
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: i === s.winner ? 1 : 2 })) };
+}

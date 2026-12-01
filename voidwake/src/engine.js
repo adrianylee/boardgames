@@ -137,6 +137,15 @@ function arrange(g, p, list) {
   while (P.res.length < 6) P.res.push(null);
 }
 
+// Party stats: every seat (bots included) is its own side, placed by renown; the engine's winner (initiative breaks a
+// tie for most renown) is alone in 1st.
+export function result(s) {
+  const r = s.phase === "over" && s.game?.result;
+  if (!r) return null;
+  const place = (i) => (i === r.winner ? 1 : Math.max(2, 1 + r.renown.filter((x) => x > r.renown[i]).length));
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(i) })) };
+}
+
 export function waitingOn(s) {
   if (s.phase !== "play" || !s.game) return [];
   const p = actor(s.game);

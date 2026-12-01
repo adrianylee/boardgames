@@ -1,0 +1,114 @@
+[
+  {
+    "file": "horse-1.png",
+    "title": "Horse 1 · Chestnut on red silks",
+    "subject": "Long Shot original horse 1",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-2.png",
+    "title": "Horse 2 · Cream horse on blue silks",
+    "subject": "Long Shot original horse 2",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-3.png",
+    "title": "Horse 3 · Bay horse on yellow silks",
+    "subject": "Long Shot original horse 3",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-4.png",
+    "title": "Horse 4 · White horse on green silks",
+    "subject": "Long Shot original horse 4",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-5.png",
+    "title": "Horse 5 · Brown horse on pink silks",
+    "subject": "Long Shot original horse 5",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-6.png",
+    "title": "Horse 6 · Black horse on purple silks",
+    "subject": "Long Shot original horse 6",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-7.png",
+    "title": "Horse 7 · Copper horse on orange silks",
+    "subject": "Long Shot original horse 7",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "horse-8.png",
+    "title": "Horse 8 · Grey horse on turquoise silks",
+    "subject": "Long Shot original horse 8",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "ducks.png",
+    "title": "The infield ducks",
+    "subject": "Close view of an original duck in the infield pond",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "racecourse.png",
+    "title": "The whole racecourse",
+    "subject": "Original complete stadium oval",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "grandstand.png",
+    "title": "The grandstand",
+    "subject": "Original grandstand and spectators",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "winners-circle.png",
+    "title": "The winner’s circle",
+    "subject": "Original flower arch and podium",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "stables.png",
+    "title": "The paddock stables",
+    "subject": "Original western stable building",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "tote-board.png",
+    "title": "The tote board",
+    "subject": "Original colored race scoreboard",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "clubhouse.png",
+    "title": "The clubhouse",
+    "subject": "Original eastern clubhouse building",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  },
+  {
+    "file": "dice-tray.png",
+    "title": "The dice tray",
+    "subject": "Original felt dice tray and race dice",
+    "source": "long-shot/public/scene.js",
+    "method": "PNG capture of original game scene with subject-specific camera"
+  }
+]

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, tick, view, waitingOn, COUNTDOWN, IDLE } from "../src/engine.js";
+import { createRoom, join, act, tick, view, waitingOn, result, COUNTDOWN, IDLE } from "../src/engine.js";
 import { cardId, deckCards, deckOf, colorOf, valueOf, fitsDutch, fitsPost, dutchTarget } from "../public/rules.js";
 
 const R = 0, B = 1, Y = 2, G = 3;
@@ -310,4 +310,19 @@ test("a rematch after the game clears scores and returns to the lobby", () => {
   assert.equal(s.phase, "lobby");
   assert.ok(s.players.every((p) => p.total === 0 && !p.ready));
   assert.equal(s.rounds.length, 0);
+});
+
+test("result is null until the game is over, then ranks players by total with ties sharing a place", () => {
+  const s = started(4, { target: 50 });
+  assert.equal(result(s), null);
+  lay(s, 0, { blitz: [cardId(0, R, 1)], posts: [[cardId(0, R, 5)]] });
+  play(s, "p0", { card: cardId(0, R, 1), from: "blitz", fi: 0, to: "dutch", ti: 0 });
+  assert.equal(s.phase, "scored");
+  assert.equal(result(s), null);
+  s.phase = "over";
+  s.players.forEach((p, i) => (p.total = [60, 60, 20, 5][i]));
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => [x.players[0], x.place]), [["p0", 1], ["p1", 1], ["p2", 3], ["p3", 4]]);
 });

@@ -15,7 +15,7 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; }
-body { display: grid; grid-template-rows: var(--header) minmax(0, 1fr) auto; background-color: var(--bg);
+body { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background-color: var(--bg);
   background-image: linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px), linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px; color: var(--ink); font: 400 13px/1.35 "DM Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -32,7 +32,7 @@ svg.ic { width: 1.25em; height: 1.25em; flex: none; vertical-align: -.22em; }
 svg.shape { flex: none; vertical-align: -.15em; }
 
 /* masthead */
-.masthead { display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--banner); border-bottom: 1px solid var(--outline); min-width: 0; }
+.masthead { height: var(--header); box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--banner); border-bottom: 1px solid var(--outline); min-width: 0; }
 .header-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; text-decoration: none; color: var(--ink); white-space: nowrap; }
 .brand span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); }

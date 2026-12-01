@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   createRoom, join, act, view, legal, botMove, waitingSeat, waitingOn, botToMove, scoreSeat,
   upgrade, TRACK, NOBET, GRID, LINES, BONUSES, START_CARDS, CARDS, SETS, EVENTS, BARS, COSTS, ODDS, PURSE, MAX_PLAYERS,
-  SET_CHOICES, EVENT_CHOICES, IMPLEMENTED,
+  SET_CHOICES, EVENT_CHOICES, IMPLEMENTED, result,
 } from "../src/engine.js";
 
 function seeded(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -1445,4 +1445,27 @@ test("bots answer every kind of choice and take every kind of action somewhere i
   }
   for (const k of ["bonus", "move", "freebet", "helmet", "jersey", "mark", "bar", "horse", "cell", "menu", "paybet", "buyhalf", "unbonus", "scoop", "setup:mud", "setup:lucky"]) assert.ok(choices.has(k), `a bot answered ${k}`);
   for (const k of ["concession", "helmet", "jersey", "bet", "buy", "bank", "sell", "erase", "unbar", "scoop", "jersey:alt", "bet:below"]) assert.ok(kinds.has(k), `a bot chose ${k}`);
+});
+
+test("result: null mid-race, then one side per player with the winners in first", () => {
+  const rng = seeded(5), s = createRoom("ABCD", "P0", id(0));
+  for (let i = 1; i < 4; i++) join(s, "P" + i, id(i));
+  assert.equal(result(s), null);
+  act(s, id(0), { type: "start" }, rng);
+  assert.equal(result(s), null);
+  for (let n = 0; s.phase === "play"; n++) {
+    assert.ok(n < 9000, "the race ends");
+    const seat = waitingSeat(s);
+    act(s, s.players[seat].id, botMove(s, seat, rng), rng);
+    if (s.phase === "play") assert.equal(result(s), null);
+  }
+  const r = result(s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), [0, 1, 2, 3].map(id));
+  const total = (pid) => s.result.rows[s.players.findIndex((p) => p.id === pid)].total;
+  assert.deepEqual(r.scores, Object.fromEntries(s.players.map((p) => [p.id, total(p.id)])));
+  const firsts = r.sides.filter((x) => x.place === 1).map((x) => s.players.findIndex((p) => p.id === x.players[0]));
+  assert.deepEqual(firsts.sort(), [...s.result.winners].sort());
+  for (const a of r.sides) for (const b of r.sides) if (total(a.players[0]) > total(b.players[0])) assert.ok(a.place < b.place);
 });

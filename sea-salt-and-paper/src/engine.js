@@ -531,3 +531,10 @@ export function view(s, id, online = []) {
     }),
   };
 }
+
+// Party stats: every player is their own side. The engine's winners share 1st; the rest are placed by score.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const place = (p, i) => (s.winners.includes(i) ? 1 : 1 + s.winners.length + s.players.filter((q, j) => !s.winners.includes(j) && q.score > p.score).length);
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(p, i) })) };
+}

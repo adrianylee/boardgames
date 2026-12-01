@@ -3,6 +3,7 @@ import { ROOM_CODE, cleanName, newToken, randomCode, tokenHash } from './identit
 import { GameError, addPlayer, applyAction, expirePhase, newRoom, roomView, updatePresence } from '../game/room.mjs';
 import { deckSummary, dependencies } from './game-data.mjs';
 import { POWERUPS, arenaFrame, parseInput, queueInput, tick } from '../game/arena.mjs';
+import { PARTY_SEAT, partySeat, partyStep, reportResults, seatTicket } from '../party.mjs';
 
 const TICK_MS = 50;
 const ARENA_SAVE_MS = 2_000;
@@ -77,6 +78,7 @@ export default {
     if (origin && origin !== url.origin) return failure('Cross-site requests are not accepted.', 403);
 
     if (request.method === 'GET' && url.pathname === '/api/deck') return json(deckSummary);
+    if (request.method === 'POST' && url.pathname === PARTY_SEAT) return partySeat(request, env);
 
     if (request.method === 'POST' && (url.pathname === '/api/rooms' || /^\/api\/rooms\/[A-Z]{4}\/join$/.test(url.pathname))) {
       const ip = request.headers.get('CF-Connecting-IP') || 'local';
@@ -195,10 +197,13 @@ export class Room extends DurableObject {
   }
 
   async save(room) {
+    partyStep(room, this.online(), Date.now(), dependencies);
     this.ctx.storage.kv.put(ROOM_KEY, room);
     const target = Math.min(room.deadline ?? Infinity, room.touchedAt + IDLE_MS);
     if (await this.ctx.storage.getAlarm() !== target) await this.ctx.storage.setAlarm(target);
     this.syncLoop(room);
+    // Not awaited: the table should not wait on the hub before it hears the final scores.
+    this.ctx.waitUntil(reportResults(this.ctx.storage.kv, ROOM_KEY, this.env));
   }
 
   online() {
@@ -227,6 +232,15 @@ export class Room extends DurableObject {
         if (!room || await this.expire(room, Date.now())) return failure('Room not found.', 404);
         return json({ phase: room.phase, takenColors: room.players.filter((p) => !p.left).map((p) => p.color) });
       }
+      if (path === '/party') {
+        const { ticket, auth } = await request.json();
+        const now = Date.now();
+        const stored = this.state;
+        const room = seatTicket(stored && !await this.expire(stored, now) ? this.state : null, ticket, auth, now);
+        await this.save(room);
+        this.broadcast(room);
+        return json({ ok: true });
+      }
       if (path !== '/create' && path !== '/join') return failure('Unknown request.', 404);
       const { name, color, code } = await request.json();
       const token = newToken();
@@ -240,6 +254,8 @@ export class Room extends DurableObject {
         room = newRoom(code, now);
       } else if (!room) {
         return failure('Room not found.', 404);
+      } else if (room.party) {
+        return failure('This table belongs to a lobby. Ask the host for the lobby link.', 403);
       }
       const id = crypto.randomUUID();
       addPlayer(room, { id, auth, name: cleanName(name), color }, now);
@@ -269,7 +285,8 @@ export class Room extends DurableObject {
     }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id: player.id });
-    if (updatePresence(latest, this.online(), now, dependencies)) await this.save(latest);
+    const present = updatePresence(latest, this.online(), now, dependencies);
+    if (partyStep(latest, this.online(), now, dependencies) || present) await this.save(latest);
     else this.syncLoop(latest);
     this.broadcast(latest);
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': WS_PROTOCOL } });

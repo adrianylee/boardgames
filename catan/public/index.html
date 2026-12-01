@@ -13,7 +13,7 @@
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script src="/sound.js"></script>
 <script src="/legal.js" data-publisher="CATAN GmbH" data-buy="https://www.catan.com/"></script>
-<script type="module" src="/app.js"></script>
+<script src="/party-embed.js" defer data-app="/app.js" data-module data-seat="local:catan-seat-{code}" data-room-param data-bar="#tools" data-status="#round" data-hide="#lobbyCard .roomcode, #lobbyCard [data-lob=copy], #lobbyCard [data-lob=leave]"></script>
 </head>
 <body>
 <canvas id="scene" tabindex="0"></canvas>

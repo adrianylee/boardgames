@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Porkerface</title>
+<meta name="description" content="Three bluffing games at a 3D pig bar: Pepper, Pest Poker and Hogshit.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="world"></canvas>
+<div id="labels"></div>
+
+<header class="topbar">
+  <a class="brand" href="/" aria-label="Porkerface home"><img src="favicon.svg" alt=""><span>Porkerface</span></a>
+  <span class="room" id="roomTag" hidden><span class="dot"></span><span id="roomCode"></span></span>
+  <span class="chip" id="modeChip" hidden></span>
+  <span class="spacer"></span>
+  <button class="btn ghost" id="copyInvite" hidden title="Copy invite link"><span class="ico">🔗</span><span class="txt">Copy invite link</span></button>
+  <button class="icon" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
+  <button class="icon" id="rulesBtn" aria-label="Rules" title="Rules">?</button>
+  <button class="icon" id="leaveBtn" aria-label="Leave table" title="Leave table" hidden>⇥</button>
+</header>
+
+<main id="home" class="screen" hidden>
+  <section class="hero">
+    <p class="eyebrow">The Muddy Trough · a pig bar</p>
+    <h1>Porker<br>face</h1>
+    <p class="lede">Three bluffing games for 3 to 10 pigs around one round table at The Muddy Trough.</p>
+    <div class="game-tiles">
+      <div class="tile"><img id="tilePepper" alt=""><b>Pepper</b><small>Skull · 3–6 pigs</small><span>Hide a pepper among your truffles. Bite one and you're chugging water.</span></div>
+      <div class="tile"><img id="tilePest" alt=""><b>Pest Poker</b><small>Cockroach Poker · 3–6 pigs</small><span>Slide a party cup with a pest underneath. Guess wrong and it bites.</span></div>
+      <div class="tile"><img id="tileHs" alt=""><b>Hogshit</b><small>BS · 3–10 pigs</small><span>Play cards face down and lie about them. Get caught and take the stack.</span></div>
+    </div>
+  </section>
+  <section class="entry card">
+    <div class="segmented" role="tablist" id="entryTabs">
+      <button role="tab" aria-selected="true" data-tab="create">Create room</button>
+      <button role="tab" aria-selected="false" data-tab="join">Join room</button>
+    </div>
+    <form id="entryForm" autocomplete="off">
+      <h2 id="inviteHead" hidden>Join the table</h2>
+      <label>Your name<input id="nameIn" maxlength="20" required placeholder="Sir Oinksalot"></label>
+      <label id="codeRow" hidden>Room code<input id="codeIn" maxlength="64" placeholder="ABCD" autocapitalize="characters"></label>
+      <button class="btn gold" id="entryGo" type="submit">Create room</button>
+      <p class="err" role="alert" id="entryErr"></p>
+      <a href="/" class="quiet" id="newInstead" hidden>Start a new room instead</a>
+      <a href="#" class="quiet" id="resume" hidden></a>
+    </form>
+  </section>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <section class="card lobby">
+    <div class="lobby-head">
+      <h2>Lobby</h2>
+      <span class="code" id="lobbyCode"></span>
+    </div>
+    <div class="share"><input id="shareIn" readonly><button class="btn ghost" id="shareCopy">Copy invite</button></div>
+    <div class="lobby-grid">
+      <div>
+        <h3>At the table</h3>
+        <ul id="seatList" class="seats"></ul>
+        <button class="btn ghost" id="addBot">+ Add a bot pig</button>
+      </div>
+      <div>
+        <h3>The game</h3>
+        <div class="modes" id="modePick">
+          <button data-mode="pepper"><b>Pepper</b><small>Skull, with truffle and pepper coasters</small></button>
+          <button data-mode="pest"><b>Pest Poker</b><small>Cockroach Poker, with a party cup</small></button>
+          <button data-mode="hs"><b>Hogshit</b><small>BS with a pig deck, 3 to 10 pigs</small></button>
+        </div>
+        <div id="hsOpts">
+          <label class="rule"><span><b>Standard</b><small>Aces, 2s, 3s… in seat order instead of the leader naming the rank.</small></span><input type="checkbox" id="standardIn"></label>
+          <label class="rule"><span><b>Jokers</b><small>Two jokers per deck, wild for any claim.</small></span><input type="checkbox" id="jokersIn"></label>
+          <label class="rule"><span><b>Two decks</b><small>104 cards for big tables.</small></span><input type="checkbox" id="decksIn"></label>
+        </div>
+        <div id="pestOpts">
+          <label class="rule"><span><b>Royal variant</b><small>Royal pests, a penalty pile, the joker and the blank.</small></span><input type="checkbox" id="royalIn"></label>
+          <label class="rule"><span><b>Pests to lose</b><small>The rulebook says four of a kind.</small></span>
+            <select id="loseIn"><option value="4">4 of a kind</option><option value="3">3 of a kind (quick)</option></select></label>
+        </div>
+      </div>
+    </div>
+    <p class="note" id="lobbyNote"></p>
+    <button class="btn gold big" id="startBtn">Start the game</button>
+  </section>
+</main>
+
+<main id="table" class="screen" hidden>
+  <div id="banner" class="banner" hidden></div>
+  <div id="prompt" class="prompt" hidden></div>
+  <button id="viewBtn" class="view-btn" hidden><kbd>Space</kbd> View your cards</button>
+  <button id="hsBtn" class="btn hogshit fixed" hidden disabled>🐷 HOGSHIT! <small>(H)</small></button>
+  <div id="emotes" class="emotes"></div>
+  <aside id="index" class="index" hidden>
+    <button id="indexTab" class="index-tab" aria-expanded="false" aria-controls="indexPanel">Index</button>
+    <div id="indexPanel" class="index-panel">
+      <h2>Index</h2>
+      <p class="small">Key to every card in this game.</p>
+      <div class="guide" id="indexCards"></div>
+    </div>
+  </aside>
+  <div id="gestures" class="gestures" hidden></div>
+  <ol id="log" class="log"></ol>
+  <p class="hint" id="hint">Drag or push the mouse to an edge to look · wheel to zoom · Space raises your cards · G for gestures</p>
+  <div id="over" class="over" hidden></div>
+</main>
+
+<dialog id="rules">
+  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
+  <h2>How to play</h2>
+  <h3>Pepper</h3>
+  <p>Each pig has four coasters: three truffles and one pepper, plus a plate that starts face down. Everyone puts one coaster face down on their plate. Then, in turn, add another coaster or open the bidding by saying how many coasters you can flip without finding a pepper. Others raise or pass. The last bidder flips: all of their own first, then the top coasters of anyone else.</p>
+  <p>All truffles: your plate flips over. Do it twice and you feast and win. Find a pepper and you eat it, and the pepper's owner picks one of your coasters (blind) to throw away. If it was your own pepper, you choose. Lose every coaster and your plate fills with peppers. The last pig left also wins.</p>
+  <h3>Pest Poker</h3>
+  <p>Slide a card under the party cup to another pig and name a pest, truthfully or not. That pig says "It is" or "It is not", or peeks and passes it on with a new claim to a pig who has not seen it. The last pig must call. Whoever is wrong gets attacked and keeps the card face up. The first pig with four of one pest (or no cards when it is their turn) loses.</p>
+  <p class="small">In game, the <b>Index</b> tab on the right edge shows every Pest Poker card.</p>
+  <h3>Hogshit</h3>
+  <p>All the pig cards are dealt out. A pig with the most cards leads by playing any number of cards face down and naming a rank. Going round the table, each pig plays more cards "of that rank" or passes, and passing pigs can come back in next time round. When everyone passes back to the last pig who played, they add more or bin the stack for good. Anyone can yell "Hogshit!" at the last play: the cards are flipped, and whoever was wrong takes the whole stack. Your last cards only count once nobody calls them; then the table votes to play on or stop.</p>
+  <p><b>Standard:</b> no leader. Pigs play Aces, then 2s, then 3s, round and round, and nobody may pass. <b>Jokers</b> are wild. <b>Two decks</b> suit big tables.</p>
+  <p><b>Royal:</b> a crowned pest is right as its pest or as "Royal", and makes you take the top penalty card too. The Shadow Joker is right for any pest but "Royal". The blank is always wrong. Get either and you must place one card of the last claim, or any two cards.</p>
+</dialog>
+
+<dialog id="settings">
+  <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
+  <h2>Settings</h2>
+  <label class="slider"><span>Music</span><input type="range" id="musicVol" min="0" max="100" step="1"><output id="musicOut"></output></label>
+  <label class="slider"><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="1"><output id="sfxOut"></output></label>
+  <div class="slider"><span>Graphics</span>
+    <div class="segmented" id="gfxPick"><button type="button" data-gfx="0">Low</button><button type="button" data-gfx="1">Medium</button><button type="button" data-gfx="2">High</button></div>
+  </div>
+  <p class="small">Low keeps the bar plain for slower computers. High adds the full bar, lights and more detailed pigs.</p>
+</dialog>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="/party-embed.js" data-app="app.js" data-module data-seat="local:porkerface-seat-{code}" data-room-param data-status="#modeChip:not([hidden])" data-hide="#lobby .share, #lobbyCode"></script>
+<script src="legal.js" data-game="Skull and Cockroach Poker" data-publisher="Space Cowboys, Asmodee and Drei Magier Spiele" data-buy="https://www.dreimagier.de/"></script>
+</body>
+</html>

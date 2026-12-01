@@ -4,6 +4,7 @@
 // The original turn-based board game lives at /board/ with its own rooms (BoardRoom, /api/b/...).
 import * as REALTIME from "./engine.js";
 import * as BOARD from "./board/engine.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -20,6 +21,10 @@ export default {
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(req);
     if (req.headers.get("Origin") && req.headers.get("Origin") !== url.origin) return json({ error: "Origin rejected" }, 403);
     try {
+      if (url.pathname === "/api/party/seat" && req.method === "POST") {
+        const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
+        return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
+      }
       const board = url.pathname.startsWith("/api/b/"), rooms = board ? env.BOARDS : env.ROOMS, path = board ? "/api" + url.pathname.slice(6) : url.pathname;
       if (path === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
@@ -40,8 +45,9 @@ export default {
 
 export class Room {
   get E() { return REALTIME; }
-  constructor(ctx) {
+  constructor(ctx, env) {
     this.ctx = ctx;
+    this.env = env;
     this.rate = new Map();
     this.loop = null;
     ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; this.syncLoop(); });
@@ -53,6 +59,11 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
+    autoStart(this.record, this.online(), REALTIME.act);
+    this.syncLoop();
+    trackResult(this.record, REALTIME.result);
+    await this.ctx.storage.put("room", this.record);
+    await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
     await this.ctx.storage.setAlarm(Date.now() + 60000);
   }
@@ -100,6 +111,16 @@ export class Room {
         await this.persist();
         return this.seat(id, token);
       }
+      if (action === "party") {
+        const t = await req.json();
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom: this.E.createRoom, join: this.E.join, addBot: (s) => this.E.act(s, s.host, { type: "addBot", level: t.bl }) }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
+        if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
+        const token = crypto.randomUUID() + crypto.randomUUID();
+        this.record.sessions[await hash(token)] = t.you;
+        await this.persist();
+        return this.seat(t.you, token);
+      }
       if (!this.record) return json({ error: "That table does not exist or has closed." }, 404);
       if (action === "join" || action === "resume") {
         if (req.method !== "POST") return json({ error: "POST required" }, 405);
@@ -112,6 +133,7 @@ export class Room {
         const name = cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1–20 characters." }, 400);
         const id = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
+        if (this.record.party) return json({ error: "This table belongs to a lobby. Ask the host for the lobby link." }, 403);
         this.E.join(this.s, name, id);
         this.record.sessions[await hash(token)] = id;
         await this.persist();

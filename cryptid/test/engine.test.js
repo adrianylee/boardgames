@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { N, COLS, dist, neighbours, makeMap, makePuzzle, rngFrom, allClues, clueSet, matches, clueText, createRoom, join, act, view, cubeSpaces, waitingOn } from "../src/engine.js";
+import { N, COLS, dist, neighbours, makeMap, makePuzzle, rngFrom, allClues, clueSet, matches, clueText, createRoom, join, act, view, cubeSpaces, waitingOn, result } from "../src/engine.js";
 
 const idx = (c, r) => r * COLS + c;
 function table(n = 3, advanced = false) {
@@ -156,5 +156,17 @@ test("random games with honest play always end with the right winner", () => {
     }
     assert.equal(s.phase, "over");
     assert.ok(s.pieces[s.habitat].filter((x) => x.k === "disc").length === n);
+  }
+});
+
+test("result: null until the habitat is found, then the finder is first and the rest share second", () => {
+  for (const advanced of [false, true]) {
+    const s = table(4, advanced); finishSetup(s);
+    assert.equal(result(s), null);
+    const pi = s.turn, me = s.players[pi];
+    act(s, me.id, { type: "search", at: s.habitat });
+    if (s.search?.redo === pi) act(s, me.id, { type: "searchDisc", at: clueSet(s.map, me.clue).find((i) => !s.pieces[i].some((x) => x.k === "cube" || x.p === pi)) });
+    assert.equal(s.phase, "over");
+    assert.deepEqual(result(s), { kind: "versus", mode: advanced ? "advanced" : null, sides: s.players.map((p, i) => ({ players: [p.id], place: i === pi ? 1 : 2 })) });
   }
 });

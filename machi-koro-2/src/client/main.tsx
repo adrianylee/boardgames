@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { useAudio, useButtonFeedback, useGameSound } from './sound.ts';
-import { createRoom, newCredential, recentRoom, roomPath, savedSeat, useRoom, validRoom } from './room.ts';
+import { createRoom, currentRoom, newCredential, recentRoom, roomPath, savedSeat, useRoom, validRoom } from './room.ts';
 import type { Lobby, RoomAction } from './room.ts';
 import { GameTable } from './GameTable.tsx';
 import { NUDGE_STREAK_MS } from '../worker/controls.ts';
@@ -291,7 +291,7 @@ function App() {
     }, 3000);
     noticeTimers.current.add(timer);
   }
-  const room = roomPath.exec(location.pathname)?.[1]?.toLowerCase();
+  const room = currentRoom();
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     localStorage.setItem('machi-theme', dark ? 'dark' : 'light');

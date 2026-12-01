@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Table, blank, RES } from "./helpers.js";
+import { result } from "../src/engine.js";
 
 const YIELD = { forest: "lumber", pasture: "wool", fields: "grain", hills: "brick", mountains: "ore" };
 const total = (hand) => Object.values(hand).reduce((a, b) => a + b, 0);
@@ -337,4 +338,21 @@ test("apply is pure and deterministic: the input state is untouched and the same
   const t = new Table(3).setup(), frozen = JSON.stringify(t.s), before = t.s;
   t.do(t.current, { type: "roll" });
   assert.equal(JSON.stringify(before), frozen);
+});
+
+test("result is null until someone wins, then the winner is first and the rest follow by points", () => {
+  const t = blank(3), c = t.chain(1);
+  t.building(c.vertices[0], 0);
+  t.building(c.vertices[1], 2);
+  for (let i = 0; i < 8; i++) t.s.players[0].dev.push({ type: "vp", turn: 0 });
+  t.give(0, { grain: 2, ore: 3 });
+  t.mainOf(0);
+  assert.equal(result(t.s), null);
+  t.do(0, { type: "build", kind: "city", at: c.vertices[0] });
+  const r = result(t.s);
+  assert.equal(r.kind, "versus");
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides, [{ players: ["id0"], place: 1 }, { players: ["id1"], place: 3 }, { players: ["id2"], place: 2 }]);
+  assert.equal(result({ ...t.s, opts: { ...t.s.opts, seafarers: true } }).mode, "seafarers");
+  assert.equal(result({ ...t.s, opts: { ...t.s.opts, seafarers: true, ck: true } }).mode, "seafarers-cities-knights");
 });

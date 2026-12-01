@@ -354,11 +354,26 @@ function publicQuestion(question) {
   return { prompt: question.prompt, category: question.category, unit: question.unit };
 }
 
+// The players who score at the end of the game, and the bank that wins it.
+function standings(room) {
+  const scores = room.players.filter((p) => !p.left && p.firstRound <= room.round);
+  return { scores, top: scores.reduce((best, p) => compareCash(p.bank, best) > 0 ? p.bank : best, 0) };
+}
+
+// Party stats: every player is their own side, placed by bank; the winners the table shows share 1st. PVP brawl games
+// rank apart from classic betting. The hub rejects a result with fewer than two sides, so a lone finisher reports nothing.
+export function result(room) {
+  if (room.phase !== 'finished') return null;
+  const { scores, top } = standings(room);
+  if (scores.length < 2) return null;
+  const place = (p) => (compareCash(p.bank, top) === 0 ? 1 : Math.max(2, 1 + scores.filter((q) => compareCash(q.bank, p.bank) > 0).length));
+  return { kind: 'versus', mode: room.settings.pvp ? 'pvp' : null, sides: scores.map((p) => ({ players: [p.id], place: place(p) })), scores: Object.fromEntries(scores.map((p) => [p.id, Number(p.bank)])) };
+}
+
 export function roomView(room, player, deps, online, now) {
   const question = room.questionId ? deps.getQuestion(room.questionId) : null;
   const revealed = room.phase === 'reveal' || room.phase === 'finished';
-  const scores = room.players.filter((p) => !p.left && p.firstRound <= room.round);
-  const top = scores.reduce((best, p) => compareCash(p.bank, best) > 0 ? p.bank : best, 0);
+  const { scores, top } = standings(room);
   return {
     code: room.code, revision: room.revision, me: player.id, hostId: room.hostId, pickerId: room.pickerId,
     phase: room.phase, round: room.round, deadline: room.deadline, serverNow: now,
