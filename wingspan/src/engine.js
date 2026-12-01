@@ -7,6 +7,7 @@ import { fail, shuffle, ev, nm, fname, allBirds, span, room, eggTotal, foodTotal
   cacheTotal, hasFood, payFood, takeCached, turnsIn, dropBonus } from "./table.js";
 import { pink, runPower, answerPower, later, doStep } from "./powers.js";
 export { shuffle };
+export { botMoves } from "./bot.js";
 
 const SEATS = ["#c0884a", "#3f7fb5", "#b8564a", "#5f8f5a", "#8a5aa8"];
 const emptyFood = () => ({ w: 0, s: 0, f: 0, b: 0, m: 0, n: 0 });
@@ -35,7 +36,7 @@ function begin(s, rng) {
   s.dice = s.opts.oceania ? "oceania" : "base";
   refillFeeder(s, rng); s.tray = []; refillTray(s, rng);
   s.first = Math.floor(rng() * s.players.length);
-  s.players = s.players.map((p, i) => ({ ...newPlayer(p.id, p.name, i), setup: { birds: [draw(s, rng), draw(s, rng), draw(s, rng), draw(s, rng), draw(s, rng)], bonus: [s.bonusDeck.pop(), s.bonusDeck.pop()], done: false } }));
+  s.players = s.players.map((p, i) => ({ ...newPlayer(p.id, p.name, i), ...(p.bot ? { bot: p.bot } : {}), setup: { birds: [draw(s, rng), draw(s, rng), draw(s, rng), draw(s, rng), draw(s, rng)], bonus: [s.bonusDeck.pop(), s.bonusDeck.pop()], done: false } }));
   s.phase = "setup"; s.round = 0; s.q = []; s.final = null; s.winners = null;
   ev(s, null, "Each player keeps some birds and food (5 in all) and one bonus card.");
 }
@@ -277,7 +278,7 @@ export function act(s, id, a, rng = Math.random) {
     case "rematch": {
       if (s.phase !== "over") fail("The game is still going.");
       if (id !== s.host) fail("Only the host can start a rematch.");
-      s.phase = "lobby"; s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i)); s.q = []; s.after = []; s.final = null; s.winners = null; s.round = 0;
+      s.phase = "lobby"; s.players = s.players.map((q, i) => ({ ...newPlayer(q.id, q.name, i), ...(q.bot ? { bot: q.bot } : {}) })); s.q = []; s.after = []; s.final = null; s.winners = null; s.round = 0;
       ev(s, null, "Back to the lobby for a rematch."); return;
     }
   }
