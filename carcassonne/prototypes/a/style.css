@@ -71,3 +71,17 @@ h2 small{font-size:11px;letter-spacing:.06em;text-transform:none;font-style:ital
 }
 @media (max-width:1100px) and (min-width:761px){#actionbar{max-width:calc(100vw - 540px)}#foot{left:14px;right:150px;text-align:left}}
 #end .cartouche{width:min(760px,96vw)}#endtable td,#endtable th{padding:3px 4px;font-size:15px}#endtable th{font-size:11px;letter-spacing:.04em}#endtable td.tot{font-size:22px}
+
+.xseal{display:inline-grid;place-items:center;width:22px;height:22px;margin-right:8px;border-radius:50%;background:var(--c);color:#fff;font:700 13px Georgia,serif;font-style:normal;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--ink);vertical-align:middle;letter-spacing:0}
+.erow .xseal{width:18px;height:18px;font-size:11px;margin-right:7px}
+#rules{z-index:30}
+.rulesbook{text-align:left;position:relative;width:min(820px,94vw);max-height:90vh;overflow:auto;margin:auto}
+.rulesbook section{margin:12px 0 4px}
+.rulesbook section h2{display:flex;align-items:center;font-size:16px}
+.rulesbook section h2 em{margin-left:auto;font:italic 400 13px 'IM Fell English',serif;letter-spacing:0;text-transform:none;color:var(--red)}
+.rulesbook section.off{opacity:.55}.rulesbook section.off h2 em{color:var(--ink2)}
+.rule{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;margin:5px 0}
+.rule p{margin:0;font-size:16px;line-height:1.3;font-weight:500}
+.rule img.fig,.rule canvas.neutral,.rule .nofig{width:40px;height:40px}
+.rule .nofig{display:block}
+#setup .endbtns{display:flex;justify-content:center;flex-wrap:wrap;gap:4px;margin-top:8px}

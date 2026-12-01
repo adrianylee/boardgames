@@ -29,7 +29,7 @@
     <div class="pace">Pace
       <button class="btn sm on" data-sp="1">Calm</button><button class="btn sm" data-sp="3">Brisk</button><button class="btn sm" data-sp="10">Fleet</button>
     </div>
-    <div class="pace"><button class="btn sm" id="newgame">New map</button><button class="btn sm" id="showres" hidden>Results</button></div>
+    <div class="pace"><button class="btn sm" id="newgame">New map</button><button class="btn sm" id="rulesbtn">Rules</button><button class="btn sm" id="showres" hidden>Results</button></div>
   </div>
   <div id="chron" class="panel"><h2>Chronicle</h2><div id="logbody"></div></div>
 </div>
@@ -56,13 +56,19 @@
   <button class="btn sm" id="addp">+ Add a player</button>
   <h2>Supplements to the Atlas</h2>
   <div id="exps"></div>
-  <button class="btn primary big" id="start">Unroll the Map</button>
+  <div class="endbtns"><button class="btn" id="setuprules">Read the rules</button><button class="btn primary big" id="start">Unroll the Map</button></div>
 </div></div>
 
 <div id="end" class="overlay"><div class="panel cartouche">
   <h1>The Map Is Complete</h1><p class="sub" id="winline"></p>
   <div id="endtable"></div>
   <div class="endbtns"><button class="btn" id="study">Study the map</button><button class="btn primary" id="again">New map</button></div>
+</div></div>
+
+<div id="rules" class="overlay"><div class="panel cartouche rulesbook">
+  <h1>The Rules of the Atlas</h1><p class="sub">The base game and every supplement, with the pieces drawn as they appear on the map</p>
+  <div id="rulesbody"></div>
+  <div class="endbtns"><button class="btn primary" id="rulesclose">Back to the map</button></div>
 </div></div>
 
 <script type="module" src="app.js"></script>

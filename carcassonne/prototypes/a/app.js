@@ -2,6 +2,7 @@ import { Game, COLORS } from '../../core/engine.js';
 import { TILES, EXPANSIONS, MINIS } from '../../core/tiles.js';
 import { tileShapes } from '../../core/shapes.js';
 import { getArt, drawFigure, drawDragon, drawFairy, drawCompass, INK } from './art.js';
+import { RULES } from './rules.js';
 
 const T = 100;
 const $ = s => document.querySelector(s);
@@ -573,7 +574,7 @@ function drawFigures(t) {
     if (f.kind === 'builder' || f.kind === 'pig') { wx += f.kind === 'pig' ? 15 : -14; wy += 5; }
     pos.set(f.id, [wx, wy]);
     if (wx < cam.x - W / 2 / cam.z - 20 || wx > cam.x + W / 2 / cam.z + 20 || wy < cam.y - H / 2 / cam.z - 20 || wy > cam.y + H / 2 / cam.z + 20) continue;
-    const s0 = { builder: 8, pig: 7, large: 10.5 }[f.kind] || 11.5, t0 = S.figT.get(f.id), age = t0 ? (now() - t0) / 450 : 1;
+    const s0 = { builder: 8.5, pig: 9, large: 10.5 }[f.kind] || 11.5, t0 = S.figT.get(f.id), age = t0 ? (now() - t0) / 450 : 1;
     const k = age < 1 ? 1 + (1 - age) * (1 - age) * 1.2 : 1;
     drawFigure(ctx, f.kind, wx, wy - (age < 1 ? (1 - age) * 14 : 0), s0 * k, S.g.players[f.owner].color);
   }
@@ -733,7 +734,7 @@ function renderSetup() {
   const pl = $('#plist'); pl.innerHTML = '';
   cfg.players.forEach((p, i) => {
     const r = document.createElement('div'); r.className = 'prowS';
-    r.innerHTML = `<span class="sw" style="--c:${COLORS[i].hex}">${ICO.meeple}</span><input type="text" maxlength="14" value="${esc(p.name)}"><select><option value="0"${p.bot ? '' : ' selected'}>Human</option><option value="1"${p.bot ? ' selected' : ''}>Bot</option></select>${cfg.players.length > 2 ? '<button class="btn sm">&#x2715;</button>' : ''}`;
+    r.innerHTML = `<span class="sw" style="--c:${COLORS[i].hex}">${figIcon('meeple', COLORS[i].hex)}</span><input type="text" maxlength="14" value="${esc(p.name)}"><select><option value="0"${p.bot ? '' : ' selected'}>Human</option><option value="1"${p.bot ? ' selected' : ''}>Bot</option></select>${cfg.players.length > 2 ? '<button class="btn sm">&#x2715;</button>' : ''}`;
     r.querySelector('input').oninput = e => { p.name = e.target.value; };
     r.querySelector('select').onchange = e => { p.bot = e.target.value === '1'; };
     const rm = r.querySelector('button'); if (rm) rm.onclick = () => { cfg.players.splice(i, 1); renderSetup(); };
@@ -744,11 +745,34 @@ function renderSetup() {
   const rows = [...EXPANSIONS.map(e => [e.key, e.name, ['Taverns, cathedrals and the large meeple', 'Goods, builders and pigs', 'A dragon, a fairy and magic portals'][e.n - 1]]), ['river', 'The River', 'Begin with a winding river'], ['abbot', 'The Abbot', 'A holy man for gardens and cloisters']];
   for (const [k, n, d] of rows) {
     const l = document.createElement('label'); l.className = 'erow';
-    l.innerHTML = `<input type="checkbox" ${cfg.exp[k] ? 'checked' : ''}><span>${n}<small>${d}</small></span>`;
+    const num = { inns: 1, traders: 2, dragon: 3 }[k];
+    l.innerHTML = `<input type="checkbox" ${cfg.exp[k] ? 'checked' : ''}><span>${num ? `<i class="xseal" style="--c:${SEAL[num]}">${num}</i>` : ''}${n}<small>${d}</small></span>`;
     l.querySelector('input').onchange = e => { cfg.exp[k] = e.target.checked; };
     ex.appendChild(l);
   }
 }
+const SEAL = { 1: '#2f6fd0', 2: '#d6332f', 3: '#d9a21b' };
+function openRules() {
+  const exp = S.g && S.g.phase !== 'over' && !$('#setup').classList.contains('show') ? S.g.exp : cfg.exp;
+  const col = COLORS[0].hex;
+  $('#rulesbody').innerHTML = RULES.map(sec => {
+    const on = !sec.key || exp[sec.key];
+    const seal = sec.seal ? `<span class="xseal" style="--c:${SEAL[sec.seal]}">${sec.seal}</span>` : '';
+    const items = sec.items.map(it => `<div class="rule">${it.fig ? figIcon(it.fig, col) : '<span class="nofig"></span>'}<p><b>${it.h}.</b> ${it.t}</p></div>`).join('');
+    return `<section class="${on ? 'on' : 'off'}"><h2>${seal}${sec.title}<em>${on ? 'in play' : 'not in this game'}</em></h2>${items}</section>`;
+  }).join('') + `<section class="on"><h2>Neutral pieces</h2>
+    <div class="rule"><canvas class="neutral" data-n="dragon" width="96" height="96"></canvas><p><b>The dragon.</b> Purple, so it never looks like a player's piece.</p></div>
+    <div class="rule"><canvas class="neutral" data-n="fairy" width="96" height="96"></canvas><p><b>The fairy.</b> White with blue wings, sitting beside the follower it protects.</p></div></section>`;
+  for (const c of document.querySelectorAll('#rulesbody canvas.neutral')) {
+    const x = c.getContext('2d');
+    if (c.dataset.n === 'dragon') drawDragon(x, 48, 52, 0, 0.4, 0.95); else { x.scale(2.2, 2.2); drawFairy(x, 22, 24, 0.4); }
+  }
+  $('#rules').classList.add('show');
+}
+$('#rulesbtn').onclick = openRules; $('#setuprules').onclick = openRules;
+$('#rulesclose').onclick = () => $('#rules').classList.remove('show');
+$('#rules').onclick = e => { if (e.target.id === 'rules') $('#rules').classList.remove('show'); };
+
 $('#addp').onclick = () => { cfg.players.push({ name: NAMES[cfg.players.length], bot: true }); renderSetup(); };
 function openSetup() { S.gid++; clearTimeout(S.botTimer); S.busy = false; S.humanUI = false; renderSetup(); $('#setup').classList.add('show'); }
 $('#start').onclick = () => { $('#setup').classList.remove('show'); startGame(); };
