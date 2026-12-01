@@ -623,6 +623,11 @@ function start(s, rng) {
   ev(s, { t: "start", active: s.active, set, event: s.event });
 }
 
+// Hub lobby settings go through the options action, so the engine's own checks run. Lobby bots are already seated.
+export function configure(s, o) {
+  act(s, s.host, { type: "options", set: o.set, event: o.event, quickBots: !!o.quickBots });
+}
+
 export function act(s, id, a, rng = Math.random) {
   const seat = s.players.findIndex((p) => p.id === id), p = s.players[seat];
   if (!p) fail("You are not at this table.");

@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see no-thanks/src/worker.js), plus server-side bots.
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn, waitingSeat, botToMove, botMove, upgrade, result } from "./engine.js";
+import { createRoom, join, act, configure, view, waitingOn, waitingSeat, botToMove, botMove, upgrade, result } from "./engine.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -98,7 +98,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => act(s, s.host, { type: "addBot" }) }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => act(s, s.host, { type: "addBot" }), configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
         const token = crypto.randomUUID() + crypto.randomUUID();
