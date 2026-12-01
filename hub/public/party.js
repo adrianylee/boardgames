@@ -8,7 +8,10 @@ const api = async (path, body) => {
   return data;
 };
 const pct = (w, n) => (n ? Math.round((100 * w) / n) + "%" : "–");
-const record = (r) => (r.kind === "coop" ? `${r.wins} of ${r.played} succeeded` : `${r.wins}–${r.played - r.wins}`);
+// Versus rows show a win-loss record and a win rate; co-op rows show games played and the furthest the team got.
+const games1 = (n) => `${n} ${n === 1 ? "game" : "games"}`;
+const record = (r) => (r.kind === "coop" ? games1(r.played) : `${r.wins}–${r.played - r.wins}`);
+const best = (r) => (r.kind === "coop" ? (r.unit === "mission" ? (r.best ? `Mission ${r.best}` : "None yet") : `${r.best ?? 0} ${(r.best === 1 ? (r.unit ?? "points").replace(/s$/, "") : r.unit ?? "points")}`) : pct(r.wins, r.played));
 const modeName = (m) => (m === "standard" ? "" : m.replace(/[-_]/g, " "));
 function toast(text) {
   const t = $("#toast");
@@ -100,7 +103,7 @@ async function openSettings(welcome = false) {
   try {
     const { stats } = await api("/api/stats/me");
     $("#my-stats").innerHTML = stats.length
-      ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Record</th><th scope="col">Rate</th></tr></thead><tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind === "coop" ? ' <span class="mode-tag">team</span>' : ""}</td><td>${record(r)}</td><td>${pct(r.wins, r.played)}</td></tr>`).join("")}</tbody></table>`
+      ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Win rate or best</th></tr></thead><tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind === "coop" ? ' <span class="mode-tag">co-op</span>' : ""}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`
       : `<p class="muted">No finished games yet. Games count once they end with at least one other person playing.</p>`;
   } catch (err) { $("#my-stats").textContent = err.message; }
 }
@@ -131,8 +134,8 @@ async function renderDetail() {
       const list = rows.filter((r) => r.mode === m);
       const coop = list[0].kind === "coop";
       return `${modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(modeName(m) || "Standard")}</h4>` : ""}
-      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">${coop ? "Team record" : "Record"}</th><th scope="col">${coop ? "Success" : "Win rate"}</th></tr></thead>
-      <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${pct(r.wins, r.played)}</td></tr>`).join("")}</tbody></table>`;
+      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">${coop ? "Games" : "Record"}</th><th scope="col">${coop ? "Furthest" : "Win rate"}</th></tr></thead>
+      <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`;
     }).join("") : `<p class="muted">No ranked games yet.</p>`;
   } catch (err) { $("#board").textContent = err.message; }
 }

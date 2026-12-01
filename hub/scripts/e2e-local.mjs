@@ -65,6 +65,31 @@ console.log(`ok: one Start seated both players and The Mind began (phase "${play
 await assert.rejects(call(`${game}/api/${seats[0].code}/join`, { name: "Gatecrasher" }, { Cookie: "" }), /belongs to a lobby/);
 console.log("ok: the lobby's table refuses a direct join");
 
+const mindRow = async () => (await call(`${HUB}/api/leaderboard?game=the-mind`)).rows.find((r) => r.username === user);
+const before = (await mindRow())?.played ?? 0;
+const latest = (t) => t.frames.filter(state).at(-1)?.state;
+const acted = new Set();
+const once = (t, key, msg) => { if (!acted.has(key)) { acted.add(key); t.send(msg); } };
+for (const until = Date.now() + 30000; Date.now() < until; await new Promise((r) => setTimeout(r, 100))) {
+  const [a, b] = tables.map(latest), v = `${a.level}:${a.lives}:${a.played?.length ?? 0}`;
+  if (a.phase === "lost" || a.phase === "won") break;
+  if (a.phase === "focus") tables.forEach((t, i) => once(t, `ready${i}:${v}`, { type: "ready" }));
+  if (a.phase === "level") once(tables[0], `next:${v}`, { type: "next" });
+  if (a.phase === "play") {
+    const low = (s) => s.players.find((p) => p.id === s.me)?.hand?.[0] ?? -1;
+    const i = low(a) >= low(b) ? 0 : 1, s = i ? b : a;
+    if (low(s) > 0) once(tables[i], `play:${v}`, { type: "play", value: low(s) });
+  }
+}
+const ended = latest(tables[0]);
+assert.ok(ended.phase === "lost" || ended.phase === "won", "The Mind reached its end");
+let row;
+for (let i = 0; i < 40 && (row = await mindRow())?.played !== before + 1; i++) await new Promise((r) => setTimeout(r, 250));
+assert.equal(row?.played, before + 1, "the finished game reached the leaderboard once");
+assert.equal(row.unit, "levels", "co-op rows carry their unit");
+assert.ok(row.best >= ended.level - 1, "the furthest level is at least this game's");
+console.log(`ok: a finished Mind game counted (${row.played} games, furthest ${row.best} ${row.unit})`);
+
 const renamed = `${user}-e2e`.slice(0, 20);
 try {
   await call(`${HUB}/api/account`, { username: renamed });
@@ -76,13 +101,12 @@ try {
   assert.ok(!board.rows.some((r) => r.username === user), "and not the old one");
   console.log("ok: The Mind leaderboard shows the new name");
 
-  H.send({ type: "propose-exit" });
-  G.send({ type: "vote", yes: true });
-  await G.until((m) => state(m) && !m.state.match, "the vote to bring everyone back");
+  H.send({ type: "lobby" });
+  await G.until((m) => state(m) && !m.state.match, "the host to bring everyone back after the game ended");
   H.send({ type: "pick", game: "azul" });
   H.send({ type: "start" });
   await Promise.all([H, G].map((s) => s.until((m) => state(m) && m.state.match?.game === "azul" && m.state.match.ticket, "an Azul ticket")));
-  console.log("ok: after leaving The Mind, one Start moved the whole lobby to Azul");
+  console.log("ok: after The Mind ended, Back to lobby and one Start moved the whole lobby to Azul");
 } finally {
   await call(`${HUB}/api/account`, { username: user });
   for (const s of [H, G, ...tables]) s.ws.close();

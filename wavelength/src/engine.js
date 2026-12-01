@@ -58,6 +58,6 @@ export function waitingFor(s){if(['spectrum','clue','ready'].includes(s.phase))r
 export const COOP_GOAL=10;
 export function result(s){
  if(s.phase!=='over')return null;
- if(s.mode==='coop')return {kind:'coop',mode:'coop',players:s.players.map(p=>p.id),success:s.scores[0]>=COOP_GOAL,reached:s.scores[0],goal:COOP_GOAL,of:0};
+ if(s.mode==='coop')return {kind:'coop',mode:'coop',players:s.players.map(p=>p.id),success:s.scores[0]>=COOP_GOAL,reached:s.scores[0],unit:'points',goal:COOP_GOAL,of:0};
  return {kind:'versus',mode:'versus',sides:[0,1].map(t=>({players:s.players.filter(p=>p.team===t).map(p=>p.id),place:s.winner===t?1:2}))};
 }

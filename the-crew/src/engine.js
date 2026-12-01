@@ -610,7 +610,7 @@ export function result(s) {
   const g = s.game;
   if (g?.stage !== "result") return null;
   const done = g.tasks.filter((t) => t.status === "done").length;
-  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: g.result.outcome === "success", reached: done, goal: g.tasks.length, of: g.tasks.length };
+  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: g.result.outcome === "success", reached: g.result.outcome === "success" ? g.n : 0, unit: "mission", goal: done, of: g.tasks.length };
 }
 
 export { MISSIONS, TASKS, COLOR_NAME };

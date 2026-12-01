@@ -1,7 +1,7 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes } from "./stats.js";
+import { parseResult, outcomes, rank } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 export { Party } from "./party.js";
@@ -124,7 +124,7 @@ async function routes(req, env, url) {
     const { results: seats } = await env.DB.prepare("SELECT seat, user_id FROM match_players WHERE match_id = ?").bind(t.match).all();
     const rows = outcomes(result, new Map(seats.map((s) => [s.seat, s.user_id])));
     const now = Date.now();
-    if (rows.length) await env.DB.batch(rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now)));
+    if (rows.length) await env.DB.batch(rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at, score, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now, r.score, r.unit)));
     await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match }) });
     return json({ ok: true, counted: rows.length });
   }
@@ -163,13 +163,13 @@ async function routes(req, env, url) {
     return json({ user: await currentUser(env, req) });
   }
   if (p === "/api/stats/me") {
-    const { results } = await env.DB.prepare("SELECT game, mode, kind, SUM(won) AS wins, COUNT(*) AS played FROM results WHERE user_id = ? GROUP BY game, mode, kind ORDER BY game, mode").bind(user.id).all();
+    const { results } = await env.DB.prepare("SELECT game, mode, kind, SUM(won) AS wins, COUNT(*) AS played, MAX(score) AS best, MAX(unit) AS unit FROM results WHERE user_id = ? GROUP BY game, mode, kind ORDER BY game, mode").bind(user.id).all();
     return json({ stats: results });
   }
   if (p === "/api/leaderboard") {
     const game = url.searchParams.get("game");
-    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played FROM results r JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id ORDER BY r.mode, CAST(SUM(r.won) AS REAL) / COUNT(*) DESC, COUNT(*) DESC, u.username").bind(game).all();
-    return json({ rows: results });
+    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS best, MAX(r.unit) AS unit FROM results r JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
+    return json({ rows: rank(results) });
   }
   return json({ error: "Not found" }, 404);
 }

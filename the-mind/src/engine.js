@@ -50,5 +50,5 @@ export const SUCCESS_LEVELS={2:8,3:7,4:6};
 export function result(s){
  if(s.phase!=='won'&&s.phase!=='lost')return null;
  const reached=s.phase==='won'?s.maxLevel:s.level-1;
- return {kind:'coop',mode:null,players:s.players.map(p=>p.id),success:reached>=SUCCESS_LEVELS[s.players.length],reached,goal:SUCCESS_LEVELS[s.players.length],of:s.maxLevel};
+ return {kind:'coop',mode:null,players:s.players.map(p=>p.id),success:reached>=SUCCESS_LEVELS[s.players.length],reached,unit:'levels',goal:SUCCESS_LEVELS[s.players.length],of:s.maxLevel};
 }

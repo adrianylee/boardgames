@@ -62,5 +62,5 @@ export function waitingOn(s){if(s.phase==='clues')return s.players.find(p=>!p.re
 export function result(s){
  if(s.phase!=='over')return null;
  const of=6*s.players.length,goal=Math.ceil(of*2/3);
- return {kind:'coop',mode:null,players:s.players.map(p=>p.id),success:s.total>=goal,reached:s.total,goal,of};
+ return {kind:'coop',mode:null,players:s.players.map(p=>p.id),success:s.total>=goal,reached:s.total,unit:'points',goal,of};
 }

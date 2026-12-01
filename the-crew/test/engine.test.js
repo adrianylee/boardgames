@@ -332,7 +332,8 @@ test("party result: one coop report per resolved attempt, none mid-mission or on
     assert.equal(r.kind, "coop");
     assert.equal(r.mode, null);
     assert.equal(r.success, outcome === "success");
-    assert.equal(r.goal, s.game.tasks.length);
+    assert.equal(r.reached, outcome === "success" ? s.game.n : 0, "a won mission reports its number as the furthest reached");
+    assert.equal(r.unit, "mission");
     if (outcome === "success") break;
     step(() => A(s, 0, { type: "retry", newTasks: true }));
     assert.equal(result(s), null, "a retry is a new attempt in progress");

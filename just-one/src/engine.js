@@ -166,5 +166,5 @@ export function view(s, id, online = []) {
 export const SUCCESS_CARDS = 8;
 export function result(s) {
   if (s.phase !== "over") return null;
-  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: s.score >= SUCCESS_CARDS, reached: s.score, goal: SUCCESS_CARDS, of: CARDS };
+  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: s.score >= SUCCESS_CARDS, reached: s.score, unit: "cards", goal: SUCCESS_CARDS, of: CARDS };
 }

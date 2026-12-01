@@ -98,18 +98,20 @@ The hub turns a report into stats with these rules:
 - **Wins against only bots don't count.** A versus game counts for you only if at least one other person (guest or account) was on another side.
 - **Co-op counts** when at least two people played together.
 - **Abandoned games never count.** That includes games left by vote, games still running when the host returns everyone to the lobby, and games whose lobby closed.
-- Each leaderboard is per game, and per mode where a game has truly different modes. It shows the record (wins and losses, or successes out of games for co-op) and the percentage.
+- Each leaderboard is per game, and per mode where a game has truly different modes.
+  - **Versus boards** show each player's record (wins and losses) and win rate, ranked by win rate, then games played. In team games every member of the winning team gets a win.
+  - **Co-op boards** show how many games each player has played and the furthest their team got, ranked by furthest, then games played.
 
-**Co-op success rules:**
+**What "furthest" means in each co-op game:**
 
-| Game | A success is |
+| Game | Furthest is |
 | --- | --- |
-| The Mind | Completing 8 of 12 levels (2 players), 7 of 10 (3), 6 of 8 (4). |
-| Just One | 8 or more of the 13 cards guessed. |
-| Bomb Busters | Winning the mission (an abandoned mission doesn't count). |
-| So Clover! | At least two thirds of the maximum score (chosen here; the game has no pass mark). |
-| The Crew | Each mission attempt is one result: success or failure. |
-| Wavelength, co-op mode | 10 points or more (chosen here; matches the versus target). |
+| The Mind | The most levels completed. |
+| Just One | The most cards guessed (out of 13). |
+| Bomb Busters | The highest mission number won (a lost mission counts as a game played but doesn't raise it). |
+| So Clover! | The most points scored. |
+| The Crew | The highest mission number won. |
+| Wavelength, co-op mode | The most points scored. |
 
 **Team versus games:** Cryptobreak, Avalon (good against evil, with the Rogue rules), Wavelength versus mode, Shadows in the Forest team mode.
 

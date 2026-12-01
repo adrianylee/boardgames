@@ -201,7 +201,7 @@ test("result: a coop win or loss once the mission ends, nothing mid-mission or a
     if (!wrong) break;
     act(dial, a.id, { type: "dual", mine: mine.id, targets: [wrong.id] });
   }
-  assert.deepEqual(result(dial), { kind: "coop", mode: null, players: ["id0", "id1"], success: false, reached: 0, goal: 0, of: 0 });
+  assert.deepEqual(result(dial), { kind: "coop", mode: null, players: ["id0", "id1"], success: false, reached: 0, unit: "mission", goal: 0, of: 0 });
 
   const quit = team(3, 1); doSetup(quit);
   act(quit, "id0", { type: "abandon" });

@@ -9,11 +9,12 @@ export function parseResult(r) {
   if (r?.kind === "versus" && Array.isArray(r.sides) && r.sides.length >= 2 && r.sides.every((s) => ids(s.players) && Number.isInteger(s.place) && s.place >= 1))
     return { kind: "versus", mode, sides: r.sides.map((s) => ({ players: s.players, place: s.place })) };
   if (r?.kind === "coop" && ids(r.players) && typeof r.success === "boolean")
-    return { kind: "coop", mode, players: r.players, success: r.success, reached: Number(r.reached) || 0, goal: Number(r.goal) || 0, of: Number(r.of) || 0 };
+    return { kind: "coop", mode, players: r.players, success: r.success, reached: Math.max(0, Math.round(Number(r.reached) || 0)), unit: String(r.unit ?? "points").slice(0, 20), goal: Number(r.goal) || 0, of: Number(r.of) || 0 };
   throw Error("Malformed result.");
 }
 
-// roster: Map of seat id -> account id (null for a guest). Returns one { userId, won } per account that counts.
+// roster: Map of seat id -> account id (null for a guest). Returns one { userId, won, score, unit } per account that
+// counts; score and unit are the team's progress in a co-op game and null in a versus one.
 // Versus: a seat counts only if at least one person (account or guest) sits on another side. Wins against bots alone
 // never count. First place, shared or not, is a win. Co-op: counts when at least two people played together.
 export function outcomes(result, roster) {
@@ -21,13 +22,22 @@ export function outcomes(result, roster) {
   if (result.kind === "coop") {
     const people = result.players.filter(person);
     if (people.length < 2) return [];
-    return people.filter((id) => roster.get(id)).map((id) => ({ userId: roster.get(id), won: result.success }));
+    return people.filter((id) => roster.get(id)).map((id) => ({ userId: roster.get(id), won: result.success, score: result.reached, unit: result.unit }));
   }
   const out = [];
   result.sides.forEach((side, i) => {
     const opponents = result.sides.some((other, j) => j !== i && other.players.some(person));
     if (!opponents) return;
-    for (const id of side.players) if (roster.get(id)) out.push({ userId: roster.get(id), won: side.place === 1 });
+    for (const id of side.players) if (roster.get(id)) out.push({ userId: roster.get(id), won: side.place === 1, score: null, unit: null });
   });
   return out;
+}
+
+// Leaderboard order. Versus: win rate, then games played. Co-op: furthest reached, then games played.
+export function rank(rows) {
+  const key = (r) => (r.kind === "coop" ? [r.best ?? 0, r.played] : [r.played ? r.wins / r.played : 0, r.played]);
+  return [...rows].sort((a, b) => {
+    const [x1, x2] = key(a), [y1, y2] = key(b);
+    return y1 - x1 || y2 - x2 || String(a.username ?? "").localeCompare(String(b.username ?? ""));
+  });
 }
