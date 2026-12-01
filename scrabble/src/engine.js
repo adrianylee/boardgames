@@ -11,6 +11,14 @@ function draw(s,p){while(p.rack.length<7&&s.bag.length)p.rack.push(s.bag.pop());
 function end(s,finisher){s.phase='over';s.pending=null;s.challenge=null;s.beforeEnd=s.players.map(p=>p.score);let transfer=0;for(const p of s.players){const deduction=p.rack.reduce((n,t)=>n+t.value,0);p.score-=deduction;if(p.id!==finisher)transfer+=deduction;}if(finisher)s.players.find(p=>p.id===finisher).score+=transfer;const high=Math.max(...s.players.map(p=>p.score));let tied=s.players.filter(p=>p.score===high);if(tied.length>1){const before=Math.max(...tied.map(p=>s.beforeEnd[s.players.indexOf(p)]));tied=tied.filter(p=>s.beforeEnd[s.players.indexOf(p)]===before);}s.winners=tied.map(p=>p.id);s.log.push(finisher?'The bag is empty and a player used their last tile.':'The table ended after two scoreless rounds.');}
 function advance(s){if(s.scoreless>=s.players.length*2){end(s,null);return;}do{s.turn=(s.turn+1)%s.players.length;if(s.players[s.turn].skip){s.players[s.turn].skip=false;s.log.push(s.players[s.turn].name+' loses this turn after an unsuccessful challenge.');}else break;}while(true);s.phase='playing';s.pending=null;s.challenge=null;}
 function accept(s){const pending=s.pending,p=s.players[pending.player];p.score+=pending.score;s.history.push({player:p.id,words:pending.words,score:pending.score,bingo:pending.bingo});s.log.push(p.name+' played '+pending.words.map(w=>w.text).join(' / ')+' for '+pending.score+'.');s.scoreless=pending.score>0?0:s.scoreless+1;draw(s,p);if(!s.bag.length&&!p.rack.length){end(s,p.id);return;}advance(s);}
+// Hub lobby settings: the dictionary mode goes through act() so its check runs; each roster seat's colour pick is set
+// directly (a pick may sit on a default colour another seat holds), and unpicked seats take the colours left over.
+export function configure(s,o,roster){
+ act(s,s.host,{type:'configure',dictionaryMode:o.dictionaryMode??'ospd'});
+ const picks=roster.map(r=>r.c?.color),used=new Set();
+ s.players.forEach((p,i)=>{if(PLAYER_COLORS.includes(picks[i])&&!used.has(picks[i])){p.color=picks[i];used.add(picks[i]);}else p.color=null;});
+ for(const p of s.players)p.color??=PLAYER_COLORS.find(c=>!s.players.some(q=>q.color===c));
+}
 export function act(s,id,a){backfillColors(s);const p=s.players.find(p=>p.id===id);check(p,'Unknown seat.');
  if(a.type==='restart'){check(id===s.host,'Only the host can reset the table.');check(s.phase==='over'||s.phase==='lobby','Finish the current game before resetting.');const n=createRoom(s.code,p.name,id);n.players=s.players.map(p=>({id:p.id,name:p.name,score:0,rack:[],skip:false,color:p.color}));for(const key of Object.keys(s))delete s[key];Object.assign(s,n);return;}
  if(a.type==='color'){check(s.phase==='lobby','Pick colours in the lobby.');check(PLAYER_COLORS.includes(a.color),'Choose a colour from the palette.');check(!s.players.some(q=>q!==p&&q.color===a.color),'That colour is taken.');p.color=a.color;return;}
