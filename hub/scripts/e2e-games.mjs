@@ -1,6 +1,7 @@
 // For each game running under `npm run dev -- <games>`: a lobby of the game's minimum size starts it with one Start,
-// every player redeems a ticket for a seat, and the table either begins by itself or (games marked "setup") waits in
-// its own lobby. Prints one line per game and exits non-zero if any failed.
+// every player redeems a ticket for a seat, and the table either begins by itself or (games with settings, marked
+// "setup") waits on its own setup screen. There, someone who joins the lobby late must get a seat at the table, or be
+// turned away from the lobby when the table is already full. Prints one line per game and exits non-zero if any failed.
 //   node scripts/e2e-games.mjs [game ...]
 // --bots N: the host plays alone with N lobby bots, and the table must show those bots.
 import fs from "node:fs";
@@ -14,10 +15,6 @@ const origins = JSON.parse(vars.match(/^GAME_ORIGINS=(.+)$/m)[1]);
 const list = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../public/games.json"), "utf8"));
 // --seats-only stops after every ticket is redeemed, for games whose table socket speaks its own protocol.
 const seatsOnly = process.argv.includes("--seats-only");
-// --settings: the host sets every option to a non-default value and each player picks a non-default look; the lobby
-// must carry them and the game must still start by itself.
-const withSettings = process.argv.includes("--settings");
-const other = (o) => (o.type === "toggle" ? !o.default : o.type === "number" ? (o.default + (o.step ?? 1) <= (o.max ?? Infinity) ? o.default + (o.step ?? 1) : o.default - (o.step ?? 1)) : (o.choices.find((c) => c.value !== o.default) ?? o.choices[0]).value);
 const botsAt = process.argv.indexOf("--bots"), bots = botsAt > 0 ? Number(process.argv[botsAt + 1]) : 0;
 const only = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--bots");
 const targets = list.filter((g) => g.party && origins[g.id] && (!only.length || only.includes(g.id)) && (!bots || g.bots));
@@ -59,27 +56,18 @@ for (const g of targets) {
     const host = await post(`${HUB}/api/party`, {}, { Cookie: cookie });
     const people = [host];
     // A game that saves progress seats only accounts, so its testers sign up; others join as guests.
-    for (let i = 1; i < n; i++) {
-      if (!g.saves) { people.push(await post(`${HUB}/api/party/${host.code}/join`, { name: `Tester ${i}` })); continue; }
+    const joinAs = async (i) => {
+      if (!g.saves) return post(`${HUB}/api/party/${host.code}/join`, { name: `Tester ${i}` });
       const r = await fetch(`${HUB}/api/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: `tester${i}${Date.now().toString(36).slice(-4)}`, password: "p" }) });
-      people.push(await post(`${HUB}/api/party/${host.code}/join`, {}, { Cookie: r.headers.get("set-cookie").split(";")[0] }));
-    }
+      return post(`${HUB}/api/party/${host.code}/join`, {}, { Cookie: r.headers.get("set-cookie").split(";")[0] });
+    };
+    for (let i = 1; i < n; i++) people.push(await joinAs(i));
     const lobbies = people.map((s) => listen(`ws://localhost:8787/api/party/${host.code}/socket?token=${s.token}`));
     open.push(...lobbies);
     await Promise.all(lobbies.map((l) => l.opened));
     await lobbies[0].until((m) => m.type === "state" && m.state.members.filter((x) => x.online).length === n, "everyone in the lobby");
     if (bots) lobbies[0].send({ type: "bots", n: bots });
     lobbies[0].send({ type: "pick", game: g.id });
-    if (withSettings) {
-      const example = (await import("./game-options.mjs")).partySettings(g.id)?.example;
-      const wanted = example ?? Object.fromEntries((g.options ?? []).map((o) => [o.key, other(o)]));
-      for (const [key, value] of Object.entries(wanted)) lobbies[0].send({ type: "option", key, value });
-      lobbies.forEach((l, i) => { for (const c of g.cosmetics ?? []) l.send({ type: "cosmetic", key: c.key, value: c.choices[(i + 1) % c.choices.length].value }); });
-      // What the hub should hold: the chosen values, with options hidden by "when" back at their defaults.
-      const expected = (await import("../src/games.js")).resolveOptions(g, wanted);
-      const seen = await lobbies[0].until((m) => m.type === "state" && Object.entries(expected).every(([k, v]) => m.state.options?.[k] === v), "the lobby to hold the chosen settings");
-      if (!seen) throw Error("settings not held");
-    }
     lobbies[0].send({ type: "start" });
     const frames = await Promise.all(lobbies.map((l) => l.until((m) => m.type === "state" && m.state.match?.ticket, "a ticket")));
     const err = lobbies[0].frames.find((m) => m.type === "error");
@@ -106,7 +94,18 @@ for (const g of targets) {
     }
     if (g.setup) {
       await tables[0].until((m) => m.type === "state", "the table");
-      console.log(`ok   ${g.id}: ${n} seated, waiting in its own setup (${phaseOf(tables[0].frames.find((m) => m.type === "state"))})`);
+      const phase = phaseOf(tables[0].frames.find((m) => m.type === "state"));
+      if (n + bots >= seats(g.players)[1]) {
+        const refused = await joinAs(n).then(() => null, (e) => e.message);
+        if (!/full/.test(refused ?? "")) throw Error(`a full setup table should turn lobby joins away, got ${refused ?? "a seat in the lobby"}`);
+        console.log(`ok   ${g.id}: ${n} seated in its own setup (${phase}); the full table turned a lobby join away`);
+      } else {
+        const late = listen(`ws://localhost:8787/api/party/${host.code}/socket?token=${(await joinAs(n)).token}`);
+        open.push(late);
+        const ticket = (await late.until((m) => m.type === "state" && m.state.match?.ticket, "a seat for the latecomer", 15000)).state.match.ticket;
+        const seat = await post(`${origin}/api/party/seat`, { token: ticket });
+        console.log(`ok   ${g.id}: ${n} seated in its own setup (${phase}); a latecomer joined the lobby and took a seat at table ${seat.code}`);
+      }
     } else {
       if (process.env.E2E_DEBUG) setTimeout(() => { const fr = tables[n - 1].frames; console.log(`${g.id} frames:`, fr.length, "types:", [...new Set(fr.map((m) => m.type ?? m.t))].join(","), "last:", JSON.stringify(fr.at(-1))?.slice(0, 300)); const st = fr.filter((m) => m.type === "state").at(-1)?.state ?? {}; console.log(`${g.id} keys:`, Object.keys(st).join(","), "| phases:", JSON.stringify({ phase: st.phase, game: st.game?.phase ?? (st.game ? "(game present)" : null), state: st.state?.phase ?? (st.state ? "(state present)" : null), stage: st.stage })); }, 8000);
       const started = await tables[n - 1].until((m) => m.type !== "error" && phaseOf(m) && phaseOf(m) !== "lobby", "the game to start by itself");

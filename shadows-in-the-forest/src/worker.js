@@ -59,9 +59,9 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
-    autoStart(this.record, this.online(), REALTIME.act);
+    autoStart(this.record, this.online(), this.E.act);
     this.syncLoop();
-    trackResult(this.record, REALTIME.result);
+    trackResult(this.record, this.E.result, { join: this.E.join });
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
@@ -115,11 +115,19 @@ export class Room {
         const t = await req.json();
         if (!this.record) this.record = { state: seatRoom(t, { createRoom: this.E.createRoom, join: this.E.join, addBot: (s) => this.E.act(s, s.host, { type: "addBot", level: t.bl }), configure: (s, o) => { this.E.act(s, s.host, { type: "mode", mode: o.mode }); this.E.act(s, s.host, { type: "settings", lampRatio: o.lampSpeed / 100 }); } }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
+        if (this.record.moved) return this.forwardToBoard(t);
         if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: this.E.join }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         await this.persist();
         return this.seat(t.you, token);
+      }
+      // Only another room of this Worker reaches "adopt" (the router never forwards it): a table moving to the board game.
+      if (action === "adopt") {
+        if (this.record) return json({ error: "A board game table already has this code. Start again from the lobby." }, 409);
+        this.record = await req.json();
+        await this.persist();
+        return json({ ok: true });
       }
       if (!this.record) return json({ error: "That table does not exist or has closed." }, 404);
       if (action === "join" || action === "resume") {
@@ -127,7 +135,7 @@ export class Room {
         const b = await req.json();
         if (action === "resume") {
           const id = this.record.sessions[await hash(String(b.token ?? ""))];
-          if (!id || !this.s.players.some((p) => p.id === id)) return json({ error: "This seat has expired." }, 403);
+          if (!id || !(this.record.moved || this.s.players.some((p) => p.id === id))) return json({ error: "This seat has expired." }, 403);
           return this.seat(id, b.token);
         }
         const name = cleanName(b.name);
@@ -143,12 +151,13 @@ export class Room {
       if (action === "socket") {
         if (req.headers.get("Upgrade")?.toLowerCase() !== "websocket") return json({ error: "WebSocket required" }, 426);
         const id = this.record.sessions[await hash(url.searchParams.get("token") ?? "")];
-        if (!id || !this.s.players.some((p) => p.id === id)) return json({ error: "This seat has expired." }, 403);
+        if (!id || !(this.record.moved || this.s.players.some((p) => p.id === id))) return json({ error: "This seat has expired." }, 403);
         for (const old of this.ctx.getWebSockets()) if (old.deserializeAttachment().id === id) old.close(4001, "Seat opened in another tab");
         const pair = new WebSocketPair();
         this.ctx.acceptWebSocket(pair[1]);
         pair[1].serializeAttachment({ id });
         this.record.emptyAt = null;
+        if (this.record.moved) { pair[1].send(JSON.stringify({ type: "moved", code: this.s.code })); return new Response(null, { status: 101, webSocket: pair[0] }); }
         await this.persist();
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
@@ -168,6 +177,7 @@ export class Room {
       this.rate.set(id, rate);
       if (++rate.n > 400) throw Error("Please slow down.");
       if (a?.type === "sync") return ws.send(this.frame(id));
+      if (a?.type === "board") return await this.moveToBoard(id);
       if (a?.type === "chat") {
         const text = String(a.text ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
         if (!text) return;
@@ -195,6 +205,33 @@ export class Room {
     } catch (e) {
       try { ws.send(JSON.stringify({ type: "error", message: e.message })); } catch {}
     }
+  }
+  // The host picks the original board game at the table's setup: the same people (with the same seats and session
+  // tokens) move to a board game room under this code, and every screen follows. This room then only points there.
+  async moveToBoard(id) {
+    const s = this.s;
+    if (this.E !== REALTIME || this.record.moved) throw Error("This table is already the board game.");
+    if (id !== s.host) throw Error("Only the host picks the game.");
+    if (s.phase !== "lobby") throw Error("Pick the board game before the night starts.");
+    if (s.bots?.length) throw Error("The board game has no bots. Remove the bots first.");
+    const order = [s.players.find((p) => p.id === s.host), ...s.players.filter((p) => p.id !== s.host)];
+    const board = BOARD.createRoom(s.code, order[0].name, order[0].id);
+    for (const p of order.slice(1)) BOARD.join(board, p.name, p.id);
+    const party = this.record.party;
+    const record = { state: board, sessions: this.record.sessions, emptyAt: Date.now(), ...(party ? { party: { m: party.m, g: party.g, auto: false, seq: 0, reported: false, outbox: [] } } : {}) };
+    const res = await this.env.BOARDS.get(this.env.BOARDS.idFromName(s.code)).fetch(new Request(`https://room/api/${s.code}/adopt`, { method: "POST", body: JSON.stringify(record) }));
+    if (!res.ok) throw Error((await res.json()).error);
+    this.record.moved = true;
+    if (party) this.record.party = { m: party.m };
+    await this.persist();
+    for (const w of this.ctx.getWebSockets()) try { w.send(JSON.stringify({ type: "moved", code: s.code })); } catch {}
+  }
+  // A lobby latecomer's ticket still arrives here after the move; the board game room seats them.
+  async forwardToBoard(t) {
+    const res = await this.env.BOARDS.get(this.env.BOARDS.idFromName(this.s.code)).fetch(new Request(`https://room/api/${this.s.code}/party`, { method: "POST", body: JSON.stringify(t) }));
+    const seat = await res.json();
+    if (res.ok) { this.record.sessions[await hash(seat.token)] = seat.id; await this.persist(); }
+    return json(seat, res.status);
   }
   async webSocketClose(ws) {
     try { ws.close(); } catch {}

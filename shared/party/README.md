@@ -65,19 +65,19 @@ The hub holds the master `PARTY_SECRET`. Each game holds only `gameKey(master, g
 - For Google sign-in, create an OAuth client (type Web application) in Google Cloud, add `https://<hub host>/api/auth/google/callback` as a redirect URI, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub. Without them the Google button stays hidden.
 - Deploy the hub first, since game deploys need the `boardgames` service to exist.
 
-## Lobby settings
+## Game settings and the setup screen
 
-Every game's setup happens in the hub lobby, so the table opens already set up and starts with the lobby's single Start.
+A game with any settings opens on **its own setup screen**. The lobby's Start opens the table there, and the table's host
+chooses the settings and presses the game's own Start. Every player at the table sees every setting and its value; only
+the host changes them (non-hosts see the controls disabled, never hidden). A game with no settings starts by itself.
 
 **Declare.** A game lists its settings in `<game>/party.json`:
 
 ```json
 {
-  "setup": false,
   "options": [
     { "key": "traders", "label": "Traders expansion", "type": "toggle", "default": false, "help": "Adds Trader tiles." },
-    { "key": "map", "label": "Map", "type": "choice", "default": "classic", "choices": [{ "value": "classic", "label": "Classic" }, { "value": "isles", "label": "Isles" }] },
-    { "key": "rounds", "label": "Rounds", "type": "number", "default": 3, "min": 1, "max": 5, "step": 1, "when": { "mode": "long" } }
+    { "key": "map", "label": "Map", "type": "choice", "default": "classic", "choices": [{ "value": "classic", "label": "Classic" }, { "value": "isles", "label": "Isles" }] }
   ],
   "cosmetics": [
     { "key": "color", "label": "Colour", "type": "choice", "unique": true, "choices": [{ "value": "red", "label": "Red", "swatch": "#d33" }] }
@@ -85,11 +85,16 @@ Every game's setup happens in the hub lobby, so the table opens already set up a
 }
 ```
 
-- `options` are the host's settings (expansions, modes, variants, rule toggles, round counts). Everyone in the lobby sees them; only the host changes them. `when` shows an option only while another option has that value.
-- `cosmetics` are each player's own picks (a colour, a chip, an avatar). Every player changes their own; `unique` stops two players taking the same one.
-- `setup: false` means everything the table's own setup screen offered is now in `party.json`, so the table starts by itself. Leave it out (or `true`) only if something still has to be chosen at the table.
-- `node hub/scripts/game-options.mjs` copies the file into `hub/public/games.json`; a hub test fails if they differ.
+`node hub/scripts/game-options.mjs` copies the file into `hub/public/games.json` and marks a game with any options or
+cosmetics `"setup": true`; a hub test fails if they differ. The ticket then has `a: false` and `o` holds the defaults.
+`seatRoom(ticket, { createRoom, join, addBot, configure })` seats the roster and the lobby's bots and calls
+`configure(state, ticket.o, ticket.r)`, which must not throw at a small table: people may still arrive.
 
-**Apply.** The hub sends the resolved values on the ticket: `ticket.o` is every option (the host's choice or the default) and `ticket.r[i].c` is that seat's picks. `seatRoom(ticket, { createRoom, join, addBot, configure })` calls `configure(state, ticket.o, ticket.r)` after seating the roster and the lobby's bots, before the auto-start. Apply settings through the engine's own actions where it has them (so every rule check still runs), and set per-seat picks on the seated players. A game that seats tickets without `seatRoom` does the same in its own party seating.
+**Latecomers.** While the table is on its setup screen, anyone who joins the lobby gets a ticket too, and the table seats
+them with `seatLate(record, ticket, { join, open })` until it is full or has begun. `open(state)` is true while the table
+shows its setup screen (`inSetup`, "phase is lobby", by default). Call `trackResult(record, result, { join, open })` after
+every change: besides results, it tells the hub when the table is "open", "full" (a trial `join` on a copy fails) or
+has "begun", so the hub knows whom to send and turns new lobby joins away while a setup table is full.
 
-**Bots.** Lobby bots arrive as `ticket.b` (count) and `ticket.bl` (level); they must be seated before `configure` and must play. Verify both with a test that seats a ticket with non-default options, picks and bots, auto-starts, and checks the state.
+**Bots.** Lobby bots arrive as `ticket.b` (count) and `ticket.bl` (level). They sit at the setup screen like everyone
+else and play once the host's own Start runs.

@@ -166,6 +166,16 @@ export function act(s, id, a, rng = Math.random) {
 }
 
 // The Seeker never sees a Shadowling the light has not touched.
+// Party stats: the Seeker against the Shadowlings.
+export function result(s) {
+  if (s.phase !== "over") return null;
+  const seeker = s.players[s.seeker].id;
+  return { kind: "versus", mode: "board", sides: [
+    { players: [seeker], place: s.winner === "seeker" ? 1 : 2 },
+    { players: s.players.filter((p) => p.id !== seeker).map((p) => p.id), place: s.winner === "shadows" ? 1 : 2 },
+  ] };
+}
+
 export function view(s, id, online = []) {
   const you = s.players.findIndex((p) => p.id === id), isSeeker = you === s.seeker && s.phase !== "lobby" && s.phase !== "over";
   const showSh = (x) => !isSeeker || x.frozen;

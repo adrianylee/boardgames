@@ -214,7 +214,7 @@
     "party": true,
     "setup": true,
     "options": [{"key":"mode","label":"Mode","type":"choice","default":"team","help":"Team: one player carries the lantern and the rest gather as Shadowlings. Solo: every shadow for itself.","choices":[{"value":"team","label":"Team"},{"value":"solo","label":"Solo"}]},{"key":"lampSpeed","label":"Lantern speed (% of a Shadowling)","type":"number","default":65,"min":50,"max":100,"step":5,"when":{"mode":"team"}}],
-    "boards": [{ "id": "team", "label": "Team", "modes": ["team"] }, { "id": "solo", "label": "Every shadow for itself", "modes": ["solo"] }],
+    "boards": [{ "id": "team", "label": "Team", "modes": ["team"] }, { "id": "solo", "label": "Every shadow for itself", "modes": ["solo"] }, { "id": "board", "label": "Board game", "modes": ["board"] }],
     "bots": true,
     "name": "Shadows in the Forest",
     "kind": "Hide & seek",

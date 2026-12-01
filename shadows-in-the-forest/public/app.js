@@ -14,12 +14,14 @@ function syncTabs() { document.querySelectorAll("[data-tab]").forEach((b) => b.c
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { homeMode = b.dataset.tab; localStorage.setItem("sf-mode", homeMode); syncTabs(); } });
 syncTabs();
 let pickedMode = false;
+// The host picked the board game: this seat moves to the board game room under the same code and token.
+function toBoard(code) { localStorage.setItem("sfb-seat-" + code, seat.token); location.replace("/board/?room=" + code); }
 function enter(j) { seat = j; room = j.code; localStorage.setItem(seatKey(j.code), j.token); history.replaceState(null, "", "/?room=" + j.code); connect(); }
 function connect() {
   clearTimeout(retryT); if (ws) { ws.onclose = ws.onmessage = null; try { ws.close(); } catch {} }
   const sock = (ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`));
   sock.onopen = () => { retry = 0; sentDir = null; };
-  sock.onmessage = (e) => { if (e.data === "pong") return; const m = JSON.parse(e.data); if (m.type === "state") onState(m.state); else if (m.type === "tick") onTick(m.state); else if (m.type === "error") toast(esc(m.message)); };
+  sock.onmessage = (e) => { if (e.data === "pong") return; const m = JSON.parse(e.data); if (m.type === "state") onState(m.state); else if (m.type === "tick") onTick(m.state); else if (m.type === "error") toast(esc(m.message)); else if (m.type === "moved") toBoard(m.code); };
   sock.onclose = (e) => { if (ws !== sock) return; if (e.code === 4001) return modal(`<h2>Seat opened elsewhere</h2><p>This seat is open in another tab.</p><div class="foot"><button class="btn primary" data-act="retake">Play here</button></div>`); retryT = setTimeout(connect, Math.min(8000, 600 * 2 ** retry++)); };
 }
 setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 15000);
@@ -471,7 +473,7 @@ function renderHud() {
     const n = S.players.length, isSolo = solo(), added = S.bots ?? [], full = n + added.length >= S.rules.maxContestants;
     if (!isSolo && lanternPick.startsWith("b:") && !added.some((b) => "b:" + b.id === lanternPick)) lanternPick = "";
     const field = n + added.length - (isSolo ? 0 : 1), auto = Math.max(0, S.rules.minShadows - field);
-    const modes = `<div class="row"><b>Mode</b><span class="seg">${[["team", "Team"], ["solo", "Every shadow for itself"]].map(([m, label]) => `<button data-mode="${m}" class="${S.mode === m ? "on" : ""}" ${S.isHost ? "" : "disabled"}>${label}</button>`).join("")}</span></div>`;
+    const modes = `<div class="row"><b>Mode</b><span class="seg">${[["team", "Team"], ["solo", "Every shadow for itself"]].map(([m, label]) => `<button data-mode="${m}" class="${S.mode === m ? "on" : ""}" ${S.isHost ? "" : "disabled"}>${label}</button>`).join("")}<button data-board ${S.isHost && !added.length ? "" : "disabled"} title="${added.length ? "The board game has no bots. Remove the bots to play it." : "The original turn-based board game, with dice and stepping stones"}">Board game</button></span></div>`;
     const speed = isSolo
       ? `<p class="note">The lantern starts at ${Math.round(S.rules.soloRatio * 100)}% of a Shadowling's speed and reaches full speed after ${S.rules.rampTime} seconds in the same hands.</p>`
       : `<div class="row"><b>Lantern speed</b><input type="range" id="speedSlider" min="50" max="100" step="5" value="${Math.round(S.rules.lampRatio * 100)}" ${S.isHost ? "" : "disabled"} style="width:150px;margin:0"><span class="note" id="speedVal" style="margin:0">${Math.round(S.rules.lampRatio * 100)}% of a Shadowling</span></div>`;
@@ -509,6 +511,7 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
 function modal(html) { $("#modalCard").innerHTML = html; $("#modal").hidden = false; }
 document.addEventListener("click", (e) => {
   const mb = e.target.closest("[data-mode]"); if (mb && !mb.disabled) return send({ type: "mode", mode: mb.dataset.mode });
+  const bb = e.target.closest("[data-board]"); if (bb && !bb.disabled) return send({ type: "board" });
   const lb = e.target.closest("[data-level]"); if (lb) return send({ type: "botLevel", id: lb.dataset.bot, level: lb.dataset.level });
   const rb = e.target.closest("[data-unbot]"); if (rb) return send({ type: "removeBot", id: rb.dataset.unbot });
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
