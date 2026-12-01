@@ -96,7 +96,7 @@ export class Room {
       if (action === "party") {
         const t = await req.json();
         // Pepper (the default game) seats six, so a bigger party opens on Hogshit, which seats ten.
-        const open = (c, name, id) => { const s = createRoom(c, name, id); if (t.r.length > MAX.pepper) s.options.mode = "hs"; return s; };
+        const open = (c, name, id) => { const s = createRoom(c, name, id); if (t.r.length + (t.b ?? 0) > MAX.pepper) s.options.mode = "hs"; return s; };
         if (!this.record) this.record = { state: seatRoom(t, { createRoom: open, join, addBot: (s) => act(s, s.host, { type: "addBot" }), configure }), sessions: {}, emptyAt: Date.now(), botAt: null, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: join }); if (no) return json({ error: no }, 403); }

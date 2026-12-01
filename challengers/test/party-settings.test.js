@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRoom, join, act, addBot, configure, view, waitingOn, robotDue, robotTick, COLORS } from '../src/room.js';
+import { createRoom, join, act, addBot, configure, view, waitingOn, robotDue, robotTick, result, COLORS, MAX_PLAYERS } from '../src/room.js';
 import { view as gameView, DEFS } from '../src/engine.js';
-import { seatRoom, autoStart } from '../../shared/party/server.js';
+import { seatRoom, seatLate, autoStart, trackResult } from '../../shared/party/server.js';
 
-const ticket = (o, c, b) => ({ m: 'm1', g: 'challengers', c: 'ABCD', r: [{ p: 'h', n: 'Host', c }], b, o, a: true });
+const ticket = (o, c, b) => ({ m: 'm1', g: 'challengers', c: 'ABCD', r: [{ p: 'h', n: 'Host', c }], b, o, a: false });
 const seat = (o, c = {}, b = 0) => seatRoom(ticket(o, c, b), { createRoom, join, addBot, configure });
-const started = (o, c, b) => { const record = { state: seat(o, c, b), party: { auto: true } }; autoStart(record, ['h'], act); return record.state; };
+const started = (o, c, b) => { const s = seat(o, c, b); act(s, 'h', { type: 'start' }); return s; };
 
 // The one human answers every deck-phase and match prompt with simple legal choices; the table plays the bots.
 function playOut(room) {
@@ -46,7 +46,7 @@ function playOut(room) {
 
 test('lobby bots become real seats that play their matches to the end of the tournament', () => {
   const room = started({ base: false, robotLevel: 3 }, {}, 2);
-  assert.equal(room.phase, 'game', 'no setup page: the tournament started');
+  assert.equal(room.phase, 'game', "the host's own Start began the tournament");
   const g = room.game;
   assert.deepEqual(g.players.map((p) => p.id.startsWith('bot-') ? 'bot' : p.id), ['h', 'bot', 'bot', 'robot'], '1 person + 2 bots; Robo-Crab only fills the odd seat');
   assert.equal(g.players.filter((p) => p.bot).length, 2);
@@ -82,4 +82,50 @@ test('with Trainers on, the person drafts a trainer while bots and the filler ro
   playOut(room);
   assert.equal(g.phase, 'over');
   assert.ok(g.players[0].trainer, 'the person kept a trainer');
+});
+
+const person = (i) => ({ p: i ? `u${i}` : 'h', n: `Player ${i + 1}`, c: {} });
+const full = (r, you, o = {}, b = 0) => ({ m: 'm1', g: 'challengers', c: 'ABCD', r, b, o, a: false, you });
+const table = (r, o, b) => ({ state: seatRoom(full(r, 'h', o, b), { createRoom, join, addBot, configure }), party: { m: 'm1', g: 'challengers', auto: false, seq: 0, outbox: [] } });
+
+test('the table opens on its setup screen with the hub bots seated, and nothing starts until the host does', () => {
+  const record = table([person(0)], { base: true, trainers: true }, 2);
+  autoStart(record, ['h'], act);
+  const s = record.state;
+  assert.equal(s.phase, 'lobby');
+  assert.equal(s.game, null);
+  assert.deepEqual(s.players.map((p) => !!p.bot), [false, true, true]);
+  assert.equal(view(s, 'h').players.filter((p) => p.bot).length, 2, 'every seat, bots included, is on the setup screen');
+  assert.equal(robotDue(s), false, 'bots wait for the host');
+  assert.deepEqual([s.opts.base, s.opts.trainers], [true, true], 'a player who is not the host sees the same settings');
+  assert.deepEqual(view(s, 'h').opts, view(s, s.players[1].id).opts);
+});
+
+test('a latecomer takes a seat beside the bots, and the whole table plays after the host starts', () => {
+  const r = [person(0)];
+  const record = table(r, {}, 1);
+  trackResult(record, result, { join });
+  r.push(person(1));
+  assert.equal(seatLate(record, full(r, 'u1'), { join }), null);
+  assert.deepEqual(record.state.players.map((p) => p.id === 'h' || p.id === 'u1' ? p.id : 'bot'), ['h', 'bot', 'u1']);
+  assert.throws(() => act(record.state, 'u1', { type: 'opts', opts: { base: true } }), /host/, 'only the host changes settings');
+  act(record.state, 'h', { type: 'start' });
+  const g = record.state.game;
+  assert.equal(g.players.filter((p) => p.bot).length, 1);
+  assert.deepEqual(g.players.map((p) => p.id.startsWith('bot-') ? 'bot' : p.id), ['h', 'bot', 'u1', 'robot'], 'the bot and the latecomer both hold real seats');
+});
+
+test('a full table refuses, and the table reports open, full and begun once each', () => {
+  const r = [person(0)];
+  const record = table(r, {}, 0);
+  trackResult(record, result, { join });
+  for (let i = 1; i < MAX_PLAYERS; i++) { r.push(person(i)); assert.equal(seatLate(record, full(r, `u${i}`), { join }), null); }
+  trackResult(record, result, { join });
+  r.push(person(MAX_PLAYERS));
+  assert.match(seatLate(record, full(r, `u${MAX_PLAYERS}`), { join }), /full/);
+  act(record.state, 'h', { type: 'start' });
+  assert.match(seatLate(record, full(r, `u${MAX_PLAYERS}`), { join }), /already started/);
+  trackResult(record, result, { join });
+  trackResult(record, result, { join });
+  assert.deepEqual(record.party.outbox.map((x) => x.table), ['open', 'full', 'begun']);
 });

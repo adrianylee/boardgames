@@ -30,6 +30,6 @@ test('party seat builds the council from the roster and reports the finished gam
  online.push('u1','u2','u3','u4','u5');await r.persist();assert.equal(r.s.phase,'lobby','a setup ticket leaves Start to the host');
  act(r.s,'u1',{type:'start'});
  for(let i=0;i<5;i++){act(r.s,lead(r.s),{type:'propose',team:['u1','u2']});for(const p of r.s.players)act(r.s,p.id,{type:'vote',approve:false});}
- await r.persist();await r.persist();assert.equal(reports.length,1);
- assert.deepEqual((await verify('k',reports[0])).result,result(r.s));
+ await r.persist();await r.persist();const results=[];for(const t of reports){const p=await verify('k',t);if(p.result)results.push(p);}assert.equal(results.length,1,'the table also reported open and begun');
+ assert.deepEqual(results[0].result,result(r.s));
 });
