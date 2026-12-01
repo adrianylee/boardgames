@@ -1,6 +1,6 @@
 /* Lobby column, game page, dialogs and the play view. Uses the hub's own palette from styles.css. */
 .wrap { max-width: 1480px; }
-.shell { display:grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 30px; align-items:start; }
+.shell { display:grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 30px; align-items:start; }
 .lobby { position:sticky; top:20px; padding-bottom:40px; }
 .grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .detail { display:none; padding-bottom:90px; animation: rise .4s cubic-bezier(.2,.7,.2,1) both; }
@@ -58,10 +58,10 @@
 .badge { font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
 .badge.quiet { color:var(--muted); }
 .bots-row { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:6px 0 10px; font-size:14px; }
-.bots-row span { flex:1; color:var(--muted); }
+.bots-row > span:first-child { flex:1; color:var(--muted); }
 .bots-row b { min-width:1.5em; text-align:center; }
 #grid .game.nobots { opacity:.4; filter:grayscale(1); }
-.bots-row .seg { display:inline-flex; margin-left:auto; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
+.bots-row .seg { display:inline-flex; flex:none; margin-left:auto; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
 .bots-row .seg button { font:inherit; font-size:12px; padding:3px 9px; background:none; border:0; color:var(--muted); cursor:pointer; }
 .bots-row .seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
 .rec { display:block; font:inherit; font-size:12px; color:var(--muted); background:none; border:0; padding:0; text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }

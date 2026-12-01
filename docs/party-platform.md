@@ -35,7 +35,7 @@ flowchart LR
 
 **Host.** Presses "Start a lobby" (right column), copies the invite link, waits for friends to appear in the member list, and clicks a card on the left to pick the game. Anyone else in the lobby who opens a game's page suggests it: "suggests <game>" appears under their name in the member list, and the host can click it to pick that game. Picking a game clears everyone's suggestion of it. The lobby panel then shows the game and either "Start <game>" or "Set up <game>" (see below). The host can remove people from the lobby.
 
-**Inside a game.** The shelf disappears and the game fills the page under one standard banner. The banner always shows the hub logo, the game's name, the lobby code, who is playing, the game's own buttons (rules, sound and so on, copied from the game's hidden top bar) and the way back to the lobby. Everything below the banner is the game exactly as it looks on its own site.
+**Inside a game.** The shelf disappears and the game fills the page under one standard banner, coloured in the game's own theme colour (its `theme` in `hub/public/games.json`, taken from the game's `<meta name="theme-color">` by `node hub/scripts/theme-colors.mjs`, with light or dark text chosen for contrast). Back in the lobby the banner is gone and the hub's own colours return. The banner always shows the hub logo, the game's name, the lobby code, who is playing, the game's own buttons (rules, sound and so on, copied from the game's hidden top bar) and the way back to the lobby. Everything below the banner is the game exactly as it looks on its own site.
 
 ## Accounts, usernames and passwords
 

@@ -38,3 +38,8 @@ for (const g of games) {
     assert.equal(engine.result(record.state), null, "no result right after the start");
   });
 }
+
+test("every lobby game's banner colour matches its own page", async () => {
+  const { themeOf } = await import("../scripts/theme-colors.mjs");
+  for (const g of games) assert.equal(g.theme, themeOf(g), `${g.id}: rerun node scripts/theme-colors.mjs`);
+});

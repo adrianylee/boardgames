@@ -387,14 +387,24 @@ function renderPlay() {
   $("#play").hidden = !playing;
   document.querySelector(".wrap").hidden = playing;
   document.documentElement.classList.toggle("in-game", playing);
-  if (!playing) { if (!m?.playing) { tableSrc = ""; $("#table").src = "about:blank"; barItems = []; barStatus = []; } return; }
+  if (!playing) { $("#banner").removeAttribute("style"); if (!m?.playing) { tableSrc = ""; $("#table").src = "about:blank"; barItems = []; barStatus = []; } return; }
   const g = games.get(m.game), src = `${origins[m.game]}/?ticket=${encodeURIComponent(m.ticket)}`;
   if (tableSrc !== src) { tableSrc = src; barItems = []; barStatus = []; $("#play-msg").hidden = true; $("#table").src = src; }
   renderBanner(g, m);
 }
 
+// The banner wears the game's own theme colour (games.json "theme"), with light or dark ink picked for contrast. The
+// overrides live on #banner only, and renderPlay drops them when the table closes, so the lobby keeps the hub's colours.
+function bannerTheme(hex) {
+  const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = hex.slice(1).match(/../g).map((h) => lin(parseInt(h, 16) / 255));
+  const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4, ink = dark ? "#fff" : "#1d1a16", tint = dark ? "255,255,255" : "0,0,0";
+  return `--card:${hex};--ink:${ink};--paper:${hex};--muted:rgba(${tint},.68);--line:rgba(${tint},.22);--mat:rgba(${tint},.12);background:${hex};color:${ink}`;
+}
+
 function renderBanner(g, m) {
   const p = party, host = p.you === p.host, v = m.vote;
+  if (/^#[0-9a-f]{6}$/i.test(g.theme ?? "")) $("#banner").setAttribute("style", bannerTheme(g.theme)); else $("#banner").removeAttribute("style");
   let lobby;
   if (m.over) lobby = host ? `<button class="bn primary" id="bn-lobby" type="button">Back to lobby</button>` : `<span class="bn-note">Game over. The host will bring everyone back.</span>`;
   else if (v) lobby = `<span class="bn-vote" role="status">Leave this game? ${v.yes} of ${v.need} needed</span>${v.mine === null ? `<button class="bn primary" data-vote="1" type="button">Leave</button><button class="bn" data-vote="0" type="button">Stay</button>` : `<span class="bn-note">You voted ${v.mine ? "leave" : "stay"}</span>`}`;

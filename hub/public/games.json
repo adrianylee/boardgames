@@ -11,6 +11,7 @@
     "time": "45 min",
     "url": "https://bean-table.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f6efdc,#e3d6b4)",
+    "theme": "#304c37",
     "cover": { "type": "image", "src": "covers/beananza.webp?v=2" }
   },
   {
@@ -24,6 +25,7 @@
     "time": "30 min",
     "url": "https://cryptobreak.beancryptomogul.workers.dev/",
     "bg": "#202122",
+    "theme": "#202122",
     "cover": { "type": "image", "src": "covers/decrypto.webp" }
   },
   {
@@ -37,6 +39,7 @@
     "time": "45 min",
     "url": "https://dice-mogul-2.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#bfe8ff,#7cc4f2)",
+    "theme": "#a9e1ff",
     "cover": { "type": "image", "src": "covers/machi-koro-2.webp" }
   },
   {
@@ -50,6 +53,7 @@
     "time": "45 min",
     "url": "https://quacks.beancryptomogul.workers.dev/",
     "bg": "#2a1745",
+    "theme": "#2a1745",
     "cover": { "type": "image", "src": "covers/quacks.webp" }
   },
   {
@@ -64,6 +68,7 @@
     "time": "25 min",
     "url": "https://wits-and-wagers.beancryptomogul.workers.dev/",
     "bg": "#eadfc6",
+    "theme": "#15382c",
     "cover": { "type": "image", "src": "covers/wits.webp" }
   },
   {
@@ -77,6 +82,7 @@
     "time": "45 min",
     "url": "https://ra.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(180deg,#fde9c2,#f1cc90)",
+    "theme": "#7d1d22",
     "cover": { "type": "image", "src": "covers/ra.webp" }
   },
   {
@@ -90,6 +96,7 @@
     "time": "30 min",
     "url": "https://sea-salt-and-paper.beancryptomogul.workers.dev/",
     "bg": "#c9a777",
+    "theme": "#c9a777",
     "cover": { "type": "image", "src": "covers/sea-salt-and-paper.webp" }
   },
   {
@@ -102,6 +109,7 @@
     "time": "40 min",
     "url": "https://azul.beancryptomogul.workers.dev/",
     "bg": "#efece6",
+    "theme": "#efece6",
     "cover": { "type": "image", "src": "covers/azul.webp" }
   },
   {
@@ -115,6 +123,7 @@
     "time": "45 min",
     "url": "https://cryptid.beancryptomogul.workers.dev/",
     "bg": "#2a1810",
+    "theme": "#0e1828",
     "cover": { "type": "image", "src": "covers/cryptid.webp" }
   },
   {
@@ -128,6 +137,7 @@
     "time": "30 min",
     "url": "https://bomb-busters.beancryptomogul.workers.dev/",
     "bg": "#f2efe8",
+    "theme": "#f2efe8",
     "cover": { "type": "image", "src": "bomb-busters.svg" }
   },
   {
@@ -142,6 +152,7 @@
     "time": "15 min",
     "url": "https://spot-it.beancryptomogul.workers.dev/",
     "bg": "#f4efe6",
+    "theme": "#f4efe6",
     "cover": { "type": "image", "src": "covers/spot-it.webp" }
   },
   {
@@ -154,6 +165,7 @@
     "time": "20 min",
     "url": "https://love-letter.beancryptomogul.workers.dev/",
     "bg": "#22362b",
+    "theme": "#22362b",
     "cover": { "type": "image", "src": "covers/love-letter.webp" }
   },
   {
@@ -166,6 +178,7 @@
     "time": "20 min",
     "url": "https://just-one.beancryptomogul.workers.dev/",
     "bg": "#b98a56",
+    "theme": "#b98a56",
     "cover": { "type": "image", "src": "covers/just-one.webp" }
   },
   {
@@ -179,6 +192,7 @@
     "time": "30 min",
     "url": "https://hot-streak.beancryptomogul.workers.dev/",
     "bg": "#f4ead6",
+    "theme": "#f4ead6",
     "cover": { "type": "image", "src": "hot-streak.svg" }
   },
   {
@@ -193,6 +207,7 @@
     "time": "20 min",
     "url": "https://shadows-in-the-forest.beancryptomogul.workers.dev/",
     "bg": "#a9ddd2",
+    "theme": "#2a3d4a",
     "cover": { "type": "image", "src": "shadows-in-the-forest.svg" }
   },
   {
@@ -205,6 +220,7 @@
     "time": "30 min",
     "url": "https://magical-athlete.beancryptomogul.workers.dev/",
     "bg": "#ffc72c",
+    "theme": "#ffc72c",
     "cover": { "type": "image", "src": "magical-athlete.svg" }
   },
   {
@@ -219,6 +235,7 @@
     "time": "30 min",
     "url": "https://cliffhoof.beancryptomogul.workers.dev/",
     "bg": "#101a3a",
+    "theme": "#9fcac4",
     "cover": { "type": "image", "src": "cliffhoof.svg" }
   },
   {
@@ -233,6 +250,7 @@
     "time": "20 min",
     "url": "https://last-call.beancryptomogul.workers.dev/",
     "bg": "#2a1608",
+    "theme": "#0b0705",
     "cover": { "type": "image", "src": "last-call.svg" }
   },
   {
@@ -246,6 +264,7 @@
     "time": "20 min",
     "url": "https://cactus-cards.beancryptomogul.workers.dev/",
     "bg": "#eef2ec",
+    "theme": "#ffffff",
     "cover": { "type": "image", "src": "cactus.svg" }
   },
   {
@@ -258,6 +277,7 @@
     "time": "15 min",
     "url": "https://egyptianratscrew.beancryptomogul.workers.dev/",
     "bg": "#174a3b",
+    "theme": "#f3e9d2",
     "cover": { "type": "image", "src": "covers/egyptian-rat-screw.webp" }
   },
   {
@@ -270,6 +290,7 @@
     "time": "15 min",
     "url": "https://thats-not-a-hat.beancryptomogul.workers.dev/",
     "bg": "#fbfaf6",
+    "theme": "#fbfaf6",
     "cover": { "type": "image", "src": "thats-not-a-hat.svg" }
   },
   {
@@ -282,6 +303,7 @@
     "time": "15 min",
     "url": "https://halli-galli.beancryptomogul.workers.dev/",
     "bg": "#c58c55",
+    "theme": "#c58c55",
     "cover": { "type": "image", "src": "covers/halli-galli.webp" }
   },
   {
@@ -294,6 +316,7 @@
     "time": "25 min",
     "url": "https://castle-combo.beancryptomogul.workers.dev/",
     "bg": "#6fb2df",
+    "theme": "#6fb2df",
     "cover": { "type": "image", "src": "covers/castle-combo.png" }
   },
   {
@@ -307,6 +330,7 @@
     "time": "30 min",
     "url": "https://faraway.beancryptomogul.workers.dev/",
     "bg": "#f3f0ea",
+    "theme": "#eceef3",
     "cover": { "type": "image", "src": "covers/faraway.webp" }
   },
   {
@@ -319,6 +343,7 @@
     "time": "15 min",
     "url": "https://gobblet.beancryptomogul.workers.dev/",
     "bg": "#1b1512",
+    "theme": "#1b1512",
     "cover": { "type": "image", "src": "covers/gobblet.webp" }
   },
   {
@@ -334,6 +359,7 @@
     "time": "20 min",
     "url": "https://no-thanks.beancryptomogul.workers.dev/",
     "bg": "#f2efe6",
+    "theme": "#f2efe6",
     "cover": {
       "type": "image",
       "src": "no-thanks.svg"
@@ -350,6 +376,7 @@
     "time": "30 min",
     "url": "https://wavelength.beancryptomogul.workers.dev/",
     "bg": "#ede7d8",
+    "theme": "#ffffff",
     "cover": {
       "type": "image",
       "src": "covers/wavelength.webp"
@@ -367,6 +394,7 @@
     "time": "60 min",
     "url": "https://scrabble.beancryptomogul.workers.dev/",
     "bg": "#d7c6a9",
+    "theme": "#ffffff",
     "cover": {
       "type": "image",
       "src": "covers/scrabble.webp"
@@ -383,6 +411,7 @@
     "time": "30 min",
     "url": "https://so-clover.beancryptomogul.workers.dev/",
     "bg": "#e4e9cf",
+    "theme": "#ffffff",
     "cover": {
       "type": "image",
       "src": "covers/so-clover.webp"
@@ -398,6 +427,7 @@
     "time": "20 min",
     "url": "https://the-mind.beancryptomogul.workers.dev/",
     "bg": "#e7e1d2",
+    "theme": "#0b1220",
     "cover": {
       "type": "image",
       "src": "covers/the-mind.webp"
@@ -416,6 +446,7 @@
     "time": "25 min",
     "url": "https://long-shot.beancryptomogul.workers.dev/",
     "bg": "#bfe3f2",
+    "theme": "#9fd0ea",
     "cover": { "type": "image", "src": "covers/long-shot.webp" }
   },
   {
@@ -430,6 +461,7 @@
     "time": "45 min",
     "url": "https://the-estates.beancryptomogul.workers.dev/",
     "bg": "#fbd98f",
+    "theme": "#f8b679",
     "cover": { "type": "image", "src": "covers/the-estates.webp" }
   },
   {
@@ -444,6 +476,7 @@
     "time": "30 min",
     "url": "https://king-of-tokyo.beancryptomogul.workers.dev/",
     "bg": "#120c2a",
+    "theme": "#0a0620",
     "cover": { "type": "image", "src": "king-of-tokyo.svg" }
   },
   {
@@ -457,6 +490,7 @@
     "time": "15 min",
     "url": "https://coup.beancryptomogul.workers.dev/",
     "bg": "#3b2a1c",
+    "theme": "#3b2a1c",
     "cover": { "type": "image", "src": "coup.svg" }
   },
   {
@@ -471,6 +505,7 @@
     "time": "45 min",
     "url": "https://ticket-to-ride.beancryptomogul.workers.dev/",
     "bg": "#ead6a6",
+    "theme": "#2a1d14",
     "cover": { "type": "image", "src": "covers/ticket-to-ride.webp" }
   },
   {
@@ -485,6 +520,7 @@
     "time": "20 min",
     "url": "https://kaiten-party.beancryptomogul.workers.dev/",
     "bg": "#24345a",
+    "theme": "#fbf4e6",
     "cover": { "type": "image", "src": "kaiten-party.svg" }
   },
   {
@@ -498,6 +534,7 @@
     "time": "90 min",
     "url": "https://catan.beancryptomogul.workers.dev/",
     "bg": "#4bb5d1",
+    "theme": "#4bb5d1",
     "cover": { "type": "image", "src": "covers/catan.webp" }
   },
   {
@@ -512,6 +549,7 @@
     "time": "60 min",
     "url": "https://architects.beancryptomogul.workers.dev",
     "bg": "#f3eee2",
+    "theme": "#f3eee2",
     "cover": { "type": "image", "src": "covers/architects.webp" }
   },
   {
@@ -526,6 +564,7 @@
     "time": "45 min",
     "url": "https://tiny-towns.beancryptomogul.workers.dev/",
     "bg": "#0a1317",
+    "theme": "#0e1a1f",
     "cover": { "type": "image", "src": "covers/tiny-towns.webp" }
   },
   {
@@ -538,6 +577,7 @@
     "time": "20 min",
     "url": "https://fake-artist.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f7f4ed,#e4dccd)",
+    "theme": "#f3efe7",
     "cover": { "type": "image", "src": "covers/fake-artist.webp" }
   },
   {
@@ -551,6 +591,7 @@
     "time": "20 min",
     "url": "https://dutch-blitz.beancryptomogul.workers.dev/",
     "bg": "#ffc72c",
+    "theme": "#ffc72c",
     "cover": { "type": "image", "src": "covers/dutch-blitz.webp" }
   },
   {
@@ -564,6 +605,7 @@
     "time": "30 min",
     "url": "https://great-dalmuti.beancryptomogul.workers.dev/",
     "bg": "#26101a",
+    "theme": "#2a0f1a",
     "cover": { "type": "image", "src": "covers/great-dalmuti.webp" }
   },
   {
@@ -578,6 +620,7 @@
     "url": "https://toybox-skirmish.beancryptomogul.workers.dev/",
     "dev": "Lots of bugs, in development",
     "bg": "#fbf8ef",
+    "theme": "#fbf8ef",
     "cover": { "type": "image", "src": "covers/toy-battle.webp" }
   },
   {
@@ -592,6 +635,7 @@
     "time": "40–70 min",
     "url": "https://featherfield.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(160deg,#f3f1e8,#d9e4ec)",
+    "theme": "#f3f1e8",
     "cover": { "type": "image", "src": "covers/featherfield.webp" }
   },
   {
@@ -606,6 +650,7 @@
     "url": "https://sandcastle-open.beancryptomogul.workers.dev/",
     "dev": "Lots of bugs, in development",
     "bg": "#f1d9a6",
+    "theme": "#bfe9f0",
     "cover": { "type": "image", "src": "covers/challengers.webp" }
   },
   {
@@ -620,6 +665,7 @@
     "time": "20 min",
     "url": "https://porkerface.beancryptomogul.workers.dev/",
     "bg": "#120a07",
+    "theme": "#120a07",
     "cover": { "type": "image", "src": "covers/porkerface.webp?v=4" }
   },
   {
@@ -635,6 +681,7 @@
     "time": "60 min",
     "url": "https://el-grande.beancryptomogul.workers.dev/",
     "bg": "linear-gradient(180deg,#d9a171,#014b61)",
+    "theme": "#0f1a2b",
     "cover": { "type": "image", "src": "covers/el-grande.webp" }
   },
   {
@@ -648,6 +695,7 @@
     "time": "30 min",
     "url": "https://the-crew-deep-sea.beancryptomogul.workers.dev/",
     "bg": "#06192a",
+    "theme": "#041826",
     "cover": { "type": "image", "src": "covers/the-crew.webp" }
   },
   {
@@ -662,6 +710,7 @@
     "time": "45 min",
     "url": "https://modern-art.beancryptomogul.workers.dev/?style=salon",
     "bg": "#e9e5da",
+    "theme": "#e9e5da",
     "cover": { "type": "image", "src": "covers/modern-art.svg" }
   },
   {
@@ -676,6 +725,7 @@
     "time": "30 min",
     "url": "https://avalon.beancryptomogul.workers.dev/?style=dossier",
     "bg": "#35261d",
+    "theme": "#35261d",
     "cover": { "type": "image", "src": "covers/avalon.svg" }
   },
   {
@@ -688,6 +738,7 @@
     "time": "20 min",
     "url": "https://dnup.beancryptomogul.workers.dev/",
     "bg": "#f3e8d3",
+    "theme": "#f3e8d3",
     "cover": { "type": "image", "src": "covers/dnup.webp" }
   },
   {
@@ -702,6 +753,7 @@
     "time": "90 min",
     "url": "https://voidwake.beancryptomogul.workers.dev/",
     "bg": "#0d0907",
+    "theme": "#03040a",
     "cover": { "type": "image", "src": "covers/voidwake.webp" }
   },
   {
@@ -717,6 +769,7 @@
     "time": "45 min",
     "url": "https://heat.beancryptomogul.workers.dev/",
     "bg": "#d6b56f",
+    "theme": "#9fd0ea",
     "cover": { "type": "image", "src": "covers/heat.webp" }
   },
   {
@@ -731,6 +784,7 @@
     "time": "30 min",
     "url": "https://splendor-spirits.beancryptomogul.workers.dev/",
     "bg": "#2a1a12",
+    "theme": "#1b110c",
     "cover": { "type": "image", "src": "covers/splendor.webp" }
   },
   {
@@ -744,6 +798,7 @@
     "time": "20 min",
     "url": "https://the-gang.beancryptomogul.workers.dev/",
     "bg": "#0a1414",
+    "theme": "#04070a",
     "cover": { "type": "image", "src": "covers/the-gang.webp" }
   }
 ]
