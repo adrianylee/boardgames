@@ -1,0 +1,33 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "mode",
+      "label": "Rio Grande rules",
+      "type": "choice",
+      "default": "base",
+      "choices": [
+        { "value": "base", "label": "Base game (3-5 players)" },
+        { "value": "expanded", "label": "Expansion (3-7 players)" }
+      ],
+      "help": "Six or seven players always play the expansion."
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "color",
+      "label": "Bean colour",
+      "type": "choice",
+      "unique": true,
+      "choices": [
+        { "value": "#db596b", "label": "Rose", "swatch": "#db596b" },
+        { "value": "#318fd3", "label": "Blue", "swatch": "#318fd3" },
+        { "value": "#b58b16", "label": "Gold", "swatch": "#b58b16" },
+        { "value": "#8f67d7", "label": "Violet", "swatch": "#8f67d7" },
+        { "value": "#249b80", "label": "Teal", "swatch": "#249b80" },
+        { "value": "#e17b32", "label": "Orange", "swatch": "#e17b32" },
+        { "value": "#d15da7", "label": "Pink", "swatch": "#d15da7" }
+      ]
+    }
+  ]
+}

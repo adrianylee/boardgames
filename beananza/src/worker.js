@@ -18,6 +18,18 @@ function cleanName(name) { requireThat(typeof name==='string','Enter your name.'
 async function body(request) { const raw=await request.text();requireThat(raw.length<=16384,'Request too large.');return JSON.parse(raw); }
 function originAllowed(request) { const origin=request.headers.get('Origin');return !origin||origin===new URL(request.url).origin; }
 export function chooseStartingPlayer(count,rng=random){return Math.floor(rng()*count);}
+function beginGame(next) {
+  next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.votes=null;next.autoTurn=null;next.reminder=null;next.celebration=null;next.marketKept=[];
+}
+// Table settings and bean colours chosen in the hub lobby (ticket.o, ticket.r[i].c); more than five players need the expansion.
+export function partyTable(t) {
+  const seats=t.r.length,mode=t.o?.mode==='expanded'||seats>5?'expanded':'base';
+  const settings={mode,seats,ruleset:RULESET};settingsValid(settings);
+  const players=[];
+  for(const p of t.r)players.push({id:p.p,name:p.n,color:PLAYER_COLORS.includes(p.c?.color)&&!players.some(q=>q.color===p.c.color)?p.c.color:null,tokenHash:'',ready:false,recent:[]});
+  for(const p of players)p.color??=playerColor(players);
+  return {settings,players};
+}
 export function roomCode() {
   let code='';
   while(code.length<4){
@@ -88,7 +100,16 @@ export class BeanRoom {
   onlinePlayers(exclude=null) {
     return new Set(this.liveSockets(exclude).map(ws=>ws.deserializeAttachment().pid));
   }
+  // The lobby's Start is the only Start: once every seat is filled and online, the table opens by itself (also after a rematch).
+  async autoStart(exclude=null) {
+    const r=this.room;
+    if(!r?.party?.auto||r.game||r.players.length!==r.settings.seats)return false;
+    const online=this.onlinePlayers(exclude);
+    if(!r.players.every(p=>online.has(p.id)))return false;
+    const next=structuredClone(r);beginGame(next);next.revision++;await this.save(next,exclude);return true;
+  }
   async updatePresence(exclude=null) {
+    if(await this.autoStart(exclude)){this.broadcast(exclude);return;}
     const votes=this.room?.votes;
     if(votes?.skip?.length||votes?.draw?.length||Object.keys(votes?.plantSkip??{}).length) {
       const next=structuredClone(this.room);
@@ -157,8 +178,7 @@ export class BeanRoom {
         if(path==='/party') {
           const t=await body(request);
           if(!this.room) {
-            const settings={mode:t.r.length>5?'expanded':'base',seats:t.r.length,ruleset:RULESET};settingsValid(settings);
-            const players=[];for(const p of t.r)players.push({id:p.p,name:p.n,color:playerColor(players),tokenHash:'',ready:false,recent:[]});
+            const {settings,players}=partyTable(t);
             await this.save({code:t.c,host:t.r[0].p,revision:1,settings,players,salt:secret(),passwordHash:null,game:null,chat:[],party:{m:t.m,g:t.g,auto:t.a!==false,seq:0,reported:false,outbox:[]}});
           }
           if(this.room.party?.m!==t.m)return json({error:'That room code is busy. Return to the lobby and start again.'},409);
@@ -229,7 +249,7 @@ export class BeanRoom {
           requireThat(!next.game||next.game.phase==='finished'&&me.inLobby,'Game already started.');me.ready=Boolean(action.ready);
         } else if(action.type==='start') {
           requireThat(p.id===next.host&&!next.game,'Only the host can start a lobby.');
-          next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.votes=null;next.autoTurn=null;next.reminder=null;next.celebration=null;next.marketKept=[];
+          beginGame(next);
         } else if(action.type==='kick') {
           requireThat(p.id===next.host&&!next.game&&action.player!==p.id,'Seats can only be removed by the host before a game.');
           requireThat(!next.party,'Seats at a lobby table come from the lobby.');
@@ -245,7 +265,7 @@ export class BeanRoom {
         this.markFinished(next);
         me.recent.push(b.id);me.recent=me.recent.slice(-80);
         if(action.type!=='chat')next.revision++;
-        await this.save(next);this.broadcast();return json({state:this.public(p.id)});
+        await this.save(next);await this.autoStart();this.broadcast();return json({state:this.public(p.id)});
       } catch(e) {return json({error:e.message},400);}
     });
   }

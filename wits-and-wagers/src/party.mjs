@@ -1,11 +1,14 @@
 // Party lobby glue for this table (shared/party/README.md): seats a room from a hub ticket, starts it on the lobby's
 // single Start and reports each finished game to the hub.
 import { verify, seatRoom, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
-import { GameError, MAX_PLAYERS, addPlayer, applyAction, newRoom, result } from './game/room.mjs';
+import { BET_SECONDS } from './game/rules.mjs';
+import { CATEGORY_WEIGHTS, DIFFICULTY_WEIGHTS } from './game/deck.mjs';
+import { COLOR_COUNT, DEFAULT_SETTINGS, GameError, MAX_PLAYERS, addPlayer, applyAction, newRoom, result } from './game/room.mjs';
 import { ROOM_CODE, cleanName, tokenHash } from './worker/identity.mjs';
 
 export const PARTY_SEAT = '/api/party/seat';
 
+const DEFAULT_ROUNDS = DEFAULT_SETTINGS.rounds;
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
 
 // The same ticket always yields the same credential, so a reloaded lobby page resumes its seat.
@@ -42,13 +45,40 @@ function seatPlayer(room, name, id, now) {
   return room;
 }
 
+const mix = (defaults, options, prefix, name) => Object.fromEntries(Object.keys(defaults).map((key) => [key, options[prefix + name(key)] ?? defaults[key]]));
+
+// Applies the hub lobby's settings and chip colours through the table's own settings action, so its validation runs.
+export function configureRoom(room, options, roster, now, deps) {
+  const settings = {
+    rounds: options.rounds ?? DEFAULT_ROUNDS, autoRounds: options.autoRounds !== false, guessSeconds: options.guessSeconds ?? DEFAULT_SETTINGS.guessSeconds,
+    pvp: options.pvp === true, questionChoices: options.questionChoices ?? DEFAULT_SETTINGS.questionChoices,
+    betSeconds: (options.pvp === true ? options.pvpBetSeconds : options.betSeconds) ?? BET_SECONDS[options.pvp === true ? 'pvp' : 'classic'],
+    categories: mix(CATEGORY_WEIGHTS, options, 'cat', (key) => key), difficulties: mix(DIFFICULTY_WEIGHTS, options, 'diff', (key) => key[0].toUpperCase() + key.slice(1)),
+  };
+  const host = room.players.find((p) => p.id === room.hostId);
+  try {
+    applyAction(room, host, { type: 'settings', settings }, now, deps);
+  } catch (error) {
+    if (!(error instanceof GameError)) throw error;
+    // A mix with every weight at zero (or no matching question) must not stop the table opening.
+    applyAction(room, host, { type: 'settings', settings: { ...settings, categories: undefined, difficulties: undefined } }, now, deps);
+  }
+  const picked = new Map(roster.filter((r) => Number.isInteger(r.c?.color)).map((r) => [r.p, r.c.color]));
+  for (const player of room.players) if (picked.has(player.id)) player.color = picked.get(player.id);
+  for (const player of room.players) {
+    if (picked.has(player.id) || !room.players.some((other) => other !== player && other.color === player.color && picked.has(other.id))) continue;
+    player.color = Array.from({ length: COLOR_COUNT }, (_, index) => index).find((index) => !room.players.some((other) => other !== player && other.color === index));
+  }
+}
+
 /** Returns the room this ticket seats, built from the roster the first time, with the ticket holder's credential set. */
-export function seatTicket(room, ticket, auth, now) {
+export function seatTicket(room, ticket, auth, now, deps = {}) {
   if (!room) {
     if (ticket.r.length > MAX_PLAYERS) throw new GameError(`This game seats up to ${MAX_PLAYERS} players.`);
     room = seatRoom(ticket, {
       createRoom: (code, name, id) => seatPlayer(newRoom(code.toUpperCase(), now), name, id, now),
       join: (table, name, id) => seatPlayer(table, name, id, now),
+      configure: (table, options, roster) => configureRoom(table, options, roster, now, deps),
     });
     room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
   }

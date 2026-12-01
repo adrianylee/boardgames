@@ -1,0 +1,324 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "autoRounds",
+      "label": "Rounds = twice the players",
+      "type": "toggle",
+      "default": true,
+      "help": "Sets the number of rounds to two per player."
+    },
+    {
+      "key": "rounds",
+      "label": "Rounds",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 60,
+      "step": 1,
+      "when": {
+        "autoRounds": false
+      }
+    },
+    {
+      "key": "guessSeconds",
+      "label": "Guess seconds",
+      "type": "number",
+      "default": 30,
+      "min": 15,
+      "max": 180,
+      "step": 1
+    },
+    {
+      "key": "pvp",
+      "label": "PVP brawl for the betting mats",
+      "type": "toggle",
+      "default": false,
+      "help": "Players carry their chips to the mats and brawl for a spot."
+    },
+    {
+      "key": "betSeconds",
+      "label": "Bet seconds",
+      "type": "number",
+      "default": 20,
+      "min": 15,
+      "max": 180,
+      "step": 1,
+      "when": {
+        "pvp": false
+      }
+    },
+    {
+      "key": "pvpBetSeconds",
+      "label": "Bet seconds",
+      "type": "number",
+      "default": 30,
+      "min": 15,
+      "max": 180,
+      "step": 1,
+      "when": {
+        "pvp": true
+      }
+    },
+    {
+      "key": "questionChoices",
+      "label": "Question choices",
+      "type": "choice",
+      "default": 2,
+      "choices": [
+        {
+          "value": 2,
+          "label": "2"
+        },
+        {
+          "value": 3,
+          "label": "3"
+        },
+        {
+          "value": 4,
+          "label": "4"
+        }
+      ]
+    },
+    {
+      "key": "catMusic",
+      "label": "Question mix: Music",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catCulture",
+      "label": "Question mix: Culture",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catSports",
+      "label": "Question mix: Sports",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catNBA",
+      "label": "Question mix: NBA",
+      "type": "number",
+      "default": 5,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catBusiness",
+      "label": "Question mix: Business",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catScience",
+      "label": "Question mix: Science",
+      "type": "number",
+      "default": 20,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catTechnology",
+      "label": "Question mix: Technology",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catEveryday",
+      "label": "Question mix: Everyday",
+      "type": "number",
+      "default": 15,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catGeography",
+      "label": "Question mix: Geography",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "catDemographics",
+      "label": "Question mix: Demographics",
+      "type": "number",
+      "default": 5,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight; set 0 to leave a category out."
+    },
+    {
+      "key": "diffEasy",
+      "label": "Difficulty mix: Easy",
+      "type": "number",
+      "default": 40,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight."
+    },
+    {
+      "key": "diffMedium",
+      "label": "Difficulty mix: Normal",
+      "type": "number",
+      "default": 50,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight."
+    },
+    {
+      "key": "diffHard",
+      "label": "Difficulty mix: Hard",
+      "type": "number",
+      "default": 10,
+      "min": 0,
+      "max": 100,
+      "step": 1,
+      "help": "Relative weight."
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "color",
+      "label": "Chip colour",
+      "type": "choice",
+      "unique": true,
+      "choices": [
+        {
+          "value": 0,
+          "label": "Coral",
+          "swatch": "#ff755e"
+        },
+        {
+          "value": 1,
+          "label": "Orange",
+          "swatch": "#ff8b24"
+        },
+        {
+          "value": 2,
+          "label": "Gold",
+          "swatch": "#edac00"
+        },
+        {
+          "value": 3,
+          "label": "Lemon",
+          "swatch": "#f7e94c"
+        },
+        {
+          "value": 4,
+          "label": "Chartreuse",
+          "swatch": "#b4dd2e"
+        },
+        {
+          "value": 5,
+          "label": "Fern",
+          "swatch": "#53c34a"
+        },
+        {
+          "value": 6,
+          "label": "Emerald",
+          "swatch": "#0dae70"
+        },
+        {
+          "value": 7,
+          "label": "Teal",
+          "swatch": "#049b9c"
+        },
+        {
+          "value": 8,
+          "label": "Mint",
+          "swatch": "#62e1b0"
+        },
+        {
+          "value": 9,
+          "label": "Cyan",
+          "swatch": "#39cbe9"
+        },
+        {
+          "value": 10,
+          "label": "Sky",
+          "swatch": "#6bb9fb"
+        },
+        {
+          "value": 11,
+          "label": "Blue",
+          "swatch": "#3479ee"
+        },
+        {
+          "value": 12,
+          "label": "Indigo",
+          "swatch": "#5553d4"
+        },
+        {
+          "value": 13,
+          "label": "Violet",
+          "swatch": "#a759e5"
+        },
+        {
+          "value": 14,
+          "label": "Lavender",
+          "swatch": "#b993f2"
+        },
+        {
+          "value": 15,
+          "label": "Magenta",
+          "swatch": "#d63b9c"
+        },
+        {
+          "value": 16,
+          "label": "Rose",
+          "swatch": "#f065a8"
+        },
+        {
+          "value": 17,
+          "label": "Peach",
+          "swatch": "#ffaf82"
+        },
+        {
+          "value": 18,
+          "label": "Copper",
+          "swatch": "#c86e38"
+        },
+        {
+          "value": 19,
+          "label": "Slate",
+          "swatch": "#738fa4"
+        }
+      ]
+    }
+  ]
+}
