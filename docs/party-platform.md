@@ -41,7 +41,7 @@ flowchart LR
 
 - **Sign in** and **Create account** are two tabs of one window. "Don't have an account? Create one" switches tabs.
 - **Usernames** are chosen by the player: 3 to 20 characters (letters, numbers, spaces, dots, dashes, underscores), and only one of each, ignoring capitals.
-- **Passwords** need at least 4 characters. The window suggests something easy to remember that isn't reused from another site. Passwords are never stored: the hub keeps a PBKDF2-SHA256 hash (100,000 rounds, a random salt per account).
+- **Passwords** can be any length (at least one character). The window suggests something easy to remember that isn't reused from another site. Passwords are never stored: the hub keeps a PBKDF2-SHA256 hash (100,000 rounds, a random salt per account).
 - **Forgot password?** asks for the username, the answer to "What is the Discord username of this site's creator?" (Twimposter, ignoring capitals and spaces) and a new password. A right answer sets the new password at once, signs that account out everywhere else and signs the player in. This is an honor system: anyone who knows the answer can reset any account, which suits private rooms among friends. The answer can be changed with a `RESET_ANSWER` setting on the hub.
 - **Settings** (the username button) changes the username at any time and the password (with the current one).
 - **Sessions** last 30 days in an HttpOnly cookie; the database keeps only a hash of the session token.
@@ -51,7 +51,7 @@ A username change shows up straight away in the current lobby and on every leade
 
 ## The admin account
 
-The first account created with the username **adrian** (the hub's `ADMIN_USERNAME` setting changes the name) becomes the site admin. Its password needs at least 10 characters, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
+The first account created with the username **adrian** (the hub's `ADMIN_USERNAME` setting changes the name) becomes the site admin. Its password can be any length like everyone else's, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
 
 - lists every registered player with when they joined, when they were last online and how many games they have on record (never passwords or their hashes), and deletes an account after a confirmation, which also removes its scores and signs it out;
 - changes the forgot-password answer, stored in the database so it takes effect without a redeploy;

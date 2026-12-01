@@ -82,7 +82,7 @@ function openAuth(tab) {
     up: `<h2 id="auth-title" class="sr-only">Create account</h2>
       <p class="sheet-note">An account lets you host lobbies and keeps your stats. Friends can join your lobby without one.</p>
       <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
-      <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required minlength="4">
+      <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required>
       <p class="hint">${EASY}</p>
       <p class="form-error" id="au-error" role="alert"></p>
       <button class="btn primary block" type="submit">Create account</button>
@@ -90,7 +90,7 @@ function openAuth(tab) {
     forgot: `<h2 id="auth-title">Reset your password</h2>
       <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
       <label for="au-answer">What is the Discord username of this site's creator?</label><input id="au-answer" name="answer" autocomplete="off" required>
-      <label for="au-pass">New password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required minlength="4">
+      <label for="au-pass">New password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required>
       <p class="hint">${EASY}</p>
       <p class="form-error" id="au-error" role="alert"></p>
       <button class="btn primary block" type="submit">Set new password</button>
@@ -122,7 +122,7 @@ function openSettings(welcome = false) {
   d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the username <b>${esc(me.username)}</b> from your Google name. Change it below if you like.</p>` : ""}
     <form id="acct" class="acct" novalidate>
       <label for="ac-name">Username</label><input id="ac-name" name="username" value="${esc(me.username)}" autocomplete="username" maxlength="20">
-      <label for="ac-new">${me.hasPassword ? "New password" : "Set a password"} <span class="opt">(leave blank to keep)</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password" minlength="4">
+      <label for="ac-new">${me.hasPassword ? "New password" : "Set a password"} <span class="opt">(leave blank to keep)</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password">
       ${me.hasPassword ? `<label for="ac-cur">Current password <span class="opt">(only needed to change your password)</span></label><input id="ac-cur" name="current" type="password" autocomplete="current-password">` : ""}
       <p class="hint">${EASY}</p>
       ${me.google ? `<p class="muted">Google sign-in is linked to this account.</p>` : googleOn ? `<p class="muted"><a class="link" href="/api/auth/google?next=/">Link Google sign-in</a></p>` : ""}

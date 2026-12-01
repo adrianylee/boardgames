@@ -21,9 +21,8 @@ async function pbkdf2(password, saltHex) {
 }
 const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 
-function checkPassword(pw, admin = false) {
-  const min = admin ? 10 : 4;
-  if (typeof pw !== "string" || pw.length < min || pw.length > 200) throw Error(admin ? "The admin account needs a password of at least 10 characters." : "Use a password of at least 4 characters.");
+function checkPassword(pw) {
+  if (typeof pw !== "string" || !pw || pw.length > 200) throw Error("Enter a password (up to 200 characters).");
 }
 const adminName = (env) => String(env.ADMIN_USERNAME ?? "adrian").toLowerCase();
 const setting = async (env, key) => (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first())?.value ?? null;
@@ -103,7 +102,7 @@ async function routes(req, env, url) {
   if (p === "/api/signup" && req.method === "POST") {
     const b = await body(), username = checkUsername(b.username);
     const claimsAdmin = username.toLowerCase() === adminName(env) && !(await env.DB.prepare("SELECT 1 FROM users WHERE is_admin = 1").first());
-    checkPassword(b.password, claimsAdmin);
+    checkPassword(b.password);
     const email = String(b.email ?? "").trim() || null;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error("That email address does not look right.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first()) return json({ error: "That username is taken." }, 409);
@@ -186,7 +185,7 @@ async function routes(req, env, url) {
     }
     if (b.email !== undefined) await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(String(b.email).trim() || null, user.id).run();
     if (b.password) {
-      checkPassword(b.password, user.admin);
+      checkPassword(b.password);
       const salt = newSalt();
       await env.DB.prepare("UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?").bind(await pbkdf2(b.password, salt), salt, user.id).run();
     }
