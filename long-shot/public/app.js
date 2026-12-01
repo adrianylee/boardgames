@@ -511,7 +511,7 @@ function lobbyHTML() {
       <span class="role">${p.host ? "host" : p.bot ? "bot" : p.online ? "" : "offline"}</span>${host && i !== S.you ? `<button class="btn sm" data-kick="${i}">Remove</button>` : ""}</li>`).join("")}</ol>
     <div class="opt"><h3>Horses <span>${host ? "pick a set for this race" : "the host picks"}</span></h3>${chips("set", ["random", "mix", ...SETS.map((x) => x.id)], (id) => SET_NAME[id], set, host)}<div class="hint">${setNote}</div></div>
     <div class="opt"><h3>Track event <span>from the expansion</span></h3>${chips("event", ["off", "random", ...EVENTS.map((e) => e.id)], (id) => (id === "off" ? "Off" : id === "random" ? "Random" : EVENT[id].name), event, host)}<div class="hint">${eventNote}</div></div>
-    ${host ? `<label class="check"><input type="checkbox" id="quickBots" ${S.options.quickBots ? "checked" : ""}> Bots play without pausing</label>` : ""}
+    <label class="check"><input type="checkbox" id="quickBots" ${S.options.quickBots ? "checked" : ""} ${host ? "" : "disabled"}> Bots play without pausing</label>
     <p class="hint">${k < 2 ? "Add a bot or share the link to get a second player. " : ""}${host ? "" : "Waiting for the host to start."}</p>
     <div class="row"><button class="btn" data-act="copy">Copy invite link</button>${host ? `<button class="btn" data-act="addBot" ${k >= 8 ? "disabled" : ""}>Add a bot</button>` : ""}<span class="spacer"></span></div>
     ${host ? `<button class="btn primary ${k >= 2 ? "pulse" : ""}" data-act="start" ${k < 2 ? "disabled" : ""}>Start the race</button>` : ""}`;

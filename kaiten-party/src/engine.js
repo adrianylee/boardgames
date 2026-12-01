@@ -375,9 +375,9 @@ export function botMoves(s, id, level, rng = Math.random) {
   return ranked([...new Set(p.hand)], value, level, rng, 1.2).map((c) => ({ type: "choose", card: c }));
 }
 
-// Lobby settings from the hub (shared/party/README.md). The menu the host chose is repaired to suit the table, since the
-// table starts by itself and a dish the diner count can't serve would leave it stuck: an unsuitable or duplicate dish
-// is swapped for the next suitable one in its course (and a repaired rulebook menu becomes Chef's choice).
+// Lobby settings from the hub (shared/party/README.md). The host's picked dishes are kept as chosen, and only an open
+// slot (a random menu, a duplicate) is filled with a dish this table can serve. Latecomers change the head count after
+// this runs, so Start checks the menu against the final table.
 export function configure(s, o, roster = []) {
   const host = s.host, n = s.players.length, any = o.anyCount === true;
   act(s, host, { type: "opts", opts: { rounds: o.rounds, pass: o.pass, gentle: o.gentle === true, hideScores: o.hideScores === true, anyCount: any } });
@@ -385,9 +385,9 @@ export function configure(s, o, roster = []) {
   const wanted = o.menu === "custom" ? ["nigiri", o.roll, o.appetizer1, o.appetizer2, o.appetizer3, o.special1, o.special2, o.dessert]
     : PRESETS[o.menu] ? PRESETS[o.menu].types : o.menu === "random" ? [] : PRESETS.first.types;
   const menu = Object.entries(CATEGORIES).flatMap(([cat, c]) => {
-    const pool = Object.keys(TYPES).filter((k) => TYPES[k].cat === cat && ok(k));
-    const picked = [...new Set(wanted)].filter((k) => pool.includes(k));
-    return [...picked, ...shuffle(pool.filter((k) => !picked.includes(k)), Math.random)].slice(0, c.pick);
+    const all = Object.keys(TYPES).filter((k) => TYPES[k].cat === cat);
+    const picked = [...new Set(wanted)].filter((k) => all.includes(k));
+    return [...picked, ...shuffle(all.filter((k) => ok(k) && !picked.includes(k)), Math.random)].slice(0, c.pick);
   });
   const same = PRESETS[o.menu] && menu.length === wanted.length && menu.every((k) => wanted.includes(k));
   act(s, host, { type: "opts", opts: same ? { preset: o.menu } : { menu } });

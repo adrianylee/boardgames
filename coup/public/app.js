@@ -294,8 +294,8 @@ function renderLobby() {
   put($('#casefile'), `<h2>CASE ${esc(s.code)} · ROSTER</h2>
     <p>${s.players.length} of 6 agents on file. Each begins with two sealed files and two tokens. In a two-player game the first agent starts with one token.</p>
     <ul class="roster">${s.players.map((p, i) => `<li class="${p.online ? '' : 'off'}">${String(i + 1).padStart(2, '0')} · ${N(p)}<small>${[p.id === s.me && 'YOU', p.id === s.host && 'HOST', !p.online && 'AWAY'].filter(Boolean).join(' · ')}</small></li>`).join('')}</ul>
-    ${host ? `<label><input id="variant" type="checkbox" ${s.variant ? 'checked' : ''}> Two-player draft variant. Choose one file, then draw one.</label>
-      <div class="ctl"><button class="pbtn solid" data-cmd="start" ${s.players.length < 2 ? 'disabled' : ''}>DEAL THE FILES</button><button class="pbtn" data-cmd="copy">COPY INVITE</button></div>
+    <label><input id="variant" type="checkbox" ${s.variant ? 'checked' : ''} ${host ? '' : 'disabled'}> Two-player draft variant. Choose one file, then draw one.</label>
+    ${host ? `<div class="ctl"><button class="pbtn solid" data-cmd="start" ${s.players.length < 2 ? 'disabled' : ''}>DEAL THE FILES</button><button class="pbtn" data-cmd="copy">COPY INVITE</button></div>
       ${s.players.length < 2 ? '<p>Invite at least one rival with the case number or the invite link.</p>' : ''}`
       : `<p>Waiting for the host to deal<span class="dots"></span></p><div class="ctl"><button class="pbtn" data-cmd="copy">COPY INVITE</button></div>`}`);
   renderChat();
