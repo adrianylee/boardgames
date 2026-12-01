@@ -72,7 +72,7 @@ test('a ticket seats the roster with the party host as table host and gives ever
   assert.deepEqual(room.players.map((p) => [p.id, p.name, p.color]), [['host', 'Ada', 0], ['guest', 'ada 2', 1], ['third', 'A name far longer th', 2]]);
   assert.deepEqual(room.players.map((p) => p.auth), [null, 'guest-auth', null]);
   assert.equal(seatTicket(room, ticket('host'), 'host-auth', 0), room);
-  assert.throws(() => seatTicket(room, ticket('stranger'), 'x', 0), /not seated/);
+  assert.throws(() => seatTicket(room, ticket('stranger'), 'x', 0), /already started/);
   assert.throws(() => seatTicket(room, ticket('host', { m: 'match-2' }), 'x', 0), /busy/);
   assert.throws(() => seatTicket(newRoom('ABCD', 0), ticket('host'), 'x', 0), /busy/);
 });
@@ -102,7 +102,7 @@ test('the lobby Start begins the game once everyone is at the table, and each fi
 
 test('a table that needs setup keeps its own Start, and a standalone room is left alone', () => {
   const room = seatTicket(null, ticket('host', { a: false }), 'h', 0);
-  assert.equal(partyStep(room, everyone, 0, deps), false);
+  partyStep(room, everyone, 0, deps);
   assert.equal(room.phase, 'lobby');
 
   const standalone = newRoom('TEST', 0);

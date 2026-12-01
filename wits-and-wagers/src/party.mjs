@@ -1,6 +1,6 @@
 // Party lobby glue for this table (shared/party/README.md): seats a room from a hub ticket, starts it on the lobby's
 // single Start and reports each finished game to the hub.
-import { verify, seatRoom, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
 import { BET_SECONDS } from './game/rules.mjs';
 import { CATEGORY_WEIGHTS, DIFFICULTY_WEIGHTS } from './game/deck.mjs';
 import { COLOR_COUNT, DEFAULT_SETTINGS, GameError, MAX_PLAYERS, addPlayer, applyAction, newRoom, result } from './game/room.mjs';
@@ -83,8 +83,14 @@ export function seatTicket(room, ticket, auth, now, deps = {}) {
     room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
   }
   if (room.party?.m !== ticket.m) throw new GameError('That room code is busy. Return to the lobby and start again.', 409);
+  if (!room.players.some((p) => p.id === ticket.you && !p.left)) {
+    const no = seatLate({ party: room.party, state: room }, ticket, { join: (table, name, id) => seatPlayer(table, name, id, now) });
+    if (no) throw new GameError(no, 403);
+    const color = ticket.r.find((r) => r.p === ticket.you)?.c?.color;
+    const mine = room.players.at(-1);
+    if (Number.isInteger(color) && !room.players.some((p) => !p.left && p.color === color)) mine.color = color;
+  }
   const player = room.players.find((p) => p.id === ticket.you && !p.left);
-  if (!player) throw new GameError('You are not seated in this game.', 403);
   player.auth = auth;
   return room;
 }
@@ -101,7 +107,7 @@ export function partyStep(room, online, now, deps) {
   const started = record.state !== room;
   // autoStart works on a copy; callers keep broadcasting this room object.
   if (started) Object.assign(room, record.state);
-  trackResult({ party: room.party, state: room }, result);
+  trackResult({ party: room.party, state: room }, result, { join: (table, name, id) => seatPlayer(table, name, id, now) });
   return started || progress(room.party) !== before;
 }
 
