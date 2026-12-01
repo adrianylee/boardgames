@@ -2,7 +2,7 @@
 // seated before anyone connects, each with a resume token their lobby page hands to the client, and the table's
 // finished game is reported once as the hub's standard Result.
 import { cleanName, parseClientMessage, randomRoomCode } from './net/protocol.js';
-import { verify, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatLate, trackResult, flushResults } from '../../shared/party/server.js';
 
 /** Leaderboards keep each game apart; variants (Devil, Traditional) are house rules of the same game. */
 export const MODE_SLUGS = Object.freeze({ deck: 'cards', dice: 'dice', auction: 'gilded-bid' });
@@ -22,6 +22,26 @@ export function seatRoster(room, roster) {
   }
   return ids;
 }
+
+/**
+ * Seats a lobby member who arrives while the table is still in setup: offline like the roster, with a resume token,
+ * recording who holds the seat in `ids`. A table with no empty seat is full, since bots count as seated.
+ */
+export function seatLatecomer(room, ids, name, id) {
+  if (!room.seats.some((x) => x.kind === 'empty')) throw new Error('This table is full.');
+  const s = room.openSeat();
+  room.seats[s] = { kind: 'human', name: cleanName(name) || `Player ${s + 1}`, clientId: null, resumeToken: room.mint(), connected: false, ready: false, left: false };
+  ids[s] = id;
+  room.broadcastLobby();
+}
+
+/** The same limit on a saved table, which is what the hub is told about. */
+const hasEmptySeat = (saved) => {
+  if (!saved.seats.some((x) => x.kind === 'empty')) throw new Error('This table is full.');
+};
+
+/** Seats `ticket.you` at a table still in setup. Returns null when seated, otherwise why not. */
+export const seatLateTicket = (room, party, ticket) => seatLate({ party, state: room }, ticket, { join: (table, name, id) => seatLatecomer(table, party.ids, name, id) });
 
 /**
  * The hub Result for a saved Room plus the roster id by seat (`ids`), or null until a game has finished. Uses the
@@ -92,6 +112,6 @@ export function isStranger(room, clientId, raw) {
 
 /** Queues the finished game's Result and delivers it through the hub's service binding (shared/party/server.js). */
 export function track(party, saved) {
-  trackResult({ state: { ...saved, ids: party.ids }, party }, result);
+  trackResult({ state: { ...saved, ids: party.ids }, party }, result, { join: hasEmptySeat });
 }
 export const flush = (party, env) => flushResults({ party }, env);
