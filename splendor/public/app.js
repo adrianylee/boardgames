@@ -58,8 +58,13 @@ function enter(j) {
 function connect() {
   const sock = (ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`));
   let ping = null;
-  sock.onopen = () => { connected = true; ping = setInterval(() => sock.readyState === 1 && sock.send('ping'), 25000); renderTop(); };
+  heard = Date.now();
+  sock.onopen = () => {
+    connected = true; renderTop();
+    ping = setInterval(() => { if (Date.now() - heard > 60000) return revive(); if (sock.readyState === 1) sock.send('ping'); }, 20000);
+  };
   sock.onmessage = (m) => {
+    heard = Date.now();
     if (m.data === 'pong') return;
     const msg = JSON.parse(m.data);
     if (msg.type === 'state') onFrame(msg.state);
@@ -75,8 +80,18 @@ function connect() {
     setTimeout(() => { if (ws === sock) connect(); }, 1200);
   };
 }
+// A socket can die without a close event (a sleeping laptop, a restarted room). Open a fresh one;
+// the old one's close is ignored because it is no longer `ws`, and the server sends the full table on connect.
+let heard = 0, moveCheck = 0;
+function revive() { const old = ws; connect(); try { old?.close(3000); } catch {} }
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); };
-const move = (action) => { ui.sel = []; ui.cardSel = null; ui.ret = {}; send({ type: 'move', action }); };
+function move(action) {
+  ui.sel = []; ui.cardSel = null; ui.ret = {};
+  send({ type: 'move', action });
+  const seq = S.seq;
+  clearTimeout(moveCheck);
+  moveCheck = setTimeout(() => { if (S?.seq === seq && Date.now() - heard > 4000) revive(); }, 5000);
+}
 
 // ---------- landing ----------
 const cleanCode = (v) => { const m = String(v).match(/[?&]room=([A-Za-z]{4})/); return (m ? m[1] : String(v)).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); };

@@ -117,12 +117,13 @@ await shot(ana, '06-recipe-hover');
 await ana.page.mouse.move(5, 5);
 
 const pages = [ana, ben, cai];
-let moves = 0, reloaded = false, nudged = false;
+let moves = 0, reloaded = false, nudged = false, stalls = 0;
 const seen = new Set();
 while (true) {
   const states = await Promise.all(pages.map(S));
   if (states[0].phase === 'over') break;
   const i = states.findIndex((s) => s.phase === 'play' && s.game.current === s.you);
+  if (i < 0) { await sleep(100); continue; }
   const p = pages[i], s = states[i];
   await p.page.waitForFunction(() => !window.__bar.busy);
   const fresh = await S(p);
@@ -137,8 +138,11 @@ while (true) {
   const a = choose(fresh, Math.random, 0.12);
   assert.ok(a, 'the current seat has a move');
   await play(p, a);
-  try { await p.page.waitForFunction((seq) => window.__bar.S.seq > seq, fresh.seq, { timeout: 15000 }); }
-  catch { await shot(p, 'stuck'); throw Error(`${p.name} could not play ${JSON.stringify(a)} (busy ${await p.page.evaluate(() => window.__bar.busy)}): ${await p.page.locator('#prompt').textContent()} ${errors.join(' | ')}\nseqs ${JSON.stringify(await Promise.all(pages.map(async (q) => (await S(q)).seq)))} from ${fresh.seq}\n${wire.slice(-14).join('\n')}`); }
+  try { await p.page.waitForFunction((seq) => window.__bar.S.seq > seq, fresh.seq, { timeout: 12000 }); }
+  catch {
+    // The client reopens a silent socket after 5 s; a person would then click again, so the loop retries the turn.
+    if (++stalls <= 3) { wire.push(`${p.name} stalled on ${JSON.stringify(a)}; retrying`); continue; }
+    await shot(p, 'stuck'); throw Error(`${p.name} could not play ${JSON.stringify(a)} (busy ${await p.page.evaluate(() => window.__bar.busy)}): ${await p.page.locator('#prompt').textContent()} ${errors.join(' | ')}\nseqs ${JSON.stringify(await Promise.all(pages.map(async (q) => (await S(q)).seq)))} from ${fresh.seq}\n${wire.slice(-14).join('\n')}`); }
   seen.add(a.type);
   moves++;
   if (a.type === 'returnTokens' && !seen.has('shot-return')) seen.add('shot-return');
@@ -177,5 +181,6 @@ await shot(cai, '11-rematch');
 
 ok(errors.length === 0, `no console errors${errors.length ? ': ' + errors.join(' | ') : ''}`);
 console.log(results.map((r) => 'ok ' + r).join('\n'));
-console.log(`moves clicked: ${moves}`);
+console.log(`moves clicked: ${moves}, stalled turns retried: ${stalls}`);
+if (stalls) console.log(wire.filter((w) => w.includes('stalled')).join('\n'));
 await browser.close();
