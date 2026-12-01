@@ -67,7 +67,7 @@ function start(s){
  const roles=shuffle(roleList(s.config,s.players.length));
  if(has(s,'plots')){const size=s.players.length<=6?7:15;check(s.config.plotDeck.length===size&&s.config.plotDeck.every(k=>PLOTS[k]),`Plot cards require a ${size}-card deck composition in lobby settings.`);}
  s.players.forEach((p,i)=>Object.assign(p,{role:roles[i],team:ROLES[roles[i]].team,assassin:roles[i]===s.config.assassinRole,information:[],plots:[],messages:0,roguePlayed:0,publicRole:null}));
- s.leader=Math.floor(Math.random()*s.players.length);s.initialLeader=s.leader;s.quest=0;s.rejects=0;s.history=[];s.team=[];s.votes={};s.cards={};s.window=null;s.log=[];s.goodMessages=0;s.evilMessages=0;s.leadLocked=false;s.loyaltyChecks=[];
+ s.leader=Math.floor(Math.random()*s.players.length);s.initialLeader=s.leader;s.quest=0;s.rejects=0;s.history=[];s.team=[];s.votes={};s.cards={};s.window=null;s.log=[];s.goodMessages=0;s.evilMessages=0;s.leadLocked=false;s.loyaltyChecks=[];s.record=[];
  s.plotDeck=has(s,'plots')?shuffle(s.config.plotDeck.map((kind,i)=>({kind,id:`plot-${i}`}))):[];
  s.lady=has(s,'lady')?s.players[(s.leader+s.players.length-1)%s.players.length].id:null;s.ladyHolders=s.lady?[s.lady]:[];
  for(const p of s.players){
@@ -140,7 +140,7 @@ function apply(s,id,a){
   check(Array.isArray(cfg.plotDeck)&&cfg.plotDeck.every(k=>PLOTS[k]),'Unknown Plot card.');roleList(cfg,Math.max(5,s.players.length),s.players.length<5);s.config=copy(cfg);return;
  }
  if(a.type==='start'){check(s.phase==='lobby'&&id===s.host,'Only the host can start.');start(s);return;}
- if(a.type==='restart'){check(s.phase==='over'&&id===s.host,'Only the host can reopen a finished game.');const n=createRoom(s.code,p.name,id);n.players=s.players.map(({id,name})=>({id,name}));n.config=copy(s.config);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n);return;}
+ if(a.type==='restart'){check(s.phase==='over'&&id===s.host,'Only the host can reopen a finished game.');const n=createRoom(s.code,p.name,id);n.players=s.players.map(({id,name,bot})=>bot?{id,name,bot}:{id,name});n.config=copy(s.config);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,n);return;}
  if(a.type==='distribute'){
   check(s.phase==='plot-distribute'&&id===leader(s),'The Leader distributes Plot cards.');const i=s.pendingPlots.findIndex(c=>c.id===a.card);check(i>=0,'Choose a drawn Plot card.');check(player(s,a.target)&&a.target!==id,'Give the card to another player.');
   const [card]=s.pendingPlots.splice(i,1);log(s,`${p.name} gives ${PLOTS[card.kind].name} to ${player(s,a.target).name}.`);
@@ -173,7 +173,7 @@ function apply(s,id,a){
   check(['charge-vote','vote'].includes(s.phase),'No Team vote is pending.');check(!(id in s.votes),'You have already voted.');check(typeof a.approve==='boolean','Choose approve or reject.');
   if(s.phase==='charge-vote')check(s.chargeOwners.includes(id),'Charge holders must vote first.');s.votes[id]=a.approve;
   if(s.phase==='charge-vote'&&s.chargeOwners.every(t=>t in s.votes)){s.chargeVotes=Object.fromEntries(s.chargeOwners.map(t=>[t,s.votes[t]]));s.phase='vote';}
-  if(s.players.every(p=>p.id in s.votes)){s.lastVote=copy(s.votes);s.chargeVotes={};s.leadLocked=false;const approved=Object.values(s.votes).filter(Boolean).length>s.players.length/2;
+  if(s.players.every(p=>p.id in s.votes)){s.lastVote=copy(s.votes);s.chargeVotes={};s.leadLocked=false;const approved=Object.values(s.votes).filter(Boolean).length>s.players.length/2;(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});(s.record??=[]).push({quest:s.quest,leader:leader(s),team:[...s.team],votes:copy(s.votes),approved,rejects:s.rejects});
    if(approved){log(s,'The Team is approved.');s.cards={};s.trapped=null;s.watch=null;beginWindow(s,'approved');}else reject(s);
   }return;
  }
@@ -240,3 +240,197 @@ export function view(s,id,online=[]){
 }
 // Party stats: the engine's winners (the winning team, minus Rogues who did not meet their own goal) share first place.
 export function result(s){if(s.phase!=='over')return null;const losers=s.players.filter(p=>!s.winners.includes(p.id)).map(p=>p.id);return {kind:'versus',mode:null,sides:[{players:[...s.winners],place:1},...(losers.length?[{players:losers,place:2}]:[])]};}
+
+
+
+
+
+
+
+// Bots. A bot's model of the table is one number per seat: the chance that seat is Evil. Every way of dealing the
+// Evil seats that fits what the viewer's role legitimately knows is a hypothesis. Each is weighted by how well it
+// explains the public record (quest results, who proposed what, who voted how) and by the viewer's loyalty checks.
+// Nothing is stored: the beliefs are recomputed from the state on every call.
+const BOT={pFail:0.7,voteTemper:0.6,evilApprove:[0.85,0.3],goodApprove:[0.45,0.8],evilLeadsEvil:0.85,merlinUse:[0.6,0.25],assassinNoise:1,slack:[0.25,0],voteNoise:0.4,teamNoise:0.5,evilVote:[0.92,0.3],normalVote:[0.65,0.55],normalExtra:0.6,normalFail:0.6};
+const HIDDEN_EVIL=['oberon','evilRogue'];
+const popcount=m=>{let c=0;for(;m;m>>=1)c+=m&1;return c;};
+const choose=(n,k)=>k<0||k>n?0:k===0?1:choose(n-1,k-1)*n/k;
+const seatBit=(s,id)=>1<<s.players.findIndex(p=>p.id===id);
+const teamBits=(s,ids)=>ids.reduce((m,id)=>m|seatBit(s,id),0);
+const evilTotal=s=>s.players.length-GOOD_COUNTS[s.players.length];
+
+function knowledge(s,id){
+ const k={must:0,never:0,one:0};if(!id)return k;
+ const p=player(s,id),others=s.players.filter(q=>q.id!==id);
+ if(p.team==='evil'){
+  k.must|=seatBit(s,id);
+  if(!HIDDEN_EVIL.includes(p.role))for(const q of others)if(q.team==='evil'&&!HIDDEN_EVIL.includes(q.role))k.must|=seatBit(s,q.id);
+  return k;
+ }
+ k.never|=seatBit(s,id);
+ if(p.role==='merlin')for(const q of others)if(q.team==='evil'&&q.role!=='mordred'&&q.role!=='evilRogue')k.must|=seatBit(s,q.id);
+ if(p.role==='percival'){
+  const pair=others.filter(q=>['merlin','morgana'].includes(q.role)).reduce((m,q)=>m|seatBit(s,q.id),0);
+  if(popcount(pair)===2)k.one=pair;else k.never|=pair;
+ }
+ return k;
+}
+
+function loyaltyReports(s,id){
+ const out=[];
+ for(const text of id?player(s,id).information:[])for(const q of s.players)for(const report of ['good','evil'])if(text.endsWith(`: ${q.name} appears ${report}.`))out.push({seat:seatBit(s,q.id),evil:report==='evil'});
+ return out;
+}
+
+function weigh(s,m,id,deep,reports){
+ let w=1;
+ for(const h of s.history){
+  if(h.magic)continue;
+  const k=popcount(teamBits(s,h.team)&m);
+  w*=h.fails>k?0.02:choose(k,h.fails)*BOT.pFail**h.fails*(1-BOT.pFail)**(k-h.fails);
+ }
+ for(const r of reports)w*=(r.seat&m?r.evil:!r.evil)?0.95:0.05;
+ if(!deep)return w;
+ for(const r of s.record??[]){
+  const hasEvil=(teamBits(s,r.team)&m)!==0;
+  w*=seatBit(s,r.leader)&m?(hasEvil?BOT.evilLeadsEvil:1-BOT.evilLeadsEvil):0.5;
+  if(r.rejects>=4)continue;
+  let votes=1;
+  for(const [v,approve] of Object.entries(r.votes)){
+   if(v===id)continue;
+   const pa=BOT[seatBit(s,v)&m?'evilApprove':'goodApprove'][hasEvil?0:1];
+   votes*=approve?pa:1-pa;
+  }
+  w*=votes**BOT.voteTemper;
+ }
+ return w;
+}
+
+// P(Evil) per seat as seen from `id`, or as an outsider who knows no role when `id` is null. Shallow beliefs read only
+// quest results; deep ones also read proposals and votes.
+export function suspicion(s,id,deep=true){
+ const n=s.players.length,e=evilTotal(s),k=knowledge(s,id),reports=loyaltyReports(s,id),out=Array(n).fill(0);let total=0;
+ for(let m=0;m<1<<n;m++){
+  if(popcount(m)!==e||(m&k.must)!==k.must||m&k.never||(k.one&&popcount(m&k.one)!==1))continue;
+  const w=weigh(s,m,id,deep,reports);total+=w;
+  for(let i=0;i<n;i++)if(m>>i&1)out[i]+=w;
+ }
+ return out.map(x=>x/total);
+}
+
+// Merlin knows the Evil seats but leaks it if he always acts on that. He mostly reasons from the public record like
+// everyone else, and uses his knowledge when the table is on the brink.
+const merlinHides=(s,me,lv,rng)=>player(s,me).role==='merlin'&&failCount(s)<2&&s.rejects<4&&rng()>(lv==='hard'?BOT.merlinUse[1]:BOT.merlinUse[0]);
+const beliefs=(s,me,lv,rng)=>suspicion(s,merlinHides(s,me,lv,rng)?null:me,lv==='hard');
+const noisy=(v,lv,rng,spread=BOT.teamNoise)=>lv==='hard'?v+(rng()-0.5)*0.02:v+(rng()-0.5)*2*spread;
+const lowest=(ids,score,lv,rng,count)=>[...ids].sort((a,b)=>noisy(score(a),lv,rng)-noisy(score(b),lv,rng)).slice(0,count);
+const successCount=s=>resultCount(s,true);
+const failCount=s=>resultCount(s,false);
+
+function botTeam(s,me,lv,rng){
+ const size=QUEST_SIZES[s.players.length][s.quest]+(has(s,'trapper')?1:0),deep=lv==='hard',p=player(s,me);
+ const ids=s.players.map(q=>q.id),others=ids.filter(id=>id!==me);
+ let team;
+ if(p.team==='evil'){
+  const pub=suspicion(s,null,deep),sus=id=>pub[ids.indexOf(id)];
+  const k=knowledge(s,me),mates=ids.filter(id=>k.must&seatBit(s,id));
+  const th=s.players.length>=7&&s.quest===3?2:1;
+  const want=Math.min(mates.length,size,deep?th:1+(rng()<BOT.normalExtra?1:0));
+  const evil=lowest(mates,id=>sus(id)-(id===me?0.001:0),lv,rng,want);
+  team=[...evil,...lowest(others.filter(id=>!evil.includes(id)&&!mates.includes(id)),sus,lv,rng,size-evil.length)];
+  if(team.length<size)team.push(...others.filter(id=>!team.includes(id)&&id!==me).slice(0,size-team.length));
+ }else{
+  const sus=beliefs(s,me,lv,rng),score=id=>sus[ids.indexOf(id)];
+  const withMe=deep||rng()<0.8;
+  team=[...(withMe?[me]:[]),...lowest(others,score,lv,rng,size-(withMe?1:0))];
+ }
+ const move=t=>{const a={type:'propose',team:t};if(has(s,'excalibur')){const rest=t.filter(id=>id!==me),mates=knowledge(s,me).must;a.excalibur=(p.team==='evil'&&rest.find(id=>id!==me&&mates&seatBit(s,id)))||rest[0];}return a;};
+ const fallback=[me,...others].slice(0,size);
+ return [move(team),move(fallback)];
+}
+
+function botVote(s,me,lv,rng){
+ const p=player(s,me),approve=a=>[{type:'vote',approve:a},{type:'vote',approve:!a}];
+ const last=s.rejects>=4;
+ if(p.team==='good'){
+  if(last||leader(s)===me)return approve(true);
+  const ids=s.players.map(q=>q.id),sus=beliefs(s,me,lv,rng),prior=evilTotal(s)/(s.players.length-1);
+  const worst=Math.max(0,...s.team.filter(id=>id!==me).map(id=>sus[ids.indexOf(id)]));
+  const slack=(lv==='hard'?BOT.slack[1]:BOT.slack[0])+(s.rejects>=3?0.15:0);
+  return approve(noisy(worst,lv,rng,BOT.voteNoise)<=prior+slack);
+ }
+ if(last)return approve(false);
+ const mates=knowledge(s,me).must,hasEvil=s.team.some(id=>mates&seatBit(s,id));
+ const p_=lv==='hard'?(hasEvil?BOT.evilVote[0]:BOT.evilVote[1]):(hasEvil?BOT.normalVote[0]:BOT.normalVote[1]);
+ return approve(rng()<p_);
+}
+
+function botCard(s,me,lv,rng){
+ const options=questOptions(s,me),p=player(s,me);
+ const good=options.find(o=>o==='success')??options[0];
+ if(p.team!=='evil')return [good,...options.filter(o=>o!==good)];
+ const fail=['fail','rogueFail','evilMessage','magic'].find(o=>options.includes(o));
+ if(!fail)return options;
+ const k=knowledge(s,me),mates=s.team.filter(id=>k.must&seatBit(s,id)||id===me).sort((a,b)=>s.players.findIndex(q=>q.id===a)-s.players.findIndex(q=>q.id===b));
+ const th=s.players.length>=7&&s.quest===3?2:1,decisive=successCount(s)===2||failCount(s)===2||s.quest===4;
+ let doFail;
+ if(lv==='hard'){
+  const lone=HIDDEN_EVIL.includes(p.role),designated=lone||mates.indexOf(me)<th;
+  doFail=designated&&(lone||mates.length>=th);
+  if(options.length===1)doFail=true;
+ }else doFail=decisive?true:rng()<BOT.normalFail;
+ return doFail?[fail,good]:[good,fail];
+}
+
+function botAssassin(s,me,lv,rng){
+ const ids=s.players.map(q=>q.id),sus=suspicion(s,me,true),mates=knowledge(s,me).must;
+ const hasEvil=r=>1-r.team.reduce((x,id)=>x*(1-sus[ids.indexOf(id)]),1);
+ const score=id=>{
+  let sum=0,count=0;
+  for(const r of s.record??[]){
+   if(r.rejects>=4)continue;
+   const bad=hasEvil(r);
+   if(id in r.votes){sum+=r.votes[id]?1-bad:bad;count++;}
+   if(r.leader===id){sum+=1-bad;count++;}
+  }
+  return (count?sum/count:0.5)+(lv==='hard'?(rng()-0.5)*0.02:(rng()-0.5)*BOT.assassinNoise);
+ };
+ const targets=ids.filter(id=>id!==me&&!(mates&seatBit(s,id))).sort((a,b)=>score(b)-score(a));
+ return targets.map(merlin=>({type:'assassinate',merlin}));
+}
+
+export function botMoves(s,id,lv,rng=Math.random){
+ if(!player(s,id)||['lobby','over'].includes(s.phase)||!forms(s,id).length)return [];
+ const p=player(s,id),ids=s.players.map(q=>q.id),others=ids.filter(x=>x!==id),deep=lv==='hard';
+ const rank=(list,scoreFn)=>[...list].sort((a,b)=>scoreFn(a)-scoreFn(b));
+ const belief=()=>{const sus=suspicion(s,id,deep);return x=>sus[ids.indexOf(x)];};
+ switch(s.phase){
+  case 'loyalty-check':return [{type:'loyalty-report',report:p.role==='trickster'?'good':loyalty(p)}];
+  case 'plot-distribute':{const sus=belief(),card=s.pendingPlots[0].id;return rank(others,p.team==='evil'?()=>rng():sus).map(target=>({type:'distribute',card,target}));}
+  case 'plot-immediate':{
+   const kind=s.immediate.card.kind,sus=belief();
+   if(kind==='strength')return [{type:'immediate'}];
+   if(kind==='honor')return s.players.flatMap(q=>q.id===id?[]:q.plots.map(c=>({type:'immediate',card:c.id})));
+   if(kind==='nature')return rank(others,sus).map(target=>({type:'immediate',target}));
+   const i=ids.indexOf(id),adj=[ids[(i+1)%ids.length],ids[(i+ids.length-1)%ids.length]];
+   return [...(p.team==='evil'?[]:rank(adj,x=>-sus(x)).map(target=>({type:'immediate',target}))),{type:'immediate',target:null}];
+  }
+  case 'plot-window':return [{type:'plot-pass'}];
+  case 'team':return botTeam(s,id,lv,rng);
+  case 'charge-vote':case 'vote':return botVote(s,id,lv,rng);
+  case 'watch':{const sus=belief();return rank(s.team,sus).map(target=>({type:'watch',target}));}
+  case 'quest':return botCard(s,id,lv,rng).map(card=>({type:'quest',card}));
+  case 'trap':{const sus=belief();return rank(s.team,p.team==='evil'?sus:x=>-sus(x)).map(target=>({type:'trap',target}));}
+  case 'excalibur':{
+   const mates=knowledge(s,id).must,flip=p.team==='evil'?s.team.filter(t=>t!==id&&t!==s.trapped&&!s.faceup.includes(t)&&!(mates&seatBit(s,t))):[];
+   return [...flip.map(target=>({type:'excalibur',target})),{type:'excalibur',target:null}];
+  }
+  case 'lady':{
+   const sus=belief(),open=s.players.filter(q=>!s.ladyHolders.includes(q.id)).map(q=>q.id);
+   return rank(open,p.team==='evil'?()=>rng():x=>Math.abs(sus(x)-0.5)+(deep?0:rng()*0.5)).map(target=>({type:'lady',target}));
+  }
+  case 'recruitment':return rank(others.filter(x=>!(knowledge(s,id).must&seatBit(s,x))),()=>rng()).map(target=>({type:'recruit',target}));
+  case 'assassination':return botAssassin(s,id,lv,rng);
+ }
+ return [];
+}
