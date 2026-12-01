@@ -1,0 +1,9 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "below", "label": "People from Below", "type": "toggle", "default": false, "help": "9 Regions and 8 Sanctuaries, grey Mystical Havens, and a 7th seat." },
+    { "key": "stars", "label": "Under Starry Skies", "type": "toggle", "default": false, "help": "15 Meteor Regions that stay face up through scoring and new quest conditions." },
+    { "key": "veil", "label": "Beyond the Veil", "type": "toggle", "default": false, "help": "13 Spirits you claim by meeting their conditions, tucked under your Region." },
+    { "key": "advanced", "label": "Advanced draft", "type": "toggle", "default": false, "help": "Deal 5 Regions each; keep 3 and shuffle the rest back." }
+  ]
+}

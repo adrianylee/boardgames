@@ -21,7 +21,7 @@ function rand(s) { let t = (s.rng = (s.rng + 0x6d2b79f5) | 0); t = Math.imul(t ^
 function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---------- setup ----------
-// players: [{ id, name }]. opts: { basic: 'R'|'Y', sets: [5 set keys], robotLevel: 1..5 }
+// players: [{ id, name, bot? }]; a bot is a lobby seat the table plays for itself with a Robo-Crab deck, but who ranks and wins trophies like a person. opts: { basic: 'R'|'Y', sets: [5 set keys], robotLevel: 1..5 }
 export function createGame({ players, opts = {}, seed = 1 }) {
   if (!players?.length || players.length > 8) fail('Sandcastle Open is for 1 to 8 players.');
   const s = { v: 1, rng: seed | 0, opts: normalizeOpts(opts), inst: {}, next: 1, players: [], piles: {}, round: 0, phase: 'deck', log: [], seq: 0 };
@@ -35,21 +35,13 @@ export function createGame({ players, opts = {}, seed = 1 }) {
   }
   for (const L of ['A', 'B', 'C']) shuffle(s, s.piles[L].draw);
   players.forEach((p, i) => {
-    s.players.push({ id: p.id, name: p.name, robot: false, deck: STARTER_LIST(i).map(mk), fans: 0, trophies: [], lostPrev: false, wins: 0 });
+    const base = { id: p.id, name: p.name, fans: 0, trophies: [], lostPrev: false, wins: 0 };
+    s.players.push(p.bot ? { ...base, robot: false, bot: true, deck: robotDeck(s).map(mk) } : { ...base, robot: false, deck: STARTER_LIST(i).map(mk) });
   });
-  const humans = s.players.length;
-  if (humans % 2 === 1) {
-    // The robot fills the odd seat (and is the opponent in a solo game).
-    const robotDeck = ['X-1', 'X-2', 'X-3', 'X-4', 'X-5', 'X-5', 'X-5', 'X-5'];
-    const rcards = shuffle(s, ROBOT.filter((r) => r[2] === 'R').map((r) => r[0]));
-    const lvl = s.opts.robotLevel;
-    if (lvl >= 2) robotDeck[0] = rcards.pop();
-    if (lvl >= 3) robotDeck[1] = rcards.pop();
-    if (lvl >= 4) robotDeck[2] = rcards.pop();
-    if (lvl >= 5) robotDeck.splice(3, 1, rcards.pop(), rcards.pop());
-    s.players.push({ id: 'robot', name: 'Robo-Crab', robot: true, deck: robotDeck.map(mk), fans: 0, trophies: [], lostPrev: false, wins: 0 });
-  }
-  s.mode = humans === 1 ? 'solo' : humans === 2 ? 'duel' : 'tournament';
+  const seated = s.players.length;
+  // The filler Robo-Crab takes the odd seat (and is the opponent in a solo game); it never ranks or wins trophies.
+  if (seated % 2 === 1) s.players.push({ id: 'robot', name: 'Robo-Crab', robot: true, deck: robotDeck(s).map(mk), fans: 0, trophies: [], lostPrev: false, wins: 0 });
+  s.mode = seated === 1 ? 'solo' : seated === 2 ? 'duel' : 'tournament';
   s.schedule = makeSchedule(s.players.length, s);
   // one face-down trophy stack per beach: a trophy per round, fans drawn from that round's pool
   s.beaches = s.players.length / 2;
@@ -60,6 +52,17 @@ export function createGame({ players, opts = {}, seed = 1 }) {
   }
   startRound(s);
   return s;
+}
+// A robot's fixed deck, stronger with each robotLevel. Every robot draws its own cards from the Robo-Crab pool.
+function robotDeck(s) {
+  const deck = ['X-1', 'X-2', 'X-3', 'X-4', 'X-5', 'X-5', 'X-5', 'X-5'];
+  const rcards = shuffle(s, ROBOT.filter((r) => r[2] === 'R').map((r) => r[0]));
+  const lvl = s.opts.robotLevel;
+  if (lvl >= 2) deck[0] = rcards.pop();
+  if (lvl >= 3) deck[1] = rcards.pop();
+  if (lvl >= 4) deck[2] = rcards.pop();
+  if (lvl >= 5) deck.splice(3, 1, rcards.pop(), rcards.pop());
+  return deck;
 }
 const STARTER_LIST = (i) => STARTERS.flatMap(([id, , , , copies]) => Array(copies).fill(id));
 
@@ -94,15 +97,17 @@ function startRound(s) {
   s.phase = 'deck';
   s.matches = [];
   s.dp = {};
-  s.players.forEach((p, i) => { if (!p.robot) s.dp[i] = { stage: 'option', opt: null, drawn: [], picked: [], redrawn: false, queue: [], prompt: null }; });
+  s.players.forEach((p, i) => { if (!plays(p)) s.dp[i] = { stage: 'option', opt: null, drawn: [], picked: [], redrawn: false, queue: [], prompt: null }; });
   log(s, `Round ${s.round} begins. Build your deck.`);
 }
 function startFinalPrep(s) {
   s.phase = 'finalprep';
   const [a, b] = finalists(s);
   s.final = { a, b };
-  s.dp = { [a]: { stage: 'remove' }, [b]: { stage: 'remove' } };
+  const prep = (i) => ({ stage: s.players[i].bot ? 'ready' : 'remove' });
+  s.dp = { [a]: prep(a), [b]: prep(b) };
   log(s, `${nm(s, a)} and ${nm(s, b)} reach the Sunset Final.`);
+  maybeStartMatches(s);
 }
 export const planFor = (s, r = s.round) => PLAN[r - 1];
 
@@ -606,7 +611,8 @@ function runRobots(s) {
   if (s.pace) return;
   for (let guard = 0; guard < 500; guard++) if (!robotStep(s)) return;
 }
-const robotTurn = (s, m) => !m.over && m.attacker != null && s.players[m.sides[m.prompt ? m.prompt.side : m.attacker].pi].robot;
+export const plays = (p) => p.robot || p.bot;
+const robotTurn = (s, m) => !m.over && m.attacker != null && plays(s.players[m.sides[m.prompt ? m.prompt.side : m.attacker].pi]);
 export const robotPending = (s) => (s.phase === 'match' || s.phase === 'final') && s.matches.some((m) => robotTurn(s, m));
 // One robot move in every match that waits on the robot. Returns true if anything moved.
 export function robotStep(s) {
@@ -688,7 +694,7 @@ export function view(s, pid) {
     plan: PLAN.map((r) => r.opts), final: s.final ?? null,
     piles: Object.fromEntries(Object.entries(s.piles).map(([k, v]) => [k, v.draw.length + v.discard.length])),
     players: s.players.map((p, i) => ({
-      name: p.name, robot: p.robot, fans: p.fans, trophies: i === me || s.mode !== 'tournament' || s.phase === 'over' ? p.trophies : p.trophies.map((t) => ({ r: t.r })),
+      name: p.name, robot: p.robot, bot: !!p.bot, fans: p.fans, trophies: i === me || s.mode !== 'tournament' || s.phase === 'over' ? p.trophies : p.trophies.map((t) => ({ r: t.r })),
       total: i === me || s.mode !== 'tournament' || s.phase === 'over' ? fansOf(s, i) : null, deckSize: p.deck.length, wins: p.wins,
       stage: s.dp?.[i]?.stage ?? null,
     })),

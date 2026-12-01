@@ -61,3 +61,12 @@ export function result(s){
  if(s.mode==='coop')return {kind:'coop',mode:'coop',players:s.players.map(p=>p.id),success:s.scores[0]>=COOP_GOAL,reached:s.scores[0],unit:'points',goal:COOP_GOAL,of:0};
  return {kind:'versus',mode:'versus',sides:[0,1].map(t=>({players:s.players.filter(p=>p.team===t).map(p=>p.id),place:s.winner===t?1:2}))};
 }
+// Applies the hub lobby's settings: the host's mode and dial option, then each seat's own colour and team. The hub
+// cannot tell a team pick from its default, so when every seat shows the same team the join order's alternation stays.
+export function configure(s,o,roster=[]){
+ act(s,s.host,{type:'configure',mode:o.mode==='coop'?'coop':'versus',lessExtreme:!!o.lessExtreme});
+ s.players=colored(s.players);
+ roster.forEach((r,i)=>{const p=s.players[i],c=r.c??{};if(p&&PALETTE.includes(c.color))p.color=c.color;});
+ const teams=roster.map(r=>r.c?.team);
+ if(teams.every(t=>t===0||t===1)&&new Set(teams).size>1)roster.forEach((r,i)=>{s.players[i].team=r.c.team;});
+}

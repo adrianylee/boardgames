@@ -1,0 +1,6 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "openChips", "label": "Show everyone's chips", "type": "toggle", "default": false, "help": "Chip counts are public instead of hidden." }
+  ]
+}

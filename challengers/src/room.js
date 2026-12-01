@@ -1,5 +1,6 @@
 // Lobby and table logic around the rules engine. Pure functions over plain JSON; the Durable Object persists and broadcasts.
-import { createGame, act as gameAct, view as gameView, waitingOn as gameWaiting, normalizeOpts, SIX_SETS, robotPending, robotStep, result as gameResult } from './engine.js';
+import { addBot as seatBot } from '../../shared/party/bots.js';
+import { createGame, act as gameAct, view as gameView, waitingOn as gameWaiting, normalizeOpts, SIX_SETS, robotPending, robotStep, plays, result as gameResult } from './engine.js';
 
 export const MAX_PLAYERS = 8;
 export const COLORS = ['#ff6f59', '#3a6fd8', '#f4b63b', '#2fa7b8', '#b983ff', '#4f9a3c', '#e98bb1', '#8a5a2b'];
@@ -15,6 +16,24 @@ export function join(s, name, id) {
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail('That name is taken at this table.');
   const taken = s.players.map((p) => p.color);
   s.players.push({ id, name, color: COLORS.find((c) => !taken.includes(c)) });
+}
+// A lobby bot is an ordinary seat flagged bot; the engine plays it with a Robo-Crab deck.
+export const addBot = (s) => seatBot(s, join, 'normal');
+
+// Applies the hub lobby's settings (ticket.o) through the room's own opts action, then each person's colour. Bots take
+// the colours nobody chose.
+export function configure(s, o, roster = []) {
+  const all = [...SIX_SETS.beach, ...SIX_SETS.base];
+  act(s, s.host, { type: 'opts', opts: { base: !!o.base, basic: o.basic, robotLevel: o.robotLevel } });
+  const allowed = s.opts.base ? all : SIX_SETS.beach;
+  const want = allowed.filter((k) => o['set' + k]);
+  const sets = [...want, ...['U', 'B', 'C', 'M', 'T', 'F', ...SIX_SETS.base].filter((k) => allowed.includes(k) && !want.includes(k))].slice(0, 5);
+  for (const k of s.opts.sets.filter((x) => !sets.includes(x))) act(s, s.host, { type: 'opts', opts: { toggleSet: k } });
+  for (const k of sets.filter((x) => !s.opts.sets.includes(x))) act(s, s.host, { type: 'opts', opts: { toggleSet: k } });
+  const chosen = roster.map((r) => r.c?.color).filter((c) => COLORS.includes(c));
+  roster.forEach((r, i) => { if (COLORS.includes(r.c?.color)) s.players[i].color = r.c.color; });
+  const free = COLORS.filter((c) => !chosen.includes(c));
+  s.players.slice(roster.length).forEach((p, i) => { p.color = free[i % free.length]; });
 }
 export const seated = (s, id) => s.players.some((p) => p.id === id);
 
@@ -53,7 +72,7 @@ export function act(s, id, a) {
       if (s.host !== id) fail('Only the host can start.');
       if (s.phase !== 'lobby') fail('The tournament has already started.');
       if (s.opts.sets.length !== 5) fail('Pick exactly 5 sets before starting.');
-      s.game = createGame({ players: s.players.map((p) => ({ id: p.id, name: p.name })), opts: normalizeOpts(s.opts), seed: seed() });
+      s.game = createGame({ players: s.players.map((p) => ({ id: p.id, name: p.name, bot: !!p.bot })), opts: normalizeOpts(s.opts), seed: seed() });
       s.game.pace = true;
       s.phase = 'game';
       return;
@@ -82,11 +101,11 @@ export function act(s, id, a) {
 export function view(s, id, online = []) {
   return {
     code: s.code, phase: s.phase, host: s.host, me: id, opts: s.opts,
-    players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, online: online.includes(p.id) })),
+    players: s.players.map((p) => ({ id: p.id, name: p.name, color: p.color, bot: !!p.bot, online: online.includes(p.id) })),
     game: s.game ? gameView(s.game, id) : null,
   };
 }
-export function waitingOn(s) { return s.phase === 'game' ? gameWaiting(s.game).filter((id) => id !== 'robot') : []; }
+export function waitingOn(s) { return s.phase === 'game' ? gameWaiting(s.game).filter((id) => !plays(s.game.players.find((p) => p.id === id))) : []; }
 // Robots move on a timer so people can follow each reveal.
 export const ROBOT_MS = 950;
 export const robotDue = (s) => s.phase === 'game' && robotPending(s.game);

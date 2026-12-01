@@ -1,0 +1,182 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "base",
+      "label": "Add the six original base-game sets",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "basic",
+      "label": "Basic set",
+      "type": "choice",
+      "default": "R",
+      "choices": [
+        {
+          "value": "R",
+          "label": "Sunburst"
+        },
+        {
+          "value": "Y",
+          "label": "Boardwalk"
+        }
+      ],
+      "help": "Sunburst cards count as every set. Boardwalk is the base game’s basic set.",
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "setU",
+      "label": "Surf School",
+      "type": "toggle",
+      "default": true,
+      "help": "Switch on exactly 5 sets across both lists. Otherwise the first five are used, topped up from the default five."
+    },
+    {
+      "key": "setB",
+      "label": "Smugglers’ Cove",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "key": "setC",
+      "label": "Cabana Club",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "key": "setM",
+      "label": "Dune Peak",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "key": "setT",
+      "label": "Arcade Pier",
+      "type": "toggle",
+      "default": true
+    },
+    {
+      "key": "setF",
+      "label": "Kelp Forest",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "setK",
+      "label": "Sandcastle Keep",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "setV",
+      "label": "Seaside Cinema",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "setP",
+      "label": "Pier Carnival",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "setH",
+      "label": "Ghost Lighthouse",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "setO",
+      "label": "Comet Cove",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "setW",
+      "label": "Sunken Galleon",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "base": true
+      }
+    },
+    {
+      "key": "robotLevel",
+      "label": "Robo-Crab strength",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "help": "Deck strength of every lobby bot and of the Robo-Crab that fills an odd seat."
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "choice",
+      "unique": true,
+      "choices": [
+        {
+          "value": "#ff6f59",
+          "label": "Coral",
+          "swatch": "#ff6f59"
+        },
+        {
+          "value": "#3a6fd8",
+          "label": "Blue",
+          "swatch": "#3a6fd8"
+        },
+        {
+          "value": "#f4b63b",
+          "label": "Sun",
+          "swatch": "#f4b63b"
+        },
+        {
+          "value": "#2fa7b8",
+          "label": "Teal",
+          "swatch": "#2fa7b8"
+        },
+        {
+          "value": "#b983ff",
+          "label": "Lilac",
+          "swatch": "#b983ff"
+        },
+        {
+          "value": "#4f9a3c",
+          "label": "Green",
+          "swatch": "#4f9a3c"
+        },
+        {
+          "value": "#e98bb1",
+          "label": "Pink",
+          "swatch": "#e98bb1"
+        },
+        {
+          "value": "#8a5a2b",
+          "label": "Driftwood",
+          "swatch": "#8a5a2b"
+        }
+      ]
+    }
+  ]
+}

@@ -184,6 +184,18 @@ export function act(s, id, a, rng = Math.random) {
   }
 }
 
+// Applies the hub lobby's settings (ticket.o) through the room's own opts action, so every rule check still runs.
+export function configure(s, o) {
+  const track = TRACK_BY_ID[o.track];
+  const opts = {};
+  if (track) opts.track = track.id;
+  const t = track ?? TRACK_BY_ID[s.options.track];
+  if (t.laps.includes(o.laps)) opts.laps = o.laps;
+  if (GARAGE_LEVELS.includes(o.garage)) opts.garage = o.garage;
+  for (const k of ['weather', 'road']) if (typeof o[k] === 'boolean') opts[k] = o[k];
+  act(s, s.host, {type: 'opts', ...opts});
+}
+
 // What one seat may see of an event. Discards and salvaged cards stay private: everyone else only learns how many.
 function maskEvent(e, you) {
   if (e.type !== 'discard' && e.type !== 'salvage') return e;
