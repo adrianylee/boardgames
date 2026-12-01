@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Splendor: Gilded Bar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <div id="hdr">
+    <h1>GILDED BAR<small>SPLENDOR · SPIRITS</small></h1>
+    <div id="prompt"></div>
+    <div class="ctl"><button id="auto" aria-pressed="false">Auto-play</button>Speed<button class="spd" data-s="1">1x</button><button class="spd" data-s="2">2x</button><button class="spd" data-s="4">4x</button><button class="spd" data-s="8">8x</button><button id="newgame">New game</button></div>
+  </div>
+  <div id="nobles"></div>
+  <div id="market"></div>
+  <div id="bank"></div>
+  <div id="players"></div>
+  <div id="foot">Not affiliated with Space Cowboys. Made using AI assistance. Please support the original creators and buy the game here:&nbsp;<a href="https://www.spacecowboys-games.com/splendor" target="_blank" rel="noopener">https://www.spacecowboys-games.com/splendor</a></div>
+  <div id="fxlayer"></div>
+  <canvas id="fxc" width="1280" height="760"></canvas>
+  <div id="dialog" class="dialog"></div>
+</div>
+<div id="tip"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

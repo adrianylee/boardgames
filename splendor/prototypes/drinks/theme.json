@@ -1,0 +1,129 @@
+{
+ "name": "Gilded Bar",
+ "spirits": {
+  "black": {
+   "key": "black",
+   "name": "Dark Rum",
+   "short": "Rum",
+   "letter": "K",
+   "color": "#2a1f27",
+   "rim": "#8d7a86",
+   "bg": "#46323f",
+   "ink": "#f6ead6",
+   "bottle": "Round pot-belly bottle",
+   "icon": "art/spirits/black.svg"
+  },
+  "white": {
+   "key": "white",
+   "name": "Vodka",
+   "short": "Vodka",
+   "letter": "W",
+   "color": "#dfeaf3",
+   "rim": "#9fb4c5",
+   "bg": "#5b7d96",
+   "ink": "#2a4560",
+   "bottle": "Tall slim bottle",
+   "icon": "art/spirits/white.svg"
+  },
+  "red": {
+   "key": "red",
+   "name": "Whisky",
+   "short": "Whisky",
+   "letter": "R",
+   "color": "#c8381a",
+   "rim": "#f0866b",
+   "bg": "#8f2e17",
+   "ink": "#fff0dc",
+   "bottle": "Square decanter with stopper",
+   "icon": "art/spirits/red.svg"
+  },
+  "blue": {
+   "key": "blue",
+   "name": "Tequila",
+   "short": "Tequila",
+   "letter": "B",
+   "color": "#1f78d1",
+   "rim": "#7fb8f0",
+   "bg": "#1b4f8f",
+   "ink": "#f4f9ff",
+   "bottle": "Agave-bulb bottle",
+   "icon": "art/spirits/blue.svg"
+  },
+  "green": {
+   "key": "green",
+   "name": "Gin",
+   "short": "Gin",
+   "letter": "G",
+   "color": "#2a9b4f",
+   "rim": "#7fd49a",
+   "bg": "#1f6a3a",
+   "ink": "#f2fff4",
+   "bottle": "Angular shouldered bottle",
+   "icon": "art/spirits/green.svg"
+  },
+  "gold": {
+   "key": "gold",
+   "name": "Bitters",
+   "short": "Bitters",
+   "letter": "*",
+   "color": "#e3a91f",
+   "rim": "#ffd876",
+   "bg": "#8a6414",
+   "ink": "#4a2f08",
+   "bottle": "Dasher bottle",
+   "icon": "art/spirits/gold.svg"
+  }
+ },
+ "patrons": {
+  "noble-black-red-white": {
+   "name": "Captain Mabel Quill",
+   "title": "Spirit collector",
+   "art": "art/patrons/noble-black-red-white.svg"
+  },
+  "noble-black-white": {
+   "name": "Baron Lucien Dufour",
+   "title": "Master distiller",
+   "art": "art/patrons/noble-black-white.svg"
+  },
+  "noble-black-red-green": {
+   "name": "Dame Perpetua Thorn",
+   "title": "Vintner and collector",
+   "art": "art/patrons/noble-black-red-green.svg"
+  },
+  "noble-white-blue-green": {
+   "name": "Don Aurelio Vega",
+   "title": "Agave distiller",
+   "art": "art/patrons/noble-white-blue-green.svg"
+  },
+  "noble-blue-green-red": {
+   "name": "Priya Anand",
+   "title": "Botanical gin maker",
+   "art": "art/patrons/noble-blue-green-red.svg"
+  },
+  "noble-black-blue-white": {
+   "name": "Ignatius Boone",
+   "title": "Rum runner turned collector",
+   "art": "art/patrons/noble-black-blue-white.svg"
+  },
+  "noble-blue-white": {
+   "name": "Marguerite Delacroix",
+   "title": "Cognac vintner",
+   "art": "art/patrons/noble-blue-white.svg"
+  },
+  "noble-green-red": {
+   "name": "Hendrik Vos",
+   "title": "Genever distiller",
+   "art": "art/patrons/noble-green-red.svg"
+  },
+  "noble-green-blue": {
+   "name": "Lady Cordelia Ashgrove",
+   "title": "Fine spirits collector",
+   "art": "art/patrons/noble-green-blue.svg"
+  },
+  "noble-black-red": {
+   "name": "Kenji Watanabe",
+   "title": "Whisky blender",
+   "art": "art/patrons/noble-black-red.svg"
+  }
+ }
+}

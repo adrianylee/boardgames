@@ -1,0 +1,4561 @@
+{
+ "dev-black-01": {
+  "name": "Long Island Iced Tea",
+  "kind": "house",
+  "basedOn": "Long Island Iced Tea",
+  "subject": "Long Island Iced Tea, served in a highball",
+  "art": "art/cards/dev-black-01.svg",
+  "glass": "Highball",
+  "method": "Add everything to a highball glass filled with ice. Stir gently.",
+  "shares": {
+   "white": 19,
+   "red": 19,
+   "blue": 23,
+   "green": 19,
+   "black": 19
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cola",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-black-02": {
+  "name": "Bacardi Cocktail",
+  "kind": "house",
+  "basedOn": "Bacardi Cocktail",
+  "subject": "Bacardi Cocktail, served in a coupe",
+  "art": "art/cards/dev-black-02.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "red": 25,
+   "green": 50,
+   "black": 25
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-black-03": {
+  "name": "Mojito",
+  "kind": "house",
+  "basedOn": "Mojito",
+  "subject": "Mojito, served in a highball",
+  "art": "art/cards/dev-black-03.svg",
+  "glass": "Highball",
+  "method": "Muddle mint, sugar and lime juice. Add rum, fill with crushed ice, top with soda and stir.",
+  "shares": {
+   "white": 41,
+   "green": 38,
+   "black": 21
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "8 ml",
+    "ml": 8,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Soda water",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "6 leaves",
+    "ml": 0,
+    "name": "Mint",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-black-04": {
+  "name": "Cuba Libre",
+  "kind": "house",
+  "basedOn": "Cuba Libre",
+  "subject": "Cuba Libre, served in a highball",
+  "art": "art/cards/dev-black-04.svg",
+  "glass": "Highball",
+  "method": "Build over ice in a highball. Stir gently and garnish with a lime wedge.",
+  "shares": {
+   "black": 19,
+   "red": 61,
+   "green": 19
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "110 ml",
+    "ml": 110,
+    "name": "Cola",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-black-05": {
+  "name": "Daiquiri",
+  "kind": "house",
+  "basedOn": "Daiquiri",
+  "subject": "Daiquiri, served in a coupe",
+  "art": "art/cards/dev-black-05.svg",
+  "glass": "Coupe",
+  "method": "Shake hard with ice. Strain into a chilled coupe.",
+  "shares": {
+   "green": 73,
+   "black": 27
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-black-06": {
+  "name": "Scorpion",
+  "kind": "house",
+  "basedOn": "Scorpion",
+  "subject": "Scorpion, served in a tiki mug",
+  "art": "art/cards/dev-black-06.svg",
+  "glass": "Tiki mug",
+  "method": "Shake with ice. Pour, ice and all, into a tiki mug and add the garnish.",
+  "shares": {
+   "white": 17,
+   "red": 17,
+   "blue": 33,
+   "green": 17,
+   "black": 17
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Light rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Brandy",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "70 ml",
+    "ml": 70,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Orgeat",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-black-07": {
+  "name": "Bahama Mama",
+  "kind": "house",
+  "basedOn": "Bahama Mama",
+  "subject": "Bahama Mama, served in a hurricane glass",
+  "art": "art/cards/dev-black-07.svg",
+  "glass": "Hurricane glass",
+  "method": "Shake with ice. Strain over fresh ice in a hurricane glass.",
+  "shares": {
+   "white": 33,
+   "red": 17,
+   "blue": 33,
+   "black": 17
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Dark rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Coconut rum",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-black-08": {
+  "name": "Painkiller",
+  "kind": "house",
+  "basedOn": "Painkiller",
+  "subject": "Painkiller, served in a hurricane glass",
+  "art": "art/cards/dev-black-08.svg",
+  "glass": "Hurricane glass",
+  "method": "Shake with ice. Pour over crushed ice and grate fresh nutmeg on top.",
+  "shares": {
+   "blue": 81,
+   "black": 19
+  },
+  "ingredients": [
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Dark navy rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "135 ml",
+    "ml": 135,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Cream of coconut",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-black-09": {
+  "name": "Mai Tai",
+  "kind": "house",
+  "basedOn": "Mai Tai",
+  "subject": "Mai Tai, served in a rocks glass",
+  "art": "art/cards/dev-black-09.svg",
+  "glass": "Rocks glass",
+  "method": "Shake with ice. Strain over crushed ice and garnish with mint and a spent lime shell.",
+  "shares": {
+   "white": 34,
+   "blue": 21,
+   "green": 21,
+   "black": 24
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Jamaican rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "9 ml",
+    "ml": 9,
+    "name": "Martinique rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Orange curacao",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Orgeat",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-black-10": {
+  "name": "Ti' Punch",
+  "kind": "house",
+  "basedOn": "Ti' Punch",
+  "subject": "Ti' Punch, served in a rocks glass",
+  "art": "art/cards/dev-black-10.svg",
+  "glass": "Rocks glass",
+  "method": "Squeeze a lime disc into the glass, add cane syrup and rum, and stir. Serve with or without ice.",
+  "shares": {
+   "black": 25,
+   "white": 38,
+   "green": 38
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Rhum agricole",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Cane syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-black-11": {
+  "name": "Jungle Bird",
+  "kind": "house",
+  "basedOn": "Jungle Bird",
+  "subject": "Jungle Bird, served in a rocks glass",
+  "art": "art/cards/dev-black-11.svg",
+  "glass": "Rocks glass",
+  "method": "Shake with ice. Strain over a large cube and garnish with pineapple.",
+  "shares": {
+   "red": 23,
+   "blue": 12,
+   "green": 42,
+   "black": 23
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Dark rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Campari",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Demerara syrup",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-black-12": {
+  "name": "Coquito",
+  "kind": "house",
+  "basedOn": "Coquito",
+  "subject": "Coquito, served in a small cup",
+  "art": "art/cards/dev-black-12.svg",
+  "glass": "Small cup",
+  "method": "Blend everything and chill well. Serve in a small glass dusted with cinnamon.",
+  "shares": {
+   "white": 82,
+   "black": 18
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Cream of coconut",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Evaporated milk",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Condensed milk",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "a pinch",
+    "ml": 0,
+    "name": "Cinnamon",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-black-13": {
+  "name": "Planter's Punch",
+  "kind": "house",
+  "basedOn": "Planter's Punch",
+  "subject": "Planter's Punch, served in a highball",
+  "art": "art/cards/dev-black-13.svg",
+  "glass": "Highball",
+  "method": "Shake with ice. Strain over fresh ice in a highball.",
+  "shares": {
+   "red": 31,
+   "green": 50,
+   "black": 19
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Dark rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "3 dashes",
+    "ml": 0,
+    "name": "Angostura bitters",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-black-14": {
+  "name": "Dark 'n' Stormy",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Dark 'n' Stormy, served in a highball",
+  "art": "art/cards/dev-black-14.svg",
+  "glass": "Highball",
+  "method": "Fill a highball with ice and ginger beer. Float the rum on top and add a lime wedge.",
+  "shares": {
+   "black": 100
+  },
+  "ingredients": [
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Dark rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "120 ml",
+    "ml": 120,
+    "name": "Ginger beer",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-black-15": {
+  "name": "Fog Cutter",
+  "kind": "house",
+  "basedOn": "Fog Cutter",
+  "subject": "Fog Cutter, served in a collins glass",
+  "art": "art/cards/dev-black-15.svg",
+  "glass": "Collins glass",
+  "method": "Shake with ice. Strain into a tall glass over crushed ice and float the sherry on top.",
+  "shares": {
+   "white": 17,
+   "red": 17,
+   "blue": 17,
+   "green": 26,
+   "black": 22
+  },
+  "ingredients": [
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Light rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Brandy",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Orgeat",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Cream sherry",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-black-16": {
+  "name": "Hurricane",
+  "kind": "house",
+  "basedOn": "Hurricane",
+  "subject": "Hurricane, served in a hurricane glass",
+  "art": "art/cards/dev-black-16.svg",
+  "glass": "Hurricane glass",
+  "method": "Shake with ice. Strain over fresh ice in a hurricane glass.",
+  "shares": {
+   "red": 78,
+   "black": 22
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Light rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Dark rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Passion fruit juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "105 ml",
+    "ml": 105,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-black-17": {
+  "name": "Fish House Punch",
+  "kind": "house",
+  "basedOn": "Fish House Punch",
+  "subject": "Fish House Punch, served in a punch bowl",
+  "art": "art/cards/dev-black-17.svg",
+  "glass": "Punch bowl",
+  "method": "Stir in a bowl over a large block of ice. Ladle into cups and grate nutmeg on top.",
+  "shares": {
+   "black": 25,
+   "red": 50,
+   "green": 25
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Dark rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Cognac",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Peach brandy",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Demerara syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "90 ml",
+    "ml": 90,
+    "name": "Cold water",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-black-18": {
+  "name": "Zombie",
+  "kind": "house",
+  "basedOn": "Zombie",
+  "subject": "Zombie, served in a tiki mug",
+  "art": "art/cards/dev-black-18.svg",
+  "glass": "Tiki mug",
+  "method": "Blend with crushed ice for a few seconds. Pour into a tiki mug and top with a flaming lime shell.",
+  "shares": {
+   "black": 31,
+   "red": 69
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Gold rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Jamaican rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "9 ml",
+    "ml": 9,
+    "name": "Overproof rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Grapefruit and cinnamon mix",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "5 ml",
+    "ml": 5,
+    "name": "Falernum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "100 ml",
+    "ml": 100,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-01": {
+  "name": "Mexican White Russian",
+  "kind": "house",
+  "basedOn": "Mexican White Russian",
+  "subject": "Mexican White Russian, served in a rocks glass",
+  "art": "art/cards/dev-blue-01.svg",
+  "glass": "Rocks glass",
+  "method": "Build over ice in a rocks glass and stir.",
+  "shares": {
+   "black": 50,
+   "white": 25,
+   "blue": 25
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-blue-02": {
+  "name": "Long Beach Iced Tea",
+  "kind": "house",
+  "basedOn": "Long Beach Iced Tea",
+  "subject": "Long Beach Iced Tea, served in a highball",
+  "art": "art/cards/dev-blue-02.svg",
+  "glass": "Highball",
+  "method": "Build in a highball over ice. Top with cranberry juice instead of cola.",
+  "shares": {
+   "black": 18,
+   "white": 18,
+   "red": 33,
+   "green": 17,
+   "blue": 14
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "8 ml",
+    "ml": 8,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Cranberry juice",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-03": {
+  "name": "Electric Iced Tea",
+  "kind": "house",
+  "basedOn": "Electric Iced Tea",
+  "subject": "Electric Iced Tea, served in a highball",
+  "art": "art/cards/dev-blue-03.svg",
+  "glass": "Highball",
+  "method": "Build in a highball over ice, stir, and top with lemon-lime soda.",
+  "shares": {
+   "black": 21,
+   "white": 21,
+   "red": 21,
+   "green": 19,
+   "blue": 17
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "8 ml",
+    "ml": 8,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Blue curacao",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Sour mix",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cherry liqueur",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-04": {
+  "name": "Batanga",
+  "kind": "house",
+  "basedOn": "Batanga",
+  "subject": "Batanga, served in a highball",
+  "art": "art/cards/dev-blue-04.svg",
+  "glass": "Highball",
+  "method": "Salt the rim. Fill with ice, add tequila and lime, top with cola and stir with a knife.",
+  "shares": {
+   "red": 21,
+   "blue": 21,
+   "green": 59
+  },
+  "ingredients": [
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Blanco tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "115 ml",
+    "ml": 115,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Cola",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-05": {
+  "name": "Brave Bull",
+  "kind": "house",
+  "basedOn": "Brave Bull",
+  "subject": "Brave Bull, served in a rocks glass",
+  "art": "art/cards/dev-blue-05.svg",
+  "glass": "Rocks glass",
+  "method": "Build over ice in a rocks glass and stir.",
+  "shares": {
+   "black": 73,
+   "blue": 27
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-blue-06": {
+  "name": "Tequila New York Sour",
+  "kind": "house",
+  "basedOn": "Tequila New York Sour",
+  "subject": "Tequila New York Sour, served in a rocks glass",
+  "art": "art/cards/dev-blue-06.svg",
+  "glass": "Rocks glass",
+  "method": "Dry shake, then shake with ice. Strain over ice and float the red wine.",
+  "shares": {
+   "white": 17,
+   "red": 32,
+   "green": 32,
+   "blue": 18
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Blanco tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "9 ml",
+    "ml": 9,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Egg white",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Red wine float",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-07": {
+  "name": "Mexican Mule",
+  "kind": "house",
+  "basedOn": "Mexican Mule",
+  "subject": "Mexican Mule, served in a copper mug",
+  "art": "art/cards/dev-blue-07.svg",
+  "glass": "Copper mug",
+  "method": "Build in a copper mug over ice. Stir gently.",
+  "shares": {
+   "black": 41,
+   "green": 41,
+   "blue": 19
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "75 ml",
+    "ml": 75,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "75 ml",
+    "ml": 75,
+    "name": "Ginger beer",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-blue-08": {
+  "name": "Tequila Sunrise",
+  "kind": "house",
+  "basedOn": "Tequila Sunrise",
+  "subject": "Tequila Sunrise, served in a highball",
+  "art": "art/cards/dev-blue-08.svg",
+  "glass": "Highball",
+  "method": "Pour tequila and juice over ice. Pour grenadine slowly so it sinks.",
+  "shares": {
+   "red": 80,
+   "blue": 20
+  },
+  "ingredients": [
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "120 ml",
+    "ml": 120,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-09": {
+  "name": "Bloody Maria",
+  "kind": "house",
+  "basedOn": "Bloody Maria",
+  "subject": "Bloody Maria, served in a highball",
+  "art": "art/cards/dev-blue-09.svg",
+  "glass": "Highball",
+  "method": "Roll gently between two shakers over ice. Garnish with celery and lime.",
+  "shares": {
+   "red": 42,
+   "blue": 29,
+   "green": 29
+  },
+  "ingredients": [
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "65 ml",
+    "ml": 65,
+    "name": "Tomato juice",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Worcestershire sauce",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Tabasco",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-blue-10": {
+  "name": "El Diablo",
+  "kind": "house",
+  "basedOn": "El Diablo",
+  "subject": "El Diablo, served in a highball",
+  "art": "art/cards/dev-blue-10.svg",
+  "glass": "Highball",
+  "method": "Shake tequila and lime, strain over ice, top with ginger beer and float the cassis.",
+  "shares": {
+   "black": 37,
+   "blue": 27,
+   "green": 37
+  },
+  "ingredients": [
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Reposado tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Creme de cassis",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Ginger beer",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-blue-11": {
+  "name": "Coconut Margarita",
+  "kind": "house",
+  "basedOn": "Coconut Margarita",
+  "subject": "Coconut Margarita, served in a margarita glass",
+  "art": "art/cards/dev-blue-11.svg",
+  "glass": "Margarita glass",
+  "method": "Shake with ice. Strain into a coconut-rimmed glass.",
+  "shares": {
+   "white": 62,
+   "blue": 38
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "65 ml",
+    "ml": 65,
+    "name": "Cream of coconut",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-blue-12": {
+  "name": "Margarita",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Margarita, served in a margarita glass",
+  "art": "art/cards/dev-blue-12.svg",
+  "glass": "Margarita glass",
+  "method": "Shake with ice. Strain into a salt-rimmed glass.",
+  "shares": {
+   "blue": 100
+  },
+  "ingredients": [
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-blue-13": {
+  "name": "Mexican Coffee",
+  "kind": "house",
+  "basedOn": "Mexican Coffee",
+  "subject": "Mexican Coffee, served in a irish coffee mug",
+  "art": "art/cards/dev-blue-13.svg",
+  "glass": "Irish coffee mug",
+  "method": "Pour spirits and hot coffee into a mug. Float whipped cream and add a cherry.",
+  "shares": {
+   "black": 46,
+   "white": 22,
+   "red": 11,
+   "blue": 22
+  },
+  "ingredients": [
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "85 ml",
+    "ml": 85,
+    "name": "Hot coffee",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Whipped cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cherry liqueur",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-blue-14": {
+  "name": "Oaxaca Old Fashioned",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Oaxaca Old Fashioned, served in a rocks glass",
+  "art": "art/cards/dev-blue-14.svg",
+  "glass": "Rocks glass",
+  "method": "Stir with ice. Strain over a large cube and flame an orange peel over the glass.",
+  "shares": {
+   "blue": 100
+  },
+  "ingredients": [
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Reposado tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Mezcal",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "5 ml",
+    "ml": 5,
+    "name": "Agave nectar",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Angostura bitters",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-blue-15": {
+  "name": "Agave Zombie",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Agave Zombie, served in a collins glass",
+  "art": "art/cards/dev-blue-15.svg",
+  "glass": "Collins glass",
+  "method": "Shake with ice. Pour into a tall glass over crushed ice and float the cherry liqueur.",
+  "shares": {
+   "black": 28,
+   "white": 17,
+   "red": 17,
+   "green": 17,
+   "blue": 21
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Blanco tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Aged rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cherry liqueur",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cream of coconut",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Grapefruit juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-blue-16": {
+  "name": "Coco Loco",
+  "kind": "house",
+  "basedOn": "Coco Loco",
+  "subject": "Coco Loco, served in a fresh coconut",
+  "art": "art/cards/dev-blue-16.svg",
+  "glass": "Fresh coconut",
+  "method": "Blend with ice. Pour into a chilled coconut and add a straw.",
+  "shares": {
+   "white": 77,
+   "blue": 23
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "150 ml",
+    "ml": 150,
+    "name": "Coconut cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-blue-17": {
+  "name": "Mexican Mudslide",
+  "kind": "variant",
+  "basedOn": null,
+  "subject": "Mexican Mudslide, served in a hurricane glass",
+  "art": "art/cards/dev-blue-17.svg",
+  "glass": "Hurricane glass",
+  "method": "Blend with ice. Pour into a chocolate-drizzled glass.",
+  "shares": {
+   "black": 25,
+   "white": 50,
+   "blue": 25
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Irish cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-blue-18": {
+  "name": "Tequila Pina Colada",
+  "kind": "house",
+  "basedOn": "Tequila Pina Colada",
+  "subject": "Tequila Pina Colada, served in a hurricane glass",
+  "art": "art/cards/dev-blue-18.svg",
+  "glass": "Hurricane glass",
+  "method": "Blend with ice until smooth. Garnish with pineapple and a cherry.",
+  "shares": {
+   "white": 69,
+   "blue": 31
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Blanco tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "135 ml",
+    "ml": 135,
+    "name": "Cream of coconut",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-green-01": {
+  "name": "White Lady",
+  "kind": "house",
+  "basedOn": "White Lady",
+  "subject": "White Lady, served in a coupe",
+  "art": "art/cards/dev-green-01.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice, egg white included. Strain into a chilled coupe.",
+  "shares": {
+   "white": 50,
+   "blue": 25,
+   "green": 25
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Egg white",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-green-02": {
+  "name": "Bronx",
+  "kind": "house",
+  "basedOn": "Bronx",
+  "subject": "Bronx, served in a coupe",
+  "art": "art/cards/dev-green-02.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "red": 40,
+   "blue": 40,
+   "green": 19
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "4 ml",
+    "ml": 4,
+    "name": "Dry vermouth",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Sweet vermouth",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-green-03": {
+  "name": "Corpse Reviver No. 2",
+  "kind": "house",
+  "basedOn": "Corpse Reviver No. 2",
+  "subject": "Corpse Reviver No. 2, served in a coupe",
+  "art": "art/cards/dev-green-03.svg",
+  "glass": "Coupe",
+  "method": "Rinse the glass with absinthe. Shake the rest with ice and strain in.",
+  "shares": {
+   "white": 22,
+   "blue": 61,
+   "green": 17
+  },
+  "ingredients": [
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "70 ml",
+    "ml": 70,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lillet Blanc",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "1 dash",
+    "ml": 0,
+    "name": "Absinthe",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-green-04": {
+  "name": "Tokyo Tea",
+  "kind": "house",
+  "basedOn": "Tokyo Tea",
+  "subject": "Tokyo Tea, served in a highball",
+  "art": "art/cards/dev-green-04.svg",
+  "glass": "Highball",
+  "method": "Build in a highball over ice, top with lemon-lime soda and stir.",
+  "shares": {
+   "black": 20,
+   "white": 20,
+   "red": 20,
+   "blue": 20,
+   "green": 18
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "6 ml",
+    "ml": 6,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "6 ml",
+    "ml": 6,
+    "name": "Melon liqueur",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Sour mix",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cherry liqueur",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-green-05": {
+  "name": "Boston Tea Party",
+  "kind": "house",
+  "basedOn": "Boston Tea Party",
+  "subject": "Boston Tea Party, served in a highball",
+  "art": "art/cards/dev-green-05.svg",
+  "glass": "Highball",
+  "method": "Build over ice in a highball. Top with cola and stir gently.",
+  "shares": {
+   "black": 33,
+   "white": 16,
+   "red": 16,
+   "blue": 16,
+   "green": 18
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-green-06": {
+  "name": "Pimm's Cup",
+  "kind": "house",
+  "basedOn": "Pimm's Cup",
+  "subject": "Pimm's Cup, served in a collins glass",
+  "art": "art/cards/dev-green-06.svg",
+  "glass": "Collins glass",
+  "method": "Build over ice in a tall glass. Add the fruit and stir.",
+  "shares": {
+   "black": 33,
+   "red": 33,
+   "blue": 18,
+   "green": 16
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Pimm's No. 1",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "85 ml",
+    "ml": 85,
+    "name": "Ginger ale",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lemonade",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "85 ml",
+    "ml": 85,
+    "name": "Muddled strawberries",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-green-07": {
+  "name": "Negroni",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Negroni, served in a rocks glass",
+  "art": "art/cards/dev-green-07.svg",
+  "glass": "Rocks glass",
+  "method": "Stir with ice. Strain over a large cube and garnish with an orange peel.",
+  "shares": {
+   "red": 74,
+   "green": 26
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Campari",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Sweet vermouth",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-green-08": {
+  "name": "Gin-Gin Mule",
+  "kind": "house",
+  "basedOn": "Gin-Gin Mule",
+  "subject": "Gin-Gin Mule, served in a copper mug",
+  "art": "art/cards/dev-green-08.svg",
+  "glass": "Copper mug",
+  "method": "Shake gin, lime, syrup and mint. Strain over ice and top with ginger beer.",
+  "shares": {
+   "black": 79,
+   "green": 21
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "6 ml",
+    "ml": 6,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "22 ml",
+    "ml": 22,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "80 ml",
+    "ml": 80,
+    "name": "Ginger beer",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-green-09": {
+  "name": "Clover Club",
+  "kind": "house",
+  "basedOn": "Clover Club",
+  "subject": "Clover Club, served in a coupe",
+  "art": "art/cards/dev-green-09.svg",
+  "glass": "Coupe",
+  "method": "Dry shake, then shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "white": 37,
+   "red": 37,
+   "green": 25
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Raspberry syrup",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Egg white",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-green-10": {
+  "name": "Gin Alexander",
+  "kind": "house",
+  "basedOn": "Gin Alexander",
+  "subject": "Gin Alexander, served in a coupe",
+  "art": "art/cards/dev-green-10.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe and grate nutmeg on top.",
+  "shares": {
+   "black": 23,
+   "white": 23,
+   "blue": 32,
+   "green": 23
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Creme de cacao",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Orange liqueur",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-green-11": {
+  "name": "Ramos Gin Fizz",
+  "kind": "house",
+  "basedOn": "Ramos Gin Fizz",
+  "subject": "Ramos Gin Fizz, served in a collins glass",
+  "art": "art/cards/dev-green-11.svg",
+  "glass": "Collins glass",
+  "method": "Dry shake, shake with ice for a full minute, strain into a collins glass and top with soda.",
+  "shares": {
+   "black": 12,
+   "white": 45,
+   "blue": 21,
+   "green": 23
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "9 ml",
+    "ml": 9,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "9 ml",
+    "ml": 9,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Egg white",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Orange flower water",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vanilla syrup",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-green-12": {
+  "name": "Dry Martini",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Dry Martini, served in a martini glass",
+  "art": "art/cards/dev-green-12.svg",
+  "glass": "Martini glass",
+  "method": "Stir with ice. Strain into a chilled martini glass and add an olive.",
+  "shares": {
+   "green": 100
+  },
+  "ingredients": [
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Dry vermouth",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-green-13": {
+  "name": "Orange Blossom",
+  "kind": "house",
+  "basedOn": "Orange Blossom",
+  "subject": "Orange Blossom, served in a coupe",
+  "art": "art/cards/dev-green-13.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "blue": 64,
+   "green": 36
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "65 ml",
+    "ml": 65,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-green-14": {
+  "name": "Gimlet",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Gimlet, served in a nick and nora",
+  "art": "art/cards/dev-green-14.svg",
+  "glass": "Nick and Nora",
+  "method": "Shake with ice. Strain into a chilled glass.",
+  "shares": {
+   "green": 100
+  },
+  "ingredients": [
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "22 ml",
+    "ml": 22,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-green-15": {
+  "name": "Jade Volcano Bowl",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Jade Volcano Bowl, served in a flaming bowl",
+  "art": "art/cards/dev-green-15.svg",
+  "glass": "Flaming bowl",
+  "method": "Shake with ice. Pour into a bowl over crushed ice. Fill a lime shell with overproof rum and light it.",
+  "shares": {
+   "black": 17,
+   "white": 27,
+   "red": 17,
+   "blue": 17,
+   "green": 21
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Brandy",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "70 ml",
+    "ml": 70,
+    "name": "Orgeat",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "8 ml",
+    "ml": 8,
+    "name": "Green Chartreuse",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-green-16": {
+  "name": "Tropical Gin Fizz",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Tropical Gin Fizz, served in a collins glass",
+  "art": "art/cards/dev-green-16.svg",
+  "glass": "Collins glass",
+  "method": "Dry shake, shake with ice, strain over fresh ice and top with soda.",
+  "shares": {
+   "white": 26,
+   "blue": 51,
+   "green": 23
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Coconut cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Egg white",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-green-17": {
+  "name": "Singapore Sling",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Singapore Sling, served in a sling glass",
+  "art": "art/cards/dev-green-17.svg",
+  "glass": "Sling glass",
+  "method": "Shake with ice. Strain over fresh ice and garnish with pineapple and a cherry.",
+  "shares": {
+   "blue": 77,
+   "green": 23
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Cherry liqueur",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Cointreau",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Benedictine",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "125 ml",
+    "ml": 125,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-green-18": {
+  "name": "Pegu Club",
+  "kind": "house",
+  "basedOn": "Pegu Club",
+  "subject": "Pegu Club, served in a coupe",
+  "art": "art/cards/dev-green-18.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "blue": 68,
+   "green": 32
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "65 ml",
+    "ml": 65,
+    "name": "Orange curacao",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "6 ml",
+    "ml": 6,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "1 dash",
+    "ml": 0,
+    "name": "Angostura bitters",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-red-01": {
+  "name": "Whisky Highball",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Whisky Highball, served in a highball",
+  "art": "art/cards/dev-red-01.svg",
+  "glass": "Highball",
+  "method": "Fill with ice, add whisky, top with chilled soda and stir once.",
+  "shares": {
+   "white": 76,
+   "red": 24
+  },
+  "ingredients": [
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Japanese whisky",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "125 ml",
+    "ml": 125,
+    "name": "Soda water",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-red-02": {
+  "name": "Irish Coffee",
+  "kind": "house",
+  "basedOn": "Irish Coffee",
+  "subject": "Irish Coffee, served in a irish coffee mug",
+  "art": "art/cards/dev-red-02.svg",
+  "glass": "Irish coffee mug",
+  "method": "Stir whiskey, sugar and hot coffee. Float lightly whipped cream on top.",
+  "shares": {
+   "black": 59,
+   "white": 21,
+   "red": 21
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Irish whiskey",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "95 ml",
+    "ml": 95,
+    "name": "Hot coffee",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "5 ml",
+    "ml": 5,
+    "name": "Brown sugar",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-red-03": {
+  "name": "Whiskey Smash",
+  "kind": "house",
+  "basedOn": "Whiskey Smash",
+  "subject": "Whiskey Smash, served in a rocks glass",
+  "art": "art/cards/dev-red-03.svg",
+  "glass": "Rocks glass",
+  "method": "Muddle lemon, mint and sugar. Add bourbon, shake and strain over crushed ice.",
+  "shares": {
+   "blue": 50,
+   "green": 25,
+   "red": 25
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-red-04": {
+  "name": "Penicillin",
+  "kind": "house",
+  "basedOn": "Penicillin",
+  "subject": "Penicillin, served in a rocks glass",
+  "art": "art/cards/dev-red-04.svg",
+  "glass": "Rocks glass",
+  "method": "Shake with ice. Strain over a large cube and float the peaty scotch.",
+  "shares": {
+   "black": 33,
+   "white": 33,
+   "green": 16,
+   "red": 18
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Blended scotch",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Honey syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Ginger syrup",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "2 ml",
+    "ml": 2,
+    "name": "Islay scotch",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-red-05": {
+  "name": "Texas Tea",
+  "kind": "house",
+  "basedOn": "Texas Tea",
+  "subject": "Texas Tea, served in a highball",
+  "art": "art/cards/dev-red-05.svg",
+  "glass": "Highball",
+  "method": "Build over ice. Top with cola and stir gently.",
+  "shares": {
+   "black": 15,
+   "white": 35,
+   "blue": 15,
+   "green": 18,
+   "red": 17
+  },
+  "ingredients": [
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "8 ml",
+    "ml": 8,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Cola",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-red-06": {
+  "name": "Kentucky Iced Tea",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Kentucky Iced Tea, served in a highball",
+  "art": "art/cards/dev-red-06.svg",
+  "glass": "Highball",
+  "method": "Build over ice, stir, and garnish with mint.",
+  "shares": {
+   "black": 20,
+   "white": 20,
+   "blue": 20,
+   "green": 19,
+   "red": 20
+  },
+  "ingredients": [
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "9 ml",
+    "ml": 9,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Cola",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-red-07": {
+  "name": "Rusty Nail",
+  "kind": "house",
+  "basedOn": "Rusty Nail",
+  "subject": "Rusty Nail, served in a rocks glass",
+  "art": "art/cards/dev-red-07.svg",
+  "glass": "Rocks glass",
+  "method": "Build over ice in a rocks glass and stir. Add a lemon twist.",
+  "shares": {
+   "white": 50,
+   "red": 50
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Scotch whisky",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Drambuie",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-red-08": {
+  "name": "Whiskey Sour",
+  "kind": "house",
+  "basedOn": "Whiskey Sour",
+  "subject": "Whiskey Sour, served in a rocks glass",
+  "art": "art/cards/dev-red-08.svg",
+  "glass": "Rocks glass",
+  "method": "Shake with ice, egg white included. Strain over ice.",
+  "shares": {
+   "white": 79,
+   "red": 21
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Egg white",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-red-09": {
+  "name": "Old Fashioned",
+  "kind": "house",
+  "basedOn": "Old Fashioned",
+  "subject": "Old Fashioned, served in a rocks glass",
+  "art": "art/cards/dev-red-09.svg",
+  "glass": "Rocks glass",
+  "method": "Muddle sugar with bitters and water. Add whiskey and ice and stir. Express an orange peel.",
+  "shares": {
+   "black": 38,
+   "red": 23,
+   "blue": 38
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Bourbon or rye",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Demerara syrup",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Angostura bitters",
+    "spirits": []
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Orange liqueur",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-red-10": {
+  "name": "Brandy Alexander",
+  "kind": "house",
+  "basedOn": "Brandy Alexander",
+  "subject": "Brandy Alexander, served in a coupe",
+  "art": "art/cards/dev-red-10.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe and grate nutmeg on top.",
+  "shares": {
+   "black": 44,
+   "white": 28,
+   "red": 28
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cognac",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Creme de cacao",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-red-11": {
+  "name": "Brown Derby",
+  "kind": "house",
+  "basedOn": "Brown Derby",
+  "subject": "Brown Derby, served in a coupe",
+  "art": "art/cards/dev-red-11.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "white": 11,
+   "blue": 47,
+   "green": 21,
+   "red": 21
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Grapefruit juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Honey syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-red-12": {
+  "name": "Classic Eggnog",
+  "kind": "house",
+  "basedOn": "Classic Eggnog",
+  "subject": "Classic Eggnog, served in a punch cup",
+  "art": "art/cards/dev-red-12.svg",
+  "glass": "Punch cup",
+  "method": "Shake hard with ice, or whisk without. Strain into a cup and grate nutmeg on top.",
+  "shares": {
+   "black": 50,
+   "white": 30,
+   "red": 20
+  },
+  "ingredients": [
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Whole milk",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Egg",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "125 ml",
+    "ml": 125,
+    "name": "Sugar syrup",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-red-13": {
+  "name": "Horse's Neck",
+  "kind": "house",
+  "basedOn": "Horse's Neck",
+  "subject": "Horse's Neck, served in a highball",
+  "art": "art/cards/dev-red-13.svg",
+  "glass": "Highball",
+  "method": "Hang a long lemon peel spiral in the glass. Add ice, brandy and ginger ale.",
+  "shares": {
+   "black": 82,
+   "red": 18
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Brandy",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "140 ml",
+    "ml": 140,
+    "name": "Ginger ale",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Angostura bitters",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-red-14": {
+  "name": "Manhattan",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Manhattan, served in a martini glass",
+  "art": "art/cards/dev-red-14.svg",
+  "glass": "Martini glass",
+  "method": "Stir with ice. Strain into a chilled glass and add a cherry.",
+  "shares": {
+   "red": 100
+  },
+  "ingredients": [
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Rye whiskey",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Sweet vermouth",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "1 dash",
+    "ml": 0,
+    "name": "Angostura bitters",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-red-15": {
+  "name": "Bourbon Tiki Bowl",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Bourbon Tiki Bowl, served in a tiki bowl",
+  "art": "art/cards/dev-red-15.svg",
+  "glass": "Tiki bowl",
+  "method": "Shake with ice. Pour into a bowl over crushed ice and add long straws.",
+  "shares": {
+   "black": 17,
+   "white": 17,
+   "blue": 27,
+   "green": 17,
+   "red": 22
+  },
+  "ingredients": [
+   {
+    "amount": "65 ml",
+    "ml": 65,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Aged rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Pineapple juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Orgeat",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-red-16": {
+  "name": "Sazerac",
+  "kind": "house",
+  "basedOn": "Sazerac",
+  "subject": "Sazerac, served in a rocks glass",
+  "art": "art/cards/dev-red-16.svg",
+  "glass": "Rocks glass",
+  "method": "Rinse a chilled glass with absinthe. Stir rye, sugar and bitters with ice and strain in.",
+  "shares": {
+   "green": 75,
+   "red": 25
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Rye whiskey",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Absinthe",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "1 cube",
+    "ml": 0,
+    "name": "Sugar",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Peychaud's bitters",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-red-17": {
+  "name": "Paper Plane",
+  "kind": "house",
+  "basedOn": "Paper Plane",
+  "subject": "Paper Plane, served in a coupe",
+  "art": "art/cards/dev-red-17.svg",
+  "glass": "Coupe",
+  "method": "Shake with ice. Strain into a chilled coupe.",
+  "shares": {
+   "red": 24,
+   "blue": 24,
+   "green": 53
+  },
+  "ingredients": [
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Aperol",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Amaro Nonino",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-red-18": {
+  "name": "Mint Julep",
+  "kind": "house",
+  "basedOn": "Mint Julep",
+  "subject": "Mint Julep, served in a julep cup",
+  "art": "art/cards/dev-red-18.svg",
+  "glass": "Julep cup",
+  "method": "Muddle mint with syrup. Add bourbon, pack with crushed ice and stir until the cup frosts.",
+  "shares": {
+   "red": 31,
+   "green": 69
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Bourbon",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Muddled mint syrup",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-01": {
+  "name": "Harvey Wallbanger",
+  "kind": "house",
+  "basedOn": "Harvey Wallbanger",
+  "subject": "Harvey Wallbanger, served in a highball",
+  "art": "art/cards/dev-white-01.svg",
+  "glass": "Highball",
+  "method": "Build vodka and juice over ice. Float the Galliano on top.",
+  "shares": {
+   "black": 17,
+   "blue": 33,
+   "green": 33,
+   "white": 17
+  },
+  "ingredients": [
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Galliano",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-02": {
+  "name": "Dirty Shirley",
+  "kind": "house",
+  "basedOn": "Dirty Shirley",
+  "subject": "Dirty Shirley, served in a highball",
+  "art": "art/cards/dev-white-02.svg",
+  "glass": "Highball",
+  "method": "Build over ice in a highball and stir. Garnish with cherries.",
+  "shares": {
+   "black": 25,
+   "red": 50,
+   "white": 25
+  },
+  "ingredients": [
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "90 ml",
+    "ml": 90,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Ginger ale",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-white-03": {
+  "name": "Adios",
+  "kind": "house",
+  "basedOn": "Adios",
+  "subject": "Adios, served in a highball",
+  "art": "art/cards/dev-white-03.svg",
+  "glass": "Highball",
+  "method": "Build over ice and top with lemon-lime soda.",
+  "shares": {
+   "black": 20,
+   "red": 20,
+   "blue": 20,
+   "green": 22,
+   "white": 20
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "7 ml",
+    "ml": 7,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Grenadine",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Sour mix",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-04": {
+  "name": "Screwdriver",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Screwdriver, served in a highball",
+  "art": "art/cards/dev-white-04.svg",
+  "glass": "Highball",
+  "method": "Build over ice in a highball and stir.",
+  "shares": {
+   "blue": 74,
+   "white": 26
+  },
+  "ingredients": [
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "115 ml",
+    "ml": 115,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   }
+  ]
+ },
+ "dev-white-05": {
+  "name": "Kamikaze",
+  "kind": "house",
+  "basedOn": "Kamikaze",
+  "subject": "Kamikaze, served in a shot glass",
+  "art": "art/cards/dev-white-05.svg",
+  "glass": "Shot glass",
+  "method": "Shake with ice. Strain into a shot glass.",
+  "shares": {
+   "blue": 39,
+   "green": 39,
+   "white": 22
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Triple sec",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-06": {
+  "name": "Miami Iced Tea",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Miami Iced Tea, served in a collins glass",
+  "art": "art/cards/dev-white-06.svg",
+  "glass": "Collins glass",
+  "method": "Build over ice and top with lemon-lime soda.",
+  "shares": {
+   "black": 17,
+   "red": 17,
+   "blue": 17,
+   "green": 30,
+   "white": 17
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Tequila",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Gin",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Cranberry juice",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-07": {
+  "name": "Orange Creamsicle",
+  "kind": "house",
+  "basedOn": "Orange Creamsicle",
+  "subject": "Orange Creamsicle, served in a nick and nora",
+  "art": "art/cards/dev-white-07.svg",
+  "glass": "Nick and Nora",
+  "method": "Shake with ice. Strain into a chilled glass.",
+  "shares": {
+   "black": 21,
+   "white": 59,
+   "blue": 21
+  },
+  "ingredients": [
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Vanilla vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Vanilla syrup",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-white-08": {
+  "name": "Caipiroska",
+  "kind": "house",
+  "basedOn": "Caipiroska",
+  "subject": "Caipiroska, served in a rocks glass",
+  "art": "art/cards/dev-white-08.svg",
+  "glass": "Rocks glass",
+  "method": "Muddle lime and sugar. Add vodka, pack with crushed ice and stir.",
+  "shares": {
+   "green": 82,
+   "white": 18
+  },
+  "ingredients": [
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "2 ml",
+    "ml": 2,
+    "name": "Sugar",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "75 ml",
+    "ml": 75,
+    "name": "Lime",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-09": {
+  "name": "Bloody Mary",
+  "kind": "house",
+  "basedOn": "Bloody Mary",
+  "subject": "Bloody Mary, served in a highball",
+  "art": "art/cards/dev-white-09.svg",
+  "glass": "Highball",
+  "method": "Roll gently over ice. Garnish with celery and olives.",
+  "shares": {
+   "black": 22,
+   "red": 22,
+   "green": 34,
+   "white": 22
+  },
+  "ingredients": [
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Tomato juice",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "55 ml",
+    "ml": 55,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "35 ml",
+    "ml": 35,
+    "name": "Worcestershire sauce",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "2 dashes",
+    "ml": 0,
+    "name": "Tabasco",
+    "spirits": []
+   }
+  ]
+ },
+ "dev-white-10": {
+  "name": "Cosmopolitan",
+  "kind": "house",
+  "basedOn": "Cosmopolitan",
+  "subject": "Cosmopolitan, served in a martini glass",
+  "art": "art/cards/dev-white-10.svg",
+  "glass": "Martini glass",
+  "method": "Shake with ice. Strain into a chilled glass and flame an orange peel over it.",
+  "shares": {
+   "white": 25,
+   "red": 38,
+   "blue": 38
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Citron vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Cranberry juice",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Cointreau",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "15 ml",
+    "ml": 15,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-11": {
+  "name": "Cranberry Mule",
+  "kind": "house",
+  "basedOn": "Cranberry Mule",
+  "subject": "Cranberry Mule, served in a copper mug",
+  "art": "art/cards/dev-white-11.svg",
+  "glass": "Copper mug",
+  "method": "Build in a copper mug over ice.",
+  "shares": {
+   "black": 21,
+   "red": 45,
+   "green": 12,
+   "white": 21
+  },
+  "ingredients": [
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "95 ml",
+    "ml": 95,
+    "name": "Cranberry juice",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Lime juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Ginger beer",
+    "spirits": [
+     "black"
+    ]
+   }
+  ]
+ },
+ "dev-white-12": {
+  "name": "Cape Codder",
+  "kind": "house",
+  "basedOn": "Cape Codder",
+  "subject": "Cape Codder, served in a highball",
+  "art": "art/cards/dev-white-12.svg",
+  "glass": "Highball",
+  "method": "Build over ice and add a lime wedge.",
+  "shares": {
+   "red": 82,
+   "white": 18
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "140 ml",
+    "ml": 140,
+    "name": "Cranberry juice",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-white-13": {
+  "name": "Cherry Cola Russian",
+  "kind": "house",
+  "basedOn": null,
+  "subject": "Cherry Cola Russian, served in a highball",
+  "art": "art/cards/dev-white-13.svg",
+  "glass": "Highball",
+  "method": "Build over ice and stir. Garnish with two cherries.",
+  "shares": {
+   "black": 30,
+   "red": 50,
+   "white": 20
+  },
+  "ingredients": [
+   {
+    "amount": "30 ml",
+    "ml": 30,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "45 ml",
+    "ml": 45,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "75 ml",
+    "ml": 75,
+    "name": "Cherry cola",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-white-14": {
+  "name": "Vodka Martini",
+  "kind": "classic",
+  "basedOn": null,
+  "subject": "Vodka Martini, served in a martini glass",
+  "art": "art/cards/dev-white-14.svg",
+  "glass": "Martini glass",
+  "method": "Stir with ice. Strain into a chilled glass and twist a lemon peel over it.",
+  "shares": {
+   "white": 100
+  },
+  "ingredients": [
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Dry vermouth",
+    "spirits": [
+     "green"
+    ]
+   }
+  ]
+ },
+ "dev-white-15": {
+  "name": "Scorpion Bowl",
+  "kind": "house",
+  "basedOn": "Scorpion Bowl",
+  "subject": "Scorpion Bowl, served in a tiki bowl",
+  "art": "art/cards/dev-white-15.svg",
+  "glass": "Tiki bowl",
+  "method": "Shake with ice. Pour into a bowl over crushed ice with long straws.",
+  "shares": {
+   "black": 17,
+   "red": 27,
+   "blue": 17,
+   "green": 17,
+   "white": 22
+  },
+  "ingredients": [
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "White rum",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "80 ml",
+    "ml": 80,
+    "name": "Brandy",
+    "spirits": [
+     "red"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Orange juice",
+    "spirits": [
+     "blue"
+    ]
+   },
+   {
+    "amount": "50 ml",
+    "ml": 50,
+    "name": "Lemon juice",
+    "spirits": [
+     "green"
+    ]
+   },
+   {
+    "amount": "25 ml",
+    "ml": 25,
+    "name": "Orgeat",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-white-16": {
+  "name": "Espresso Martini",
+  "kind": "house",
+  "basedOn": "Espresso Martini",
+  "subject": "Espresso Martini, served in a martini glass",
+  "art": "art/cards/dev-white-16.svg",
+  "glass": "Martini glass",
+  "method": "Shake hard with ice. Strain into a chilled glass and top with three coffee beans.",
+  "shares": {
+   "black": 77,
+   "white": 23
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "60 ml",
+    "ml": 60,
+    "name": "Fresh espresso",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "4 ml",
+    "ml": 4,
+    "name": "Sugar syrup",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ },
+ "dev-white-17": {
+  "name": "Colorado Bulldog",
+  "kind": "house",
+  "basedOn": "Colorado Bulldog",
+  "subject": "Colorado Bulldog, served in a collins glass",
+  "art": "art/cards/dev-white-17.svg",
+  "glass": "Collins glass",
+  "method": "Build over ice, add the cream and top with cola.",
+  "shares": {
+   "black": 48,
+   "white": 26,
+   "red": 26
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "75 ml",
+    "ml": 75,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "40 ml",
+    "ml": 40,
+    "name": "Cola",
+    "spirits": [
+     "red"
+    ]
+   }
+  ]
+ },
+ "dev-white-18": {
+  "name": "White Russian",
+  "kind": "house",
+  "basedOn": "White Russian",
+  "subject": "White Russian, served in a rocks glass",
+  "art": "art/cards/dev-white-18.svg",
+  "glass": "Rocks glass",
+  "method": "Build vodka and coffee liqueur over ice. Float the cream on top.",
+  "shares": {
+   "black": 70,
+   "white": 30
+  },
+  "ingredients": [
+   {
+    "amount": "20 ml",
+    "ml": 20,
+    "name": "Vodka",
+    "spirits": [
+     "white"
+    ]
+   },
+   {
+    "amount": "70 ml",
+    "ml": 70,
+    "name": "Coffee liqueur",
+    "spirits": [
+     "black"
+    ]
+   },
+   {
+    "amount": "10 ml",
+    "ml": 10,
+    "name": "Cream",
+    "spirits": [
+     "white"
+    ]
+   }
+  ]
+ }
+}
