@@ -93,9 +93,9 @@ function filter() {
 
 // The view lives in the URL hash (#extras), so Back, Forward and shared links work. One function applies it to the page.
 function applyView() {
-  const extras = location.hash === "#extras", game = location.hash.startsWith("#game/"), stats = location.hash === "#stats";
-  if (extras) root.dataset.view = "extras"; else if (game) root.dataset.view = "game"; else if (stats) root.dataset.view = "stats"; else delete root.dataset.view;
-  dispatchEvent(new CustomEvent("hub:view", { detail: { game: game ? decodeURIComponent(location.hash.slice(6)) : null, stats } }));
+  const extras = location.hash === "#extras", game = location.hash.startsWith("#game/"), stats = location.hash === "#stats", admin = location.hash === "#admin";
+  if (extras) root.dataset.view = "extras"; else if (game) root.dataset.view = "game"; else if (stats) root.dataset.view = "stats"; else if (admin) root.dataset.view = "admin"; else delete root.dataset.view;
+  dispatchEvent(new CustomEvent("hub:view", { detail: { game: game ? decodeURIComponent(location.hash.slice(6)) : null, stats, admin } }));
   dice.setAttribute("aria-pressed", String(extras));
   document.getElementById("title").textContent = extras ? "Extras" : "Board Games";
   document.title = extras ? "Extras | Board Games" : "Board Games";

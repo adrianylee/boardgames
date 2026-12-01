@@ -633,6 +633,7 @@
   },
   {
     "id": "the-crew",
+    "saves": true,
     "party": true,
     "name": "The Crew: Mission Deep Sea",
     "kind": "Cooperative tricks",

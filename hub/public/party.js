@@ -45,14 +45,14 @@ function fit(g, n) {
   return { ok: true, note: "" };
 }
 
-let me = null, googleOn = false, origins = {}, games = new Map(), view = null, boardTab = "rankings";
+let me = null, googleOn = false, origins = {}, games = new Map(), view = null, boardTab = "rankings", sorts = {};
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
 
 // ---------- account ----------
 // The header's right end: a Stats link, the colour switch, then the player's name (opens Settings) or "Sign in".
 function renderAccount() {
   $("#account").innerHTML = me
-    ? `<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.username)}</button>`
+    ? `${me.admin ? `<a class="pill admin-link" href="#admin">Admin</a>` : ""}<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.username)}</button>`
     : `<button class="pill" id="open-auth" type="button" aria-haspopup="dialog">Sign in</button>`;
   $("#open-settings")?.addEventListener("click", () => openSettings());
   $("#open-auth")?.addEventListener("click", () => openAuth("in"));
@@ -147,6 +147,68 @@ function openSettings(welcome = false) {
   if (!d.open) d.showModal();
 }
 
+// ---------- admin page (#admin), shown only to the admin; the server checks the flag on every call ----------
+const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "–");
+async function renderAdmin() {
+  const el = $("#admin-page");
+  if (!me?.admin) { el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">This page is for the site's admin.</p>`; return; }
+  el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">Loading…</p>`;
+  let data;
+  try { data = await api("/api/admin/overview"); } catch (err) { el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">${esc(err.message)}</p>`; return; }
+  if (location.hash !== "#admin") return;
+  const list = [...games.values()].sort((a, b) => a.name.localeCompare(b.name));
+  el.innerHTML = `<h2 class="page-title">Admin</h2>
+    <section class="admin-block"><h3 class="board-title">Players <span class="count">${data.users.length}</span></h3>
+      <table class="board"><thead><tr><th scope="col">Username</th><th scope="col">Joined</th><th scope="col">Last online</th><th scope="col">Games</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>${data.users.map((u) => `<tr${u.id === me.id ? ' class="me"' : ""}><td>${esc(u.username)}${u.is_admin ? ' <span class="mode-tag">admin</span>' : ""}</td><td>${when(u.created_at)}</td><td>${when(u.last_seen)}</td><td>${u.games}</td><td>${u.id === me.id ? "" : `<button class="link danger" type="button" data-del-user="${esc(u.id)}" data-name="${esc(u.username)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></section>
+    <section class="admin-block"><h3 class="board-title">Forgot-password answer</h3>
+      <form id="ad-answer" class="inline-form"><label for="ad-answer-in">Answer to "What is the Discord username of this site's creator?"</label><div class="row"><input id="ad-answer-in" name="answer" value="${esc(data.resetAnswer)}" maxlength="60" required><button class="btn primary" type="submit">Save</button></div><p class="hint">Checked ignoring capitals and spaces. It never resets the admin account.</p></form></section>
+    <section class="admin-block"><h3 class="board-title">Leaderboard scores</h3>
+      <form id="ad-scores" class="inline-form">
+        <div class="row"><label for="ad-game" class="sr-only">Game</label><select id="ad-game" name="game"><option value="">Every game</option>${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}</select>
+        <label for="ad-user" class="sr-only">Player</label><select id="ad-user" name="userId"><option value="">Every player</option>${data.users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join("")}</select>
+        <button class="btn danger-btn" type="submit">Delete scores</button></div>
+        <p class="hint">Deletes the chosen rows for good: a whole game's leaderboard, one player's scores in a game, or one player everywhere.</p></form></section>
+    ${data.saveGames.map((g) => `<section class="admin-block"><h3 class="board-title">${esc(g.name)} saves</h3><div id="saves-${esc(g.id)}"><button class="btn small" type="button" data-load-saves="${esc(g.id)}">Show saved games</button></div></section>`).join("")}`;
+
+  for (const b of el.querySelectorAll("[data-del-user]")) b.onclick = async () => {
+    if (!confirm(`Delete ${b.dataset.name}'s account? Their scores and stats go with it, and this can't be undone.`)) return;
+    try { await api("/api/admin/users/delete", { id: b.dataset.delUser }); toast(`Deleted ${b.dataset.name}.`); renderAdmin(); } catch (err) { toast(err.message); }
+  };
+  $("#ad-answer").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api("/api/admin/reset-answer", { answer: $("#ad-answer-in").value }); toast("Saved the new answer."); } catch (err) { toast(err.message); }
+  };
+  $("#ad-scores").onsubmit = async (e) => {
+    e.preventDefault();
+    const game = $("#ad-game").value, userId = $("#ad-user").value;
+    if (!game && !userId) return toast("Choose a game, a player, or both.");
+    const who = userId ? data.users.find((u) => u.id === userId)?.username : "every player";
+    const what = game ? games.get(game)?.name : "every game";
+    if (!confirm(`Delete the scores of ${who} in ${what}? This can't be undone.`)) return;
+    try { const r = await api("/api/admin/scores/delete", { game, userId }); toast(`Deleted ${r.removed} result${r.removed === 1 ? "" : "s"}.`); renderAdmin(); } catch (err) { toast(err.message); }
+  };
+  for (const b of el.querySelectorAll("[data-load-saves]")) b.onclick = () => showSaves(b.dataset.loadSaves);
+}
+
+async function showSaves(game) {
+  const box = $(`#saves-${CSS.escape(game)}`), name = games.get(game)?.name ?? game;
+  box.innerHTML = `<p class="muted">Loading…</p>`;
+  try {
+    const { saves } = await api("/api/admin/saves", { game, action: "list" });
+    box.innerHTML = saves.length
+      ? `<table class="board"><thead><tr><th scope="col">Saved game</th><th scope="col">Players</th><th scope="col">Last played</th><th scope="col">Progress</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead><tbody>${saves.map((s) => `<tr><td>${esc(s.name)} <span class="mode-tag">${esc(s.id)}</span></td><td>${esc((s.players ?? []).join(", "))}</td><td>${when(s.lastPlayed)}</td><td>${esc(s.detail ?? "")}</td><td><button class="link danger" type="button" data-wipe="${esc(s.id)}" data-name="${esc(s.name)}">Reset</button></td></tr>`).join("")}</tbody></table>
+         <button class="btn danger-btn small" type="button" data-wipe-all>Reset every ${esc(name)} save</button>`
+      : `<p class="muted">No saved games.</p>`;
+    const wipe = async (ids, label) => {
+      if (!confirm(`Reset ${label}? The saved progress is deleted for good.`)) return;
+      try { const r = await api("/api/admin/saves", { game, action: "wipe", ids }); toast(`Reset ${r.wiped} saved game${r.wiped === 1 ? "" : "s"}.`); showSaves(game); } catch (err) { toast(err.message); }
+    };
+    for (const b of box.querySelectorAll("[data-wipe]")) b.onclick = () => wipe([b.dataset.wipe], `the saved game "${b.dataset.name}"`);
+    box.querySelector("[data-wipe-all]")?.addEventListener("click", () => wipe(undefined, `every ${name} save`));
+  } catch (err) { box.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
+}
+
 // ---------- personal stats page (#stats) ----------
 async function renderStats() {
   const el = $("#stats-page");
@@ -217,14 +279,24 @@ async function renderDetail() {
     if (!tabs.some((t) => t.id === boardTab)) boardTab = tabs[0]?.id;
     const shown = tabs.find((t) => t.id === boardTab);
     const table = (m) => {
-      const list = rows.filter((r) => r.mode === m), kind = list[0].kind, def = kind === "versus" ? scoreOf(g, m) : null;
+      const all = rows.filter((r) => r.mode === m), kind = all[0].kind, def = kind === "versus" ? scoreOf(g, m) : null;
+      // Rows arrive in the default order (win rate, furthest or fastest); a clicked header re-sorts by that column.
+      const key = `${g.id}:${m}`, s = sorts[key];
+      const value = { player: (r) => r.username.toLowerCase(), record: (r) => (kind === "versus" ? r.wins * 1e6 + r.played : r.played), rate: (r) => (kind === "versus" ? (r.played ? r.wins / r.played : 0) : r.best ?? 0), score: (r) => r.best ?? 0 };
+      const list = s ? [...all].sort((a, b) => { const x = value[s.col](a), y = value[s.col](b); return (x < y ? -1 : x > y ? 1 : 0) * s.dir || a.username.localeCompare(b.username); }) : all;
+      const head = (col, label) => `<th scope="col" aria-sort="${s?.col === col ? (s.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort" data-sort="${esc(key)}|${col}|${col === "player" || (col === "rate" && kind === "solo") || (col === "score" && def?.agg === "min") ? 1 : -1}">${esc(label)}<span aria-hidden="true">${s?.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`;
       return `${shown.modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(title(m))}</h4>` : ""}
-      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">${kind === "versus" ? "Record" : "Games"}</th><th scope="col">${rateLabel(kind)}</th>${def ? `<th scope="col">${esc(def.label)}</th>` : ""}</tr></thead>
+      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th>${head("player", "Player")}${head("record", kind === "versus" ? "Record" : "Games")}${head("rate", rateLabel(kind))}${def ? head("score", def.label) : ""}</tr></thead>
       <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td>${def ? `<td>${esc(statValue(def, r.best))}</td>` : ""}</tr>`).join("")}</tbody></table>`;
     };
     const bar = tabs.length > 1 ? `<div class="tabs board-tabs" role="tablist" aria-label="${esc(g.name)} leaderboards">${tabs.map((t) => `<button type="button" role="tab" data-board-tab="${esc(t.id)}" aria-selected="${t.id === boardTab}">${esc(t.label)}</button>`).join("")}</div>` : "";
     $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === "rankings" ? statTable : "") : `<p class="muted">No ranked games yet.</p>`;
     for (const b of document.querySelectorAll("[data-board-tab]")) b.onclick = () => { boardTab = b.dataset.boardTab; renderDetail(); };
+    for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
+      const [key, col, first] = b.dataset.sort.split("|"), cur = sorts[key];
+      sorts[key] = { col, dir: cur?.col === col ? -cur.dir : Number(first) };
+      renderDetail();
+    };
   } catch (err) { $("#board").textContent = err.message; }
 }
 
@@ -344,12 +416,14 @@ function renderAll() {
   renderPlay();
   if (view) renderDetail();
   if (location.hash === "#stats") renderStats();
+  if (location.hash === "#admin") renderAdmin();
 }
 
 addEventListener("hub:view", (e) => {
   view = e.detail.game;
   boardTab = "rankings";
   if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
+  if (e.detail.admin) { renderAdmin(); scrollTo({ top: 0 }); }
   if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) send({ type: "pick", game: view });
   renderDetail();
   if (view) scrollTo({ top: 0 });

@@ -4,6 +4,7 @@ import { verify, peek, gameKey } from "../../shared/party/server.js";
 import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
+import { adminRoutes } from "./admin.js";
 export { Party } from "./party.js";
 
 const json = (v, status = 200, headers = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -20,9 +21,13 @@ async function pbkdf2(password, saltHex) {
 }
 const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 
-function checkPassword(pw) {
-  if (typeof pw !== "string" || pw.length < 4 || pw.length > 200) throw Error("Use a password of at least 4 characters.");
+function checkPassword(pw, admin = false) {
+  const min = admin ? 10 : 4;
+  if (typeof pw !== "string" || pw.length < min || pw.length > 200) throw Error(admin ? "The admin account needs a password of at least 10 characters." : "Use a password of at least 4 characters.");
 }
+const adminName = (env) => String(env.ADMIN_USERNAME ?? "adrian").toLowerCase();
+const setting = async (env, key) => (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first())?.value ?? null;
+const resetAnswer = async (env) => (await setting(env, "reset_answer")) ?? env.RESET_ANSWER ?? "Twimposter";
 function checkUsername(u) {
   const name = String(u ?? "").trim();
   if (!USERNAME.test(name)) throw Error("Usernames are 3 to 20 letters, numbers, spaces, dots, dashes or underscores.");
@@ -44,8 +49,10 @@ async function startSession(env, req, userId) {
 async function currentUser(env, req) {
   const token = cookie(req, "sid");
   if (!token) return null;
-  const u = await env.DB.prepare("SELECT u.id, u.username, u.email, u.pw_hash != '' AS has_password, u.google_sub IS NOT NULL AS google FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
-  return u && { id: u.id, username: u.username, email: u.email, hasPassword: !!u.has_password, google: !!u.google };
+  const u = await env.DB.prepare("SELECT u.id, u.username, u.email, u.pw_hash != '' AS has_password, u.google_sub IS NOT NULL AS google, u.is_admin, u.last_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
+  if (!u) return null;
+  if (!u.last_seen || Date.now() - u.last_seen > 5 * 60000) await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(Date.now(), u.id).run();
+  return { id: u.id, username: u.username, email: u.email, hasPassword: !!u.has_password, google: !!u.google, admin: !!u.is_admin };
 }
 
 // Google identity -> account: an existing link signs in, a signed-in player links Google to their account, and anyone
@@ -95,12 +102,13 @@ async function routes(req, env, url) {
 
   if (p === "/api/signup" && req.method === "POST") {
     const b = await body(), username = checkUsername(b.username);
-    checkPassword(b.password);
+    const claimsAdmin = username.toLowerCase() === adminName(env) && !(await env.DB.prepare("SELECT 1 FROM users WHERE is_admin = 1").first());
+    checkPassword(b.password, claimsAdmin);
     const email = String(b.email ?? "").trim() || null;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error("That email address does not look right.");
     if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first()) return json({ error: "That username is taken." }, 409);
     const id = crypto.randomUUID(), salt = newSalt();
-    await env.DB.prepare("INSERT INTO users (id, username, email, pw_hash, pw_salt, created_at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, username, email, await pbkdf2(b.password, salt), salt, Date.now()).run();
+    await env.DB.prepare("INSERT INTO users (id, username, email, pw_hash, pw_salt, created_at, is_admin, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, username, email, await pbkdf2(b.password, salt), salt, Date.now(), claimsAdmin ? 1 : 0, Date.now()).run();
     return json({ user: { id, username, email } }, 200, { "Set-Cookie": await startSession(env, req, id) });
   }
   if (p === "/api/login" && req.method === "POST") {
@@ -114,10 +122,11 @@ async function routes(req, env, url) {
   // new password for any account. RESET_ANSWER overrides the built-in answer.
   if (p === "/api/reset-password" && req.method === "POST") {
     const b = await body();
-    const expected = String(env.RESET_ANSWER ?? "Twimposter").trim().toLowerCase();
+    const expected = String(await resetAnswer(env)).trim().toLowerCase();
     if (String(b.answer ?? "").trim().toLowerCase() !== expected) return json({ error: "That isn't the right answer." }, 401);
-    const u = await env.DB.prepare("SELECT id, username, email FROM users WHERE username = ?").bind(String(b.username ?? "").trim()).first();
+    const u = await env.DB.prepare("SELECT id, username, email, is_admin FROM users WHERE username = ?").bind(String(b.username ?? "").trim()).first();
     if (!u) return json({ error: "No account has that username." }, 404);
+    if (u.is_admin) return json({ error: "The admin account can't be reset this way." }, 403);
     checkPassword(b.password);
     const salt = newSalt();
     await env.DB.batch([
@@ -158,6 +167,7 @@ async function routes(req, env, url) {
 
   const user = await currentUser(env, req);
   if (!user) return json({ error: "Sign in first." }, 401);
+  if (p.startsWith("/api/admin/")) return adminRoutes(p, req, env, user, url);
 
   if (p === "/api/party" && req.method === "POST") {
     for (let i = 0; i < 8; i++) {
@@ -176,7 +186,7 @@ async function routes(req, env, url) {
     }
     if (b.email !== undefined) await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(String(b.email).trim() || null, user.id).run();
     if (b.password) {
-      checkPassword(b.password);
+      checkPassword(b.password, user.admin);
       const salt = newSalt();
       await env.DB.prepare("UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?").bind(await pbkdf2(b.password, salt), salt, user.id).run();
     }

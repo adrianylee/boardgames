@@ -1,0 +1,80 @@
+// The site owner's admin page. Every route here runs only for an account with the admin flag, checked on the server.
+import { sign, gameKey } from "../../shared/party/server.js";
+import { GAMES } from "./games.js";
+
+const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
+// Games with long-term saves (The Crew's campaigns) are reached through a service binding named SAVES_<GAME_ID>.
+export const savesBinding = (id) => `SAVES_${id.toUpperCase().replace(/-/g, "_")}`;
+const saveGames = (env) => [...GAMES.values()].filter((g) => g.saves && env[savesBinding(g.id)]);
+
+async function callSaves(env, game, action, ids) {
+  const token = await sign(await gameKey(env.PARTY_SECRET, game), { game, action, ids, exp: Date.now() + 60000 });
+  const res = await env[savesBinding(game)].fetch("https://game/api/admin/saves", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Error(data.error || `The game answered ${res.status}.`);
+  return data;
+}
+
+export async function adminRoutes(p, req, env, user, url) {
+  if (!user?.admin) return json({ error: "Admins only." }, 403);
+  const body = () => req.json();
+
+  if (p === "/api/admin/overview") {
+    const { results: users } = await env.DB.prepare("SELECT u.id, u.username, u.email, u.created_at, u.last_seen, u.is_admin, (SELECT COUNT(*) FROM results r WHERE r.user_id = u.id) AS games FROM users u ORDER BY COALESCE(u.last_seen, u.created_at) DESC").all();
+    const answer = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'reset_answer'").first())?.value ?? env.RESET_ANSWER ?? "Twimposter";
+    return json({ users, resetAnswer: answer, saveGames: saveGames(env).map((g) => ({ id: g.id, name: g.name })) });
+  }
+
+  if (p === "/api/admin/reset-answer" && req.method === "POST") {
+    const answer = String((await body()).answer ?? "").trim();
+    if (!answer || answer.length > 60) return json({ error: "Use an answer of 1 to 60 characters." }, 400);
+    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('reset_answer', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(answer).run();
+    return json({ ok: true });
+  }
+
+  if (p === "/api/admin/users/delete" && req.method === "POST") {
+    const id = String((await body()).id ?? "");
+    if (id === user.id) return json({ error: "You can't delete your own account here." }, 400);
+    const target = await env.DB.prepare("SELECT username FROM users WHERE id = ?").bind(id).first();
+    if (!target) return json({ error: "No such player." }, 404);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM result_stats WHERE user_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM stat_resets WHERE user_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM results WHERE user_id = ?").bind(id),
+      env.DB.prepare("UPDATE match_players SET user_id = NULL WHERE user_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id),
+    ]);
+    return json({ ok: true, deleted: target.username });
+  }
+
+  // Deletes leaderboard rows: a whole game, one mode of it, or one player's rows (in one game or everywhere).
+  if (p === "/api/admin/scores/delete" && req.method === "POST") {
+    const b = await body(), game = b.game ? String(b.game) : null, mode = b.mode ? String(b.mode) : null, userId = b.userId ? String(b.userId) : null;
+    if (!game && !userId) return json({ error: "Choose a game, a player, or both." }, 400);
+    if (game && !GAMES.get(game)) return json({ error: "Unknown game." }, 400);
+    const where = [], args = [];
+    if (game) { where.push("game = ?"); args.push(game); }
+    if (mode) { where.push("mode = ?"); args.push(mode); }
+    if (userId) { where.push("user_id = ?"); args.push(userId); }
+    const clause = where.join(" AND ");
+    const statsClause = where.filter((w) => !w.startsWith("mode")).join(" AND ");
+    const statsArgs = args.filter((_, i) => !where[i].startsWith("mode"));
+    const [removed] = await env.DB.batch([
+      env.DB.prepare(`DELETE FROM results WHERE ${clause}`).bind(...args),
+      env.DB.prepare(`DELETE FROM result_stats WHERE ${statsClause}`).bind(...statsArgs),
+      env.DB.prepare(`DELETE FROM stat_resets WHERE ${statsClause}`).bind(...statsArgs),
+    ]);
+    return json({ ok: true, removed: removed.meta?.changes ?? 0 });
+  }
+
+  if (p === "/api/admin/saves" && req.method === "POST") {
+    const b = await body(), game = String(b.game ?? "");
+    if (!saveGames(env).some((g) => g.id === game)) return json({ error: "That game has no long-term saves the hub can reach." }, 400);
+    if (b.action === "list") return json(await callSaves(env, game, "list"));
+    if (b.action === "wipe") return json(await callSaves(env, game, "wipe", Array.isArray(b.ids) ? b.ids.map(String) : undefined));
+    return json({ error: "Unknown action." }, 400);
+  }
+
+  return json({ error: "Not found" }, 404);
+}

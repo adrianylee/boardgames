@@ -34,6 +34,20 @@ export default {
         return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
       }
       if (url.pathname === "/api/lobbies" && req.method === "GET") return registry(env).fetch(new Request("https://registry.internal/list"));
+      // The hub's admin lists or wipes saved campaigns with a request signed by this game's key.
+      if (url.pathname === "/api/admin/saves" && req.method === "POST") {
+        const t = await verify(env.PARTY_SECRET, (await req.json()).token).catch(() => null);
+        if (t?.game !== "the-crew") return json({ error: "Not allowed" }, 403);
+        const { lobbies } = await (await registry(env).fetch(new Request("https://registry.internal/list"))).json();
+        if (t.action === "list") return json({ saves: lobbies.map((l) => ({ id: l.code, name: l.name, players: l.players, lastPlayed: l.lastPlayed, detail: `${l.completed} missions completed, best mission ${l.highest}` })) });
+        if (t.action !== "wipe") return json({ error: "Unknown action" }, 400);
+        const codes = Array.isArray(t.ids) ? t.ids.filter((c) => lobbies.some((l) => l.code === c)) : lobbies.map((l) => l.code);
+        for (const code of codes) {
+          await env.ROOMS.get(env.ROOMS.idFromName(code)).fetch(new Request(`${url.origin}/api/${code}/wipe`, { method: "POST" }));
+          await call(registry(env), "/remove", { code });
+        }
+        return json({ wiped: codes.length });
+      }
       if (url.pathname === "/api/create" && req.method === "POST") {
         const body = await req.clone().json().catch(() => ({}));
         for (let attempt = 0; attempt < 8; attempt++) {
@@ -133,6 +147,12 @@ export class Room {
   async fetch(req) {
     try {
       const url = new URL(req.url), [, , code, action] = url.pathname.split("/");
+      if (action === "wipe") {
+        for (const w of this.ctx.getWebSockets()) try { w.close(4004, "This saved lobby was reset"); } catch {}
+        this.record = null;
+        await this.ctx.storage.deleteAll();
+        return json({ ok: true });
+      }
       if (action === "create") {
         if (this.record) return json({ error: "Code occupied", retry: true }, 409);
         const b = await req.json(), name = cleanName(b.name);
