@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see love-letter/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, result } from "./engine.js";
+import { createRoom, join, act, view, result, configure } from "./engine.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 import { newTalk, postChat, chatFor, nudge, cheer } from "./talk.js";
 
@@ -89,7 +89,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
         const token = crypto.randomUUID() + crypto.randomUUID();
