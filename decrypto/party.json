@@ -1,0 +1,7 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "laser", "label": "Laser Drive 01 expansion", "type": "toggle", "default": false, "help": "Adds the category review and the laser-token keyword guess." },
+    { "key": "teams", "label": "Teams", "type": "choice", "default": "random", "choices": [{ "value": "random", "label": "Random, balanced" }, { "value": "seating", "label": "By lobby order" }], "help": "By lobby order alternates White and Black down the player list, and the first of each team gives the first clues. Exactly three players always play the 2 + 1 variant." }
+  ]
+}

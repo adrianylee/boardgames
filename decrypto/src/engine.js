@@ -1053,6 +1053,22 @@ export function act(s, id, a, online = s.players.map((p) => p.id)) {
   }
   return s;
 }
+// Lobby settings from the hub (party.json): the Laser Drive expansion and how teams form. Exactly three players can only
+// play the 2 + 1 variant, so that is chosen for them; otherwise the lobby's balanced random teams stand unless the
+// host asked for alternate seating (1st white, 2nd black, ...).
+export function partyConfigure(s, o, roster) {
+  s.laser = !!o.laser;
+  const three = s.players.length === 3;
+  act(s, s.host, { type: "settings", three, laser: s.laser });
+  if (o.teams === "seating") {
+    roster.forEach((m, i) => act(s, s.host, { type: "move", id: m.p, team: three ? (i < 2 ? 0 : 1) : i % 2 }));
+  } else if (three) act(s, s.host, { type: "shuffle" });
+}
+// The lobby's Start is the only Start, so the table's ready check is answered for everyone.
+export function partyAct(s, id, a, online) {
+  if (a.type === "start") s.players.forEach((p) => (p.ready = true));
+  return act(s, id, a, online);
+}
 export function expireTimer(s, now = Date.now()) {
   if (s.phase === "clues" && s.deadline && s.deadline <= now) {
     for (const t of activeTeams(s)) s.current[t].done = true;
