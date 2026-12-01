@@ -1,0 +1,12 @@
+{
+  "setup": false,
+  "options": [
+    {"key":"leaders","label":"Leaders","type":"choice","default":"all","choices":[{"value":"off","label":"Off"},{"value":"base","label":"Base"},{"value":"all","label":"Base + pack"}],"help":"Each power drafts a leader with its own start, resources and two abilities. Base has 8, the pack adds 8."},
+    {"key":"legacies","label":"Legacies","type":"choice","default":"all","choices":[{"value":"off","label":"Off"},{"value":"base","label":"Base"},{"value":"all","label":"Base + pack"}],"help":"Each power drafts a lasting ability card. Base has 14, the pack adds 14."},
+    {"key":"setup","label":"Setup card","type":"choice","default":"random","choices":[{"value":"random","label":"Random"},{"value":"mix","label":"Scatter"},{"value":"home","label":"Home Shores"},{"value":"front","label":"Borderlands"},{"value":"core","label":"Core Clash (3 players)"}],"help":"Which sectors are out of play and where everyone starts. A kind with several cards for this many players picks one at random."},
+    {"key":"expert","label":"Expert setups in random","type":"toggle","default":false,"help":"Let a random pick include the expert cards.","when":{"setup":"random"}}
+  ],
+  "cosmetics": [
+    {"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":0,"label":"Amber","swatch":"#e0a43a"},{"value":1,"label":"Azure","swatch":"#4fb3d9"},{"value":2,"label":"Crimson","swatch":"#d9534f"},{"value":3,"label":"Verdant","swatch":"#8fca5a"}]}
+  ]
+}
