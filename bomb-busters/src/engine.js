@@ -861,6 +861,14 @@ function finishWalkie(s, pi, a) {
   ev(s, { t: "walkie", by: pd.from, to: pi, gave: mine.t.id, got: theirs.t.id });
 }
 
+
+// The hub lobby's settings (party.json) go through the host's own mission and opts actions, so their checks still run.
+export function configure(s, o) {
+  act(s, s.host, { type: "mission", n: o.mission });
+  const charPool = Object.keys(CHARACTERS).filter((k) => o["pool_" + k]);
+  act(s, s.host, { type: "opts", equip: o.equip, randomChar: !!o.randomChar, ...(charPool.length ? { charPool } : {}) });
+}
+
 // ---------- the action dispatcher ----------
 export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
