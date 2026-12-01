@@ -13,7 +13,7 @@ const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.lengt
 const BOT_NAMES = ["Orient Ada", "Baron Bo", "Countess Cy", "Doctor Dee", "Engineer Eli"];
 
 const newPlayer = (id, name, bot = false) => ({
-  id, name, bot, color: null, hand: emptyHand(), tickets: [], offer: null, trains: 0, stationsLeft: 0, score: 0,
+  id, name, bot, color: null, want: null, hand: emptyHand(), tickets: [], offer: null, trains: 0, stationsLeft: 0, score: 0,
 });
 
 export function createRoom(code, name, id) {
@@ -68,8 +68,11 @@ function start(s, rng) {
   s.finalTurnsLeft = null; s.lastRoundBy = null; s.scores = null; s.events = [];
   s.ticketDeck = shuffle(MAPS[s.map].tickets.map((t) => ({ ...t })), rng);
   const longs = shuffle(MAPS[s.map].longTickets.map((t) => ({ ...t })), rng);
+  // A colour picked in the lobby wins; the others take the remaining colours in seat order.
+  const free = PLAYER_COLORS.filter((c) => !s.players.some((p) => p.want === c));
+  const colors = s.players.map((p) => p.want ?? free.shift());
   s.players.forEach((p, i) => {
-    Object.assign(p, { color: PLAYER_COLORS[i], hand: emptyHand(), tickets: [], trains: R.trains, stationsLeft: R.stations, score: 0 });
+    Object.assign(p, { color: colors[i], hand: emptyHand(), tickets: [], trains: R.trains, stationsLeft: R.stations, score: 0 });
     for (let k = 0; k < R.startHand; k++) p.hand[draw(s, rng)]++;
     p.offer = [...longs.splice(0, R.deal.long), ...s.ticketDeck.splice(0, R.deal.short)];
   });
@@ -228,6 +231,14 @@ function finish(s) {
   ev(s, { type: "gameOver", scores: rows });
 }
 
+// Hub lobby settings: the map goes through act() so its rules run; each roster seat's colour pick goes to its player.
+// A map too small for the party falls back to Europe rather than leaving the table unable to start.
+export function configure(s, o, roster) {
+  const map = MAPS[o.map] && s.players.length <= Math.min(MAX_SEATS, MAPS[o.map].rules.players[1]) ? o.map : "europe";
+  act(s, s.host, { type: "map", map });
+  roster.forEach((r, i) => { if (r.c?.color) act(s, s.players[i].id, { type: "color", color: r.c.color }); });
+}
+
 export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id);
   if (pi < 0) fail("You are not at this table.");
@@ -248,6 +259,13 @@ export function act(s, id, a, rng = Math.random) {
       const name = BOT_NAMES.find((n) => !s.players.some((p) => p.name === n));
       s.players.push(newPlayer("bot-" + crypto.randomUUID(), name, true));
       s.phase = "lobby";
+      return;
+    }
+    case "color": {
+      if (inGame(s)) fail("Colours are fixed during a game.");
+      if (!PLAYER_COLORS.includes(a.color)) fail("Unknown colour.");
+      if (s.players.some((p) => p !== s.players[pi] && p.want === a.color)) fail("That colour is taken.");
+      s.players[pi].want = a.color;
       return;
     }
     case "kick":
