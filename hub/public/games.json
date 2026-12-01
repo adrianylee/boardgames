@@ -155,6 +155,7 @@
     "id": "pandemic",
     "party": true,
     "setup": true,
+    "options": [{"key":"difficulty","label":"Difficulty","type":"choice","default":"standard","help":"Epidemic cards shuffled into the player deck.","choices":[{"value":"introductory","label":"Introductory (4 epidemics)"},{"value":"standard","label":"Standard (5 epidemics)"},{"value":"heroic","label":"Heroic (6 epidemics)"}]},{"key":"roleMode","label":"Role selection","type":"choice","default":"random","choices":[{"value":"random","label":"Randomized"},{"value":"draft","label":"Draft pick"},{"value":"choose","label":"Choose roles"}]},{"key":"touchMove","label":"Touch move","type":"toggle","default":false}],
     "name": "Pandemic",
     "kind": "Cooperative",
     "blurb": "Race around a spinning globe to cure four diseases before outbreaks overrun the world.",

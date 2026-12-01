@@ -1,6 +1,6 @@
 # Pandemic in hub lobbies
 
-Pandemic is a "Set up" game on the board-games hub (`hub/public/games.json`: `"party": true`, `"setup": true`). The lobby's Set up button seats everyone at one table, and the host picks difficulty and role mode on the game's own setup screen and presses its Start. The standalone site keeps working as before: create and join are unchanged, and a table that did not come from a lobby never reports anything.
+Pandemic is a "Set up" game on the board-games hub: its settings are declared in `party.json`, so `hub/scripts/game-options.mjs` marks it `"setup": true`. The lobby's Set up button seats everyone at one table, where everyone sees difficulty, role selection and touch move and only the host changes them and presses Start. Anyone who joins the lobby while the table is still on that screen gets a seat (`seatLate`), until four are seated; the table tells the hub when it is open, full or has begun (`trackResult(..., { join })`). The standalone site keeps working as before: create and join are unchanged, and a table that did not come from a lobby never reports anything.
 
 ## The wiring
 

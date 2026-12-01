@@ -2,7 +2,7 @@
 // Wire format: docs/PROTOCOL.md. Hub lobby seating and result reports: docs/PARTY.md.
 import * as R from './room/room.ts';
 import type { Room as RoomState } from './room/room.ts';
-import { flushResults, seatRoom, trackResult, verify } from '../../shared/party/server.js';
+import { flushResults, seatLate, seatRoom, trackResult, verify } from '../../shared/party/server.js';
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -20,12 +20,16 @@ interface Ticket {
   r: Array<{ p: string; n: string }>;
   you: string;
   exp: number;
+  /** false when the table opens on its own setup screen (the game has settings). */
+  a?: boolean;
 }
 
 /** The lobby match this table belongs to; shared/party/server.js queues and delivers its result reports. */
 interface Party {
   m: string;
   g: string;
+  auto: boolean;
+  table?: string;
   seq: number;
   reported: boolean;
   outbox: unknown[];
@@ -118,7 +122,7 @@ export class Room {
   async persist(): Promise<void> {
     const rec = this.record;
     if (!rec) return;
-    if (rec.party) trackResult({ state: rec.room, party: rec.party }, R.result);
+    if (rec.party) trackResult({ state: rec.room, party: rec.party }, R.result, { join: R.join });
     await this.ctx.storage.put('room', rec);
     // Other messages run while a report is in flight; a second flush then would send and drop the same report twice.
     if (rec.party?.outbox.length && !this.flushing) {
@@ -216,10 +220,14 @@ export class Room {
         const t = (await req.json()) as Ticket;
         if (!this.record) {
           const room = seatRoom(t, { createRoom: R.createRoom, join: R.join, addBot: undefined }) as RoomState;
-          this.record = { room, sessions: {}, lastActive: Date.now(), party: { m: t.m, g: t.g, seq: 0, reported: false, outbox: [] } };
+          this.record = { room, sessions: {}, lastActive: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
-        if (!this.record.room.seats.some((s) => s.id === t.you)) return json({ error: 'You are not seated in this game.' }, 403);
+        if (!this.record.room.seats.some((s) => s.id === t.you)) {
+          // Someone who joined the lobby while the host is still on this setup screen.
+          const no = seatLate({ state: this.record.room, party: this.record.party }, t, { join: R.join });
+          if (no) return json({ error: no }, 403);
+        }
         const token = await this.mint(t.you);
         await this.persist();
         return this.seatResponse(t.you, token);
