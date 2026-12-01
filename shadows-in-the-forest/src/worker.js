@@ -4,7 +4,7 @@
 // The original turn-based board game lives at /board/ with its own rooms (BoardRoom, /api/b/...).
 import * as REALTIME from "./engine.js";
 import * as BOARD from "./board/engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -115,7 +115,7 @@ export class Room {
         const t = await req.json();
         if (!this.record) this.record = { state: seatRoom(t, { createRoom: this.E.createRoom, join: this.E.join, addBot: (s) => this.E.act(s, s.host, { type: "addBot", level: t.bl }), configure: (s, o) => { this.E.act(s, s.host, { type: "mode", mode: o.mode }); this.E.act(s, s.host, { type: "settings", lampRatio: o.lampSpeed / 100 }); } }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-        if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
+        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: this.E.join }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         await this.persist();

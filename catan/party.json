@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "seafarers", "label": "Seafarers", "type": "toggle", "default": false, "help": "Ships, islands and the pirate, on a new random board every game." },
     { "key": "ck", "label": "Cities & Knights", "type": "toggle", "default": false, "help": "Commodities, knights, barbarians and progress cards." },

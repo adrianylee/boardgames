@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "advanced", "label": "Advanced rules", "type": "toggle", "default": false, "help": "Adds the black structures and lets any clue be negated." }
   ]

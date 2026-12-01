@@ -1,7 +1,7 @@
 // Ra — Cloudflare Worker + one SQLite Durable Object per room.
 // Room plumbing adapted from the Decrypto table in this monorepo.
 import { createRoom, join, act, view, result } from "./engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -52,7 +52,7 @@ export class Room {
   async persist() {
     if (!this.record) return;
     autoStart(this.record, this.online(), act);
-    trackResult(this.record, result);
+    trackResult(this.record, result, { join: join });
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
@@ -98,7 +98,7 @@ export class Room {
         const t = await req.json();
         if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure: (s, o) => act(s, s.host, { type: "option", key: "traders", value: !!o.traders }) }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-        if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
+        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: join }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         await this.persist();

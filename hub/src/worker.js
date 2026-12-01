@@ -152,6 +152,12 @@ async function routes(req, env, url) {
 
   if (p === "/api/internal/result" && req.method === "POST") {
     const token = (await body()).token, t = await verify(await gameKey(env.PARTY_SECRET, peek(token).game), token);
+    // A table on its own setup screen says whether it is open to latecomers, full, or has begun.
+    if (t.table) {
+      const live = await env.DB.prepare("SELECT party FROM matches WHERE id = ? AND game = ? AND status = 'live'").bind(t.match, t.game).first();
+      if (live) await party(env, live.party).fetch("https://party/table", { method: "POST", body: JSON.stringify({ match: t.match, table: t.table }) });
+      return json({ ok: true });
+    }
     const result = parseResult(t.result);
     const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
     if (!match || match.status !== "live" || match.game !== t.game) return json({ error: "Match is closed." }, 409);

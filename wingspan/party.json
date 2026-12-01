@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "europe", "label": "Europe", "type": "toggle", "default": true, "help": "European birds, round-end powers and new bonus cards." },
     { "key": "oceania", "label": "Oceania", "type": "toggle", "default": true, "help": "Oceania birds, the Oceania player mat, nectar as a wild food and the Oceania dice." },

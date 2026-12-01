@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     {"key":"leaders","label":"Leaders","type":"choice","default":"all","choices":[{"value":"off","label":"Off"},{"value":"base","label":"Base"},{"value":"all","label":"Base + pack"}],"help":"Each power drafts a leader with its own start, resources and two abilities. Base has 8, the pack adds 8."},
     {"key":"legacies","label":"Legacies","type":"choice","default":"all","choices":[{"value":"off","label":"Off"},{"value":"base","label":"Base"},{"value":"all","label":"Base + pack"}],"help":"Each power drafts a lasting ability card. Base has 14, the pack adds 14."},

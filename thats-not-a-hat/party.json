@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "oneWay", "label": "One direction", "type": "toggle", "default": false, "help": "Every arrow points the same way. The rulebook's harder variant." },
     { "key": "columns", "label": "Two gifts each", "type": "toggle", "default": false, "help": "Everyone holds a column of 2 gifts and passes the bottom one. Much harder. Always on with 2 players." },

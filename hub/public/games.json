@@ -3,6 +3,7 @@
     "id": "beananza",
     "score": { "label": "Best coins", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Rio Grande rules","type":"choice","default":"base","choices":[{"value":"base","label":"Base game (3-5 players)"},{"value":"expanded","label":"Expansion (3-7 players)"}],"help":"Six or seven players always play the expansion."}],
     "cosmetics": [{"key":"color","label":"Bean colour","type":"choice","unique":true,"choices":[{"value":"#db596b","label":"Rose","swatch":"#db596b"},{"value":"#318fd3","label":"Blue","swatch":"#318fd3"},{"value":"#b58b16","label":"Gold","swatch":"#b58b16"},{"value":"#8f67d7","label":"Violet","swatch":"#8f67d7"},{"value":"#249b80","label":"Teal","swatch":"#249b80"},{"value":"#e17b32","label":"Orange","swatch":"#e17b32"},{"value":"#d15da7","label":"Pink","swatch":"#d15da7"}]}],
     "name": "Beananza",
@@ -18,6 +19,7 @@
   {
     "id": "decrypto",
     "party": true,
+    "setup": true,
     "options": [{"key":"laser","label":"Laser Drive 01 expansion","type":"toggle","default":false,"help":"Adds the category review and the laser-token keyword guess."},{"key":"teams","label":"Teams","type":"choice","default":"random","choices":[{"value":"random","label":"Random, balanced"},{"value":"seating","label":"By lobby order"}],"help":"By lobby order alternates White and Black down the player list, and the first of each team gives the first clues. Exactly three players always play the 2 + 1 variant."}],
     "name": "Cryptobreak",
     "kind": "Team deduction",
@@ -46,6 +48,7 @@
   {
     "id": "quacks",
     "party": true,
+    "setup": true,
     "options": [{"key":"bookSet","label":"Ingredient books","type":"choice","default":1,"choices":[{"value":1,"label":"Set 1"},{"value":2,"label":"Set 2"},{"value":3,"label":"Set 3"},{"value":4,"label":"Set 4"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"},{"value":"random","label":"Random"},{"value":"custom","label":"Custom"}],"help":"Every colour uses the book with this many bookmarks. Set 1 is the gentlest introduction. Pumpkins never change."},{"key":"book_blue","label":"Blue book","type":"choice","default":1,"choices":[{"value":1,"label":"Set 1"},{"value":2,"label":"Set 2"},{"value":3,"label":"Set 3"},{"value":4,"label":"Set 4"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"}],"when":{"bookSet":"custom"}},{"key":"book_red","label":"Red book","type":"choice","default":1,"choices":[{"value":1,"label":"Set 1"},{"value":2,"label":"Set 2"},{"value":3,"label":"Set 3"},{"value":4,"label":"Set 4"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"}],"when":{"bookSet":"custom"}},{"key":"book_yellow","label":"Yellow book","type":"choice","default":1,"choices":[{"value":1,"label":"Set 1"},{"value":2,"label":"Set 2"},{"value":3,"label":"Set 3"},{"value":4,"label":"Set 4"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"}],"when":{"bookSet":"custom"}},{"key":"book_green","label":"Green book","type":"choice","default":1,"choices":[{"value":1,"label":"Set 1"},{"value":2,"label":"Set 2"},{"value":3,"label":"Set 3"},{"value":4,"label":"Set 4"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"}],"when":{"bookSet":"custom"}},{"key":"book_purple","label":"Purple book","type":"choice","default":1,"choices":[{"value":1,"label":"Set 1"},{"value":2,"label":"Set 2"},{"value":3,"label":"Set 3"},{"value":4,"label":"Set 4"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"}],"when":{"bookSet":"custom"}},{"key":"book_black","label":"Moth book","type":"choice","default":0,"choices":[{"value":0,"label":"Base"},{"value":5,"label":"Set 5"},{"value":6,"label":"Set 6"}],"when":{"bookSet":"custom"}},{"key":"locoChoice","label":"Locoweed","type":"choice","default":"none","choices":[{"value":"none","label":"Not in this game"},{"value":"random","label":"Random book"},{"value":"A","label":"Book A"},{"value":"B","label":"Book B"},{"value":"C","label":"Book C"},{"value":"D","label":"Book D"},{"value":"E","label":"Book E"},{"value":"F","label":"Book F"}],"help":"The wildcard ingredient from the expansions. It can be used on its own."},{"key":"cauldronSide","label":"Cauldron side","type":"choice","default":"standard","choices":[{"value":"standard","label":"Book side"},{"value":"tubes","label":"Test tubes"}],"help":"Test tubes give a second droplet on a row of test tubes."},{"key":"witches","label":"The Witches","type":"toggle","default":false,"help":"Three witches (bronze, silver, gold). Each brewer may call each once; unused pennies score 2 VP."},{"key":"overflow","label":"Overflow bowls","type":"toggle","default":false,"help":"Keep drawing past the last space; bowl tokens score half their value."},{"key":"alchemists","label":"The Alchemists","type":"toggle","default":false,"help":"Treat a patient and distill essence each round for extra bonuses."},{"key":"expansionFortunes","label":"Expansion fortune cards","type":"toggle","default":true,"help":"Adds the witch and alchemist cards when those expansions are on."},{"key":"stats","label":"Pull statistics","type":"toggle","default":false,"help":"Show each brewer their explosion odds and bag contents while brewing."}],
     "cosmetics": [{"key":"color","label":"Board colour","type":"choice","unique":true,"choices":[{"value":0,"label":"Ruby","swatch":"#ef4a5a"},{"value":1,"label":"Sapphire","swatch":"#3d7bf0"},{"value":2,"label":"Emerald","swatch":"#2fb36b"},{"value":3,"label":"Amber","swatch":"#f2b72e"},{"value":4,"label":"Amethyst","swatch":"#9b5cf0"},{"value":5,"label":"Lagoon","swatch":"#15b5b0"},{"value":6,"label":"Rose","swatch":"#ff6fb1"},{"value":7,"label":"Slate","swatch":"#5f6b85"}]}],
     "name": "Quacks All In",
@@ -62,6 +65,7 @@
     "id": "wits-and-wagers",
     "score": { "label": "Best money", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"autoRounds","label":"Rounds = twice the players","type":"toggle","default":true,"help":"Sets the number of rounds to two per player."},{"key":"rounds","label":"Rounds","type":"number","default":2,"min":1,"max":60,"step":1,"when":{"autoRounds":false}},{"key":"guessSeconds","label":"Guess seconds","type":"number","default":30,"min":15,"max":180,"step":1},{"key":"pvp","label":"PVP brawl for the betting mats","type":"toggle","default":false,"help":"Players carry their chips to the mats and brawl for a spot."},{"key":"betSeconds","label":"Bet seconds","type":"number","default":20,"min":15,"max":180,"step":1,"when":{"pvp":false}},{"key":"pvpBetSeconds","label":"Bet seconds","type":"number","default":30,"min":15,"max":180,"step":1,"when":{"pvp":true}},{"key":"questionChoices","label":"Question choices","type":"choice","default":2,"choices":[{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"4"}]},{"key":"catMusic","label":"Question mix: Music","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catCulture","label":"Question mix: Culture","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catSports","label":"Question mix: Sports","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catNBA","label":"Question mix: NBA","type":"number","default":5,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catBusiness","label":"Question mix: Business","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catScience","label":"Question mix: Science","type":"number","default":20,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catTechnology","label":"Question mix: Technology","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catEveryday","label":"Question mix: Everyday","type":"number","default":15,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catGeography","label":"Question mix: Geography","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"catDemographics","label":"Question mix: Demographics","type":"number","default":5,"min":0,"max":100,"step":1,"help":"Relative weight; set 0 to leave a category out."},{"key":"diffEasy","label":"Difficulty mix: Easy","type":"number","default":40,"min":0,"max":100,"step":1,"help":"Relative weight."},{"key":"diffMedium","label":"Difficulty mix: Normal","type":"number","default":50,"min":0,"max":100,"step":1,"help":"Relative weight."},{"key":"diffHard","label":"Difficulty mix: Hard","type":"number","default":10,"min":0,"max":100,"step":1,"help":"Relative weight."}],
     "cosmetics": [{"key":"color","label":"Chip colour","type":"choice","unique":true,"choices":[{"value":0,"label":"Coral","swatch":"#ff755e"},{"value":1,"label":"Orange","swatch":"#ff8b24"},{"value":2,"label":"Gold","swatch":"#edac00"},{"value":3,"label":"Lemon","swatch":"#f7e94c"},{"value":4,"label":"Chartreuse","swatch":"#b4dd2e"},{"value":5,"label":"Fern","swatch":"#53c34a"},{"value":6,"label":"Emerald","swatch":"#0dae70"},{"value":7,"label":"Teal","swatch":"#049b9c"},{"value":8,"label":"Mint","swatch":"#62e1b0"},{"value":9,"label":"Cyan","swatch":"#39cbe9"},{"value":10,"label":"Sky","swatch":"#6bb9fb"},{"value":11,"label":"Blue","swatch":"#3479ee"},{"value":12,"label":"Indigo","swatch":"#5553d4"},{"value":13,"label":"Violet","swatch":"#a759e5"},{"value":14,"label":"Lavender","swatch":"#b993f2"},{"value":15,"label":"Magenta","swatch":"#d63b9c"},{"value":16,"label":"Rose","swatch":"#f065a8"},{"value":17,"label":"Peach","swatch":"#ffaf82"},{"value":18,"label":"Copper","swatch":"#c86e38"},{"value":19,"label":"Slate","swatch":"#738fa4"}]}],
     "name": "Wits & Wagers",
@@ -77,6 +81,7 @@
   {
     "id": "ra",
     "party": true,
+    "setup": true,
     "options": [{"key":"traders","label":"Traders expansion","type":"toggle","default":false,"help":"Adds Trader tiles and Goods Crates."}],
     "name": "Ra",
     "kind": "Auction",
@@ -91,6 +96,7 @@
   {
     "id": "sea-salt-and-paper",
     "party": true,
+    "setup": true,
     "options": [{"key":"salt","label":"Extra Salt","type":"toggle","default":false,"help":"Adds the Extra Salt cards: trios, new duos and the starfish."},{"key":"pepper","label":"Extra Pepper","type":"toggle","default":false,"help":"Adds a round event that applies to everyone and is awarded after scoring."}],
     "name": "Sea Salt & Paper",
     "kind": "Set collection",
@@ -118,6 +124,7 @@
   {
     "id": "cryptid",
     "party": true,
+    "setup": true,
     "options": [{"key":"advanced","label":"Advanced rules","type":"toggle","default":false,"help":"Adds the black structures and lets any clue be negated."}],
     "name": "Cryptid",
     "kind": "Deduction",
@@ -132,6 +139,7 @@
   {
     "id": "bomb-busters",
     "party": true,
+    "setup": true,
     "options": [{"key":"mission","label":"Mission","type":"choice","default":1,"help":"The mission to play first. Missions 34 and 65 need at least 3 experts. Missions 30, 42 and 66 are locked.","choices":[{"value":1,"label":"1. Training, Day 1"},{"value":2,"label":"2. Training, Day 2"},{"value":3,"label":"3. Training, Day 3"},{"value":4,"label":"4. Training: First Day in the Field"},{"value":5,"label":"5. Training: Second Day in the Field"},{"value":6,"label":"6. Training: Third Day in the Field"},{"value":7,"label":"7. Training: Last Day of Class"},{"value":8,"label":"8. Final Exam"},{"value":9,"label":"9. A Sense of Priorities"},{"value":10,"label":"10. A Rough Patch"},{"value":11,"label":"11. Blue on Red, Looks Like We Are Dead"},{"value":12,"label":"12. Wrapped in Red Tape"},{"value":13,"label":"13. Red Alert!"},{"value":14,"label":"14. High-Risk Bomb Disposal Expert (aka NOOB)"},{"value":15,"label":"15. Mission in Novosibirsk"},{"value":16,"label":"16. Time to Reprioritize (Is this déjà vu?)"},{"value":17,"label":"17. Rhett Herrings"},{"value":18,"label":"18. BAT-Helping-Hand"},{"value":19,"label":"19. In the Belly of the Beast"},{"value":20,"label":"20. The Big Bad Wolf"},{"value":21,"label":"21. Death by Haggis"},{"value":22,"label":"22. Negative Impressions"},{"value":23,"label":"23. Defusing in Fordwich"},{"value":24,"label":"24. Tally Ho!"},{"value":25,"label":"25. The Better to Hear You with..."},{"value":26,"label":"26. Speaking of the Wolf..."},{"value":27,"label":"27. Playing with Wire"},{"value":28,"label":"28. Captain Careless"},{"value":29,"label":"29. Guessing Game"},{"value":31,"label":"31. With One Hand Tied Behind My Back"},{"value":32,"label":"32. Pranks-A-Plenty"},{"value":33,"label":"33. What Happens in Vegas..."},{"value":34,"label":"34. The Weakest Link","minPlayers":3},{"value":35,"label":"35. No Link, Single Wire"},{"value":36,"label":"36. Panic under the Palm Trees"},{"value":37,"label":"37. Joker's Gone Wild"},{"value":38,"label":"38. Knit a Wire, Purl a Wire"},{"value":39,"label":"39. The 4 Noble Wires"},{"value":40,"label":"40. Hard to Die (A Christmas Tale)"},{"value":41,"label":"41. Latin Bombshell"},{"value":43,"label":"43. Nano the Robot"},{"value":44,"label":"44. Underwater Pressure"},{"value":45,"label":"45. Seeking Volunteers"},{"value":46,"label":"46. Secret Agent"},{"value":47,"label":"47. Calculate the Odds"},{"value":48,"label":"48. Lethal Wires 3"},{"value":49,"label":"49. Message in a Bottle"},{"value":50,"label":"50. The Blackest Sea"},{"value":51,"label":"51. It's Your (Un)Lucky Day!"},{"value":52,"label":"52. Dirty Double-crossers"},{"value":53,"label":"53. Nano Nano"},{"value":54,"label":"54. The Attack of Rabbit the Red"},{"value":55,"label":"55. Doctor Nope's Challenge"},{"value":56,"label":"56. Tripwires"},{"value":57,"label":"57. An Impossible Mission"},{"value":58,"label":"58. Double and/or Nothing"},{"value":59,"label":"59. Nano to the Rescue"},{"value":60,"label":"60. Yep, it's Doctor Nope!"},{"value":61,"label":"61. Sharing is Caring"},{"value":62,"label":"62. Armageddon Roulette"},{"value":63,"label":"63. It is Positively Titanic"},{"value":64,"label":"64. Return of the Tripwires"},{"value":65,"label":"65. Hand-Me-Downs","minPlayers":3}]},{"key":"equip","label":"Equipment","type":"choice","default":"all","help":"Starter: only the original cards 1 to 12. All: adds the yellow-wire and double-wire expansion cards (from mission 9).","choices":[{"value":"all","label":"All equipment"},{"value":"starter","label":"Starter equipment"}]},{"key":"randomChar","label":"Random starting abilities","type":"toggle","default":false,"help":"Give every expert a random ability when the mission starts, drawn from the pool below."},{"key":"pool_double","label":"Pool: Double Detector","type":"toggle","default":true,"when":{"randomChar":true}},{"key":"pool_triple","label":"Pool: Triple Detector","type":"toggle","default":true,"when":{"randomChar":true}},{"key":"pool_walkie","label":"Pool: Walkie-Talkies","type":"toggle","default":true,"when":{"randomChar":true}},{"key":"pool_radar","label":"Pool: General Radar","type":"toggle","default":true,"when":{"randomChar":true}},{"key":"pool_xray","label":"Pool: X or Y Ray","type":"toggle","default":true,"when":{"randomChar":true}}],
     "name": "Bomb Busters",
     "kind": "Co-op deduction",
@@ -147,6 +155,7 @@
     "id": "spot-it",
     "scoreModes": { "time-trial": { "label": "Fastest", "agg": "min", "format": "duration" } },
     "party": true,
+    "setup": true,
     "options": [{"key":"game","label":"Mini-game","type":"choice","default":"tower","help":"Time Trial is a solo race and only starts with exactly one player; every other game needs two or more.","choices":[{"value":"tower","label":"The Tower","minPlayers":2},{"value":"well","label":"The Well","minPlayers":2},{"value":"potato","label":"Hot Potato","minPlayers":2},{"value":"gift","label":"The Poisoned Gift","minPlayers":2},{"value":"triplet","label":"Triplet","minPlayers":2},{"value":"time-trial","label":"Time Trial (solo)","minPlayers":1,"maxPlayers":1}]},{"key":"deckSize","label":"Deck size","type":"choice","default":55,"help":"73 adds the puppy, 91 adds the puppy and the dog.","choices":[{"value":55,"label":"55 cards (standard)"},{"value":57,"label":"57 cards"},{"value":73,"label":"73 cards"},{"value":91,"label":"91 cards"}]},{"key":"tournament","label":"Tournament","type":"toggle","default":false,"help":"The worst player of each game is eliminated."}],
     "cosmetics": [{"key":"handicap","label":"Extra starting cards","type":"choice","help":"A handicap you take on yourself in The Well, The Poisoned Gift and Hot Potato.","choices":[{"value":0,"label":"None"},{"value":1,"label":"+1"},{"value":2,"label":"+2"},{"value":3,"label":"+3"},{"value":5,"label":"+5"},{"value":8,"label":"+8"},{"value":10,"label":"+10"},{"value":15,"label":"+15"},{"value":25,"label":"+25"}]}],
     "boards": [{ "id": "standard", "label": "Party games", "modes": ["tower", "well", "potato", "gift", "triplet"] }, { "id": "time-trial", "label": "Time trial", "modes": ["time-trial"] }],
@@ -203,6 +212,7 @@
   {
     "id": "shadows-in-the-forest",
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Mode","type":"choice","default":"team","help":"Team: one player carries the lantern and the rest gather as Shadowlings. Solo: every shadow for itself.","choices":[{"value":"team","label":"Team"},{"value":"solo","label":"Solo"}]},{"key":"lampSpeed","label":"Lantern speed (% of a Shadowling)","type":"number","default":65,"min":50,"max":100,"step":5,"when":{"mode":"team"}}],
     "boards": [{ "id": "team", "label": "Team", "modes": ["team"] }, { "id": "solo", "label": "Every shadow for itself", "modes": ["solo"] }],
     "bots": true,
@@ -219,6 +229,7 @@
   {
     "id": "magical-athlete",
     "party": true,
+    "setup": true,
     "options": [{"key":"board1","label":"Race 1 board","type":"choice","default":"mildMile","choices":[{"value":"mildMile","label":"Mild Mile"},{"value":"wildWilds","label":"Wild Wilds"},{"value":"twistyTwirl","label":"Twisty Twirl"},{"value":"whirlyWorld","label":"Whirly World"},{"value":"bouncyBoulevard","label":"Bouncy Boulevard"},{"value":"muddyMadness","label":"Muddy Madness"},{"value":"crumblingCanyon","label":"Crumbling Canyon"},{"value":"diceyDunes","label":"Dicey Dunes"},{"value":"griefingGauntlet","label":"Griefing Gauntlet"},{"value":"magneticMeadows","label":"Magnetic Meadows"}]},{"key":"board2","label":"Race 2 board","type":"choice","default":"wildWilds","choices":[{"value":"mildMile","label":"Mild Mile"},{"value":"wildWilds","label":"Wild Wilds"},{"value":"twistyTwirl","label":"Twisty Twirl"},{"value":"whirlyWorld","label":"Whirly World"},{"value":"bouncyBoulevard","label":"Bouncy Boulevard"},{"value":"muddyMadness","label":"Muddy Madness"},{"value":"crumblingCanyon","label":"Crumbling Canyon"},{"value":"diceyDunes","label":"Dicey Dunes"},{"value":"griefingGauntlet","label":"Griefing Gauntlet"},{"value":"magneticMeadows","label":"Magnetic Meadows"}]},{"key":"board3","label":"Race 3 board","type":"choice","default":"twistyTwirl","choices":[{"value":"mildMile","label":"Mild Mile"},{"value":"wildWilds","label":"Wild Wilds"},{"value":"twistyTwirl","label":"Twisty Twirl"},{"value":"whirlyWorld","label":"Whirly World"},{"value":"bouncyBoulevard","label":"Bouncy Boulevard"},{"value":"muddyMadness","label":"Muddy Madness"},{"value":"crumblingCanyon","label":"Crumbling Canyon"},{"value":"diceyDunes","label":"Dicey Dunes"},{"value":"griefingGauntlet","label":"Griefing Gauntlet"},{"value":"magneticMeadows","label":"Magnetic Meadows"}]},{"key":"board4","label":"Race 4 board","type":"choice","default":"whirlyWorld","choices":[{"value":"mildMile","label":"Mild Mile"},{"value":"wildWilds","label":"Wild Wilds"},{"value":"twistyTwirl","label":"Twisty Twirl"},{"value":"whirlyWorld","label":"Whirly World"},{"value":"bouncyBoulevard","label":"Bouncy Boulevard"},{"value":"muddyMadness","label":"Muddy Madness"},{"value":"crumblingCanyon","label":"Crumbling Canyon"},{"value":"diceyDunes","label":"Dicey Dunes"},{"value":"griefingGauntlet","label":"Griefing Gauntlet"},{"value":"magneticMeadows","label":"Magnetic Meadows"}]},{"key":"double","label":"Double racers","type":"toggle","default":false,"help":"With exactly three players each sends two racers per race (8 drafted each), like the two-player game."},{"key":"custom","label":"Custom racers","type":"toggle","default":true,"help":"Shuffles the custom racers into the draft alongside the base game and Second Wind."}],
     "name": "Magical Athlete",
     "kind": "Racing chaos",
@@ -248,6 +259,7 @@
   {
     "id": "last-call",
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Game","type":"choice","default":"deck","choices":[{"value":"deck","label":"Cards"},{"value":"dice","label":"Dice"},{"value":"auction","label":"Gilded Bid"}],"help":"Cards: bluff a card to the table. Dice: bid on the dice under every cup. Gilded Bid: bid hidden money on curios, favours and disgraces (3 or more players)."},{"key":"variant_deck","label":"Rules","type":"choice","default":"basic","when":{"mode":"deck"},"choices":[{"value":"basic","label":"Classic"},{"value":"devil","label":"Devil"}],"help":"Devil adds the Devil card, played alone. Caught with it and every other player pulls their trigger."},{"key":"variant_dice","label":"Rules","type":"choice","default":"basic","when":{"mode":"dice"},"choices":[{"value":"basic","label":"Classic"},{"value":"traditional","label":"Traditional"}],"help":"Traditional adds Spot On: claim the last bid is exactly right."},{"key":"players","label":"Table size","type":"number","default":4,"min":2,"max":4,"step":1,"help":"Chairs at the table. Seats the people and lobby bots do not fill get a bot when the game starts."},{"key":"turnSeconds","label":"Turn timer","type":"choice","default":30,"choices":[{"value":15,"label":"15 s"},{"value":30,"label":"30 s"},{"value":60,"label":"60 s"},{"value":90,"label":"90 s"}]}],
     "boards": [{ "id": "cards", "label": "Cards", "modes": ["cards"] }, { "id": "dice", "label": "Dice", "modes": ["dice"] }, { "id": "gilded-bid", "label": "Gilded Bid", "modes": ["gilded-bid"] }],
     "bots": true,
@@ -265,6 +277,7 @@
     "id": "cactus",
     "score": { "label": "Lifetime points", "agg": "sum", "resettable": true },
     "party": true,
+    "setup": true,
     "options": [{"key":"peek","label":"Cards to peek at","type":"choice","default":2,"choices":[{"value":0,"label":"None"},{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"All 4"}],"help":"How many of your four cards you may look at before the first round. After each round its winner chooses for the next."}],
     "name": "Cactus",
     "kind": "Memory cards",
@@ -279,6 +292,7 @@
   {
     "id": "egyptian-rat-screw",
     "party": true,
+    "setup": true,
     "options": [{"key":"rule_doubles","label":"Doubles","type":"toggle","default":true,"help":"Two cards of the same rank in a row (5-5)."},{"key":"rule_sandwich","label":"Sandwich","type":"toggle","default":true,"help":"Same rank with one card between (5-K-5)."},{"key":"rule_topbottom","label":"Top & bottom","type":"toggle","default":false,"help":"The top card matches the bottom card of the pile."},{"key":"rule_tens","label":"Tens","type":"toggle","default":false,"help":"Two cards in a row add to 10. Ace = 1 (3-7, A-9)."},{"key":"rule_jokers","label":"Jokers","type":"toggle","default":false,"help":"Adds 2 Jokers per deck. A Joker on top is an instant slap."},{"key":"rule_four","label":"Four in a row","type":"toggle","default":false,"help":"Four ranks in sequence, up or down (5-6-7-8). No wrapping."},{"key":"rule_flush","label":"Flush","type":"toggle","default":false,"help":"Five cards in a row of the same suit."},{"key":"rule_marriage","label":"Marriage","type":"toggle","default":false,"help":"A King and a Queen next to each other."},{"key":"rule_divorce","label":"Divorce","type":"toggle","default":false,"help":"King-anything-Queen, or Queen-anything-King."},{"key":"rule_gaydivorce","label":"Gay divorce","type":"toggle","default":false,"help":"K-anything-K or Q-anything-Q."},{"key":"rule_six9","label":"69","type":"toggle","default":false,"help":"A 6 and a 9 next to each other."},{"key":"rule_six9s","label":"69 sandwich","type":"toggle","default":false,"help":"6-anything-9 or 9-anything-6."},{"key":"rule_affair","label":"Affair","type":"toggle","default":false,"help":"A Jack and a Queen next to each other."},{"key":"twoDecks","label":"Two decks","type":"toggle","default":false,"help":"Shuffle two full decks together."},{"key":"noHover","label":"No hover","type":"toggle","default":false,"help":"A red box surrounds the pile. Entering it counts as a slap."},{"key":"farAway","label":"Far Away","type":"toggle","default":false,"help":"Cards are 50% smaller and decks sit as far from the pile as possible."},{"key":"chances","label":"Slap-in chances","type":"number","default":2,"min":1,"max":5,"step":1,"help":"Tries to slap back in once you are out. Wrong slaps cost one."},{"key":"burn","label":"Burn on a wrong slap","type":"number","default":1,"min":1,"max":3,"step":1,"help":"Cards that go under the pile."}],
     "name": "Egyptian Rat Screw",
     "kind": "Slap cards",
@@ -293,6 +307,7 @@
   {
     "id": "thats-not-a-hat",
     "party": true,
+    "setup": true,
     "options": [{"key":"oneWay","label":"One direction","type":"toggle","default":false,"help":"Every arrow points the same way. The rulebook's harder variant."},{"key":"columns","label":"Two gifts each","type":"toggle","default":false,"help":"Everyone holds a column of 2 gifts and passes the bottom one. Much harder. Always on with 2 players."},{"key":"rounds","label":"Play several rounds","type":"toggle","default":false,"help":"One round per player. Lowest total wins."}],
     "name": "That's Not a Hat",
     "kind": "Memory bluffing",
@@ -307,6 +322,7 @@
   {
     "id": "halli-galli",
     "party": true,
+    "setup": true,
     "options": [{"key":"variant","label":"How the game ends","type":"choice","default":"classic","choices":[{"value":"classic","label":"Classic"},{"value":"short","label":"Short & Sweet"},{"value":"smoothie","label":"Fruit Smoothie"},{"value":"salad","label":"Fruit Salad"}],"help":"Classic plays until one player has cards left. Short & Sweet ends at two players left, most cards wins. Fruit Smoothie makes the next wrong ring lose once two are left. Fruit Salad plays until everyone agrees to stop."}],
     "name": "Halli Galli",
     "kind": "Speed reaction",
@@ -334,6 +350,7 @@
   {
     "id": "faraway",
     "party": true,
+    "setup": true,
     "options": [{"key":"below","label":"People from Below","type":"toggle","default":false,"help":"9 Regions and 8 Sanctuaries, grey Mystical Havens, and a 7th seat."},{"key":"stars","label":"Under Starry Skies","type":"toggle","default":false,"help":"15 Meteor Regions that stay face up through scoring and new quest conditions."},{"key":"veil","label":"Beyond the Veil","type":"toggle","default":false,"help":"13 Spirits you claim by meeting their conditions, tucked under your Region."},{"key":"advanced","label":"Advanced draft","type":"toggle","default":false,"help":"Deal 5 Regions each; keep 3 and shuffle the rest back."}],
     "name": "Faraway",
     "kind": "Card drafting",
@@ -362,6 +379,7 @@
     "id": "no-thanks",
     "score": { "label": "Lowest score", "agg": "min" },
     "party": true,
+    "setup": true,
     "options": [{"key":"openChips","label":"Show everyone's chips","type":"toggle","default":false,"help":"Chip counts are public instead of hidden."}],
     "bots": true,
     "name": "No Thanks!",
@@ -380,6 +398,7 @@
   {
     "id": "wavelength",
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Mode","type":"choice","default":"versus","choices":[{"value":"versus","label":"Two teams","minPlayers":4},{"value":"coop","label":"Co-op"}],"help":"Two teams needs two players per team; co-op needs two players."},{"key":"lessExtreme","label":"Fewer edge targets","type":"toggle","default":false,"help":"Targets avoid the outermost edges of the dial."}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#ff3d8b","label":"Pink","swatch":"#ff3d8b"},{"value":"#ff7a1a","label":"Orange","swatch":"#ff7a1a"},{"value":"#ffc400","label":"Yellow","swatch":"#ffc400"},{"value":"#2fc95a","label":"Green","swatch":"#2fc95a"},{"value":"#1fb6ff","label":"Sky","swatch":"#1fb6ff"},{"value":"#8a5cff","label":"Violet","swatch":"#8a5cff"},{"value":"#ff4d4d","label":"Red","swatch":"#ff4d4d"},{"value":"#00d1c1","label":"Teal","swatch":"#00d1c1"},{"value":"#c04dff","label":"Purple","swatch":"#c04dff"},{"value":"#a3d900","label":"Lime","swatch":"#a3d900"},{"value":"#ff9f1c","label":"Amber","swatch":"#ff9f1c"},{"value":"#3d7bff","label":"Blue","swatch":"#3d7bff"},{"value":"#ff66c4","label":"Rose","swatch":"#ff66c4"},{"value":"#00c46a","label":"Mint","swatch":"#00c46a"},{"value":"#ffd60a","label":"Gold","swatch":"#ffd60a"},{"value":"#6b5bff","label":"Indigo","swatch":"#6b5bff"}]},{"key":"team","label":"Team (Two teams mode)","type":"choice","choices":[{"value":0,"label":"Left team"},{"value":1,"label":"Right team"}]}],
     "boards": [{ "id": "versus", "label": "Teams", "modes": ["versus"] }, { "id": "coop", "label": "Co-op", "modes": ["coop"] }],
@@ -400,6 +419,7 @@
     "id": "scrabble",
     "score": { "label": "Best score", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"dictionaryMode","label":"Dictionary","type":"choice","default":"ospd","choices":[{"value":"ospd","label":"OSPD (checked online)"},{"value":"table","label":"Challenge (table decides)"},{"value":"house","label":"House (no checks)"}],"help":"OSPD checks every word online. Challenge lets opponents accept or challenge a play. House trusts every word."}],
     "cosmetics": [{"key":"color","label":"Tile colour","type":"choice","unique":true,"choices":[{"value":"#ff3d8b","label":"Pink","swatch":"#ff3d8b"},{"value":"#ff7a1a","label":"Orange","swatch":"#ff7a1a"},{"value":"#ffc400","label":"Amber","swatch":"#ffc400"},{"value":"#2fc95a","label":"Green","swatch":"#2fc95a"},{"value":"#1fb6ff","label":"Sky","swatch":"#1fb6ff"},{"value":"#8a5cff","label":"Violet","swatch":"#8a5cff"},{"value":"#ff4d4d","label":"Red","swatch":"#ff4d4d"},{"value":"#00d1c1","label":"Teal","swatch":"#00d1c1"},{"value":"#c04dff","label":"Purple","swatch":"#c04dff"},{"value":"#a3d900","label":"Lime","swatch":"#a3d900"},{"value":"#ff9f1c","label":"Tangerine","swatch":"#ff9f1c"},{"value":"#3d7bff","label":"Blue","swatch":"#3d7bff"},{"value":"#ff66c4","label":"Rose","swatch":"#ff66c4"},{"value":"#00c46a","label":"Mint","swatch":"#00c46a"},{"value":"#ffd60a","label":"Yellow","swatch":"#ffd60a"},{"value":"#6b5bff","label":"Indigo","swatch":"#6b5bff"}]}],
     "name": "Scrabble",
@@ -418,6 +438,7 @@
   {
     "id": "so-clover",
     "party": true,
+    "setup": true,
     "options": [{"key":"extras","label":"Decoy cards","type":"number","default":1,"min":1,"max":3,"step":1,"help":"Extra cards added to each clover's pool of cards to choose from."}],
     "cosmetics": [{"key":"color","label":"Clover colour","type":"choice","unique":true,"choices":[{"value":"#ff3d8b","label":"Pink","swatch":"#ff3d8b"},{"value":"#ff7a1a","label":"Orange","swatch":"#ff7a1a"},{"value":"#ffc400","label":"Amber","swatch":"#ffc400"},{"value":"#2fc95a","label":"Green","swatch":"#2fc95a"},{"value":"#1fb6ff","label":"Sky","swatch":"#1fb6ff"},{"value":"#8a5cff","label":"Violet","swatch":"#8a5cff"},{"value":"#ff4d4d","label":"Red","swatch":"#ff4d4d"},{"value":"#00d1c1","label":"Teal","swatch":"#00d1c1"},{"value":"#c04dff","label":"Purple","swatch":"#c04dff"},{"value":"#a3d900","label":"Lime","swatch":"#a3d900"},{"value":"#ff9f1c","label":"Tangerine","swatch":"#ff9f1c"},{"value":"#3d7bff","label":"Blue","swatch":"#3d7bff"},{"value":"#ff66c4","label":"Rose","swatch":"#ff66c4"},{"value":"#00c46a","label":"Mint","swatch":"#00c46a"},{"value":"#ffd60a","label":"Yellow","swatch":"#ffd60a"},{"value":"#6b5bff","label":"Indigo","swatch":"#6b5bff"}]}],
     "name": "So Clover!",
@@ -436,6 +457,7 @@
   {
     "id": "the-mind",
     "party": true,
+    "setup": true,
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#ff3d8b","label":"Pink","swatch":"#ff3d8b"},{"value":"#ff7a1a","label":"Orange","swatch":"#ff7a1a"},{"value":"#ffc400","label":"Gold","swatch":"#ffc400"},{"value":"#2fc95a","label":"Green","swatch":"#2fc95a"},{"value":"#1fb6ff","label":"Sky","swatch":"#1fb6ff"},{"value":"#8a5cff","label":"Violet","swatch":"#8a5cff"},{"value":"#ff4d4d","label":"Red","swatch":"#ff4d4d"},{"value":"#00d1c1","label":"Teal","swatch":"#00d1c1"},{"value":"#c04dff","label":"Purple","swatch":"#c04dff"},{"value":"#a3d900","label":"Lime","swatch":"#a3d900"},{"value":"#ff9f1c","label":"Amber","swatch":"#ff9f1c"},{"value":"#3d7bff","label":"Blue","swatch":"#3d7bff"},{"value":"#ff66c4","label":"Rose","swatch":"#ff66c4"},{"value":"#00c46a","label":"Emerald","swatch":"#00c46a"},{"value":"#ffd60a","label":"Yellow","swatch":"#ffd60a"},{"value":"#6b5bff","label":"Indigo","swatch":"#6b5bff"}]}],
     "name": "The Mind",
     "kind": "Silent co-op",
@@ -454,6 +476,7 @@
     "id": "long-shot",
     "score": { "label": "Best total", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"set","label":"Horses","type":"choice","default":"random","choices":[{"value":"random","label":"Random set"},{"value":"mix","label":"Random mix"},{"value":"apple","label":"Apple Core"},{"value":"gate","label":"Gate"},{"value":"set3","label":"Set 3"},{"value":"boot","label":"Boot"},{"value":"market","label":"Market"},{"value":"scoring","label":"At Scoring"},{"value":"jockey","label":"Jockey"},{"value":"concession","label":"Concession"},{"value":"mixed","label":"Mixed Bag"}],"help":"Random set draws one of the nine sets at the start. Random mix takes each horse from any set."},{"key":"event","label":"Track event","type":"choice","default":"off","choices":[{"value":"off","label":"Off"},{"value":"random","label":"Random"},{"value":"bank","label":"Bank Grand Opening"},{"value":"mud","label":"Muddy Track"},{"value":"convention","label":"Jockey Convention"},{"value":"lucky","label":"Lucky Number"},{"value":"narrow","label":"Narrow Track"},{"value":"comeback","label":"The Comeback Kid"}],"help":"A track event from the expansion that changes the rules for the race."},{"key":"quickBots","label":"Bots play without pausing","type":"toggle","default":false}],
     "bots": true,
     "name": "Long Shot",
@@ -484,6 +507,7 @@
   {
     "id": "king-of-tokyo",
     "party": true,
+    "setup": true,
     "options": [{"key":"wickedness","label":"Wickedness tiles","type":"toggle","default":true,"help":"Monsters climb the Wickedness track and claim two-sided tiles."},{"key":"wickedSide","label":"Tile side","type":"choice","default":"orange","choices":[{"value":"orange","label":"Orange"},{"value":"green","label":"Green"},{"value":"mix","label":"Mix"}],"when":{"wickedness":true}}],
     "cosmetics": [{"key":"monster","label":"Monster","type":"choice","unique":true,"choices":[{"value":"nightjaw","label":"Nightjaw"},{"value":"moth","label":"Velvet Moth"},{"value":"coil","label":"Coil King"},{"value":"ape","label":"Moon Ape"},{"value":"ghost","label":"Static Ghost"},{"value":"bloom","label":"Iron Bloom"},{"value":"hydra","label":"Brine Hydra"},{"value":"rex","label":"Pylon Rex"},{"value":"kraken","label":"Smog Kraken"},{"value":"wyrm","label":"Ember Wyrm"},{"value":"golem","label":"Scrap Golem"},{"value":"mantis","label":"Neon Mantis"},{"value":"gummy","label":"Gummy Glob"},{"value":"toad","label":"Magma Toad"},{"value":"yeti","label":"Frost Yeti"},{"value":"angler","label":"Abyss Angler"},{"value":"bot","label":"Tin Titan"},{"value":"lich","label":"Bone Lich"},{"value":"kitsune","label":"Nine-Tail Kit"},{"value":"cactus","label":"Cactus Kong"},{"value":"eyegore","label":"Eyegore"},{"value":"shroom","label":"Spore Shroom"},{"value":"bat","label":"Vamp Bat"},{"value":"gator","label":"Groove Gator"}]}],
     "bots": true,
@@ -500,6 +524,7 @@
   {
     "id": "coup",
     "party": true,
+    "setup": true,
     "options": [{"key":"variant","label":"Two-player draft variant","type":"toggle","default":false,"help":"With two players, each secretly chooses one opening influence, then draws one. Ignored with more players."}],
     "bots": true,
     "name": "Coup: Cold War Dossier",
@@ -515,6 +540,7 @@
   {
     "id": "ticket-to-ride",
     "party": true,
+    "setup": true,
     "options": [{"key":"map","label":"Map","type":"choice","default":"europe","choices":[{"value":"europe","label":"Europe (2–5 players)"},{"value":"nordic","label":"Nordic Countries (2–3 players)","maxPlayers":3}]}],
     "cosmetics": [{"key":"color","label":"Train colour","type":"choice","unique":true,"choices":[{"value":"red","label":"Red","swatch":"#D9261C"},{"value":"blue","label":"Blue","swatch":"#0A68C0"},{"value":"green","label":"Green","swatch":"#07935C"},{"value":"yellow","label":"Yellow","swatch":"#F7BE26"},{"value":"black","label":"Black","swatch":"#24211F"}]}],
     "bots": true,
@@ -531,6 +557,7 @@
   {
     "id": "kaiten-party",
     "party": true,
+    "setup": true,
     "options": [{"key":"menu","label":"Menu","type":"choice","default":"first","help":"A rulebook menu, a custom menu, or a random one that suits the table.","choices":[{"value":"first","label":"My First Meal"},{"value":"classic","label":"The Classic"},{"value":"sampler","label":"Party Sampler"},{"value":"master","label":"Master Menu"},{"value":"points","label":"Points Platter"},{"value":"cutthroat","label":"Cutthroat Combo"},{"value":"banquet","label":"Big Banquet"},{"value":"dinner","label":"Dinner for Two"},{"value":"custom","label":"Chef's choice"},{"value":"random","label":"Surprise me"}]},{"key":"roll","label":"Roll","type":"choice","default":"maki","choices":[{"value":"maki","label":"Maki"},{"value":"temaki","label":"Temaki"},{"value":"uramaki","label":"Uramaki"}],"when":{"menu":"custom"}},{"key":"appetizer1","label":"Appetizer 1","type":"choice","default":"tempura","choices":[{"value":"dumpling","label":"Dumpling"},{"value":"edamame","label":"Edamame"},{"value":"eel","label":"Eel"},{"value":"onigiri","label":"Onigiri"},{"value":"miso","label":"Miso Soup"},{"value":"sashimi","label":"Sashimi"},{"value":"tempura","label":"Tempura"},{"value":"tofu","label":"Tofu"}],"when":{"menu":"custom"}},{"key":"appetizer2","label":"Appetizer 2","type":"choice","default":"sashimi","choices":[{"value":"dumpling","label":"Dumpling"},{"value":"edamame","label":"Edamame"},{"value":"eel","label":"Eel"},{"value":"onigiri","label":"Onigiri"},{"value":"miso","label":"Miso Soup"},{"value":"sashimi","label":"Sashimi"},{"value":"tempura","label":"Tempura"},{"value":"tofu","label":"Tofu"}],"when":{"menu":"custom"}},{"key":"appetizer3","label":"Appetizer 3","type":"choice","default":"miso","choices":[{"value":"dumpling","label":"Dumpling"},{"value":"edamame","label":"Edamame"},{"value":"eel","label":"Eel"},{"value":"onigiri","label":"Onigiri"},{"value":"miso","label":"Miso Soup"},{"value":"sashimi","label":"Sashimi"},{"value":"tempura","label":"Tempura"},{"value":"tofu","label":"Tofu"}],"when":{"menu":"custom"}},{"key":"special1","label":"Special 1","type":"choice","default":"wasabi","choices":[{"value":"chopsticks","label":"Chopsticks"},{"value":"spoon","label":"Spoon"},{"value":"menu","label":"Menu"},{"value":"takeout","label":"Takeout Box"},{"value":"tea","label":"Tea"},{"value":"wasabi","label":"Wasabi"},{"value":"soy","label":"Soy Sauce"},{"value":"special","label":"Special Order"}],"when":{"menu":"custom"}},{"key":"special2","label":"Special 2","type":"choice","default":"tea","choices":[{"value":"chopsticks","label":"Chopsticks"},{"value":"spoon","label":"Spoon"},{"value":"menu","label":"Menu"},{"value":"takeout","label":"Takeout Box"},{"value":"tea","label":"Tea"},{"value":"wasabi","label":"Wasabi"},{"value":"soy","label":"Soy Sauce"},{"value":"special","label":"Special Order"}],"when":{"menu":"custom"}},{"key":"dessert","label":"Dessert","type":"choice","default":"greentea","choices":[{"value":"pudding","label":"Pudding"},{"value":"greentea","label":"Green Tea Ice Cream"},{"value":"fruit","label":"Fruit"}],"when":{"menu":"custom"}},{"key":"rounds","label":"Rounds","type":"number","default":3,"min":2,"max":4,"step":1},{"key":"pass","label":"Passing","type":"choice","default":"left","choices":[{"value":"left","label":"Always left"},{"value":"alternate","label":"Alternate each round"}]},{"key":"gentle","label":"Gentle scoring","type":"toggle","default":false,"help":"Penalties score zero."},{"key":"hideScores","label":"Hide scores","type":"toggle","default":false,"help":"Hide running scores until the end."},{"key":"anyCount","label":"Any number of diners","type":"toggle","default":false,"help":"Allow dishes the table size doesn't suit."}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#ff7a59","label":"Coral","swatch":"#ff7a59"},{"value":"#3f7cc9","label":"Blue","swatch":"#3f7cc9"},{"value":"#43a36b","label":"Green","swatch":"#43a36b"},{"value":"#e5a91a","label":"Gold","swatch":"#e5a91a"},{"value":"#a45ec9","label":"Violet","swatch":"#a45ec9"},{"value":"#e0567f","label":"Rose","swatch":"#e0567f"},{"value":"#2fa8a0","label":"Teal","swatch":"#2fa8a0"},{"value":"#6b6f7d","label":"Slate","swatch":"#6b6f7d"}]}],
     "bots": true,
@@ -547,6 +574,7 @@
   {
     "id": "catan",
     "party": true,
+    "setup": true,
     "options": [{"key":"seafarers","label":"Seafarers","type":"toggle","default":false,"help":"Ships, islands and the pirate, on a new random board every game."},{"key":"ck","label":"Cities & Knights","type":"toggle","default":false,"help":"Commodities, knights, barbarians and progress cards."},{"key":"fixedBoard","label":"Beginner board","type":"toggle","default":false,"help":"The printed starting layout. Base game with 2 to 4 players only; Seafarers and 5-6 players always use a random board."},{"key":"target","label":"Victory points","type":"choice","default":0,"choices":[{"value":0,"label":"Standard for the mode"},{"value":8,"label":"8"},{"value":10,"label":"10"},{"value":12,"label":"12"},{"value":14,"label":"14"},{"value":16,"label":"16"},{"value":18,"label":"18"},{"value":20,"label":"20"}]}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#d6392f","label":"Red","swatch":"#d6392f"},{"value":"#2f6fd6","label":"Blue","swatch":"#2f6fd6"},{"value":"#ee8f22","label":"Orange","swatch":"#ee8f22"},{"value":"#f3efe4","label":"White","swatch":"#f3efe4"},{"value":"#8a4fd0","label":"Purple","swatch":"#8a4fd0"},{"value":"#7a4a2a","label":"Brown","swatch":"#7a4a2a"}]}],
     "name": "Catan",
@@ -577,6 +605,7 @@
     "id": "tiny-towns",
     "score": { "label": "Best score", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"fortune","label":"Fortune","type":"toggle","default":false,"help":"Coins, a chest of four, and the Fortune buildings and monuments."},{"key":"monuments","label":"Monuments","type":"toggle","default":false,"help":"Everyone is dealt two monuments and secretly keeps one to build."},{"key":"charter","label":"Buildings","type":"choice","default":"base","help":"Base set: the rulebook's first-game set. Randomize: one random building of each type. Custom: pick each type below (a Fortune building is ignored unless Fortune is on).","choices":[{"value":"base","label":"Base set"},{"value":"random","label":"Randomize"},{"value":"custom","label":"Custom"}]},{"key":"charter_feeder","label":"Feeder building","type":"choice","default":"farm","when":{"charter":"custom"},"choices":[{"value":"farm","label":"Farm"},{"value":"granary","label":"Granary"},{"value":"greenhouse","label":"Greenhouse"},{"value":"orchard","label":"Orchard"},{"value":"root_cellar","label":"Root Cellar (Fortune)"},{"value":"tithe_barn","label":"Tithe Barn (Fortune)"}]},{"key":"charter_civic","label":"Civic building","type":"choice","default":"well","when":{"charter":"custom"},"choices":[{"value":"fountain","label":"Fountain"},{"value":"millstone","label":"Millstone"},{"value":"shed","label":"Shed"},{"value":"well","label":"Well"},{"value":"statue","label":"Statue (Fortune)"},{"value":"mine","label":"Mine (Fortune)"}]},{"key":"charter_chapel","label":"Chapel building","type":"choice","default":"chapel","when":{"charter":"custom"},"choices":[{"value":"abbey","label":"Abbey"},{"value":"chapel","label":"Chapel"},{"value":"cloister","label":"Cloister"},{"value":"temple","label":"Temple"},{"value":"parsonage","label":"Parsonage (Fortune)"},{"value":"cathedral","label":"Cathedral (Fortune)"}]},{"key":"charter_tavern","label":"Tavern building","type":"choice","default":"tavern","when":{"charter":"custom"},"choices":[{"value":"almshouse","label":"Almshouse"},{"value":"feast_hall","label":"Feast Hall"},{"value":"inn","label":"Inn"},{"value":"tavern","label":"Tavern"},{"value":"schoolhouse","label":"Schoolhouse (Fortune)"},{"value":"gamblers_den","label":"Gamblers' Den (Fortune)"}]},{"key":"charter_shop","label":"Shop building","type":"choice","default":"theater","when":{"charter":"custom"},"choices":[{"value":"bakery","label":"Bakery"},{"value":"market","label":"Market"},{"value":"tailor","label":"Tailor"},{"value":"theater","label":"Theater"},{"value":"teahouse","label":"Teahouse (Fortune)"},{"value":"jeweler","label":"Jeweler (Fortune)"}]},{"key":"charter_bank","label":"Bank building","type":"choice","default":"factory","when":{"charter":"custom"},"choices":[{"value":"bank","label":"Bank"},{"value":"factory","label":"Factory"},{"value":"trading_post","label":"Trading Post"},{"value":"warehouse","label":"Warehouse"},{"value":"museum","label":"Museum (Fortune)"},{"value":"oddity_shop","label":"Oddity Shop (Fortune)"}]}],
     "bots": true,
     "name": "Tiny Towns",
@@ -592,6 +621,7 @@
   {
     "id": "fake-artist",
     "party": true,
+    "setup": true,
     "options": [{"key":"target","label":"First to","type":"choice","default":5,"help":"The score that wins the game.","choices":[{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":7,"label":"7"},{"value":10,"label":"10"}]}],
     "name": "A Fake Artist Goes to New York",
     "kind": "Drawing bluff",
@@ -606,6 +636,7 @@
   {
     "id": "dutch-blitz",
     "party": true,
+    "setup": true,
     "options": [{"key":"target","label":"Play to","type":"choice","default":75,"choices":[{"value":50,"label":"50 points"},{"value":75,"label":"75 points"},{"value":100,"label":"100 points"},{"value":150,"label":"150 points"}],"help":"The game ends when a round takes someone to this score."}],
     "name": "Dutch Blitz",
     "kind": "Real-time card race",
@@ -620,6 +651,7 @@
   {
     "id": "great-dalmuti",
     "party": true,
+    "setup": true,
     "options": [{"key":"stripped","label":"Stripped deck","type":"toggle","default":true,"help":"Four players drop the Peasants and Stonecutters (57 cards). Five drop the Peasants (68 cards). No effect with six or more."},{"key":"firstRevolution","label":"First deal revolution","type":"toggle","default":false,"help":"No taxes on the first hand. A Greater Peon with both Jesters can still call a greater revolution."},{"key":"scoring","label":"Scoring","type":"toggle","default":true,"help":"After each hand, 1 point for every player you beat going out. Highest total wins."},{"key":"hands","label":"Hands to play","type":"choice","default":5,"choices":[{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":15,"label":"15"},{"value":20,"label":"20"}],"help":"The game ends after this many hands.","when":{"scoring":true}},{"key":"exchange","label":"Merchant exchange","type":"toggle","default":false,"help":"Six or more players: during taxes the highest Merchant may swap one card, blind, with another Merchant."}],
     "name": "The Great Dalmuti",
     "kind": "Card shedding",
@@ -634,6 +666,7 @@
   {
     "id": "toy-battle",
     "party": true,
+    "setup": true,
     "options": [{"key":"map","label":"Map","type":"choice","default":"meadow","choices":[{"value":"meadow","label":"Moat Meadow"},{"value":"jungle","label":"Lava Jungle"},{"value":"graveyard","label":"Spooky Graveyard"},{"value":"clouds","label":"Candy Clouds"},{"value":"beach","label":"Sandbox Front"},{"value":"pool","label":"Paddling Pool"},{"value":"caribbean","label":"Pirate Plank Sea"},{"value":"metalx","label":"Gadget Station"},{"value":"random","label":"Random"}],"help":"Random picks a map when the game starts."},{"key":"baseEffects","label":"Special base effects","type":"toggle","default":true,"help":"Leave off for a first game."}],
     "name": "Toybox Skirmish",
     "kind": "Duel",
@@ -649,6 +682,7 @@
     "id": "wingspan",
     "score": { "label": "Best score", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"europe","label":"Europe","type":"toggle","default":true,"help":"European birds, round-end powers and new bonus cards."},{"key":"oceania","label":"Oceania","type":"toggle","default":true,"help":"Oceania birds, the Oceania player mat, nectar as a wild food and the Oceania dice."},{"key":"promos","label":"Promo packs","type":"toggle","default":true,"help":"Birds from the six regional promo packs."},{"key":"goals","label":"End-of-round goals","type":"choice","default":"compete","choices":[{"value":"compete","label":"Competitive"},{"value":"friendly","label":"Friendly"}],"help":"Friendly scores 1 point per item, up to 5."}],
     "bots": true,
     "name": "Featherfield",
@@ -664,6 +698,7 @@
   {
     "id": "challengers",
     "party": true,
+    "setup": true,
     "options": [{"key":"base","label":"Add the six original base-game sets","type":"toggle","default":false},{"key":"basic","label":"Basic set","type":"choice","default":"R","choices":[{"value":"R","label":"Sunburst"},{"value":"Y","label":"Boardwalk"}],"help":"Sunburst cards count as every set. Boardwalk is the base game’s basic set.","when":{"base":true}},{"key":"setU","label":"Surf School","type":"toggle","default":true,"help":"Switch on exactly 5 sets across both lists. Otherwise the first five are used, topped up from the default five."},{"key":"setB","label":"Smugglers’ Cove","type":"toggle","default":true},{"key":"setC","label":"Cabana Club","type":"toggle","default":true},{"key":"setM","label":"Dune Peak","type":"toggle","default":true},{"key":"setT","label":"Arcade Pier","type":"toggle","default":true},{"key":"setF","label":"Kelp Forest","type":"toggle","default":false},{"key":"setK","label":"Sandcastle Keep","type":"toggle","default":false,"when":{"base":true}},{"key":"setV","label":"Seaside Cinema","type":"toggle","default":false,"when":{"base":true}},{"key":"setP","label":"Pier Carnival","type":"toggle","default":false,"when":{"base":true}},{"key":"setH","label":"Ghost Lighthouse","type":"toggle","default":false,"when":{"base":true}},{"key":"setO","label":"Comet Cove","type":"toggle","default":false,"when":{"base":true}},{"key":"setW","label":"Sunken Galleon","type":"toggle","default":false,"when":{"base":true}},{"key":"trainers","label":"Trainers expansion","type":"toggle","default":false,"help":"Everyone is dealt trainers in round 1 and keeps one: a rule of their own for the whole tournament. Bots and Robo-Crab play without one."},{"key":"robotLevel","label":"Robo-Crab strength","type":"number","default":1,"min":1,"max":5,"step":1,"help":"Deck strength of every lobby bot and of the Robo-Crab that fills an odd seat."}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#ff6f59","label":"Coral","swatch":"#ff6f59"},{"value":"#3a6fd8","label":"Blue","swatch":"#3a6fd8"},{"value":"#f4b63b","label":"Sun","swatch":"#f4b63b"},{"value":"#2fa7b8","label":"Teal","swatch":"#2fa7b8"},{"value":"#b983ff","label":"Lilac","swatch":"#b983ff"},{"value":"#4f9a3c","label":"Green","swatch":"#4f9a3c"},{"value":"#e98bb1","label":"Pink","swatch":"#e98bb1"},{"value":"#8a5a2b","label":"Driftwood","swatch":"#8a5a2b"}]}],
     "bots": true,
@@ -681,6 +716,7 @@
   {
     "id": "porkerface",
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Game","type":"choice","default":"pepper","choices":[{"value":"pepper","label":"Pepper","maxPlayers":6},{"value":"pest","label":"Pest Poker","maxPlayers":6},{"value":"hs","label":"Hogshit"}],"help":"Pepper seats 3 to 6 pigs, Pest Poker 3 to 6, Hogshit 3 to 10."},{"key":"royal","label":"Royal variant","type":"toggle","default":false,"help":"Royal pests, a penalty pile, the joker and the blank.","when":{"mode":"pest"}},{"key":"loseAt","label":"Pests to lose","type":"choice","default":4,"choices":[{"value":4,"label":"4 of a kind"},{"value":3,"label":"3 of a kind (quick)"}],"help":"The rulebook says four of a kind.","when":{"mode":"pest"}},{"key":"standard","label":"Standard","type":"toggle","default":false,"help":"Aces, 2s, 3s in seat order instead of the leader naming the rank.","when":{"mode":"hs"}},{"key":"jokers","label":"Jokers","type":"toggle","default":false,"help":"Two jokers per deck, wild for any claim.","when":{"mode":"hs"}},{"key":"twoDecks","label":"Two decks","type":"toggle","default":false,"help":"104 cards for big tables.","when":{"mode":"hs"}}],
     "boards": [{ "id": "pepper", "label": "Pepper", "modes": ["pepper"] }, { "id": "pest", "label": "Pest Poker", "modes": ["pest"] }, { "id": "hs", "label": "Hogshit", "modes": ["hs"] }],
     "bots": true,
@@ -698,6 +734,7 @@
     "id": "el-grande",
     "score": { "label": "Best score", "agg": "max" },
     "party": true,
+    "setup": true,
     "options": [{"key":"shortGame","label":"Short game","type":"toggle","default":false,"help":"Six rounds instead of nine."},{"key":"mergeStacks","label":"Merge stacks (3 players)","type":"toggle","default":false,"help":"Three players only: the second and third card stacks are shuffled into one.","minPlayers":3,"maxPlayers":3}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#f1ead8","label":"Ivory","swatch":"#f1ead8"},{"value":"#19c9b0","label":"Teal","swatch":"#19c9b0"},{"value":"#f0509a","label":"Pink","swatch":"#f0509a"},{"value":"#f2a33a","label":"Amber","swatch":"#f2a33a"},{"value":"#8c9bff","label":"Periwinkle","swatch":"#8c9bff"}]}],
     "bots": true,
@@ -715,6 +752,7 @@
     "id": "the-crew",
     "saves": true,
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Mission order","type":"choice","default":"sequence","choices":[{"value":"sequence","label":"In order"},{"value":"random","label":"Random"}],"help":"Which mission comes next after each one: the next uncleared in order, or a random uncleared one."},{"key":"start","label":"First mission","type":"choice","default":"auto","choices":[{"value":"auto","label":"Automatic (first in order, or random)"},{"value":"1","label":"1. First Dive Drill"},{"value":"2","label":"2. Tablets from the Deep"},{"value":"3","label":"3. Habitat Systems"},{"value":"4","label":"4. Underwater Baptism"},{"value":"5","label":"5. Tour of the Kench"},{"value":"6","label":"6. Porthole Panic"},{"value":"7","label":"7. Mapping the Surroundings"},{"value":"8","label":"8. Chocolate Rationing"},{"value":"9","label":"9. The Shipwreck"},{"value":"10","label":"10. The Stone Tablet"},{"value":"11","label":"11. Rapture of the Deep"},{"value":"12","label":"12. Fragile Rosetta Stone"},{"value":"13","label":"13. Mapping the Ocean"},{"value":"14","label":"14. Emergency Drill"},{"value":"15","label":"15. Jellyfish Swarm"},{"value":"16","label":"16. Leak in the Infirmary"},{"value":"17","label":"17. Strange Sculptures"},{"value":"18","label":"18. Coordinates"},{"value":"19","label":"19. Into the Cave"},{"value":"20","label":"20. The Labyrinth"},{"value":"21","label":"21. Sharp Edges"},{"value":"22","label":"22. Jerry the Computer"},{"value":"23","label":"23. Single File"},{"value":"24","label":"24. Astronaut Food"},{"value":"25","label":"25. Pitch Black"},{"value":"26","label":"26. The Giant Squid"},{"value":"27","label":"27. The Yellow Glow"},{"value":"28","label":"28. The Sunken Street"},{"value":"29","label":"29. The Lost Continent"},{"value":"30","label":"30. Ruins of Mu"},{"value":"31","label":"31. Panic in the Dark"},{"value":"32","label":"32. The Way Back"}]},{"key":"realtime","label":"Real-time clock","type":"toggle","default":true,"help":"Missions with a clock (like Emergency Drill) run in real time. Off plays their relaxed version."}],
     "name": "The Crew: Mission Deep Sea",
     "kind": "Cooperative tricks",
@@ -744,6 +782,7 @@
   {
     "id": "avalon",
     "party": true,
+    "setup": true,
     "options": [{"key":"lady","label":"Lady of the Lake","type":"toggle","default":false},{"key":"excalibur","label":"Excalibur","type":"toggle","default":false},{"key":"trapper","label":"Trapper","type":"toggle","default":false},{"key":"plots","label":"Plot cards","type":"toggle","default":false},{"key":"percival","label":"Percival","type":"toggle","default":false},{"key":"mordred","label":"Mordred","type":"toggle","default":false},{"key":"oberon","label":"Oberon","type":"toggle","default":false},{"key":"morgana","label":"Morgana","type":"toggle","default":false,"when":{"percival":true}},{"key":"lancelots","label":"Lancelots","type":"toggle","default":false,"help":"Adds Good Lancelot, Evil Lancelot."},{"key":"lunatic","label":"Lunatic","type":"toggle","default":false},{"key":"brute","label":"Brute","type":"toggle","default":false},{"key":"revealer","label":"Revealer","type":"toggle","default":false},{"key":"cleric","label":"Cleric","type":"toggle","default":false},{"key":"trickster","label":"Trickster","type":"toggle","default":false},{"key":"troublemaker","label":"Troublemaker","type":"toggle","default":false},{"key":"untrustworthy","label":"Untrustworthy Servant","type":"toggle","default":false},{"key":"rogues","label":"Both Rogues","type":"toggle","default":false,"help":"Adds Good Rogue, Evil Rogue."},{"key":"goodRogue","label":"Good Rogue only","type":"toggle","default":false,"when":{"rogues":false}},{"key":"evilRogue","label":"Evil Rogue only","type":"toggle","default":false,"when":{"rogues":false}},{"key":"sorcerers","label":"Sorcerers","type":"toggle","default":false,"help":"Adds Good Sorcerer, Evil Sorcerer."},{"key":"messengers","label":"Messengers","type":"toggle","default":false,"help":"Adds Senior Messenger, Junior Messenger, Evil Messenger."},{"key":"assassinRole","label":"Assassin","type":"choice","default":"assassin","choices":[{"value":"assassin","label":"Separate Assassin"},{"value":"mordred","label":"Mordred also serves as Assassin"},{"value":"oberon","label":"Oberon also serves as Assassin"},{"value":"morgana","label":"Morgana also serves as Assassin"},{"value":"evilLancelot","label":"Evil Lancelot also serves as Assassin"},{"value":"lunatic","label":"Lunatic also serves as Assassin"},{"value":"brute","label":"Brute also serves as Assassin"},{"value":"revealer","label":"Revealer also serves as Assassin"},{"value":"trickster","label":"Trickster also serves as Assassin"},{"value":"evilRogue","label":"Evil Rogue also serves as Assassin"},{"value":"evilSorcerer","label":"Evil Sorcerer also serves as Assassin"},{"value":"evilMessenger","label":"Evil Messenger also serves as Assassin"}],"help":"An included Evil role can double as the Assassin."}],
     "bots": true,
     "name": "Avalon",
@@ -772,6 +811,7 @@
   {
     "id": "voidwake",
     "party": true,
+    "setup": true,
     "options": [{"key":"leaders","label":"Leaders","type":"choice","default":"all","choices":[{"value":"off","label":"Off"},{"value":"base","label":"Base"},{"value":"all","label":"Base + pack"}],"help":"Each power drafts a leader with its own start, resources and two abilities. Base has 8, the pack adds 8."},{"key":"legacies","label":"Legacies","type":"choice","default":"all","choices":[{"value":"off","label":"Off"},{"value":"base","label":"Base"},{"value":"all","label":"Base + pack"}],"help":"Each power drafts a lasting ability card. Base has 14, the pack adds 14."},{"key":"setup","label":"Setup card","type":"choice","default":"random","choices":[{"value":"random","label":"Random"},{"value":"mix","label":"Scatter"},{"value":"home","label":"Home Shores"},{"value":"front","label":"Borderlands"},{"value":"core","label":"Core Clash (3 players)"}],"help":"Which sectors are out of play and where everyone starts. A kind with several cards for this many players picks one at random."},{"key":"expert","label":"Expert setups in random","type":"toggle","default":false,"help":"Let a random pick include the expert cards.","when":{"setup":"random"}}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":0,"label":"Amber","swatch":"#e0a43a"},{"value":1,"label":"Azure","swatch":"#4fb3d9"},{"value":2,"label":"Crimson","swatch":"#d9534f"},{"value":3,"label":"Verdant","swatch":"#8fca5a"}]}],
     "bots": true,
@@ -788,6 +828,7 @@
   {
     "id": "heat",
     "party": true,
+    "setup": true,
     "options": [{"key":"track","label":"Circuit","type":"choice","default":"mesa","choices":[{"value":"mesa","label":"Mesa Mile"},{"value":"schwarzwald","label":"Schwarzwald Ring"},{"value":"lagoa","label":"Costa Lagoa"},{"value":"borgo","label":"Borgo Marino"},{"value":"polder","label":"Polder Park"},{"value":"fjord","label":"Fjordflyg"}]},{"key":"laps","label":"Laps","type":"choice","default":2,"choices":[{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":3,"label":"3"}],"help":"Long circuits (Schwarzwald Ring, Costa Lagoa, Fjordflyg) run 1 or 2 laps, short ones 2 or 3. An unsupported count falls back to 2."},{"key":"garage","label":"Garage","type":"choice","default":"off","choices":[{"value":"off","label":"Off"},{"value":"basic","label":"Basic"},{"value":"advanced","label":"Basic + Advanced"}],"help":"Draft upgrade cards before the race."},{"key":"weather","label":"Weather","type":"toggle","default":false,"help":"One weather token, drawn at random: a setup for every car and an effect in weather sectors."},{"key":"road","label":"Road Conditions","type":"toggle","default":false,"help":"A random token on every corner: a new limit, Overheat, or a special sector after it."}],
     "bots": true,
     "score": { "label": "Best finish", "agg": "min" },
@@ -804,6 +845,7 @@
   {
     "id": "splendor",
     "party": true,
+    "setup": true,
     "cosmetics": [{"key":"spirit","label":"Spirit","type":"choice","unique":true,"choices":[{"value":"gold","label":"Bitters","swatch":"#e3a91f"},{"value":"green","label":"Gin","swatch":"#2a9b4f"},{"value":"red","label":"Whisky","swatch":"#c8381a"},{"value":"blue","label":"Tequila","swatch":"#1f78d1"}]}],
     "bots": true,
     "score": { "label": "Best score", "agg": "max" },
@@ -820,6 +862,7 @@
   {
     "id": "the-gang",
     "party": true,
+    "setup": true,
     "options": [{"key":"mode","label":"Difficulty mode","type":"choice","default":"base","choices":[{"value":"base","label":"Base game"},{"value":"advanced","label":"Advanced"},{"value":"professional","label":"Professional"},{"value":"masterThief","label":"Master Thief"}],"help":"Advanced reveals a challenge card after a success and a specialist card after a failure. Professional adds one challenge for the whole game. Master Thief keeps two challenges active, has no specialists and loses at two alarms."},{"key":"poker","label":"Poker variant","type":"choice","default":"holdem","choices":[{"value":"holdem","label":"Texas Hold'em"},{"value":"omaha","label":"Omaha"},{"value":"stud","label":"Seven Card Stud"},{"value":"bananaSplit","label":"Banana Split"},{"value":"voteOfChange","label":"Vote of Change"}],"help":"Changes how many pocket cards are dealt and which face-up cards count for whom."},{"key":"dealer","label":"The Dealer","type":"choice","default":"off","choices":[{"value":"off","label":"No dealer"},{"value":"1","label":"Variant 1: community cards from seven pocket cards"},{"value":"2","label":"Variant 2: picks from drawn cards, chip passes every round"},{"value":"3","label":"Variant 3: picks from drawn cards, chip passes every heist"}],"help":"One player chooses the community cards. Works with Texas Hold'em and Omaha."},{"key":"exitVariant","label":"Exit chips","type":"choice","default":"standard","choices":[{"value":"standard","label":"Standard"},{"value":"mastermind","label":"Mastermind (one fewer)"},{"value":"megaMastermind","label":"Mega Mastermind (one exit at ten players)"},{"value":"easier","label":"Easier (one exit at five or six players)"}],"help":"Players holding an exit chip skip the showdown. Fewer exits is harder."},{"key":"stackOrder","label":"Card stack order","type":"choice","default":"ordered","choices":[{"value":"ordered","label":"In order, 1 to 10"},{"value":"shuffled","label":"Shuffled"}],"help":"The order of the challenge and specialist stacks. The rulebook plays them in order the first time."},{"key":"morePlayers","label":"More Players","type":"toggle","default":false,"help":"Seats seven to ten players with 0-star, 7-star and 8-star chips and exit chips. Switched on automatically for seven or more."},{"key":"jokers","label":"Jokers","type":"toggle","default":false,"help":"Shuffles two Jokers into the deck. A Joker is replaced by a choice of two cards."},{"key":"tools","label":"Tools of the Trade","type":"toggle","default":false,"help":"Deals each player one single-use tool card for the whole game."},{"key":"vaults","label":"Extra Vaults","type":"toggle","default":false,"help":"Win with five gold bars instead of three. A vault card can lock the yellow or orange chips of the next heist."}],
     "name": "The Gang: Night Shift",
     "kind": "Cooperative poker",

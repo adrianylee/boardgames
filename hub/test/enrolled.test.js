@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { seatRoom, autoStart } from "../../shared/party/server.js";
+import { seatRoom, autoStart, seatLate, trackResult, inSetup } from "../../shared/party/server.js";
 import { seats, resolveOptions, resolveCosmetics, optionsMisfit } from "../src/games.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -44,6 +44,56 @@ for (const g of games) {
     if (!g.setup) assert.notEqual(record.state.phase, "lobby", `${n} players start without a second Start`);
     assert.equal(engine.result(record.state), null, "no result right after the start");
   });
+
+  // A game with settings opens on its own setup screen. Until its own Start, people who join the lobby late are seated
+  // (while there's room); once it starts the table reports that it began and turns latecomers away.
+  if (g.setup) test(`${g.id} seats latecomers during its setup, then reports that it began`, async (t) => {
+    if (!fs.existsSync(enginePath)) return t.skip("no src/engine.js");
+    const engine = await import(pathToFileURL(enginePath));
+    if (!engine.createRoom || !engine.join || !engine.act || !engine.result) return t.skip("engine is not on the shared createRoom/join/act shape");
+    const [min, max] = seats(g.players), open = engine.partyOpen ?? inSetup, join = engine.partyJoin ?? engine.join;
+    const ticket = (r, you) => ({ c: "TEST", r, o: resolveOptions(g), a: false, you });
+    const r = [{ p: "p0", n: "Player 1" }];
+    const record = { state: seatRoom(ticket(r), { createRoom: engine.createRoom, join, configure: engine.configure ?? engine.partyConfigure }), party: { m: "m1", g: g.id, auto: false, seq: 0, outbox: [] } };
+    assert.ok(open(record.state), "the table opens on its setup screen");
+    const target = Math.max(2, min);
+    for (let i = 1; i < target; i++) {
+      r.push({ p: `p${i}`, n: `Player ${i + 1}` });
+      assert.equal(seatLate(record, ticket(r, `p${i}`), { join, open }), null, `latecomer ${i} is seated during setup`);
+    }
+    const ids = (s) => JSON.stringify(s).includes("p1");
+    assert.ok(ids(record.state), "the latecomer is at the table");
+    if (Number.isFinite(max) && max <= 12) {
+      const full = structuredClone(record);
+      const rr = [...r];
+      // The hub stops at the game's listed maximum. A mode may seat fewer: then the table reports itself full first.
+      for (let i = target; i < max; i++) {
+        rr.push({ p: `p${i}`, n: `Player ${i + 1}` });
+        if (seatLate(full, ticket(rr, `p${i}`), { join, open }) === null) continue;
+        trackResult(full, engine.result, { join, open });
+        assert.equal(full.party.outbox.at(-1)?.table, "full", `refusing seat ${i + 1}, the table had already said it was full`);
+        break;
+      }
+    }
+    trackResult(record, engine.result, { join, open });
+    const first = record.party.outbox.map((x) => x.table);
+    assert.ok(["open", "full"].includes(first[0]) && first.length === 1, "the table tells the hub whether it has room for latecomers");
+    // The default mode may need a bigger table (teams), so the host waits for more latecomers before Start works.
+    const act = engine.partyAct ? (s, id, a) => engine.partyAct(s, id, a, r.map((x) => x.p)) : engine.act;
+    for (let i = r.length; ; i++) {
+      try { act(record.state, "p0", { type: "start" }); break; } catch (e) {
+        if (i >= Math.min(max, 12)) throw e;
+        r.push({ p: `p${i}`, n: `Player ${i + 1}` });
+        assert.equal(seatLate(record, ticket(r, `p${i}`), { join, open }), null, `latecomer ${i} is seated during setup`);
+      }
+    }
+    assert.ok(!open(record.state), "the table's own Start ends its setup");
+    trackResult(record, engine.result, { join, open });
+    trackResult(record, engine.result, { join, open });
+    assert.equal(record.party.outbox.filter((x) => x.table === "begun").length, 1, "the table tells the hub, once, that it began");
+    r.push({ p: "late", n: "Too Late" });
+    assert.notEqual(seatLate(record, ticket(r, "late"), { join, open }), null, "after the start latecomers wait for the next game");
+  });
 }
 
 test("every lobby game's banner colour matches its own page", async () => {
@@ -66,6 +116,6 @@ test("every lobby game's settings in the hub match its party.json", async () => 
   for (const g of games) {
     const spec = partySettings(g.id) ?? { options: [], cosmetics: [] };
     assert.deepEqual([g.options ?? [], g.cosmetics ?? []], [spec.options, spec.cosmetics], `${g.id}: rerun node scripts/game-options.mjs`);
-    if (spec.setup === false) assert.ok(!g.setup, `${g.id}: its party.json brings all setup into the hub, so it is not a setup game`);
+    assert.equal(!!g.setup, !!(spec.options.length || spec.cosmetics.length), `${g.id}: a game with settings opens on its own setup screen (rerun node scripts/game-options.mjs)`);
   }
 });

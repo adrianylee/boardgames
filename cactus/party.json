@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "peek", "label": "Cards to peek at", "type": "choice", "default": 2, "choices": [{ "value": 0, "label": "None" }, { "value": 1, "label": "1" }, { "value": 2, "label": "2" }, { "value": 3, "label": "3" }, { "value": 4, "label": "All 4" }], "help": "How many of your four cards you may look at before the first round. After each round its winner chooses for the next." }
   ]

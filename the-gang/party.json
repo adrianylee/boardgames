@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "mode", "label": "Difficulty mode", "type": "choice", "default": "base", "choices": [{ "value": "base", "label": "Base game" }, { "value": "advanced", "label": "Advanced" }, { "value": "professional", "label": "Professional" }, { "value": "masterThief", "label": "Master Thief" }], "help": "Advanced reveals a challenge card after a success and a specialist card after a failure. Professional adds one challenge for the whole game. Master Thief keeps two challenges active, has no specialists and loses at two alarms." },
     { "key": "poker", "label": "Poker variant", "type": "choice", "default": "holdem", "choices": [{ "value": "holdem", "label": "Texas Hold'em" }, { "value": "omaha", "label": "Omaha" }, { "value": "stud", "label": "Seven Card Stud" }, { "value": "bananaSplit", "label": "Banana Split" }, { "value": "voteOfChange", "label": "Vote of Change" }], "help": "Changes how many pocket cards are dealt and which face-up cards count for whom." },

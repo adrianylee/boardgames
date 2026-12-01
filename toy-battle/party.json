@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     {"key":"map","label":"Map","type":"choice","default":"meadow","choices":[{"value":"meadow","label":"Moat Meadow"},{"value":"jungle","label":"Lava Jungle"},{"value":"graveyard","label":"Spooky Graveyard"},{"value":"clouds","label":"Candy Clouds"},{"value":"beach","label":"Sandbox Front"},{"value":"pool","label":"Paddling Pool"},{"value":"caribbean","label":"Pirate Plank Sea"},{"value":"metalx","label":"Gadget Station"},{"value":"random","label":"Random"}],"help":"Random picks a map when the game starts."},
     {"key":"baseEffects","label":"Special base effects","type":"toggle","default":true,"help":"Leave off for a first game."}

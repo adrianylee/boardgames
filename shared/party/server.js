@@ -56,11 +56,36 @@ export function autoStart(record, online, act) {
   record.state = next;
 }
 
+// A game with settings opens on its own setup screen (ticket a: false). While the table is still there the hub sends
+// tickets to lobby members who arrive late, and the table seats them until it starts or fills. `open(state)` says the
+// table is still in setup; most games call that phase "lobby".
+export const inSetup = (s) => s.phase === "lobby";
+// Seats a late ticket's holder at a table still in setup. Returns null when seated, otherwise why not.
+export function seatLate(record, ticket, { join, open = inSetup }) {
+  if (record.party?.auto !== false || !open(record.state)) return "This game has already started. You'll join the next one from the lobby.";
+  const me = ticket.r.find((x) => x.p === ticket.you);
+  if (!me) return "You are not seated in this game.";
+  try { join(record.state, me.n, me.p); } catch (e) { return e.message || "The table is full."; }
+  return null;
+}
+
+// Whether one more person could sit down: a trial seat on a copy, so the game's own limits (which may depend on the
+// mode the host picked) decide.
+function hasRoom(state, join) {
+  try { join(structuredClone(state), "Probe", "party-probe"); return true; } catch { return false; }
+}
+
 // Call after every state change. Queues a signed report the first time `result(state)` is non-null for this game,
 // and re-arms when the table starts another game (result becomes null again). Delivery retries until it succeeds.
-export function trackResult(record, result) {
+// A table that opened on its setup screen also tells the hub whenever it changes between "open" (seating latecomers),
+// "full" and "begun", so the hub knows whom to send. Pass the table's { join, open } for that.
+export function trackResult(record, result, { join, open = inSetup } = {}) {
   const party = record.party;
   if (!party) return;
+  if (party.auto === false && join) {
+    const table = !open(record.state) ? "begun" : hasRoom(record.state, join) ? "open" : "full";
+    if (party.table !== table) { party.table = table; (party.outbox ??= []).push({ match: party.m, game: party.g, seq: party.seq, table }); }
+  }
   const r = result(record.state);
   if (!r) { if (party.reported) { party.reported = false; party.seq++; } return; }
   if (party.reported) return;

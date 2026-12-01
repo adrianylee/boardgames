@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     {"key":"stripped","label":"Stripped deck","type":"toggle","default":true,"help":"Four players drop the Peasants and Stonecutters (57 cards). Five drop the Peasants (68 cards). No effect with six or more."},
     {"key":"firstRevolution","label":"First deal revolution","type":"toggle","default":false,"help":"No taxes on the first hand. A Greater Peon with both Jesters can still call a greater revolution."},

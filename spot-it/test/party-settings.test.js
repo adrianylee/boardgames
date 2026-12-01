@@ -22,13 +22,13 @@ test("the hub's mini-game, deck, tournament and handicaps reach the table, which
   assert.equal(record.state.players[0].pile.length + record.state.center.length > 0, true);
 });
 
-test("Time Trial seats one player and starts; with more players, or a party game alone, the lobby is refused", () => {
+test("Time Trial seats one player and starts; with more players, or a party game alone, the table's own Start is refused", () => {
   const record = { state: seat({ game: "time-trial", deckSize: 55 }, roster(1)), party: { auto: true } };
   autoStart(record, ["p0"], act);
   assert.equal(record.state.game, "time-trial");
   assert.equal(record.state.phase, "play");
-  assert.throws(() => seat({ game: "time-trial" }, roster(2)), /one player/);
-  assert.throws(() => seat({ game: "tower" }, roster(1)), /at least 2 players/);
+  assert.throws(() => act(seat({ game: "time-trial" }, roster(2)), "p0", { type: "start" }));
+  assert.throws(() => act(seat({ game: "tower" }, roster(1)), "p0", { type: "start" }));
 });
 
 test("without choices the defaults apply", () => {

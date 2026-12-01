@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     { "key": "track", "label": "Circuit", "type": "choice", "default": "mesa", "choices": [
       { "value": "mesa", "label": "Mesa Mile" }, { "value": "schwarzwald", "label": "Schwarzwald Ring" }, { "value": "lagoa", "label": "Costa Lagoa" },

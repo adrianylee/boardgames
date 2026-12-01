@@ -1,7 +1,7 @@
 // One SQLite Durable Object per table (Room) plus one global Registry that enforces the
 // three-saved-lobbies limit. Rules live in ./engine.js. See PROTOCOL.md for the wire format.
 import { createRoom, join, act, configure, partyAct, view, waitingOn, result } from "./engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
 
 const MAX_SAVED = 3;
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -114,7 +114,7 @@ export class Room {
   async persist() {
     if (!this.record) return;
     autoStart(this.record, this.online(), partyAct);
-    trackResult(this.record, result);
+    trackResult(this.record, result, { join: partyJoin });
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
@@ -181,7 +181,7 @@ export class Room {
           this.record = { state, sessions: {}, emptyAt: Date.now(), pinHash: null, pinFails: { n: 0, until: 0 }, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-        if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
+        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: partyJoin }); if (no) return json({ error: no }, 403); }
         const token = await this.mint(t.you);
         return this.seat(t.you, token);
       }

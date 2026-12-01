@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [],
   "cosmetics": [
     { "key": "spirit", "label": "Spirit", "type": "choice", "unique": true, "choices": [

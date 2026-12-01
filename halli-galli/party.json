@@ -1,5 +1,4 @@
 {
-  "setup": false,
   "options": [
     {
       "key": "variant", "label": "How the game ends", "type": "choice", "default": "classic",
