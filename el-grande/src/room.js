@@ -48,15 +48,19 @@ function checkName(v) {
   return name;
 }
 
-export function joinRoom(room, rawName) {
+export function joinRoom(room, rawName, seatId) {
   const name = checkName(rawName);
   if (room.phase === 'play') fail('This game has already started.');
   if (room.seats.length >= room.settings.seats) fail('The table is full.');
   if (room.seats.some((s) => s.name.toLowerCase() === name.toLowerCase())) fail('Someone at the table already has that name.');
-  const id = SEAT_IDS.find((x) => !room.seats.some((s) => s.id === x));
-  room.seats.push({ id, name, bot: false, away: false });
+  const id = seatId ?? SEAT_IDS.find((x) => !room.seats.some((s) => s.id === x));
+  const seat = { id, name, bot: false, away: false };
+  if (seatId) seat.color = COLORS.find((c) => !room.seats.some((s) => s.color === c));
+  room.seats.push(seat);
   return id;
 }
+// A lobby latecomer keeps the party's player id and takes a colour nobody has.
+export const partyJoin = (room, name, id) => { joinRoom(room, name, id); };
 
 const seatOf = (room, id) => room.seats.find((s) => s.id === id);
 const nameOf = (room, id) => seatOf(room, id)?.name ?? id;
