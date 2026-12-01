@@ -20,6 +20,19 @@ The hub (`hub/`, Worker `boardgames`) owns accounts, lobbies and stats. Each gam
 
 `mode` separates leaderboards (for example Wavelength or Shadows in the Forest variants); `null` means "standard". Any seat that is not on the party roster is treated as a bot. A versus game counts for a player only if at least one person sits on another side. A co-op game counts when at least two people played.
 
+## Extra stats (optional)
+
+A game can show its own numbers under its rankings, the way Dice Mogul 2 shows coins stolen, coins earned, buildings built and fastest win.
+
+1. Declare them on the game's card in `hub/public/games.json`:
+   ```json
+   "stats": [{ "key": "stolen", "label": "Coins stolen", "agg": "sum" }, { "key": "fastestWin", "label": "Fastest win", "agg": "min", "format": "duration" }]
+   ```
+   `agg` is how games add up for a player: `sum`, `max`, `min` or `avg`. `format: "duration"` shows whole seconds as minutes and seconds.
+2. Add `stats: { [seatId]: { stolen: 7, fastestWin: 754 } }` to the object `result()` returns. Leave a key out for a player it doesn't apply to (Dice Mogul 2 gives a game time only to the winner).
+
+The numbers travel in the same report as the result, so they cost no extra requests. The hub keeps only declared keys, only for accounts whose game counted, and ignores retries.
+
 ## Enrolling a game
 
 For games on the shared vanilla room plumbing (most of the shelf):

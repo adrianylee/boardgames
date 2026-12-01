@@ -1,7 +1,7 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes, rank } from "./stats.js";
+import { parseResult, outcomes, rank, statRows, foldStats } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 export { Party } from "./party.js";
@@ -122,9 +122,13 @@ async function routes(req, env, url) {
     const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
     if (!match || match.status !== "live" || match.game !== t.game) return json({ error: "Match is closed." }, 409);
     const { results: seats } = await env.DB.prepare("SELECT seat, user_id FROM match_players WHERE match_id = ?").bind(t.match).all();
-    const rows = outcomes(result, new Map(seats.map((s) => [s.seat, s.user_id])));
+    const roster = new Map(seats.map((s) => [s.seat, s.user_id])), rows = outcomes(result, roster);
+    const extra = statRows(t.result.stats, roster, new Set(rows.map((r) => r.userId)), GAMES.get(t.game)?.stats);
     const now = Date.now();
-    if (rows.length) await env.DB.batch(rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at, score, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now, r.score, r.unit)));
+    if (rows.length) await env.DB.batch([
+      ...rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at, score, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now, r.score, r.unit)),
+      ...extra.map((s) => env.DB.prepare("INSERT OR IGNORE INTO result_stats (match_id, seq, user_id, game, key, value) VALUES (?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.userId, t.game, s.key, s.value)),
+    ]);
     await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match }) });
     return json({ ok: true, counted: rows.length });
   }
@@ -164,12 +168,17 @@ async function routes(req, env, url) {
   }
   if (p === "/api/stats/me") {
     const { results } = await env.DB.prepare("SELECT game, mode, kind, SUM(won) AS wins, COUNT(*) AS played, MAX(score) AS best, MAX(unit) AS unit FROM results WHERE user_id = ? GROUP BY game, mode, kind ORDER BY game, mode").bind(user.id).all();
-    return json({ stats: results });
+    const { results: extra } = await env.DB.prepare("SELECT s.game, u.username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
+    const mine = {};
+    for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.username] ?? {};
+    return json({ stats: results, extras: mine });
   }
   if (p === "/api/leaderboard") {
     const game = url.searchParams.get("game");
     const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS best, MAX(r.unit) AS unit FROM results r JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
-    return json({ rows: rank(results) });
+    const defs = GAMES.get(game)?.stats;
+    const extras = defs ? foldStats((await env.DB.prepare("SELECT u.username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
+    return json({ rows: rank(results), extras });
   }
   return json({ error: "Not found" }, 404);
 }

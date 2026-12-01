@@ -46,10 +46,17 @@ test('the lobby Start begins the game once everyone is at the table, and one rep
   const winner = winByThirdLandmark(room.game);
   partyStep(room, everyone, 0);
   partyStep(room, everyone, 0);
-  assert.deepEqual(room.party.outbox, [{
-    match: 'match-1', game: 'machi-koro-2', seq: 0,
-    result: { kind: 'versus', mode: null, sides: room.game.players.map(player => ({ players: [player.id], place: player.id === winner ? 1 : 2 })) },
-  }]);
+  assert.equal(room.party.outbox.length, 1);
+  const [report] = room.party.outbox;
+  assert.deepEqual({ match: report.match, game: report.game, seq: report.seq }, { match: 'match-1', game: 'machi-koro-2', seq: 0 });
+  assert.deepEqual(report.result.sides, room.game.players.map(player => ({ players: [player.id], place: player.id === winner ? 1 : 2 })));
+  for (const player of room.game.players) {
+    const stats = report.result.stats[player.id];
+    for (const key of ['stolen', 'earned', 'built']) assert.ok(Number.isInteger(stats[key]), `${key} is reported for every player`);
+    assert.equal('fastestWin' in stats, player.id === winner, 'only the winner gets a game time');
+  }
+  assert.ok(report.result.stats[winner].built >= 1, 'the winning build is counted');
+  assert.ok(report.result.stats[winner].fastestWin >= 0);
 
   for (const id of everyone) postgameCommand(room, id, { type: 'rematch', version: room.game.version }, everyone);
   assert.equal(room.game, null);

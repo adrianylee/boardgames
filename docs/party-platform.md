@@ -113,6 +113,8 @@ The hub turns a report into stats with these rules:
 | The Crew | The highest mission number won. |
 | Wavelength, co-op mode | The most points scored. |
 
+**Extra stats.** A game can also show its own numbers under its rankings. Dice Mogul 2 shows each player's total coins stolen, coins earned and buildings built, and their fastest win. They arrive in the same report as the result, so they add no requests. Other games can switch this on one at a time (see `shared/party/README.md`).
+
 **Team versus games:** Cryptobreak, Avalon (good against evil, with the Rogue rules), Wavelength versus mode, Shadows in the Forest team mode.
 
 **Separate leaderboards by mode:** Wavelength (versus, co-op), Shadows in the Forest (team, solo), Catan (base, Seafarers, Cities & Knights, both), Spot It! (each mini-game), Porkerface (its three games), Last Call (Cards, Dice, Gilded Bid), Cryptid (advanced), Cryptobreak (three-player, laser), Ra (Traders), Beananza (expansion), Wits & Wagers (PvP).

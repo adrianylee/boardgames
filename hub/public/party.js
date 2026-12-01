@@ -8,6 +8,8 @@ const api = async (path, body) => {
   return data;
 };
 const pct = (w, n) => (n ? Math.round((100 * w) / n) + "%" : "–");
+// A game's own stat, formatted by its declaration in games.json; durations are whole seconds.
+const statValue = (s, v) => (v == null ? "–" : s.format === "duration" ? `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, "0")}` : Number(v).toLocaleString());
 // Versus rows show a win-loss record and a win rate; co-op rows show games played and the furthest the team got.
 const games1 = (n) => `${n} ${n === 1 ? "game" : "games"}`;
 const record = (r) => (r.kind === "coop" ? games1(r.played) : `${r.wins}–${r.played - r.wins}`);
@@ -101,9 +103,13 @@ async function openSettings(welcome = false) {
   };
   if (!d.open) d.showModal();
   try {
-    const { stats } = await api("/api/stats/me");
+    const { stats, extras = {} } = await api("/api/stats/me");
+    const more = (r) => {
+      const defs = games.get(r.game)?.stats, v = extras[r.game];
+      return defs && v ? `<div class="stat-line">${defs.filter((s) => v[s.key] != null).map((s) => `${esc(s.label)} ${esc(statValue(s, v[s.key]))}`).join(" · ")}</div>` : "";
+    };
     $("#my-stats").innerHTML = stats.length
-      ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Win rate or best</th></tr></thead><tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind === "coop" ? ' <span class="mode-tag">co-op</span>' : ""}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`
+      ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Win rate or best</th></tr></thead><tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind === "coop" ? ' <span class="mode-tag">co-op</span>' : ""}${more(r)}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`
       : `<p class="muted">No finished games yet. Games count once they end with at least one other person playing.</p>`;
   } catch (err) { $("#my-stats").textContent = err.message; }
 }
@@ -127,8 +133,12 @@ async function renderDetail() {
   $("#board-signin")?.addEventListener("click", () => openAuth("in"));
   if (!me) return;
   try {
-    const { rows } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}`);
+    const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}`);
     if (view !== g.id) return;
+    const statTable = g.stats && Object.keys(extras).length
+      ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
+        <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.username ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+      : "";
     const modes = [...new Set(rows.map((r) => r.mode))];
     $("#board").innerHTML = rows.length ? modes.map((m) => {
       const list = rows.filter((r) => r.mode === m);
@@ -136,7 +146,7 @@ async function renderDetail() {
       return `${modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(modeName(m) || "Standard")}</h4>` : ""}
       <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">${coop ? "Games" : "Record"}</th><th scope="col">${coop ? "Furthest" : "Win rate"}</th></tr></thead>
       <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`;
-    }).join("") : `<p class="muted">No ranked games yet.</p>`;
+    }).join("") + statTable : `<p class="muted">No ranked games yet.</p>`;
   } catch (err) { $("#board").textContent = err.message; }
 }
 

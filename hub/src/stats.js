@@ -41,3 +41,29 @@ export function rank(rows) {
     return y1 - x1 || y2 - x2 || String(a.username ?? "").localeCompare(String(b.username ?? ""));
   });
 }
+
+// A game may report extra per-player numbers in result.stats ({ seatId: { key: number } }). Only keys the game
+// declares in games.json are kept, and only for accounts whose game counted (an outcome row), so a bot-only win
+// adds nothing here either.
+export function statRows(raw, roster, counted, defs = []) {
+  const keys = new Set(defs.map((d) => d.key)), rows = [];
+  if (!raw || typeof raw !== "object" || !keys.size) return rows;
+  for (const [seat, values] of Object.entries(raw)) {
+    const userId = roster.get(seat);
+    if (!userId || !counted.has(userId) || !values || typeof values !== "object") continue;
+    for (const [key, value] of Object.entries(values)) if (keys.has(key) && Number.isFinite(value)) rows.push({ userId, key, value });
+  }
+  return rows;
+}
+
+// Folds per-game stat rows into one figure per player per stat, by each stat's declared total.
+export function foldStats(rows, defs = []) {
+  const agg = Object.fromEntries(defs.map((d) => [d.key, d.agg]));
+  const out = {};
+  for (const r of rows) {
+    const pick = { sum: r.total, max: r.high, min: r.low, avg: r.mean }[agg[r.key]];
+    if (pick == null) continue;
+    (out[r.username] ??= {})[r.key] = agg[r.key] === "avg" ? Math.round(pick * 10) / 10 : pick;
+  }
+  return out;
+}

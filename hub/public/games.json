@@ -28,6 +28,7 @@
   {
     "id": "machi-koro-2",
     "party": true,
+    "stats": [{ "key": "stolen", "label": "Coins stolen", "agg": "sum" }, { "key": "earned", "label": "Coins earned", "agg": "sum" }, { "key": "built", "label": "Buildings built", "agg": "sum" }, { "key": "fastestWin", "label": "Fastest win", "agg": "min", "format": "duration" }],
     "name": "Dice Mogul 2",
     "kind": "City building",
     "blurb": "Earn coins on every roll and race to three landmarks.",

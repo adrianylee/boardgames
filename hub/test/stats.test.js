@@ -64,3 +64,17 @@ test("each team member on the winning side gets a win", () => {
   const r = parseResult({ kind: "versus", mode: "versus", sides: [{ players: ["a", "b"], place: 1 }, { players: ["c", "d"], place: 2 }] });
   assert.deepEqual(outcomes(r, roster({ a: "u1", b: "u2", c: "u3", d: null })).map((o) => [o.userId, o.won]), [["u1", true], ["u2", true], ["u3", false]]);
 });
+
+test("game stats keep only declared keys, for accounts whose game counted", async () => {
+  const { statRows, foldStats } = await import("../src/stats.js");
+  const defs = [{ key: "stolen", agg: "sum" }, { key: "fastestWin", agg: "min" }];
+  const raw = { a: { stolen: 4, fastestWin: 300, secret: 9 }, b: { stolen: 2 }, bot: { stolen: 50 } };
+  const rows = statRows(raw, roster({ a: "u1", b: "u2" }), new Set(["u1"]), defs);
+  assert.deepEqual(rows, [{ userId: "u1", key: "stolen", value: 4 }, { userId: "u1", key: "fastestWin", value: 300 }]);
+  assert.deepEqual(statRows(raw, roster({ a: "u1" }), new Set(["u1"]), []), [], "a game without declared stats keeps none");
+  const folded = foldStats([
+    { username: "ana", key: "stolen", total: 9, high: 6, low: 3, mean: 4.5 },
+    { username: "ana", key: "fastestWin", total: 900, high: 500, low: 400, mean: 450 },
+  ], defs);
+  assert.deepEqual(folded, { ana: { stolen: 9, fastestWin: 400 } });
+});
