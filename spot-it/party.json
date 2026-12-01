@@ -1,0 +1,21 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "game", "label": "Mini-game", "type": "choice", "default": "tower", "help": "Time Trial is a solo race and only starts with exactly one player; every other game needs two or more.", "choices": [
+      { "value": "tower", "label": "The Tower" }, { "value": "well", "label": "The Well" }, { "value": "potato", "label": "Hot Potato" },
+      { "value": "gift", "label": "The Poisoned Gift" }, { "value": "triplet", "label": "Triplet" }, { "value": "time-trial", "label": "Time Trial (solo)" }] },
+    { "key": "deckSize", "label": "Deck size", "type": "choice", "default": 55, "help": "73 adds the puppy, 91 adds the puppy and the dog.", "choices": [
+      { "value": 55, "label": "55 cards (standard)" }, { "value": 57, "label": "57 cards" }, { "value": 73, "label": "73 cards" }, { "value": 91, "label": "91 cards" }] },
+    { "key": "tournament", "label": "Tournament", "type": "toggle", "default": false, "help": "The worst player of each game is eliminated." }
+  ],
+  "cosmetics": [
+    { "key": "color", "label": "Colour", "type": "choice", "unique": true, "choices": [
+      { "value": "#e8364e", "label": "Red", "swatch": "#e8364e" }, { "value": "#2f6df6", "label": "Blue", "swatch": "#2f6df6" },
+      { "value": "#2e9b4f", "label": "Green", "swatch": "#2e9b4f" }, { "value": "#f59f00", "label": "Amber", "swatch": "#f59f00" },
+      { "value": "#8b5cf6", "label": "Violet", "swatch": "#8b5cf6" }, { "value": "#0ca5b8", "label": "Teal", "swatch": "#0ca5b8" },
+      { "value": "#e8590c", "label": "Orange", "swatch": "#e8590c" }, { "value": "#c2255c", "label": "Magenta", "swatch": "#c2255c" }] },
+    { "key": "handicap", "label": "Extra starting cards", "type": "choice", "help": "A handicap you take on yourself in The Well, The Poisoned Gift and Hot Potato.", "choices": [
+      { "value": 0, "label": "None" }, { "value": 1, "label": "+1" }, { "value": 2, "label": "+2" }, { "value": 3, "label": "+3" },
+      { "value": 5, "label": "+5" }, { "value": 8, "label": "+8" }, { "value": 10, "label": "+10" }, { "value": 15, "label": "+15" }, { "value": 25, "label": "+25" }] }
+  ]
+}
