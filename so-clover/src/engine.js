@@ -13,6 +13,14 @@ export function join(s,name,id){ensureColors(s);need(s.phase==='lobby','This gam
 function resolution(s){s.phase='resolve';s.attempt=1;s.placements=[null,null,null,null];s.fixed=[false,false,false,false];s.round=s.spectator+1;s.feedback=null;}
 function getCurrent(s){return s.boards[s.spectator];}
 function correct(board,p,slot){return !!p&&board.original[slot].uid===p.uid&&board.original[slot].rot===p.rot;}
+// Hub lobby settings: decoy cards go through act() so its check runs; each roster seat's colour pick is set directly
+// (a pick may sit on a default colour another seat holds), and unpicked seats take the colours left over.
+export function configure(s,o,roster){
+ act(s,s.host,{type:'options',extras:Number(o.extras??1)});
+ const picks=roster.map(r=>r.c?.color),used=new Set();
+ s.players.forEach((p,i)=>{if(COLORS.includes(picks[i])&&!used.has(picks[i])){p.color=picks[i];used.add(picks[i]);}else p.color=null;});
+ for(const p of s.players)p.color??=freeColor(s);
+}
 export function act(s,id,a){
  const me=s.players.findIndex(p=>p.id===id);need(me>=0,'Seat not found.');ensureColors(s);
  if(a.type==='color'){need(s.phase==='lobby','Colours are chosen in the lobby.');need(COLORS.includes(a.color),'Choose a colour from the palette.');need(!s.players.some((p,i)=>i!==me&&p.color===a.color),'That colour is taken.');s.players[me].color=a.color;return;}
