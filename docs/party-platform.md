@@ -51,7 +51,7 @@ A display name change shows up straight away in the current lobby and on every l
 
 ## The admin account
 
-The first account created with the username **adrian** (the hub's `ADMIN_USERNAME` setting changes the name) becomes the site admin. Its password can be any length like everyone else's, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
+The site has one admin, the account **adrian**. No code grants admin: sign-up and Google sign-in always create ordinary accounts, and `hub/test/data-safety.test.js` fails any change that would let code set the flag. Making another admin takes a hand-run database command (`wrangler d1 execute boardgames --remote --command "UPDATE users SET is_admin = 1 WHERE username = '<name>'"`), which only the Cloudflare account owner can run. Its password can be any length like everyone else's, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
 
 - lists every registered player with when they joined, when they were last online and how many games they have on record (never passwords or their hashes), and deletes an account after a confirmation, which also removes its scores and friendships and signs it out;
 - changes the forgot-password question and its answer, stored in the database so they take effect at once;

@@ -25,7 +25,6 @@ const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 function checkPassword(pw) {
   if (typeof pw !== "string" || !pw || pw.length > 200) throw Error("Enter a password (up to 200 characters).");
 }
-const adminName = (env) => String(env.ADMIN_USERNAME ?? "adrian").toLowerCase();
 function checkUsername(u) {
   const name = String(u ?? "").trim();
   if (!USERNAME.test(name)) throw Error("Names are 3 to 20 letters, numbers, spaces, dots, dashes or underscores.");
@@ -112,13 +111,12 @@ async function routes(req, env, url) {
 
   if (p === "/api/signup" && req.method === "POST") {
     const b = await body(), username = checkUsername(b.username);
-    const claimsAdmin = username.toLowerCase() === adminName(env) && !(await env.DB.prepare("SELECT 1 FROM users WHERE is_admin = 1").first());
     checkPassword(b.password);
     const email = String(b.email ?? "").trim() || null;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error("That email address does not look right.");
     if (await nameTaken(env, username)) return json({ error: "That username is taken." }, 409);
     const id = crypto.randomUUID(), salt = newSalt();
-    await env.DB.prepare("INSERT INTO users (id, username, display_name, email, pw_hash, pw_salt, created_at, is_admin, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, username, username, email, await pbkdf2(b.password, salt), salt, Date.now(), claimsAdmin ? 1 : 0, Date.now()).run();
+    await env.DB.prepare("INSERT INTO users (id, username, display_name, email, pw_hash, pw_salt, created_at, is_admin, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, username, username, email, await pbkdf2(b.password, salt), salt, Date.now(), 0, Date.now()).run();
     return json({ user: { id, username, email } }, 200, { "Set-Cookie": await startSession(env, req, id) });
   }
   if (p === "/api/login" && req.method === "POST") {
