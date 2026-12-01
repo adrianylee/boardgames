@@ -183,7 +183,7 @@ function lobby(){
  const host=s.me===s.host,me=byId(s.me),mode=MODES.find(([v])=>v===(s.dictionaryMode||'ospd'))[1];
  const swatches=PLAYER_COLORS.map(c=>{const owner=s.players.find(p=>p.color===c),own=owner?.id===s.me;return '<button class="swatch" data-color="'+c+'" style="'+pc({color:c})+'" aria-label="Colour '+c+(owner&&!own?' taken by '+esc(owner.name):'')+'" aria-pressed="'+own+'" '+(owner&&!own?'disabled':'')+'>'+(owner&&!own?initial(owner):'')+'</button>';}).join('');
  const actions=host?'<button class="btn primary" data-action="start" '+(s.players.length<2?'disabled':'')+'>Start game</button>':'<span class="muted">Waiting for host</span>';
- return '<div class="table-grid"><section class="stage"><div class="turnbar panel"><div class="turn-text"><span class="pdot" style="'+pc(me)+'"></span><div><h2 id="turn">Lobby</h2><div class="sub">Dictionary: '+mode+'</div></div></div><div class="turn-actions">'+actions+'</div></div><section class="panel lobby-panel"><h3>Your colour</h3><div class="swatches">'+swatches+'</div></section></section><aside class="sidebar">'+playersPanel()+activityPanel()+'</aside></div>';
+ return '<div class="table-grid"><section class="stage"><div class="turnbar panel"><div class="turn-text"><span class="pdot" style="'+pc(me)+'"></span><div><h2 id="turn">Lobby</h2><div class="sub">Dictionary: '+mode+'</div></div></div><div class="turn-actions">'+actions+'</div></div><section class="panel lobby-panel"><h3>Your colour</h3><div class="swatches">'+swatches+'</div><label for="lobbydict">Dictionary</label><select id="lobbydict" '+(host?'':'disabled')+'>'+MODES.map(([v,n])=>'<option value="'+v+'" '+((s.dictionaryMode||'ospd')===v?'selected':'')+'>'+n+'</option>').join('')+'</select>'+(host?'':'<span class="muted">Only the host changes the settings.</span>')+'</section></section><aside class="sidebar">'+playersPanel()+activityPanel()+'</aside></div>';
 }
 function game(){
  return '<div class="table-grid"><section class="stage">'+turnBanner()+boardHtml()+(s.phase==='over'?finalPanel():rackPanel())+'</section><aside class="sidebar">'+playersPanel()+activityPanel()+'</aside></div>';
@@ -240,6 +240,7 @@ addEventListener('pointercancel',()=>{if(drag?.ghost)drag.ghost.remove();clearOv
 function bind(){
  app.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>send({type:b.dataset.action}));
  app.querySelectorAll('[data-valid]').forEach(b=>b.onclick=()=>send({type:'verdict',valid:b.dataset.valid==='true'}));
+ const lobbyDict=$('#lobbydict');if(lobbyDict)lobbyDict.onchange=e=>send({type:'configure',dictionaryMode:e.target.value});
  app.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>send({type:'color',color:b.dataset.color}));
  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;if(tab==='chat')seenChat=(s.chat||[]).length;render();if(tab==='chat')$('#chatinput')?.focus();});
  if($('#newgame'))$('#newgame').onclick=()=>send({type:'restart'});
