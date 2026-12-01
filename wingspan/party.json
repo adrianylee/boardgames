@@ -1,0 +1,9 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "europe", "label": "Europe", "type": "toggle", "default": true, "help": "European birds, round-end powers and new bonus cards." },
+    { "key": "oceania", "label": "Oceania", "type": "toggle", "default": true, "help": "Oceania birds, the Oceania player mat, nectar as a wild food and the Oceania dice." },
+    { "key": "promos", "label": "Promo packs", "type": "toggle", "default": true, "help": "Birds from the six regional promo packs." },
+    { "key": "goals", "label": "End-of-round goals", "type": "choice", "default": "compete", "choices": [{ "value": "compete", "label": "Competitive" }, { "value": "friendly", "label": "Friendly" }], "help": "Friendly scores 1 point per item, up to 5." }
+  ]
+}
