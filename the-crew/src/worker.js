@@ -1,6 +1,6 @@
 // One SQLite Durable Object per table (Room) plus one global Registry that enforces the
 // three-saved-lobbies limit. Rules live in ./engine.js. See PROTOCOL.md for the wire format.
-import { createRoom, join, act, view, waitingOn, result } from "./engine.js";
+import { createRoom, join, act, configure, partyAct, view, waitingOn, result } from "./engine.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const MAX_SAVED = 3;
@@ -113,7 +113,7 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
-    autoStart(this.record, this.online(), act);
+    autoStart(this.record, this.online(), partyAct);
     trackResult(this.record, result);
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
@@ -177,7 +177,7 @@ export class Room {
       if (action === "party") {
         const t = await req.json();
         if (!this.record) {
-          const state = seatRoom(t, { createRoom, join: partyJoin });
+          const state = seatRoom(t, { createRoom, join: partyJoin, configure });
           this.record = { state, sessions: {}, emptyAt: Date.now(), pinHash: null, pinFails: { n: 0, until: 0 }, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
