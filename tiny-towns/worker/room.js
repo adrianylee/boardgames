@@ -1,5 +1,6 @@
 // Lobby and table logic around the rules engine. Pure functions over plain JSON; the Durable Object persists and broadcasts.
-import { createGame, applyAction, removePlayer, getPlayerView, getLegalActions, randomCharter, charterChoices, BASE_CHARTER } from "../src/engine.js";
+import { createGame, applyAction, removePlayer, getPlayerView, getLegalActions, randomCharter, charterChoices, BASE_CHARTER, result as gameResult } from "../src/engine.js";
+import { playMoves } from "./bot.js";
 
 export const MAX_PLAYERS = 6;
 export const COLORS = ["#ef5350", "#4da3ff", "#ffe14d", "#b57bee", "#ff7eb6", "#2fd6b0"];
@@ -116,6 +117,13 @@ export function waitingOn(s) {
   if (s.phase !== "game" || s.game.phase === "ended") return [];
   return s.players.map((p) => p.id).filter((id) => getLegalActions(s.game, id).length > 0);
 }
+
+// Bots: the moves a bot seat could make now, best first, each wrapped the way a person's play arrives.
+export function botMoves(s, id, level, rng = Math.random) {
+  if (s.phase !== "game" || s.game.phase === "ended") return [];
+  return playMoves(s.game, id, level, rng).map((action) => ({ type: "play", action }));
+}
+export const result = (s) => gameResult(s.game);
 
 const LOG_TAIL = 80;
 export function view(s, id, online = []) {

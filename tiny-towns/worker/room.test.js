@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS } from '../src/content.js';
-import { createRoom, join, act, view, waitingOn, builtMonuments, COLORS, housekeep, startKick, castVote, kickView, removed, KICK_GRACE_MS, KICK_COOLDOWN_MS } from './room.js';
+import { createRoom, join, act, view, waitingOn, builtMonuments, COLORS, housekeep, startKick, castVote, kickView, removed, KICK_GRACE_MS, KICK_COOLDOWN_MS, botMoves, result } from './room.js';
+import { addBot, nextBotMove } from '../../shared/party/bots.js';
 
 const table = n => {
   const s = createRoom('TEST', 'P0', 'id0');
@@ -289,4 +290,56 @@ test('builtMonuments reports a monument once, for the seat that built it, and no
   assert.deepEqual(builtMonuments(before, s), [{ kind: 'monument', player: 1, monument: 'archive_second_age' }]);
   assert.deepEqual(builtMonuments(structuredClone(s), s), [], 'already built, so nothing to announce again');
   assert.deepEqual(builtMonuments({ phase: 'lobby' }, s), []);
+});
+
+// ---------- bots ----------
+const botTable = (levels, opts = {}) => {
+  const s = createRoom('TEST', 'Host', 'host');
+  s.players[0].bot = levels[0];
+  for (const lv of levels.slice(1)) addBot(s, join, lv);
+  Object.assign(s.opts, opts);
+  act(s, 'host', { type: 'start' });
+  return s;
+};
+const playOut = s => {
+  for (let k = 0; k < 20000 && !result(s); k++) {
+    const move = nextBotMove(s, act, botMoves);
+    assert.ok(move, 'some bot always has a move until the game ends');
+    Object.assign(s, move.next);
+  }
+  return result(s);
+};
+
+test('a table of bots plays whole games to the end, at every size and with the optional rules', () => {
+  for (const [levels, opts] of [[['hard'], {}], [['hard', 'normal'], {}], [['hard', 'normal', 'hard', 'normal', 'hard', 'normal'], { fortune: true, monuments: true }]]) {
+    const r = playOut(botTable(levels, opts));
+    assert.equal(r.sides.length, levels.length);
+    assert.ok(r.sides.some(side => side.place === 1));
+  }
+});
+
+test('bots offer nothing outside a running game', () => {
+  const s = table(2);
+  s.players[1].bot = 'hard';
+  assert.deepEqual(botMoves(s, 'id1', 'hard'), []);
+});
+
+test('a hard bot completes a pattern it holds instead of passing, and plays only what the rules allow', () => {
+  const s = botTable(['hard', 'hard']);
+  const g = s.game, me = g.players.host;
+  me.grid[0][1] = { cube: 'wheat' }; me.grid[1][0] = { cube: 'brick' }; me.grid[1][1] = { cube: 'glass' };
+  g.phase = 'turns'; g.named = 'wood'; me.step = 'build';
+  const [first] = botMoves(s, 'host', 'hard');
+  assert.equal(first.action.type, 'build');
+  assert.equal(first.action.building, 'cottage');
+  for (const m of botMoves(s, 'host', 'normal')) assert.doesNotThrow(() => act(structuredClone(s), 'host', m));
+});
+
+test('a bot chooses from what its seat can see: the seed and rival monument choices change nothing', () => {
+  const a = botTable(['hard', 'hard', 'hard'], { monuments: true });
+  const b = structuredClone(a);
+  b.game.rng = 12345;
+  const other = b.players[1].id;
+  b.game.players[other].monumentChoices = b.game.players[other].monumentChoices.slice().reverse();
+  assert.deepEqual(botMoves(a, 'host', 'hard'), botMoves(b, 'host', 'hard'));
 });
