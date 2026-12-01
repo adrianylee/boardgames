@@ -54,9 +54,9 @@ export class Room {
   online() {
     return new Set(this.ctx.getWebSockets().filter((w) => w.readyState === 1).map((w) => w.deserializeAttachment()?.id).filter(Boolean));
   }
-  async persist() {
+  async persist(arriving = null) {
     if (!this.record) return;
-    this.autoStart();
+    this.autoStart(arriving);
     trackResult(this.record, () => result(this.room.game));
     await this.ctx.storage.put('room', this.record);
     await flushResults(this.record, this.env);
@@ -64,8 +64,10 @@ export class Room {
     await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
   }
   // The lobby's Start is the only Start: once every person on the roster has the table open, the host starts the game (a pair first gets a bot to fill the third seat).
-  autoStart() {
+  // `arriving` is a seat whose socket is being accepted right now and may not read as open yet.
+  autoStart(arriving = null) {
     const room = this.room, party = this.record.party, online = this.online();
+    if (arriving) online.add(arriving);
     if (!party?.auto || room.phase !== 'lobby' || !room.seats.every((s) => s.bot || online.has(s.id))) return;
     const next = structuredClone(room);
     try { handle(next, next.host, { type: 'fill-bots' }); handle(next, next.host, { type: 'start' }); } catch { return; }
@@ -140,7 +142,7 @@ export class Room {
         const me = this.room.seats.find((s) => s.id === id);
         if (me) me.away = false;
         if (!this.record.botAt) this.planBot();
-        await this.persist();
+        await this.persist(id);
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
       }

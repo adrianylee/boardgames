@@ -108,7 +108,7 @@ for (const g of targets) {
       await tables[0].until((m) => m.type === "state", "the table");
       console.log(`ok   ${g.id}: ${n} seated, waiting in its own setup (${phaseOf(tables[0].frames.find((m) => m.type === "state"))})`);
     } else {
-      if (process.env.E2E_DEBUG) setTimeout(() => { const st = tables[n - 1].frames.filter((m) => m.type === "state").at(-1)?.state ?? {}; console.log(`${g.id} keys:`, Object.keys(st).join(","), "| phases:", JSON.stringify({ phase: st.phase, game: st.game?.phase ?? (st.game ? "(game present)" : null), state: st.state?.phase ?? (st.state ? "(state present)" : null), stage: st.stage })); }, 8000);
+      if (process.env.E2E_DEBUG) setTimeout(() => { const fr = tables[n - 1].frames; console.log(`${g.id} frames:`, fr.length, "types:", [...new Set(fr.map((m) => m.type ?? m.t))].join(","), "last:", JSON.stringify(fr.at(-1))?.slice(0, 300)); const st = fr.filter((m) => m.type === "state").at(-1)?.state ?? {}; console.log(`${g.id} keys:`, Object.keys(st).join(","), "| phases:", JSON.stringify({ phase: st.phase, game: st.game?.phase ?? (st.game ? "(game present)" : null), state: st.state?.phase ?? (st.state ? "(state present)" : null), stage: st.stage })); }, 8000);
       const started = await tables[n - 1].until((m) => m.type !== "error" && phaseOf(m) && phaseOf(m) !== "lobby", "the game to start by itself");
       console.log(`ok   ${g.id}: ${n} seated, started by itself (phase ${phaseOf(started)})`);
     }

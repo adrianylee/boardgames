@@ -29,7 +29,8 @@ const OPTIONS = ['pack', 'seed', 'firstPlayer', 'shortGame', 'mergeStacks'];
 
 export function createGame(ids, options = {}) {
   check(Array.isArray(ids) && [3, 4, 5].includes(ids.length), 'El Grande supports 3-5 players; the two-player dummy is not implemented');
-  check(ids.every(id => typeof id === 'string' && /^[a-z][a-z0-9-]*$/.test(id)) && new Set(ids).size === ids.length, 'Player IDs must be distinct lowercase IDs');
+  // Lobby tables seat players under the hub's ids, which can start with a digit.
+  check(ids.every(id => typeof id === 'string' && /^[a-z0-9][a-z0-9-]*$/.test(id)) && new Set(ids).size === ids.length, 'Player IDs must be distinct lowercase IDs');
   check(Object.keys(options).every(key => OPTIONS.includes(key)), 'Unsupported game option (expansions are not implemented)');
   check(options.firstPlayer === undefined || ids.includes(options.firstPlayer), 'Unknown first player');
   check(!options.mergeStacks || ids.length === 3, 'Merged stacks are an optional three-player variant');

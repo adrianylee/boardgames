@@ -33,3 +33,10 @@ test('the table starts by itself with the hub settings once everyone is online',
   assert.deepEqual(g.roundSchedule, [2, 3, 5, 6, 8, 9], 'short game plays six rounds');
   assert.equal(g.decks.length, 4, 'two card stacks were merged');
 });
+
+test("a lobby table starts with the hub's player ids, which can begin with a digit", async () => {
+  const { partyRoom, handle } = await import("../src/room.js");
+  const room = partyRoom("ABCD", [{ p: "0eb5362a-1111", n: "A" }, { p: "9d686211-2222", n: "B" }, { p: "c3216a00-3333", n: "C" }], 0, {});
+  handle(room, room.host, { type: "start" });
+  assert.equal(room.phase, "play");
+});
