@@ -80,6 +80,12 @@ export class Party {
         this.broadcast();
         return new Response(null, { status: 101, webSocket: pair[0] });
       }
+      // For friends (src/friends.js): only a member with an account may ask, and only for the account id behind a pid.
+      if (action === "account") {
+        const b = await req.json();
+        if (!b.userId || !this.p.members.some((x) => x.userId === b.userId)) return json({ error: "Join that lobby first." }, 403);
+        return json({ userId: (b.pid && this.member(b.pid)?.userId) || null });
+      }
       if (action === "finished") {
         const b = await req.json();
         if (this.p.match?.id === b.match) { this.p.match.over = true; this.p.match.vote = null; await this.save(); this.broadcast(); }

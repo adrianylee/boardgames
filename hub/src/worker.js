@@ -5,6 +5,7 @@ import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest } 
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 import { adminRoutes, resetPrompt } from "./admin.js";
+import { friendRoutes } from "./friends.js";
 export { Party } from "./party.js";
 
 const json = (v, status = 200, headers = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -177,6 +178,8 @@ async function routes(req, env, url) {
   const user = await currentUser(env, req);
   if (!user) return json({ error: "Sign in first." }, 401);
   if (p.startsWith("/api/admin/")) return adminRoutes(p, req, env, user, url);
+  const social = await friendRoutes(p, req, env, user);
+  if (social) return social;
 
   if (p === "/api/party" && req.method === "POST") {
     for (let i = 0; i < 8; i++) {

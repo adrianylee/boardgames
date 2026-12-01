@@ -94,11 +94,11 @@ function filter() {
 // The view lives in the URL hash (#extras), so Back, Forward and shared links work. One function applies it to the page.
 let lastPlace = "#";
 function applyView() {
-  const extras = location.hash === "#extras", game = location.hash.startsWith("#game/"), stats = location.hash === "#stats", admin = location.hash === "#admin";
-  if (extras) root.dataset.view = "extras"; else if (game) root.dataset.view = "game"; else if (stats) root.dataset.view = "stats"; else if (admin) root.dataset.view = "admin"; else delete root.dataset.view;
+  const extras = location.hash === "#extras", game = location.hash.startsWith("#game/"), stats = location.hash === "#stats", admin = location.hash === "#admin", friends = location.hash === "#friends";
+  if (extras) root.dataset.view = "extras"; else if (game) root.dataset.view = "game"; else if (stats) root.dataset.view = "stats"; else if (admin) root.dataset.view = "admin"; else if (friends) root.dataset.view = "friends"; else delete root.dataset.view;
   // On the Stats page the Stats button becomes Return, back to wherever the player was (the shelf, a game page, Admin).
   // Only the left column changes, so the lobby on the right and its connection stay put.
-  if (!stats && !admin) lastPlace = location.hash || "#";
+  if (!stats && !admin && !friends) lastPlace = location.hash || "#";
   // party.js draws the Admin link, which reads "Return" on the admin page and goes back here.
   root.dataset.back = lastPlace;
   const statsLink = document.getElementById("stats-link");
@@ -106,6 +106,12 @@ function applyView() {
   statsLink.classList.toggle("returning", stats);
   document.getElementById("stats-label").textContent = stats ? "Return" : "Stats";
   statsLink.setAttribute("aria-label", stats ? "Return to where you were" : "Your stats");
+  // Friends works the same way: on #friends its button reads Return.
+  const friendsLink = document.getElementById("friends-link");
+  friendsLink.href = friends ? lastPlace : "#friends";
+  friendsLink.classList.toggle("returning", friends);
+  document.getElementById("friends-label").textContent = friends ? "Return" : "Friends";
+  friendsLink.setAttribute("aria-label", friends ? "Return to where you were" : "Your friends");
   dispatchEvent(new CustomEvent("hub:view", { detail: { game: game ? decodeURIComponent(location.hash.slice(6)) : null, stats, admin } }));
   dice.setAttribute("aria-pressed", String(extras));
   dice.querySelector(".dice-label").textContent = extras ? "Hub" : "Extras";

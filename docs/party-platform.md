@@ -27,7 +27,7 @@ flowchart LR
 
 ## What players see
 
-**The header.** Left to right: the Extras dice (it reads **Hub** on the Extras page, as the way back), search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), the light/dark switch, and the player's **display name** (opens Settings) or a **Sign in** button.
+**The header.** Left to right: the Extras dice (it reads **Hub** on the Extras page, as the way back), search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), a **Friends** link that works the same way (it reads **Return** on the Friends page), the light/dark switch, and the player's **display name** (opens Settings) or a **Sign in** button.
 
 **Anyone (no account).** Sees the shelf exactly as before. Clicking a card opens that game's page. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does. Rankings and the Stats page ask them to sign in.
 
@@ -53,7 +53,7 @@ A display name change shows up straight away in the current lobby and on every l
 
 The first account created with the username **adrian** (the hub's `ADMIN_USERNAME` setting changes the name) becomes the site admin. Its password can be any length like everyone else's, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
 
-- lists every registered player with when they joined, when they were last online and how many games they have on record (never passwords or their hashes), and deletes an account after a confirmation, which also removes its scores and signs it out;
+- lists every registered player with when they joined, when they were last online and how many games they have on record (never passwords or their hashes), and deletes an account after a confirmation, which also removes its scores and friendships and signs it out;
 - changes the forgot-password question and its answer, stored in the database so they take effect at once;
 - deletes leaderboard scores: a whole game, one player in one game, or one player everywhere;
 - lists and resets long-term saves of games that keep them (The Crew's saved campaigns), one at a time or all, through a request signed with that game's own key.
@@ -64,6 +64,13 @@ The first account created with the username **adrian** (the hub's `ADMIN_USERNAM
 - Up to 20 people can be in a lobby. Names must be unique within the lobby.
 - **The host never changes.** If the host's connection drops, the lobby waits 30 seconds (so a page refresh is harmless), then closes for everyone. Someone makes a new lobby.
 - People who join while a game is running wait in the lobby and are in the next game.
+
+## Friends and invites
+
+- **Adding a friend is one click and mutual.** In a lobby, a signed-in player sees **Add friend** next to every other member who has an account (guests have none). One click makes the two players friends both ways, with no request to accept; either one can **Remove** the other from the Friends page, which also removes them from the other's list. A friend already added shows a **Friend** tag instead of the button. The browser never sees account ids of lobby members: it names the member by their place in the lobby, and the lobby itself tells the hub which account that is, and only if the asker is in that lobby too.
+- **The Friends page** (`#friends`) lists friends by display name with a green dot for who is on the site now, "In a lobby" when they are in one, and otherwise when they were last seen.
+- **Online status.** While the site is open in a visible tab, it sends a heartbeat every 30 seconds that records the time (`users.last_seen`) and the lobby the page is in (`users.party`). A friend counts as online for 75 seconds after their last heartbeat, so closing the tab shows them offline within about a minute.
+- **Invites.** A player in a lobby can press **Invite to ABCD** next to any friend. If the friend has the site open (signed in), a banner appears at the top of their page on their next heartbeat, within 30 seconds: "<name> invited you to lobby ABCD", with **Join** and a dismiss button. Join puts them in that lobby, after asking first if they are in another one. An invite lasts 10 minutes; a new invite from the same player replaces the old one. A friend who opens the site within those 10 minutes still sees it.
 
 ## Picking a game
 
@@ -203,6 +210,7 @@ Still to do:
 ## Known limits
 
 - No "forgot password" email yet.
+- Invites reach a friend only while they have the site open in a visible tab (the banner also shows over a game). There are no push notifications or emails.
 - Not yet played end to end through the live hub: most games' full playthroughs, the production addresses and Google's real sign-in. Local checks cover seating, single Start, results, renames, voting and game switching.
 - Some games show small seams inside the frame: Set up games show their own setup screen with their own host controls, and a few keep their own small chat or status panels.
 - Faraway reports its winner as soon as the game ends, while the score reveal is still animating.

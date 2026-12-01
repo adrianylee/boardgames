@@ -1,4 +1,5 @@
 // Accounts, the lobby column, game pages with rankings, and the play view (standard banner over the game's iframe).
+import { initFriends, friendButton, wireFriendButtons, refreshFriends } from "/friends.js";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const api = async (path, body) => {
@@ -363,7 +364,7 @@ function renderLobby() {
   const f = g ? fit(g, online) : null, canStart = host && f?.ok && !p.match;
   const invite = `${location.origin}/?party=${p.code}`;
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
-    <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${friendButton(m, p)}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
     ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button><span class="seg" role="group" aria-label="Bot level">${["normal", "hard"].map((l) => `<button type="button" data-bot-level="${l}" aria-pressed="${(p.botLevel ?? "normal") === l}">${l === "hard" ? "Hard" : "Normal"}</button>`).join("")}</span></div>` : p.bots ? `<p class="muted">${p.bots} ${p.botLevel === "hard" ? "hard " : ""}bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
     <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
@@ -376,6 +377,7 @@ function renderLobby() {
   $("#rejoin")?.addEventListener("click", () => { party.match.hidden = false; renderAll(); });
   $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
+  wireFriendButtons(el);
   for (const b of el.querySelectorAll("[data-rec]")) b.onclick = () => { if (!p.match) send({ type: "pick", game: b.dataset.rec }); };
 }
 
@@ -435,6 +437,7 @@ function renderAll() {
   if (view) renderDetail();
   if (location.hash === "#stats") renderStats();
   if (location.hash === "#admin") renderAdmin();
+  refreshFriends();
 }
 
 addEventListener("hub:view", (e) => {
@@ -452,6 +455,7 @@ addEventListener("hub:view", (e) => {
   if (view) scrollTo({ top: 0 });
 });
 
+initFriends({ me: () => me, party: () => party, api, toast, openAuth, joinParty, leaveParty, renderLobby });
 (async () => {
   const [{ user, games: o, google, resetQuestion: rq }, list] = await Promise.all([api("/api/me"), fetch("/games.json").then((r) => r.json())]);
   me = user; origins = o; googleOn = google; if (rq) resetQuestion = rq;

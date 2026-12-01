@@ -53,6 +53,8 @@ export async function adminRoutes(p, req, env, user, url) {
       env.DB.prepare("DELETE FROM stat_resets WHERE user_id = ?").bind(id),
       env.DB.prepare("DELETE FROM results WHERE user_id = ?").bind(id),
       env.DB.prepare("UPDATE match_players SET user_id = NULL WHERE user_id = ?").bind(id),
+      env.DB.prepare("DELETE FROM friends WHERE user_id = ?1 OR friend_id = ?1").bind(id),
+      env.DB.prepare("DELETE FROM invites WHERE from_id = ?1 OR to_id = ?1").bind(id),
       env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id),
     ]);
     return json({ ok: true, deleted: target.username });
