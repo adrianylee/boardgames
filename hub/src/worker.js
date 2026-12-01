@@ -1,11 +1,12 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, winnersOf, boardOf } from "./stats.js";
+import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, boardOf, seatOutcomes, winnerSeats } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 import { adminRoutes, resetPrompt } from "./admin.js";
 import { friendRoutes } from "./friends.js";
+import { historyOf } from "./history.js";
 export { Party } from "./party.js";
 
 const json = (v, status = 200, headers = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -162,7 +163,11 @@ async function routes(req, env, url) {
       ...rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at, score, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now, r.score, r.unit)),
       ...extra.map((s) => env.DB.prepare("INSERT OR IGNORE INTO result_stats (match_id, seq, user_id, game, key, value) VALUES (?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.userId, t.game, s.key, s.value)),
     ]);
-    await env.DB.prepare("UPDATE matches SET winners = ? WHERE id = ?").bind(JSON.stringify(winnersOf(result, new Map(seats.map((s) => [s.seat, s.name])))), t.match).run();
+    // History keeps every finished game for every signed-in player, counted for rankings or not.
+    const seatsOut = seatOutcomes(result), bots = [...seatsOut.keys()].filter((id) => !roster.has(id)).length, winners = JSON.stringify(winnerSeats(result)), tableSeats = JSON.stringify([...seatsOut.keys()]);
+    const unit = result.kind === "coop" ? result.unit : result.kind === "solo" ? "seconds" : null;
+    const mine = seats.filter((s) => s.user_id && seatsOut.has(s.seat));
+    if (mine.length) await env.DB.batch(mine.map((s) => { const o = seatsOut.get(s.seat); return env.DB.prepare("INSERT OR IGNORE INTO history (match_id, seq, user_id, game, mode, kind, at, won, place, last, score, unit, bots, seats, winners) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.user_id, t.game, result.mode, result.kind, now, o.won ? 1 : 0, o.place, o.last ? 1 : 0, o.score, unit, bots, tableSeats, winners); }));
     await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match }) });
     return json({ ok: true, counted: rows.length });
   }
@@ -209,13 +214,10 @@ async function routes(req, env, url) {
     const { results } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game WHERE r.user_id = ? GROUP BY r.game, r.mode, r.kind ORDER BY r.game, r.mode").bind(user.id).all();
     const boards = [...new Set(results.map((r) => r.game))].flatMap((g) => foldBoards(results.filter((r) => r.game === g), GAMES.get(g), () => g));
     for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(r.game), r.mode));
-    // Your latest games, with who won them by lobby name (older games name only the account holders who won).
-    const { results: recent } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, r.won, r.score, r.unit, r.at, COALESCE(m.winners, (SELECT json_group_array(COALESCE(u.display_name, u.username)) FROM results w JOIN users u ON u.id = w.user_id WHERE w.match_id = r.match_id AND w.seq = r.seq AND w.won = 1)) AS winners FROM results r JOIN matches m ON m.id = r.match_id WHERE r.user_id = ? ORDER BY r.at DESC LIMIT 15").bind(user.id).all();
-    for (const r of recent) { r.winners = JSON.parse(r.winners ?? "[]"); r.mode = boardOf(GAMES.get(r.game), r.mode); }
     const { results: extra } = await env.DB.prepare("SELECT s.game, COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
     const mine = {};
     for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.name] ?? {};
-    return json({ stats: boards, extras: mine, recent });
+    return json({ stats: boards, extras: mine, history: await historyOf(env, user.id) });
   }
   if (p === "/api/stats/reset" && req.method === "POST") {
     const game = String((await body()).game ?? "");

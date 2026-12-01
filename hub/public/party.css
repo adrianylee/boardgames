@@ -147,8 +147,16 @@ button.rec:hover { text-decoration:underline; }
 :root[data-view="stats"] .stats-page { display:block; }
 .page-title { font-family:Fraunces,serif; font-size:34px; font-weight:600; letter-spacing:-.02em; margin:0 0 16px; }
 .totals { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-bottom:22px; }
-.totals div { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+.totals > div, .totals .total-toggle { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
 .totals b { display:block; font-family:Fraunces,serif; font-size:30px; font-weight:600; }
+.totals .total-toggle { font:inherit; color:inherit; text-align:left; cursor:pointer; border:1px solid var(--line); }
+.totals .total-toggle:hover, .totals .total-toggle:focus-visible { border-color:var(--accent); outline:none; }
+.totals .total-toggle.wide { grid-column:1 / -1; }
+.totals .unplayed { font-size:14px; line-height:1.5; color:var(--ink); }
+.history-scroll { max-height:560px; overflow:auto; border-radius:14px; }
+.board.history td { vertical-align:top; }
+.board.history .place.good { color:#2e9d5b; font-weight:700; }
+.board.history .place.bad { color:#d4483b; font-weight:700; }
 .totals span { color:var(--muted); font-size:13.5px; }
 .small-link { font-size:12.5px; margin-left:6px; }
 

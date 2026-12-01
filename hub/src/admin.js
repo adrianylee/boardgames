@@ -1,6 +1,7 @@
 // The site owner's admin page. Every route here runs only for an account with the admin flag, checked on the server.
 import { sign, gameKey } from "../../shared/party/server.js";
 import { GAMES } from "./games.js";
+import { historyOf } from "./history.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 // Games with long-term saves (The Crew's campaigns) are reached through a service binding named SAVES_<GAME_ID>.
@@ -31,6 +32,13 @@ export async function adminRoutes(p, req, env, user, url) {
     const { results: users } = await env.DB.prepare("SELECT u.id, u.username, COALESCE(u.display_name, u.username) AS name, u.email, u.created_at, u.last_seen, u.is_admin, (SELECT COUNT(*) FROM results r WHERE r.user_id = u.id) AS games FROM users u ORDER BY COALESCE(u.last_seen, u.created_at) DESC").all();
     const { question, answer } = await resetPrompt(env);
     return json({ users, resetQuestion: question, resetAnswer: answer, saveGames: saveGames(env).map((g) => ({ id: g.id, name: g.name })) });
+  }
+
+  // The games a player has finished, and nothing more: no tablemates, places or scores.
+  if (p === "/api/admin/history") {
+    const target = await env.DB.prepare("SELECT id, COALESCE(display_name, username) AS name FROM users WHERE id = ?").bind(String(url.searchParams.get("user") ?? "")).first();
+    if (!target) return json({ error: "No such player." }, 404);
+    return json({ name: target.name, games: (await historyOf(env, target.id)).map(({ game, mode, kind, at }) => ({ game, mode, kind, at })) });
   }
 
   if (p === "/api/admin/reset-prompt" && req.method === "POST") {

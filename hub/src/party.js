@@ -116,12 +116,14 @@ export class Party {
         if (!g?.party) throw Error("Pick a game that can be played from the lobby.");
         const roster = p.members.filter((m) => online.has(m.pid)), bots = p.bots ?? 0;
         if (bots && !g.bots) throw Error("Bots aren't supported for this game.");
+        // A game that saves long-term progress keeps only accounts in it; guests are never saved anywhere.
+        if (g.saves && roster.some((m) => !m.userId)) throw Error(`${g.name} saves progress, so everyone at the table needs an account. Guests can sign in or sit this one out.`);
         if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
         const id = crypto.randomUUID(), code = letters(4), now = Date.now();
         const r = roster.map((m) => ({ p: m.pid, n: m.name }));
         await this.env.DB.batch([
           this.env.DB.prepare("INSERT INTO matches (id, party, game, status, started_at) VALUES (?, ?, ?, 'live', ?)").bind(id, p.code, g.id, now),
-          ...roster.map((m) => this.env.DB.prepare("INSERT INTO match_players (match_id, seat, user_id, name) VALUES (?, ?, ?, ?)").bind(id, m.pid, m.userId, m.name)),
+          ...roster.map((m) => this.env.DB.prepare("INSERT INTO match_players (match_id, seat, user_id, name) VALUES (?, ?, ?, ?)").bind(id, m.pid, m.userId, m.userId ? m.name : "Guest")),
         ]);
         const tickets = {};
         const k = await gameKey(this.env.PARTY_SECRET, g.id);
@@ -162,7 +164,8 @@ export class Party {
         if (host) return;
         if (a.game !== null && !GAMES.get(a.game)?.party) throw Error("That game can't be played from the lobby.");
         const m = this.member(pid);
-        if (!m || m.rec === a.game || p.game === a.game) return;
+        if (!m?.userId) throw Error("Sign in to suggest games.");
+        if (m.rec === a.game || p.game === a.game) return;
         m.rec = a.game;
       } else if (a.type === "refresh-name") {
         const m = this.member(pid), u = m?.userId && (await this.env.DB.prepare("SELECT COALESCE(display_name, username) AS name FROM users WHERE id = ?").bind(m.userId).first());
