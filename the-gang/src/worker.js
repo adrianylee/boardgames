@@ -40,6 +40,8 @@ export default {
 
 // Lobby settings reach the engine as one configure action, so its own validation runs; seven or more crew need More Players.
 const configure = (s, o) => act(s, s.host, { type: "configure", config: { ...o, morePlayers: !!o.morePlayers || s.players.length > 6 } });
+// A latecomer can take the table past six, which only More Players seats.
+const partyJoin = (s, name, id) => { join(s, name, id); if (s.players.length > 6) s.config.morePlayers = true; };
 
 export class Room {
   constructor(ctx, env) {
@@ -57,7 +59,7 @@ export class Room {
   async persist() {
     if (!this.record) return;
     autoStart(this.record, this.online(), act);
-    trackResult(this.record, result, { join: join });
+    trackResult(this.record, result, { join: partyJoin });
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
@@ -94,9 +96,9 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join: partyJoin, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: join }); if (no) return json({ error: no }, 403); }
+        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: partyJoin }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         await this.persist();

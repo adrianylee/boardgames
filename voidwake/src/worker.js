@@ -3,7 +3,7 @@
 // Bots and away players are played automatically on the room's alarm: bots quickly, away humans after a pause
 // with the quietest legal move. A player gets their seat back by reconnecting with the same token.
 import { createRoom, join, leave, act, view, waitingOn, autoMove, result } from "./engine.js";
-import { configure } from "./party-settings.js";
+import { configure, partyJoin } from "./party-settings.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -65,7 +65,7 @@ export class Room {
   async persist() {
     if (!this.record) return;
     autoStart(this.record, this.online(), act);
-    trackResult(this.record, result, { join: join });
+    trackResult(this.record, result, { join: partyJoin });
     const r = this.record, now = Date.now();
     const away = this.awayWaiting();
     if (away.length) r.autoAt ??= now + (away.every((id) => this.isBot(id)) ? BOT_WAIT : r.chain ? AWAY_CHAIN : AWAY_WAIT);
@@ -106,9 +106,9 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => act(s, s.host, { type: "addBot" }), configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join: partyJoin, addBot: (s) => act(s, s.host, { type: "addBot" }), configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: join }); if (no) return json({ error: no }, 403); }
+        if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: partyJoin }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         await this.persist();

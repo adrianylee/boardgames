@@ -235,7 +235,7 @@ export const tableActions = {
   giveup: async () => { if (await confirmDialog({ title: "Abort this attempt?", body: "The attempt counts as failed and is added to the logbook.", ok: "Abort attempt", danger: true })) send({ type: "giveup" }); },
   tray: () => { app.ui.trayOpen = !app.ui.trayOpen; rerender(); },
   rt: (el) => { app.ui.realtime = el.dataset.on === "1"; rerender(); },
-  begin: () => send({ type: "begin", realtime: app.ui.realtime ?? true }),
+  begin: () => send({ type: "begin", realtime: app.ui.realtime ?? app.S.opts.realtime !== false }),
   jump: () => { const v = app.ui.jump; if (v) { app.ui.jump = ""; send({ type: "jump", mission: v === "random" ? "random" : Number(v) }); } },
   "jump-random": () => send({ type: "jump", mission: "random" }),
   pick: (el) => send({ type: "pick", task: Number(el.dataset.task) }),

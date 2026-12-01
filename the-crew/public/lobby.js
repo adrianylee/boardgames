@@ -47,6 +47,12 @@ export function renderLobby() {
               ${TITLES.map((t, i) => `<option value="${i + 1}" ${S.opts.start === i + 1 ? "selected" : ""}>${i + 1}. ${esc(t)}${S.progress.missions[i + 1]?.done ? " ✓" : ""}</option>`).join("")}
             </select>
           </div>
+          <div class="rule-row">
+            <div><b>Real-time clock</b><small>Missions with a clock run in real time. Off plays their relaxed version.</small></div>
+            <div class="seg small" role="group" aria-label="Real-time clock">
+              ${[[true, "On"], [false, "Off"]].map(([v, l]) => `<button aria-pressed="${(S.opts.realtime !== false) === v}" class="${(S.opts.realtime !== false) === v ? "on" : ""}" ${host ? `data-act="opt-rt" data-on="${v ? 1 : 0}"` : "disabled"}>${l}</button>`).join("")}
+            </div>
+          </div>
           ${savedControls(S, host, ui)}
         </section>
       </div>
@@ -126,6 +132,7 @@ export function progressPanel(S, compact = false) {
 
 export const lobbyActions = {
   "opt-mode": (el) => send({ type: "opts", mode: el.dataset.mode }),
+  "opt-rt": (el) => send({ type: "opts", realtime: el.dataset.on === "1" }),
   "start": () => send({ type: "start" }),
   "start-new": () => {
     const S = app.S;

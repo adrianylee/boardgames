@@ -30,7 +30,7 @@ export function actors(S, g) {
 
 // ---------- briefing
 export function briefing(S, g) {
-  const m = g.mission, host = isHost(), rtOn = app.ui.realtime ?? true;
+  const m = g.mission, host = isHost(), rtOn = app.ui.realtime ?? S.opts.realtime !== false;
   const commMode = m.comm;
   return `<article class="mission-card" aria-labelledby="mTitle">
     <div class="mc-top">${porthole(m.n, "mc-ph")}
