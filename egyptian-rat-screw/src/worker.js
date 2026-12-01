@@ -1,7 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see spot-it/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js. Timers (the slap window, the
 // reveal, the challenge grace, the disconnect grace) run on the Durable Object alarm.
-import { createRoom, join, act, view, waitingOn, tick, nextDue, setAway, result } from "./engine.js";
+import { RULES, createRoom, join, act, view, waitingOn, tick, nextDue, setAway, result } from "./engine.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -37,6 +37,14 @@ export default {
     }
   },
 };
+
+// The hub lobby's options go through the engine's own setup actions, so their clamping and checks still run.
+function configure(s, o) {
+  for (const key of Object.keys(RULES)) act(s, s.host, { type: "rule", key, on: o[`rule_${key}`] }, 0);
+  for (const key of ["twoDecks", "noHover", "farAway"]) act(s, s.host, { type: "opt", key, on: o[key] }, 0);
+  act(s, s.host, { type: "chances", n: o.chances }, 0);
+  act(s, s.host, { type: "burn", n: o.burn }, 0);
+}
 
 export class Room {
   constructor(ctx, env) {
@@ -91,7 +99,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
         const token = crypto.randomUUID() + crypto.randomUUID();

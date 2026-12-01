@@ -1,0 +1,137 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "rule_doubles",
+      "label": "Doubles",
+      "type": "toggle",
+      "default": true,
+      "help": "Two cards of the same rank in a row (5-5)."
+    },
+    {
+      "key": "rule_sandwich",
+      "label": "Sandwich",
+      "type": "toggle",
+      "default": true,
+      "help": "Same rank with one card between (5-K-5)."
+    },
+    {
+      "key": "rule_topbottom",
+      "label": "Top & bottom",
+      "type": "toggle",
+      "default": false,
+      "help": "The top card matches the bottom card of the pile."
+    },
+    {
+      "key": "rule_tens",
+      "label": "Tens",
+      "type": "toggle",
+      "default": false,
+      "help": "Two cards in a row add to 10. Ace = 1 (3-7, A-9)."
+    },
+    {
+      "key": "rule_jokers",
+      "label": "Jokers",
+      "type": "toggle",
+      "default": false,
+      "help": "Adds 2 Jokers per deck. A Joker on top is an instant slap."
+    },
+    {
+      "key": "rule_four",
+      "label": "Four in a row",
+      "type": "toggle",
+      "default": false,
+      "help": "Four ranks in sequence, up or down (5-6-7-8). No wrapping."
+    },
+    {
+      "key": "rule_flush",
+      "label": "Flush",
+      "type": "toggle",
+      "default": false,
+      "help": "Five cards in a row of the same suit."
+    },
+    {
+      "key": "rule_marriage",
+      "label": "Marriage",
+      "type": "toggle",
+      "default": false,
+      "help": "A King and a Queen next to each other."
+    },
+    {
+      "key": "rule_divorce",
+      "label": "Divorce",
+      "type": "toggle",
+      "default": false,
+      "help": "King-anything-Queen, or Queen-anything-King."
+    },
+    {
+      "key": "rule_gaydivorce",
+      "label": "Gay divorce",
+      "type": "toggle",
+      "default": false,
+      "help": "K-anything-K or Q-anything-Q."
+    },
+    {
+      "key": "rule_six9",
+      "label": "69",
+      "type": "toggle",
+      "default": false,
+      "help": "A 6 and a 9 next to each other."
+    },
+    {
+      "key": "rule_six9s",
+      "label": "69 sandwich",
+      "type": "toggle",
+      "default": false,
+      "help": "6-anything-9 or 9-anything-6."
+    },
+    {
+      "key": "rule_affair",
+      "label": "Affair",
+      "type": "toggle",
+      "default": false,
+      "help": "A Jack and a Queen next to each other."
+    },
+    {
+      "key": "twoDecks",
+      "label": "Two decks",
+      "type": "toggle",
+      "default": false,
+      "help": "Shuffle two full decks together."
+    },
+    {
+      "key": "noHover",
+      "label": "No hover",
+      "type": "toggle",
+      "default": false,
+      "help": "A red box surrounds the pile. Entering it counts as a slap."
+    },
+    {
+      "key": "farAway",
+      "label": "Far Away",
+      "type": "toggle",
+      "default": false,
+      "help": "Cards are 50% smaller and decks sit as far from the pile as possible."
+    },
+    {
+      "key": "chances",
+      "label": "Slap-in chances",
+      "type": "number",
+      "default": 2,
+      "min": 1,
+      "max": 5,
+      "step": 1,
+      "help": "Tries to slap back in once you are out. Wrong slaps cost one."
+    },
+    {
+      "key": "burn",
+      "label": "Burn on a wrong slap",
+      "type": "number",
+      "default": 1,
+      "min": 1,
+      "max": 3,
+      "step": 1,
+      "help": "Cards that go under the pile."
+    }
+  ]
+}
