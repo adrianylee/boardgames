@@ -4,7 +4,7 @@ import { verify, peek, gameKey } from "../../shared/party/server.js";
 import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
-import { adminRoutes } from "./admin.js";
+import { adminRoutes, resetPrompt } from "./admin.js";
 export { Party } from "./party.js";
 
 const json = (v, status = 200, headers = {}) => Response.json(v, { status, headers: { "Cache-Control": "no-store", ...headers } });
@@ -25,8 +25,6 @@ function checkPassword(pw) {
   if (typeof pw !== "string" || !pw || pw.length > 200) throw Error("Enter a password (up to 200 characters).");
 }
 const adminName = (env) => String(env.ADMIN_USERNAME ?? "adrian").toLowerCase();
-const setting = async (env, key) => (await env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(key).first())?.value ?? null;
-const resetAnswer = async (env) => (await setting(env, "reset_answer")) ?? env.RESET_ANSWER ?? "Twimposter";
 function checkUsername(u) {
   const name = String(u ?? "").trim();
   if (!USERNAME.test(name)) throw Error("Usernames are 3 to 20 letters, numbers, spaces, dots, dashes or underscores.");
@@ -80,7 +78,7 @@ const letters = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v)
 
 async function routes(req, env, url) {
   const p = url.pathname, body = () => req.json();
-  if (p === "/api/me") return json({ user: await currentUser(env, req), games: gameOrigins(env), google: google.configured(env) });
+  if (p === "/api/me") return json({ user: await currentUser(env, req), games: gameOrigins(env), google: google.configured(env), resetQuestion: (await resetPrompt(env)).question });
 
   if (p === "/api/auth/google") {
     if (!google.configured(env)) return json({ error: "Google sign-in is not set up yet." }, 501);
@@ -117,11 +115,11 @@ async function routes(req, env, url) {
     if (!u || (await pbkdf2(String(b.password ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Wrong username or password." }, 401);
     return json({ user: { id: u.id, username: u.username, email: u.email } }, 200, { "Set-Cookie": await startSession(env, req, u.id) });
   }
-  // Honor-system recovery for a site of private rooms: anyone who knows the site creator's Discord username can set a
+  // Honor-system recovery for a site of private rooms: anyone who knows the answer to the admin's question can set a
   // new password for any account. RESET_ANSWER overrides the built-in answer.
   if (p === "/api/reset-password" && req.method === "POST") {
     const b = await body();
-    const expected = String(await resetAnswer(env)).trim().toLowerCase();
+    const expected = String((await resetPrompt(env)).answer).trim().toLowerCase();
     if (String(b.answer ?? "").trim().toLowerCase() !== expected) return json({ error: "That isn't the right answer." }, 401);
     const u = await env.DB.prepare("SELECT id, username, email, is_admin FROM users WHERE username = ?").bind(String(b.username ?? "").trim()).first();
     if (!u) return json({ error: "No account has that username." }, 404);

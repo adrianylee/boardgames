@@ -45,7 +45,7 @@ function fit(g, n) {
   return { ok: true, note: "" };
 }
 
-let me = null, googleOn = false, origins = {}, games = new Map(), view = null, boardTab = "rankings", sorts = {};
+let me = null, googleOn = false, resetQuestion = "What is the Discord username of this site's creator?", origins = {}, games = new Map(), view = null, boardTab = "rankings", sorts = {};
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
 
 // ---------- account ----------
@@ -89,7 +89,7 @@ function openAuth(tab) {
       <p class="switch">Already have an account? <button type="button" class="link" id="au-signin">Sign in</button></p>`,
     forgot: `<h2 id="auth-title">Reset your password</h2>
       <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
-      <label for="au-answer">What is the Discord username of this site's creator?</label><input id="au-answer" name="answer" autocomplete="off" required>
+      <label for="au-answer">${esc(resetQuestion)}</label><input id="au-answer" name="answer" autocomplete="off" required>
       <label for="au-pass">New password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required>
       <p class="hint">${EASY}</p>
       <p class="form-error" id="au-error" role="alert"></p>
@@ -161,8 +161,8 @@ async function renderAdmin() {
     <section class="admin-block"><h3 class="board-title">Players <span class="count">${data.users.length}</span></h3>
       <table class="board"><thead><tr><th scope="col">Username</th><th scope="col">Joined</th><th scope="col">Last online</th><th scope="col">Games</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>${data.users.map((u) => `<tr${u.id === me.id ? ' class="me"' : ""}><td>${esc(u.username)}${u.is_admin ? ' <span class="mode-tag">admin</span>' : ""}</td><td>${when(u.created_at)}</td><td>${when(u.last_seen)}</td><td>${u.games}</td><td>${u.id === me.id ? "" : `<button class="link danger" type="button" data-del-user="${esc(u.id)}" data-name="${esc(u.username)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></section>
-    <section class="admin-block"><h3 class="board-title">Forgot-password answer</h3>
-      <form id="ad-answer" class="inline-form"><label for="ad-answer-in">Answer to "What is the Discord username of this site's creator?"</label><div class="row"><input id="ad-answer-in" name="answer" value="${esc(data.resetAnswer)}" maxlength="60" required><button class="btn primary" type="submit">Save</button></div><p class="hint">Checked ignoring capitals and spaces. It never resets the admin account.</p></form></section>
+    <section class="admin-block"><h3 class="board-title">Forgot-password question</h3>
+      <form id="ad-answer" class="inline-form"><label for="ad-question-in">Question</label><input id="ad-question-in" name="question" value="${esc(data.resetQuestion)}" maxlength="140" required><label for="ad-answer-in">Answer</label><div class="row"><input id="ad-answer-in" name="answer" value="${esc(data.resetAnswer)}" maxlength="60" required><button class="btn primary" type="submit">Save</button></div><p class="hint">Checked ignoring capitals and spaces. It never resets the admin account.</p></form></section>
     <section class="admin-block"><h3 class="board-title">Leaderboard scores</h3>
       <form id="ad-scores" class="inline-form">
         <div class="row"><label for="ad-game" class="sr-only">Game</label><select id="ad-game" name="game"><option value="">Every game</option>${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}</select>
@@ -177,7 +177,7 @@ async function renderAdmin() {
   };
   $("#ad-answer").onsubmit = async (e) => {
     e.preventDefault();
-    try { await api("/api/admin/reset-answer", { answer: $("#ad-answer-in").value }); toast("Saved the new answer."); } catch (err) { toast(err.message); }
+    try { await api("/api/admin/reset-prompt", { question: $("#ad-question-in").value, answer: $("#ad-answer-in").value }); resetQuestion = $("#ad-question-in").value.trim(); toast("Saved the question and answer."); } catch (err) { toast(err.message); }
   };
   $("#ad-scores").onsubmit = async (e) => {
     e.preventDefault();
@@ -430,8 +430,8 @@ addEventListener("hub:view", (e) => {
 });
 
 (async () => {
-  const [{ user, games: o, google }, list] = await Promise.all([api("/api/me"), fetch("/games.json").then((r) => r.json())]);
-  me = user; origins = o; googleOn = google;
+  const [{ user, games: o, google, resetQuestion: rq }, list] = await Promise.all([api("/api/me"), fetch("/games.json").then((r) => r.json())]);
+  me = user; origins = o; googleOn = google; if (rq) resetQuestion = rq;
   const params = new URLSearchParams(location.search), authError = params.get("auth_error"), welcome = params.has("welcome");
   if (authError || welcome) { params.delete("auth_error"); params.delete("welcome"); history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash); }
   if (authError) toast(authError);

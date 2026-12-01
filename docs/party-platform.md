@@ -27,7 +27,7 @@ flowchart LR
 
 ## What players see
 
-**The header.** Left to right: the Extras dice, search, the player-count filter, then on the right a **Stats** link, the light/dark switch, and the player's **username** (opens Settings) or a **Sign in** button.
+**The header.** Left to right: the Extras dice, search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), the light/dark switch, and the player's **username** (opens Settings) or a **Sign in** button.
 
 **Anyone (no account).** Sees the shelf exactly as before. Clicking a card opens that game's page. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does. Rankings and the Stats page ask them to sign in.
 
@@ -54,7 +54,7 @@ A username change shows up straight away in the current lobby and on every leade
 The first account created with the username **adrian** (the hub's `ADMIN_USERNAME` setting changes the name) becomes the site admin. Its password can be any length like everyone else's, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
 
 - lists every registered player with when they joined, when they were last online and how many games they have on record (never passwords or their hashes), and deletes an account after a confirmation, which also removes its scores and signs it out;
-- changes the forgot-password answer, stored in the database so it takes effect without a redeploy;
+- changes the forgot-password question and its answer, stored in the database so they take effect at once;
 - deletes leaderboard scores: a whole game, one player in one game, or one player everywhere;
 - lists and resets long-term saves of games that keep them (The Crew's saved campaigns), one at a time or all, through a request signed with that game's own key.
 

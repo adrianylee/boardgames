@@ -15,20 +15,30 @@ async function callSaves(env, game, action, ids) {
   return data;
 }
 
+// The forgot-password question and its answer, as the admin last saved them (or the site's original pair).
+const RESET_DEFAULTS = { question: "What is the Discord username of this site's creator?", answer: "Twimposter" };
+export async function resetPrompt(env) {
+  const { results } = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('reset_question', 'reset_answer')").all();
+  const saved = Object.fromEntries(results.map((r) => [r.key, r.value]));
+  return { question: saved.reset_question ?? RESET_DEFAULTS.question, answer: saved.reset_answer ?? env.RESET_ANSWER ?? RESET_DEFAULTS.answer };
+}
+
 export async function adminRoutes(p, req, env, user, url) {
   if (!user?.admin) return json({ error: "Admins only." }, 403);
   const body = () => req.json();
 
   if (p === "/api/admin/overview") {
     const { results: users } = await env.DB.prepare("SELECT u.id, u.username, u.email, u.created_at, u.last_seen, u.is_admin, (SELECT COUNT(*) FROM results r WHERE r.user_id = u.id) AS games FROM users u ORDER BY COALESCE(u.last_seen, u.created_at) DESC").all();
-    const answer = (await env.DB.prepare("SELECT value FROM settings WHERE key = 'reset_answer'").first())?.value ?? env.RESET_ANSWER ?? "Twimposter";
-    return json({ users, resetAnswer: answer, saveGames: saveGames(env).map((g) => ({ id: g.id, name: g.name })) });
+    const { question, answer } = await resetPrompt(env);
+    return json({ users, resetQuestion: question, resetAnswer: answer, saveGames: saveGames(env).map((g) => ({ id: g.id, name: g.name })) });
   }
 
-  if (p === "/api/admin/reset-answer" && req.method === "POST") {
-    const answer = String((await body()).answer ?? "").trim();
+  if (p === "/api/admin/reset-prompt" && req.method === "POST") {
+    const b = await body(), question = String(b.question ?? "").trim(), answer = String(b.answer ?? "").trim();
+    if (!question || question.length > 140) return json({ error: "Use a question of 1 to 140 characters." }, 400);
     if (!answer || answer.length > 60) return json({ error: "Use an answer of 1 to 60 characters." }, 400);
-    await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('reset_answer', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value").bind(answer).run();
+    const upsert = "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value";
+    await env.DB.batch([env.DB.prepare(upsert).bind("reset_question", question), env.DB.prepare(upsert).bind("reset_answer", answer)]);
     return json({ ok: true });
   }
 
