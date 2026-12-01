@@ -1,7 +1,7 @@
 // One SQLite Durable Object per room. Table rules live in ./room.js, game rules in ./engine.js.
-import { createRoom, joinRoom, partyRoom, handle, frame, botToMove, botMove } from './room.js';
+import { createRoom, joinRoom, partyRoom, partyJoin, handle, frame, botToMove, botMove } from './room.js';
 import { result } from './engine.js';
-import { verify, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatLate, trackResult, flushResults } from '../../shared/party/server.js';
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { 'Cache-Control': 'no-store' } });
 const hash = async (s) =>
@@ -51,13 +51,15 @@ export class Room {
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   get room() { return this.record?.room; }
+  // The shared party helpers read `.state`; this table keeps its state in `room`.
+  setup() { return { party: this.record.party, state: this.room }; }
   online() {
     return new Set(this.ctx.getWebSockets().filter((w) => w.readyState === 1).map((w) => w.deserializeAttachment()?.id).filter(Boolean));
   }
   async persist(arriving = null) {
     if (!this.record) return;
     this.autoStart(arriving);
-    trackResult(this.record, () => result(this.room.game));
+    trackResult(this.setup(), () => result(this.room.game), { join: partyJoin });
     await this.ctx.storage.put('room', this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put('room', this.record);
@@ -109,7 +111,7 @@ export class Room {
         const t = await req.json();
         if (!this.record) this.record = { room: partyRoom(t.c, t.r, t.b, t.o), sessions: {}, emptyAt: Date.now(), botAt: null, quick: false, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
-        if (!this.room.seats.some((s) => s.id === t.you)) return json({ error: 'You are not seated in this game.' }, 403);
+        if (!this.room.seats.some((s) => s.id === t.you)) { const no = seatLate(this.setup(), t, { join: partyJoin }); if (no) return json({ error: no }, 403); }
         const res = await this.seat(t.you);
         await this.persist();
         return res;

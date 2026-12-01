@@ -1,7 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see faraway/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js. The protocol is written down in CONTRACT.md.
 import { createGame, apply, view, boardView, waitingOn, normalizeOpts, seatRange, RULES, result } from "./engine.js";
-import { verify, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatLate, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -58,6 +58,10 @@ export function partyLobby(t) {
   lobby.players.forEach((p, i) => { p.color = want[i] ?? COLORS.find((c) => !used.has(c) && used.add(c)); });
   return lobby;
 }
+// The shared party helpers work on one state object; this table keeps its setup in `lobby` and its game in `state`.
+// The view carries the same party record and the same lobby, so a seat added through it lands in the real table.
+export const SETUP = { join: (s, name, id) => joinLobby(s.lobby, id, name), open: (s) => !s.started };
+export const setupView = (r) => ({ party: r.party, state: { lobby: r.lobby, started: !!r.state } });
 export const LOBBY = {
   color(r, id, a) {
     if (!COLORS.includes(a.color)) fail("Unknown colour.");
@@ -112,7 +116,7 @@ export class Room {
   async persist() {
     if (!this.record) return false;
     const started = this.autoStart();
-    trackResult(this.record, result);
+    trackResult(setupView(this.record), () => result(this.record.state), SETUP);
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
@@ -165,7 +169,7 @@ export class Room {
           this.record = { lobby: partyLobby(t), state: null, game: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-        if (this.seatOf(t.you) < 0) return json({ error: "You are not seated in this game." }, 403);
+        if (this.seatOf(t.you) < 0) { const no = seatLate(setupView(this.record), t, SETUP); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         if (await this.persist()) this.broadcast(true);

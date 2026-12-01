@@ -1,7 +1,7 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see long-shot/src/worker.js), plus server-side bots.
 // One SQLite Durable Object per room. The room layer lives in ./engine.js and the race rules in ../public/rules.js.
 import {createRoom, join, act, view, botToMove, waitingSeat, botMove, botDelay, upgrade, result, configure} from './engine.js';
-import {verify, seatRoom, autoStart, trackResult, flushResults} from '../../shared/party/server.js';
+import {verify, seatRoom, seatLate, autoStart, trackResult, flushResults} from '../../shared/party/server.js';
 
 const json = (v, status = 200) => Response.json(v, {status, headers: {'Cache-Control': 'no-store'}});
 const hash = async s =>
@@ -56,7 +56,7 @@ export class Room {
     autoStart(this.record, this.online(), act);
     // A lobby start happens here rather than through webSocketMessage, so the bots' first move is booked here too.
     if (this.record.state !== before) this.planBot(before.seq);
-    trackResult(this.record, result);
+    trackResult(this.record, result, {join});
     await this.ctx.storage.put('room', this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put('room', this.record);
@@ -91,7 +91,7 @@ export class Room {
         const t = await req.json();
         if (!this.record) this.record = {state: seatRoom(t, {createRoom, join, addBot: (s) => act(s, s.host, {type: 'addBot', level: t.bl}), configure}), sessions: {}, emptyAt: Date.now(), botAt: null, party: {m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: []}};
         if (this.record.party?.m !== t.m) return json({error: 'That room code is busy. Return to the lobby and start again.'}, 409);
-        if (!this.s.players.some(p => p.id === t.you)) return json({error: 'You are not seated in this game.'}, 403);
+        if (!this.s.players.some(p => p.id === t.you)) { const no = seatLate(this.record, t, {join}); if (no) return json({error: no}, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
         this.record.sessions[await hash(token)] = t.you;
         await this.persist();
