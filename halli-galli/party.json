@@ -1,0 +1,15 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "variant", "label": "How the game ends", "type": "choice", "default": "classic",
+      "choices": [
+        { "value": "classic", "label": "Classic" },
+        { "value": "short", "label": "Short & Sweet" },
+        { "value": "smoothie", "label": "Fruit Smoothie" },
+        { "value": "salad", "label": "Fruit Salad" }
+      ],
+      "help": "Classic plays until one player has cards left. Short & Sweet ends at two players left, most cards wins. Fruit Smoothie makes the next wrong ring lose once two are left. Fruit Salad plays until everyone agrees to stop."
+    }
+  ]
+}
