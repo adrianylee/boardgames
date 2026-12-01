@@ -20,7 +20,7 @@ async function seat(online) {
 }
 
 test("the game has no setup choices, so the lobby seats everyone and the table deals by itself", async () => {
-  assert.equal(party.setup, false);
+  assert.ok(!party.options?.length && !party.cosmetics?.length, "no settings, so no setup screen");
   assert.equal((await seat([])).phase, "lobby");
   const s = await seat(ids);
   assert.notEqual(s.phase, "lobby");
