@@ -152,6 +152,20 @@
     "cover": { "type": "image", "src": "bomb-busters.svg" }
   },
   {
+    "id": "pandemic",
+    "party": true,
+    "setup": true,
+    "name": "Pandemic",
+    "kind": "Cooperative",
+    "blurb": "Race around a spinning globe to cure four diseases before outbreaks overrun the world.",
+    "players": "2–4",
+    "time": "60 min",
+    "url": "https://pandemic.beancryptomogul.workers.dev/",
+    "bg": "#0a0f16",
+    "theme": "#0a0f16",
+    "cover": { "type": "image", "src": "covers/pandemic.webp" }
+  },
+  {
     "id": "spot-it",
     "scoreModes": { "time-trial": { "label": "Fastest", "agg": "min", "format": "duration" } },
     "party": true,

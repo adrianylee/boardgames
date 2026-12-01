@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Pandemic</title>
+  <meta name="theme-color" content="#0a0f16">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e5383b'/%3E%3Ccircle cx='32' cy='32' r='18' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='40' cy='24' r='5' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body data-screen="home">
+  <header class="banner">
+    <a class="brand" href="/" data-banner="home" aria-label="Pandemic home"><span id="brandMark"></span><span class="brand-name">Pandemic</span></a>
+    <span class="room-pill" id="roomPill" hidden><span class="conn" id="connDot" data-state="offline"></span><span id="roomCode"></span></span>
+    <div class="banner-tools">
+      <button class="btn ghost sm copy-invite" id="copyInvite" type="button" data-banner="copy" hidden><span id="copyIcon" aria-hidden="true"></span><span class="lbl">Copy invite link</span></button>
+      <button class="icon-btn" id="themeBtn" type="button" data-banner="theme" aria-label="Theme" title="Theme"></button>
+      <button class="icon-btn" id="soundBtn" type="button" data-banner="sound" aria-label="Sound effects" title="Sound effects"></button>
+      <button class="icon-btn" id="musicBtn" type="button" data-banner="music" aria-label="Music" title="Music"></button>
+      <button class="icon-btn" id="rulesBtn" type="button" data-banner="rules" aria-label="Rules" title="Rules"></button>
+      <button class="icon-btn" id="leaveBtn" type="button" data-banner="leave" aria-label="Leave room" title="Leave room" hidden></button>
+    </div>
+  </header>
+
+  <main id="home" class="screen" hidden></main>
+  <main id="lobby" class="screen" hidden></main>
+  <div id="game" class="game-screen" hidden><div id="tableHost" class="table-host"></div></div>
+
+  <dialog id="dlg" class="dlg" aria-labelledby="dlgTitle"><div id="dlgBody"></div></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="legal.js" data-game="Pandemic" data-publisher="Z-Man Games" data-buy="https://www.zmangames.com/" defer></script>
+  <script src="/party-embed.js" data-app="/app.js" data-seat="local:pandemic-seat-{code}" data-room-param data-bar="header.banner" data-status="#outbreakTag, #epidemicTag" data-hide="#lobby .share, #lobby .code-box, #lobby [data-act=remove]"></script>
+</body>
+</html>

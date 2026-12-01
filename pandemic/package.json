@@ -1,0 +1,31 @@
+{
+  "name": "pandemic",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "wrangler dev --port 8963",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:room": "node --test \"test/room/*.test.ts\"",
+    "test:worker": "node --test --test-timeout=240000 test/worker/worker.e2e.ts",
+    "test:party": "node --test --test-timeout=240000 test/worker/party.e2e.ts",
+    "typecheck": "tsc --noEmit",
+    "build:client": "esbuild src/client/main.ts --bundle --outfile=public/app.js --minify --target=es2022",
+    "build": "npm run build:client",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@types/three": "^0.187.0",
+    "three": "^0.187.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.5.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0",
+    "wrangler": "^4.169.1"
+  }
+}
