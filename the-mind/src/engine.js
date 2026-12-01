@@ -45,6 +45,13 @@ export function act(s,id,a){
 }
 export function view(s,id,online=[]){backfillColors(s);return {code:s.code,host:s.host,me:id,phase:s.phase,players:s.players.map(p=>({id:p.id,name:p.name,color:p.color,ready:p.ready,online:online.includes(p.id),count:p.hand.length,hand:p.id===id||s.phase==='lost'?p.hand:null})),level:s.level,maxLevel:s.maxLevel,lives:s.lives,stars:s.stars,top:s.top,played:s.played,events:s.events,starVote:s.starVote,lastMistake:s.lastMistake,lastStar:s.lastStar,reward:s.reward};}
 export function waitingOn(s){if(s.phase==='focus')return s.players.find(p=>!p.ready)?.id;if(s.phase==='star')return s.players.find(p=>!s.starVote.yes.includes(p.id))?.id;return s.host;}
+// Lobby picks from the hub: each seat takes the colour it chose (the palette and uniqueness checks the lobby's own pick runs); an unpicked seat keeps a free one.
+export function configure(s,o,roster=[]){
+ const picks=s.players.map((_,i)=>roster[i]?.c?.color);
+ picks.forEach((c,i)=>{if(c===undefined)return;requireThat(COLORS.includes(c),'Pick a colour from the palette.');requireThat(picks.indexOf(c)===i,'That colour is taken.');});
+ s.players.forEach((p,i)=>{if(picks[i])p.color=picks[i];});
+ s.players.forEach((p,i)=>{if(!picks[i]&&s.players.some((q,k)=>k!==i&&q.color===p.color))p.color=freeColor(s);});
+}
 // Party stats: a team succeeds by completing about 70% of the levels (8 of 12, 7 of 10, 6 of 8).
 export const SUCCESS_LEVELS={2:8,3:7,4:6};
 export function result(s){
