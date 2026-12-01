@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Room } from './room.js';
 import { CLOSE_FATAL, ERR, PING, PONG } from './protocol.js';
-import { seatRoster, isStranger, track, flush } from '../party.js';
+import { seatRoster, isStranger, track, flush, configure, autoStart } from '../party.js';
 
 const KEY = 'room';
 const PARTY = 'party';
@@ -68,8 +68,9 @@ export class TableRoom extends DurableObject {
   async seatParty(ticket, code) {
     if (!this.room) {
       const room = this.makeRoom(null, code);
-      this.party = { m: ticket.m, g: ticket.g, seq: 0, reported: false, outbox: [], ids: seatRoster(room, ticket.r) };
+      this.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [], ids: seatRoster(room, ticket.r) };
       for (let i = 0; i < (ticket.b ?? 0); i++) room.addBot();
+      configure(room, ticket.o ?? {});
       this.room = room;
       this.ctx.storage.put(PARTY, this.party);
     }
@@ -112,6 +113,7 @@ export class TableRoom extends DurableObject {
       return ws.close(CLOSE_FATAL, 'lobby table');
     }
     this.room.receive(id, data);
+    autoStart(this.room, this.party);
   }
 
   async webSocketClose(ws, code, reason) {

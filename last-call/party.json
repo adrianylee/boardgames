@@ -1,0 +1,100 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "mode",
+      "label": "Game",
+      "type": "choice",
+      "default": "deck",
+      "choices": [
+        {
+          "value": "deck",
+          "label": "Cards"
+        },
+        {
+          "value": "dice",
+          "label": "Dice"
+        },
+        {
+          "value": "auction",
+          "label": "Gilded Bid"
+        }
+      ],
+      "help": "Cards: bluff a card to the table. Dice: bid on the dice under every cup. Gilded Bid: bid hidden money on curios, favours and disgraces (3 or more players)."
+    },
+    {
+      "key": "variant_deck",
+      "label": "Rules",
+      "type": "choice",
+      "default": "basic",
+      "when": {
+        "mode": "deck"
+      },
+      "choices": [
+        {
+          "value": "basic",
+          "label": "Classic"
+        },
+        {
+          "value": "devil",
+          "label": "Devil"
+        }
+      ],
+      "help": "Devil adds the Devil card, played alone. Caught with it and every other player pulls their trigger."
+    },
+    {
+      "key": "variant_dice",
+      "label": "Rules",
+      "type": "choice",
+      "default": "basic",
+      "when": {
+        "mode": "dice"
+      },
+      "choices": [
+        {
+          "value": "basic",
+          "label": "Classic"
+        },
+        {
+          "value": "traditional",
+          "label": "Traditional"
+        }
+      ],
+      "help": "Traditional adds Spot On: claim the last bid is exactly right."
+    },
+    {
+      "key": "players",
+      "label": "Table size",
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 4,
+      "step": 1,
+      "help": "Chairs at the table. Seats the people and lobby bots do not fill get a bot when the game starts."
+    },
+    {
+      "key": "turnSeconds",
+      "label": "Turn timer",
+      "type": "choice",
+      "default": 30,
+      "choices": [
+        {
+          "value": 15,
+          "label": "15 s"
+        },
+        {
+          "value": 30,
+          "label": "30 s"
+        },
+        {
+          "value": 60,
+          "label": "60 s"
+        },
+        {
+          "value": 90,
+          "label": "90 s"
+        }
+      ]
+    }
+  ]
+}
