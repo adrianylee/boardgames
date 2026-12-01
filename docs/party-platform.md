@@ -44,7 +44,7 @@ flowchart LR
 - **Passwords** can be any length (at least one character). The window suggests something easy to remember that isn't reused from another site. Passwords are never stored: the hub keeps a PBKDF2-SHA256 hash (100,000 rounds, a random salt per account).
 - **Forgot password?** asks for the username, the answer to "What is the Discord username of this site's creator?" (Twimposter, ignoring capitals and spaces) and a new password. A right answer sets the new password at once, signs that account out everywhere else and signs the player in. This is an honor system: anyone who knows the answer can reset any account, which suits private rooms among friends. The answer can be changed with a `RESET_ANSWER` setting on the hub.
 - **Settings** (the name button) changes the display name at any time and the password (with the current one). It also shows the fixed login username.
-- **Sessions** last 30 days in an HttpOnly cookie; the database keeps only a hash of the session token.
+- **Sessions** are remembered automatically, with no checkbox: the HttpOnly cookie lasts 30 days after the player's last visit, and each page load more than a day after the last renewal extends it. Signing out ends it at once. The database keeps only a hash of the session token.
 - **Google sign-in** still exists but stays hidden unless a Google client is configured on the hub.
 
 A display name change shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account, not the name. A game already in progress keeps the old name until the next game.

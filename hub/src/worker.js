@@ -44,6 +44,14 @@ async function startSession(env, req, userId) {
   return sessionCookie(req, token, SESSION_DAYS * 86400);
 }
 const nameTaken = async (env, name, exceptId = "") => !!(await env.DB.prepare("SELECT 1 FROM users WHERE (username = ?1 OR display_name = ?1 COLLATE NOCASE) AND id != ?2").bind(name, exceptId).first());
+// Sign-ins are remembered for SESSION_DAYS after the player's last visit: each page load past a day renews the session.
+async function renewSession(env, req) {
+  const token = cookie(req, "sid");
+  if (!token) return null;
+  const expires = Date.now() + SESSION_DAYS * 86400000;
+  const renewed = await env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at > ? AND expires_at < ?").bind(expires, await sha(token), Date.now(), expires - 86400000).run();
+  return renewed.meta?.changes ? sessionCookie(req, token, SESSION_DAYS * 86400) : null;
+}
 async function currentUser(env, req) {
   const token = cookie(req, "sid");
   if (!token) return null;
@@ -79,7 +87,10 @@ const letters = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v)
 
 async function routes(req, env, url) {
   const p = url.pathname, body = () => req.json();
-  if (p === "/api/me") return json({ user: await currentUser(env, req), games: gameOrigins(env), google: google.configured(env), resetQuestion: (await resetPrompt(env)).question });
+  if (p === "/api/me") {
+    const user = await currentUser(env, req), renewed = user && (await renewSession(env, req));
+    return json({ user, games: gameOrigins(env), google: google.configured(env), resetQuestion: (await resetPrompt(env)).question }, 200, renewed ? { "Set-Cookie": renewed } : {});
+  }
 
   if (p === "/api/auth/google") {
     if (!google.configured(env)) return json({ error: "Google sign-in is not set up yet." }, 501);
