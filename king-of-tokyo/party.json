@@ -1,0 +1,141 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "wickedness",
+      "label": "Wickedness tiles",
+      "type": "toggle",
+      "default": true,
+      "help": "Monsters climb the Wickedness track and claim two-sided tiles."
+    },
+    {
+      "key": "wickedSide",
+      "label": "Tile side",
+      "type": "choice",
+      "default": "orange",
+      "choices": [
+        {
+          "value": "orange",
+          "label": "Orange"
+        },
+        {
+          "value": "green",
+          "label": "Green"
+        },
+        {
+          "value": "mix",
+          "label": "Mix"
+        }
+      ],
+      "when": {
+        "wickedness": true
+      }
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "monster",
+      "label": "Monster",
+      "type": "choice",
+      "unique": true,
+      "choices": [
+        {
+          "value": "nightjaw",
+          "label": "Nightjaw"
+        },
+        {
+          "value": "moth",
+          "label": "Velvet Moth"
+        },
+        {
+          "value": "coil",
+          "label": "Coil King"
+        },
+        {
+          "value": "ape",
+          "label": "Moon Ape"
+        },
+        {
+          "value": "ghost",
+          "label": "Static Ghost"
+        },
+        {
+          "value": "bloom",
+          "label": "Iron Bloom"
+        },
+        {
+          "value": "hydra",
+          "label": "Brine Hydra"
+        },
+        {
+          "value": "rex",
+          "label": "Pylon Rex"
+        },
+        {
+          "value": "kraken",
+          "label": "Smog Kraken"
+        },
+        {
+          "value": "wyrm",
+          "label": "Ember Wyrm"
+        },
+        {
+          "value": "golem",
+          "label": "Scrap Golem"
+        },
+        {
+          "value": "mantis",
+          "label": "Neon Mantis"
+        },
+        {
+          "value": "gummy",
+          "label": "Gummy Glob"
+        },
+        {
+          "value": "toad",
+          "label": "Magma Toad"
+        },
+        {
+          "value": "yeti",
+          "label": "Frost Yeti"
+        },
+        {
+          "value": "angler",
+          "label": "Abyss Angler"
+        },
+        {
+          "value": "bot",
+          "label": "Tin Titan"
+        },
+        {
+          "value": "lich",
+          "label": "Bone Lich"
+        },
+        {
+          "value": "kitsune",
+          "label": "Nine-Tail Kit"
+        },
+        {
+          "value": "cactus",
+          "label": "Cactus Kong"
+        },
+        {
+          "value": "eyegore",
+          "label": "Eyegore"
+        },
+        {
+          "value": "shroom",
+          "label": "Spore Shroom"
+        },
+        {
+          "value": "bat",
+          "label": "Vamp Bat"
+        },
+        {
+          "value": "gator",
+          "label": "Groove Gator"
+        }
+      ]
+    }
+  ]
+}
