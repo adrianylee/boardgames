@@ -240,7 +240,7 @@ function begin(s,minus) {
 }
 function start(s,rng) {
   if(s.players.length<2)fail('At least two monsters are required.');
-  s.players=s.players.map(p=>player(p.name,p.id,p.monster));s.deck=shuffle([...DECK],rng);s.discard=[];s.market=[];refill(s,false);
+  s.players=s.players.map(p=>({...player(p.name,p.id,p.monster),...(p.bot?{bot:p.bot}:{})}));s.deck=shuffle([...DECK],rng);s.discard=[];s.market=[];refill(s,false);
   s.available=TILE_PAIRS.map(pair=>s.wickedSide==='mix'?(rng()<.5?pair.orange:pair.green):pair[s.wickedSide]);
   s.round=1;s.extra=[];s.stomp=null;s.queue=[];s.prompt=null;delete s.winners;
   let candidates=s.players.map((_,i)=>i),rounds=0;
@@ -371,7 +371,7 @@ function dispatch(s,p,a,rng) {
     if(s.phase!=='lobby')fail('Monsters are chosen in the lobby.');if(!MONSTERS.some(m=>m.id===a.id))fail('Unknown monster.');
     if(s.players.some(q=>q!==p&&q.monster===a.id))fail('That monster is taken.');p.monster=a.id;return;
   }
-  if(a.type==='restart'){if(id!==s.host||s.phase!=='over')fail('The host may restart after the game.');s.phase='lobby';s.players=s.players.map(q=>player(q.name,q.id,q.monster));s.queue=[];s.prompt=null;event(s,'A new night begins.');return;}
+  if(a.type==='restart'){if(id!==s.host||s.phase!=='over')fail('The host may restart after the game.');s.phase='lobby';s.players=s.players.map(q=>({...player(q.name,q.id,q.monster),...(q.bot?{bot:q.bot}:{})}));s.queue=[];s.prompt=null;event(s,'A new night begins.');return;}
   // Abilities usable at any time, by any living monster.
   if(a.type==='rapidHeal'){if(!inPlay(s)||p.hp<=0||!has(s,p,'rapid-healing')||p.energy<2||p.hp>=maxHp(s,p))fail('Rapid Healing needs 2 energy and missing health.');p.energy-=2;heal(s,p,1);event(s,`${p.name} spends 2 energy on Rapid Healing.`);return;}
   if(a.type==='sleepWalker'){if(!inPlay(s)||p.hp<=0||!has(s,p,'sleep-walker')||p.energy<3)fail('Sleep Walker needs 3 energy.');p.energy-=3;gainStars(s,p,1);event(s,`${p.name} sleepwalks to 1 star.`);return;}
@@ -431,4 +431,52 @@ export function view(s,id,online=[]) {
 export function result(s) {
   if (s.phase!=='over') return null;
   return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:s.winners.includes(p.id)?1:2}))};
+}
+
+// Bots. Each move is one step of a turn: roll, then hold the dice it wants (one die per step), reroll the rest, resolve,
+// then buy what it can afford. It answers every prompt with a safe choice. Hard heals and leaves Tokyo earlier and
+// saves energy for the stronger cards (cost 4 or more); Normal heals and leaves later and buys on a whim.
+export function botMoves(s, id, level, rng = Math.random) {
+  const p = byId(s, id), hard = level === 'hard';
+  if (!p || s.phase === 'lobby' || s.phase === 'over' || p.hp <= 0) return [];
+  if (s.window?.ids.includes(id) && current(s) !== p) return [{ type: 'pass' }];
+  const pr = s.prompt;
+  if (pr) {
+    if (pr.player !== id) return [];
+    switch (pr.kind) {
+      case 'tile': return [...pr.options.map((tid) => ({ type: 'tile', id: tid })), { type: 'skipTile' }];
+      case 'yield': return [{ type: 'yield', leave: p.hp <= (hard ? 6 : 4) }, { type: 'yield', leave: true }];
+      case 'react': return [{ type: 'react', use: null }];
+      case 'hearts': { const poison = Math.min(pr.poison, pr.hearts), shrink = Math.min(pr.shrink, pr.hearts - poison); return [{ type: 'hearts', poison, shrink, heal: {} }]; }
+      case 'mimic': case 'fluxling': return (pr.options ?? copyOptions(s)).map((o) => ({ type: pr.kind, ...o }));
+      case 'batteries': return [{ type: 'batteries', amount: Math.min(pr.max ?? 0, p.energy) }, { type: 'batteries', amount: 0 }];
+      case 'metamorph': return [{ type: 'metamorph', ids: [] }];
+      case 'opportunist': return [{ type: 'opportunist', buy: hard && p.energy >= pr.price }, { type: 'opportunist', buy: false }];
+      case 'unstableDna': return [{ type: 'unstableDna', card: null }];
+      case 'freezeTime': return [{ type: 'freezeTime', take: true }];
+      default: return [{ type: pr.kind }];
+    }
+  }
+  if (current(s) !== p) return [];
+  if (s.phase === 'roll') {
+    if (s.window) return [{ type: 'resolve' }];
+    if (!s.rolls) return [{ type: 'roll' }];
+    const inTokyo = !!p.location, tokyoHeld = s.players.some((q) => q.location && q !== p);
+    const count = (f) => s.dice.filter((d) => d === f).length;
+    const want = (f) => {
+      if (f === 'claw') return inTokyo || tokyoHeld;
+      if (f === 'heart') return !inTokyo && p.hp <= (hard ? 6 : 4);
+      if (f === 'energy') return true;
+      return count(f) >= 3;
+    };
+    const toggle = s.dice.findIndex((f, i) => want(f) !== !!s.locked[i]);
+    if (toggle >= 0 && !(want(s.dice[toggle]) && s.locked.filter((l, i) => !l && i !== toggle).length === 0 && s.rolls < rollsMax(s, p))) return [{ type: 'lock', index: toggle }, { type: 'resolve' }];
+    return s.rolls < rollsMax(s, p) && s.locked.some((l) => !l) ? [{ type: 'roll' }, { type: 'resolve' }] : [{ type: 'resolve' }];
+  }
+  if (s.phase === 'buy') {
+    const affordable = s.market.filter((cid) => p.energy >= price(s, p, cid));
+    const pick = hard ? affordable.filter((c) => price(s, p, c) >= 4) : affordable.filter(() => rng() < 0.5);
+    return [...pick.map((cid) => ({ type: 'buy', id: cid, from: 'market' })), { type: 'end' }];
+  }
+  return [];
 }

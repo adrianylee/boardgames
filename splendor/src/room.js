@@ -1,6 +1,8 @@
 // The table around the rules engine: lobby seats, host start, rematch, and what each seat may see.
 // Pure state functions; src/worker.js stores the state in a Durable Object and relays frames.
-import { createGame, applyAction, getPlayerView, getLegalActions, RuleError } from './engine.js';
+import { createGame, applyAction, getPlayerView, getLegalActions, RuleError, score as points, bonuses } from './engine.js';
+import { COLORS } from './content.js';
+import { ranked } from '../../shared/party/bots.js';
 import NOBLES from '../data/nobles-full.json' with { type: 'json' };
 
 export const MIN_PLAYERS = 2, MAX_PLAYERS = 4;
@@ -78,6 +80,8 @@ function move(s, id, action) {
   try { next = applyAction(s.game, id, action); }
   catch (e) { if (e instanceof RuleError) fail(e.message); throw e; }
   const e = publicMove(s.game, next, id, action);
+  // Someone with no possible action passes at once, so nobody is ever left facing a table they can't move on.
+  while (next.phase === 'turn' && getLegalActions(next, next.currentPlayer).every((a) => a.type === 'pass')) next = applyAction(next, next.currentPlayer, { type: 'pass' });
   s.game = next;
   s.seq++;
   s.last = { ...e, seq: s.seq };
@@ -162,4 +166,27 @@ export function view(s, id, online = []) {
     } else out.legal = getLegalActions(s.game, id);
   }
   return out;
+}
+
+// Bots judge the position after each legal move from their own seat: points first, then owned bonuses, then how far
+// their gems go toward the best card on offer or in reserve. Hard plays the best of those; Normal adds noise.
+function worth(g, id) {
+  const p = g.players.find((q) => q.id === id), b = bonuses(g, id);
+  const gems = (c) => p.tokens[c] ?? 0, held = Object.values(p.tokens).reduce((t, n) => t + n, 0);
+  let aim = 0;
+  for (const cardId of [...[1, 2, 3].flatMap((t) => g.market[t]), ...p.reserved].filter(Boolean)) {
+    const card = g.cardDefinitions[cardId];
+    let short = 0, need = 0;
+    for (const c of COLORS) { const due = Math.max(0, (card.cost[c] ?? 0) - b[c]); need += due; short += Math.max(0, due - gems(c)); }
+    short = Math.max(0, short - gems('gold'));
+    aim = Math.max(aim, (card.points + 1.5) * (1 - short / Math.max(1, need)) * (p.reserved.includes(cardId) ? 1.2 : 1));
+  }
+  const toward = g.nobles.reduce((t, nid) => t + COLORS.reduce((u, c) => u + Math.min(b[c], g.nobleDefinitions[nid].requirement[c] ?? 0), 0), 0);
+  return 30 * points(g, id) + 7 * p.purchased.length + 1.2 * toward + 8 * aim + 0.2 * held - 4 * p.reserved.length;
+}
+export function botMoves(s, id, level, rng = Math.random) {
+  if (s.phase !== 'play' || s.game.currentPlayer !== id) return [];
+  const moves = getLegalActions(s.game, id);
+  const value = (a) => { try { return worth(applyAction(s.game, id, a), id); } catch { return -Infinity; } };
+  return ranked(moves, value, level, rng, 0.08).map((action) => ({ type: 'move', action }));
 }

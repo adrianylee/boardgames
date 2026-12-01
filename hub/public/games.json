@@ -324,6 +324,7 @@
     "id": "no-thanks",
     "score": { "label": "Lowest score", "agg": "min" },
     "party": true,
+    "bots": true,
     "setup": true,
     "name": "No Thanks!",
     "kind": "Push your luck",
@@ -433,6 +434,7 @@
   {
     "id": "king-of-tokyo",
     "party": true,
+    "bots": true,
     "setup": true,
     "name": "King of Tokyo: Pixel Brawl",
     "kind": "Dice battle",
@@ -446,6 +448,7 @@
   {
     "id": "coup",
     "party": true,
+    "bots": true,
     "name": "Coup: Cold War Dossier",
     "kind": "Bluffing",
     "blurb": "Claim any role, call the bluffs and burn rival files. The last agent with a live file wins.",
@@ -472,6 +475,7 @@
   {
     "id": "kaiten-party",
     "party": true,
+    "bots": true,
     "setup": true,
     "name": "Kaiten Party",
     "kind": "Card drafting",
@@ -648,6 +652,7 @@
     "id": "modern-art",
     "score": { "label": "Best money", "agg": "max" },
     "party": true,
+    "bots": true,
     "name": "Modern Art",
     "kind": "Art auctions",
     "blurb": "Five auction types, seventy different artworks and four seasons of buying and selling.",
@@ -714,6 +719,7 @@
   {
     "id": "splendor",
     "party": true,
+    "bots": true,
     "score": { "label": "Best score", "agg": "max" },
     "name": "Splendor & Spirits",
     "kind": "Engine building",

@@ -49,3 +49,52 @@ export function waitingOn(s){if(s.phase==='lobby'||s.phase==='over')return s.hos
 export function view(s,id){const i=s.players.findIndex(p=>p.id===id),a=s.auction;return {code:s.code,host:s.host,phase:s.phase,turn:s.turn,round:s.round,me:i,counts:s.counts,values:s.values,lastRound:s.lastRound,log:s.log,event:s.event,winners:s.winners,lastSale:s.lastSale,players:s.players.map((p,j)=>({id:p.id,name:p.name,cash:j===i||s.phase==='over'?p.cash:null,hand:j===i?p.hand:undefined,handCount:p.hand.length,collection:p.collection})),auction:a?{...a,bids:undefined,submitted:s.phase==='hidden'?Object.keys(a.bids):undefined,myBid:s.phase==='hidden'?a.bids[id]:undefined}:null,waiting:waitingOn(s)};}
 // Party stats: every player is their own side, ranked by final money; the engine's winners (all tied for most) share 1st.
 export function result(s){if(s.phase!=='over')return null;return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:1+s.players.filter(q=>q.cash>p.cash).length})),scores:Object.fromEntries(s.players.map(p=>[p.id,p.cash]))};}
+
+// Bots. A work is worth what the bank should pay for its artist at round end: the artist's past values plus this
+// round's 30/20/10 if it stays in the top three, judged from the board and (for hard) this seat's own hand. Bots bid
+// up to a share of that worth, sell what they expect to be valuable, and add a second work when it is the same artist.
+function worthOf(s, i, hard) {
+  const counts = [...s.counts];
+  if (hard) for (const c of s.players[i].hand) counts[c.artist] += 0.5;
+  const rank = counts.map((n, a) => ({ n, a })).sort((x, y) => y.n - x.n || x.a - y.a).map((x) => x.a);
+  return ARTISTS.map((_, a) => {
+    const r = rank.indexOf(a), past = s.values.reduce((t, row) => t + row[a], 0);
+    return r < 3 && counts[a] > 0 ? (past + 30 - 10 * r) * (hard ? 0.85 : 0.75) : r < 3 ? (past + 10) * 0.4 : 0;
+  });
+}
+export function botMoves(s, id, level, rng = Math.random) {
+  const i = s.players.findIndex((p) => p.id === id), me = s.players[i], x = s.auction, hard = level === 'hard';
+  if (i < 0 || s.phase === 'lobby' || s.phase === 'over') return [];
+  const worth = worthOf(s, i, hard), lot = x ? x.cards.reduce((t, c) => t + worth[c.artist], 0) : 0;
+  const cap = (v) => Math.max(0, Math.min(me.cash, Math.floor(v * (hard ? 1 : 0.8 + rng() * 0.4))));
+  const pass = { type: 'pass' };
+  if (s.phase === 'offer') {
+    if (s.turn !== i) return [];
+    const mine = (a) => me.collection.filter((c) => c.artist === a).length;
+    const score = (c) => worth[c.artist] * (1 + 0.6 * mine(c.artist)) + (s.counts[c.artist] === 4 ? -20 : 0) + (c.type === 'double' ? 4 : 0);
+    const cards = hard ? [...me.hand].sort((a, b) => score(b) - score(a)) : [...me.hand].sort(() => rng() - 0.5);
+    return cards.map((c) => ({ type: 'offer', card: c.id }));
+  }
+  if (s.phase === 'double') {
+    if (x.candidate !== i) return [];
+    const extra = me.hand.find((c) => c.artist === x.cards[0].artist && c.type !== 'double');
+    return extra && (hard ? worth[extra.artist] > 5 : rng() < 0.6) ? [{ type: 'add', card: extra.id }, pass] : [pass];
+  }
+  if (s.phase === 'price') return x.seller === i ? [{ type: 'price', amount: Math.max(1, Math.min(me.cash, Math.round(lot * 0.7))) }] : [];
+  if (s.phase === 'fixed') {
+    if (x.order[x.cursor] !== i || i === x.seller) return [];
+    return x.price <= cap(lot) * 0.9 && x.price <= me.cash ? [{ type: 'buy' }, pass] : [pass];
+  }
+  if (s.phase === 'hidden') return id in x.bids ? [] : [{ type: 'bid', amount: cap(lot * 0.65) }];
+  if (s.phase === 'once') {
+    if (x.order[x.cursor] !== i) return [];
+    const bid = Math.min(cap(lot * 0.8), x.high + 1 + Math.floor(lot * 0.1));
+    return bid > x.high ? [{ type: 'bid', amount: bid }, pass] : [pass];
+  }
+  if (s.phase === 'open') {
+    if (x.passed.includes(i) || (x.winner === i && x.high > 0)) return [];
+    const step = Math.max(1, Math.round(lot * 0.08)), bid = x.high + step;
+    return bid <= cap(lot * 0.8) ? [{ type: 'bid', amount: bid }, pass] : [pass];
+  }
+  return [];
+}

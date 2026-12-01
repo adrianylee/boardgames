@@ -68,7 +68,7 @@ for (const g of targets) {
     const phaseOf = (m) => m.state?.phase ?? m.state?.stage ?? m.phase;
     if (bots) {
       const frame = JSON.stringify(await tables[0].until((m) => m.type !== "error", "the table"));
-      const seen = (frame.match(/"(bot|robot)":(true|"(easy|normal|hard)")|"kind":"bot"|"name":"Bot \d+"/g) ?? []).length;
+      const seen = (frame.match(/"(bot|robot)":(true|"(easy|normal|hard)")|"kind":"bot"|"name":"Bot \d+"|"name":"\w+ \(bot\)"/g) ?? []).length;
       if (seen < bots) throw Error(`the table shows ${seen} bot${seen === 1 ? "" : "s"}, wanted ${bots}: ${frame.match(/.{0,80}[Bb]ot.{0,80}/g)?.slice(0, 3).join(" | ") ?? frame.slice(0, 300)}`);
       console.log(`ok   ${g.id}: alone with ${bots} lobby bots, the table seated them (${seen} bot marks)`);
       lobbies[0].send({ type: "propose-exit" });

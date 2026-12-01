@@ -1,5 +1,6 @@
 // Kaiten Party — authoritative rules engine. Pure functions over plain JSON; the worker persists and broadcasts.
 import { CARDS, TYPES, COLORS, PRESETS, menuProblem } from "../public/cards.js";
+import { ranked } from "../../shared/party/bots.js";
 
 const SEATS = ["#ff7a59", "#3f7cc9", "#43a36b", "#e5a91a", "#a45ec9", "#e0567f", "#2fa8a0", "#6b6f7d"];
 const fail = (m) => { throw Error(m); };
@@ -317,7 +318,7 @@ export function act(s, id, a, rng = Math.random) {
     case "rematch": {
       if (s.phase !== "over") fail("The meal is not over.");
       if (s.host !== id) fail("Only the host can set up a new meal.");
-      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i));
+      s.players = s.players.map((q, i) => ({ ...newPlayer(q.id, q.name, i), ...(q.bot ? { bot: q.bot } : {}) }));
       Object.assign(s, { phase: "lobby", deck: [], pool: [], inPlay: [], round: 0, turn: 0, queue: [], menu: null, summary: null, winners: null });
       ev(s, { t: "lobby" });
       return;
@@ -344,4 +345,32 @@ export function view(s, id, online = []) {
 export function result(s) {
   if (s.phase !== "over") return null;
   return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: s.winners.includes(i) ? 1 : Math.max(2, 1 + s.players.filter((q) => q.score > p.score).length) })) };
+}
+
+// ---------- bots ----------
+// A bot picks the dish that most raises its own round score once placed (scored on a copy of the table), plus credit for
+// a set it is part-way through while picks remain to finish it: tempura, sashimi, a lone eel, an empty wasabi; desserts
+// score at the end, so they get a flat share. Hard plays that straight; Normal adds noise. Only trays are public.
+function dishWorth(s, pi, id) {
+  const before = scoreRound(structuredClone(s))[pi].round, t = structuredClone(s);
+  place(t, pi, id, {});
+  const me = t.players[pi], left = Math.min(1, (me.hand.length - 1) / 4), count = (k) => ofKind(me, k).length;
+  const open = { tempura: (count("tempura") % 2) * 2.5, sashimi: (count("sashimi") % 3) * 3.3, eel: count("eel") === 1 ? 5 : 0, wasabi: me.tray.some((e) => kind(e) === "wasabi" && !e.nigiri) ? 3 : 0 };
+  const later = TYPES[card(id).type]?.cat === "dessert" ? 3 : open[card(id).type] ?? 0;
+  return scoreRound(t)[pi].round - before + later * left;
+}
+export function botMoves(s, id, level, rng = Math.random) {
+  const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
+  if (!p) return [];
+  if (s.phase === "scored") return s.host === id ? [{ type: "next" }] : [];
+  if (s.phase === "menu") {
+    if (s.menu.pi !== pi) return [];
+    const picks = s.menu.drawn.filter((c) => card(c).type !== "menu");
+    return ranked(picks, (c) => dishWorth(s, pi, c), level, rng, 1.2).map((c) => ({ type: "menuPick", card: c }));
+  }
+  if (s.phase !== "choose" || p.choice) return [];
+  // Hard also counts what a dish would be worth to the diner its hand passes to, since taking it denies them.
+  const n = s.players.length, dir = s.opts.pass === "alternate" && s.round % 2 === 0 ? -1 : 1, nextPi = (pi + dir + n) % n;
+  const value = (c) => dishWorth(s, pi, c) + (level === "hard" && n > 1 ? 0.5 * dishWorth(s, nextPi, c) : 0);
+  return ranked([...new Set(p.hand)], value, level, rng, 1.2).map((c) => ({ type: "choose", card: c }));
 }

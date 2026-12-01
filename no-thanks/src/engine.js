@@ -157,3 +157,21 @@ export function result(s) {
   const rows = s.result.rows;
   return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: 1 + rows.filter((r) => r.score < rows[i].score).length })), scores: Object.fromEntries(s.players.map((p, i) => [p.id, rows[i].score])) };
 }
+
+// Bots. Hard weighs the real cost of the card (how it changes this seat's runs, less the chips on it) against its chips
+// and keeps passing on a card only it wants to collect more chips. Normal uses the same cost with looser judgment.
+export function botMoves(s, id, level, rng = Math.random) {
+  const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
+  if (s.phase !== "play" || pi !== s.turn) return [];
+  if (p.chips === 0) return [{ type: "take" }];
+  const cost = cardPoints([...p.cards, s.card]) - cardPoints(p.cards) - s.pot;
+  const wanted = (q) => q.cards.some((c) => Math.abs(c - s.card) === 1);
+  if (level === "hard") {
+    const mine = wanted(p), rivals = s.players.some((q, i) => i !== pi && wanted(q));
+    if (mine && !rivals && s.pot < s.players.length && p.chips > 2 && s.deck.length) return [{ type: "pass" }, { type: "take" }];
+    const limit = p.chips <= 2 ? 16 : p.chips <= 5 ? 10 : 6;
+    return cost <= limit ? [{ type: "take" }, { type: "pass" }] : [{ type: "pass" }, { type: "take" }];
+  }
+  const limit = (p.chips <= 3 ? 12 : 5) + Math.round((rng() - 0.5) * 8);
+  return cost <= limit ? [{ type: "take" }, { type: "pass" }] : [{ type: "pass" }, { type: "take" }];
+}
