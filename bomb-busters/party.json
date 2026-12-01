@@ -138,7 +138,8 @@
         },
         {
           "value": 34,
-          "label": "34. The Weakest Link"
+          "label": "34. The Weakest Link",
+          "minPlayers": 3
         },
         {
           "value": 35,
@@ -258,7 +259,8 @@
         },
         {
           "value": 65,
-          "label": "65. Hand-Me-Downs"
+          "label": "65. Hand-Me-Downs",
+          "minPlayers": 3
         }
       ]
     },

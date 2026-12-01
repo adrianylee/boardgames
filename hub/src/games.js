@@ -24,9 +24,13 @@ export function validValue(o, v) {
   if (o.type === "choice") return o.choices.some((c) => c.value === v);
   return false;
 }
-// Every option with the host's valid choice or its default.
+// Every option with the host's valid choice or its default. An option hidden by "when" takes its default, since a
+// setting nobody can see must not change the game.
 export function resolveOptions(g, raw = {}) {
-  return Object.fromEntries((g?.options ?? []).map((o) => [o.key, validValue(o, raw[o.key]) ? raw[o.key] : o.default]));
+  const out = {};
+  for (const o of g?.options ?? []) out[o.key] = validValue(o, raw[o.key]) ? raw[o.key] : o.default;
+  for (const o of g?.options ?? []) if (o.when && !Object.entries(o.when).every(([k, v]) => out[k] === v)) out[o.key] = o.default;
+  return out;
 }
 // Each member's picks, filled with defaults; a unique pick (a colour) goes to whoever chose it first, and anyone
 // without one gets the next free choice in order.

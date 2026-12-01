@@ -1,27 +1,206 @@
 {
   "setup": false,
   "options": [
-    {"key":"lady","label":"Lady of the Lake","type":"toggle","default":false},
-    {"key":"excalibur","label":"Excalibur","type":"toggle","default":false},
-    {"key":"trapper","label":"Trapper","type":"toggle","default":false},
-    {"key":"plots","label":"Plot cards","type":"toggle","default":false},
-    {"key":"percival","label":"Percival","type":"toggle","default":false},
-    {"key":"mordred","label":"Mordred","type":"toggle","default":false},
-    {"key":"oberon","label":"Oberon","type":"toggle","default":false},
-    {"key":"morgana","label":"Morgana","type":"toggle","default":false},
-    {"key":"lancelots","label":"Lancelots","type":"toggle","default":false,"help":"Adds Good Lancelot, Evil Lancelot."},
-    {"key":"lunatic","label":"Lunatic","type":"toggle","default":false},
-    {"key":"brute","label":"Brute","type":"toggle","default":false},
-    {"key":"revealer","label":"Revealer","type":"toggle","default":false},
-    {"key":"cleric","label":"Cleric","type":"toggle","default":false},
-    {"key":"trickster","label":"Trickster","type":"toggle","default":false},
-    {"key":"troublemaker","label":"Troublemaker","type":"toggle","default":false},
-    {"key":"untrustworthy","label":"Untrustworthy Servant","type":"toggle","default":false},
-    {"key":"rogues","label":"Both Rogues","type":"toggle","default":false,"help":"Adds Good Rogue, Evil Rogue."},
-    {"key":"goodRogue","label":"Good Rogue only","type":"toggle","default":false},
-    {"key":"evilRogue","label":"Evil Rogue only","type":"toggle","default":false},
-    {"key":"sorcerers","label":"Sorcerers","type":"toggle","default":false,"help":"Adds Good Sorcerer, Evil Sorcerer."},
-    {"key":"messengers","label":"Messengers","type":"toggle","default":false,"help":"Adds Senior Messenger, Junior Messenger, Evil Messenger."},
-    {"key":"assassinRole","label":"Assassin","type":"choice","default":"assassin","choices":[{"value":"assassin","label":"Separate Assassin"},{"value":"mordred","label":"Mordred also serves as Assassin"},{"value":"oberon","label":"Oberon also serves as Assassin"},{"value":"morgana","label":"Morgana also serves as Assassin"},{"value":"evilLancelot","label":"Evil Lancelot also serves as Assassin"},{"value":"lunatic","label":"Lunatic also serves as Assassin"},{"value":"brute","label":"Brute also serves as Assassin"},{"value":"revealer","label":"Revealer also serves as Assassin"},{"value":"trickster","label":"Trickster also serves as Assassin"},{"value":"evilRogue","label":"Evil Rogue also serves as Assassin"},{"value":"evilSorcerer","label":"Evil Sorcerer also serves as Assassin"},{"value":"evilMessenger","label":"Evil Messenger also serves as Assassin"}],"help":"An included Evil role can double as the Assassin."}
-  ]
+    {
+      "key": "lady",
+      "label": "Lady of the Lake",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "excalibur",
+      "label": "Excalibur",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "trapper",
+      "label": "Trapper",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "plots",
+      "label": "Plot cards",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "percival",
+      "label": "Percival",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "mordred",
+      "label": "Mordred",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "oberon",
+      "label": "Oberon",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "morgana",
+      "label": "Morgana",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "percival": true
+      }
+    },
+    {
+      "key": "lancelots",
+      "label": "Lancelots",
+      "type": "toggle",
+      "default": false,
+      "help": "Adds Good Lancelot, Evil Lancelot."
+    },
+    {
+      "key": "lunatic",
+      "label": "Lunatic",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "brute",
+      "label": "Brute",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "revealer",
+      "label": "Revealer",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "cleric",
+      "label": "Cleric",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "trickster",
+      "label": "Trickster",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "troublemaker",
+      "label": "Troublemaker",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "untrustworthy",
+      "label": "Untrustworthy Servant",
+      "type": "toggle",
+      "default": false
+    },
+    {
+      "key": "rogues",
+      "label": "Both Rogues",
+      "type": "toggle",
+      "default": false,
+      "help": "Adds Good Rogue, Evil Rogue."
+    },
+    {
+      "key": "goodRogue",
+      "label": "Good Rogue only",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "rogues": false
+      }
+    },
+    {
+      "key": "evilRogue",
+      "label": "Evil Rogue only",
+      "type": "toggle",
+      "default": false,
+      "when": {
+        "rogues": false
+      }
+    },
+    {
+      "key": "sorcerers",
+      "label": "Sorcerers",
+      "type": "toggle",
+      "default": false,
+      "help": "Adds Good Sorcerer, Evil Sorcerer."
+    },
+    {
+      "key": "messengers",
+      "label": "Messengers",
+      "type": "toggle",
+      "default": false,
+      "help": "Adds Senior Messenger, Junior Messenger, Evil Messenger."
+    },
+    {
+      "key": "assassinRole",
+      "label": "Assassin",
+      "type": "choice",
+      "default": "assassin",
+      "choices": [
+        {
+          "value": "assassin",
+          "label": "Separate Assassin"
+        },
+        {
+          "value": "mordred",
+          "label": "Mordred also serves as Assassin"
+        },
+        {
+          "value": "oberon",
+          "label": "Oberon also serves as Assassin"
+        },
+        {
+          "value": "morgana",
+          "label": "Morgana also serves as Assassin"
+        },
+        {
+          "value": "evilLancelot",
+          "label": "Evil Lancelot also serves as Assassin"
+        },
+        {
+          "value": "lunatic",
+          "label": "Lunatic also serves as Assassin"
+        },
+        {
+          "value": "brute",
+          "label": "Brute also serves as Assassin"
+        },
+        {
+          "value": "revealer",
+          "label": "Revealer also serves as Assassin"
+        },
+        {
+          "value": "trickster",
+          "label": "Trickster also serves as Assassin"
+        },
+        {
+          "value": "evilRogue",
+          "label": "Evil Rogue also serves as Assassin"
+        },
+        {
+          "value": "evilSorcerer",
+          "label": "Evil Sorcerer also serves as Assassin"
+        },
+        {
+          "value": "evilMessenger",
+          "label": "Evil Messenger also serves as Assassin"
+        }
+      ],
+      "help": "An included Evil role can double as the Assassin."
+    }
+  ],
+  "example": {
+    "lady": true,
+    "percival": true,
+    "morgana": true
+  }
 }

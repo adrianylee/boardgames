@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { seatRoom, autoStart } from "../../shared/party/server.js";
-import { seats } from "../src/games.js";
+import { seats, resolveOptions, resolveCosmetics, optionsMisfit } from "../src/games.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const games = JSON.parse(fs.readFileSync(path.join(root, "hub/public/games.json"), "utf8")).filter((g) => g.party);
@@ -30,10 +30,17 @@ for (const g of games) {
     const engine = await import(pathToFileURL(enginePath));
     if (!engine.createRoom || !engine.join || !engine.act || !engine.result) return t.skip("engine is not on the shared createRoom/join/act shape");
     const n = Math.max(2, seats(g.players)[0]);
+    // The hub refuses Start, with a reason, when the default settings don't suit the smallest table (Wavelength teams).
+    if (optionsMisfit(g, resolveOptions(g), n)) return t.skip(optionsMisfit(g, resolveOptions(g), n));
     const r = Array.from({ length: n }, (_, i) => ({ p: `p${i}`, n: `Player ${i + 1}` }));
-    const record = { state: seatRoom({ c: "TEST", r }, engine), party: { auto: !g.setup } };
+    // The ticket the hub sends: every option resolved to its default, each seat's picks resolved too.
+    const picks = resolveCosmetics(g, r.map((x) => ({ pid: x.p })));
+    for (const x of r) x.c = picks.get(x.p);
+    const configure = engine.configure ?? engine.partyConfigure;
+    const record = { state: seatRoom({ c: "TEST", r, o: resolveOptions(g) }, { createRoom: engine.createRoom, join: engine.join, configure }), party: { auto: !g.setup } };
     assert.equal(engine.result(record.state), null, "no result in the lobby");
-    autoStart(record, r.map((x) => x.p), engine.act);
+    const online = r.map((x) => x.p);
+    autoStart(record, online, engine.partyAct ? (s, id, a) => engine.partyAct(s, id, a, online) : engine.act);
     if (!g.setup) assert.notEqual(record.state.phase, "lobby", `${n} players start without a second Start`);
     assert.equal(engine.result(record.state), null, "no result right after the start");
   });

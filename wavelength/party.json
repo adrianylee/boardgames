@@ -9,7 +9,8 @@
       "choices": [
         {
           "value": "versus",
-          "label": "Two teams"
+          "label": "Two teams",
+          "minPlayers": 4
         },
         {
           "value": "coop",

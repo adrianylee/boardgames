@@ -33,9 +33,11 @@ export function partySettings(id) {
   };
   check(spec.options, "options", false);
   check(spec.cosmetics, "cosmetics", true);
+  // "example": a known-legal non-default combination the end-to-end test uses when flipping every option would not be.
+  for (const [k, v] of Object.entries(spec.example ?? {})) { const o = spec.options?.find((x) => x.key === k); if (!o || (o.type === "choice" ? !o.choices.some((c) => c.value === v) : o.type === "toggle" ? typeof v !== "boolean" : !Number.isFinite(v))) problems.push(`${id} example.${k}: not a valid value of an option`); }
   if (problems.length) throw Error(problems.join("\n"));
   if (spec.setup !== undefined && typeof spec.setup !== "boolean") throw Error(`${id}: "setup" is true (the table still has its own setup screen) or false (everything is set in the hub)`);
-  return { options: spec.options ?? [], cosmetics: spec.cosmetics ?? [], setup: spec.setup };
+  return { options: spec.options ?? [], cosmetics: spec.cosmetics ?? [], setup: spec.setup, example: spec.example };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -43,7 +45,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   for (const g of JSON.parse(text).filter((x) => x.party)) {
     const spec = partySettings(g.id);
-    const start = text.indexOf(`"id": "${g.id}",`), end = text.indexOf('"id": "', start + 5), stop = end < 0 ? text.length : end;
+    // An entry runs to the next game's own "id" line (boards carry "id" fields too, inside their line).
+    const start = text.indexOf(`"id": "${g.id}",`), next = text.slice(start + 5).search(/\n\s{4}"id": "/), stop = next < 0 ? text.length : start + 5 + next;
     let entry = text.slice(start, stop).replace(/\r?\n\s*"options": \[.*\],/, "").replace(/\r?\n\s*"cosmetics": \[.*\],/, "");
     // A party.json with "setup": false brings all of the game's setup into the hub, so its table starts by itself.
     if (spec?.setup === false) entry = entry.replace(/\r?\n\s*"setup": true,/, "");

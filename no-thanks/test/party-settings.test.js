@@ -20,7 +20,8 @@ test("the hub's chip visibility and 2 lobby bots reach a game that starts by its
   for (let i = 0; i < 1000 && s.phase === "play"; i++) {
     const p = s.players[s.turn];
     if (p.bot) { const m = nextBotMove(s, act, botMoves); assert.ok(m, "a bot on turn has a legal move"); botTurns.add(m.id); Object.assign(s, m.next); }
-    else act(s, p.id, { type: "take" });
+    // A taker keeps the turn in No Thanks, so people pass while they have chips and the turn goes round the table.
+    else act(s, p.id, { type: p.chips > 0 ? "pass" : "take" });
   }
   assert.equal(s.phase, "over");
   assert.equal(botTurns.size, 2, "both lobby bots took turns until the game ended");

@@ -27,10 +27,21 @@ const cookie = login.headers.get("set-cookie").split(";")[0];
 const post = (url, body, headers = {}) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) }).catch((e) => { throw Error(`${url}: ${e.message}`); }).then(async (r) => { const d = await r.json(); if (!r.ok) throw Error(d.error); return d; });
 
 // Games whose table socket is not /api/<code>/socket?token=…
-const SOCKETS = { beananza: (origin, s) => [`${origin.replace("http", "ws")}/api/rooms/${s.code}/socket`, ["bean-table", s.token]] };
+// Games whose table socket is not /api/<code>/socket?token=…: [url, subprotocols, hello sent on open].
+const ws = (origin) => origin.replace("http", "ws");
+const SOCKETS = {
+  beananza: (origin, s) => [`${ws(origin)}/api/rooms/${s.code}/socket`, ["bean-table", s.token]],
+  "machi-koro-2": (origin, s) => [`${ws(origin)}/api/rooms/${s.code}`, undefined, { type: "hello", token: s.token }],
+  "wits-and-wagers": (origin, s) => [`${ws(origin)}/api/rooms/${s.code}/live`, ["wits.v1", `seat.${s.token}`]],
+  cliffhoof: (origin, s) => [`${ws(origin)}/api/rooms/${s.code}/ws`, undefined, { t: "hello", token: s.token }],
+  quacks: (origin, s) => [`${ws(origin)}/api/rooms/${s.code}`, undefined, { type: "hello", token: s.token }],
+  cactus: (origin, s) => [`${ws(origin)}/ws/${s.code}`, undefined, { type: "hello", pid: s.token }],
+  "last-call": (origin, s) => [`${ws(origin)}/ws/${s.code}`, undefined, { type: "hello", name: "Tester", resumeToken: s.token }],
+};
 
-function listen(url, protocols) {
+function listen(url, protocols, hello) {
   const ws = new WebSocket(url, protocols), frames = [];
+  if (hello) ws.addEventListener("open", () => ws.send(JSON.stringify(hello)));
   ws.onmessage = (e) => { if (e.data !== "pong") frames.push(JSON.parse(e.data)); };
   const until = (test, label, ms = 10000) => new Promise((resolve, reject) => {
     const start = Date.now();
@@ -47,7 +58,12 @@ for (const g of targets) {
     const n = bots ? 1 : Math.max(2, seats(g.players)[0]);
     const host = await post(`${HUB}/api/party`, {}, { Cookie: cookie });
     const people = [host];
-    for (let i = 1; i < n; i++) people.push(await post(`${HUB}/api/party/${host.code}/join`, { name: `Tester ${i}` }));
+    // A game that saves progress seats only accounts, so its testers sign up; others join as guests.
+    for (let i = 1; i < n; i++) {
+      if (!g.saves) { people.push(await post(`${HUB}/api/party/${host.code}/join`, { name: `Tester ${i}` })); continue; }
+      const r = await fetch(`${HUB}/api/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: `tester${i}${Date.now().toString(36).slice(-4)}`, password: "p" }) });
+      people.push(await post(`${HUB}/api/party/${host.code}/join`, {}, { Cookie: r.headers.get("set-cookie").split(";")[0] }));
+    }
     const lobbies = people.map((s) => listen(`ws://localhost:8787/api/party/${host.code}/socket?token=${s.token}`));
     open.push(...lobbies);
     await Promise.all(lobbies.map((l) => l.opened));
@@ -55,10 +71,13 @@ for (const g of targets) {
     if (bots) lobbies[0].send({ type: "bots", n: bots });
     lobbies[0].send({ type: "pick", game: g.id });
     if (withSettings) {
-      const wanted = Object.fromEntries((g.options ?? []).map((o) => [o.key, other(o)]));
+      const example = (await import("./game-options.mjs")).partySettings(g.id)?.example;
+      const wanted = example ?? Object.fromEntries((g.options ?? []).map((o) => [o.key, other(o)]));
       for (const [key, value] of Object.entries(wanted)) lobbies[0].send({ type: "option", key, value });
       lobbies.forEach((l, i) => { for (const c of g.cosmetics ?? []) l.send({ type: "cosmetic", key: c.key, value: c.choices[(i + 1) % c.choices.length].value }); });
-      const seen = await lobbies[0].until((m) => m.type === "state" && Object.entries(wanted).every(([k, v]) => m.state.options?.[k] === v), "the lobby to hold the chosen settings");
+      // What the hub should hold: the chosen values, with options hidden by "when" back at their defaults.
+      const expected = (await import("../src/games.js")).resolveOptions(g, wanted);
+      const seen = await lobbies[0].until((m) => m.type === "state" && Object.entries(expected).every(([k, v]) => m.state.options?.[k] === v), "the lobby to hold the chosen settings");
       if (!seen) throw Error("settings not held");
     }
     lobbies[0].send({ type: "start" });
@@ -76,7 +95,7 @@ for (const g of targets) {
     const tables = tableSeats.map((s) => listen(...(SOCKETS[g.id]?.(origin, s) ?? [`${origin.replace("http", "ws")}/api/${s.code}/socket?token=${encodeURIComponent(s.token)}`])));
     open.push(...tables);
     await Promise.all(tables.map((t) => t.opened));
-    const phaseOf = (m) => m.state?.phase ?? m.state?.stage ?? m.phase;
+    const phaseOf = (m) => m.state?.phase ?? m.state?.stage ?? m.state?.game?.phase ?? m.room?.phase ?? m.phase ?? (m.game || m.state?.game ? "playing" : undefined);
     if (bots) {
       const frame = JSON.stringify(await tables[0].until((m) => m.type !== "error", "the table"));
       const seen = (frame.match(/"(bot|robot)":(true|"(easy|normal|hard)")|"kind":"bot"|"name":"Bot \d+"|"name":"\w+ \(bot\)"/g) ?? []).length;
@@ -89,7 +108,8 @@ for (const g of targets) {
       await tables[0].until((m) => m.type === "state", "the table");
       console.log(`ok   ${g.id}: ${n} seated, waiting in its own setup (${phaseOf(tables[0].frames.find((m) => m.type === "state"))})`);
     } else {
-      const started = await tables[n - 1].until((m) => m.type === "state" && phaseOf(m) && phaseOf(m) !== "lobby", "the game to start by itself");
+      if (process.env.E2E_DEBUG) setTimeout(() => { const st = tables[n - 1].frames.filter((m) => m.type === "state").at(-1)?.state ?? {}; console.log(`${g.id} keys:`, Object.keys(st).join(","), "| phases:", JSON.stringify({ phase: st.phase, game: st.game?.phase ?? (st.game ? "(game present)" : null), state: st.state?.phase ?? (st.state ? "(state present)" : null), stage: st.stage })); }, 8000);
+      const started = await tables[n - 1].until((m) => m.type !== "error" && phaseOf(m) && phaseOf(m) !== "lobby", "the game to start by itself");
       console.log(`ok   ${g.id}: ${n} seated, started by itself (phase ${phaseOf(started)})`);
     }
     lobbies[0].send({ type: "propose-exit" });

@@ -20,7 +20,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   for (const g of JSON.parse(text).filter((x) => x.party)) {
     const theme = themeOf(g);
     if (!theme) throw Error(`${g.id}: no theme-color and no hex colour in bg`);
-    const start = text.indexOf(`"id": "${g.id}",`), end = text.indexOf('"id": "', start + 5), stop = end < 0 ? text.length : end;
+    // An entry runs to the next game's own "id" line (boards carry "id" fields too, inside their line).
+    const start = text.indexOf(`"id": "${g.id}",`), next = text.slice(start + 5).search(/\n\s{4}"id": "/), stop = next < 0 ? text.length : start + 5 + next;
     const entry = text.slice(start, stop);
     const replaced = entry.match(/"theme": "#[0-9a-f]{6}",/i)
       ? entry.replace(/"theme": "#[0-9a-f]{6}",/i, `"theme": "${theme}",`)

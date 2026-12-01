@@ -10,27 +10,34 @@
       "choices": [
         {
           "value": "tower",
-          "label": "The Tower"
+          "label": "The Tower",
+          "minPlayers": 2
         },
         {
           "value": "well",
-          "label": "The Well"
+          "label": "The Well",
+          "minPlayers": 2
         },
         {
           "value": "potato",
-          "label": "Hot Potato"
+          "label": "Hot Potato",
+          "minPlayers": 2
         },
         {
           "value": "gift",
-          "label": "The Poisoned Gift"
+          "label": "The Poisoned Gift",
+          "minPlayers": 2
         },
         {
           "value": "triplet",
-          "label": "Triplet"
+          "label": "Triplet",
+          "minPlayers": 2
         },
         {
           "value": "time-trial",
-          "label": "Time Trial (solo)"
+          "label": "Time Trial (solo)",
+          "minPlayers": 1,
+          "maxPlayers": 1
         }
       ]
     },
