@@ -74,7 +74,9 @@ export class Room extends DurableObject {
       const { ticket, hash } = await request.json();
       try {
         const room = seatTicket(storage.get('room'), ticket, hash);
+        partyStep(room, this.onlinePlayers());
         this.save(room);
+        await reportResults(storage, this.env);
         await this.ctx.storage.setAlarm(room.lastActivity + ROOM_LIFETIME);
         return json({ ok: true });
       } catch (error) {
