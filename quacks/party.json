@@ -1,0 +1,387 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "bookSet",
+      "label": "Ingredient books",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Set 1"
+        },
+        {
+          "value": 2,
+          "label": "Set 2"
+        },
+        {
+          "value": 3,
+          "label": "Set 3"
+        },
+        {
+          "value": 4,
+          "label": "Set 4"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        },
+        {
+          "value": "random",
+          "label": "Random"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ],
+      "help": "Every colour uses the book with this many bookmarks. Set 1 is the gentlest introduction. Pumpkins never change."
+    },
+    {
+      "key": "book_blue",
+      "label": "Blue book",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Set 1"
+        },
+        {
+          "value": 2,
+          "label": "Set 2"
+        },
+        {
+          "value": 3,
+          "label": "Set 3"
+        },
+        {
+          "value": 4,
+          "label": "Set 4"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        }
+      ],
+      "when": {
+        "bookSet": "custom"
+      }
+    },
+    {
+      "key": "book_red",
+      "label": "Red book",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Set 1"
+        },
+        {
+          "value": 2,
+          "label": "Set 2"
+        },
+        {
+          "value": 3,
+          "label": "Set 3"
+        },
+        {
+          "value": 4,
+          "label": "Set 4"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        }
+      ],
+      "when": {
+        "bookSet": "custom"
+      }
+    },
+    {
+      "key": "book_yellow",
+      "label": "Yellow book",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Set 1"
+        },
+        {
+          "value": 2,
+          "label": "Set 2"
+        },
+        {
+          "value": 3,
+          "label": "Set 3"
+        },
+        {
+          "value": 4,
+          "label": "Set 4"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        }
+      ],
+      "when": {
+        "bookSet": "custom"
+      }
+    },
+    {
+      "key": "book_green",
+      "label": "Green book",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Set 1"
+        },
+        {
+          "value": 2,
+          "label": "Set 2"
+        },
+        {
+          "value": 3,
+          "label": "Set 3"
+        },
+        {
+          "value": 4,
+          "label": "Set 4"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        }
+      ],
+      "when": {
+        "bookSet": "custom"
+      }
+    },
+    {
+      "key": "book_purple",
+      "label": "Purple book",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 1,
+          "label": "Set 1"
+        },
+        {
+          "value": 2,
+          "label": "Set 2"
+        },
+        {
+          "value": 3,
+          "label": "Set 3"
+        },
+        {
+          "value": 4,
+          "label": "Set 4"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        }
+      ],
+      "when": {
+        "bookSet": "custom"
+      }
+    },
+    {
+      "key": "book_black",
+      "label": "Moth book",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        {
+          "value": 0,
+          "label": "Base"
+        },
+        {
+          "value": 5,
+          "label": "Set 5"
+        },
+        {
+          "value": 6,
+          "label": "Set 6"
+        }
+      ],
+      "when": {
+        "bookSet": "custom"
+      }
+    },
+    {
+      "key": "locoChoice",
+      "label": "Locoweed",
+      "type": "choice",
+      "default": "none",
+      "choices": [
+        {
+          "value": "none",
+          "label": "Not in this game"
+        },
+        {
+          "value": "random",
+          "label": "Random book"
+        },
+        {
+          "value": "A",
+          "label": "Book A"
+        },
+        {
+          "value": "B",
+          "label": "Book B"
+        },
+        {
+          "value": "C",
+          "label": "Book C"
+        },
+        {
+          "value": "D",
+          "label": "Book D"
+        },
+        {
+          "value": "E",
+          "label": "Book E"
+        },
+        {
+          "value": "F",
+          "label": "Book F"
+        }
+      ],
+      "help": "The wildcard ingredient from the expansions. It can be used on its own."
+    },
+    {
+      "key": "cauldronSide",
+      "label": "Cauldron side",
+      "type": "choice",
+      "default": "standard",
+      "choices": [
+        {
+          "value": "standard",
+          "label": "Book side"
+        },
+        {
+          "value": "tubes",
+          "label": "Test tubes"
+        }
+      ],
+      "help": "Test tubes give a second droplet on a row of test tubes."
+    },
+    {
+      "key": "witches",
+      "label": "The Witches",
+      "type": "toggle",
+      "default": false,
+      "help": "Three witches (bronze, silver, gold). Each brewer may call each once; unused pennies score 2 VP."
+    },
+    {
+      "key": "overflow",
+      "label": "Overflow bowls",
+      "type": "toggle",
+      "default": false,
+      "help": "Keep drawing past the last space; bowl tokens score half their value."
+    },
+    {
+      "key": "alchemists",
+      "label": "The Alchemists",
+      "type": "toggle",
+      "default": false,
+      "help": "Treat a patient and distill essence each round for extra bonuses."
+    },
+    {
+      "key": "expansionFortunes",
+      "label": "Expansion fortune cards",
+      "type": "toggle",
+      "default": true,
+      "help": "Adds the witch and alchemist cards when those expansions are on."
+    },
+    {
+      "key": "stats",
+      "label": "Pull statistics",
+      "type": "toggle",
+      "default": false,
+      "help": "Show each brewer their explosion odds and bag contents while brewing."
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "color",
+      "label": "Board colour",
+      "type": "choice",
+      "unique": true,
+      "choices": [
+        {
+          "value": 0,
+          "label": "Ruby",
+          "swatch": "#ef4a5a"
+        },
+        {
+          "value": 1,
+          "label": "Sapphire",
+          "swatch": "#3d7bf0"
+        },
+        {
+          "value": 2,
+          "label": "Emerald",
+          "swatch": "#2fb36b"
+        },
+        {
+          "value": 3,
+          "label": "Amber",
+          "swatch": "#f2b72e"
+        },
+        {
+          "value": 4,
+          "label": "Amethyst",
+          "swatch": "#9b5cf0"
+        },
+        {
+          "value": 5,
+          "label": "Lagoon",
+          "swatch": "#15b5b0"
+        },
+        {
+          "value": 6,
+          "label": "Rose",
+          "swatch": "#ff6fb1"
+        },
+        {
+          "value": 7,
+          "label": "Slate",
+          "swatch": "#5f6b85"
+        }
+      ]
+    }
+  ]
+}

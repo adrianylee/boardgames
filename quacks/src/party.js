@@ -2,7 +2,7 @@
 // single Start and reports each finished match to the hub.
 import { verify, seatRoom, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
 import { result } from './game/engine.ts';
-import { defaultRoomSettings, gameCommand } from './worker/game-commands.ts';
+import { defaultRoomSettings, gameCommand, readSettings } from './worker/game-commands.ts';
 import { SEAT_LIMIT } from './worker/lobby.js';
 import { json, ROOM_ID, tokenHash } from './worker/protocol.js';
 
@@ -41,6 +41,13 @@ export async function partySeat(request, env) {
 
 const seat = (name, id, color) => ({ id, name: String(name ?? '').trim().slice(0, 32) || 'Player', tokenHash: null, color });
 
+// The hub lobby's options and each seat's colour become the room settings and board colours the in-game lobby would hold.
+function applyLobbySettings(table, o, roster) {
+  const books = Object.fromEntries(['blue', 'red', 'yellow', 'green', 'purple', 'black'].map(color => [color, o[`book_${color}`]]));
+  table.settings = readSettings({ ...o, books });
+  roster.forEach((entry, i) => { if (Number.isInteger(entry.c?.color)) table.players[i].color = entry.c.color; });
+}
+
 /** Returns the room this ticket seats, built from the roster the first time, with the ticket holder's credential set. */
 export function seatTicket(room, ticket, hash) {
   if (!room) {
@@ -48,6 +55,7 @@ export function seatTicket(room, ticket, hash) {
     room = seatRoom(ticket, {
       createRoom: (_code, name, id) => ({ players: [seat(name, id, 0)], chat: [], game: null, password: null, settings: defaultRoomSettings() }),
       join: (table, name, id) => table.players.push(seat(name, id, table.players.length)),
+      configure: applyLobbySettings,
     });
     room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
   }
