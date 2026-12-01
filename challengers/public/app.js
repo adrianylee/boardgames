@@ -300,7 +300,7 @@ function rail(el, m, si) {
   });
   for (let i = used; i < 6; i++) html += `<div class="seat"><span class="chairno">${i + 1}</span></div>`;
   const left = 6 - used;
-  el.innerHTML = `<div class="who"><b><i class="dot" style="--c:${colorOf(x.pi)}"></i>${pname(x.pi)}${P.robot ? ' 🤖' : ''}</b><span>${fansText(x.pi)} fans · ${plural(P.trophies.length, 'trophy', 'trophies')}</span><span class="${left <= 1 ? 'danger' : ''}">${left} of 6 chairs free</span></div><div class="seats">${html}</div><div class="extra"><span>Tote</span><b>${x.deck}</b><span>Cooler</span><b>${x.exhaust.length}</b></div>`;
+  el.innerHTML = `<div class="who"><b><i class="dot" style="--c:${colorOf(x.pi)}"></i>${pname(x.pi)}${P.robot || P.bot ? ' 🤖' : ''}</b><span>${fansText(x.pi)} fans · ${plural(P.trophies.length, 'trophy', 'trophies')}</span><span class="${left <= 1 ? 'danger' : ''}">${left} of 6 chairs free</span></div><div class="seats">${html}</div><div class="extra"><span>Tote</span><b>${x.deck}</b><span>Cooler</span><b>${x.exhaust.length}</b></div>`;
 }
 
 // ---------- dock: actions and prompts ----------
