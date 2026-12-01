@@ -25,14 +25,20 @@ export function createRoom(code, hostName) {
 }
 
 // A lobby party sits down as it is: seat ids are the party's player ids, the party host is the table host, and the
-// table is sized to the party (at least three, so a pair adds a bot before starting).
-export function partyRoom(code, roster, bots = 0) {
+// table is sized to the party (at least three). The hub's options
+// (ticket.o) are the house rules, and each seat's own colour pick (ticket.r[i].c.color) wins over the order default.
+export function partyRoom(code, roster, bots = 0, options = {}) {
   if (roster.length + bots > 5) fail('El Grande seats 3 to 5 players.');
   const { room } = createRoom(code, 'Host');
   room.seats = roster.map((p) => ({ id: p.p, name: cleanName(p.n).slice(0, 20) || 'Player', bot: false, away: false }));
   room.host = room.seats[0].id;
   room.settings.seats = Math.max(3, roster.length + bots);
+  room.settings.shortGame = options.shortGame === true;
+  room.settings.mergeStacks = options.mergeStacks === true;
   for (let i = 0; i < bots; i++) handle(room, room.host, { type: 'add-bot' });
+  const taken = new Set();
+  roster.forEach((p, i) => { const c = p.c?.color; if (COLORS.includes(c) && !taken.has(c)) { room.seats[i].color = c; taken.add(c); } });
+  for (const s of room.seats) if (!s.color) { s.color = COLORS.find((c) => !taken.has(c)); taken.add(s.color); }
   return room;
 }
 
@@ -178,7 +184,7 @@ export function frame(room, viewer, online = new Set()) {
     room: {
       code: room.code, phase: room.phase, games: room.games, settings: room.settings,
       you: viewer, host: room.host,
-      seats: room.seats.map((s, i) => ({ id: s.id, name: s.name, color: COLORS[i], bot: s.bot, away: s.away, online: s.bot || online.has(s.id) })),
+      seats: room.seats.map((s, i) => ({ id: s.id, name: s.name, color: s.color ?? COLORS[i], bot: s.bot, away: s.away, online: s.bot || online.has(s.id) })),
     },
     view: live ? getPlayerView(room.game, viewer) : null,
     legal: room.phase === 'play' ? legalCommands(room.game, viewer) : [],

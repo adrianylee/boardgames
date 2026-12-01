@@ -1,0 +1,10 @@
+{
+  "setup": false,
+  "options": [
+    {"key":"shortGame","label":"Short game","type":"toggle","default":false,"help":"Six rounds instead of nine."},
+    {"key":"mergeStacks","label":"Merge stacks (3 players)","type":"toggle","default":false,"help":"Three players only: the second and third card stacks are shuffled into one."}
+  ],
+  "cosmetics": [
+    {"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#f1ead8","label":"Ivory","swatch":"#f1ead8"},{"value":"#19c9b0","label":"Teal","swatch":"#19c9b0"},{"value":"#f0509a","label":"Pink","swatch":"#f0509a"},{"value":"#f2a33a","label":"Amber","swatch":"#f2a33a"},{"value":"#8c9bff","label":"Periwinkle","swatch":"#8c9bff"}]}
+  ]
+}
