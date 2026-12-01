@@ -111,3 +111,17 @@ test('a lobby ticket seats the roster in order, refuses ordinary joins and kicks
   await a.say({ type: 'rematch' });
   assert.equal(room.record.party.seq, 1, 'a rematch re-arms the next report');
 });
+
+test("the lobby's bots set the table size, and the table starts by itself once everyone is in", async () => {
+  const { room, call, connect } = fakeRoom();
+  const roster = [{ p: 'u-ana', n: 'Ana', c: {} }, { p: 'u-ben', n: 'Ben', c: {} }];
+  const ticket = (you) => ({ c: 'ABCD', m: 'match-1', g: 'architects', a: true, b: 2, bl: 'hard', o: {}, r: roster, you });
+  await call('party', ticket('u-ana')); await call('party', ticket('u-ben'));
+  assert.equal(room.record.lobby.opts.seats, 4, 'two people and two lobby bots make a four-seat table');
+  connect('u-ana'); await room.persist();
+  assert.equal(room.record.game, null, 'waits for everyone on the roster');
+  connect('u-ben'); await room.persist();
+  assert.deepEqual(room.record.game.seats.map((s) => s.id), ['u-ana', 'u-ben', null, null]);
+  assert.equal(room.record.game.state.players.length, 4, 'the engine deals four players');
+  assert.equal(room.record.game.seats.filter((s) => s.bot).length, 2);
+});

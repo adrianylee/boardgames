@@ -480,3 +480,18 @@ export function botMoves(s, id, level, rng = Math.random) {
   }
   return [];
 }
+
+// Lobby settings from the hub (shared/party/README.md): the host's options go through the lobby's own settings action,
+// each seat's monster pick wins over the random one it was dealt, and a bot sitting on a monster someone picked moves
+// to a free one. Monsters are set directly because the hub already guarantees the picks are unique.
+export function configure(s, o, roster = []) {
+  act(s, s.host, { type: 'settings', wickedness: o.wickedness !== false, wickedSide: o.wickedSide ?? 'orange' });
+  const picked = new Map(roster.map(r => [r.p, r.c?.monster]).filter(([, m]) => MONSTERS.some(x => x.id === m)));
+  for (const p of s.players) if (picked.has(p.id)) p.monster = picked.get(p.id);
+  const taken = new Set(picked.values());
+  for (const p of s.players) {
+    if (picked.has(p.id)) continue;
+    if (taken.has(p.monster)) p.monster = MONSTERS.find(m => !s.players.some(q => q.monster === m.id) && !taken.has(m.id)).id;
+    taken.add(p.monster);
+  }
+}

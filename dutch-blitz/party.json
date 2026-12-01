@@ -1,0 +1,6 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "target", "label": "Play to", "type": "choice", "default": 75, "choices": [{ "value": 50, "label": "50 points" }, { "value": 75, "label": "75 points" }, { "value": 100, "label": "100 points" }, { "value": 150, "label": "150 points" }], "help": "The game ends when a round takes someone to this score." }
+  ]
+}

@@ -1,0 +1,411 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "menu",
+      "label": "Menu",
+      "type": "choice",
+      "default": "first",
+      "help": "A rulebook menu, a custom menu, or a random one that suits the table.",
+      "choices": [
+        {
+          "value": "first",
+          "label": "My First Meal"
+        },
+        {
+          "value": "classic",
+          "label": "The Classic"
+        },
+        {
+          "value": "sampler",
+          "label": "Party Sampler"
+        },
+        {
+          "value": "master",
+          "label": "Master Menu"
+        },
+        {
+          "value": "points",
+          "label": "Points Platter"
+        },
+        {
+          "value": "cutthroat",
+          "label": "Cutthroat Combo"
+        },
+        {
+          "value": "banquet",
+          "label": "Big Banquet"
+        },
+        {
+          "value": "dinner",
+          "label": "Dinner for Two"
+        },
+        {
+          "value": "custom",
+          "label": "Chef's choice"
+        },
+        {
+          "value": "random",
+          "label": "Surprise me"
+        }
+      ]
+    },
+    {
+      "key": "roll",
+      "label": "Roll",
+      "type": "choice",
+      "default": "maki",
+      "choices": [
+        {
+          "value": "maki",
+          "label": "Maki"
+        },
+        {
+          "value": "temaki",
+          "label": "Temaki"
+        },
+        {
+          "value": "uramaki",
+          "label": "Uramaki"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "appetizer1",
+      "label": "Appetizer 1",
+      "type": "choice",
+      "default": "tempura",
+      "choices": [
+        {
+          "value": "dumpling",
+          "label": "Dumpling"
+        },
+        {
+          "value": "edamame",
+          "label": "Edamame"
+        },
+        {
+          "value": "eel",
+          "label": "Eel"
+        },
+        {
+          "value": "onigiri",
+          "label": "Onigiri"
+        },
+        {
+          "value": "miso",
+          "label": "Miso Soup"
+        },
+        {
+          "value": "sashimi",
+          "label": "Sashimi"
+        },
+        {
+          "value": "tempura",
+          "label": "Tempura"
+        },
+        {
+          "value": "tofu",
+          "label": "Tofu"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "appetizer2",
+      "label": "Appetizer 2",
+      "type": "choice",
+      "default": "sashimi",
+      "choices": [
+        {
+          "value": "dumpling",
+          "label": "Dumpling"
+        },
+        {
+          "value": "edamame",
+          "label": "Edamame"
+        },
+        {
+          "value": "eel",
+          "label": "Eel"
+        },
+        {
+          "value": "onigiri",
+          "label": "Onigiri"
+        },
+        {
+          "value": "miso",
+          "label": "Miso Soup"
+        },
+        {
+          "value": "sashimi",
+          "label": "Sashimi"
+        },
+        {
+          "value": "tempura",
+          "label": "Tempura"
+        },
+        {
+          "value": "tofu",
+          "label": "Tofu"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "appetizer3",
+      "label": "Appetizer 3",
+      "type": "choice",
+      "default": "miso",
+      "choices": [
+        {
+          "value": "dumpling",
+          "label": "Dumpling"
+        },
+        {
+          "value": "edamame",
+          "label": "Edamame"
+        },
+        {
+          "value": "eel",
+          "label": "Eel"
+        },
+        {
+          "value": "onigiri",
+          "label": "Onigiri"
+        },
+        {
+          "value": "miso",
+          "label": "Miso Soup"
+        },
+        {
+          "value": "sashimi",
+          "label": "Sashimi"
+        },
+        {
+          "value": "tempura",
+          "label": "Tempura"
+        },
+        {
+          "value": "tofu",
+          "label": "Tofu"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "special1",
+      "label": "Special 1",
+      "type": "choice",
+      "default": "wasabi",
+      "choices": [
+        {
+          "value": "chopsticks",
+          "label": "Chopsticks"
+        },
+        {
+          "value": "spoon",
+          "label": "Spoon"
+        },
+        {
+          "value": "menu",
+          "label": "Menu"
+        },
+        {
+          "value": "takeout",
+          "label": "Takeout Box"
+        },
+        {
+          "value": "tea",
+          "label": "Tea"
+        },
+        {
+          "value": "wasabi",
+          "label": "Wasabi"
+        },
+        {
+          "value": "soy",
+          "label": "Soy Sauce"
+        },
+        {
+          "value": "special",
+          "label": "Special Order"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "special2",
+      "label": "Special 2",
+      "type": "choice",
+      "default": "tea",
+      "choices": [
+        {
+          "value": "chopsticks",
+          "label": "Chopsticks"
+        },
+        {
+          "value": "spoon",
+          "label": "Spoon"
+        },
+        {
+          "value": "menu",
+          "label": "Menu"
+        },
+        {
+          "value": "takeout",
+          "label": "Takeout Box"
+        },
+        {
+          "value": "tea",
+          "label": "Tea"
+        },
+        {
+          "value": "wasabi",
+          "label": "Wasabi"
+        },
+        {
+          "value": "soy",
+          "label": "Soy Sauce"
+        },
+        {
+          "value": "special",
+          "label": "Special Order"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "dessert",
+      "label": "Dessert",
+      "type": "choice",
+      "default": "greentea",
+      "choices": [
+        {
+          "value": "pudding",
+          "label": "Pudding"
+        },
+        {
+          "value": "greentea",
+          "label": "Green Tea Ice Cream"
+        },
+        {
+          "value": "fruit",
+          "label": "Fruit"
+        }
+      ],
+      "when": {
+        "menu": "custom"
+      }
+    },
+    {
+      "key": "rounds",
+      "label": "Rounds",
+      "type": "number",
+      "default": 3,
+      "min": 2,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "key": "pass",
+      "label": "Passing",
+      "type": "choice",
+      "default": "left",
+      "choices": [
+        {
+          "value": "left",
+          "label": "Always left"
+        },
+        {
+          "value": "alternate",
+          "label": "Alternate each round"
+        }
+      ]
+    },
+    {
+      "key": "gentle",
+      "label": "Gentle scoring",
+      "type": "toggle",
+      "default": false,
+      "help": "Penalties score zero."
+    },
+    {
+      "key": "hideScores",
+      "label": "Hide scores",
+      "type": "toggle",
+      "default": false,
+      "help": "Hide running scores until the end."
+    },
+    {
+      "key": "anyCount",
+      "label": "Any number of diners",
+      "type": "toggle",
+      "default": false,
+      "help": "Allow dishes the table size doesn't suit."
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "color",
+      "label": "Colour",
+      "type": "choice",
+      "unique": true,
+      "choices": [
+        {
+          "value": "#ff7a59",
+          "label": "Coral",
+          "swatch": "#ff7a59"
+        },
+        {
+          "value": "#3f7cc9",
+          "label": "Blue",
+          "swatch": "#3f7cc9"
+        },
+        {
+          "value": "#43a36b",
+          "label": "Green",
+          "swatch": "#43a36b"
+        },
+        {
+          "value": "#e5a91a",
+          "label": "Gold",
+          "swatch": "#e5a91a"
+        },
+        {
+          "value": "#a45ec9",
+          "label": "Violet",
+          "swatch": "#a45ec9"
+        },
+        {
+          "value": "#e0567f",
+          "label": "Rose",
+          "swatch": "#e0567f"
+        },
+        {
+          "value": "#2fa8a0",
+          "label": "Teal",
+          "swatch": "#2fa8a0"
+        },
+        {
+          "value": "#6b6f7d",
+          "label": "Slate",
+          "swatch": "#6b6f7d"
+        }
+      ]
+    }
+  ]
+}

@@ -190,3 +190,10 @@ export function botMoves(s, id, level, rng = Math.random) {
   const value = (a) => { try { return worth(applyAction(s.game, id, a), id); } catch { return -Infinity; } };
   return ranked(moves, value, level, rng, 0.08).map((action) => ({ type: 'move', action }));
 }
+
+// Lobby settings from the hub (shared/party/README.md): each seat's spirit pick wins over seat order, and bots take what is left.
+export function configure(s, o, roster = []) {
+  const picks = new Map(roster.map((r) => [r.p, r.c?.spirit]));
+  const free = SEAT_SPIRITS.filter((c) => ![...picks.values()].includes(c));
+  for (const p of s.players) p.spirit = SEAT_SPIRITS.includes(picks.get(p.id)) ? picks.get(p.id) : free.shift();
+}
