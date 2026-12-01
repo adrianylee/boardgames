@@ -1,6 +1,7 @@
 // Room plumbing in the house pattern (see long-shot/src/worker.js): one SQLite Durable Object per room, server bots,
 // and two relays that are never stored: emotes and where each pig is looking.
 import { createRoom, join, act, view, waitingSeat, botToMove, botMove, deadline, tick, result, MAX } from "./engine.js";
+import { configure } from "./party-settings.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -96,7 +97,7 @@ export class Room {
         const t = await req.json();
         // Pepper (the default game) seats six, so a bigger party opens on Hogshit, which seats ten.
         const open = (c, name, id) => { const s = createRoom(c, name, id); if (t.r.length > MAX.pepper) s.options.mode = "hs"; return s; };
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom: open, join, addBot: (s) => act(s, s.host, { type: "addBot" }) }), sessions: {}, emptyAt: Date.now(), botAt: null, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom: open, join, addBot: (s) => act(s, s.host, { type: "addBot" }), configure }), sessions: {}, emptyAt: Date.now(), botAt: null, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
         const token = crypto.randomUUID() + crypto.randomUUID();
