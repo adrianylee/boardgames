@@ -179,6 +179,11 @@ export function act(s, id, a) {
   }
 }
 
+// Lobby settings from the hub (party.json): a board per race, double racers with three players, the custom racers.
+export function partyConfigure(s, o) {
+  act(s, s.host, { type: 'opts', boards: [1, 2, 3, 4].map((n) => o['board' + n] ?? SCHEDULE[n - 1]), double: !!o.double, custom: o.custom !== false });
+}
+
 // Whose move the table is waiting on (for nudges), as a player id.
 export function waitingOn(s) {
   if (s.phase === 'draft') return s.players[s.draft.order[s.draft.at]].id;
