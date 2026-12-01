@@ -85,17 +85,22 @@ for (const g of targets) {
     await Promise.all(tables.map((t) => t.opened));
     const phaseOf = (m) => m.state?.phase ?? m.state?.stage ?? m.state?.game?.phase ?? m.room?.phase ?? m.phase ?? (m.game || m.state?.game ? "playing" : undefined);
     if (bots) {
-      const frame = JSON.stringify(await tables[0].until((m) => m.type !== "error", "the table"));
-      const seen = (frame.match(/"(bot|robot)":(true|"(easy|normal|hard)")|"kind":"bot"|"name":"Bot \d+"|"name":"\w+ \(bot\)"/g) ?? []).length;
+      // Some tables greet with a handshake frame first; the table itself comes after it.
+      const marks = (m) => (JSON.stringify(m).match(/"(bot|robot)":(true|"(easy|normal|hard)")|"kind":"bot"|"name":"Bot \d+"|"name":"\w+ \(bot\)"/g) ?? []).length;
+      const best = await tables[0].until((m) => m.type !== "error" && marks(m) >= bots, "the table to show its bots").catch(() => tables[0].frames.filter((m) => m.type !== "error").sort((x, y) => marks(y) - marks(x))[0] ?? {});
+      const frame = JSON.stringify(best), seen = marks(best);
       if (seen < bots) throw Error(`the table shows ${seen} bot${seen === 1 ? "" : "s"}, wanted ${bots}: ${frame.match(/.{0,80}[Bb]ot.{0,80}/g)?.slice(0, 3).join(" | ") ?? frame.slice(0, 300)}`);
       console.log(`ok   ${g.id}: alone with ${bots} lobby bots, the table seated them (${seen} bot marks)`);
       lobbies[0].send({ type: "propose-exit" });
       continue;
     }
     if (g.setup) {
-      await tables[0].until((m) => m.type === "state", "the table");
-      const phase = phaseOf(tables[0].frames.find((m) => m.type === "state"));
-      if (n + bots >= seats(g.players)[1]) {
+      const first = await tables[0].until((m) => m.type !== "error", "the table");
+      const phase = phaseOf(first) ?? "setup";
+      // The table tells the hub whether it has room (its own limit may be a setting); give that report a moment.
+      await new Promise((r) => setTimeout(r, 2500));
+      const hubSaysFull = lobbies[0].frames.filter((m) => m.type === "state").at(-1)?.state.match?.full;
+      if (hubSaysFull || n + bots >= seats(g.players)[1]) {
         const refused = await joinAs(n).then(() => null, (e) => e.message);
         if (!/full/.test(refused ?? "")) throw Error(`a full setup table should turn lobby joins away, got ${refused ?? "a seat in the lobby"}`);
         console.log(`ok   ${g.id}: ${n} seated in its own setup (${phase}); the full table turned a lobby join away`);
