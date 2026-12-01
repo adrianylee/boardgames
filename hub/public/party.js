@@ -53,17 +53,18 @@ let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSr
 // The header's right end: a Stats link, the colour switch, then the player's name (opens Settings) or "Sign in".
 function renderAccount() {
   $("#account").innerHTML = me
-    ? `${me.admin ? `<a class="pill admin-link" href="#admin">Admin</a>` : ""}<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.name)}</button>`
+    ? `${me.admin ? (location.hash === "#admin" ? `<a class="pill admin-link returning" href="${esc(document.documentElement.dataset.back || "#")}" aria-label="Return to where you were">Return</a>` : `<a class="pill admin-link" href="#admin">Admin</a>`) : ""}<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.name)}</button>`
     : `<button class="pill" id="open-auth" type="button" aria-haspopup="dialog">Sign in</button>`;
   $("#open-settings")?.addEventListener("click", () => openSettings());
   $("#open-auth")?.addEventListener("click", () => openAuth("in"));
 }
 
 const EASY = "Pick something easy to remember. Please don't reuse a password from another site.";
-async function signedIn(user, note) {
-  me = user;
+// The welcome line names the player by display name, which only /api/me knows, so it is written after that loads.
+async function signedIn(tab) {
   ({ user: me } = await api("/api/me"));
-  $("#auth").close(); renderAll(); toast(note);
+  $("#auth").close(); renderAll();
+  toast({ in: `Signed in as ${me.name}.`, up: `Welcome, ${me.name}.`, forgot: `Password changed. Signed in as ${me.name}.` }[tab]);
 }
 
 // One window with Sign in and Create account tabs, plus the honor-system password reset.
@@ -110,8 +111,8 @@ function openAuth(tab) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     try {
-      const { user } = await api({ in: "/api/login", up: "/api/signup", forgot: "/api/reset-password" }[tab], f);
-      await signedIn(user, { in: `Signed in as ${me.name}.`, up: `Welcome, ${me.name}.`, forgot: `Password changed. Signed in as ${me.name}.` }[tab]);
+      await api({ in: "/api/login", up: "/api/signup", forgot: "/api/reset-password" }[tab], f);
+      await signedIn(tab);
     } catch (err) { $("#au-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
@@ -363,7 +364,7 @@ function renderLobby() {
   const invite = `${location.origin}/?party=${p.code}`;
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
     <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
-    ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button></div>` : p.bots ? `<p class="muted">${p.bots} bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
+    ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button><span class="seg" role="group" aria-label="Bot level">${["normal", "hard"].map((l) => `<button type="button" data-bot-level="${l}" aria-pressed="${(p.botLevel ?? "normal") === l}">${l === "hard" ? "Hard" : "Normal"}</button>`).join("")}</span></div>` : p.bots ? `<p class="muted">${p.bots} ${p.botLevel === "hard" ? "hard " : ""}bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
     <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
     ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>${g?.setup ? `Set up ${esc(g.name)}` : `Start${g ? ` ${esc(g.name)}` : ""}`}</button>${g?.setup && f?.ok ? `<p class="pick-note">Everyone joins the table, where you choose ${esc(g.name)}${String.fromCharCode(39)}s options and press its Start.</p>` : ""}${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
@@ -371,6 +372,7 @@ function renderLobby() {
   $("#copy").onclick = async () => { try { await navigator.clipboard.writeText(invite); toast("Invite link copied."); } catch { prompt("Copy this invite link", invite); } };
   $("#start")?.addEventListener("click", () => send({ type: "start" }));
   for (const b of el.querySelectorAll("[data-bots]")) b.onclick = () => send({ type: "bots", n: (p.bots ?? 0) + Number(b.dataset.bots) });
+  for (const b of el.querySelectorAll("[data-bot-level]")) b.onclick = () => send({ type: "bots", n: p.bots ?? 0, level: b.dataset.botLevel });
   $("#rejoin")?.addEventListener("click", () => { party.match.hidden = false; renderAll(); });
   $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
@@ -437,6 +439,7 @@ function renderAll() {
 
 addEventListener("hub:view", (e) => {
   view = e.detail.game;
+  renderAccount();
   boardTab = "rankings";
   if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
   if (e.detail.admin) { renderAdmin(); scrollTo({ top: 0 }); }

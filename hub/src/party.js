@@ -24,7 +24,7 @@ export class Party {
   frame(pid, online = this.online()) {
     const p = this.p, m = p.match;
     return JSON.stringify({ type: "state", state: {
-      code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0,
+      code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0, botLevel: p.botLevel ?? "normal",
       members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid), rec: x.rec ?? null })),
       match: m && { game: m.game, over: m.over, roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
         vote: m.vote && { by: m.vote.by, yes: m.vote.yes.length, no: m.vote.no.length, need: this.majority(online), mine: m.vote.yes.includes(pid) ? true : m.vote.no.includes(pid) ? false : null } },
@@ -119,7 +119,7 @@ export class Party {
         ]);
         const tickets = {};
         const k = await gameKey(this.env.PARTY_SECRET, g.id);
-        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, b: bots, a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
+        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, b: bots, bl: p.botLevel ?? "normal", a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
         p.match = { id, game: g.id, roster: roster.map((m) => m.pid), tickets, over: false, vote: null };
       } else if (a.type === "lobby") {
         if (!p.match) return;
@@ -147,6 +147,7 @@ export class Party {
         const n = Math.max(0, Math.min(10, Math.floor(Number(a.n) || 0)));
         if (n && p.game && !GAMES.get(p.game)?.bots) throw Error("Bots aren't supported for this game.");
         p.bots = n;
+        if (a.level === "normal" || a.level === "hard") p.botLevel = a.level;
       } else if (a.type === "recommend") {
         // Anyone but the host can suggest a game; the host sees it beside their name and can pick it with one click.
         if (host) return;

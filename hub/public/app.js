@@ -98,7 +98,9 @@ function applyView() {
   if (extras) root.dataset.view = "extras"; else if (game) root.dataset.view = "game"; else if (stats) root.dataset.view = "stats"; else if (admin) root.dataset.view = "admin"; else delete root.dataset.view;
   // On the Stats page the Stats button becomes Return, back to wherever the player was (the shelf, a game page, Admin).
   // Only the left column changes, so the lobby on the right and its connection stay put.
-  if (!stats) lastPlace = location.hash || "#";
+  if (!stats && !admin) lastPlace = location.hash || "#";
+  // party.js draws the Admin link, which reads "Return" on the admin page and goes back here.
+  root.dataset.back = lastPlace;
   const statsLink = document.getElementById("stats-link");
   statsLink.href = stats ? lastPlace : "#stats";
   statsLink.classList.toggle("returning", stats);
