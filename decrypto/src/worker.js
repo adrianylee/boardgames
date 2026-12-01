@@ -2,12 +2,14 @@ import {
   createRoom,
   join,
   act,
+  partyAct,
+  partyConfigure,
   view,
   expireTimer,
   expireVotes,
   result,
 } from "./engine.js";
-import { verify, seatRoom, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 const json = (v, status = 200) =>
   Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -126,6 +128,7 @@ export class Room {
   }
   async persist() {
     if (this.record) {
+      autoStart(this.record, this.online(), partyAct);
       trackResult(this.record, result);
       await this.write();
       if (this.record.party?.outbox.length) {
@@ -209,7 +212,7 @@ export class Room {
           const t = await req.json();
           if (!this.record)
             this.record = {
-              state: seatRoom(t, { createRoom, join }),
+              state: seatRoom(t, { createRoom, join, configure: partyConfigure }),
               salt: crypto.randomUUID(),
               password: null,
               sessions: {},
