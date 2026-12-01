@@ -61,6 +61,10 @@
 .bots-row > span:first-child { flex:1; color:var(--muted); }
 .bots-row b { min-width:1.5em; text-align:center; }
 #grid .game.nobots { opacity:.4; filter:grayscale(1); }
+#grid .game.unplayable { display:none; }
+.playable-row { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; margin:2px 0 6px; }
+.playable-row small { color:var(--muted); }
+.playable-count { margin:-4px 0 6px; font-size:13px; }
 .bots-row .seg { display:inline-flex; flex:none; margin-left:auto; border:1px solid var(--line); border-radius:999px; overflow:hidden; }
 .bots-row .seg button { font:inherit; font-size:12px; padding:3px 9px; background:none; border:0; color:var(--muted); cursor:pointer; }
 .bots-row .seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }

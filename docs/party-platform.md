@@ -82,6 +82,8 @@ Every card stays visible. When the host picks one, the lobby checks whether the 
 | Fewer than the minimum, game has bots | Start is enabled. A note says bots will fill the remaining seats at the table. |
 | Fewer than the minimum, no bots | Start is disabled. A note says how many more people are needed. |
 | Bots in the lobby, game has no bots | The game is greyed out on the shelf and can't be picked. Opening it shows "Bots aren't supported for this game." |
+
+**Playable games only.** Any lobby member can tick this under the bot controls, and it applies to everyone in the lobby. While it is on, the shelf shows only games the lobby could start right now, by the same rules as the table above. It counts connected people plus bots, and hides games that seat fewer, games that need more and can't fill seats with bots, and games without bots when the lobby has bots. A line under it says how many games fit.
 | More than the maximum | Start is disabled with "Too many players". Someone leaves or the host removes them. |
 
 ## Starting: "Start" games and "Set up" games

@@ -24,7 +24,7 @@ export class Party {
   frame(pid, online = this.online()) {
     const p = this.p, m = p.match;
     return JSON.stringify({ type: "state", state: {
-      code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0, botLevel: p.botLevel ?? "normal",
+      code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0, botLevel: p.botLevel ?? "normal", playable: !!p.playable,
       members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid), rec: x.rec ?? null })),
       match: m && { game: m.game, over: m.over, roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
         vote: m.vote && { by: m.vote.by, yes: m.vote.yes.length, no: m.vote.no.length, need: this.majority(online), mine: m.vote.yes.includes(pid) ? true : m.vote.no.includes(pid) ? false : null } },
@@ -154,6 +154,9 @@ export class Party {
         if (n && p.game && !GAMES.get(p.game)?.bots) throw Error("Bots aren't supported for this game.");
         p.bots = n;
         if (a.level === "normal" || a.level === "hard") p.botLevel = a.level;
+      } else if (a.type === "playable") {
+        // A shared shelf filter: anyone in the lobby can turn it on or off, and it changes every member's shelf.
+        p.playable = !!a.on;
       } else if (a.type === "recommend") {
         // Anyone but the host can suggest a game; the host sees it beside their name and can pick it with one click.
         if (host) return;

@@ -366,6 +366,7 @@ function renderLobby() {
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
     <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${friendButton(m, p)}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
     ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button><span class="seg" role="group" aria-label="Bot level">${["normal", "hard"].map((l) => `<button type="button" data-bot-level="${l}" aria-pressed="${(p.botLevel ?? "normal") === l}">${l === "hard" ? "Hard" : "Normal"}</button>`).join("")}</span></div>` : p.bots ? `<p class="muted">${p.bots} ${p.botLevel === "hard" ? "hard " : ""}bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
+    <label class="playable-row"><input type="checkbox" id="playable" ${p.playable ? "checked" : ""}> <span>Playable games only <small>(for everyone here)</small></span></label>${p.playable ? `<p class="muted playable-count" role="status">${playableCount(online)} game${playableCount(online) === 1 ? " fits" : "s fit"} this lobby</p>` : ""}
     <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
     ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>${g?.setup ? `Set up ${esc(g.name)}` : `Start${g ? ` ${esc(g.name)}` : ""}`}</button>${g?.setup && f?.ok ? `<p class="pick-note">Everyone joins the table, where you choose ${esc(g.name)}${String.fromCharCode(39)}s options and press its Start.</p>` : ""}${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
@@ -374,6 +375,7 @@ function renderLobby() {
   $("#start")?.addEventListener("click", () => send({ type: "start" }));
   for (const b of el.querySelectorAll("[data-bots]")) b.onclick = () => send({ type: "bots", n: (p.bots ?? 0) + Number(b.dataset.bots) });
   for (const b of el.querySelectorAll("[data-bot-level]")) b.onclick = () => send({ type: "bots", n: p.bots ?? 0, level: b.dataset.botLevel });
+  $("#playable").onchange = (e) => send({ type: "playable", on: e.target.checked });
   $("#rejoin")?.addEventListener("click", () => { party.match.hidden = false; renderAll(); });
   $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
@@ -430,11 +432,17 @@ addEventListener("message", (e) => {
 
 // ---------- wiring ----------
 // With bots in the lobby, games that can't seat bots are greyed out on the shelf.
+// With bots in the lobby, games that can't seat bots are greyed out on the shelf. With "Playable games only" on, every
+// game this lobby couldn't start right now (too many or too few people for it, counting bots, or no bots when the
+// lobby has some) is hidden instead.
+const connected = () => party?.members.filter((m) => m.online).length ?? 0;
+const playableCount = (n) => [...games.values()].filter((g) => fit(g, n).ok).length;
 function markBotGames() {
-  const on = !!party?.bots;
+  const on = !!party?.bots, hide = !!party?.playable, n = connected();
   for (const el of document.querySelectorAll("#grid .game")) {
-    const off = on && !el.hasAttribute("data-bots");
+    const off = on && !el.hasAttribute("data-bots"), g = games.get(el.dataset.id);
     el.classList.toggle("nobots", off);
+    el.classList.toggle("unplayable", hide && !(g && fit(g, n).ok));
     el.title = off ? "Bots aren't supported for this game." : "";
   }
 }
