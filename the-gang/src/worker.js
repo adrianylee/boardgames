@@ -37,6 +37,10 @@ export default {
   },
 };
 
+
+// Lobby settings reach the engine as one configure action, so its own validation runs; seven or more crew need More Players.
+const configure = (s, o) => act(s, s.host, { type: "configure", config: { ...o, morePlayers: !!o.morePlayers || s.players.length > 6 } });
+
 export class Room {
   constructor(ctx, env) {
     this.ctx = ctx;
@@ -90,7 +94,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
         const token = crypto.randomUUID() + crypto.randomUUID();
