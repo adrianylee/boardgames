@@ -46,3 +46,16 @@ export function resolveCosmetics(g, members) {
   }
   return out;
 }
+
+// A choice (or a toggle when on) may only suit some table sizes: { minPlayers, maxPlayers } on the choice or toggle.
+// Returns the first chosen setting this many players can't use, as a sentence, or null.
+export function optionsMisfit(g, options, n) {
+  for (const o of g?.options ?? []) {
+    const v = options[o.key], rule = o.type === "choice" ? o.choices.find((c) => c.value === v) : o.type === "toggle" && v ? o : null;
+    if (!rule) continue;
+    const name = o.type === "choice" ? `${o.label}: ${rule.label}` : o.label;
+    if (rule.minPlayers && n < rule.minPlayers) return `${name} needs at least ${rule.minPlayers} players (bots count), and the lobby has ${n}.`;
+    if (rule.maxPlayers && n > rule.maxPlayers) return `${name} is for at most ${rule.maxPlayers} players (bots count), and the lobby has ${n}.`;
+  }
+  return null;
+}

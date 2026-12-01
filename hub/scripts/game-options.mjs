@@ -28,6 +28,7 @@ export function partySettings(id) {
       if (o.type === "toggle" && typeof o.default !== "boolean") problems.push(`${at}: a toggle's default is true or false`);
       if (o.type === "number" && !(Number.isFinite(o.default) && o.default >= (o.min ?? -Infinity) && o.default <= (o.max ?? Infinity))) problems.push(`${at}: number default must be within min and max`);
       if (o.when && !(list.some((x) => x.key === Object.keys(o.when)[0]))) problems.push(`${at}: "when" names an unknown option`);
+      for (const r of [o, ...(o.choices ?? [])]) for (const k of ["minPlayers", "maxPlayers"]) if (r[k] !== undefined && !(Number.isInteger(r[k]) && r[k] >= 1)) problems.push(`${at}: ${k} must be a whole number of players`);
     }
   };
   check(spec.options, "options", false);

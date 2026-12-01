@@ -37,9 +37,23 @@ function toast(text) {
 
 const seats = (p) => { const n = String(p).match(/\d+/g)?.map(Number) ?? []; return n.length ? [n[0], /\+\s*$/.test(p) ? Infinity : n[1] ?? n[0]] : [1, Infinity]; };
 // Whether a lobby of n people (plus the lobby's bots) can start g, and what to tell them when it cannot.
+// The same rule as the hub's optionsMisfit: a chosen setting that this many players can't use.
+function optionsMisfit(g, options, n) {
+  for (const o of g?.options ?? []) {
+    const v = options?.[o.key], rule = o.type === "choice" ? o.choices.find((c) => c.value === v) : o.type === "toggle" && v ? o : null;
+    if (!rule) continue;
+    const name = o.type === "choice" ? `${o.label}: ${rule.label}` : o.label;
+    if (rule.minPlayers && n < rule.minPlayers) return `${name} needs at least ${rule.minPlayers} players (bots count), and the lobby has ${n}.`;
+    if (rule.maxPlayers && n > rule.maxPlayers) return `${name} is for at most ${rule.maxPlayers} players (bots count), and the lobby has ${n}.`;
+  }
+  return null;
+}
+const sizeHint = (r) => (r.minPlayers && r.maxPlayers ? ` (${r.minPlayers}–${r.maxPlayers} players)` : r.minPlayers ? ` (${r.minPlayers}+ players)` : r.maxPlayers ? ` (up to ${r.maxPlayers} players)` : "");
 function fit(g, people) {
   const [min, max] = seats(g.players), bots = party?.bots ?? 0, n = people + bots;
   if (!g.party) return { ok: false, note: `${g.name} is not in lobbies yet. It still opens its own table in a new tab.` };
+  const misfit = party?.game === g.id ? optionsMisfit(g, party.options, n) : null;
+  if (misfit) return { ok: false, note: misfit };
   if (bots && !g.bots) return { ok: false, note: "Bots aren't supported for this game. Remove the bots from the lobby to play it." };
   if (n > max) return { ok: false, note: `Too many players. ${g.name} seats at most ${max} and the lobby has ${n}${bots ? ` counting ${bots} bot${bots > 1 ? "s" : ""}` : ""}, so the host needs to remove someone${bots ? " or a bot" : ""}.` };
   if (n < min && !g.bots) return { ok: false, note: `${g.name} needs at least ${min} players. Invite ${min - n} more.` };
@@ -301,13 +315,13 @@ function settingsPanel(g) {
     const off = host ? "" : "disabled", v = val[o.key];
     if (o.type === "toggle") return `<input type="checkbox" data-opt="${esc(o.key)}" ${v ? "checked" : ""} ${off}>`;
     if (o.type === "number") return `<input type="number" data-opt="${esc(o.key)}" value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ""} ${o.max != null ? `max="${o.max}"` : ""} step="${o.step ?? 1}" ${off}>`;
-    return `<select data-opt="${esc(o.key)}" ${off}>${o.choices.map((c, i) => `<option value="${i}" ${c.value === v ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select>`;
+    return `<select data-opt="${esc(o.key)}" ${off}>${o.choices.map((c, i) => `<option value="${i}" ${c.value === v ? "selected" : ""}>${esc(c.label + sizeHint(c))}</option>`).join("")}</select>`;
   };
   const taken = (c, value) => Object.entries(p.cosmetics ?? {}).some(([pid, picks]) => pid !== p.you && picks[c.key] === value);
   const look = (c) => `<div class="setting look"><span>${esc(c.label)}</span><div class="chips">${c.choices.map((x, i) => { const used = c.unique && taken(c, x.value); return `<button type="button" class="chip${mine[c.key] === x.value ? " on" : ""}" data-cos="${esc(c.key)}" data-i="${i}" ${used ? "disabled" : ""} aria-pressed="${mine[c.key] === x.value}" title="${esc(x.label)}${used ? " (taken)" : ""}">${x.swatch ? `<i style="background:${esc(x.swatch)}"></i>` : ""}${esc(x.label)}</button>`; }).join("")}</div></div>`;
   return `<section class="game-settings" aria-label="${esc(g.name)} settings">
     <h3 class="board-title">Settings</h3>${head}
-    ${shown.length ? `<div class="settings-grid">${shown.map((o) => `<label class="setting"><span>${esc(o.label)}${o.help ? `<small>${esc(o.help)}</small>` : ""}</span>${control(o)}</label>`).join("")}</div>` : `<p class="muted">${esc(g.name)} has no options to choose.</p>`}
+    ${shown.length ? `<div class="settings-grid">${shown.map((o) => `<label class="setting"><span>${esc(o.label + (o.type === "toggle" ? sizeHint(o) : ""))}${o.help ? `<small>${esc(o.help)}</small>` : ""}</span>${control(o)}</label>`).join("")}</div>` : `<p class="muted">${esc(g.name)} has no options to choose.</p>`}
     ${looks.length ? `<h4 class="mode-head">Your look</h4>${looks.map(look).join("")}` : ""}
     ${fitNote.note ? `<p class="fit-note${fitNote.ok ? "" : " warn"}" role="status">${esc(fitNote.note)}</p>` : ""}
   </section>`;

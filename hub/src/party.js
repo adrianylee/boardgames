@@ -2,7 +2,7 @@
 // and everyone on the roster gets a signed ticket that seats them in that game's own Worker. The host never changes;
 // if the host is gone for HOST_GRACE the party closes and someone makes a new one.
 import { sign, gameKey } from "../../shared/party/server.js";
-import { GAMES, fits, validValue, resolveOptions, resolveCosmetics } from "./games.js";
+import { GAMES, fits, validValue, resolveOptions, resolveCosmetics, optionsMisfit } from "./games.js";
 
 const HOST_GRACE = 30000;
 const TICKET_TTL = 12 * 3600 * 1000;
@@ -126,6 +126,8 @@ export class Party {
         if (bots && !g.bots) throw Error("Bots aren't supported for this game.");
         // A game that saves long-term progress keeps only accounts in it; guests are never saved anywhere.
         if (g.saves && roster.some((m) => !m.userId)) throw Error(`${g.name} saves progress, so everyone at the table needs an account. Guests can sign in or sit this one out.`);
+        const misfit = optionsMisfit(g, this.settings().options, roster.length + bots);
+        if (misfit) throw Error(`${misfit} Change the setting or the players first.`);
         if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
         const id = crypto.randomUUID(), code = letters(4), now = Date.now();
         const { options, cosmetics } = this.settings();

@@ -14,6 +14,10 @@ const origins = JSON.parse(vars.match(/^GAME_ORIGINS=(.+)$/m)[1]);
 const list = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, "../public/games.json"), "utf8"));
 // --seats-only stops after every ticket is redeemed, for games whose table socket speaks its own protocol.
 const seatsOnly = process.argv.includes("--seats-only");
+// --settings: the host sets every option to a non-default value and each player picks a non-default look; the lobby
+// must carry them and the game must still start by itself.
+const withSettings = process.argv.includes("--settings");
+const other = (o) => (o.type === "toggle" ? !o.default : o.type === "number" ? (o.default + (o.step ?? 1) <= (o.max ?? Infinity) ? o.default + (o.step ?? 1) : o.default - (o.step ?? 1)) : (o.choices.find((c) => c.value !== o.default) ?? o.choices[0]).value);
 const botsAt = process.argv.indexOf("--bots"), bots = botsAt > 0 ? Number(process.argv[botsAt + 1]) : 0;
 const only = process.argv.slice(2).filter((a, i, all) => !a.startsWith("--") && all[i - 1] !== "--bots");
 const targets = list.filter((g) => g.party && origins[g.id] && (!only.length || only.includes(g.id)) && (!bots || g.bots));
@@ -50,6 +54,13 @@ for (const g of targets) {
     await lobbies[0].until((m) => m.type === "state" && m.state.members.filter((x) => x.online).length === n, "everyone in the lobby");
     if (bots) lobbies[0].send({ type: "bots", n: bots });
     lobbies[0].send({ type: "pick", game: g.id });
+    if (withSettings) {
+      const wanted = Object.fromEntries((g.options ?? []).map((o) => [o.key, other(o)]));
+      for (const [key, value] of Object.entries(wanted)) lobbies[0].send({ type: "option", key, value });
+      lobbies.forEach((l, i) => { for (const c of g.cosmetics ?? []) l.send({ type: "cosmetic", key: c.key, value: c.choices[(i + 1) % c.choices.length].value }); });
+      const seen = await lobbies[0].until((m) => m.type === "state" && Object.entries(wanted).every(([k, v]) => m.state.options?.[k] === v), "the lobby to hold the chosen settings");
+      if (!seen) throw Error("settings not held");
+    }
     lobbies[0].send({ type: "start" });
     const frames = await Promise.all(lobbies.map((l) => l.until((m) => m.type === "state" && m.state.match?.ticket, "a ticket")));
     const err = lobbies[0].frames.find((m) => m.type === "error");
