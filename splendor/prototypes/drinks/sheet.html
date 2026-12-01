@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Gilded Bar card sheet</title>
+<link rel="stylesheet" href="style.css">
+<style>html,body{overflow:auto;height:auto}body{background:#2a1a12}#sheet{display:flex;flex-wrap:wrap;gap:10px;padding:12px;width:1500px}h2{flex-basis:100%;margin:6px 0 0;font:900 18px var(--hf);color:var(--brass)}#tip{display:none}</style></head>
+<body><div id="sheet"></div>
+<script type="module">
+import { createGame } from '../../src/engine.js';
+import { loadTheme, THEME, cardHtml, nobleHtml, chip, icon } from './cardview.js';
+await loadTheme();
+const state = createGame({ players: ['a', 'b', 'c'], seed: 1, mode: 'standard', nobles: THEME.nobles });
+const defs = Object.values(state.cardDefinitions);
+let html = `<h2>Spirits</h2><div style="display:flex;gap:10px">${['black','white','red','blue','green','gold'].map(c => `<div class="spirit-key" data-c="${c}" style="display:flex;flex-direction:column;align-items:center;gap:2px;font:700 12px var(--bf)"><span class="coin" style="--cs:54px;--c:var(--c-${c});--rim:var(--rim-${c});--ink:var(--ink-${c})">${icon(c)}</span>${THEME.spirits[c].name}</div>`).join('')}</div><h2>Patrons</h2>`;
+html += Object.values(state.nobleDefinitions).map(d => nobleHtml(d)).join('');
+for (const t of [1, 2, 3]) {
+  html += `<h2>Tier ${t}</h2>` + defs.filter(d => d.tier === t).map(d => cardHtml(d)).join('');
+}
+document.getElementById('sheet').innerHTML = html;
+document.body.dataset.ready = '1';
+</script></body></html>

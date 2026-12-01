@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heat Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#08081a; --panel:#1c2148; --hi:#4a54a8; --lo:#0c0f2a; --text:#f4f0e0;
+  --yel:#ffd23f; --red:#e8382c; --org:#ff8a1c; --grn:#5bd15b; --cyan:#3fd8f2; --mag:#c04fe0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--text);font-family:'VT323',monospace;font-size:20px;user-select:none}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#game{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:35}
+.h{font-family:'Press Start 2P',monospace}
+.px{background:var(--panel);border:3px solid var(--ink);box-shadow:inset 3px 3px 0 var(--hi),inset -3px -3px 0 var(--lo),4px 4px 0 rgba(0,0,0,.55);border-radius:0}
+.btn{font-family:'Press Start 2P',monospace;font-size:11px;color:var(--ink);background:var(--yel);border:3px solid var(--ink);padding:9px 12px;cursor:pointer;
+  box-shadow:inset -3px -3px 0 #c99a10,inset 3px 3px 0 #fff3b0,0 4px 0 var(--ink);position:relative;top:0;transition:none}
+.btn:hover{filter:brightness(1.08)}
+.btn:active,.btn.press{top:3px;box-shadow:inset -3px -3px 0 #c99a10,inset 3px 3px 0 #fff3b0,0 1px 0 var(--ink)}
+.btn.alt{background:#8fa0ff;box-shadow:inset -3px -3px 0 #5162c2,inset 3px 3px 0 #d2d9ff,0 4px 0 var(--ink)}
+.btn.red{background:var(--red);color:#fff;box-shadow:inset -3px -3px 0 #8f1a12,inset 3px 3px 0 #ff9a8f,0 4px 0 var(--ink)}
+.btn.on{background:var(--grn);box-shadow:inset -3px -3px 0 #2c8a2c,inset 3px 3px 0 #c4ffc4,0 4px 0 var(--ink)}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:default}
+.mini{font-size:9px;padding:6px 8px}
+#ui{position:fixed;inset:0;pointer-events:none;z-index:10}
+#ui > *{pointer-events:auto}
+.hidden{display:none!important}
+
+/* top HUD */
+#hudL{position:absolute;left:10px;top:10px;padding:8px 12px;display:flex;gap:16px}
+.stat{display:flex;flex-direction:column;align-items:flex-start}
+.stat b{font-family:'Press Start 2P';font-size:8px;color:#9aa4ff;letter-spacing:1px}
+.stat span{font-family:'Press Start 2P';font-size:16px;color:var(--yel);text-shadow:2px 2px 0 var(--ink);margin-top:4px}
+#hudC{position:absolute;left:50%;top:10px;transform:translateX(-50%);padding:6px 10px;display:flex;align-items:center;gap:10px;min-width:300px;justify-content:center}
+.sign{width:34px;height:34px;background:#fff;border:3px solid var(--red);display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P';font-size:14px;color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+#hudC .nm{font-family:'Press Start 2P';font-size:10px;color:#fff}
+#hudC .ds{font-size:20px;color:#cfd6ff}
+#hudR{position:absolute;right:10px;top:10px;display:flex;gap:6px}
+#ticker{position:absolute;left:50%;top:66px;transform:translateX(-50%);padding:5px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+#steps{display:flex;gap:3px}
+.step{font-family:'Press Start 2P';font-size:7px;padding:4px 5px;background:#0c0f2a;color:#59609c;border:2px solid var(--ink)}
+.step.on{background:var(--yel);color:var(--ink);animation:blink .5s steps(2) infinite}
+@keyframes blink{50%{background:#fff}}
+#msg{font-size:20px;color:#9ef59e;height:20px;white-space:nowrap;max-width:620px;overflow:hidden}
+#msg::before{content:'> '}
+
+#stand{position:absolute;right:10px;top:62px;width:214px;padding:8px}
+#stand h3{margin:0 0 6px;font-family:'Press Start 2P';font-size:9px;color:var(--yel)}
+.row{display:flex;align-items:center;gap:6px;padding:3px 4px;margin-bottom:3px;background:#12163a;border:2px solid var(--ink);position:relative;transition:transform .2s steps(3)}
+.row.act{background:#2e3570;animation:rowblink .6s steps(2) infinite}
+@keyframes rowblink{50%{border-color:var(--yel)}}
+.row .pl{font-family:'Press Start 2P';font-size:10px;width:22px;color:var(--yel)}
+.row .ch{width:22px;height:22px}
+.row .nm{flex:1;font-size:19px;line-height:16px}
+.row .nm small{display:block;font-size:15px;color:#8f98d8}
+.row .bk{display:flex;gap:1px}
+.row .bk i{width:6px;height:9px;background:#2f4fd0;border:1px solid #000;animation:slidein .25s steps(3)}
+@keyframes slidein{from{transform:translateX(30px);opacity:0}}
+.row.fin{opacity:.8}
+.row .flag{font-family:'Press Start 2P';font-size:8px;color:#000;background:repeating-conic-gradient(#fff 0 25%,#000 0 50%) 0 0/6px 6px;padding:2px;color:transparent;width:16px;height:12px}
+
+/* reveal strip */
+#reveal{position:absolute;left:50%;bottom:206px;transform:translateX(-50%);padding:8px 10px;display:flex;align-items:center;gap:8px;min-height:64px}
+#reveal .who{font-family:'Press Start 2P';font-size:9px;writing-mode:vertical-rl;transform:rotate(180deg)}
+#reveal .cards{display:flex;gap:5px;align-items:center}
+#reveal .tot{font-family:'Press Start 2P';font-size:20px;color:var(--yel);text-shadow:3px 3px 0 var(--ink);margin-left:6px}
+#reveal .sep{font-family:'Press Start 2P';font-size:8px;color:#9aa4ff}
+
+/* cards */
+.card{width:58px;height:84px;background:#f4ecd8;border:3px solid var(--ink);position:relative;flex:none;
+  box-shadow:inset -3px -3px 0 #c9b98f,inset 3px 3px 0 #fff,0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;flex-direction:column;cursor:pointer;
+  transition:transform .12s steps(3), filter .1s}
+.card .n{font-family:'Press Start 2P';font-size:26px;color:var(--c,#222);text-shadow:3px 3px 0 var(--ink)}
+.card .cn{position:absolute;left:4px;top:4px;font-family:'Press Start 2P';font-size:8px;color:var(--c,#222)}
+.card .cn2{position:absolute;right:4px;bottom:4px;font-family:'Press Start 2P';font-size:8px;color:var(--c,#222);transform:rotate(180deg)}
+.card .lb{font-family:'Press Start 2P';font-size:6px;color:#fff;margin-top:6px;letter-spacing:1px}
+.card .pip{display:flex;gap:2px;margin-top:6px}.card .pip i{width:5px;height:5px;background:var(--c)}
+.card.v1{--c:#2e9b4f}.card.v2{--c:#1f8fd0}.card.v3{--c:#e07b12}.card.v4{--c:#d8342b}
+.card.k-upgrade{--c:#b8860b;background:#fff4c2;box-shadow:inset -3px -3px 0 #e0b84a,inset 3px 3px 0 #fffbe6,0 4px 0 var(--ink)}
+.card.k-stress{background:#7a3fc8;box-shadow:inset -3px -3px 0 #4b1f88,inset 3px 3px 0 #b48af0,0 4px 0 var(--ink)}
+.card.k-stress .n{color:#fff}
+.card.k-heat{background:#a3221a;box-shadow:inset -3px -3px 0 #5e0f0a,inset 3px 3px 0 #ff7a5e,0 4px 0 var(--ink);cursor:not-allowed}
+.card.k-heat img{width:28px;image-rendering:pixelated;animation:flick .25s steps(2) infinite}
+.card.back{background:#2f4fd0 repeating-conic-gradient(#3b5ff0 0 25%,#2340b0 0 50%) 0 0/12px 12px;box-shadow:inset -3px -3px 0 #16287a,inset 3px 3px 0 #7d95ff,0 4px 0 var(--ink)}
+.card.back > *{visibility:hidden}
+.card.sm{width:40px;height:58px}.card.sm .n{font-size:16px}.card.sm .cn,.card.sm .cn2{display:none}.card.sm .lb{font-size:5px}.card.sm img{width:20px}
+.card.sel{transform:translateY(-20px);animation:bounce .45s steps(5)}
+@keyframes bounce{0%{transform:translateY(0)}40%{transform:translateY(-28px)}70%{transform:translateY(-16px)}100%{transform:translateY(-20px)}}
+.card.cur::after{content:'';position:absolute;left:50%;bottom:-16px;transform:translateX(-50%);border:6px solid transparent;border-bottom-color:var(--yel);border-top:none;width:0;height:0;animation:blinko .5s steps(2) infinite}
+@keyframes blinko{50%{opacity:0}}
+.card.dim{filter:brightness(.45) grayscale(.6);cursor:default}
+.card.cool{outline:3px solid var(--cyan);animation:pulse .5s steps(2) infinite}
+@keyframes pulse{50%{outline-color:#fff}}
+.card.disc{transform:translateY(-12px) rotate(-6deg);filter:grayscale(.8)}
+.card.disc::before{content:'X';position:absolute;font-family:'Press Start 2P';font-size:30px;color:var(--red);text-shadow:2px 2px 0 #000;z-index:2}
+.card.deal{animation:deal .35s steps(5) both}
+@keyframes deal{from{transform:translate(-160px,40px) rotate(-30deg);opacity:0}}
+.card.flipin{animation:flipin .3s steps(4) both}
+@keyframes flipin{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.card.lost{filter:grayscale(1) brightness(.6);transform:rotate(8deg) scale(.9)}
+.slot{width:40px;height:58px;border:3px solid var(--ink);background:#111;display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P';font-size:16px;color:var(--yel);
+  box-shadow:inset 0 8px 0 #000,inset 0 -8px 0 #000,0 4px 0 var(--ink);overflow:hidden}
+.slot span{display:block;animation:roll .08s steps(2) infinite}
+@keyframes roll{from{transform:translateY(-14px)}to{transform:translateY(14px)}}
+@keyframes flick{50%{transform:scaleX(-1)}}
+
+/* dock */
+#dock{position:absolute;left:10px;right:10px;bottom:10px;display:flex;gap:10px;align-items:stretch;height:184px}
+#dock > .px{padding:8px}
+.lbl{font-family:'Press Start 2P';font-size:8px;color:#9aa4ff;margin-bottom:6px;letter-spacing:1px}
+#shiftBox{width:150px;display:flex;flex-direction:column;align-items:center}
+#gate{position:relative;width:120px;height:120px;background:#0b0d22;border:3px solid var(--ink);box-shadow:inset 3px 3px 0 #000,inset -2px -2px 0 #2a3070}
+#gate .ln{position:absolute;background:#3a3f70}
+#gate .gs{position:absolute;width:30px;height:24px;margin:-12px 0 0 -15px;font-family:'Press Start 2P';font-size:10px;color:#6e76b8;display:flex;align-items:flex-start;justify-content:center;cursor:pointer;padding-top:2px}
+#gate .gs.ok{color:#fff}#gate .gs.no{color:#2c3060;cursor:not-allowed}
+#gate .gs.cost::after{content:'';position:absolute;right:-6px;top:-4px;width:10px;height:12px;background:var(--flame) center/contain no-repeat;image-rendering:pixelated}
+#knob{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;background:var(--red);border:3px solid var(--ink);box-shadow:inset -3px -3px 0 #8f1a12,inset 3px 3px 0 #ff9a8f;pointer-events:none;z-index:2}
+#gearNum{font-family:'Press Start 2P';font-size:10px;margin-top:8px;color:var(--yel)}
+#heatBox{width:200px;display:flex;flex-direction:column}
+#heatBar{display:flex;gap:3px;padding:4px;background:#0b0d22;border:3px solid var(--ink)}
+.seg{width:22px;height:34px;background:#1a1d3a;border:2px solid #000;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.seg.on{background:linear-gradient(#ff5a1c 0 30%,#d8261c 30% 100%);box-shadow:inset 2px 2px 0 #ffb070}
+.seg.on img{width:16px;image-rendering:pixelated;margin-bottom:6px;animation:flick .3s steps(2) infinite}
+#heatTxt{font-size:19px;margin-top:6px;line-height:19px}
+#heatTxt b{color:var(--org)}
+#piles{display:flex;gap:10px;margin-top:6px}
+.pile{width:40px;height:52px;border:2px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:'Press Start 2P';font-size:9px;color:#fff;position:relative}
+.pile small{position:absolute;bottom:-16px;font-family:'VT323';font-size:15px;color:#9aa4ff}
+#deckPile{background:#2f4fd0 repeating-conic-gradient(#3b5ff0 0 25%,#2340b0 0 50%) 0 0/10px 10px}
+#discPile{background:#3a2a2a}
+#handBox{flex:1;display:flex;flex-direction:column;min-width:0}
+#hand{display:flex;gap:6px;align-items:flex-end;justify-content:center;flex:1;padding-top:22px}
+@media (max-width:1150px){#hand .card+.card{margin-left:-26px}#hand{gap:0}#actBox{width:240px!important}#heatBox{width:170px!important}.seg{width:18px}}
+@media (max-width:900px){#hand .card+.card{margin-left:-36px}#stand{width:180px}}
+#actBox{width:290px;display:flex;flex-direction:column;gap:6px}
+#actTitle{font-family:'Press Start 2P';font-size:10px;color:var(--yel)}
+#actBody{font-size:19px;line-height:20px;flex:1;overflow:hidden}
+#actBody .warn{color:var(--red);animation:blinko .5s steps(2) infinite}
+#actBody .good{color:var(--grn)}
+#actBody .k{color:#cfd6ff}
+#actBtns{display:flex;gap:6px;flex-wrap:wrap}
+.stepper{display:inline-flex;align-items:center;gap:6px}
+.stepper b{font-family:'Press Start 2P';font-size:14px;color:var(--cyan);min-width:20px;text-align:center}
+
+/* banner / pops */
+#banner{position:fixed;left:0;right:0;top:40%;text-align:center;z-index:20;pointer-events:none;font-family:'Press Start 2P';font-size:44px;color:var(--yel);
+  text-shadow:4px 4px 0 var(--ink),-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),0 0 0 #000}
+#banner.show{animation:bannerin 1.3s steps(12) forwards}
+#banner.red{color:var(--red)}#banner.grn{color:var(--grn)}#banner.cy{color:var(--cyan)}
+@keyframes bannerin{0%{transform:translateX(-110vw) skewX(-20deg)}18%{transform:translateX(0) skewX(-12deg)}25%,75%{transform:scale(1.08) skewX(-12deg)}100%{transform:translateX(110vw) skewX(-20deg)}}
+.pop{position:fixed;z-index:15;pointer-events:none;font-family:'Press Start 2P';font-size:12px;color:#fff;text-shadow:2px 2px 0 var(--ink),-1px -1px 0 var(--ink);transform:translate(-50%,-100%);animation:popup 1.2s steps(10) forwards;white-space:nowrap}
+.pop.red{color:var(--red)}.pop.yel{color:var(--yel)}.pop.cy{color:var(--cyan)}.pop.grn{color:var(--grn)}.pop.org{color:var(--org)}
+@keyframes popup{0%{margin-top:6px;opacity:0}15%{margin-top:-6px;opacity:1}80%{opacity:1}100%{margin-top:-34px;opacity:0}}
+.fly{position:fixed;z-index:25;pointer-events:none;image-rendering:pixelated}
+#lights{position:fixed;left:50%;top:32%;transform:translateX(-50%);z-index:22;display:flex;gap:14px;padding:14px 18px}
+#lights i{width:40px;height:40px;background:#300;border:3px solid #000;box-shadow:inset 3px 3px 0 #500}
+#lights i.r{background:var(--red);box-shadow:inset 3px 3px 0 #ff9a8f,0 0 18px #f00}
+#lights i.g{background:var(--grn);box-shadow:inset 3px 3px 0 #c4ffc4,0 0 18px #0f0}
+
+/* overlays */
+.ov{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;flex-direction:column}
+#title{background:radial-gradient(ellipse at center,rgba(5,6,20,.25),rgba(5,6,20,.85))}
+.logo{font-family:'Press Start 2P';font-size:min(16vw,130px);line-height:1;letter-spacing:6px;
+  color:var(--yel);text-shadow:0 6px 0 var(--org),0 12px 0 var(--red),0 18px 0 #7a1010,6px 24px 0 #000,-4px -4px 0 #000,4px -4px 0 #000,-4px 4px 0 #000;
+  animation:logo 2.4s steps(8) infinite;transform:skewX(-10deg)}
+@keyframes logo{50%{transform:skewX(-10deg) translateY(-6px)}}
+.sub{font-family:'Press Start 2P';font-size:14px;color:#fff;margin-top:40px;text-shadow:3px 3px 0 #000;letter-spacing:3px}
+.press{font-family:'Press Start 2P';font-size:18px;color:#fff;margin-top:50px;animation:blinko .8s steps(2) infinite;text-shadow:3px 3px 0 #000;cursor:pointer}
+.copy{position:absolute;bottom:20px;font-size:18px;color:#8f98d8}
+.panel{padding:22px 28px;min-width:420px;max-width:680px}
+.panel h2{font-family:'Press Start 2P';font-size:16px;color:var(--yel);margin:0 0 18px;text-shadow:3px 3px 0 #000}
+.opt{display:flex;align-items:center;gap:10px;margin:14px 0}
+.opt .k{font-family:'Press Start 2P';font-size:10px;width:110px}
+.chip{font-family:'Press Start 2P';font-size:12px;width:40px;height:40px;border:3px solid var(--ink);background:#12163a;color:#8f98d8;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.chip.on{background:var(--yel);color:var(--ink);animation:bounce2 .3s steps(3)}
+@keyframes bounce2{50%{transform:translateY(-6px)}}
+.grid{display:flex;gap:6px;margin:10px 0 18px}
+#help .panel{font-size:20px;line-height:22px}
+#help li{margin:6px 0}
+#help b{color:var(--yel)}
+#podium{background:rgba(5,6,20,.72)}
+#peds{display:flex;align-items:flex-end;gap:14px;margin:26px 0 18px}
+.ped{display:flex;flex-direction:column;align-items:center;width:130px}
+.ped canvas{width:80px;height:80px;animation:hop 1s steps(4) infinite}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.ped .blk{width:100%;border:3px solid var(--ink);display:flex;align-items:flex-start;justify-content:center;font-family:'Press Start 2P';font-size:26px;color:var(--ink);padding-top:10px;box-shadow:inset 4px 4px 0 rgba(255,255,255,.5),inset -4px -4px 0 rgba(0,0,0,.25)}
+.ped .nm{font-family:'Press Start 2P';font-size:10px;margin:8px 0}
+.ped.p1 .blk{height:130px;background:var(--yel)}.ped.p2 .blk{height:90px;background:#d7dbe8}.ped.p3 .blk{height:60px;background:#d08a4a}
+#rest{font-size:20px;color:#cfd6ff;margin-bottom:18px}
+
+#crt{position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0 2px,rgba(0,0,0,.22) 2px 3px),radial-gradient(ellipse at center,rgba(0,0,0,0) 55%,rgba(0,0,0,.55) 100%);
+  animation:crtf .12s steps(2) infinite}
+@keyframes crtf{50%{opacity:.92}}
+#crt::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,0,0,.03) 0 1px,rgba(0,255,0,.03) 1px 2px,rgba(0,0,255,.03) 2px 3px)}
+#skipBtn{position:absolute;left:50%;top:124px;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="ui" class="hidden">
+  <div id="hudL" class="px">
+    <div class="stat"><b>LAP</b><span id="sLap">1/1</span></div>
+    <div class="stat"><b>POS</b><span id="sPos">1/4</span></div>
+    <div class="stat"><b>ROUND</b><span id="sRound">1</span></div>
+  </div>
+  <div id="hudC" class="px"><div class="sign" id="cLim">5</div><div><div class="nm" id="cName">OASIS</div><div class="ds" id="cDist">4 spaces ahead</div></div></div>
+  <div id="hudR">
+    <button class="btn alt mini" id="bHelp" title="How to play (H)">?</button>
+    <button class="btn alt mini" id="bFF" title="Fast forward (F)">1X</button>
+    <button class="btn alt mini" id="bCrt" title="CRT (C)">CRT</button>
+    <button class="btn alt mini" id="bSnd" title="Sound (M)">SND</button>
+  </div>
+  <div id="ticker" class="px"><div id="steps"></div><div id="msg">GET READY</div></div>
+  <div id="stand" class="px"><h3>STANDINGS</h3><div id="rows"></div></div>
+  <div id="reveal" class="px hidden"><div class="who" id="rvWho">YOU</div><div class="cards" id="rvCards"></div></div>
+  <button id="skipBtn" class="btn red hidden">SKIP TO RESULTS</button>
+  <div id="dock">
+    <div id="shiftBox" class="px"><div class="lbl">SHIFTER</div><div id="gate"></div><div id="gearNum">GEAR 1</div></div>
+    <div id="heatBox" class="px"><div class="lbl">ENGINE HEAT</div><div id="heatBar"></div><div id="heatTxt"></div>
+      <div id="piles"><div class="pile" id="deckPile">0<small>DECK</small></div><div class="pile" id="discPile">0<small>DISCARD</small></div></div></div>
+    <div id="handBox" class="px"><div class="lbl" id="handLbl">HAND</div><div id="hand"></div></div>
+    <div id="actBox" class="px"><div id="actTitle">WAIT</div><div id="actBody"></div><div id="actBtns"></div></div>
+  </div>
+</div>
+
+<div id="banner"></div>
+<div id="lights" class="px hidden"><i></i><i></i><i></i><i></i><i></i></div>
+
+<div id="title" class="ov">
+  <div class="logo">HEAT</div>
+  <div class="sub">PEDAL TO THE METAL</div>
+  <div class="press" id="pressStart">PRESS START</div>
+  <div class="copy">ENTER / CLICK &middot; ORIGINAL PROTOTYPE ART</div>
+</div>
+
+<div id="setup" class="ov hidden">
+  <div class="panel px">
+    <h2>RACE SETUP</h2>
+    <div class="opt"><div class="k">DRIVERS</div><div class="grid" id="optP"></div></div>
+    <div class="opt"><div class="k">LAPS</div><div class="grid" id="optL"></div></div>
+    <div style="font-size:18px;color:#8f98d8;margin-bottom:14px">You drive the red car. The rest are bots.<br>&larr;&rarr; drivers &middot; &uarr;&darr; laps &middot; ENTER to race</div>
+    <div style="display:flex;gap:10px"><button class="btn" id="bGo">START RACE</button><button class="btn alt" id="bHow">HOW TO PLAY</button></div>
+  </div>
+</div>
+
+<div id="help" class="ov hidden">
+  <div class="panel px">
+    <h2>HOW TO PLAY</h2>
+    <ul style="padding-left:20px;margin:0">
+      <li><b>SHIFT</b> up or down 1 gear free (keys 1-4). Two gears costs 1 Heat.</li>
+      <li><b>PLAY</b> as many cards as your gear. Their total is your speed. Stress cards flip the deck until a speed card shows.</li>
+      <li><b>CORNERS</b> have a speed limit sign. Every point over costs 1 Heat from your engine. Can't pay? <b>SPIN OUT</b>: back before the corner, gear 1, stress in hand.</li>
+      <li><b>REACT</b>: in gear 1 or 2 cool Heat cards from hand back to the engine. <b>BOOST</b>: pay 1 Heat, flip for extra speed.</li>
+      <li><b>SLIPSTREAM</b>: end next to or just behind a car and you may jump 2 more spaces.</li>
+      <li>Last place gets <b>ADRENALINE</b>: +1 space and +1 cooldown.</li>
+      <li>Heat cards clog your hand. Too many and you can't play a full gear.</li>
+    </ul>
+    <div style="margin-top:14px;font-size:18px;color:#8f98d8">Keys: 1-4 gear &middot; &larr;&rarr; cursor &middot; SPACE/&uarr; pick &middot; ENTER confirm &middot; B boost &middot; Y/N slip &middot; F fast &middot; C crt &middot; M mute</div>
+    <div style="margin-top:14px"><button class="btn" id="bHelpX">GOT IT</button></div>
+  </div>
+</div>
+
+<div id="podium" class="ov hidden">
+  <div class="logo" style="font-size:44px">FINISH!</div>
+  <div id="peds"></div>
+  <div id="rest"></div>
+  <div style="display:flex;gap:10px"><button class="btn" id="bRematch">REMATCH</button><button class="btn alt" id="bMenu">MENU</button></div>
+</div>
+
+<canvas id="fx"></canvas>
+<div id="crt"></div>
+
+<script type="module">
+import * as H from './heat.js';
+
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+// ---------- sprites ----------
+function sprite(rows, pal) {
+  const c = document.createElement('canvas');
+  c.width = rows[0].length; c.height = rows.length;
+  const g = c.getContext('2d');
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+const FLAME_ROWS = ['...r...', '..rr...', '..ror..', '.roor..', '.royor.', 'rooyorr', 'royyyor', 'royyyor', '.ryyyr.', '..rrr..'];
+const FLAME_PAL = {r: '#d8261c', o: '#ff8a1c', y: '#ffe14a'};
+const flameCanvas = sprite(FLAME_ROWS, FLAME_PAL);
+const FLAME = flameCanvas.toDataURL();
+document.documentElement.style.setProperty('--flame', `url(${FLAME})`);
+
+const CAR = [
+  '..kkk......kkk..',
+  'ddkkkbbbbbbkkkb.',
+  'ddbbllbbggbbbbbb',
+  'dbbwwbbgggbbwwbb',
+  'dbbwwbbgggbbwwbb',
+  'ddbbbbbbggbbbbbb',
+  'ddkkkbbbbbbkkkb.',
+  '..kkk......kkk..',
+];
+const shade = (hex, f) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = s => clamp(Math.round(((n >> s) & 255) * f), 0, 255);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+};
+const lighten = (hex, a) => {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = s => Math.round(((n >> s) & 255) + (255 - ((n >> s) & 255)) * a);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+};
+const spriteCache = {};
+function carSprites(color) {
+  if (spriteCache[color]) return spriteCache[color];
+  const pal = {k: '#111118', b: color, d: shade(color, .55), l: lighten(color, .45), g: '#1a2448', w: '#f4f4f4'};
+  const out = [];
+  for (let k = 0; k < 16; k++) {
+    const th = k * Math.PI * 2 / 16, co = Math.cos(th), si = Math.sin(th);
+    const c = document.createElement('canvas'); c.width = c.height = 20;
+    const s = document.createElement('canvas'); s.width = s.height = 20;
+    const g = c.getContext('2d'), gs = s.getContext('2d');
+    gs.fillStyle = 'rgba(0,0,0,.38)';
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 20; x++) {
+      const dx = x + .5 - 10, dy = y + .5 - 10;
+      const sx = Math.floor(co * dx + si * dy + 8), sy = Math.floor(-si * dx + co * dy + 4);
+      if (sx < 0 || sy < 0 || sx >= 16 || sy >= 8) continue;
+      const ch = CAR[sy][sx];
+      if (!pal[ch]) continue;
+      g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1);
+      gs.fillRect(x, y, 1, 1);
+    }
+    out.push({c, s});
+  }
+  return spriteCache[color] = out;
+}
+const dirIndex = canvasAngle => ((Math.round(canvasAngle / (Math.PI * 2 / 16)) % 16) + 16) % 16;
+
+const FONT = {'0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111', '4': '101101111001001',
+  '5': '111100111001111', '6': '111100111101111', '7': '111001001001001', '8': '111101111101111', '9': '111101111001111', 'P': '111101111100100', '!': '010010010000010'};
+function pxText(g, str, x, y, s, col) {
+  g.fillStyle = col;
+  [...str].forEach((ch, i) => {
+    const f = FONT[ch]; if (!f) return;
+    for (let j = 0; j < 15; j++) if (f[j] === '1') g.fillRect(x + i * 4 * s + (j % 3) * s, y + Math.floor(j / 3) * s, s, s);
+  });
+}
+
+// ---------- track world ----------
+const S = 26, MARGIN = 2.6, TW = 25, KW = 3;
+const track = H.buildTrack();
+const L = track.length;
+const B = track.bounds;
+const WW = Math.ceil((B.maxX - B.minX + 2 * MARGIN) * S), WH = Math.ceil((B.maxY - B.minY + 2 * MARGIN) * S);
+const wx = x => (x - B.minX + MARGIN) * S, wy = y => (B.maxY - y + MARGIN) * S;
+const SAMPLES = [];
+for (let d = 0; d < L; d += 0.05) { const p = track.at(d); SAMPLES.push({x: wx(p.x), y: wy(p.y), a: p.angle, d}); }
+const angDiff = (a, b) => { let x = a - b; while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return x; };
+const curvy = d => Math.abs(angDiff(track.at(d + .35).angle, track.at(d - .35).angle)) > 0.12;
+const distToTrack = (x, y) => { let m = 1e9; for (const s of SAMPLES) { const v = (s.x - x) ** 2 + (s.y - y) ** 2; if (v < m) m = v; } return Math.sqrt(m); };
+// pixel-space pose: tangent t, right-hand normal n (on screen)
+function pxPose(d, lat = 0) {
+  const c = track.at(d);
+  const x = c.x - Math.sin(c.angle) * lat, y = c.y + Math.cos(c.angle) * lat;
+  return {x: wx(x), y: wy(y), a: c.angle, tx: Math.cos(c.angle), ty: -Math.sin(c.angle)};
+}
+const spotLat = s => s === 0 ? -0.22 : 0.22;
+
+let seedN = 1234567;
+const srand = () => { seedN = (seedN * 1103515245 + 12345) & 0x7fffffff; return seedN / 0x7fffffff; };
+
+const world = document.createElement('canvas'); world.width = WW; world.height = WH;
+const skid = document.createElement('canvas'); skid.width = WW; skid.height = WH;
+const skidG = skid.getContext('2d');
+const billboards = [], palms = [], people = [];
+let stand = null;
+
+function buildWorld() {
+  const g = world.getContext('2d', {willReadFrequently: true});
+  const G1 = '#46a641', G2 = '#3d9638';
+  for (let y = 0; y < WH; y += 4) for (let x = 0; x < WW; x += 4) {
+    g.fillStyle = (Math.floor((x + y) / 24) % 2) ? G1 : G2; g.fillRect(x, y, 4, 4);
+  }
+  const path = () => { g.beginPath(); SAMPLES.forEach((s, i) => i ? g.lineTo(s.x, s.y) : g.moveTo(s.x, s.y)); g.closePath(); };
+  g.lineJoin = g.lineCap = 'round';
+  // sandy runoff on corners
+  g.strokeStyle = '#e2c47a'; g.lineWidth = TW + 2 * KW + 14;
+  for (let d = 0; d < L; d += 0.1) if (curvy(d)) {
+    const a = pxPose(d), b = pxPose(d + 0.12);
+    g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  }
+  g.strokeStyle = '#2f7a2c'; g.lineWidth = TW + 2 * KW + 4; path(); g.stroke();
+  g.lineCap = 'butt';
+  let k = 0;
+  for (let d = 0; d < L; d += 0.25, k++) {
+    const a = pxPose(d), b = pxPose(d + 0.26);
+    g.strokeStyle = curvy(d) ? (k % 2 ? '#d8342b' : '#f2f2f2') : '#34343c';
+    g.lineWidth = TW + 2 * KW; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke();
+  }
+  g.lineCap = 'round';
+  g.strokeStyle = '#5a5a64'; g.lineWidth = TW; path(); g.stroke();
+
+  // quantize blended pixels to the palette with Bayer dithering, so edges read as 16-bit dither
+  const PAL = ['#46a641', '#3d9638', '#2f7a2c', '#34343c', '#5a5a64', '#d8342b', '#f2f2f2', '#e2c47a', '#c9a85c'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const img = g.getImageData(0, 0, WW, WH), px = img.data;
+  const exact = new Set(PAL.map(p => p.join()));
+  for (let i = 0; i < px.length; i += 4) {
+    const key = px[i] + ',' + px[i + 1] + ',' + px[i + 2];
+    if (exact.has(key)) continue;
+    const p = i / 4, x = p % WW, y = (p / WW) | 0;
+    const o = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 70;
+    let best = 0, bd = 1e9;
+    PAL.forEach((c, j) => { const dd = (c[0] - px[i] - o) ** 2 + (c[1] - px[i + 1] - o) ** 2 + (c[2] - px[i + 2] - o) ** 2; if (dd < bd) { bd = dd; best = j; } });
+    px[i] = PAL[best][0]; px[i + 1] = PAL[best][1]; px[i + 2] = PAL[best][2]; px[i + 3] = 255;
+  }
+  // asphalt grain and flowers on grass
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i] === 0x5a && px[i + 1] === 0x5a) {
+      const r = srand();
+      if (r < .07) { px[i] = 0x50; px[i + 1] = 0x50; px[i + 2] = 0x5a; } else if (r < .09) { px[i] = 0x68; px[i + 1] = 0x68; px[i + 2] = 0x72; }
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const isGrass = (x, y) => { const i = (y * WW + x) * 4; return x < WW && y < WH && px[i + 1] > 140 && px[i] < 80; };
+  const FL = ['#ffe14a', '#ff6fa8', '#ffffff', '#8fd0ff'];
+  for (let ty = 0; ty < WH; ty += 14) for (let tx = 0; tx < WW; tx += 14) {
+    if (srand() > .45) continue;
+    const x = tx + Math.floor(srand() * 10), y = ty + Math.floor(srand() * 10);
+    if (!isGrass(x, y) || !isGrass(x + 2, y + 2) || distToTrack(x, y) < TW / 2 + 8) continue;
+    if (srand() < .4) { g.fillStyle = '#2f7a2c'; g.fillRect(x, y + 1, 1, 2); g.fillRect(x + 2, y, 1, 3); g.fillRect(x + 1, y + 1, 1, 2); continue; }
+    g.fillStyle = pick(FL); g.fillRect(x + 1, y, 1, 1); g.fillRect(x, y + 1, 1, 1); g.fillRect(x + 2, y + 1, 1, 1); g.fillRect(x + 1, y + 2, 1, 1);
+    g.fillStyle = '#ffb000'; g.fillRect(x + 1, y + 1, 1, 1);
+  }
+  // space boundaries: dashed lines across the asphalt
+  for (let i = 0; i < L; i++) {
+    const p = pxPose(i), nx = -p.ty, ny = p.tx;
+    g.fillStyle = 'rgba(235,235,235,.55)';
+    for (let s = -TW / 2 + 2; s <= TW / 2 - 2; s += 2) g.fillRect(Math.round(p.x + nx * s), Math.round(p.y + ny * s), 1, 1);
+  }
+  // corner lines in yellow
+  for (const c of track.corners) {
+    const p = pxPose(c.line), nx = -p.ty, ny = p.tx;
+    g.fillStyle = '#ffd23f';
+    for (let s = -TW / 2; s <= TW / 2; s += 1) { g.fillRect(Math.round(p.x + nx * s), Math.round(p.y + ny * s), 1, 1); g.fillRect(Math.round(p.x + nx * s + p.tx), Math.round(p.y + ny * s + p.ty), 1, 1); }
+  }
+  // chequered start/finish
+  {
+    const p = pxPose(0), nx = -p.ty, ny = p.tx;
+    for (let a = -2; a < 2; a++) for (let s = -Math.floor(TW / 2 / 3); s < Math.ceil(TW / 2 / 3); s++) {
+      g.fillStyle = ((a + s) & 1) ? '#111' : '#f4f4f4';
+      for (let u = 0; u < 3; u++) for (let v = 0; v < 3; v++) g.fillRect(Math.round(p.x + p.tx * (a * 3 + u) + nx * (s * 3 + v)), Math.round(p.y + p.ty * (a * 3 + u) + ny * (s * 3 + v)), 1, 1);
+    }
+  }
+  // grid slot brackets
+  for (let i = -1; i >= -3; i--) for (const sp of [0, 1]) {
+    const p = pxPose(i + .5 + .32, spotLat(sp)), nx = -p.ty, ny = p.tx;
+    g.fillStyle = '#f4f4f4';
+    for (let s = -4; s <= 4; s++) g.fillRect(Math.round(p.x + nx * s), Math.round(p.y + ny * s), 1, 1);
+  }
+  // grandstand outside the start straight
+  {
+    const p0 = pxPose(2.2), p1 = pxPose(9.2);
+    const y = Math.round(p0.y + 1.15 * S), x0 = Math.round(p0.x), x1 = Math.round(p1.x);
+    stand = {x0, x1, y};
+    g.fillStyle = '#1b1b26'; g.fillRect(x0 - 2, y - 2, x1 - x0 + 4, 26);
+    for (let r = 0; r < 4; r++) { g.fillStyle = r % 2 ? '#8a8aa0' : '#a3a3b8'; g.fillRect(x0, y + r * 6, x1 - x0, 6); }
+    g.fillStyle = '#d8342b'; g.fillRect(x0 - 2, y + 24, x1 - x0 + 4, 3);
+    for (let x = x0; x < x1; x += 6) { g.fillStyle = ((x - x0) / 6) % 2 ? '#f2f2f2' : '#d8342b'; g.fillRect(x, y - 6, 6, 4); }
+    const COLS = ['#ff5a5a', '#ffe14a', '#5ab0ff', '#ffffff', '#7cff7c', '#ff9de0', '#ffa040'];
+    for (let r = 0; r < 4; r++) for (let x = x0 + 2; x < x1 - 2; x += 4) if (srand() < .85) people.push({x: x + (r % 2) * 2, y: y + r * 6 + 1, col: pick(COLS), ph: srand() * 6.28, skin: pick(['#f2c79a', '#c98a5a', '#8a5a3a'])});
+  }
+  // corner billboards on the outside of each turn
+  for (const c of track.corners) {
+    const p = pxPose(c.line), side = c.turn > 0 ? 1 : -1;
+    const rx = Math.sin(p.a) * side, ry = Math.cos(p.a) * side;
+    let bx = p.x, by = p.y;
+    for (let o = 1.0; o < 3.2; o += 0.1) {
+      bx = p.x + rx * o * S; by = p.y + ry * o * S;
+      if (distToTrack(bx, by) > 0.95 * S && distToTrack(bx, by - 12) > 0.8 * S) break;
+    }
+    billboards.push({corner: c, x: Math.round(bx), y: Math.round(by), flash: 0, over: false});
+  }
+  // palms
+  for (let n = 0; n < 400 && palms.length < 26; n++) {
+    const x = 8 + srand() * (WW - 16), y = 16 + srand() * (WH - 20);
+    if (distToTrack(x, y) < 1.15 * S) continue;
+    if (stand && x > stand.x0 - 14 && x < stand.x1 + 14 && y > stand.y - 24 && y < stand.y + 36) continue;
+    if (billboards.some(b => Math.hypot(b.x - x, b.y - y) < 22) || palms.some(p => Math.hypot(p.x - x, p.y - y) < 20)) continue;
+    palms.push({x: Math.round(x), y: Math.round(y), ph: srand() * 6.28, h: 10 + Math.floor(srand() * 5)});
+  }
+}
+buildWorld();
+
+// ---------- render ----------
+const cv = $('game'), ctx = cv.getContext('2d');
+let VW = 384, VH = 216;
+function resize() {
+  VH = 216; VW = clamp(Math.round(216 * innerWidth / innerHeight), 300, 560);
+  cv.width = VW; cv.height = VH; ctx.imageSmoothingEnabled = false;
+  fxc.width = Math.round(VW); fxc.height = VH; fx.imageSmoothingEnabled = false;
+}
+const fxc = $('fx'), fx = fxc.getContext('2d');
+addEventListener('resize', resize); resize();
+
+const cam = {x: WW / 2, y: WH / 2, shake: 0, ox: 0, oy: 0};
+let time = 0, last = performance.now();
+let vis = [];        // render state per seat
+let focusSeat = 0;
+let titleT = 0;
+const parts = [];
+
+function carPose(v) {
+  const p = pxPose(v.d, v.lat);
+  return {x: p.x, y: p.y, a: p.a + v.spin, tx: Math.cos(p.a + v.spin), ty: -Math.sin(p.a + v.spin)};
+}
+function emit(o) { if (parts.length < 900) parts.push({vx: 0, vy: 0, size: 1, grow: 0, ...o, max: o.life}); }
+
+function drawPalm(g, p, ox, oy) {
+  const x = p.x - ox, y = p.y - oy, sw = Math.round(Math.sin(time * 1.6 + p.ph) * 1.2);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(x - 6, y - 1, 12, 3);
+  g.fillStyle = '#8a5a2a';
+  for (let i = 0; i < p.h; i++) g.fillRect(x + Math.round(sw * i / p.h), y - i, 2, 1);
+  g.fillStyle = '#6a4018'; for (let i = 1; i < p.h; i += 3) g.fillRect(x + Math.round(sw * i / p.h), y - i, 2, 1);
+  const tx = x + sw, ty = y - p.h;
+  const leaf = (dx, dy, c) => { g.fillStyle = c; g.fillRect(tx + dx, ty + dy, 2, 1); };
+  for (let i = 0; i < 6; i++) {
+    leaf(-i - 1, Math.floor(i * i / 6), '#2e9b3a'); leaf(i + 1, Math.floor(i * i / 6), '#2e9b3a');
+    leaf(-Math.floor(i / 2), -i + 1 + Math.floor(i * i / 10), '#46c04a'); leaf(Math.floor(i / 2) + 1, -i + 1 + Math.floor(i * i / 10), '#46c04a');
+  }
+  g.fillStyle = '#6a3a10'; g.fillRect(tx, ty + 1, 2, 2);
+}
+
+function drawBillboard(g, b, ox, oy) {
+  const x = b.x - ox, y = b.y - oy;
+  const flashing = b.flash > time && Math.floor(time * 8) % 2 === 0;
+  const bg = flashing ? (b.over ? '#e8382c' : '#5bd15b') : '#f4f4f4';
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x - 7, y + 1, 16, 3);
+  g.fillStyle = '#555'; g.fillRect(x - 5, y - 6, 1, 7); g.fillRect(x + 5, y - 6, 1, 7);
+  g.fillStyle = '#111'; g.fillRect(x - 8, y - 20, 17, 15);
+  g.fillStyle = b.over && b.flash > time ? '#ffd23f' : '#d8342b'; g.fillRect(x - 7, y - 19, 15, 13);
+  g.fillStyle = bg; g.fillRect(x - 5, y - 17, 11, 9);
+  pxText(g, String(b.corner.limit), x - 2, y - 16, 1, flashing ? '#fff' : '#111');
+  if (b.flash > time && b.over) { g.fillStyle = '#ffd23f'; g.fillRect(x - 10 + (Math.floor(time * 10) % 2) * 20, y - 22, 1, 1); }
+}
+
+function drawPeople(g, ox, oy) {
+  const excite = state && state.phase === 'over' ? 3 : 1;
+  for (const p of people) {
+    const up = Math.sin(time * 5 * excite + p.ph) > 0.55;
+    const x = p.x - ox, y = p.y - oy - (up ? 1 : 0);
+    g.fillStyle = p.col; g.fillRect(x, y + 2, 2, 2);
+    g.fillStyle = p.skin; g.fillRect(x, y, 2, 2);
+    if (up) { g.fillRect(x - 1, y - 1, 1, 2); g.fillRect(x + 2, y - 1, 1, 2); }
+  }
+}
+
+function render() {
+  const sx = cam.shake > 0 ? Math.round(rnd(-cam.shake, cam.shake)) : 0, sy = cam.shake > 0 ? Math.round(rnd(-cam.shake, cam.shake)) : 0;
+  const ox = Math.round(cam.x - VW / 2) + sx, oy = Math.round(cam.y - VH / 2) + sy;
+  cam.ox = ox; cam.oy = oy;
+  ctx.fillStyle = '#2f7a2c'; ctx.fillRect(0, 0, VW, VH);
+  ctx.drawImage(world, -ox, -oy);
+  ctx.drawImage(skid, -ox, -oy);
+  drawPeople(ctx, ox, oy);
+  for (const p of parts) if (p.under) drawPart(p, ox, oy);
+  const list = vis.map(v => ({v, p: carPose(v)})).sort((a, b) => a.p.y - b.p.y);
+  for (const {v, p} of list) {
+    const spr = carSprites(v.color)[dirIndex(-p.a)];
+    const x = Math.round(p.x) - 10 - ox, y = Math.round(p.y) - 10 - oy;
+    ctx.drawImage(spr.s, x + 1, y + 2);
+    ctx.drawImage(spr.c, x, y);
+  }
+  // markers above acting / human car
+  for (const {v, p} of list) {
+    if (!state) continue;
+    const mx = Math.round(p.x) - ox, my = Math.round(p.y) - oy - 14 - (Math.floor(time * 4) % 2);
+    if (v.seat === focusSeat) { ctx.fillStyle = '#000'; ctx.fillRect(mx - 3, my - 1, 7, 4); ctx.fillStyle = v.color; ctx.fillRect(mx - 2, my, 5, 1); ctx.fillRect(mx - 1, my + 1, 3, 1); ctx.fillRect(mx, my + 2, 1, 1); }
+    if (v.seat === 0) { ctx.fillStyle = '#000'; ctx.fillRect(mx - 5, my - 9, 11, 7); pxText(ctx, '1P', mx - 4, my - 8, 1, '#ffd23f'); }
+  }
+  for (const b of billboards) drawBillboard(ctx, b, ox, oy);
+  for (const p of palms) drawPalm(ctx, p, ox, oy);
+  for (const p of parts) if (!p.under) drawPart(p, ox, oy);
+}
+function drawPart(p, ox, oy) {
+  const k = p.life / p.max;
+  const x = Math.round(p.x - ox), y = Math.round(p.y - oy), s = Math.max(1, Math.round(p.size + p.grow * (1 - k)));
+  if (p.kind === 'wind') {
+    ctx.fillStyle = `rgba(255,255,255,${.85 * k})`;
+    for (let i = 0; i < p.len; i++) ctx.fillRect(Math.round(p.x - ox - p.dx * i), Math.round(p.y - oy - p.dy * i), 1, 1);
+    return;
+  }
+  if (p.kind === 'flame') ctx.fillStyle = k > .6 ? '#ffe14a' : k > .3 ? '#ff8a1c' : '#d8261c';
+  else if (p.kind === 'smoke') ctx.fillStyle = `rgba(235,235,240,${.75 * k})`;
+  else if (p.kind === 'cool') ctx.fillStyle = k > .5 ? '#bff4ff' : '#3fd8f2';
+  else ctx.fillStyle = `rgba(150,150,160,${.7 * k})`;
+  ctx.fillRect(x - (s >> 1), y - (s >> 1), s, s);
+}
+
+function stampSkid(x, y, a) {
+  skidG.fillStyle = 'rgba(28,28,32,.22)';
+  skidG.fillRect(Math.round(x), Math.round(y), 1, 1);
+}
+
+function update(dt) {
+  time += dt;
+  if (cam.shake > 0) cam.shake = Math.max(0, cam.shake - dt * 18);
+  let tx, ty;
+  if (!state) {
+    titleT += dt * 2.2;
+    const p = pxPose(titleT + 3); tx = p.x; ty = p.y;
+    vis.forEach((v, i) => { v.d = titleT + 3 - i * 1.3 + Math.sin(time + i) * .2; v.lat = spotLat(i % 2); v.moving = 'speed'; });
+  } else {
+    const v = vis[focusSeat] || vis[0];
+    const p = carPose(v); tx = p.x + 60 * VH / innerHeight; ty = p.y + 40 * VH / innerHeight;
+  }
+  const k = 1 - Math.pow(0.003, dt);
+  cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
+  cam.x = clamp(cam.x, VW / 2 - 40, WW - VW / 2 + 40); cam.y = clamp(cam.y, VH / 2 - 40, WH - VH / 2 + 60);
+  // emitters
+  for (const v of vis) {
+    if (!v.moving) continue;
+    const p = carPose(v);
+    const rx = p.x - p.tx * 8, ry = p.y - p.ty * 8;
+    if (Math.random() < .6) emit({x: rx, y: ry, vx: -p.tx * 8 + rnd(-6, 6), vy: -p.ty * 8 + rnd(-6, 6), life: .6, size: 1, grow: 3, under: true});
+    if (v.moving === 'boost' || v.boostTrail) for (let i = 0; i < 2; i++) emit({x: rx, y: ry, vx: -p.tx * 40 + rnd(-10, 10), vy: -p.ty * 40 + rnd(-10, 10), life: .35, size: 2, kind: 'flame'});
+    if (v.moving === 'slipstream' && Math.random() < .8) {
+      const n = rnd(-9, 9);
+      emit({x: p.x + p.tx * 14 - p.ty * n, y: p.y + p.ty * 14 + p.tx * n, vx: -p.tx * 90, vy: -p.ty * 90, life: .3, kind: 'wind', dx: p.tx, dy: p.ty, len: 6 + Math.floor(rnd(0, 6))});
+    }
+    if (v.moving === 'spin') for (let i = 0; i < 3; i++) emit({x: p.x + rnd(-6, 6), y: p.y + rnd(-6, 6), vx: rnd(-20, 20), vy: rnd(-20, 20), life: 1.1, size: 2, grow: 6, kind: 'smoke'});
+    if (v.moving === 'spin' || (state && curvy(v.d))) {
+      const nx = -p.ty, ny = p.tx;
+      stampSkid(rx + nx * 3, ry + ny * 3); stampSkid(rx - nx * 3, ry - ny * 3);
+    }
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const p = parts[i]; p.life -= dt;
+    if (p.life <= 0) { parts.splice(i, 1); continue; }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= .96; p.vy *= .96;
+    if (p.kind === 'flame' || p.kind === 'cool') p.vy -= 20 * dt;
+  }
+}
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt); render(); fxStep(dt);
+  requestAnimationFrame(frame);
+}
+
+// ---------- audio ----------
+let actx = null, muted = false;
+function ac() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
+function tone(f, d = .08, type = 'square', v = .05, f2 = null, delay = 0) {
+  if (muted) return;
+  const a = ac(), t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .02);
+}
+function noise(d = .1, v = .05, delay = 0, freq = 1200) {
+  if (muted) return;
+  const a = ac(), t = a.currentTime + delay, n = Math.floor(a.sampleRate * d), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = v;
+  s.connect(f).connect(g).connect(a.destination); s.start(t);
+}
+const sfx = {
+  tick: () => tone(1320, .03, 'square', .03),
+  card: () => { tone(660, .05, 'square', .04); tone(990, .06, 'square', .04, null, .05); },
+  shift: () => { tone(160, .07, 'square', .06, 320); noise(.06, .05, .04, 2400); },
+  play: () => { noise(.25, .07, 0, 800); tone(300, .2, 'triangle', .04, 900); },
+  flip: () => tone(1800, .02, 'square', .025),
+  land: () => { tone(880, .06, 'square', .05); tone(1320, .1, 'square', .05, null, .06); },
+  move: d => tone(70, d, 'sawtooth', .035, 180),
+  boost: () => { tone(180, .55, 'sawtooth', .06, 1400); noise(.4, .05, 0, 3000); },
+  heat: () => { noise(.18, .07, 0, 600); tone(240, .12, 'square', .03, 120); },
+  cool: () => tone(1400, .25, 'triangle', .05, 500),
+  spin: () => { tone(700, .9, 'square', .05, 60); noise(.8, .09, 0, 900); },
+  alarm: () => { tone(880, .08, 'square', .05); tone(660, .08, 'square', .05, null, .1); tone(880, .08, 'square', .05, null, .2); },
+  ok: () => tone(1040, .08, 'triangle', .04),
+  slip: () => { noise(.35, .06, 0, 4000); tone(500, .3, 'triangle', .03, 1200); },
+  beep: () => tone(440, .18, 'square', .06),
+  go: () => tone(880, .45, 'square', .07),
+  finish: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, .14, 'square', .05, null, i * .11)),
+  start: () => [392, 523, 659, 784].forEach((f, i) => tone(f, .1, 'square', .05, null, i * .07)),
+};
+
+// ---------- timing ----------
+let fast = false, speedMul = 1, raceToken = 0;
+const ms = t => fast ? 0 : t / speedMul;
+const wait = t => new Promise(r => (fast || t <= 0) ? r() : setTimeout(r, ms(t)));
+function tween(dur, fn) {
+  return new Promise(res => {
+    if (fast || dur <= 0) { fn(1); return res(); }
+    const t0 = performance.now(), D = ms(dur);
+    let done = false;
+    const end = () => { if (done) return; done = true; fn(1); res(); };
+    const step = () => { if (done) return; const t = Math.min(1, (performance.now() - t0) / D); if (t >= 1) return end(); fn(t); requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+    setTimeout(end, D + 30);
+  });
+}
+
+// ---------- game state ----------
+let state = null;
+let settings = {players: 4, laps: 1};
+let mode = 'title';
+const me = () => state.cars[0];
+let plannedN = {};
+const ui = {gear: 1, sel: [], cursor: 0, cool: 0, boost: false, slip: true, disc: [], resolve: null, kind: null};
+let lastHand = new Set();
+
+function initVis() {
+  vis = state.cars.map(c => ({seat: c.seat, color: c.color, d: c.pos + .5, lat: spotLat(c.spot), spin: 0, moving: null}));
+}
+function syncVis() { state.cars.forEach(c => { const v = vis[c.seat]; v.d = c.pos + .5; v.lat = spotLat(c.spot); v.spin = 0; v.moving = null; }); }
+function titleVis() { vis = H.CAR_COLORS.slice(0, 5).map((color, i) => ({seat: i, color, d: 0, lat: 0, spin: 0, moving: 'speed'})); }
+
+// screen position of a world pixel, in CSS px
+function toScreen(x, y) { const s = innerHeight / VH; const sx = innerWidth / VW; return {x: (x - cam.ox) * sx, y: (y - cam.oy) * s}; }
+function popAt(seat, text, cls = '', dy = 0) {
+  if (fast) return;
+  const p = carPose(vis[seat]), s = toScreen(p.x, p.y - 16);
+  const el = document.createElement('div'); el.className = 'pop ' + cls; el.textContent = text;
+  el.style.left = s.x + 'px'; el.style.top = (s.y - dy) + 'px';
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1300 / speedMul);
+}
+function banner(text, cls = '') {
+  if (fast) return Promise.resolve();
+  const b = $('banner'); b.className = ''; void b.offsetWidth; b.textContent = text; b.className = 'show ' + cls;
+  b.style.animationDuration = (1.3 / speedMul) + 's';
+  return wait(1100);
+}
+let msgTimer = null;
+function say(t) {
+  const m = $('msg'); if (fast) { m.textContent = t; return; }
+  clearInterval(msgTimer); let i = 0; m.textContent = '';
+  msgTimer = setInterval(() => { m.textContent = t.slice(0, ++i); if (i >= t.length) clearInterval(msgTimer); }, 14);
+}
+
+const STEPS = ['SHIFT', 'PLAY', 'REVEAL+MOVE', 'ADRENALINE', 'REACT', 'SLIPSTREAM', 'CORNER', 'DISCARD', 'REPLENISH'];
+$('steps').innerHTML = STEPS.map(s => `<div class="step" data-s="${s}">${s}</div>`).join('');
+function setStep(...names) { document.querySelectorAll('.step').forEach(el => el.classList.toggle('on', names.includes(el.dataset.s))); }
+
+// ---------- HUD ----------
+function cornersBetween(from, to) {
+  const out = []; let p = from;
+  for (let g = 0; g < 20; g++) { const c = H.nextCorner(state, p); if (!c || c.abs > to || c.abs > state.finishLine) break; out.push(c); p = c.abs; }
+  return out;
+}
+const costAt = (from, speed) => cornersBetween(from, from + speed).reduce((s, c) => s + Math.max(0, speed - c.limit), 0);
+
+function renderTop() {
+  const c = me(), st = H.standings(state);
+  $('sLap').textContent = `${H.lapOf(state, c)}/${state.laps}`;
+  $('sPos').textContent = c.finished ? `P${c.place}` : `${st.indexOf(c) + 1}/${state.cars.length}`;
+  $('sRound').textContent = state.round;
+  const nc = H.nextCorner(state, c.pos);
+  if (nc && nc.abs <= state.finishLine && !c.finished) {
+    $('cLim').textContent = nc.limit; $('cName').textContent = nc.name.toUpperCase();
+    $('cDist').textContent = `corner line in ${nc.abs - c.pos} space${nc.abs - c.pos === 1 ? '' : 's'}`;
+  } else { $('cLim').textContent = 'F'; $('cName').textContent = c.finished ? 'FINISHED' : 'FINISH LINE'; $('cDist').textContent = c.finished ? 'enjoy the view' : `in ${state.finishLine - c.pos} spaces`; }
+}
+const chipCache = {};
+function chip(color) {
+  if (!chipCache[color]) { const c = document.createElement('canvas'); c.width = c.height = 20; c.getContext('2d').drawImage(carSprites(color)[12].c, 0, 0); chipCache[color] = c.toDataURL(); }
+  return chipCache[color];
+}
+function renderStand(actSeat = null) {
+  const st = H.standings(state);
+  $('rows').innerHTML = st.map((c, i) => `<div class="row ${c.seat === actSeat ? 'act' : ''} ${c.finished ? 'fin' : ''}">
+    <div class="pl">${c.finished ? 'P' + c.place : i + 1}</div><img class="ch" src="${chip(c.color)}" style="image-rendering:pixelated">
+    <div class="nm" style="color:${c.color}">${c.name.toUpperCase()}<small>G${c.gear} &middot; ${c.engine.length} heat${state.laps > 1 ? ' &middot; L' + H.lapOf(state, c) : ''}</small></div>
+    ${c.finished ? '<div class="flag"></div>' : `<div class="bk">${'<i></i>'.repeat(plannedN[c.seat] || 0)}</div>`}</div>`).join('');
+}
+function renderHeat() {
+  const c = me(), total = Math.max(6, c.engine.length);
+  $('heatBar').innerHTML = [...Array(total)].map((_, i) => i < c.engine.length ? `<div class="seg on"><img src="${FLAME}"></div>` : '<div class="seg"></div>').join('');
+  const inHand = c.hand.filter(h => h.kind === 'heat').length;
+  $('heatTxt').innerHTML = `<b>${c.engine.length}</b> in engine &middot; <b>${inHand}</b> in hand`;
+  $('deckPile').firstChild.textContent = c.deck.length; $('discPile').firstChild.textContent = c.discard.length;
+}
+const GPOS = {1: [28, 22], 2: [28, 98], 3: [92, 22], 4: [92, 98]};
+function buildGate() {
+  $('gate').innerHTML = `<div class="ln" style="left:26px;top:22px;width:4px;height:78px"></div><div class="ln" style="left:90px;top:22px;width:4px;height:78px"></div>
+    <div class="ln" style="left:26px;top:58px;width:68px;height:4px"></div>` +
+    [1, 2, 3, 4].map(g => `<div class="gs" data-g="${g}" style="left:${GPOS[g][0] + (g < 3 ? -16 : 20)}px;top:${GPOS[g][1] + 4}px">${g}</div>`).join('') + '<div id="knob"></div>';
+  $('gate').querySelectorAll('.gs').forEach(el => el.onclick = () => { if (ui.kind === 'plan') chooseGear(+el.dataset.g); });
+  placeKnob(1);
+}
+let knobGear = 1;
+function placeKnob(g) { const k = $('knob'); k.style.left = GPOS[g][0] + 2 + 'px'; k.style.top = GPOS[g][1] + 'px'; knobGear = g; }
+function animKnob(g) {
+  if (g === knobGear) return;
+  const k = $('knob'), a = GPOS[knobGear], b = GPOS[g];
+  const kf = [{left: a[0] + 2 + 'px', top: a[1] + 'px'}, {left: a[0] + 2 + 'px', top: '60px'}, {left: b[0] + 2 + 'px', top: '60px'}, {left: b[0] + 2 + 'px', top: b[1] + 'px'}];
+  if (!fast) k.animate(kf, {duration: 260 / speedMul, easing: 'steps(8)'});
+  placeKnob(g);
+}
+function renderGate() {
+  const opts = ui.kind === 'plan' ? H.planOptions(state, 0).gears : [];
+  $('gate').querySelectorAll('.gs').forEach(el => {
+    const o = opts.find(x => x.gear === +el.dataset.g);
+    el.className = 'gs ' + (ui.kind !== 'plan' ? '' : o ? 'ok' : 'no') + (o && o.heatCost ? ' cost' : '');
+  });
+  $('gearNum').textContent = 'GEAR ' + (ui.kind === 'plan' ? ui.gear : me().gear);
+}
+
+const ORDER = {speed: 0, upgrade: 1, stress: 2, heat: 3};
+const sortedHand = () => [...me().hand].sort((a, b) => ORDER[a.kind] - ORDER[b.kind] || a.value - b.value);
+function cardEl(c, small = false) {
+  const el = document.createElement('div');
+  el.className = `card k-${c.kind}` + (c.kind === 'speed' ? ' v' + c.value : '') + (small ? ' sm' : '');
+  el.dataset.id = c.id;
+  if (c.kind === 'speed' || c.kind === 'upgrade') el.innerHTML = `<span class="cn">${c.value}</span><span class="n">${c.value}</span><span class="cn2">${c.value}</span>${c.kind === 'upgrade' ? '<div class="lb" style="color:#b8860b">UPGRADE</div>' : `<div class="pip">${'<i></i>'.repeat(c.value)}</div>`}`;
+  else if (c.kind === 'stress') el.innerHTML = '<span class="n">?</span><div class="lb">STRESS</div>';
+  else el.innerHTML = `<img src="${FLAME}"><div class="lb">HEAT</div>`;
+  return el;
+}
+function renderHand() {
+  const h = sortedHand(), box = $('hand'); box.innerHTML = '';
+  ui.cursor = clamp(ui.cursor, 0, h.length - 1);
+  const coolIds = ui.kind === 'react' ? h.filter(c => c.kind === 'heat').slice(0, ui.cool).map(c => c.id) : [];
+  let delay = 0;
+  h.forEach((c, i) => {
+    const el = cardEl(c);
+    if (ui.sel.includes(c.id)) el.classList.add('sel');
+    if (ui.disc.includes(c.id)) el.classList.add('disc');
+    if (coolIds.includes(c.id)) el.classList.add('cool');
+    if ((ui.kind === 'plan' || ui.kind === 'discard') && i === ui.cursor) el.classList.add('cur');
+    if (ui.kind === 'plan' && !H.playable(c)) el.classList.add('dim');
+    if (ui.kind === 'discard' && !H.discardable(c)) el.classList.add('dim');
+    if (!lastHand.has(c.id) && !fast) { el.classList.add('deal'); el.style.animationDelay = (delay++ * 70 / speedMul) + 'ms'; el.style.animationDuration = 350 / speedMul + 'ms'; }
+    el.onclick = () => { ui.cursor = i; toggleCard(c.id); };
+    box.appendChild(el);
+  });
+  lastHand = new Set(h.map(c => c.id));
+  $('handLbl').textContent = ui.kind === 'plan' ? `HAND  -  PICK ${ui.gear} (${ui.sel.length}/${ui.gear})` : ui.kind === 'discard' ? 'HAND  -  DISCARD ANY SPEED CARDS' : 'HAND';
+}
+function renderAll(actSeat) { renderTop(); renderStand(actSeat); renderHeat(); renderGate(); renderHand(); }
+
+// ---------- flying sprites ----------
+function flyFlame(from, to, delay = 0) {
+  if (fast) return;
+  const img = document.createElement('img'); img.src = FLAME; img.className = 'fly'; img.style.width = '21px';
+  img.style.left = from.x + 'px'; img.style.top = from.y + 'px'; document.body.appendChild(img);
+  const mx = (from.x + to.x) / 2 + rnd(-60, 60), my = Math.min(from.y, to.y) - rnd(60, 140);
+  const a = img.animate([{transform: 'translate(0,0) scale(1)'}, {transform: `translate(${mx - from.x}px,${my - from.y}px) scale(1.8) rotate(180deg)`},
+    {transform: `translate(${to.x - from.x}px,${to.y - from.y}px) scale(.6) rotate(360deg)`, opacity: .2}], {duration: 650 / speedMul, delay: delay / speedMul, easing: 'steps(14)', fill: 'both'});
+  a.onfinish = () => img.remove(); setTimeout(() => img.remove(), (800 + delay) / speedMul);
+}
+const centre = el => { const r = el.getBoundingClientRect(); return {x: r.left + r.width / 2 - 10, y: r.top + r.height / 2 - 14}; };
+
+// ---------- reveal box ----------
+let rvSeat = null;
+function rvShow(seat) {
+  rvSeat = seat; const c = state.cars[seat];
+  $('rvWho').textContent = c.name.toUpperCase(); $('rvWho').style.color = c.color;
+  $('rvCards').innerHTML = ''; $('reveal').classList.toggle('hidden', fast);
+}
+function rvHide() { $('reveal').classList.add('hidden'); rvSeat = null; }
+function rvAdd(el) { $('rvCards').appendChild(el); return el; }
+
+async function slotRoll(card, kept, reason) {
+  if (fast) return;
+  const sl = rvAdd(document.createElement('div')); sl.className = 'slot'; sl.innerHTML = '<span>?</span>';
+  const syms = ['1', '2', '3', '4', '?', '5', '0'];
+  const t0 = performance.now(), D = 520 / speedMul;
+  await new Promise(res => {
+    const iv = setInterval(() => { sl.firstChild.textContent = pick(syms); sfx.flip(); if (performance.now() - t0 > D) { clearInterval(iv); res(); } }, 60);
+  });
+  const el = cardEl(card, true); el.classList.add('flipin'); if (!kept) el.classList.add('lost');
+  sl.replaceWith(el);
+  if (kept) sfx.land(); else tone(200, .08, 'square', .04);
+  await wait(kept ? 260 : 160);
+}
+
+// ---------- event animation ----------
+async function playEvents(evs) { for (const e of evs) await anim(e); if (state) renderAll(state.turn); }
+
+async function anim(e) {
+  const car = e.seat != null ? state.cars[e.seat] : null;
+  const mine = e.seat === 0;
+  switch (e.type) {
+    case 'round': plannedN = {}; renderStand(); say(`ROUND ${e.round}`); setStep('SHIFT', 'PLAY'); if (!fast) await wait(300); focusSeat = 0; break;
+    case 'shift':
+      setStep('SHIFT');
+      if (mine) { animKnob(e.to); sfx.shift(); } else popAt(e.seat, `G${e.to}`, 'cy');
+      break;
+    case 'heat': {
+      setStep({corner: 'CORNER', boost: 'REACT', 'double shift': 'SHIFT'}[e.reason]);
+      if (mine && !fast) {
+        renderHeat();
+        const segs = $('heatBar').children, to = centre($('discPile'));
+        for (let i = 0; i < e.n; i++) { const s = segs[car.engine.length + i] || segs[segs.length - 1]; flyFlame(centre(s), to, i * 110); }
+      }
+      if (!fast) for (let i = 0; i < 6 * e.n; i++) { const p = carPose(vis[e.seat]); emit({x: p.x + rnd(-5, 5), y: p.y + rnd(-4, 4), vx: rnd(-14, 14), vy: rnd(-40, -10), life: .7, size: 2, kind: 'flame'}); }
+      popAt(e.seat, `-${e.n} HEAT`, 'org', 14); sfx.heat(); say(`${car.name.toUpperCase()} PAYS ${e.n} HEAT (${e.reason.toUpperCase()})`);
+      renderHeat(); await wait(mine ? 450 : 250); break;
+    }
+    case 'planned':
+      if (car.bot) { plannedN[e.seat] = e.count; renderStand(); tone(500 + e.seat * 60, .04, 'square', .025); await wait(130); }
+      else plannedN[0] = e.count;
+      break;
+    case 'resolve': setStep('REVEAL+MOVE'); say('LIGHTS OUT. RESOLVING IN RACE ORDER'); rvHide(); await wait(250); break;
+    case 'turn':
+      focusSeat = e.seat; renderStand(e.seat); rvHide();
+      say(`${car.name.toUpperCase()} IS UP`);
+      await wait(e.seat === 0 ? 450 : 300); break;
+    case 'reveal': {
+      setStep('REVEAL+MOVE'); plannedN[e.seat] = 0; renderStand(e.seat);
+      rvShow(e.seat);
+      for (const c of e.cards) {
+        const el = rvAdd(cardEl(c, true)); el.classList.add('back');
+        if (!fast) { await wait(110); el.classList.remove('back'); el.classList.add('flipin'); sfx.card(); }
+      }
+      if (e.cards.some(c => c.kind === 'stress')) rvAdd(Object.assign(document.createElement('div'), {className: 'sep', textContent: 'STRESS:'}));
+      await wait(260); break;
+    }
+    case 'flip':
+      if (e.reason === 'boost' && rvSeat === e.seat && !$('rvCards').querySelector('.bst')) rvAdd(Object.assign(document.createElement('div'), {className: 'sep bst', textContent: 'BOOST:'}));
+      await slotRoll(e.card, e.kept, e.reason); break;
+    case 'speed':
+      rvAdd(Object.assign(document.createElement('div'), {className: 'tot', textContent: '=' + e.speed}));
+      popAt(e.seat, `SPEED ${e.speed}`, 'yel'); say(`${car.name.toUpperCase()} SPEED ${e.speed}`);
+      await wait(380); break;
+    case 'move': await animMove(e); break;
+    case 'adrenaline': setStep('ADRENALINE'); popAt(e.seat, 'ADRENALINE +1', 'grn'); say(`${car.name.toUpperCase()} GETS ADRENALINE`); tone(600, .15, 'square', .04, 1200); await wait(350); break;
+    case 'cooldown':
+      setStep('REACT'); sfx.cool(); popAt(e.seat, `COOL ${e.n}`, 'cy');
+      if (mine && !fast) { const to = centre($('heatBar')); const from = centre($('hand')); for (let i = 0; i < e.n; i++) flyFlame({x: from.x + i * 30, y: from.y}, to, i * 120); }
+      if (!fast) for (let i = 0; i < 12; i++) { const p = carPose(vis[e.seat]); emit({x: p.x + rnd(-6, 6), y: p.y + rnd(-4, 4), vx: rnd(-10, 10), vy: rnd(-30, -10), life: .7, size: 1, kind: 'cool'}); }
+      say(`${car.name.toUpperCase()} COOLS ${e.n} HEAT`); await wait(400); break;
+    case 'boost': setStep('REACT'); sfx.boost(); popAt(e.seat, `BOOST +${e.value}`, 'org'); say(`${car.name.toUpperCase()} BOOSTS +${e.value}`); if (mine) await banner('BOOST!', ''); break;
+    case 'slipstream': setStep('SLIPSTREAM'); sfx.slip(); popAt(e.seat, 'SLIPSTREAM +2', 'cy'); say(`${car.name.toUpperCase()} TAKES THE DRAFT`); break;
+    case 'corner': {
+      setStep('CORNER');
+      const b = billboards.find(x => x.corner.name === e.corner.name);
+      if (b) { b.flash = time + 1.8 / speedMul; b.over = e.over > 0; }
+      if (e.over > 0) { sfx.alarm(); popAt(e.seat, `${e.corner.name.toUpperCase()} ${e.speed}>${e.corner.limit}`, 'red', 28); }
+      else { sfx.ok(); popAt(e.seat, `${e.corner.name.toUpperCase()} OK`, 'grn', 28); }
+      say(`${e.corner.name.toUpperCase()}: LIMIT ${e.corner.limit}, SPEED ${e.speed}${e.over ? ', OVER BY ' + e.over : ''}`);
+      await wait(e.over ? 500 : 300); break;
+    }
+    case 'spinout': await animSpin(e); break;
+    case 'cluttered': setStep('REPLENISH'); popAt(e.seat, 'CLUTTERED!', 'red'); say(`${car.name.toUpperCase()} IS CLUTTERED WITH HEAT. NO MOVE`); if (mine) await banner('CLUTTERED!', 'red'); else await wait(400); break;
+    case 'discard': setStep('DISCARD'); say(`${car.name.toUpperCase()} DISCARDS ${e.n}`); if (mine) sfx.play(); await wait(150); break;
+    case 'reshuffle': say(`${car.name.toUpperCase()} RESHUFFLES`); if (mine) noise(.3, .05, 0, 2000); break;
+    case 'draw': setStep('REPLENISH'); if (mine) { renderHand(); if (e.n) sfx.card(); } await wait(mine ? 300 : 120); rvHide(); break;
+    case 'cross':
+      popAt(e.seat, 'FINISH!', 'yel'); sfx.finish();
+      for (let i = 0; i < 40 && !fast; i++) { const p = carPose(vis[e.seat]); emit({x: p.x, y: p.y, vx: rnd(-60, 60), vy: rnd(-70, 10), life: 1, size: 2, kind: pick(['flame', 'cool'])}); }
+      if (mine) await banner('CHEQUERED FLAG!', 'grn'); break;
+    case 'finish': say(`${car.name.toUpperCase()} FINISHES P${e.place}`); if (mine) { renderTop(); await banner(`P${e.place} FINISH!`, 'cy'); showSkip(); } break;
+    case 'over': setStep(); break;
+  }
+}
+
+async function animMove(e) {
+  const v = vis[e.seat];
+  const d0 = e.from + .5, d1 = e.to + .5, l0 = spotLat(e.fromSpot), l1 = spotLat(e.spot), dist = Math.abs(d1 - d0);
+  if (e.reason === 'adrenaline') setStep('ADRENALINE');
+  if (e.reason === 'boost') setStep('REACT');
+  if (e.reason === 'slipstream') setStep('SLIPSTREAM');
+  if (e.blocked) popAt(e.seat, 'BLOCKED', 'red', 30);
+  if (fast || (!dist && l0 === l1)) { v.d = d1; v.lat = l1; return; }
+  const dur = clamp(260 + dist * 95, 320, 1500);
+  if (e.seat === 0 || !fast) sfx.move(ms(dur) / 1000);
+  v.moving = e.reason; v.boostTrail = e.reason === 'boost';
+  await tween(dur, t => { const k = ease(t); v.d = d0 + (d1 - d0) * k; v.lat = l0 + (l1 - l0) * k; });
+  v.moving = null; v.boostTrail = false;
+  await wait(120);
+}
+
+async function animSpin(e) {
+  setStep('CORNER');
+  const v = vis[e.seat], car = state.cars[e.seat];
+  const d0 = v.d, d1 = e.to + .5, l0 = v.lat, l1 = spotLat(e.spot);
+  say(`${car.name.toUpperCase()} SPINS OUT AT ${e.corner.name.toUpperCase()}! +${e.stress} STRESS`);
+  sfx.spin(); cam.shake = 7;
+  const b = banner('SPIN OUT!', 'red');
+  v.moving = 'spin';
+  await tween(1500, t => { const k = ease(t); v.d = d0 + (d1 - d0) * k; v.lat = l0 + (l1 - l0) * k; v.spin = k * Math.PI * 5; if (!fast && Math.random() < .3) cam.shake = Math.max(cam.shake, 3); });
+  v.spin = 0; v.moving = null;
+  popAt(e.seat, `+${e.stress} STRESS`, 'red');
+  if (e.seat === 0) animKnob(1);
+  await b;
+}
+
+// ---------- human decisions ----------
+function humanDecide(kind) {
+  ui.kind = kind; ui.sel = []; ui.disc = []; ui.cursor = 0;
+  const c = me();
+  if (kind === 'plan') { ui.gear = c.gear; focusSeat = 0; setStep('SHIFT', 'PLAY'); say('YOUR MOVE: SHIFT AND PICK CARDS'); }
+  if (kind === 'react') { const o = H.reactOptions(state); ui.cool = o.cooldown; ui.boost = false; setStep('REACT'); say('REACT: COOL DOWN OR BOOST'); }
+  if (kind === 'slip') { ui.slip = true; setStep('SLIPSTREAM'); say('SLIPSTREAM AVAILABLE!'); sfx.slip(); }
+  if (kind === 'discard') { setStep('DISCARD'); say('DISCARD ANY SPEED CARDS YOU DO NOT WANT'); }
+  renderAll(kind === 'plan' ? null : 0); renderAct();
+  return new Promise(res => { ui.resolve = res; });
+}
+function finishDecision(action) {
+  const r = ui.resolve; ui.resolve = null; ui.kind = null; ui.sel = []; ui.disc = []; ui.cool = 0;
+  $('actTitle').textContent = 'WAIT'; $('actBody').innerHTML = '<span class="k">Watching the race...</span>'; $('actBtns').innerHTML = '';
+  renderGate(); r(action);
+}
+function chooseGear(g) {
+  const o = H.planOptions(state, 0).gears.find(x => x.gear === g); if (!o) { tone(120, .1, 'square', .04); return; }
+  ui.gear = g; animKnob(g); sfx.shift();
+  while (ui.sel.length > g) ui.sel.shift();
+  renderGate(); renderHand(); renderAct();
+}
+function toggleCard(id) {
+  const c = me().hand.find(h => h.id === id); if (!c) return;
+  if (ui.kind === 'plan') {
+    if (!H.playable(c)) { tone(120, .1, 'square', .04); return; }
+    if (ui.sel.includes(id)) ui.sel = ui.sel.filter(x => x !== id);
+    else { ui.sel.push(id); if (ui.sel.length > ui.gear) ui.sel.shift(); }
+    sfx.card(); renderHand(); renderAct();
+  } else if (ui.kind === 'discard') {
+    if (!H.discardable(c)) { tone(120, .1, 'square', .04); return; }
+    ui.disc = ui.disc.includes(id) ? ui.disc.filter(x => x !== id) : [...ui.disc, id];
+    sfx.tick(); renderHand(); renderAct();
+  }
+}
+function cornerLines(from, lo, hi, engine) {
+  const cs = cornersBetween(from, from + hi);
+  if (!cs.length) return '<span class="good">No corner in reach.</span>';
+  const cLo = costAt(from, lo), cHi = costAt(from, hi);
+  const names = cs.map(c => `${c.name.toUpperCase()}(${c.limit})`).join(' ');
+  const risk = cHi > engine ? `<br><span class="warn">SPIN-OUT RISK! engine has ${engine}</span>` : '';
+  return `<span class="k">${names}</span><br>Heat cost: <b style="color:var(--org)">${cLo === cHi ? cHi : cLo + '-' + cHi}</b>${risk}`;
+}
+function renderAct() {
+  const c = me(), body = $('actBody'), btns = $('actBtns');
+  if (ui.kind === 'plan') {
+    const opt = H.planOptions(state, 0), go = opt.gears.find(g => g.gear === ui.gear);
+    const cluttered = opt.playableCount < ui.gear;
+    const cards = ui.sel.map(id => c.hand.find(h => h.id === id));
+    let lo = 0, hi = 0; cards.forEach(k => { if (k.kind === 'stress') { lo += 0; hi += 5; } else { lo += k.value; hi += k.value; } });
+    $('actTitle').textContent = `GEAR ${ui.gear}: PLAY ${ui.gear}`;
+    const eng = c.engine.length - (go ? go.heatCost : 0);
+    body.innerHTML = cluttered ? `<span class="warn">CLUTTERED!</span> Only ${opt.playableCount} playable. Heat fills the rest and you will not move.`
+      : `${go && go.heatCost ? '<span style="color:var(--org)">Double shift: -1 heat</span><br>' : ''}Speed <b style="color:var(--yel)">${lo === hi ? hi : lo + '-' + hi}</b>${ui.sel.length < ui.gear ? ` <span class="k">(${ui.gear - ui.sel.length} more)</span>` : ''}<br>` +
+        (ui.sel.length ? cornerLines(c.pos, lo, hi, eng) : '<span class="k">Pick cards to preview corners.</span>');
+    const ok = cluttered || ui.sel.length === ui.gear;
+    btns.innerHTML = `<button class="btn" id="aGo" ${ok ? '' : 'disabled'}>GO! &#9166;</button>`;
+    $('aGo').onclick = confirmPlan;
+  } else if (ui.kind === 'react') {
+    const o = H.reactOptions(state), t = state.turnInfo;
+    const base = o.speed + (o.adrenaline ? 1 : 0);
+    $('actTitle').textContent = 'REACT';
+    const heatHand = c.hand.filter(h => h.kind === 'heat').length;
+    const engAfter = c.engine.length + ui.cool - (ui.boost ? 1 : 0);
+    const lo = base, hi = base + (ui.boost ? 5 : 0);
+    body.innerHTML = `Speed <b style="color:var(--yel)">${o.speed}</b>${o.adrenaline ? ' <span class="good">+1 adrenaline</span>' : ''}<br>` +
+      (o.cooldown ? `Cooldown <span class="stepper"><button class="btn mini alt" id="cm">-</button><b>${ui.cool}</b><button class="btn mini alt" id="cp">+</button></span> <span class="k">max ${o.cooldown}</span><br>` : `<span class="k">No cooldown (${heatHand ? 'gear too high' : 'no heat in hand'})</span><br>`) +
+      cornerLines(t.startPos, lo, hi, engAfter);
+    btns.innerHTML = `<button class="btn ${ui.boost ? 'on' : 'alt'}" id="aB" ${o.canBoost ? '' : 'disabled'}>BOOST ${ui.boost ? 'ON' : 'OFF'} [B]</button><button class="btn" id="aGo">OK &#9166;</button>`;
+    if (o.cooldown) { $('cm').onclick = () => setCool(-1); $('cp').onclick = () => setCool(1); }
+    $('aB').onclick = () => { ui.boost = !ui.boost; sfx.tick(); renderAct(); };
+    $('aGo').onclick = () => { sfx.ok(); finishDecision({type: 'react', seat: 0, cooldown: ui.cool, boost: ui.boost}); };
+  } else if (ui.kind === 'slip') {
+    const t = state.turnInfo;
+    $('actTitle').textContent = 'SLIPSTREAM?';
+    body.innerHTML = `Jump <b style="color:var(--cyan)">+2 spaces</b> behind the car ahead. Corner checks use speed ${t.speed}.<br>` + cornerLines(t.startPos, c.pos + 2 - t.startPos, c.pos + 2 - t.startPos, c.engine.length).replace(/Heat cost/, 'If taken, heat');
+    btns.innerHTML = `<button class="btn ${ui.slip ? 'on' : 'alt'}" id="aY">YES [Y]</button><button class="btn ${!ui.slip ? 'on' : 'alt'}" id="aN">NO [N]</button>`;
+    $('aY').onclick = () => finishDecision({type: 'slip', seat: 0, take: true});
+    $('aN').onclick = () => finishDecision({type: 'slip', seat: 0, take: false});
+  } else if (ui.kind === 'discard') {
+    $('actTitle').textContent = 'DISCARD';
+    body.innerHTML = `Throw away speed cards you don't want, then refill to 7.<br><span class="k">Selected: ${ui.disc.length}</span><br><span class="k">Heat and stress stay.</span>`;
+    btns.innerHTML = `<button class="btn" id="aGo">${ui.disc.length ? 'DISCARD ' + ui.disc.length : 'KEEP ALL'} &#9166;</button>`;
+    $('aGo').onclick = () => { finishDecision({type: 'discard', seat: 0, cards: [...ui.disc]}); };
+  }
+}
+function setCool(d) { const o = H.reactOptions(state); ui.cool = clamp(ui.cool + d, 0, o.cooldown); sfx.tick(); renderHand(); renderAct(); }
+function confirmPlan() {
+  const opt = H.planOptions(state, 0);
+  const cluttered = opt.playableCount < ui.gear;
+  if (!cluttered && ui.sel.length !== ui.gear) { tone(120, .1, 'square', .04); return; }
+  const els = [...$('hand').querySelectorAll('.card.sel')];
+  if (!fast) els.forEach((el, i) => {
+    const r = el.getBoundingClientRect(), cl = el.cloneNode(true);
+    cl.classList.remove('sel', 'cur'); cl.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;margin:0;z-index:26;pointer-events:none`;
+    document.body.appendChild(cl);
+    const a = cl.animate([{transform: 'translateY(0) scale(1)'}, {transform: `translate(${innerWidth / 2 - r.left - 30}px,${-r.top + 130}px) scale(.6) rotate(${(i - 1) * 12}deg)`, opacity: 1, offset: .7},
+      {transform: `translate(${innerWidth / 2 - r.left - 30}px,${-r.top + 60}px) scale(.3)`, opacity: 0}], {duration: 520, delay: i * 60, easing: 'steps(12)', fill: 'both'});
+    a.onfinish = () => cl.remove(); setTimeout(() => cl.remove(), 900);
+  });
+  sfx.play();
+  const action = {type: 'plan', seat: 0, gear: ui.gear, cards: cluttered ? [] : [...ui.sel]};
+  if (ui.gear !== me().gear) knobGear = me().gear;
+  finishDecision(action);
+}
+
+// ---------- keyboard ----------
+addEventListener('keydown', e => {
+  const k = e.key;
+  if (mode === 'title') { if (k === 'Enter' || k === ' ') { e.preventDefault(); toSetup(); } return; }
+  if (!$('help').classList.contains('hidden')) { if (k === 'Escape' || k === 'Enter' || k === 'h' || k === 'H') { e.preventDefault(); toggleHelp(false); } return; }
+  if (mode === 'setup') {
+    if (k === 'ArrowLeft') setPlayers(settings.players - 1);
+    else if (k === 'ArrowRight') setPlayers(settings.players + 1);
+    else if (k === 'ArrowUp' || k === 'ArrowDown') setLaps(settings.laps === 1 ? 2 : 1);
+    else if (k === 'Enter') { e.preventDefault(); startRace(); }
+    return;
+  }
+  if (mode === 'podium') { if (k === 'Enter') { e.preventDefault(); startRace(); } return; }
+  if (k === 'm' || k === 'M') return toggleSound();
+  if (k === 'c' || k === 'C') return toggleCrt();
+  if (k === 'f' || k === 'F') return toggleFF();
+  if (k === 'h' || k === 'H' || k === '?') return toggleHelp(true);
+  if (!ui.kind) return;
+  const n = sortedHand().length;
+  if (ui.kind === 'plan') {
+    if ('1234'.includes(k) && k.length === 1) chooseGear(+k);
+    else if (k === 'ArrowLeft') { ui.cursor = (ui.cursor - 1 + n) % n; sfx.tick(); renderHand(); }
+    else if (k === 'ArrowRight') { ui.cursor = (ui.cursor + 1) % n; sfx.tick(); renderHand(); }
+    else if (k === ' ' || k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); toggleCard(sortedHand()[ui.cursor].id); }
+    else if (k === 'Enter') {
+      e.preventDefault();
+      const ok = H.planOptions(state, 0).playableCount < ui.gear || ui.sel.length === ui.gear;
+      if (ok) confirmPlan(); else toggleCard(sortedHand()[ui.cursor].id);
+    }
+  } else if (ui.kind === 'react') {
+    if (k === 'ArrowLeft' || k === 'ArrowDown') setCool(-1);
+    else if (k === 'ArrowRight' || k === 'ArrowUp') setCool(1);
+    else if (k === 'b' || k === 'B') { if (H.reactOptions(state).canBoost) { ui.boost = !ui.boost; sfx.tick(); renderAct(); } }
+    else if (k === 'Enter') { e.preventDefault(); $('aGo').click(); }
+  } else if (ui.kind === 'slip') {
+    if (k === 'y' || k === 'Y') finishDecision({type: 'slip', seat: 0, take: true});
+    else if (k === 'n' || k === 'N') finishDecision({type: 'slip', seat: 0, take: false});
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') { ui.slip = !ui.slip; sfx.tick(); renderAct(); }
+    else if (k === 'Enter') { e.preventDefault(); finishDecision({type: 'slip', seat: 0, take: ui.slip}); }
+  } else if (ui.kind === 'discard') {
+    if (k === 'ArrowLeft') { ui.cursor = (ui.cursor - 1 + n) % n; sfx.tick(); renderHand(); }
+    else if (k === 'ArrowRight') { ui.cursor = (ui.cursor + 1) % n; sfx.tick(); renderHand(); }
+    else if (k === ' ' || k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); toggleCard(sortedHand()[ui.cursor].id); }
+    else if (k === 'Enter') { e.preventDefault(); $('aGo').click(); }
+  }
+});
+
+// ---------- toggles ----------
+function toggleSound() { muted = !muted; $('bSnd').textContent = muted ? 'MUTE' : 'SND'; $('bSnd').classList.toggle('red', muted); if (!muted) sfx.tick(); }
+function toggleCrt() { $('crt').classList.toggle('hidden'); $('bCrt').classList.toggle('red', $('crt').classList.contains('hidden')); sfx.tick(); }
+function toggleFF() { speedMul = speedMul === 1 ? 2.5 : 1; $('bFF').textContent = speedMul === 1 ? '1X' : '>>'; $('bFF').classList.toggle('on', speedMul > 1); sfx.tick(); }
+function toggleHelp(on) { $('help').classList.toggle('hidden', !on); sfx.tick(); }
+$('bSnd').onclick = toggleSound; $('bCrt').onclick = toggleCrt; $('bFF').onclick = toggleFF; $('bHelp').onclick = () => toggleHelp(true);
+$('bHelpX').onclick = () => toggleHelp(false); $('bHow').onclick = () => toggleHelp(true);
+
+// ---------- screens ----------
+function toSetup() {
+  ac(); sfx.start(); mode = 'setup';
+  $('title').classList.add('hidden'); $('setup').classList.remove('hidden'); $('podium').classList.add('hidden');
+  renderSetup();
+}
+function renderSetup() {
+  $('optP').innerHTML = [2, 3, 4, 5, 6].map(n => `<button class="chip ${settings.players === n ? 'on' : ''}" data-n="${n}">${n}</button>`).join('');
+  $('optL').innerHTML = [1, 2].map(n => `<button class="chip ${settings.laps === n ? 'on' : ''}" data-l="${n}">${n}</button>`).join('');
+  $('optP').querySelectorAll('.chip').forEach(b => b.onclick = () => setPlayers(+b.dataset.n));
+  $('optL').querySelectorAll('.chip').forEach(b => b.onclick = () => setLaps(+b.dataset.l));
+}
+function setPlayers(n) { settings.players = clamp(n, 2, 6); sfx.tick(); renderSetup(); }
+function setLaps(n) { settings.laps = n; sfx.tick(); renderSetup(); }
+$('pressStart').onclick = toSetup; $('title').onclick = toSetup;
+$('bGo').onclick = () => startRace();
+$('bRematch').onclick = () => startRace();
+$('bMenu').onclick = () => { stopFx(); toSetup(); };
+$('skipBtn').onclick = () => { fast = true; $('skipBtn').classList.add('hidden'); rvHide(); };
+function showSkip() { if (state.phase !== 'over') $('skipBtn').classList.remove('hidden'); }
+
+async function startRace() {
+  stopFx();
+  const token = ++raceToken;
+  state = H.createRace({players: settings.players, laps: settings.laps, seed: (Date.now() % 1e9) | 0});
+  window.__heat = {state, H};
+  skidG.clearRect(0, 0, WW, WH);
+  fast = false; plannedN = {}; lastHand = new Set(); ui.kind = null; mode = 'race';
+  initVis(); focusSeat = 0;
+  const p = carPose(vis[0]); cam.x = p.x; cam.y = p.y;
+  ['title', 'setup', 'podium'].forEach(id => $(id).classList.add('hidden'));
+  $('ui').classList.remove('hidden'); $('skipBtn').classList.add('hidden'); rvHide();
+  buildGate(); placeKnob(me().gear);
+  $('actTitle').textContent = 'GET READY'; $('actBody').innerHTML = ''; $('actBtns').innerHTML = '';
+  renderAll();
+  await countdown();
+  if (token !== raceToken) return;
+  loop(token);
+}
+async function countdown() {
+  const L5 = [...$('lights').children]; L5.forEach(l => l.className = '');
+  $('lights').classList.remove('hidden'); say('LIGHTS...');
+  for (let i = 0; i < 5; i++) { await wait(380); L5[i].className = 'r'; sfx.beep(); }
+  await wait(500); L5.forEach(l => l.className = 'g'); sfx.go(); banner('GO!', 'grn');
+  await wait(400); $('lights').classList.add('hidden');
+}
+
+async function loop(token) {
+  while (state && state.phase !== 'over' && token === raceToken) {
+    const pend = H.legal(state);
+    if (state.phase === 'plan') {
+      for (const l of pend.filter(l => state.cars[l.seat].bot)) {
+        if (token !== raceToken) return;
+        await playEvents(H.act(state, H.botAction(state, l.seat)));
+      }
+      if (state.phase === 'plan' && H.legal(state).some(l => l.seat === 0)) {
+        const action = await humanDecide('plan');
+        if (token !== raceToken) return;
+        const evs = H.act(state, action);
+        renderAll();
+        await playEvents(evs);
+      }
+      continue;
+    }
+    const {seat, kind} = pend[0];
+    let action;
+    if (state.cars[seat].bot) { action = H.botAction(state, seat); await wait(kind === 'react' ? 200 : 120); }
+    else action = await humanDecide(kind);
+    if (token !== raceToken) return;
+    await playEvents(H.act(state, action));
+    if (fast) await new Promise(r => setTimeout(r, 0));
+  }
+  if (token === raceToken && state.phase === 'over') { fast = false; syncVis(); await wait(700); podium(); }
+}
+
+// ---------- podium + fireworks ----------
+let fxOn = false; const fxp = [];
+function podium() {
+  mode = 'podium'; $('skipBtn').classList.add('hidden'); rvHide();
+  const order = state.finishOrder.map(s => state.cars[s]);
+  const top = [order[1], order[0], order[2]].filter(Boolean);
+  $('peds').innerHTML = '';
+  top.forEach(c => {
+    const d = document.createElement('div'); d.className = 'ped p' + c.place;
+    const cvs = document.createElement('canvas'); cvs.width = cvs.height = 20; cvs.getContext('2d').drawImage(carSprites(c.color)[12].c, 0, 0);
+    d.appendChild(cvs);
+    d.insertAdjacentHTML('beforeend', `<div class="nm" style="color:${c.color}">${c.name.toUpperCase()}</div><div class="blk">${c.place}</div>`);
+    d.style.animation = `slidein ${0.4 + c.place * .25}s steps(5) both`;
+    $('peds').appendChild(d);
+  });
+  $('rest').textContent = order.slice(3).map(c => `P${c.place} ${c.name.toUpperCase()}`).join('   ');
+  const myPlace = me().place;
+  $('podium').querySelector('.logo').textContent = myPlace === 1 ? 'YOU WIN!' : `P${myPlace}`;
+  $('podium').classList.remove('hidden');
+  sfx.finish(); fxOn = true;
+}
+function stopFx() { fxOn = false; fxp.length = 0; fx.clearRect(0, 0, fxc.width, fxc.height); }
+const CONF = ['#ffd23f', '#e8382c', '#3fd8f2', '#5bd15b', '#c04fe0', '#ffffff', '#ff8a1c'];
+function fxStep(dt) {
+  if (!fxOn && !fxp.length) return;
+  fx.clearRect(0, 0, fxc.width, fxc.height);
+  if (fxOn) {
+    if (Math.random() < .5) fxp.push({x: rnd(0, VW), y: -4, vx: rnd(-10, 10), vy: rnd(20, 45), life: 6, c: pick(CONF), w: pick([1, 2]), ph: rnd(0, 6), kind: 'conf'});
+    if (Math.random() < .025) fxp.push({x: rnd(40, VW - 40), y: VH, vx: rnd(-15, 15), vy: rnd(-150, -115), life: rnd(.9, 1.3), c: pick(CONF), kind: 'rocket'});
+  }
+  for (let i = fxp.length - 1; i >= 0; i--) {
+    const p = fxp[i]; p.life -= dt;
+    if (p.life <= 0) {
+      if (p.kind === 'rocket') { for (let k = 0; k < 40; k++) { const a = k / 40 * 6.28, s = rnd(30, 70); fxp.push({x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(.7, 1.2), c: p.c, kind: 'spark'}); } if (fxOn) noise(.3, .05, 0, 500); }
+      fxp.splice(i, 1); continue;
+    }
+    if (p.kind === 'conf') { p.x += (p.vx + Math.sin(time * 4 + p.ph) * 14) * dt; p.y += p.vy * dt; }
+    else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += (p.kind === 'spark' ? 60 : 30) * dt; if (p.kind === 'spark') { p.vx *= .97; } }
+    fx.fillStyle = p.kind === 'spark' && Math.random() < .2 ? '#fff' : p.c;
+    const w = p.kind === 'conf' ? (Math.sin(time * 8 + p.ph) > 0 ? p.w : 1) : 1;
+    fx.fillRect(Math.round(p.x), Math.round(p.y), w, p.kind === 'conf' ? 2 : 1);
+    if (p.kind === 'rocket') { fx.fillStyle = '#ffe14a'; fx.fillRect(Math.round(p.x), Math.round(p.y) + 1, 1, 2); }
+  }
+}
+
+titleVis();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
