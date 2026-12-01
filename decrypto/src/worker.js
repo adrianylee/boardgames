@@ -9,7 +9,7 @@ import {
   expireVotes,
   result,
 } from "./engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 const json = (v, status = 200) =>
   Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -129,7 +129,7 @@ export class Room {
   async persist() {
     if (this.record) {
       autoStart(this.record, this.online(), partyAct);
-      trackResult(this.record, result);
+      trackResult(this.record, result, { join });
       await this.write();
       if (this.record.party?.outbox.length) {
         await flushResults(this.record, this.env);
@@ -223,8 +223,10 @@ export class Room {
             };
           if (this.record.party?.m !== t.m)
             return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
-          if (!this.s.players.some((p) => p.id === t.you))
-            return json({ error: "You are not seated in this game." }, 403);
+          if (!this.s.players.some((p) => p.id === t.you)) {
+            const no = seatLate(this.record, t, { join });
+            if (no) return json({ error: no }, 403);
+          }
           const token = crypto.randomUUID() + crypto.randomUUID();
           this.record.sessions[await hash(token)] = t.you;
           await this.persist();

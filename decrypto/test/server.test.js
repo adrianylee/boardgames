@@ -336,7 +336,8 @@ test("a lobby ticket seats its roster, opens the socket by token and reports the
       PARTY_SECRET: "k",
       PLATFORM: {
         fetch: async (url, init) => {
-          reports.push(JSON.parse(init.body).token);
+          const token = JSON.parse(init.body).token;
+          if (JSON.parse(Buffer.from(token.split(".")[0], "base64url")).result) reports.push(token);
           return new Response("{}");
         },
       },
