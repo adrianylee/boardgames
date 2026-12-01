@@ -94,3 +94,16 @@ test("special-base effects still fire on the other Terrains", () => {
   act(s, "a", { type: "place", rack: 0, node: "bL" });
   assert.equal(s.pending?.kind, "revive");
 });
+
+test("every special base and fort explains itself on hover", async () => {
+  const { spotTip } = await import("../public/terrains.js");
+  for (const t of TERRAINS) for (const n of Object.values(t.nodes)) {
+    const tip = spotTip(t, n);
+    if (n.kind === "base") assert.equal(tip, null);
+    else { assert.ok(tip.text.length > 10, `${t.id} ${n.kind} has text`); if (n.kind === "sp" && t.effect !== "none") assert.ok(tip.text.includes(t.effect === "draw" ? "draw" : tip.text.slice(0, 5))); }
+  }
+  const pool = TERRAINS.find((t) => t.id === "pool"), buoy = Object.values(pool.nodes).find((n) => n.allow?.length === 2 && n.kind === "sp");
+  assert.match(spotTip(pool, buoy).text, /Only toys 1, 2/);
+  assert.match(spotTip(TERRAINS.find((t) => t.id === "metalx"), { kind: "sp" }).text, /abilities do nothing/);
+  assert.match(spotTip(pool, buoy, false).text, /No effect|plain/);
+});

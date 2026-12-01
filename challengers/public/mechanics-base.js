@@ -1,40 +1,41 @@
 // First-edition sets (the base-game toggle), mechanics only. Same format as mechanics-beach.js.
 // Sets: Y = the small 20-card "every game" set of the first edition; K, V, P, H, O, W = its six 40-card sets.
-// Source for power, level and copies: card images in a public card commentary (read 2026-11-25).
+// Level, base power and copies come from the printed cards. Abilities are original: each set has one keyword
+// that its own cards feed, and the strongest bodies carry a cost.
 export const BASE = [
-  // Y (20)
+  // Y (20): neutral toolbox
   ['Y-A1', 'Y', 'A', 2, 4, { k: 'top2SplitTopBottom' }],
   ['Y-A2', 'Y', 'A', 2, 3, null],
   ['Y-B1', 'Y', 'B', 2, 4, { k: 'plusPerDistinctBenchSet', v: 1 }],
   ['Y-B2', 'Y', 'B', 3, 3, null],
   ['Y-C1', 'Y', 'C', 6, 4, { k: 'fansIfTrophiesAtMost', max: 3, v: 2 }],
   ['Y-C2', 'Y', 'C', 4, 2, null],
-  // K
-  ['K-A1', 'K', 'A', 2, 4, { k: 'plusIfNoBenchSet', set: 'Y', v: 2 }],
-  ['K-A2', 'K', 'A', 1, 4, { k: 'plusIfBenchPowerExact', pow: 1, v: 3 }],
-  ['K-A3', 'K', 'A', 2, 4, { k: 'plusPerBenchPowerExact', pow: 3, v: 1 }],
+  // K: holding the pennant
+  ['K-A1', 'K', 'A', 2, 4, { k: 'benchSetFlag', set: 'K', v: 1 }],
+  ['K-A2', 'K', 'A', 1, 4, { k: 'flagPlus', v: 2 }],
+  ['K-A3', 'K', 'A', 2, 4, { k: 'plusPerBenchSet', set: 'K', v: 1 }],
   ['K-A4', 'K', 'A', 3, 3, null],
-  ['K-B1', 'K', 'B', 3, 4, { k: 'benchSetAll', set: 'Y', v: 1 }],
+  ['K-B1', 'K', 'B', 3, 4, { k: 'benchSetAll', set: 'K', v: 1 }],
   ['K-B2', 'K', 'B', 4, 4, { k: 'mayExhaustBenchPowerMax', max: 3 }],
-  ['K-B3', 'K', 'B', 3, 4, { k: 'atkPlusPerOppTrophy', v: 1 }],
+  ['K-B3', 'K', 'B', 3, 4, { k: 'flagPlusPerBenchSet', set: 'K', v: 1 }],
   ['K-B4', 'K', 'B', 5, 3, null],
   ['K-C1', 'K', 'C', 5, 4, { k: 'flagLossSelfExhaust' }],
-  ['K-C2', 'K', 'C', 4, 4, { k: 'benchAllAtk', v: 1 }],
+  ['K-C2', 'K', 'C', 4, 4, { k: 'benchSetAtk', set: 'K', v: 2 }],
   ['K-C3', 'K', 'C', 7, 2, null],
-  // V
-  ['V-A1', 'V', 'A', 1, 4, { k: 'benchPowerAtk', pow: 1, v: 2 }],
-  ['V-A2', 'V', 'A', 2, 4, { k: 'benchCardsToTop', target: 'S-1', n: 2 }],
+  // V: stars on the chairs, big finishes
+  ['V-A1', 'V', 'A', 1, 4, { k: 'benchSetAtk', set: 'V', v: 1 }],
+  ['V-A2', 'V', 'A', 2, 4, { k: 'plusPerBenchSet', set: 'V', v: 1 }],
   ['V-A3', 'V', 'A', 2, 4, { k: 'atkPlus', v: 2 }],
   ['V-A4', 'V', 'A', 3, 3, null],
-  ['V-B1', 'V', 'B', 4, 4, { k: 'benchSetAtk', set: 'V', v: 1 }],
+  ['V-B1', 'V', 'B', 4, 4, { k: 'benchSetAll', set: 'V', v: 1 }],
   ['V-B2', 'V', 'B', 3, 4, { k: 'onFlagOppMillToBench' }],
   ['V-B3', 'V', 'B', 4, 4, { k: 'flagLossNextPlus', v: 2 }],
   ['V-B4', 'V', 'B', 5, 3, null],
-  ['V-C1', 'V', 'C', 5, 4, { k: 'onFlagFans', v: 3 }],
-  ['V-C2', 'V', 'C', 10, 4, { k: 'pileTopToDeckTop', pile: 'A' }],
+  ['V-C1', 'V', 'C', 5, 4, { k: 'onFlagFans', v: 2 }],
+  ['V-C2', 'V', 'C', 10, 4, { k: 'pileTopToOppDeckTop', pile: 'B' }],
   ['V-C3', 'V', 'C', 7, 2, null],
-  // P
-  ['P-A1', 'P', 'A', 1, 4, { k: 'onFlagFans', v: 2 }],
+  // P: empty chairs and tricks
+  ['P-A1', 'P', 'A', 1, 4, { k: 'onFlagFans', v: 1 }],
   ['P-A2', 'P', 'A', 2, 4, { k: 'reorderTop', n: 3 }],
   ['P-A3', 'P', 'A', 2, 4, { k: 'benchSetAll', set: 'P', v: 1 }],
   ['P-A4', 'P', 'A', 3, 3, null],
@@ -43,10 +44,10 @@ export const BASE = [
   ['P-B3', 'P', 'B', 1, 4, { k: 'plusPerEmptySeat', v: 1 }],
   ['P-B4', 'P', 'B', 5, 3, null],
   ['P-C1', 'P', 'C', 5, 4, { k: 'flagPlusPerEmptySeat', v: 1 }],
-  ['P-C2', 'P', 'C', 6, 4, { k: 'reorderTop', n: 3 }],
+  ['P-C2', 'P', 'C', 6, 4, { k: 'plusPerBenchSet', set: 'P', v: 1 }],
   ['P-C3', 'P', 'C', 7, 2, null],
-  // H
-  ['H-A1', 'H', 'A', 2, 8, { k: 'flagPlus', v: 1 }],
+  // H: the cooler and the rival's tote
+  ['H-A1', 'H', 'A', 2, 8, { k: 'atkPlusPerExhaust', v: 1 }],
   ['H-A2', 'H', 'A', 1, 4, { k: 'mayExhaustBenchCards', n: 2 }],
   ['H-A3', 'H', 'A', 3, 3, null],
   ['H-B1', 'H', 'B', 3, 4, { k: 'benchPowerToTop', pow: 2 }],
@@ -54,12 +55,12 @@ export const BASE = [
   ['H-B3', 'H', 'B', 2, 4, { k: 'plusPerBenchSet', set: 'H', v: 1 }],
   ['H-B4', 'H', 'B', 5, 3, null],
   ['H-C1', 'H', 'C', 4, 4, { k: 'benchLevelToDeckTop', lvl: 'B' }],
-  ['H-C2', 'H', 'C', 5, 4, { k: 'mayExhaustBenchCards', n: 2 }],
+  ['H-C2', 'H', 'C', 5, 4, { k: 'oppMillIfSetOnBench', set: 'H' }],
   ['H-C3', 'H', 'C', 7, 2, null],
-  // O
+  // O: piles, extra picks and clones
   ['O-A1', 'O', 'A', 1, 4, { k: 'flagLossRemoveSelfPileToExhaust', pile: 'B' }],
   ['O-A2', 'O', 'A', 2, 4, { k: 'whenPickedRemoveForExtra' }],
-  ['O-A3', 'O', 'A', 2, 3, { k: 'benchPowerAll', pow: 2, v: 1 }],
+  ['O-A3', 'O', 'A', 2, 3, { k: 'plusPerBenchSet', set: 'O', v: 1 }],
   ['O-A4', 'O', 'A', 3, 3, null],
   ['O-B1', 'O', 'B', 3, 4, { k: 'benchSetAll', set: 'O', v: 1 }],
   ['O-B2', 'O', 'B', 4, 5, { k: 'whenPickedFans', v: 1 }],
@@ -68,16 +69,16 @@ export const BASE = [
   ['O-C1', 'O', 'C', 4, 4, { k: 'pileTopToOppDeckTop', pile: 'B' }],
   ['O-C2', 'O', 'C', 6, 4, { k: 'whenPickedRemoveSetForExtra', set: 'O', n: 2 }],
   ['O-C3', 'O', 'C', 7, 2, null],
-  // W
-  ['W-A1', 'W', 'A', 2, 4, { k: 'flagPlus', v: 2 }],
+  // W: search, a thin tote and the crew on the chairs
+  ['W-A1', 'W', 'A', 2, 4, { k: 'plusPerBenchSet', set: 'W', v: 1 }],
   ['W-A2', 'W', 'A', 1, 4, { k: 'plusIfSetOnBench', set: 'W', v: 3 }],
   ['W-A3', 'W', 'A', 2, 4, { k: 'searchDeckToBottom' }],
   ['W-A4', 'W', 'A', 3, 3, null],
-  ['W-B1', 'W', 'B', 2, 4, { k: 'benchFlagAll', v: 1 }],
+  ['W-B1', 'W', 'B', 2, 4, { k: 'benchSetFlag', set: 'W', v: 1 }],
   ['W-B2', 'W', 'B', 4, 4, { k: 'plusIfDeckAtMost', max: 1, v: 2 }],
   ['W-B3', 'W', 'B', 4, 4, { k: 'flagLossTop2SplitTopBottom' }],
   ['W-B4', 'W', 'B', 5, 3, null],
   ['W-C1', 'W', 'C', 6, 4, { k: 'mayOppBenchCardToExhaust' }],
-  ['W-C2', 'W', 'C', 9, 4, { k: 'deckBottomToExhaust' }],
+  ['W-C2', 'W', 'C', 9, 4, { k: 'selfMillTop', n: 2 }],
   ['W-C3', 'W', 'C', 7, 2, null],
 ];

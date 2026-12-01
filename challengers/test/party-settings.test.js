@@ -24,7 +24,8 @@ function playOut(room) {
       if (d.prompt) {
         const p = d.prompt;
         act(room, id, { t: 'answer', v: p.k === 'extraFrom' ? p.from[0].u : p.k === 'mustRemove' ? v.deck.find((c) => DEFS[c.id].pow >= p.min).u : null });
-      } else if (d.stage === 'option') act(room, id, { t: 'option', i: 0 });
+      } else if (d.stage === 'trainer') act(room, id, { t: 'trainer', id: v.offer[0] });
+      else if (d.stage === 'option') act(room, id, { t: 'option', i: 0 });
       else if (d.stage === 'pick') {
         const need = Math.min(v.plan[g.round - 1][d.opt].n, d.drawn.length);
         if (d.picked.length < need) act(room, id, { t: 'pick', u: d.drawn.find((c) => !d.picked.includes(c.u)).u });
@@ -65,11 +66,20 @@ test('with an even table no filler seat is added, and a lone bot makes a duel', 
 
 test('the hub options and colour reach the game', () => {
   const sets = { setU: false, setB: false, setC: false, setM: false, setT: false, setF: true, setK: true, setV: true, setP: true, setH: true };
-  const room = started({ base: true, basic: 'Y', robotLevel: 4, ...sets }, { color: COLORS[5] }, 1);
-  assert.deepEqual(room.opts, { basic: 'Y', sets: ['F', 'K', 'V', 'P', 'H'], robotLevel: 4, base: true });
-  assert.deepEqual(room.game.opts, { basic: 'Y', sets: ['F', 'K', 'V', 'P', 'H'], robotLevel: 4 });
+  const room = started({ base: true, basic: 'Y', robotLevel: 4, trainers: true, ...sets }, { color: COLORS[5] }, 1);
+  assert.deepEqual(room.opts, { basic: 'Y', sets: ['F', 'K', 'V', 'P', 'H'], robotLevel: 4, base: true, trainers: true });
+  assert.deepEqual(room.game.opts, { basic: 'Y', sets: ['F', 'K', 'V', 'P', 'H'], robotLevel: 4, trainers: true });
   assert.equal(room.players[0].color, COLORS[5]);
   assert.notEqual(room.players[1].color, COLORS[5], 'the bot takes a colour nobody chose');
   const d = seat({});
-  assert.deepEqual(d.opts, { basic: 'R', sets: ['U', 'B', 'C', 'M', 'T'], robotLevel: 1, base: false });
+  assert.deepEqual(d.opts, { basic: 'R', sets: ['U', 'B', 'C', 'M', 'T'], robotLevel: 1, base: false, trainers: false });
+});
+
+test('with Trainers on, the person drafts a trainer while bots and the filler robot play on without one', () => {
+  const room = started({ trainers: true }, {}, 2), g = room.game;
+  assert.equal(g.players[0].offer.length, 3);
+  assert.ok(g.players.slice(1).every((p) => !p.offer), 'bots and Robo-Crab are dealt no trainers');
+  playOut(room);
+  assert.equal(g.phase, 'over');
+  assert.ok(g.players[0].trainer, 'the person kept a trainer');
 });

@@ -3,6 +3,7 @@
 import { BEACH } from '../public/mechanics-beach.js';
 import { BASE } from '../public/mechanics-base.js';
 import { STARTERS, ROBOT, PLAN, TROPHY_FANS } from '../public/mechanics-extra.js';
+import { TRAINERS } from '../public/mechanics-trainers.js';
 
 const fail = (m) => { throw Error(m); };
 export const SEATS = 6;
@@ -16,12 +17,17 @@ const groupOf = (d) => (d.fx?.k === 'sharesSeatWithSame' || d.id === 'S-1' ? 'ne
 const isWild = (d) => d.set === 'R';
 const hasSet = (d, set) => d.set === set || (isWild(d) && set !== 'S' && set !== 'X');
 
+// ---------- trainers ----------
+const TRAINER = Object.fromEntries(TRAINERS.map((t) => [t.id, t]));
+const trainerOf = (s, pi) => TRAINER[s.players[pi].trainer?.id] ?? null;
+const rule = (s, pi, k) => trainerOf(s, pi)?.rules.find((r) => r.k === k);
+
 // ---------- rng ----------
 function rand(s) { let t = (s.rng = (s.rng + 0x6d2b79f5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ---------- setup ----------
-// players: [{ id, name, bot? }]; a bot is a lobby seat the table plays for itself with a Robo-Crab deck, but who ranks and wins trophies like a person. opts: { basic: 'R'|'Y', sets: [5 set keys], robotLevel: 1..5 }
+// players: [{ id, name, bot? }]; a bot is a lobby seat the table plays for itself with a Robo-Crab deck, but who ranks and wins trophies like a person. opts: { basic: 'R'|'Y', sets: [5 set keys], robotLevel: 1..5, trainers: boolean }
 export function createGame({ players, opts = {}, seed = 1 }) {
   if (!players?.length || players.length > 8) fail('Sandcastle Open is for 1 to 8 players.');
   const s = { v: 1, rng: seed | 0, opts: normalizeOpts(opts), inst: {}, next: 1, players: [], piles: {}, round: 0, phase: 'deck', log: [], seq: 0 };
@@ -50,6 +56,11 @@ export function createGame({ players, opts = {}, seed = 1 }) {
     const pool = shuffle(s, [...TROPHY_FANS[r]]);
     for (let b = 0; b < s.beaches; b++) s.trophyStacks[b].push({ r, fans: pool[b % pool.length] });
   }
+  if (s.opts.trainers) {
+    // solo picks from all 16; 2 to 5 players are dealt 3 each, 6 to 8 are dealt 2 each
+    const pile = shuffle(s, TRAINERS.map((t) => t.id)), n = seated === 1 ? pile.length : seated <= 5 ? 3 : 2;
+    for (const p of s.players) if (!plays(p)) p.offer = pile.splice(0, n);
+  }
   startRound(s);
   return s;
 }
@@ -62,6 +73,7 @@ function robotDeck(s) {
   if (lvl >= 3) deck[1] = rcards.pop();
   if (lvl >= 4) deck[2] = rcards.pop();
   if (lvl >= 5) deck.splice(3, 1, rcards.pop(), rcards.pop());
+  if (s.opts.trainers) deck.push('X-5');
   return deck;
 }
 const STARTER_LIST = (i) => STARTERS.flatMap(([id, , , , copies]) => Array(copies).fill(id));
@@ -72,7 +84,7 @@ export function normalizeOpts(o) {
   let sets = Array.isArray(o.sets) ? [...new Set(o.sets.filter((x) => all.includes(x)))] : [];
   if (sets.length !== 5) sets = SIX_SETS.beach.filter((x) => x !== 'F');
   const robotLevel = Math.max(1, Math.min(5, o.robotLevel | 0 || 1));
-  return { basic, sets, robotLevel };
+  return { basic, sets, robotLevel, trainers: o.trainers === true };
 }
 
 // Round-robin pairings (circle method) repeated over the 7 rounds.
@@ -97,13 +109,20 @@ function startRound(s) {
   s.phase = 'deck';
   s.matches = [];
   s.dp = {};
-  s.players.forEach((p, i) => { if (!plays(p)) s.dp[i] = { stage: 'option', opt: null, drawn: [], picked: [], redrawn: false, queue: [], prompt: null }; });
+  s.players.forEach((p, i) => {
+    if (plays(p)) return;
+    s.dp[i] = { stage: p.offer ? 'trainer' : 'option', opt: null, drawn: [], picked: [], redrawn: false, queue: [], prompt: null };
+    if (p.trainer) p.trainer.used = false;
+    const consolation = rule(s, i, 'roundFansIfLostPrevious');
+    if (consolation && p.lostPrev) p.fans += consolation.v;
+  });
   log(s, `Round ${s.round} begins. Build your deck.`);
 }
 function startFinalPrep(s) {
   s.phase = 'finalprep';
   const [a, b] = finalists(s);
   s.final = { a, b };
+  for (const p of s.players) if (p.trainer) p.trainer.used = false;
   const prep = (i) => ({ stage: s.players[i].bot ? 'ready' : 'remove' });
   s.dp = { [a]: prep(a), [b]: prep(b) };
   log(s, `${nm(s, a)} and ${nm(s, b)} reach the Sunset Final.`);
@@ -130,11 +149,23 @@ function deckAct(s, pi, a) {
     return resolvePickPrompt(s, pi, a.v);
   }
   switch (a.t) {
+    case 'trainer': {
+      if (D.stage !== 'trainer') fail('You already have a trainer.');
+      const t = TRAINER[a.id];
+      if (!t || !P.offer.includes(t.id)) fail('Pick one of your trainer cards.');
+      P.trainer = { id: t.id, used: false }; delete P.offer;
+      for (const r of t.rules) {
+        if (r.k === 'round1Fans') P.fans += r.v;
+        if (r.k === 'round1Remove') { const u = P.deck.find((x) => s.inst[x] === r.card); if (u != null) P.deck = P.deck.filter((x) => x !== u); }
+      }
+      D.stage = 'option';
+      return;
+    }
     case 'option': {
       if (D.stage !== 'option') fail('You already chose a pile.');
       const opt = planFor(s).opts[a.i | 0];
       if (!opt) fail('Pick one of the plan options.');
-      D.opt = a.i | 0; D.drawn = drawPile(s, opt.lv, 5); D.picked = []; D.stage = 'pick';
+      D.opt = a.i | 0; D.drawn = drawPile(s, opt.lv, rule(s, pi, 'drawSize')?.n ?? 5); D.picked = []; D.stage = 'pick';
       if (opt.fans) P.fans += opt.fans;
       return;
     }
@@ -276,7 +307,17 @@ function openMatch(s, m) {
   if (s.round > 1 && ta !== tb) first = ta > tb ? 0 : 1; else first = rand(s) < 0.5 ? 0 : 1;
   m.attacker = first; // the opener reveals with nothing to beat, then takes the flag
   ev(s, m, { t: 'open', side: first });
-  revealOne(s, m, true);
+  m.sides.forEach((_, si) => matchStart(s, m, si));
+  if (m.prompt) m.cont = { k: 'opening' }; else revealOne(s, m, true);
+}
+// Trainer rules that fire before the first reveal of a match.
+function matchStart(s, m, si) {
+  const S = m.sides[si], t = trainerOf(s, S.pi);
+  for (const r of t?.rules ?? []) {
+    if (r.k === 'matchStartPileToBench') { const us = drawPile(s, r.pile, 1).filter((x) => toBench(s, m, si, x)); if (us.length) ev(s, m, { t: 'bench', side: si, us }); }
+    if (r.k === 'matchStartMill') for (let i = 0; i < r.n && S.deck.length; i++) toExhaust(s, m, si, S.deck.shift());
+    if (r.k === 'matchStartReorder' && S.deck.length > 1 && !m.prompt) ask(s, m, si, { k: 'order', us: S.deck.slice(0, r.n), trainer: t.id });
+  }
 }
 function ev(s, m, e) { m.ev.push({ ...e, n: ++m.n }); if (m.ev.length > 60) m.ev.splice(0, m.ev.length - 60); }
 const def = (s, u) => DEFS[s.inst[u]];
@@ -296,9 +337,10 @@ export function cardPower(s, m, si, u) {
   }
   if (fx && role === 'flag') {
     if (fx.k === 'flagPlus') b += fx.v;
-    if (fx.k === 'flagPlusPerEmptySeat') b += emptySeats(S) * fx.v;
+    if (fx.k === 'flagPlusPerEmptySeat') b += emptySeats(s, S) * fx.v;
+    if (fx.k === 'flagPlusPerBenchSet') b += liveSeats(S).flatMap((seat) => seat.cards).filter((x) => hasSet(def(s, x), fx.set)).length * fx.v;
   }
-  for (const seat of S.bench) for (const bu of seat.cards) {
+  for (const seat of liveSeats(S)) for (const bu of seat.cards) {
     const f = def(s, bu).fx; if (!f) continue;
     if (f.k === 'benchSetAtk' && role === 'attack' && hasSet(d, f.set)) b += f.v;
     if (f.k === 'benchSetAll' && hasSet(d, f.set) && role !== 'none') b += f.v;
@@ -310,6 +352,10 @@ export function cardPower(s, m, si, u) {
     if (f.k === 'benchPowerAll' && d.pow === f.pow && role !== 'none') b += f.v;
     if (f.k === 'benchFlagAll' && role === 'flag') b += f.v;
   }
+  if (role !== 'none') for (const r of trainerOf(s, S.pi)?.rules ?? []) {
+    if (r.k === 'powerPlus' && r.role === role && (r.pow == null || d.pow === r.pow) && (!r.set || hasSet(d, r.set))) b += r.v;
+    if (r.k === 'collectSeat') { const kept = collected(s, S); if (kept && hasSet(d, kept.set)) b += r.v; }
+  }
   if (fx?.k === 'doubleBonuses') b *= 2;
   return d.pow + b;
 }
@@ -319,9 +365,19 @@ export function total(s, m, si) {
   if (m.holder === si) return cardPower(s, m, si, S.stack.at(-1));
   return S.stack.reduce((t, u) => t + cardPower(s, m, si, u), 0);
 }
+// A seat is { cards, span?, kind? }. kind 'chill' and 'collect' are the trainer seats closest to the player.
+// Cards on a chill seat are out of the match: no effect reads them and no effect may pick them.
+const seatsOf = (s, S) => rule(s, S.pi, 'benchShape')?.seats ?? SEATS;
 const seatsUsed = (S) => S.bench.reduce((n, seat) => n + (seat.span || 1), 0);
-const emptySeats = (S) => Math.max(0, SEATS - seatsUsed(S));
-const benchCards = (S) => S.bench.flatMap((seat) => seat.cards);
+const emptySeats = (s, S) => Math.max(0, seatsOf(s, S) - seatsUsed(S));
+const liveSeats = (S) => S.bench.filter((seat) => seat.kind !== 'chill');
+const benchCards = (S) => liveSeats(S).flatMap((seat) => seat.cards);
+const BENCH_AURAS = new Set(['benchSetAtk', 'benchSetAll', 'benchBuffsCard', 'benchPowerAtk', 'benchSetFlag', 'benchPowerFlag', 'benchAllAtk', 'benchPowerAll', 'benchFlagAll']);
+const hasIcon = (d) => d.set !== 'S' && d.set !== 'X';
+function collected(s, S) {
+  const u = S.bench.find((seat) => seat.kind === 'collect')?.cards[0], d = u == null ? null : def(s, u);
+  return d && hasIcon(d) ? d : null;
+}
 
 // --- moving cards ---
 function toExhaust(s, m, si, u) {
@@ -343,11 +399,28 @@ function removeForever(s, m, si, u) {
 function toBench(s, m, si, u) {
   const S = m.sides[si], d = def(s, u);
   if (d.fx?.k === 'toExhaustNotBench') { toExhaust(s, m, si, u); return true; }
-  const seat = S.bench.find((x) => groupOf(def(s, x.cards[0])) === groupOf(d));
+  const cap = rule(s, S.pi, 'benchShape')?.cap ?? Infinity;
+  const seat = S.bench.find((x) => !x.kind && x.cards.length < cap && groupOf(def(s, x.cards[0])) === groupOf(d));
   if (seat) { seat.cards.push(u); return true; }
-  if (d.fx?.k === 'takesTwoSeats') { if (emptySeats(S) < 2) return false; S.bench.push({ cards: [u], span: 2 }); return true; }
-  if (emptySeats(S) < 1) return false;
-  S.bench.push({ cards: [u] });
+  const need = d.fx?.k === 'takesTwoSeats' ? 2 : 1;
+  const chill = rule(s, S.pi, 'chillSeat'), collect = rule(s, S.pi, 'collectSeat');
+  // the trainer seat is one of the player's seats, kept for the cards its rule allows
+  const free = seatsOf(s, S) - (chill || collect ? 1 : 0) - S.bench.reduce((n, x) => n + (x.kind ? 0 : x.span || 1), 0);
+  const roomElsewhere = free >= need;
+  if (chill && need === 1) {
+    const cs = S.bench.find((x) => x.kind === 'chill'), held = (cs?.cards ?? []).reduce((n, x) => n + def(s, x).pow, 0);
+    // seats are filled automatically: a card that helps from the bench keeps an ordinary seat while one is free
+    if (held + d.pow <= chill.max && !(roomElsewhere && BENCH_AURAS.has(d.fx?.k))) {
+      if (cs) cs.cards.push(u); else S.bench.unshift({ cards: [u], kind: 'chill' });
+      return true;
+    }
+  }
+  if (collect && need === 1 && !collect.not.includes(d.set) && !S.bench.some((x) => x.kind === 'collect') && (hasIcon(d) || !roomElsewhere)) {
+    S.bench.unshift({ cards: [u], kind: 'collect' });
+    return true;
+  }
+  if (!roomElsewhere) return false;
+  S.bench.push(need === 2 ? { cards: [u], span: 2 } : { cards: [u] });
   return true;
 }
 function lose(s, m, si, reason) {
@@ -384,6 +457,8 @@ function continueFlow(s, m) {
     const c = m.cont; m.cont = null;
     if (c.k === 'afterImmediate') afterImmediate(s, m, c);
     else if (c.k === 'afterFlagLoss') afterFlagLoss(s, m, c);
+    else if (c.k === 'afterFlip') tryTakeFlag(s, m, c.si);
+    else if (c.k === 'opening') revealOne(s, m, true);
   }
   // an attacker with nothing left to reveal loses at once
   if (!m.over && !m.prompt && m.holder != null && !m.sides[m.attacker].deck.length) lose(s, m, m.attacker, `could not reach ${total(s, m, m.holder)}.`);
@@ -393,17 +468,22 @@ function afterImmediate(s, m, { si, u, opening }) {
   if (m.over) return;
   const S = m.sides[si];
   if (opening) { m.holder = si; m.attacker = opp(si); ev(s, m, { t: 'flag', side: si, u, have: total(s, m, si), need: 0 }); onFlag(s, m, si, u); return; }
-  const have = total(s, m, si), need = total(s, m, opp(si));
-  if (have >= need) {
-    // flag changes hands: the losing side's flag-loss effect first, then its stack goes to the bench
-    const D = opp(si), lostTop = m.sides[D].stack.at(-1);
-    ev(s, m, { t: 'flag', side: si, u, have, need });
-    m.cont = { k: 'afterFlagLoss', si, u, D, lostTop };
-    flagLoss(s, m, D, lostTop);
-    return;
-  }
-  ev(s, m, { t: 'short', side: si, u, have, need });
+  if (tryTakeFlag(s, m, si)) return;
+  ev(s, m, { t: 'short', side: si, u, have: total(s, m, si), need: total(s, m, opp(si)) });
   noFlagWin(s, m, si, u);
+}
+// The attack is compared with the flag card after every reveal and after every trainer flip.
+function tryTakeFlag(s, m, si) {
+  const D = opp(si), u = m.sides[si].stack.at(-1);
+  if (m.over || m.holder !== D || u == null) return false;
+  const have = total(s, m, si), need = total(s, m, D);
+  if (have < need) return false;
+  // flag changes hands: the losing side's flag-loss effect first, then its stack goes to the bench
+  const lostTop = m.sides[D].stack.at(-1);
+  ev(s, m, { t: 'flag', side: si, u, have, need });
+  m.cont = { k: 'afterFlagLoss', si, u, D, lostTop };
+  flagLoss(s, m, D, lostTop);
+  return true;
 }
 
 function afterFlagLoss(s, m, { si, u, D }) {
@@ -478,7 +558,7 @@ function immediate(s, m, si, u) {
     case 'top3SplitBottomTopExhaust': if (S.deck.length) ask(s, m, si, { k: 'split3', us: S.deck.slice(0, 3), src: u }); break;
     case 'benchLevelToDeckTop': if (bench.some((x) => def(s, x).lvl === f.lvl)) ask(s, m, si, { k: 'pickCards', from: 'bench', filter: { lvl: f.lvl }, min: 1, max: 1, fx: 'benchToTop', src: u }); break;
     case 'plusIfNoBenchPowerAtLeast': if (!bench.some((x) => def(s, x).pow >= f.min)) add(f.v); break;
-    case 'plusPerCardOnChosenSeat': if (S.bench.length) ask(s, m, si, { k: 'pickSeat', whose: 'own', fx: 'countSeat', src: u }); break;
+    case 'plusPerCardOnChosenSeat': if (liveSeats(S).length) ask(s, m, si, { k: 'pickSeat', whose: 'own', fx: 'countSeat', src: u }); break;
     case 'pileTopToDeckTop': drawPile(s, f.pile, 1).forEach((x) => S.deck.unshift(x)); break;
     case 'plusIfOppExhaust': if (O.exhaust.length) add(f.v); break;
     case 'oppBenchCardToExhaust': if (benchCards(O).length) ask(s, m, si, { k: 'pickCards', from: 'oppBench', min: 1, max: 1, fx: 'oppExhaust', src: u }); break;
@@ -488,7 +568,7 @@ function immediate(s, m, si, u) {
     case 'oppMillIfSetOnBench': if (bench.some((x) => hasSet(def(s, x), f.set)) && O.deck.length) toExhaust(s, m, opp(si), O.deck.shift()); break;
     case 'oppMill': if (O.deck.length) toExhaust(s, m, opp(si), O.deck.shift()); break;
     case 'mayRemoveBenchForPlus': if (bench.length) ask(s, m, si, { k: 'pickCards', from: 'bench', min: 0, max: 1, fx: 'removeForPlus', v: f.v, src: u }); break;
-    case 'exhaustChosenSeat': if (S.bench.length) ask(s, m, si, { k: 'pickSeat', whose: 'own', fx: 'exhaustSeat', src: u }); break;
+    case 'exhaustChosenSeat': if (liveSeats(S).length) ask(s, m, si, { k: 'pickSeat', whose: 'own', fx: 'exhaustSeat', src: u }); break;
     case 'removeBenchLevel': if (bench.some((x) => def(s, x).lvl === f.lvl)) ask(s, m, si, { k: 'pickCards', from: 'bench', filter: { lvl: f.lvl }, min: 1, max: 1, fx: 'remove', src: u }); break;
     case 'top2SplitTopBottom': if (S.deck.length >= 2) ask(s, m, si, { k: 'split2', us: S.deck.slice(0, 2), src: u }); break;
     case 'plusPerDistinctBenchSet': { const sets = new Set(); bench.forEach((x) => { const dd = def(s, x); if (isWild(dd)) [s.opts.basic, ...s.opts.sets].forEach((k) => sets.add(k)); else if (!['S', 'X'].includes(dd.set)) sets.add(dd.set); }); add(sets.size * f.v); break; }
@@ -500,7 +580,7 @@ function immediate(s, m, si, u) {
     case 'benchCardsToTop': if (bench.some((x) => groupOf(def(s, x)) === groupOf(DEFS[f.target]))) ask(s, m, si, { k: 'pickCards', from: 'bench', filter: { group: groupOf(DEFS[f.target]) }, min: 0, max: f.n, fx: 'benchToTop', src: u }); break;
     case 'reorderTop': if (S.deck.length > 1) ask(s, m, si, { k: 'order', us: S.deck.slice(0, f.n), src: u }); break;
     case 'fansIfDeckAtMost': if (S.deck.length <= f.max) fans(f.v); break;
-    case 'plusPerEmptySeat': add(emptySeats(S) * f.v); break;
+    case 'plusPerEmptySeat': add(emptySeats(s, S) * f.v); break;
     case 'mayExhaustBenchCards': if (bench.length) ask(s, m, si, { k: 'pickCards', from: 'bench', min: 0, max: f.n, fx: 'exhaust', src: u }); break;
     case 'benchPowerToTop': if (bench.some((x) => def(s, x).pow === f.pow)) ask(s, m, si, { k: 'pickCards', from: 'bench', filter: { powEq: f.pow }, min: 1, max: 1, fx: 'benchToTop', src: u }); break;
     case 'plusPerBenchSet': add(bench.filter((x) => hasSet(def(s, x), f.set)).length * f.v); break;
@@ -509,15 +589,17 @@ function immediate(s, m, si, u) {
     case 'plusIfSetOnBench': if (bench.some((x) => hasSet(def(s, x), f.set))) add(f.v); break;
     case 'plusIfDeckAtMost': if (S.deck.length <= f.max) add(f.v); break;
     case 'deckBottomToExhaust': if (S.deck.length) toExhaust(s, m, si, S.deck.pop()); break;
+    case 'selfMillTop': for (let i = 0; i < f.n && S.deck.length; i++) toExhaust(s, m, si, S.deck.shift()); break;
   }
 }
 
 // ---------- prompts ----------
 function ask(s, m, si, pr) { m.prompt = { ...pr, side: si }; ev(s, m, { t: 'ask', side: si, k: pr.k, src: pr.src }); }
 
-export function promptOptions(s, m) {
-  const pr = m.prompt; if (!pr) return null;
+export function promptOptions(s, m, pr = m.prompt) {
+  if (!pr) return null;
   const S = m.sides[pr.side], O = m.sides[opp(pr.side)];
+  if (pr.k === 'pickSeat') return S.bench.flatMap((seat, i) => (seat.kind === 'chill' ? [] : [i]));
   if (pr.k === 'pickCards') {
     const pool = pr.from === 'deck' ? S.deck : pr.from === 'exhaust' ? S.exhaust : pr.from === 'oppBench' ? benchCards(O) : benchCards(S);
     return pool.filter((x) => {
@@ -526,6 +608,7 @@ export function promptOptions(s, m) {
       if (F.set && !hasSet(d, F.set)) return false;
       if (F.powEq != null && d.pow !== F.powEq) return false;
       if (F.powMax != null && d.pow > F.powMax) return false;
+      if (F.powMin != null && d.pow < F.powMin) return false;
       if (F.group && groupOf(d) !== F.group) return false;
       return true;
     });
@@ -549,6 +632,8 @@ function answer(s, m, si, v) {
         if (pr.fx === 'toTop') { S.deck.splice(S.deck.indexOf(x), 1); S.deck.unshift(x); }
         if (pr.fx === 'toBottom') { S.deck.splice(S.deck.indexOf(x), 1); S.deck.push(x); }
         if (pr.fx === 'exhaustToBottom') { S.exhaust.splice(S.exhaust.indexOf(x), 1); S.deck.push(x); }
+        if (pr.fx === 'exhaustToTop') { S.exhaust.splice(S.exhaust.indexOf(x), 1); S.deck.unshift(x); }
+        if (pr.fx === 'removeForPile') { takeFromBench(S, x); removeForever(s, m, si, x); drawPile(s, pr.pile, 1).forEach((y) => toExhaust(s, m, si, y)); }
         if (pr.fx === 'exhaust') { takeFromBench(S, x); toExhaust(s, m, si, x); }
         if (pr.fx === 'benchToTop') { takeFromBench(S, x); S.deck.unshift(x); }
         if (pr.fx === 'oppExhaust') { takeFromBench(O, x); toExhaust(s, m, opp(si), x); }
@@ -558,7 +643,7 @@ function answer(s, m, si, v) {
       break;
     }
     case 'pickSeat': {
-      const i = v | 0, seat = S.bench[i]; if (!seat) fail('Pick one of your seats.');
+      const i = v | 0, seat = S.bench[i]; if (!seat || seat.kind === 'chill') fail('Pick one of your seats.');
       if (pr.fx === 'countSeat') S.imm[pr.src] = (S.imm[pr.src] || 0) + seat.cards.length;
       if (pr.fx === 'exhaustSeat') { S.bench.splice(i, 1); seat.cards.forEach((x) => toExhaust(s, m, si, x)); }
       break;
@@ -589,6 +674,43 @@ function answer(s, m, si, v) {
   continueFlow(s, m);
 }
 
+// ---------- trainer flips ----------
+// What flipping this side's trainer would do right now: { ask: prompt } or { plus: { u, v } }, or null when it has nothing to act on.
+function flipEffect(s, m, si) {
+  const S = m.sides[si], t = trainerOf(s, S.pi), f = t?.flip;
+  if (!f) return null;
+  const pick = (from, fx, filter, more) => {
+    const pr = { k: 'pickCards', from, filter, min: 1, max: 1, fx, trainer: t.id, ...more };
+    return promptOptions(s, m, { ...pr, side: si }).length ? { ask: pr } : null;
+  };
+  switch (f.k) {
+    case 'benchToTop': return pick('bench', 'benchToTop', { powMax: f.powMax, lvl: f.lvl });
+    case 'benchToExhaust': return pick('bench', 'exhaust', { powMax: f.powMax });
+    case 'searchDeck': return pick('deck', f.to === 'top' ? 'toTop' : 'toBottom');
+    case 'exhaustToTop': return pick('exhaust', 'exhaustToTop');
+    case 'removeBenchForPile': return pick('bench', 'removeForPile', { powMin: f.powMin }, { pile: f.pile });
+    case 'reorderTop': return S.deck.length > 1 ? { ask: { k: 'order', us: S.deck.slice(0, f.n), trainer: t.id } } : null;
+    case 'lastCardPlus': return S.stack.length ? { plus: { u: S.stack.at(-1), v: f.v } } : null;
+  }
+  return null;
+}
+export function canFlip(s, m, si) {
+  return !m.over && !m.prompt && m.holder != null && m.attacker === si && s.players[m.sides[si].pi].trainer?.used === false && !!flipEffect(s, m, si);
+}
+function flip(s, m, si) {
+  const S = m.sides[si], T = s.players[S.pi].trainer;
+  if (!trainerOf(s, S.pi)?.flip) fail('Your trainer has no flip ability.');
+  if (T.used) fail('You already flipped your trainer this match.');
+  if (m.prompt) fail('Waiting for an answer.');
+  if (m.holder == null || m.attacker !== si) fail('Flip your trainer during your own attack.');
+  const e = flipEffect(s, m, si);
+  if (!e) fail('Your trainer has nothing to act on right now.');
+  T.used = true;
+  ev(s, m, { t: 'flip', side: si, id: T.id });
+  m.cont = { k: 'afterFlip', si };
+  if (e.ask) ask(s, m, si, e.ask); else { S.atk[e.plus.u] = (S.atk[e.plus.u] || 0) + e.plus.v; continueFlow(s, m); }
+}
+
 // Robot and default answers: simple, legal choices.
 function autoAnswer(s, m) {
   const pr = m.prompt, S = m.sides[pr.side];
@@ -599,7 +721,7 @@ function autoAnswer(s, m) {
       const good = ['toTop', 'benchToTop'].includes(pr.fx) ? legal : pr.fx === 'oppExhaust' ? legal : [...legal].reverse();
       return good.slice(0, pr.min > 0 ? Math.max(pr.min, 1) : pr.fx === 'exhaust' ? pr.max : 0).slice(0, pr.max);
     }
-    case 'pickSeat': { let bi = 0; S.bench.forEach((x, i) => { if (x.cards.length > S.bench[bi].cards.length) bi = i; }); return bi; }
+    case 'pickSeat': { let bi = promptOptions(s, m)[0]; S.bench.forEach((x, i) => { if (x.kind !== 'chill' && x.cards.length > S.bench[bi].cards.length) bi = i; }); return bi; }
     case 'split2': return [...pr.us].sort((a, b) => def(s, b).pow - def(s, a).pow)[0];
     case 'split3': { const o = [...pr.us].sort((a, b) => def(s, b).pow - def(s, a).pow); return o.length === 1 ? {} : { top: o[0], bottom: o[1] }; }
     case 'order': return [...pr.us].sort((a, b) => def(s, b).pow - def(s, a).pow);
@@ -630,7 +752,7 @@ function finishMatch(s, m) {
   const w = m.sides[m.over.winner], l = m.sides[opp(m.over.winner)];
   for (const side of m.sides) {
     const P = s.players[side.pi];
-    P.deck = [...side.deck, ...side.stack, ...benchCards(side), ...side.exhaust].filter((u) => !side.removed.includes(u));
+    P.deck = [...side.deck, ...side.stack, ...side.bench.flatMap((seat) => seat.cards), ...side.exhaust].filter((u) => !side.removed.includes(u));
   }
   const W = s.players[w.pi], L = s.players[l.pi];
   W.lostPrev = false; L.lostPrev = true; W.wins++;
@@ -674,6 +796,7 @@ export function act(s, pid, a) {
     if (m.attacker !== si) fail('You are holding the flag. Your rival is attacking.');
     revealOne(s, m);
   } else if (a?.t === 'answer') answer(s, m, si, a.v);
+  else if (a?.t === 'flip') flip(s, m, si);
   else fail('Unknown action.');
   runRobots(s);
 }
@@ -696,14 +819,16 @@ export function view(s, pid) {
     players: s.players.map((p, i) => ({
       name: p.name, robot: p.robot, bot: !!p.bot, fans: p.fans, trophies: i === me || s.mode !== 'tournament' || s.phase === 'over' ? p.trophies : p.trophies.map((t) => ({ r: t.r })),
       total: i === me || s.mode !== 'tournament' || s.phase === 'over' ? fansOf(s, i) : null, deckSize: p.deck.length, wins: p.wins,
-      stage: s.dp?.[i]?.stage ?? null,
+      stage: s.dp?.[i]?.stage ?? null, trainer: p.trainer ?? null,
     })),
+    offer: me >= 0 ? s.players[me].offer ?? null : null,
     deck: me >= 0 ? s.players[me].deck.map(card) : [],
     dp: me >= 0 && s.dp?.[me] ? { ...s.dp[me], drawn: s.dp[me].drawn?.map(card), prompt: s.dp[me].prompt ? { ...s.dp[me].prompt, from: s.dp[me].prompt.from?.map(card) } : null } : null,
     matches: (s.matches || []).map((m) => ({
       id: m.id, beach: m.beach, final: !!m.final, holder: m.holder, attacker: m.attacker, over: m.over, trophy: m.trophy ?? null,
+      canFlip: m.sides.some((S, si) => S.pi === me && canFlip(s, m, si)),
       sides: m.sides.map((S, si) => ({
-        pi: S.pi, deck: S.deck.length, exhaust: S.exhaust.map(card), bench: S.bench.map((seat) => ({ span: seat.span || 1, cards: seat.cards.map(card) })),
+        pi: S.pi, deck: S.deck.length, exhaust: S.exhaust.map(card), seats: seatsOf(s, S), bench: S.bench.map((seat) => ({ span: seat.span || 1, kind: seat.kind ?? null, cards: seat.cards.map(card) })),
         stack: S.stack.map((u) => ({ ...card(u), p: cardPower(s, m, si, u) })), total: total(s, m, si),
         // the deck order is private; a side sees its own deck only while a prompt lets it search
         deckCards: S.pi === me && m.prompt?.side === si && m.prompt.from === 'deck' ? S.deck.map(card) : null,
@@ -717,6 +842,7 @@ export function view(s, pid) {
 
 // Party stats. Duel and solo end with one winner. A tournament puts the two finalists first (the Final's winner, then
 // the loser) and ranks everyone else by the engine's own standings; the robot, who never ranks, is placed last.
+export const variantOf = (o) => (o.trainers ? 'trainers' : o.basic === 'Y' || o.sets.some((k) => SIX_SETS.base.includes(k)) ? 'base' : 'cup');
 export function result(s) {
   if (s.phase !== 'over') return null;
   const places = new Map();
@@ -725,5 +851,5 @@ export function result(s) {
     [s.winner, ...finalists.filter((i) => i !== s.winner), ...order.filter((i) => !finalists.includes(i))].forEach((i, n) => places.set(i, n + 1));
   } else s.players.forEach((_, i) => places.set(i, i === s.winner ? 1 : 2));
   const last = places.size + 1;
-  return { kind: 'versus', mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: places.get(i) ?? last })) };
+  return { kind: 'versus', mode: variantOf(s.opts), sides: s.players.map((p, i) => ({ players: [p.id], place: places.get(i) ?? last })) };
 }

@@ -119,6 +119,13 @@
       }
     },
     {
+      "key": "trainers",
+      "label": "Trainers expansion",
+      "type": "toggle",
+      "default": false,
+      "help": "Everyone is dealt trainers in round 1 and keeps one: a rule of their own for the whole tournament. Bots and Robo-Crab play without one."
+    },
+    {
       "key": "robotLevel",
       "label": "Robo-Crab strength",
       "type": "number",

@@ -8,7 +8,7 @@ const fail = (m) => { throw Error(m); };
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
 export function createRoom(code, name, id) {
-  return { code, host: id, phase: 'lobby', opts: { basic: 'R', sets: SIX_SETS.beach.filter((k) => k !== 'F'), robotLevel: 1, base: false }, players: [{ id, name, color: COLORS[0] }], game: null };
+  return { code, host: id, phase: 'lobby', opts: { basic: 'R', sets: SIX_SETS.beach.filter((k) => k !== 'F'), robotLevel: 1, base: false, trainers: false }, players: [{ id, name, color: COLORS[0] }], game: null };
 }
 export function join(s, name, id) {
   if (s.phase !== 'lobby') fail('This tournament has already started.');
@@ -24,7 +24,7 @@ export const addBot = (s) => seatBot(s, join, 'normal');
 // the colours nobody chose.
 export function configure(s, o, roster = []) {
   const all = [...SIX_SETS.beach, ...SIX_SETS.base];
-  act(s, s.host, { type: 'opts', opts: { base: !!o.base, basic: o.basic, robotLevel: o.robotLevel } });
+  act(s, s.host, { type: 'opts', opts: { base: !!o.base, basic: o.basic, robotLevel: o.robotLevel, trainers: !!o.trainers } });
   const allowed = s.opts.base ? all : SIX_SETS.beach;
   const want = allowed.filter((k) => o['set' + k]);
   const sets = [...want, ...['U', 'B', 'C', 'M', 'T', 'F', ...SIX_SETS.base].filter((k) => allowed.includes(k) && !want.includes(k))].slice(0, 5);
@@ -58,6 +58,7 @@ export function act(s, id, a) {
       }
       if (['R', 'Y'].includes(o.basic) && (s.opts.base || o.basic === 'R')) s.opts.basic = o.basic;
       if (o.robotLevel) s.opts.robotLevel = Math.max(1, Math.min(5, o.robotLevel | 0));
+      if (typeof o.trainers === 'boolean') s.opts.trainers = o.trainers;
       if (o.toggleSet) {
         const k = o.toggleSet, allowed = s.opts.base ? [...SIX_SETS.beach, ...SIX_SETS.base] : SIX_SETS.beach;
         if (!allowed.includes(k)) fail('That set is not available.');

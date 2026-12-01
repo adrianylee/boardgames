@@ -1,5 +1,5 @@
 // Toybox Skirmish table client (crayon look). The server sends only what this general may see.
-import { TROOPS, STRENGTHS, COPIES, RACK_MAX, TERRAINS, terrainById, adjacency, ruleText } from "/terrains.js";
+import { TROOPS, STRENGTHS, COPIES, RACK_MAX, TERRAINS, terrainById, adjacency, ruleText, spotTip } from "/terrains.js";
 import { mapArtHTML, mapTint } from "/mapart.js";
 import { artSVG } from "/art.js";
 
@@ -79,9 +79,10 @@ function toyFacts(V, v) {
 }
 let tipT = null;
 document.addEventListener("pointerover", (e) => {
-  const el = e.target.closest("[data-v]"); const tip = $("#tip") ?? document.body.appendChild(Object.assign(document.createElement("div"), { id: "tip", className: "tip paper" }));
+  const el = e.target.closest("[data-v],[data-tip]"); const tip = $("#tip") ?? document.body.appendChild(Object.assign(document.createElement("div"), { id: "tip", className: "tip paper" }));
   if (!el || !S || e.pointerType === "touch") { tip.hidden = true; return; }
-  tip.innerHTML = toyFacts(S, el.dataset.v === "J" ? "J" : +el.dataset.v); tip.hidden = false;
+  const toy = el.dataset.v ? toyFacts(S, el.dataset.v === "J" ? "J" : +el.dataset.v) : "", spot = (el.dataset.v ? el.closest("[data-tip]") : el)?.dataset.tip ?? "";
+  tip.innerHTML = toy + (toy && spot ? "<hr>" : "") + spot; tip.hidden = false;
   const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px";
   tip.style.top = (r.top - h - 10 < 8 ? r.bottom + 10 : r.top - h - 10) + "px";
@@ -154,10 +155,18 @@ const PROMPT = {
   revive: "Revive: tap one of your toys in the discard.", snipe: "Snipe: tap a toy on your opponent's rack to pin it down for their next turn.",
 };
 
+function winFort(t, o, V) {
+  const n = Object.values(t.nodes).filter((x) => x.kind === "hq" && x.side === SIDE[o]).length, name = esc(V.players[o]?.name ?? SIDE_NAME[o]);
+  return n > 1 ? `either of ${name}'s ${n} forts` : `${name}'s fort`;
+}
+
 function render() {
   const V = S, t = terrainById(V.terrain);
   $("#roomTag").innerHTML = `Room <b>${V.code}</b>`;
   $("#mapTag").textContent = V.phase === "lobby" && V.randomTerrain ? "Map: random" : `Map: ${t.name}`;
+  const ge = ruleText(t) ? `<b>${esc(t.name)}.</b> ${esc(ruleText(t))}${V.baseEffects === false ? " <i>(Special bases are switched off this game.)</i>" : ""}` : `<b>${esc(t.name)}.</b> No special bases.`;
+  const meI = V.you >= 0 ? V.you : 0;
+  $("#gimmick").innerHTML = V.phase === "lobby" ? "" : `<span class="gm">${ge}</span><span class="win"><b>To win:</b> reach ${winFort(t, 1 - meI, V)}, or capture ${t.objective[SIDE[meI]]} ★.</span>`; $("#gimmick").hidden = V.phase === "lobby";
   $("#lobby").hidden = V.phase !== "lobby"; $("#play").hidden = V.phase === "lobby";
   if (V.phase === "lobby") return renderLobby(V);
   const me = V.you >= 0 ? V.you : 0, o = 1 - me, myTurn = V.phase === "play" && V.turn === me, pe = myTurn ? V.pending : null;
@@ -166,9 +175,10 @@ function render() {
   // board
   const nodes = Object.entries(t.nodes).map(([k, n]) => {
     const act = tg.get(k), hot = act ? "hot" : "", picked = pick === k ? "picked" : "";
-    if (n.kind === "hq") return `<button class="hq ${n.side} ${hot}" style="${pct(n)}" data-node="${k}" ${act ? "" : "tabindex=-1"} aria-label="${SIDE_NAME[SIDE.indexOf(n.side)]} fort"><span>${n.side === SIDE[me] ? "my fort" : "their fort"}</span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}</button>`;
+    const sp = spotTip(t, n, V.baseEffects), tipAttr = sp ? `data-tip="${esc(`<b>${sp.title}</b><p>${sp.text}</p>`)}"` : "";
+    if (n.kind === "hq") return `<button class="hq ${n.side} ${hot}" style="${pct(n)}" data-node="${k}" ${tipAttr} ${act ? "" : "tabindex=-1"} aria-label="${SIDE_NAME[SIDE.indexOf(n.side)]} fort"><span>${n.side === SIDE[me] ? "my fort" : "their fort"}</span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}</button>`;
     const st = V.stacks[k] ?? [], top = st.at(-1), last = V.last?.node === k && V.last.seq > 0;
-    return `<button class="node ${n.kind} ${hot} ${picked} ${last ? "last" : ""}" style="${pct(n)}" data-node="${k}" aria-label="${top ? TROOPS[top.v].name : "empty base"}${st.length > 1 ? `, ${st.length - 1} underneath` : ""}">
+    return `<button class="node ${n.kind} ${hot} ${picked} ${last ? "last" : ""}" style="${pct(n)}" data-node="${k}" ${tipAttr} aria-label="${top ? TROOPS[top.v].name : "empty base"}${st.length > 1 ? `, ${st.length - 1} underneath` : ""}">
       <span class="pad" data-fx="${n.kind === "sp" && t.troopEffects === false ? "∅" : "!"}"></span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}${top ? tileHTML(SIDE[top.p], top.v, { depth: st.length - 1 }) : ""}</button>`;
   }).join("");
   const medals = t.regions.map((r, i) => (V.regionsTaken[i] == null && r.medals ? `<div class="medals" style="${pct(r.at ?? { x: centroid(t, r.ring)[0], y: centroid(t, r.ring)[1] })}">${'<span class="medal">★</span>'.repeat(r.medals)}</div>` : "")).join("");
