@@ -645,6 +645,8 @@
     "id": "challengers",
     "party": true,
     "bots": true,
+    "setup": true,
+    "boards": [{ "id": "cup", "label": "Beach Cup", "modes": ["cup"] }, { "id": "base", "label": "With the original sets", "modes": ["base"] }, { "id": "trainers", "label": "Trainers", "modes": ["trainers"] }],
     "name": "Sandcastle Open",
     "kind": "Deck building",
     "blurb": "Draft critters between rounds, then grab the pennant at a beach tournament. Watch every match live.",

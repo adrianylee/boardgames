@@ -530,7 +530,7 @@ test('result is null until the tournament ends, then places every seat', () => {
   for (const n of [1, 2, 3, 4, 5]) {
     const s = autoplay(n, {}, 11 + n), r = result(s);
     assert.equal(r.kind, 'versus');
-    assert.equal(r.mode, null);
+    assert.equal(r.mode, 'cup');
     assert.deepEqual(r.sides.map((x) => x.players[0]), s.players.map((p) => p.id));
     assert.equal(r.sides.filter((x) => x.place === 1).length, 1);
     assert.equal(r.sides[s.winner].place, 1);
@@ -548,4 +548,13 @@ test('the room reports a result only once its game is over', () => {
   assert.equal(roomResult(room), null);
   room.game.phase = 'over'; room.game.winner = 1;
   assert.deepEqual(roomResult(room).sides.map((x) => x.place), [2, 1]);
+});
+
+test('the reported mode names the variation so the hub can keep a board for each', () => {
+  const play = (opts) => result(autoplay(2, opts, 4)).mode;
+  assert.equal(play({}), 'cup');
+  assert.equal(play({ basic: 'Y', sets: SIX_SETS.base.slice(0, 5) }), 'base');
+  assert.equal(play({ sets: ['U', 'B', 'C', 'M', 'K'] }), 'base');
+  assert.equal(play({ trainers: true }), 'trainers');
+  assert.equal(play({ trainers: true, basic: 'Y', sets: SIX_SETS.base.slice(0, 5) }), 'trainers');
 });
