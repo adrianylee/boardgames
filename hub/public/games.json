@@ -645,19 +645,6 @@
     "cover": { "type": "image", "src": "covers/the-crew.webp" }
   },
   {
-    "id": "the-gang",
-    "party": true,
-    "setup": true,
-    "name": "The Gang: Night Shift",
-    "kind": "Cooperative poker",
-    "blurb": "Rank your hidden poker hands with clearance keycards, no talking allowed, and crack the vault before three alarms.",
-    "players": "3–10",
-    "time": "20 min",
-    "url": "https://the-gang.beancryptomogul.workers.dev/",
-    "bg": "#0a1414",
-    "cover": { "type": "image", "src": "covers/the-gang.webp" }
-  },
-  {
     "id": "modern-art",
     "score": { "label": "Best money", "agg": "max" },
     "party": true,
@@ -736,5 +723,18 @@
     "url": "https://splendor-spirits.beancryptomogul.workers.dev/",
     "bg": "#2a1a12",
     "cover": { "type": "image", "src": "covers/splendor.webp" }
+  },
+  {
+    "id": "the-gang",
+    "party": true,
+    "setup": true,
+    "name": "The Gang: Night Shift",
+    "kind": "Cooperative poker",
+    "blurb": "Rank your hidden poker hands with clearance keycards, no talking allowed, and crack the vault before three alarms.",
+    "players": "3–10",
+    "time": "20 min",
+    "url": "https://the-gang.beancryptomogul.workers.dev/",
+    "bg": "#0a1414",
+    "cover": { "type": "image", "src": "covers/the-gang.webp" }
   }
 ]
