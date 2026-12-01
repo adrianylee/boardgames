@@ -1,0 +1,12 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "track", "label": "Circuit", "type": "choice", "default": "mesa", "choices": [
+      { "value": "mesa", "label": "Mesa Mile" }, { "value": "schwarzwald", "label": "Schwarzwald Ring" }, { "value": "lagoa", "label": "Costa Lagoa" },
+      { "value": "borgo", "label": "Borgo Marino" }, { "value": "polder", "label": "Polder Park" }, { "value": "fjord", "label": "Fjordflyg" } ] },
+    { "key": "laps", "label": "Laps", "type": "choice", "default": 2, "choices": [{ "value": 1, "label": "1" }, { "value": 2, "label": "2" }, { "value": 3, "label": "3" }], "help": "Long circuits (Schwarzwald Ring, Costa Lagoa, Fjordflyg) run 1 or 2 laps, short ones 2 or 3. An unsupported count falls back to 2." },
+    { "key": "garage", "label": "Garage", "type": "choice", "default": "off", "choices": [{ "value": "off", "label": "Off" }, { "value": "basic", "label": "Basic" }, { "value": "advanced", "label": "Basic + Advanced" }], "help": "Draft upgrade cards before the race." },
+    { "key": "weather", "label": "Weather", "type": "toggle", "default": false, "help": "One weather token, drawn at random: a setup for every car and an effect in weather sectors." },
+    { "key": "road", "label": "Road Conditions", "type": "toggle", "default": false, "help": "A random token on every corner: a new limit, Overheat, or a special sector after it." }
+  ]
+}
