@@ -1,34 +1,67 @@
-import { test } from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, configure, PALETTE } from "../src/engine.js";
-import { seatRoom, autoStart } from "../../shared/party/server.js";
+import { readFileSync } from "node:fs";
+import { Room } from "../src/worker.js";
 
-const names = ["Host", "Ann", "Bo", "Cy"];
-const ticket = (o, picks) => ({ m: "m1", g: "wavelength", c: "ABCD", r: names.map((n, i) => ({ p: "p" + i, n, c: picks[i] ?? {} })), b: 0, o, a: true });
-const seat = (o, picks = []) => seatRoom(ticket(o, picks), { createRoom, join, configure });
-const online = names.map((_, i) => "p" + i);
+const party = JSON.parse(readFileSync(new URL("../party.json", import.meta.url), "utf8"));
+const defaults = Object.fromEntries(party.options.map((o) => [o.key, o.default]));
+const GAME = "wavelength", NEED = 4, MAX = 16;
+const people = (n) => Array.from({ length: n }, (_, i) => ({ p: "p" + i, n: "P" + i, c: {} }));
+const ticket = (n, o = {}) => ({ m: "m1", g: GAME, c: "ABCD", r: people(n), b: 0, bl: "hard", o: defaults, a: false, you: "p" + (n - 1), ...o });
 
-test("the hub's mode, dial option, colours and teams reach the table, which then starts by itself", () => {
-  const picks = [{ color: PALETTE[5], team: 1 }, { color: PALETTE[2], team: 0 }, { color: PALETTE[9], team: 1 }, { color: PALETTE[0], team: 0 }];
-  const record = { state: seat({ mode: "versus", lessExtreme: true }, picks), party: { auto: true } };
-  autoStart(record, online, act);
-  const s = record.state;
-  assert.notEqual(s.phase, "lobby", "no second setup page: the game started");
-  assert.equal(s.mode, "versus");
-  assert.equal(s.lessExtreme, true);
-  assert.deepEqual(s.players.map((p) => p.color), picks.map((p) => p.color));
-  assert.deepEqual(s.players.map((p) => p.team), [1, 0, 1, 0]);
+async function table() {
+  globalThis.WebSocketRequestResponsePair ??= class {};
+  const room = new Room({
+    storage: { async get() {}, async put() {}, async setAlarm() {} },
+    getWebSockets: () => [], setWebSocketAutoResponse() {}, blockConcurrencyWhile(f) { this.ready = f(); },
+  }, {});
+  await room.ctx.ready;
+  room.post = (t) => room.fetch(new Request("https://x/api/ABCD/party", { method: "POST", body: JSON.stringify(t) }));
+  room.hostSays = (a) => room.webSocketMessage({ deserializeAttachment: () => ({ id: "p0" }), send() {}, close() {} }, JSON.stringify(a));
+  return room;
+}
+const outbox = (room) => room.record.party.outbox.filter((x) => x.table);
+
+test("a latecomer is seated while the table is in setup, and the table is not started for them", async () => {
+  const room = await table();
+  assert.equal((await room.post(ticket(1, {}))).status, 200);
+  assert.equal(room.s.phase, "lobby", "the table opens on its own setup screen");
+  const late = await room.post(ticket(2));
+  assert.equal(late.status, 200);
+  assert.deepEqual(room.s.players.filter((p) => !p.bot).map((p) => p.id), ["p0", "p1"]);
+  assert.equal(room.s.phase, "lobby", "still in setup");
+  assert.equal(outbox(room).at(-1).table, "open");
 });
 
-test("co-op mode is applied, and untouched teams keep the alternating default", () => {
-  const defaults = names.map(() => ({ color: undefined, team: 0 }));
-  const record = { state: seat({ mode: "coop" }, defaults), party: { auto: true } };
-  assert.equal(record.state.mode, "coop");
-  assert.equal(record.state.lessExtreme, false);
-  assert.deepEqual(record.state.players.map((p) => p.team), [0, 1, 0, 1]);
-  autoStart(record, online, act);
-  assert.notEqual(record.state.phase, "lobby");
-  const versus = { state: seat({ mode: "versus" }, defaults), party: { auto: true } };
-  autoStart(versus, online, act);
-  assert.notEqual(versus.state.phase, "lobby", "all-default teams balance two against two");
+test("the host's own Start begins the game, the table reports it once, and later tickets are refused", async () => {
+  const room = await table();
+  await room.post(ticket(1));
+  for (let n = 2; n <= NEED; n++) assert.equal((await room.post(ticket(n))).status, 200);
+  await room.hostSays({ type: "start" });
+  assert.notEqual(room.s.phase, "lobby", "Start began the game");
+  assert.deepEqual(outbox(room).map((x) => x.table).filter((t) => t === "begun"), ["begun"]);
+  await room.hostSays({ type: "sync" });
+  assert.equal(outbox(room).filter((x) => x.table === "begun").length, 1, "begun is reported once");
+  const before = room.s.players.length;
+  const late = await room.post(ticket(NEED + 1));
+  assert.equal(late.status, 403);
+  assert.equal(room.s.players.length, before);
+});
+
+test("a full table refuses the next ticket and reports full", async () => {
+  const room = await table();
+  await room.post(ticket(1));
+  for (let n = 2; n <= MAX; n++) assert.equal((await room.post(ticket(n))).status, 200, "seat " + n);
+  assert.equal(room.s.players.length, MAX);
+  assert.equal(outbox(room).at(-1).table, "full");
+  assert.equal((await room.post(ticket(MAX + 1))).status, 403);
+  assert.equal(room.s.players.length, MAX);
+});
+
+test("the hub's settings reach a table that is still in setup", async () => {
+  const room = await table();
+  await room.post(ticket(1, { o: { mode: "coop", lessExtreme: true } }));
+  assert.equal(room.s.phase, "lobby");
+  assert.equal(room.s.mode, "coop");
+  assert.equal(room.s.lessExtreme, true);
 });

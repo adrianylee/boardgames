@@ -153,7 +153,7 @@ function lobby(){
  return '<section class="panel lobby-panel"><h2>Your colour</h2><div class="swatches" role="radiogroup" aria-label="Your colour">'+state.palette.map((c,i)=>{
   const owner=state.players.find(p=>p.color===c),own=owner===mine,taken=owner&&!own;
   return '<button class="swatch'+(own?' mine':'')+'" data-color="'+c+'" style="'+tint(c)+'" role="radio" aria-checked="'+own+'" aria-label="'+(taken?'Taken by '+esc(owner.name):'Colour '+(i+1))+'" title="'+(taken?esc(owner.name):'')+'" '+(taken?'disabled':'')+'>'+(taken?esc(owner.name.slice(0,1).toUpperCase()):'')+'</button>';
- }).join('')+'</div><p class="muted">3 to 6 players · '+state.extras+' decoy card'+(state.extras===1?'':'s')+'</p></section>';
+ }).join('')+'</div><label class="field">Decoy cards<select id="lobby-extras" '+(seat.id===state.host?'':'disabled')+'>'+[1,2,3].map(n=>'<option '+(n===state.extras?'selected':'')+' value="'+n+'">'+n+'</option>').join('')+'</select></label><p class="muted">3 to 6 players'+(seat.id===state.host?'':' · only the host changes the settings')+'</p></section>';
 }
 function leafMark(){return '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 30C5 29 8 5 23 11Q34 15 30 30C31 5 56 8 49 23Q45 34 30 30C55 31 52 56 37 49Q26 45 30 30C29 55 4 52 11 37Q15 26 30 30Z" fill="currentColor"/></svg>';}
 function wordcard(c,rot=0){return '<div class="wordcard" data-card="'+esc(c.uid)+'" data-card-rot="'+rot+'" style="--rot:'+rot+'">'+c.words.map((w,i)=>'<span class="word e'+i+'" style="--letters:'+Math.max(4,w.length)+'">'+esc(w)+'</span>').join('')+'<span class="card-center" aria-hidden="true">'+leafMark()+'</span></div>';}
@@ -230,6 +230,7 @@ document.querySelectorAll('[data-close-dialog]').forEach(b=>b.onclick=()=>b.clos
 $('#gear-btn').onclick=e=>{e.stopPropagation();const pop=$('#gear-pop');if(!pop.hidden)return closeMenu();pop.innerHTML=gearMenu();pop.hidden=false;$('#gear-btn').setAttribute('aria-expanded','true');};
 $('#gear-pop').onclick=e=>{e.stopPropagation();if(e.target.closest('[data-menu-action=restart]')){closeMenu();if(confirm('Return everyone to the lobby?'))send({type:'restart'});}};
 $('#gear-pop').onchange=e=>{if(e.target.id==='extras')send({type:'options',extras:Number(e.target.value)});};
+app.addEventListener('change',e=>{if(e.target.id==='lobby-extras')send({type:'options',extras:Number(e.target.value)});});
 document.addEventListener('click',()=>{if(!$('#gear-pop').hidden)closeMenu();});
 $('#copy').onclick=async()=>{const u=new URL(location);u.search='';u.searchParams.set('room',state.code);u.searchParams.set('mode','join');try{await navigator.clipboard.writeText(u.href);toast('Invite copied');}catch{toast(u.href);}};
 $('#leave').onclick=()=>{leaving=true;clearTimeout(reconnectTimer);ws?.close();demo=false;state=null;lastSeen={phase:null,attempt:null,round:null};countShown.clear();setConn('Not connected',false);render();};

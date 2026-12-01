@@ -1,27 +1,66 @@
-import { test } from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act } from "../src/engine.js";
-import { seatRoom, autoStart } from "../../shared/party/server.js";
+import { readFileSync } from "node:fs";
+import { Room } from "../src/worker.js";
 
-const roster = ["h", "g", "k"].map((p, i) => ({ p, n: ["Host", "Guest", "Kai"][i], c: {} }));
-const ticket = (o) => ({ m: "m1", g: "faraway", c: "ABCD", r: roster, b: 0, o, a: true });
-const seat = (o) => seatRoom(ticket(o), { createRoom, join, configure: (s, opts) => act(s, s.host, { type: "opts", opts }) });
+const party = JSON.parse(readFileSync(new URL("../party.json", import.meta.url), "utf8"));
+const defaults = Object.fromEntries(party.options.map((o) => [o.key, o.default]));
+const GAME = "faraway", NEED = 2, MAX = 6;
+const people = (n) => Array.from({ length: n }, (_, i) => ({ p: "p" + i, n: "P" + i, c: {} }));
+const ticket = (n, o = {}) => ({ m: "m1", g: GAME, c: "ABCD", r: people(n), b: 0, bl: "hard", o: defaults, a: false, you: "p" + (n - 1), ...o });
 
-test("the hub's expansions and draft choice reach the table, which then starts by itself", () => {
-  const record = { state: seat({ below: true, stars: true, veil: true, advanced: true }), party: { auto: true } };
-  autoStart(record, ["h", "g", "k"], act);
-  const s = record.state;
-  assert.deepEqual(s.opts, { below: true, stars: true, veil: true, advanced: true });
-  assert.equal(s.phase, "keep", "advanced draft opens with the keep step: no setup page");
-  assert.ok(s.players.every((p) => p.hand.length === 5), "advanced draft deals 5 Regions");
-  assert.ok(s.deck.some((id) => id[0] === "r") && s.vdeck.length + s.spirits.length > 0, "Veil Spirits are in play");
-  assert.ok(Object.values(s.opts).every(Boolean));
+async function table() {
+  globalThis.WebSocketRequestResponsePair ??= class {};
+  const room = new Room({
+    storage: { async get() {}, async put() {}, async setAlarm() {} },
+    getWebSockets: () => [], setWebSocketAutoResponse() {}, blockConcurrencyWhile(f) { this.ready = f(); },
+  }, {});
+  await room.ctx.ready;
+  room.post = (t) => room.fetch(new Request("https://x/api/ABCD/party", { method: "POST", body: JSON.stringify(t) }));
+  room.hostSays = (a) => room.webSocketMessage({ deserializeAttachment: () => ({ id: "p0" }), send() {}, close() {} }, JSON.stringify(a));
+  return room;
+}
+const outbox = (room) => room.record.party.outbox.filter((x) => x.table);
+
+test("a latecomer is seated while the table is in setup, and the table is not started for them", async () => {
+  const room = await table();
+  assert.equal((await room.post(ticket(1, {}))).status, 200);
+  assert.equal(room.s.phase, "lobby", "the table opens on its own setup screen");
+  const late = await room.post(ticket(2));
+  assert.equal(late.status, 200);
+  assert.deepEqual(room.s.players.filter((p) => !p.bot).map((p) => p.id), ["p0", "p1"]);
+  assert.equal(room.s.phase, "lobby", "still in setup");
+  assert.equal(outbox(room).at(-1).table, "open");
 });
 
-test("without choices the base game's defaults apply", () => {
-  const record = { state: seat({ below: false, stars: false, veil: false, advanced: false }), party: { auto: true } };
-  autoStart(record, ["h", "g", "k"], act);
-  assert.deepEqual(record.state.opts, { below: false, stars: false, veil: false, advanced: false });
-  assert.equal(record.state.phase, "choose");
-  assert.ok(record.state.players.every((p) => p.hand.length === 3));
+test("the host's own Start begins the game, the table reports it once, and later tickets are refused", async () => {
+  const room = await table();
+  await room.post(ticket(1));
+  for (let n = 2; n <= NEED; n++) assert.equal((await room.post(ticket(n))).status, 200);
+  await room.hostSays({ type: "start" });
+  assert.notEqual(room.s.phase, "lobby", "Start began the game");
+  assert.deepEqual(outbox(room).map((x) => x.table).filter((t) => t === "begun"), ["begun"]);
+  await room.hostSays({ type: "sync" });
+  assert.equal(outbox(room).filter((x) => x.table === "begun").length, 1, "begun is reported once");
+  const before = room.s.players.length;
+  const late = await room.post(ticket(NEED + 1));
+  assert.equal(late.status, 403);
+  assert.equal(room.s.players.length, before);
+});
+
+test("a full table refuses the next ticket and reports full", async () => {
+  const room = await table();
+  await room.post(ticket(1));
+  for (let n = 2; n <= MAX; n++) assert.equal((await room.post(ticket(n))).status, 200, "seat " + n);
+  assert.equal(room.s.players.length, MAX);
+  assert.equal(outbox(room).at(-1).table, "full");
+  assert.equal((await room.post(ticket(MAX + 1))).status, 403);
+  assert.equal(room.s.players.length, MAX);
+});
+
+test("the hub's settings reach a table that is still in setup", async () => {
+  const room = await table();
+  await room.post(ticket(1, { o: { below: true, stars: true, veil: true, advanced: true } }));
+  assert.equal(room.s.phase, "lobby");
+  assert.deepEqual(room.s.opts, { below: true, stars: true, veil: true, advanced: true });
 });
