@@ -5,6 +5,8 @@ const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
 const NUDGE_WINDOW = 1500;
+// Moved here from a hub lobby table: the lobby page owns the banner and invites, as on the live game.
+if (parent !== window) document.head.insertAdjacentHTML("beforeend", "<style>.topbar, [data-act=copy] { display: none !important; }</style>");
 let S = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true, skew = 0, lastNudge = 0, nudgeAt = 0, sentTimeout = false;
 let soundOn = localStorage.getItem("sf-sound") !== "off", sel = null, safeZones = true, lightKey = "";
 const params = new URLSearchParams(location.search);
