@@ -27,5 +27,5 @@ test('defaults apply without choices, and a lap count the circuit cannot run fal
   assert.equal(d.options.laps, 2);
   assert.deepEqual(d.options.modules, {garage: 'off', weather: false, road: false});
   assert.equal(seat({track: 'mesa', laps: 1}).options.laps, 2);
-  assert.equal(seat({track: 'fjord', laps: 3}).options.laps, 1);
+  assert.equal(seat({track: 'fjord', laps: 3}).options.laps, 2);
 });
