@@ -130,6 +130,10 @@ jobs:
             echo '::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository Actions secrets.'
             exit 1
           fi
+          # The hub's database changes go first, so new hub code never meets an old schema.
+          if [ -f migrations/0001_init.sql ] && grep -q '"d1_databases"' wrangler.jsonc; then
+            npx wrangler d1 migrations apply boardgames --remote
+          fi
           # wrangler runs each folder's own build.command (Vite games) before uploading.
           if [ -x node_modules/.bin/wrangler ]; then
             npx wrangler deploy

@@ -1,0 +1,1505 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gang · Night Shift</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#04070a; --panel:#0b1114; --panel2:#101a1e; --edge:#1d2d33; --ink:#cfe9d8; --dim:#6f8f7c;
+  --phos:#7dffa0; --amber:#ffb347; --red:#ff3b3b; --cyan:#6fe3e3;
+  --w:#e9eef0; --y:#f3d63d; --o:#f08a24; --r:#d8372f;
+  --mono:'Share Tech Mono',ui-monospace,Consolas,monospace; --vt:'VT323',var(--mono);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--mono);font-size:15px}
+body{min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#0d1a1a 0,#04070a 65%) fixed;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+#wall{position:relative;max-width:1560px;margin:0 auto;padding:10px 16px 28px}
+#wall::after{content:"";position:fixed;inset:0;pointer-events:none;background:var(--red);opacity:0;z-index:60;mix-blend-mode:multiply}
+#wall.alarm::after{animation:alarmflash .55s steps(2,jump-none) 7}
+@keyframes alarmflash{0%{opacity:.0}50%{opacity:.5}100%{opacity:0}}
+#wall.alarm .mon,#wall.alarm .feed .screen{border-color:var(--red)!important;box-shadow:0 0 22px rgba(255,59,59,.55)!important}
+
+/* header */
+#top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:8px 14px;background:var(--panel);border:1px solid var(--edge);border-radius:6px}
+#top h1{font:400 30px/1 var(--vt);letter-spacing:.12em;margin:0;color:var(--phos);text-shadow:0 0 8px rgba(125,255,160,.5)}
+#top .sub{color:var(--dim);font-size:12px;letter-spacing:.08em}
+.gauge{display:flex;align-items:center;gap:8px}
+.gauge .lbl{font-size:11px;letter-spacing:.14em;color:var(--dim)}
+.gauge .num{font:400 28px/1 var(--vt);min-width:46px;text-align:center;padding:2px 8px;background:#050809;border:1px solid var(--edge);border-radius:3px}
+#alarm-num{color:var(--red);text-shadow:0 0 8px var(--red)}
+#cash-num{color:var(--phos);text-shadow:0 0 8px var(--phos)}
+#bags{display:flex;gap:2px}
+.led{width:16px;height:16px;border-radius:50%;background:#2a0a0a;border:1px solid #4a1515;display:inline-block}
+.led.on{background:var(--red);box-shadow:0 0 10px 2px var(--red);animation:ledpulse 1s ease-in-out infinite}
+@keyframes ledpulse{50%{box-shadow:0 0 4px 0 var(--red)}}
+.bag{width:22px;height:24px;display:inline-block;opacity:.35;filter:grayscale(1)}
+.bag.on{opacity:1;filter:none;animation:bagpop .5s ease-out}
+@keyframes bagpop{0%{transform:scale(1.6) rotate(-12deg)}100%{transform:none}}
+#top .spacer{flex:1}
+#shiftinfo{font:400 16px/1.1 var(--vt);letter-spacing:.1em;color:var(--dim);max-width:340px}
+#shiftinfo b{color:var(--cyan);font-weight:400}
+select,.btn{background:#050809;color:var(--phos);border:1px solid var(--phos);border-radius:3px;font-family:var(--vt);font-size:20px;padding:2px 10px;letter-spacing:.06em}
+.btn{padding:5px 14px;box-shadow:0 0 10px rgba(125,255,160,.25);transition:.15s;line-height:1.1}
+.btn:hover{background:var(--phos);color:#04120a}
+.btn.warn{color:var(--amber);border-color:var(--amber);box-shadow:0 0 10px rgba(255,179,71,.25)}
+.btn.warn:hover{background:var(--amber);color:#1a0f00}
+.btn.cy{color:var(--cyan);border-color:var(--cyan);box-shadow:0 0 10px rgba(111,227,227,.2)}
+.btn.cy:hover{background:var(--cyan);color:#021414}
+.btn.sm{font-size:17px;padding:2px 9px}
+.btn.on{background:var(--cyan);color:#021414}
+.btn[disabled]{opacity:.38;pointer-events:none}
+#btn-settings{display:flex;align-items:center;gap:8px}
+#btn-settings svg{width:18px;height:18px}
+
+#ticker{height:0;overflow:hidden;background:var(--red);color:#1a0000;font:400 24px/30px var(--vt);letter-spacing:.2em;white-space:nowrap;border-radius:3px;margin-top:0;transition:height .2s,margin .2s}
+#wall.zone #ticker{height:30px;margin-top:8px}
+#ticker span{display:inline-block;animation:marquee 9s linear infinite;padding-left:100%}
+@keyframes marquee{to{transform:translateX(-100%)}}
+
+/* layout */
+#main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;margin-top:12px}
+#left{display:flex;flex-direction:column;gap:14px;min-width:0}
+#crew{display:grid;gap:14px 12px;justify-content:center;grid-template-columns:repeat(var(--cols,3),minmax(0,var(--colmax,300px)))}
+#right{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:10px 12px}
+.panel h2{margin:0 0 8px;font:400 22px/1 var(--vt);letter-spacing:.14em;color:var(--amber);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.panel h2 small{font-size:15px;color:var(--dim);letter-spacing:.08em}
+
+/* camera feed tile */
+.tile{position:relative;min-width:0;--tint:#3fae78}
+.feed{position:relative;transition:transform .35s cubic-bezier(.2,.9,.3,1.2)}
+.feed .screen{position:relative;aspect-ratio:4/3;overflow:clip;border:2px solid #25383d;border-radius:6px;background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--tint) 28%,#06100e) 0,#03070a 80%);box-shadow:inset 0 0 40px #000,0 0 14px rgba(0,0,0,.8)}
+.sil{position:absolute;left:50%;bottom:-2%;width:62%;transform:translateX(-50%);color:var(--tint);animation:sway 7s ease-in-out infinite}
+@keyframes sway{50%{transform:translateX(-50%) translateY(-1.5%)}}
+.screen::before{content:"";position:absolute;inset:-20%;z-index:2;pointer-events:none;opacity:.16;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.3 -.2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");animation:grain .5s steps(5) infinite}
+@keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-5%,3%)}50%{transform:translate(4%,-4%)}75%{transform:translate(-3%,-5%)}100%{transform:translate(5%,4%)}}
+.screen::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.32) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.65));animation:flicker 4.3s infinite}
+@keyframes flicker{0%,100%{opacity:1}46%{opacity:1}47%{opacity:.82}48%{opacity:1}73%{opacity:.9}74%{opacity:1}}
+.roll{position:absolute;left:0;right:0;height:22%;top:-25%;z-index:3;pointer-events:none;background:linear-gradient(to bottom,transparent,rgba(180,255,210,.08),transparent);animation:roll 6.5s linear infinite}
+@keyframes roll{to{top:110%}}
+.hud{position:absolute;z-index:4;left:6px;right:6px;display:flex;justify-content:space-between;gap:4px;font:400 14px/1.1 var(--vt);letter-spacing:.06em;color:#d8ffe4;text-shadow:0 0 4px #000,0 0 3px #000;pointer-events:none;white-space:nowrap;overflow:hidden}
+.hud.t{top:5px}.hud.b{bottom:5px;right:calc(var(--kw,104px) - 2px)}
+.hud .cam{overflow:hidden;text-overflow:ellipsis}
+.rec{color:var(--red)}.rec::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:4px;animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.who{position:absolute;z-index:7;left:6px;bottom:22px;font:400 20px/1 var(--vt);letter-spacing:.1em;color:#fff;text-shadow:0 0 5px #000,0 0 3px #000;pointer-events:none}
+.tags{position:absolute;z-index:7;left:6px;top:22px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;pointer-events:none}
+.tag{font:400 13px/1 var(--vt);padding:2px 5px;border:1px solid;background:rgba(0,0,0,.72);letter-spacing:.08em;white-space:nowrap}
+.tag.tool{color:var(--cyan);border-color:var(--cyan)}
+.tag.tool.used{color:#5d7f7f;border-color:#3d5656;text-decoration:line-through}
+.tag.mus{color:#ff9ad5;border-color:#ff9ad5}
+.tag.xt{color:#fff;border-color:var(--red);background:var(--red)}
+.badge{position:absolute;z-index:7;right:6px;top:22px;font:400 15px/1 var(--vt);padding:2px 6px;border:1px solid;background:rgba(0,0,0,.72);letter-spacing:.08em;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.badge.ready{color:var(--phos);border-color:var(--phos)}
+.badge.turn,.badge.act{color:var(--amber);border-color:var(--amber);animation:blink 1s steps(2) infinite}
+.badge.rank{color:#fff;border-color:#fff}
+.hand{position:absolute;z-index:6;left:4px;right:4px;bottom:34px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.hand .card{--cw:46px;width:46px;height:64px}
+.hand .back{width:28px;height:40px;border-radius:4px;border:1px solid #1d3a30;background:repeating-linear-gradient(45deg,#0e2a20 0 4px,#143a2c 4px 8px);box-shadow:0 2px 5px #000;align-self:flex-end}
+.card.pub{outline:2px solid var(--cyan);outline-offset:1px}
+.card.intel{outline:2px dashed #ff9ad5;outline-offset:1px}
+.tile.frozen .screen::before,.tile.frozen .roll,.tile.frozen .sil,.tile.frozen .screen::after{animation:none}
+.tile.frozen .screen{filter:saturate(.55) contrast(1.05);border-color:var(--amber)}
+.tile.zoom .feed{animation:zoomin 1.7s cubic-bezier(.2,.8,.2,1) both;z-index:20}
+.tile.zoom{z-index:20}
+@keyframes zoomin{0%{transform:scale(1)}18%{transform:scale(1.25)}80%{transform:scale(1.25)}100%{transform:scale(1)}}
+.tile.zoom .screen{border-color:var(--amber);box-shadow:0 0 30px rgba(255,179,71,.7)}
+.tile.turn .screen{border-color:var(--amber)}
+.tile.me .screen{border-color:#3d7a57}
+.tile.out .screen{filter:grayscale(.85) brightness(.7)}
+.tile .outstamp{display:none;position:absolute;z-index:6;left:50%;top:44%;transform:translate(-50%,-50%) rotate(-8deg);padding:2px 8px;border:2px solid var(--red);color:var(--red);font:400 20px/1 var(--vt);letter-spacing:.14em;background:rgba(0,0,0,.6);white-space:nowrap}
+.tile.out .outstamp{display:block}
+
+/* keycards */
+.slot{position:absolute;z-index:8;right:-6px;bottom:-12px;width:var(--kw,104px);height:var(--kh,64px)}
+.xslot{position:absolute;z-index:8;right:6px;top:31px;width:var(--xw,62px);height:var(--xh,40px)}
+.slot .empty{position:absolute;inset:0;border:1px dashed #36524b;border-radius:6px;color:#4d6a62;font:400 14px/1 var(--vt);display:flex;align-items:center;justify-content:center;text-align:center;letter-spacing:.1em;background:rgba(4,8,10,.6)}
+.strip{display:flex;gap:5px;align-items:center;min-height:30px;margin-top:20px;padding:3px 4px;border-top:1px solid #1b2b30;flex-wrap:wrap}
+.strip .lbl{font:400 13px/1 var(--vt);color:var(--dim);letter-spacing:.1em;margin-right:2px}
+.key{position:relative;display:block;border:0;padding:0;background:none;text-align:left}
+.key .kc{position:relative;display:block;width:100%;height:100%;border-radius:6px;overflow:hidden;color:#101418;border:1px solid rgba(0,0,0,.5);box-shadow:0 3px 8px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(0,0,0,.18);transition:transform .15s}
+.key.c1 .kc{background:linear-gradient(160deg,#fbfdfd,#cfd8dc)}
+.key.c2 .kc{background:linear-gradient(160deg,#ffe96b,#d4b21c)}
+.key.c3 .kc{background:linear-gradient(160deg,#ffae52,#d0690a)}
+.key.c4 .kc{background:linear-gradient(160deg,#f0584c,#a5221b);color:#fff}
+.key.xk .kc{background:repeating-linear-gradient(135deg,#1b0606 0 7px,#a0201a 7px 14px);color:#fff}
+.key.xk .stars{font-size:calc(var(--h,64px) * .42);background:#a0201a;padding:0 4px;border-radius:2px;letter-spacing:.08em;right:6%;bottom:10%;text-shadow:none}
+.key .band{position:absolute;left:0;right:0;top:20%;height:15%;background:#171b1e}
+.key .chip{position:absolute;left:8%;bottom:14%;width:17%;height:22%;border-radius:2px;background:linear-gradient(135deg,#e8d28a,#a08a3a);border:1px solid rgba(0,0,0,.4)}
+.key .stars{position:absolute;right:8%;bottom:4%;font:400 40px/1 var(--vt);font-size:calc(var(--h,64px) * .6);text-shadow:0 1px 0 rgba(255,255,255,.55),0 -1px 0 rgba(0,0,0,.35)}
+.key.c4 .stars{text-shadow:0 1px 0 rgba(0,0,0,.5),0 -1px 0 rgba(255,255,255,.25)}
+.key .lvl{position:absolute;left:8%;top:4%;font:400 12px/1 var(--vt);letter-spacing:.14em;opacity:.8}
+.key .lk{position:absolute;right:6%;top:4%;font:400 12px/1 var(--vt);color:#111;background:rgba(255,255,255,.8);padding:0 3px;border-radius:2px}
+.key .clip{position:absolute;z-index:2;left:50%;top:-7px;width:22px;height:12px;margin-left:-11px;border-radius:3px;background:linear-gradient(#9aa5a8,#5a6568);border:1px solid #222;box-shadow:0 1px 2px #000}
+.key .swipeglow{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.95) 50%,transparent 65%)}
+.key.swipe .swipeglow{animation:swipe .65s ease-out}
+@keyframes swipe{0%{opacity:1;transform:translateX(-110%)}100%{opacity:1;transform:translateX(110%)}}
+.slot .key,.xslot .key{position:absolute;inset:0;--h:var(--kh,64px)}
+.xslot .key{--h:var(--xh,40px)}
+.slot .key .kc{transform:rotate(-5deg)}
+.xslot .key .kc{transform:rotate(4deg)}
+.key.mine .kc{outline:2px solid var(--phos);outline-offset:1px}
+.key.go{cursor:pointer}
+.key.go:hover .kc{transform:translateY(-3px) rotate(-2deg);filter:brightness(1.12)}
+.key.go:focus-visible .kc{outline:2px solid var(--cyan);outline-offset:2px}
+.key.fly{z-index:60}
+.key.mini{width:40px;height:26px;--h:26px}
+.key.mini .stars{font-size:19px;bottom:0}
+.key.mini .band{top:16%;height:14%}
+.key.mini .lvl,.key.mini .clip,.key.mini .chip,.key.mini .lk{display:none}
+.key.mini .kc{border-radius:3px}
+.xslot .key .lvl,.xslot .key .chip,.xslot .key .band{display:none}
+
+/* compact feeds for big crews */
+#crew.compact .tile{--kw:80px;--kh:50px;--xw:50px;--xh:32px}
+#crew.compact .hand{bottom:30px;gap:3px}
+#crew.compact .hand .card{--cw:32px;width:32px;height:45px}
+#crew.compact .hand .back{width:20px;height:29px}
+#crew.compact .who{font-size:17px;bottom:20px}
+#crew.compact .hud{font-size:12px}
+#crew.compact .tag,#crew.compact .badge{font-size:12px}
+#crew.compact .key .lvl{display:none}
+#crew.compact .key.mini{width:32px;height:21px;--h:21px}
+#crew.compact .key.mini .stars{font-size:16px}
+#crew.compact .strip{margin-top:16px;gap:3px}
+#crew.compact .outstamp{font-size:15px}
+
+/* vault monitor */
+#vault{position:relative;display:flex;flex-direction:column;gap:10px;padding:36px 12px 38px;border:2px solid #25383d;border-radius:8px;overflow:clip;min-height:360px;background:linear-gradient(#071014,#04080a);box-shadow:inset 0 0 60px #000,0 0 16px #000}
+#vault .deco{position:absolute;inset:0;z-index:0;pointer-events:none}
+#vault .wall3d{position:absolute;left:0;right:0;top:0;height:40%;background:linear-gradient(#0c1a1d,#08120f);border-bottom:2px solid #1d4a36}
+#vault .door{position:absolute;left:50%;top:-6%;width:40%;max-width:280px;transform:translateX(-50%);opacity:.55}
+#vault .floor{position:absolute;left:-30%;right:-30%;bottom:-8%;height:66%;transform-origin:50% 100%;transform:perspective(380px) rotateX(58deg);background:linear-gradient(rgba(60,255,130,.4) 1.5px,transparent 1.5px) 0 0/100% 38px,linear-gradient(90deg,rgba(60,255,130,.4) 1.5px,transparent 1.5px) 0 0/54px 100%,radial-gradient(ellipse at 50% 20%,rgba(30,120,70,.45),transparent 70%);filter:drop-shadow(0 0 4px rgba(60,255,130,.5))}
+#vault .beam{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#ff4d4d,transparent);box-shadow:0 0 12px 2px rgba(255,60,60,.8);animation:beam 4.2s ease-in-out infinite alternate;opacity:.6}
+@keyframes beam{from{top:40%}to{top:96%}}
+#vault .grain{position:absolute;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.26) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.6))}
+#vault .grain::before{content:"";position:absolute;inset:-20%;opacity:.12;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.3 -.2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");animation:grain .5s steps(5) infinite}
+#vinfo,#board,#rail{position:relative;z-index:5}
+[hidden]{display:none!important}
+#vault .vhud{position:absolute;z-index:5;left:10px;right:10px;display:flex;justify-content:space-between;gap:10px;font:400 18px/1.1 var(--vt);letter-spacing:.08em;color:#d8ffe4;text-shadow:0 0 4px #000;pointer-events:none}
+#vault .vhud.t{top:8px}#vault .vhud.b{bottom:8px;align-items:flex-end}
+#pips{display:flex;gap:6px}
+.pip{padding:0 8px;border:1px solid #3a4c50;color:#6d8087;font:400 16px/20px var(--vt);letter-spacing:.1em}
+.pip.on{color:#111}
+.pip.p1.on{background:var(--w);border-color:var(--w)}.pip.p2.on{background:var(--y);border-color:var(--y)}.pip.p3.on{background:var(--o);border-color:var(--o)}.pip.p4.on{background:var(--r);border-color:var(--r);color:#fff}
+.pip.done{color:#a9c3b4;border-color:#5c7a6c}
+#vinfo{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;min-height:0}
+#vinfo:empty{display:none}
+.lockbar{font:400 17px/1.1 var(--vt);letter-spacing:.08em;padding:3px 8px;border:1px solid var(--amber);color:var(--amber);background:rgba(0,0,0,.6)}
+.lockbar b{font-weight:400;padding:0 5px;color:#111}
+.vcards{display:flex;align-items:center;gap:5px;font:400 15px/1 var(--vt);color:var(--dim);letter-spacing:.08em;background:rgba(0,0,0,.55);padding:3px 6px;border:1px solid #24413a}
+.vc{width:30px;height:40px;border-radius:3px;border:1px solid #6b5520;display:flex;align-items:center;justify-content:center;font:400 12px/1 var(--vt);text-align:center}
+.vc.down{background:repeating-linear-gradient(45deg,#2a220c 0 4px,#3a2f12 4px 8px)}
+.vc.gold{background:linear-gradient(160deg,#ffe38a,#b8902a);color:#3a2a05}
+.vc.lk-yellow{background:var(--y);color:#111}.vc.lk-orange{background:var(--o);color:#111}
+#board{display:flex;justify-content:center;align-items:flex-start;gap:12px;flex-wrap:wrap;padding:0 4px}
+.pos{position:relative;display:flex;flex-direction:column;align-items:center}
+.pos .ph{width:72px;height:100px;border:1px dashed rgba(125,255,160,.45);border-radius:6px;background:rgba(0,0,0,.45);color:rgba(125,255,160,.5);font:400 16px/100px var(--vt);text-align:center;letter-spacing:.1em}
+.pos.alt .card+.card{margin-top:-62px}
+.pos .alttag{position:absolute;z-index:3;top:-9px;right:-8px;font:400 13px/1 var(--vt);background:var(--cyan);color:#021414;padding:1px 4px;letter-spacing:.06em}
+.card{position:relative;width:72px;height:100px;border-radius:6px;background:linear-gradient(#fbf8ee,#e6e0cc);border:1px solid #1a1a1a;color:#15181b;box-shadow:0 4px 10px rgba(0,0,0,.65);font-family:var(--mono);text-align:center;flex:none;padding:0}
+.card.red{color:#c0261f}
+.card b{position:absolute;left:0;right:0;top:6%;font-weight:700;font-size:calc(var(--cw,72px) * .30);line-height:1}
+.card i{position:absolute;left:0;right:0;top:44%;font-style:normal;font-size:calc(var(--cw,72px) * .46);line-height:1}
+.card.nosuit i{color:#8a7a4a;font-size:calc(var(--cw,72px) * .3);top:52%}
+.card.jk{background:linear-gradient(#2a1838,#120a1a);color:#ff9ad5;border-color:#ff9ad5}
+.card.jk b{font-size:calc(var(--cw,72px) * .22);top:38%;letter-spacing:.05em}
+.card.hit{box-shadow:0 0 0 2px var(--phos),0 0 14px 2px rgba(125,255,160,.75),0 4px 10px rgba(0,0,0,.65)}
+.card.dimc{filter:brightness(.62) saturate(.6)}
+.card.land{animation:land .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes land{0%{transform:translateY(-160px) scale(1.3) rotate(-12deg);opacity:0}60%{opacity:1}100%{transform:none}}
+.card.xs{--cw:30px;width:30px;height:42px;border-radius:3px;box-shadow:0 2px 4px rgba(0,0,0,.6)}
+
+/* key rail on the vault floor */
+#rail{margin-top:auto;padding:10px 10px 8px;border:1px solid #2b4a40;border-radius:6px;background:linear-gradient(180deg,rgba(14,26,24,.88),rgba(5,10,10,.92));box-shadow:inset 0 1px 0 rgba(125,255,160,.15),0 -6px 20px rgba(0,0,0,.6)}
+#rail .rhead{display:flex;justify-content:space-between;gap:10px;align-items:baseline;font:400 17px/1 var(--vt);letter-spacing:.14em;color:var(--amber);margin-bottom:10px;flex-wrap:wrap}
+#rail .rhead span{color:var(--dim);font-size:15px;letter-spacing:.06em}
+.rails{display:flex;gap:14px;align-items:stretch;justify-content:center;flex-wrap:wrap}
+.tray{display:flex;flex-wrap:wrap;gap:12px 8px;justify-content:center;align-items:center;padding:12px 8px 8px;border-radius:4px;background:repeating-linear-gradient(90deg,#0b1517 0 24px,#0e1b1d 24px 26px);border:1px solid #1d3236;box-shadow:inset 0 4px 10px #000;flex:1 1 auto;min-width:0}
+.tray.ex{flex:0 1 auto;border-color:#4a1d1d;background:repeating-linear-gradient(90deg,#160b0b 0 24px,#1c0f0f 24px 26px)}
+.tray .tl{width:100%;font:400 13px/1 var(--vt);letter-spacing:.14em;color:var(--dim);text-align:left;margin:-4px 0 2px}
+.tray.ex .tl{color:#d06a6a}
+.rk{position:relative;width:var(--rw,88px);height:var(--rh,56px);--h:var(--rh,56px)}
+.rk>.key{position:absolute;inset:0}
+.held{width:var(--rw,88px);height:var(--rh,56px);border:1px dashed #36524b;border-radius:6px;background:rgba(0,0,0,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:400 14px/1 var(--vt);letter-spacing:.06em;color:#6f8f7c;padding:2px}
+.held b{font-weight:400;font-size:20px;color:#9fc0ae}
+.held span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.held.go{cursor:pointer}
+.held.go:hover{border-color:var(--amber);color:var(--amber)}
+.held.lockd{border-color:#5a4a20}
+.held.mine{border-color:var(--phos);color:var(--phos)}
+#rail-hint{margin:8px 2px 0;font-size:12px;color:var(--dim);line-height:1.35}
+#tape{position:absolute;z-index:7;left:-5%;right:-5%;top:15%;transform:rotate(-4deg) scaleY(0);transform-origin:center;padding:3px 0;background:repeating-linear-gradient(45deg,#17d25a 0 18px,#0a3f1d 18px 36px);border-block:3px solid #0a3f1d;text-align:center;font:400 34px/1.1 var(--vt);letter-spacing:.35em;color:#021a09;white-space:nowrap;overflow:hidden;transition:transform .45s cubic-bezier(.2,.9,.3,1.3);pointer-events:none}
+#tape span{background:#17d25a;padding:0 24px}
+#vault.open #tape{transform:rotate(-4deg) scaleY(1)}
+#vault.open .door{filter:drop-shadow(0 0 14px #17d25a);opacity:.9}
+#end{position:absolute;z-index:9;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:rgba(0,0,0,.78);text-align:center;padding:16px}
+#end.show{display:flex}
+#end h3{margin:0;font:400 54px/1 var(--vt);letter-spacing:.2em}
+#end.win h3{color:#17d25a;text-shadow:0 0 16px #17d25a}
+#end.lose h3{color:var(--red);text-shadow:0 0 16px var(--red)}
+#queue{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.q{padding:0 5px;border:1px solid #4d6a5c;color:#a9c3b4;font-size:16px}.q.cur{border-color:var(--amber);color:var(--amber);animation:blink 1s steps(2) infinite}.q.done{color:#5f7a6d;text-decoration:line-through}
+
+/* desk */
+.desk{position:relative;display:grid;grid-template-columns:minmax(170px,220px) minmax(0,1fr) minmax(210px,250px);gap:16px;align-items:start;padding:12px 14px 14px;background:linear-gradient(#17120d,#0e0b08);border:1px solid #3a2b1b;border-radius:6px}
+.desk .surface{position:absolute;inset:0;border-radius:6px;pointer-events:none;background:repeating-linear-gradient(95deg,rgba(255,255,255,.015) 0 3px,transparent 3px 9px)}
+.desk>*{position:relative}
+#mytile{align-self:end}
+.pocketcol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pocketzone{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:14px;min-height:178px;padding-top:44px;flex-wrap:wrap}
+.lamp{position:absolute;left:50%;top:-30px;width:180px;height:130px;transform:translateX(-50%);pointer-events:none;z-index:1}
+.cone{position:absolute;left:50%;top:14px;width:420px;max-width:100%;height:190px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,rgba(255,226,150,.34),rgba(255,210,120,.1) 55%,transparent 75%);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);pointer-events:none;z-index:0}
+#pocket{display:flex;gap:14px;align-items:flex-end;justify-content:center;flex-wrap:wrap;z-index:2;position:relative}
+#pocket .card{--cw:80px;width:80px;height:112px;transition:transform .2s,box-shadow .2s}
+#pocket.many{gap:8px}
+#pocket.many .card{--cw:60px;width:60px;height:84px}
+#pocket .card:nth-child(odd){transform:rotate(-4deg)}#pocket .card:nth-child(even){transform:rotate(3deg)}
+#pocket .card.pickable{cursor:pointer}
+#pocket .card.pickable:hover{transform:translateY(-8px) rotate(0)}
+#pocket .card.sel{transform:translateY(-14px) rotate(0);box-shadow:0 0 0 3px var(--cyan),0 0 18px rgba(111,227,227,.7)}
+#pocket .card .cflag{position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);font:400 12px/1 var(--vt);padding:1px 4px;background:var(--cyan);color:#021414;white-space:nowrap;letter-spacing:.06em}
+.pocketzone .none{color:#7a6a52;font:400 20px var(--vt);letter-spacing:.12em;z-index:2}
+.plabel{position:absolute;left:8px;top:4px;font:400 17px/1 var(--vt);letter-spacing:.14em;color:#a98d63;z-index:2}
+#pickhint{position:absolute;left:8px;top:24px;font:400 15px/1 var(--vt);letter-spacing:.08em;color:var(--cyan);z-index:3;text-align:right;background:rgba(10,8,5,.85);padding:1px 4px}
+#pickhint:empty{display:none}
+
+/* best hand readout */
+#best{border:1px solid #4a3a22;border-radius:5px;background:rgba(0,0,0,.45);padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+#best .cat{font:400 26px/1 var(--vt);letter-spacing:.1em;color:var(--phos);text-shadow:0 0 8px rgba(125,255,160,.45)}
+#best .cat small{font-size:16px;color:#a98d63;letter-spacing:.08em;margin-left:6px}
+#best .desc{grid-column:1;color:#f3e6c8;font-size:14px}
+#best .five{grid-column:2;grid-row:1/span 2;display:flex;gap:3px;align-items:center}
+#best .tie{grid-column:1/-1;color:#b9a17a;font-size:12.5px;line-height:1.35;border-top:1px dashed #3a2d1c;padding-top:5px}
+#best .tie b{color:var(--amber);font-weight:400}
+#best .note{grid-column:1/-1;color:#ff9ad5;font-size:12px}
+#best.empty{display:block;color:#7a6a52;font:400 18px var(--vt);letter-spacing:.1em}
+
+/* tool locker */
+#locker{border:1px solid #2b3a3a;border-radius:6px;background:linear-gradient(#0b1414,#070c0c);padding:9px 10px;min-width:0}
+#locker h3{margin:0 0 6px;font:400 19px/1 var(--vt);letter-spacing:.14em;color:var(--cyan)}
+#locker .tname{font:400 22px/1 var(--vt);letter-spacing:.08em;color:#e7fbfb}
+#locker .tname.used{color:#577;text-decoration:line-through}
+#locker p{margin:5px 0;font-size:12.5px;line-height:1.35;color:#9ab8b8}
+#locker .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+#locker label{display:flex;flex-direction:column;gap:2px;font-size:11px;letter-spacing:.1em;color:var(--dim);flex:1 1 90px;min-width:0}
+#locker select{font-size:17px;padding:1px 4px;color:var(--cyan);border-color:var(--cyan);width:100%}
+#locker .notice{color:#7c8f6a;font-size:11px;border-top:1px dashed #2b3a3a;padding-top:5px;margin-top:8px}
+.toolart{float:right;width:44px;height:44px;margin:0 0 4px 6px;color:var(--cyan)}
+.spec{display:block;width:100%;text-align:left;margin-top:5px;padding:5px 7px;border:1px solid #2d5555;border-radius:3px;background:#061010;color:#cfeeee}
+.spec b{font:400 18px/1 var(--vt);letter-spacing:.06em;color:var(--cyan);font-weight:400}
+.spec small{display:block;font-size:11.5px;color:#88a8a8;line-height:1.3;margin-top:2px}
+.spec.on{border-color:var(--cyan);box-shadow:0 0 10px rgba(111,227,227,.35)}
+.spec[disabled]{opacity:.4;cursor:not-allowed}
+.preview{font-size:12.5px;color:var(--phos);margin-top:5px}
+
+/* ops */
+#ops h2 .ph{color:var(--cyan)}
+#status{font-size:14px;line-height:1.45;color:var(--ink)}
+#opsbody{margin-top:8px;display:flex;flex-direction:column;gap:8px}
+#opsbody:empty{display:none}
+#opsbody .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#opsbody .cards{display:flex;gap:8px;flex-wrap:wrap}
+#opsbody .cards .card{cursor:pointer}
+#opsbody .cards .card:hover{transform:translateY(-4px);box-shadow:0 0 0 2px var(--phos),0 6px 12px #000}
+#opsbody .wait{font:400 19px/1.1 var(--vt);letter-spacing:.1em;color:var(--amber);border:1px dashed var(--amber);padding:6px 8px;animation:blink 1.4s steps(2) infinite}
+.res{width:100%;border-collapse:collapse;font-size:12.5px}
+.res td{padding:3px 4px;border-bottom:1px solid #16272b;vertical-align:middle}
+.res td:first-child{color:var(--amber);font-family:var(--vt);font-size:17px;white-space:nowrap}
+.res .bad td{color:#ff8a8a}
+.res .xt td{color:#6f8f7c;font-style:italic}
+#msg{min-height:1.2em;color:var(--amber);font-size:13px;margin-top:6px}
+.intel{font-size:12.5px;color:#ffc2e6;border-top:1px dashed #3b2a36;padding-top:6px}
+
+/* poker key */
+#pkey{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px}
+#pkey li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:0 6px;padding:3px 5px;border:1px solid transparent;border-radius:3px;align-items:center}
+#pkey li .n{font:400 15px/1 var(--vt);color:#56736a;grid-row:1/span 2}
+#pkey li .nm{font:400 18px/1 var(--vt);letter-spacing:.06em;color:#cfe9d8}
+#pkey li .ex{font-size:11.5px;letter-spacing:.02em;white-space:nowrap;color:#e8e2cc}
+#pkey li .ex .r{color:#ff7a6e}
+#pkey li .tb{grid-column:2/-1;font-size:11px;color:#7f9a8c;line-height:1.3}
+#pkey li.cur{border-color:var(--phos);background:rgba(125,255,160,.08);box-shadow:0 0 10px rgba(125,255,160,.18)}
+#pkey li.cur .nm{color:var(--phos)}
+#pkey li.cur .n{color:var(--phos)}
+#pkey-foot{margin:6px 2px 0;font-size:11px;color:#8aa597;line-height:1.35}
+#pkey-foot b{color:var(--amber);font-weight:400}
+
+#log{margin:0;padding:0;list-style:none;font-size:12px;line-height:1.5;color:#86a595;max-height:190px;overflow:auto}
+#log li::before{content:"> ";color:var(--phos)}
+#log li.sp{color:#ffc2e6}
+#log li:last-child{color:#d8ffe4}
+#evt{font:400 18px/1 var(--vt);letter-spacing:.08em;color:var(--cyan)}
+
+/* settings console */
+#settings{border:2px solid var(--phos);border-radius:8px;background:#050b0b;color:var(--ink);padding:0;width:min(560px,calc(100vw - 32px));box-shadow:0 0 40px rgba(125,255,160,.25)}
+#settings::backdrop{background:rgba(0,0,0,.7)}
+#settings form{padding:14px 16px 16px;position:relative}
+#settings h2{margin:0 0 4px;font:400 30px/1 var(--vt);letter-spacing:.14em;color:var(--phos)}
+#settings .sub{font-size:12px;color:var(--dim);margin-bottom:12px}
+.set{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid #15302a;align-items:center}
+.set .l{font:400 21px/1 var(--vt);letter-spacing:.08em;color:#e3fff0}
+.set .h{grid-column:1;font-size:12px;color:#86a595;line-height:1.35}
+.set .ctl{grid-column:2;grid-row:1/span 2}
+.set.wide{grid-template-columns:minmax(0,1fr)}
+.set.wide .ctl{grid-column:1;grid-row:auto;margin-top:4px}
+.set select{max-width:100%;font-size:18px}
+.seg{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:300px}
+.seg button{min-width:34px;font:400 20px/1 var(--vt);padding:4px 7px;border:1px solid #2f6a4b;background:#04100a;color:var(--phos);border-radius:3px}
+.seg button.on{background:var(--phos);color:#04120a;border-color:var(--phos)}
+.sw{position:relative;width:58px;height:28px;border-radius:14px;border:1px solid #2f6a4b;background:#04100a;padding:0}
+.sw::after{content:"OFF";position:absolute;top:3px;left:4px;width:26px;height:20px;border-radius:10px;background:#1b3a2a;font:400 12px/20px var(--vt);color:#86a595;text-align:center;transition:.15s}
+.sw[aria-checked="true"]{border-color:var(--phos);background:#0b2a18}
+.sw[aria-checked="true"]::after{content:"ON";left:28px;background:var(--phos);color:#04120a}
+.sw[disabled]{opacity:.55;cursor:not-allowed}
+#settings .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+#settings .notice{font-size:11px;color:#7c8f6a;margin-top:8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* security alerts (challenge cards) */
+.alerts{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.alert{flex:1 1 220px;max-width:380px;border:1px solid var(--red);border-left-width:5px;background:rgba(30,4,4,.82);padding:5px 8px;box-shadow:0 0 12px rgba(255,59,59,.25)}
+.alert .ah{display:flex;justify-content:space-between;gap:8px;font:400 17px/1.05 var(--vt);letter-spacing:.1em;color:#ff8a7a}
+.alert .ah span{font-size:13px;color:#ffd0c8;border:1px solid #7a2a24;padding:0 4px;white-space:nowrap;align-self:flex-start}
+.alert .ah span.perm{background:var(--red);color:#1a0000;border-color:var(--red)}
+.alert p{margin:3px 0 0;font-size:12px;line-height:1.35;color:#f4d7d2}
+.alert.wiped{border-color:#8a8a8a;background:rgba(14,14,14,.85)}
+.votelog{font:400 15px/1.2 var(--vt);letter-spacing:.06em;color:#bfe9ff;background:rgba(0,0,0,.6);border:1px solid #2f5a6a;padding:3px 8px}
+.votelog b{color:var(--cyan);font-weight:400}
+
+/* vault floor variants */
+.pos.vote{cursor:pointer}
+.pos.vote:hover .card{transform:translateY(-6px);box-shadow:0 0 0 2px var(--amber),0 0 14px rgba(255,179,71,.7)}
+.pos .vtag{position:absolute;z-index:3;bottom:-9px;left:50%;transform:translateX(-50%);font:400 13px/1 var(--vt);padding:1px 4px;letter-spacing:.06em;white-space:nowrap;background:#0b1a22;color:var(--cyan);border:1px solid var(--cyan)}
+.pos .vtag.mine{background:var(--amber);color:#1a0f00;border-color:var(--amber)}
+.floornote{font:400 18px/1.25 var(--vt);letter-spacing:.1em;color:var(--dim);text-align:center;padding:16px 8px;border:1px dashed #2b4a40;background:rgba(0,0,0,.5);max-width:520px}
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;width:100%}
+.pair{border:1px solid #2b4a40;border-radius:4px;background:rgba(0,0,0,.62);padding:4px 6px 6px;min-width:0}
+.pair .pl{font:400 14px/1.1 var(--vt);letter-spacing:.06em;color:#a9c3b4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pair.mine{border-color:var(--phos);box-shadow:0 0 10px rgba(125,255,160,.25)}
+.pair.mine .pl{color:var(--phos)}
+.pair .pc{display:flex;gap:4px;margin-top:4px;min-height:44px;align-items:center}
+.pair .pc .card{--cw:34px;width:34px;height:47px;border-radius:4px}
+.pair .pc .none{font:400 13px/1 var(--vt);color:#4d6a62;letter-spacing:.08em}
+
+/* stud face-up cards on feeds */
+.faceup{display:flex;gap:3px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:2px 4px}
+.faceup:empty{display:none}
+.faceup .lbl{font:400 13px/1 var(--vt);color:var(--cyan);letter-spacing:.1em;margin-right:2px}
+.faceup .card{--cw:30px;width:30px;height:42px;border-radius:3px;box-shadow:0 2px 4px rgba(0,0,0,.6)}
+.faceup+.strip{margin-top:4px}
+#crew.compact .faceup .card{--cw:25px;width:25px;height:35px}
+#crew.compact .faceup{margin-top:15px}
+#myup{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:2;position:relative;padding-top:6px}
+#myup:empty{display:none}
+#myup .lbl{font:400 15px/1 var(--vt);color:var(--cyan);letter-spacing:.12em}
+#myup .card{--cw:52px;width:52px;height:72px}
+
+/* dealer chip, redacted footage */
+.tag.dealer{color:#1a1400;background:var(--y);border-color:#fff3a0;border-radius:9px;padding:2px 7px;box-shadow:0 0 8px rgba(243,214,61,.6)}
+.wiped{font:400 13px/1 var(--vt);letter-spacing:.12em;color:#9a9a9a;background:repeating-linear-gradient(90deg,#1a1a1a 0 6px,#262626 6px 12px);padding:3px 6px;border:1px solid #3a3a3a}
+
+/* ops: pickers, votes, guesses */
+#opsbody .cards .card.sel{transform:translateY(-6px);box-shadow:0 0 0 3px var(--cyan),0 0 16px rgba(111,227,227,.7)}
+#opsbody .cards .card .ord{position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);font:400 13px/1 var(--vt);padding:1px 5px;background:var(--cyan);color:#021414}
+.opts{display:flex;flex-wrap:wrap;gap:5px}
+.opts .btn{font-size:18px;padding:3px 8px}
+.voters{display:flex;flex-wrap:wrap;gap:4px}
+.voters span{font:400 14px/1 var(--vt);letter-spacing:.06em;padding:2px 5px;border:1px solid #36524b;color:#6f8f7c}
+.voters span.on{border-color:var(--phos);color:var(--phos)}
+.res .gs td{color:#ffc2e6}
+.res .gs.bad td{color:#ff8a8a}
+.res .gs.ok td{color:var(--phos)}
+
+/* contact card (mode specialist) */
+.sidecol{display:flex;flex-direction:column;gap:10px;min-width:0}
+#contact:empty{display:none}
+#contact{border:1px solid #6a4a8a;border-radius:6px;background:linear-gradient(#140d1c,#0a070e);padding:9px 10px;min-width:0}
+#contact h3{margin:0 0 4px;font:400 19px/1 var(--vt);letter-spacing:.14em;color:#d9a8ff;display:flex;justify-content:space-between;gap:6px}
+#contact h3 span{font-size:13px;color:#a98dc4;align-self:center}
+#contact .tname{font:400 22px/1 var(--vt);letter-spacing:.08em;color:#f1e4ff}
+#contact .tname.used{color:#6a5a7a;text-decoration:line-through}
+#contact p{margin:5px 0;font-size:12.5px;line-height:1.35;color:#c4b2d6}
+#contact .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+#contact label{display:flex;flex-direction:column;gap:2px;font-size:11px;letter-spacing:.1em;color:#a98dc4;flex:1 1 90px;min-width:0}
+#contact select{font-size:17px;padding:1px 4px;color:#d9a8ff;border-color:#d9a8ff;width:100%}
+#contact .btn{color:#d9a8ff;border-color:#d9a8ff;box-shadow:0 0 10px rgba(217,168,255,.25)}
+#contact .btn:hover{background:#d9a8ff;color:#140d1c}
+#contact .why{color:#8f7aa6;font-size:11.5px}
+
+/* settings refusal */
+#set-error{margin-top:10px;padding:7px 9px;border:1px solid var(--red);background:rgba(60,6,6,.75);color:#ffd0c8;font-size:13px;line-height:1.4}
+#set-error:empty{display:none}
+#set-error b{font:400 17px/1 var(--vt);letter-spacing:.12em;color:var(--red);display:block;margin-bottom:3px}
+
+@media (max-width:1120px){
+  #main{grid-template-columns:minmax(0,1fr) 300px}
+  .desk{grid-template-columns:minmax(150px,190px) minmax(0,1fr)}
+  .sidecol{grid-column:1/-1}
+}
+@media (max-width:900px){
+  #main{grid-template-columns:1fr}
+  #right{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));align-items:start}
+}
+@media (max-width:620px){
+  #wall{padding:8px}
+  .desk{grid-template-columns:1fr;padding:10px}
+  #mytile{max-width:260px;justify-self:center;width:100%}
+  #vault{padding:34px 6px 40px}
+  #board{gap:6px}
+  .pos .ph,#board .card{width:52px;height:72px;--cw:52px}
+  .pos .ph{line-height:72px}
+  .pos.alt .card+.card{margin-top:-44px}
+  .rails{--rw:70px;--rh:46px}
+  #pocket .card{--cw:64px;width:64px;height:90px}
+  #best{grid-template-columns:1fr}
+  #best .five{grid-column:1;grid-row:auto}
+  #end h3{font-size:36px}
+  #top h1{font-size:26px}
+  #vault .vhud{font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.001s!important;animation-iteration-count:1!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="sil0" viewBox="0 0 100 100"><path d="M6 100C8 74 28 66 50 66s42 8 44 34z" fill="currentColor" opacity=".55"/><rect x="42" y="56" width="16" height="14" fill="currentColor" opacity=".5"/><ellipse cx="50" cy="38" rx="19" ry="23" fill="currentColor" opacity=".6"/><path d="M30 28C32 10 68 10 70 28C60 22 40 22 30 28z" fill="#02060a" opacity=".85"/><rect x="33" y="35" width="34" height="7" rx="3" fill="#031008"/><rect x="36" y="37" width="10" height="3" fill="#d8ffe4"/><rect x="54" y="37" width="10" height="3" fill="#d8ffe4"/></symbol>
+    <symbol id="sil1" viewBox="0 0 100 100"><path d="M4 100C6 76 26 66 50 66s44 10 46 34z" fill="currentColor" opacity=".5"/><path d="M26 44C24 14 76 14 74 44L72 62C60 70 40 70 28 62z" fill="currentColor" opacity=".38"/><ellipse cx="50" cy="42" rx="17" ry="21" fill="#02060a" opacity=".85"/><rect x="36" y="38" width="28" height="6" rx="3" fill="#031008"/><circle cx="43" cy="41" r="2.3" fill="#d8ffe4"/><circle cx="57" cy="41" r="2.3" fill="#d8ffe4"/></symbol>
+    <symbol id="sil2" viewBox="0 0 100 100"><path d="M8 100C10 74 30 66 50 66s40 8 42 34z" fill="currentColor" opacity=".55"/><ellipse cx="50" cy="40" rx="18" ry="22" fill="currentColor" opacity=".62"/><path d="M30 38C30 12 70 12 70 38" fill="none" stroke="#02060a" stroke-width="4"/><circle cx="29" cy="40" r="5" fill="#02060a"/><path d="M29 45C30 56 40 60 48 58" fill="none" stroke="#02060a" stroke-width="2.5"/><rect x="32" y="37" width="36" height="7" rx="3" fill="#031008"/><rect x="36" y="39" width="9" height="3" fill="#d8ffe4"/><rect x="55" y="39" width="9" height="3" fill="#d8ffe4"/></symbol>
+    <symbol id="sil3" viewBox="0 0 100 100"><path d="M6 100C8 72 28 66 50 66s42 6 44 34z" fill="currentColor" opacity=".55"/><ellipse cx="50" cy="40" rx="19" ry="22" fill="currentColor" opacity=".6"/><path d="M28 28h44l8 4H20z" fill="#02060a" opacity=".9"/><path d="M30 28C32 14 68 14 70 28z" fill="#02060a" opacity=".9"/><rect x="33" y="38" width="34" height="7" rx="3" fill="#031008"/><rect x="36" y="40" width="10" height="3" fill="#d8ffe4"/><rect x="54" y="40" width="10" height="3" fill="#d8ffe4"/></symbol>
+    <symbol id="sil4" viewBox="0 0 100 100"><path d="M5 100C7 74 28 66 50 66s43 8 45 34z" fill="currentColor" opacity=".5"/><ellipse cx="50" cy="40" rx="20" ry="24" fill="currentColor" opacity=".6"/><path d="M30 24h40v8H30z" fill="#02060a" opacity=".85"/><path d="M30 46C36 62 64 62 70 46" fill="#02060a" opacity=".85"/><rect x="34" y="35" width="32" height="7" rx="3" fill="#031008"/><rect x="37" y="37" width="9" height="3" fill="#d8ffe4"/><rect x="54" y="37" width="9" height="3" fill="#d8ffe4"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 26"><path d="M8 4l-2-3h12l-2 3c5 3 7 8 7 14 0 5-4 7-11 7S0 23 0 18C0 12 3 7 8 4z" fill="#c9a03a" stroke="#6b4e10" stroke-width="1"/><path d="M8 4h8" stroke="#6b4e10" stroke-width="1.6" fill="none"/><text x="12" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#4a3507" font-family="monospace">$</text></symbol>
+    <symbol id="t-goggles" viewBox="0 0 48 48"><path d="M4 20h40v10a6 6 0 0 1-6 6h-8l-4-5h-4l-4 5h-8a6 6 0 0 1-6-6z" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="15" cy="26" r="5" fill="currentColor" opacity=".7"/><circle cx="33" cy="26" r="5" fill="currentColor" opacity=".7"/><path d="M10 20l4-8h20l4 8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="t-lockpick" viewBox="0 0 48 48"><path d="M6 40L30 16" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M30 16l4-8 4 2-2 4 4 2-4 4" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="2" y="36" width="12" height="8" rx="2" transform="rotate(-45 8 40)" fill="currentColor" opacity=".7"/></symbol>
+    <symbol id="t-smoke" viewBox="0 0 48 48"><rect x="16" y="18" width="16" height="24" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M20 18v-4h8v4M28 14h6" stroke="currentColor" stroke-width="2.5" fill="none"/><circle cx="12" cy="10" r="5" fill="currentColor" opacity=".4"/><circle cx="20" cy="6" r="4" fill="currentColor" opacity=".3"/><circle cx="36" cy="6" r="3" fill="currentColor" opacity=".3"/></symbol>
+    <symbol id="t-phone" viewBox="0 0 48 48"><rect x="14" y="6" width="20" height="36" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="18" y="11" width="12" height="12" fill="currentColor" opacity=".5"/><path d="M18 28h3M23 28h3M28 28h2M18 32h3M23 32h3M28 32h2M18 36h3M23 36h3M28 36h2" stroke="currentColor" stroke-width="2"/><path d="M30 6V1" stroke="currentColor" stroke-width="2.5"/></symbol>
+  </defs>
+</svg>
+
+<div id="wall">
+  <header id="top">
+    <div><h1>NIGHT SHIFT</h1><div class="sub">SECURITY CONTROL · FIRST NATIONAL VAULT · <span class="ts">02:13:40</span></div></div>
+    <div class="gauge"><span class="lbl">HEIST</span><span class="num" id="heist-num">1</span></div>
+    <div class="gauge"><span class="lbl">CASH</span><span id="bags"></span><span class="num" id="cash-num">0/3</span></div>
+    <div class="gauge"><span class="lbl">ALARMS</span><span id="leds"></span><span class="num" id="alarm-num">0/3</span></div>
+    <div class="spacer"></div>
+    <div id="shiftinfo"></div>
+    <button class="btn cy" id="btn-settings" data-act="settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg>SHIFT SETTINGS</button>
+  </header>
+  <div id="ticker" aria-hidden="true"><span>ALARM ZONE ▮ ALARM ZONE ▮ ALARM ZONE ▮ ALARM ZONE ▮ ALARM ZONE ▮ ALARM ZONE ▮ ALARM ZONE ▮ ALARM ZONE ▮</span></div>
+
+  <div id="main">
+    <div id="left">
+      <section id="crew" aria-label="Crew camera feeds"></section>
+
+      <section id="vault" class="mon" aria-label="Vault floor camera">
+        <div class="deco" aria-hidden="true">
+          <div class="wall3d"></div>
+          <svg class="door" viewBox="0 0 200 120"><circle cx="100" cy="70" r="62" fill="#0f1b1c" stroke="#2d4a45" stroke-width="5"/><circle cx="100" cy="70" r="46" fill="none" stroke="#2d4a45" stroke-width="3"/><g stroke="#4f7a6c" stroke-width="5" stroke-linecap="round"><path d="M100 70V30M100 70L135 90M100 70L65 90"/></g><circle cx="100" cy="70" r="9" fill="#7dffa0" opacity=".7"/></svg>
+          <div class="floor"></div>
+          <div class="beam"></div>
+        </div>
+        <div class="grain"></div>
+        <div class="vhud t"><span>CAM 00 · VAULT FLOOR</span><span id="pips"></span><span><span class="rec">REC</span> <span class="ts">02:13:40</span></span></div>
+        <div id="vinfo"></div>
+        <div id="board"></div>
+        <div id="rail">
+          <div class="rhead">KEY CABINET <span id="rail-sub"></span></div>
+          <div class="rails"><div class="tray" id="tray-stars"></div><div class="tray ex" id="tray-exits" hidden></div></div>
+          <p id="rail-hint"></p>
+        </div>
+        <div id="tape"><span>VAULT OPEN</span> <span>VAULT OPEN</span> <span>VAULT OPEN</span></div>
+        <div class="vhud b"><span id="evt">LASER GRID ARMED</span><span id="queue"></span></div>
+        <div id="end"><h3 id="end-title"></h3><div id="end-sub"></div><div class="row" style="display:flex;gap:8px"><button class="btn" data-act="restart">NEW SHIFT</button><button class="btn cy" data-act="settings">SETTINGS</button></div></div>
+      </section>
+
+      <section class="desk" aria-label="Console desk">
+        <div class="surface"></div>
+        <div id="mytile"></div>
+        <div class="pocketcol">
+          <div class="pocketzone">
+            <span class="plabel">YOUR POCKET</span><span id="pickhint"></span>
+            <svg class="lamp" viewBox="0 0 210 150" aria-hidden="true"><path d="M28 146h54" stroke="#222" stroke-width="10" stroke-linecap="round"/><path d="M55 142C55 100 40 70 80 50S150 30 160 40" fill="none" stroke="#555" stroke-width="5" stroke-linecap="round"/><path d="M150 26l32 8-8 22c-14 0-26-6-30-14z" fill="#3a3f42" stroke="#111" stroke-width="2"/><ellipse cx="176" cy="52" rx="12" ry="4" fill="#ffe29a"/></svg>
+            <div class="cone"></div>
+            <div id="pocket"></div>
+          </div>
+          <div id="myup"></div>
+          <div id="best" aria-live="polite"></div>
+        </div>
+        <div class="sidecol"><div id="locker"></div><div id="contact"></div></div>
+      </section>
+    </div>
+
+    <aside id="right">
+      <section class="panel" id="ops"><h2><span>OPS</span><small class="ph" id="ops-phase"></small></h2><div id="status"></div><div id="opsbody"></div><div id="msg" role="status"></div></section>
+      <section class="panel"><h2>POKER KEY <small>weak → strong</small></h2><ol id="pkey"></ol><p id="pkey-foot"></p></section>
+      <section class="panel"><h2>SYSTEM LOG</h2><ul id="log"></ul></section>
+    </aside>
+  </div>
+</div>
+
+<dialog id="settings" aria-labelledby="set-title">
+  <form method="dialog" id="set-form">
+    <h2 id="set-title">SHIFT SETTINGS</h2>
+    <div class="sub">Applying restarts the shift with a fresh crew and deck.</div>
+    <div id="set-list"></div>
+    <div class="notice" id="set-notice"></div>
+    <div id="set-error" role="alert"></div>
+    <div class="foot"><button class="btn warn" value="cancel" formnovalidate>CANCEL</button><button class="btn" id="set-apply" value="apply">APPLY &amp; RESTART</button></div>
+  </form>
+</dialog>
+
+<script type="module">
+import {createSoloHeist} from './solo.js';
+import * as engine from '../src/engine.js';
+
+const $ = id => document.getElementById(id);
+const COLORS = ['white', 'yellow', 'orange', 'red'];
+const CAMS = ['CAM 06 · CONTROL', 'CAM 01 · TELLERS', 'CAM 02 · LOANS', 'CAM 03 · STAIR B', 'CAM 04 · DOCK', 'CAM 05 · ATRIUM', 'CAM 07 · ROOF', 'CAM 08 · GARAGE', 'CAM 09 · LOBBY', 'CAM 10 · ARCHIVE'];
+const TINTS = ['#7dffa0', '#3fae78', '#4aa0b8', '#b89a4a', '#8a6fc4', '#4ab88a', '#c46f8a', '#6f8ac4', '#b8784a', '#8ab84a'];
+const SUITS = {S: '♠', H: '♥', D: '♦', C: '♣'};
+const RANKS = {11: 'J', 12: 'Q', 13: 'K', 14: 'A'};
+const HIGH = {11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace'};
+const PLURAL = {11: 'Jacks', 12: 'Queens', 13: 'Kings', 14: 'Aces'};
+const TOOL_NAMES = {goggles: 'Night Vision Goggles', lockpick: 'Lock Pick', smoke: 'Smoke Grenade', phone: 'Burner Phone'};
+const TOOL_SHORT = {goggles: 'GOGGLES', lockpick: 'LOCK PICK', smoke: 'SMOKE', phone: 'PHONE'};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const rn = r => RANKS[r] || String(r);
+const plural = r => PLURAL[r] || `${r}s`;
+const high = r => HIGH[r] || String(r);
+
+/* Settings descriptors. The engine's SETTINGS export replaces the local list when present. */
+const LOCAL_SETTINGS = [
+  {key: 'morePlayers', label: 'More Players', kind: 'toggle', default: false, help: '7-10 seats: 0-star chips plus red exit chips in round 4. Switched on automatically above 6 crew.'},
+  {key: 'jokers', label: 'Jokers', kind: 'toggle', default: false, help: 'Two Jokers in the deck. A pocket Joker is swapped for one of two draws; a community Joker becomes a stack of alternatives.'},
+  {key: 'tools', label: 'Tools of the Trade', kind: 'toggle', default: false, help: 'One secret tool each: Goggles, Lock Pick, Smoke Grenade or Burner Phone. Usable once per game.'},
+  {key: 'vaults', label: 'Extra Vaults', kind: 'toggle', default: false, help: 'Win with 5 successes. Each success turns a vault card; coloured vaults lock that colour of chips next heist.'},
+];
+const CREW_KEYS = new Set(['players', 'crew', 'count', 'playerCount']);
+const SETTINGS = (Array.isArray(engine.SETTINGS) && engine.SETTINGS.length ? engine.SETTINGS : LOCAL_SETTINGS).filter(s => s && s.key && !CREW_KEYS.has(s.key));
+const optionsOf = s => (s.options ?? []).map(o => Array.isArray(o) ? {value: o[0], label: String(o[1] ?? o[0])} : o && typeof o === 'object' ? {value: o.value, label: o.label ?? String(o.value), help: o.help} : {value: o, label: String(o)});
+
+/* Specialist data drives the Burner Phone form. */
+const SPEC = {
+  1: {name: 'Informant', target: true, viewer: true, desc: 'Recipient secretly shows one pocket card to one viewer.'},
+  2: {name: 'Getaway Driver', target: true, desc: "Announces the recipient's current hand rank."},
+  3: {name: 'Investor', prep: true, desc: 'Everyone announces how many face cards (J, Q, K) they hold.'},
+  4: {name: 'Mastermind', target: true, rank: true, desc: 'Recipient says how many pocket cards of one rank they hold.'},
+  5: {name: 'Hacker', target: true, desc: 'Recipient draws a card, then discards any one pocket card.'},
+  6: {name: 'Coordinator', prep: true, desc: 'Everyone passes one pocket card to the left.'},
+  7: {name: 'Jack', target: true, desc: 'Recipient adds the suitless specialist Jack, then discards another card.'},
+  8: {name: 'Math Whiz', prep: true, desc: 'Everyone announces their pocket total (A = 11, faces = 10).'},
+  9: {name: 'Con Artist', prep: true, desc: 'All pockets are mixed face down and redealt.'},
+  10: {name: 'Muscle', target: true, desc: 'Recipient beats every hand of the same category at the showdown.'},
+};
+
+/* Poker key: weakest to strongest, paraphrased from the rulebook. */
+const KEY = [
+  {name: 'High card', ex: 'K♥ J♣ 8♠ 6♦ 2♠', tie: 'Top card, then the 2nd, 3rd, 4th and 5th.', long: 'Same high card → compare the 2nd card, then the 3rd, 4th and 5th.'},
+  {name: 'Pair', ex: '5♣ 5♦ J♠ 10♥ 3♠', tie: 'Higher pair; same pair → kickers high to low.', long: 'Same pair → compare the highest kicker, then the next, then the next.'},
+  {name: 'Two pair', ex: '8♣ 8♦ 3♥ 3♠ Q♣', tie: 'Higher pair, then lower pair, then the 5th card.', long: 'Same top pair → compare the lower pair, then the fifth card (kicker).'},
+  {name: 'Three of a kind', ex: '2♣ 2♦ 2♥ A♠ 6♣', tie: 'Higher trips; same trips → top kicker, then 2nd.', long: 'Same three of a kind → compare the highest kicker, then the second.'},
+  {name: 'Straight', ex: '7♣ 8♦ 9♠ 10♥ J♣', tie: 'Highest top card. A-2-3-4-5 is lowest; no K-A-2.', long: 'Higher top card wins. A-2-3-4-5 is the lowest straight; same top card is a True Tie.'},
+  {name: 'Flush', ex: 'A♦ K♦ J♦ 9♦ 5♦', tie: 'Highest card, then next, down all five.', long: 'Same top card → compare the next, down all five cards. Suits never rank.'},
+  {name: 'Full house', ex: '2♣ 2♦ 2♥ 10♠ 10♦', tie: 'Higher three of a kind, then the higher pair.', long: 'Higher three of a kind wins; if those match, the higher pair.'},
+  {name: 'Four of a kind', ex: '6♣ 6♦ 6♥ 6♠ K♣', tie: 'Higher four; shared four → the kicker.', long: 'Higher four of a kind wins; if both share it (on the board), the kicker decides.'},
+  {name: 'Straight flush', ex: '7♠ 8♠ 9♠ 10♠ J♠', tie: 'Highest top card wins.', long: 'Higher top card wins; the same top card is a True Tie.'},
+  {name: 'Royal flush', ex: '10♥ J♥ Q♥ K♥ A♥', tie: 'Unbeatable. Two can only be a True Tie.', long: 'Nothing beats it; two royal flushes are a True Tie.'},
+];
+
+let driver = null, gen = 0, prev = null, lastSeen = null, lastView = null, lastAct = null;
+let seenCards = new Set(), alarmTimer = 0, msgTimer = 0;
+let clock = 2 * 3600 + 13 * 60 + 40;
+const ui = {sel: [], phone: null, target: 0, viewer: 1, rank: 14, pick: null, suit: null, dpick: [], ctarget: 0, cviewer: 1, crank: 14, heist: 0, phase: ''};
+
+function loadPrefs() {
+  const base = {crew: 4, ...Object.fromEntries(SETTINGS.map(s => [s.key, s.default]))};
+  try { return {...base, ...JSON.parse(localStorage.getItem('ns-settings') || '{}')}; } catch { return base; }
+}
+let prefs = loadPrefs();
+const savePrefs = () => { try { localStorage.setItem('ns-settings', JSON.stringify(prefs)); } catch {} };
+const effective = p => ({...p, ...(p.crew > 6 && SETTINGS.some(s => s.key === 'morePlayers') ? {morePlayers: true} : {})});
+const modulesOf = p => { const e = effective(p); return Object.fromEntries(SETTINGS.map(s => [s.key, e[s.key] ?? s.default])); };
+/* Dry-runs configure and start on a scratch table, so a combination the engine refuses never replaces a working shift. */
+function refusal(p) {
+  try {
+    const room = engine.createRoom('CHECK', 'You', 'you');
+    for (let i = 1; i < p.crew; i++) engine.join(room, `Crew ${i}`, `crew-${i}`);
+    engine.act(room, 'you', {type: 'configure', config: {morePlayers: p.crew > 6, jokers: false, tools: false, vaults: false, ...modulesOf(p)}});
+    engine.act(room, 'you', {type: 'start'});
+    return null;
+  } catch (e) { return e.message || String(e); }
+}
+if (refusal(prefs)) prefs = {crew: 4, ...Object.fromEntries(SETTINGS.map(s => [s.key, s.default]))};
+
+/* ---------- small renderers ---------- */
+function cardHtml(c, extra = '', attrs = '') {
+  if (!c) return '';
+  if (c.joker) return `<div class="card jk ${extra}" data-card="${esc(c.id)}" ${attrs}><b>JOKER</b></div>`;
+  const red = c.suit === 'H' || c.suit === 'D';
+  const suit = c.suit ? SUITS[c.suit] : '◇';
+  return `<div class="card ${red ? 'red' : ''} ${c.suit ? '' : 'nosuit'} ${extra}" data-card="${esc(c.id)}" title="${esc(cardName(c))}" ${attrs}><b>${rn(c.rank)}</b><i>${suit}</i></div>`;
+}
+const cardName = c => c.joker ? 'Joker' : `${high(c.rank)}${c.suit ? ' of ' + ({S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs'})[c.suit] : ' (no suit)'}`;
+const cardText = c => c.joker ? 'JKR' : `${rn(c.rank)}${c.suit ? SUITS[c.suit] : '◇'}`;
+const fmt = t => [Math.floor(t / 3600) % 24, Math.floor(t / 60) % 60, t % 60].map(n => String(n).padStart(2, '0')).join(':');
+const nm = (v, i) => i === 0 ? 'YOU' : (v.players[i]?.name || '?').toUpperCase();
+const seatOf = (v, id) => v.players.findIndex(p => p.id === id);
+
+function keyHtml(chip, color, opts = {}) {
+  const lvl = ['WHITE', 'YELLOW', 'ORANGE', 'RED'][color - 1] || 'RED';
+  const label = opts.title || `${lvl} clearance ${chip.value} stars`;
+  return `<button class="key c${color} ${opts.cls || ''}" data-chip="${esc(chip.id)}" ${opts.go ? '' : 'tabindex="-1"'} title="${esc(label)}" aria-label="${esc(label)}"><span class="clip"></span><span class="kc"><span class="band"></span><span class="chip"></span><span class="lvl">CLR·${lvl}</span>${chip.locked ? '<span class="lk">LOCK</span>' : ''}<span class="stars">${chip.value}★</span><span class="swipeglow"></span></span></button>`;
+}
+function exitHtml(exit, opts = {}) {
+  const label = opts.title || 'Exit keycard';
+  return `<button class="key xk ${opts.cls || ''}" data-chip="${esc(exit.id)}" data-x="1" ${opts.go ? '' : 'tabindex="-1"'} title="${esc(label)}" aria-label="${esc(label)}"><span class="clip"></span><span class="kc"><span class="stars">EXIT</span><span class="swipeglow"></span></span></button>`;
+}
+
+/* ---------- best hand ---------- */
+function bestOf(v) {
+  const pocket = (v.players[0]?.pocket || []).filter(c => !c.joker);
+  if (!v.heist || !pocket.length) return null;
+  if (v.best && Array.isArray(v.best.score) && Array.isArray(v.best.cards)) return v.best;
+  const board = (v.board || []).map(pos => pos.filter(c => !c.joker)).filter(pos => pos.length);
+  return engine.evaluateHand(pocket, board);
+}
+function describe(best) {
+  const [cat, ...t] = best.score, n = best.cards.length;
+  const list = a => a.map(rn).join(', ');
+  const kick = a => a.length ? ` · kicker${a.length > 1 ? 's' : ''} ${list(a)}` : '';
+  switch (cat) {
+    case 0: return `${high(t[0])} high${t.length > 1 ? ` · then ${list(t.slice(1))}` : ''}`;
+    case 1: return `Pair of ${plural(t[0])}${kick(t.slice(1))}`;
+    case 2: return `Two pair, ${plural(t[0])} and ${plural(t[1])}${kick(t.slice(2))}`;
+    case 3: return `Three ${plural(t[0])}${kick(t.slice(1))}`;
+    case 4: return t[0] === 5 ? 'Straight to the 5 (A-2-3-4-5, the lowest straight)' : `Straight to the ${high(t[0])}`;
+    case 5: return `Flush, ${rn(t[0])}-high: ${t.map(rn).join(' ')}`;
+    case 6: return `Full house, ${plural(t[0])} over ${plural(t[1])}`;
+    case 7: return `Four ${plural(t[0])}${n === 5 ? ` · kicker ${rn(t[1])}` : ''}`;
+    case 8: return `Straight flush to the ${high(t[0])}`;
+    case 9: return 'Royal flush, 10 to Ace';
+    default: return best.rank || 'Unknown hand';
+  }
+}
+
+/* ---------- selection rules for pocket cards ---------- */
+function pickRule(v) {
+  const me = v.players[0], p = v.pending;
+  if (v.phase === 'specialist-choice' && p) {
+    if ((p.kind === 'informant' || p.kind === 'discard') && p.seat === 0) return {max: 1, hint: p.kind === 'informant' ? 'PICK A CARD TO SHOW' : 'PICK A CARD TO DISCARD', skip: p.kind === 'discard' && p.keepJack ? 'specialist-jack' : null};
+    if (p.kind === 'pass' && !p.responded) return {max: 1, hint: 'PICK A CARD TO PASS LEFT'};
+  }
+  if (v.phase === 'showdown' && v.showdownSeat === 0 && !me.toolUsed) {
+    if (me.tool === 'lockpick') return {max: 1, hint: 'LOCK PICK · PICK A CARD'};
+    if (me.tool === 'smoke') return {max: 2, hint: 'SMOKE · PICK 1-2 CARDS'};
+  }
+  if (me.tool === 'goggles' && !me.toolUsed && ['prepare', 'chips'].includes(v.phase)) return {max: 1, hint: 'GOGGLES · PICK A CARD TO EXPOSE', optional: true};
+  return {max: 0};
+}
+
+/* ---------- console registries ---------- */
+const btn = (act, label, cls = '', extra = '') => `<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
+const waitBox = text => `<div class="wait">${esc(text)}</div>`;
+const someone = (v, seat) => seat === undefined || seat === null ? 'THE CREW' : nm(v, seat);
+
+const PENDING = {
+  joker(v, p) {
+    if (p.seat !== 0) return {status: `${nm(v, p.seat)} drew a Joker as a pocket card and is choosing a replacement in private.`, body: waitBox(`AWAITING ${someone(v, p.seat)} · JOKER SWAP`)};
+    const choices = p.choices || [];
+    const keep = choices.filter(c => !c.joker), hasJoker = choices.some(c => c.joker);
+    return {
+      status: hasJoker ? 'The other Joker turned up. Keep the normal card, or discard both and draw two more.' : 'Your Joker went to the discard. Keep one of these two cards; the other is discarded face down.',
+      body: `<div class="cards">${choices.map(c => c.joker ? cardHtml(c, 'dimc') : cardHtml(c, '', `data-act="keep" role="button" tabindex="0" aria-label="Keep ${esc(cardName(c))}"`)).join('')}</div><div class="row">${keep.map(c => btn('keep', `KEEP ${esc(cardText(c))}`, '', `data-card="${esc(c.id)}"`)).join('')}${hasJoker ? btn('redraw', 'REDRAW TWO', 'warn') : ''}</div>`,
+    };
+  },
+  informant(v, p) {
+    if (p.seat !== 0) return {status: `Informant: ${nm(v, p.seat)} is choosing one pocket card to show privately.`, body: waitBox(`AWAITING ${someone(v, p.seat)} · INFORMANT`)};
+    return {status: 'Informant: pick one of your pocket cards. Only the nominated viewer will see it.', body: `<div class="row">${btn('respond', 'SHOW SELECTED CARD', 'cy', ui.sel.length ? '' : 'disabled')}</div>`};
+  },
+  discard(v, p) {
+    if (p.seat !== 0) return {status: `${nm(v, p.seat)} is discarding a pocket card face down.`, body: waitBox(`AWAITING ${someone(v, p.seat)} · DISCARD`)};
+    return {status: p.keepJack ? 'Jack specialist: discard one of your other pocket cards. The suitless Jack stays.' : 'Hacker: discard one pocket card face down. It can be the one you just drew.', body: `<div class="row">${btn('respond', 'DISCARD SELECTED', 'warn', ui.sel.length ? '' : 'disabled')}</div>`};
+  },
+  pass(v, p) {
+    if (p.responded) return {status: 'Coordinator: your card is set aside. Cards move left together once everyone has chosen.', body: waitBox(`AWAITING ${someone(v, seatOf(v, v.waitingOn))} · COORDINATOR`)};
+    return {status: `Coordinator: pick one pocket card to pass left to ${nm(v, 1 % v.players.length)}. Everyone passes at once.`, body: `<div class="row">${btn('respond', 'PASS SELECTED LEFT', 'cy', ui.sel.length ? '' : 'disabled')}</div>`};
+  },
+  mix(v, p) {
+    if (p.responded) return {status: 'Con Artist: waiting for the crew to finish looking before the pockets are mixed and redealt.', body: waitBox(`AWAITING ${someone(v, seatOf(v, v.waitingOn))} · CON ARTIST`)};
+    return {status: 'Con Artist: memorise your pocket. All pockets are then mixed face down and redealt.', body: `<div class="row">${btn('seen', "I'VE SEEN MY CARDS", 'cy')}</div>`};
+  },
+  'dealer-offer'(v, p) {
+    const how = DEALER_HOW[v.config?.dealer] || 'The dealer chooses the community cards.';
+    const passed = p.declined ? ` ${p.declined} crew member${p.declined > 1 ? 's have' : ' has'} passed it on.` : '';
+    if (p.seat !== 0) return {status: `The dealer chip is offered to ${nm(v, p.seat)}.${passed} ${how}`, body: waitBox(`AWAITING ${someone(v, p.seat)} · DEALER CHIP`)};
+    return {status: `The dealer chip is offered to you.${passed} ${how} Take it, or pass it to ${nm(v, 1 % v.players.length)} on your left.`, body: `<div class="row">${btn('dealer-accept', 'TAKE THE DEALER CHIP')}${btn('dealer-pass', 'PASS IT LEFT', 'warn')}</div>`};
+  },
+  'dealer-pick'(v, p) {
+    const n = p.count, what = `${n} card${n > 1 ? 's' : ''}`;
+    if (p.seat !== 0) return {status: `${nm(v, p.seat)} is the dealer and is choosing ${what} for the board${p.source === 'draw' ? ` from ${n + 1} drawn cards` : ' from their pocket'}.`, body: waitBox(`AWAITING ${someone(v, p.seat)} · DEALING ${what.toUpperCase()}`)};
+    const options = p.options || [];
+    const from = p.source === 'pocket' ? `your ${options.length} pocket cards. The rest stay in your pocket` : `these ${options.length} drawn cards. The unpicked one is discarded`;
+    return {
+      status: `You deal. Choose exactly ${what} from ${from}. They land on the board in the order you pick them.`,
+      body: `<div class="cards">${options.map(c => {
+        const at = ui.dpick.indexOf(c.id);
+        return cardHtml(c, at >= 0 ? 'sel' : '', `data-act="dpick" role="button" tabindex="0" aria-pressed="${at >= 0}" aria-label="${esc(cardName(c))}"`).replace(/<\/div>$/, `${at >= 0 ? `<span class="ord">${at + 1}</span>` : ''}</div>`);
+      }).join('')}</div><div class="row">${btn('dpick-go', `PLAY ${ui.dpick.length}/${n} ON THE BOARD`, '', ui.dpick.length === n ? '' : 'disabled')}${ui.dpick.length ? btn('dpick-clear', 'CLEAR', 'warn sm') : ''}</div>`,
+    };
+  },
+  vote(v, p) {
+    const voters = `<div class="voters">${v.players.map((_, i) => `<span class="${(p.voted || []).includes(i) ? 'on' : ''}">${esc(nm(v, i))}${(p.voted || []).includes(i) ? ' ✓' : ''}</span>`).join('')}</div>`;
+    const history = voteHistory(v);
+    if (p.responded) return {status: `You voted to replace card ${p.myVote + 1}. The most-voted card is swapped once everyone has voted; a tie swaps every tied card.`, body: voters + history};
+    return {
+      status: 'Vote of Change: click the community card on the vault floor you want replaced, or use a button. The most-voted card is swapped for a fresh one; a tie swaps every tied card.',
+      body: `<div class="opts">${Array.from({length: p.positions || 5}, (_, i) => btn('vote', `#${i + 1} ${esc(v.board[i] ? v.board[i].map(cardText).join('/') : '')}`, 'cy', `data-pos="${i}"`)).join('')}</div>${voters}${history}`,
+    };
+  },
+  guess(v, p) {
+    const asks = p.ask === 'rank' ? 'one card value they believe is in that pocket' : 'the hand ranking they believe that player holds';
+    if (!p.mayAnswer) return {status: `${p.name}: you hold the highest red keycard, so the crew names ${p.ask === 'rank' ? 'one card value in your pocket' : 'your hand ranking'} before you reveal. You take no part.`, body: waitBox(`SCANNING YOU · ${String(p.name).toUpperCase()}`)};
+    const label = (value, text) => p.ask === 'rank' ? rn(value) : text;
+    return {
+      status: `${p.name}: before ${nm(v, p.seat)} reveals, the crew names ${asks}. You answer for the crew. The first answer is final, and a wrong one fails the heist.`,
+      body: `<div class="opts">${(p.options || []).map(([value, text]) => btn('guess', esc(label(value, text)), 'cy', `data-val="${esc(JSON.stringify(value))}" title="${esc(text)}"`)).join('')}</div>`,
+    };
+  },
+};
+const DEALER_HOW = {
+  1: 'The dealer gets five extra pocket cards and plays the flop, turn and river from them.',
+  2: 'The dealer draws one card more than the board needs each round and picks which to play. The chip passes left every round.',
+  3: 'The dealer draws one card more than the board needs each round and picks which to play. The chip stays for the whole heist.',
+};
+function voteHistory(v) {
+  if (!v.votes?.length) return '';
+  return `<table class="res">${v.votes.map(x => `<tr><td>R${x.round}</td><td>swapped #${x.replaced.map(i => i + 1).join(', #')}</td><td>${x.votes.map((pos, i) => `${esc(nm(v, i))} #${pos + 1}`).join(' · ')}</td></tr>`).join('')}</table>`;
+}
+function genericPending(v, kind) {
+  const who = seatOf(v, v.waitingOn);
+  return {status: `The engine is waiting on ${who >= 0 ? nm(v, who) : 'the crew'}.`, body: waitBox(`AWAITING ${String(kind || 'CREW').toUpperCase()}`)};
+}
+const byPending = v => (PENDING[v.pending?.kind] ?? ((vv, p) => genericPending(vv, p?.kind)))(v, v.pending || {});
+
+function resultTable(v) {
+  const r = v.result;
+  if (!r) return '';
+  const rows = [...r.results].sort((a, b) => a.stars - b.stars || a.seat - b.seat);
+  let best = null;
+  const out = rows.map(x => {
+    const bad = best && engine.compareHands && engine.compareHands(best, x, v.muscle === best.seat, v.muscle === x.seat) > 0 && best.stars !== x.stars;
+    if (!best || engine.compareHands(x, best, v.muscle === x.seat, v.muscle === best.seat) >= 0) best = x;
+    return `<tr class="${bad ? 'bad' : ''}"><td>${x.stars}★</td><td>${esc(nm(v, x.seat))}</td><td>${esc(x.rank)}${v.muscle === x.seat ? ' · MUSCLE' : ''}</td><td>${(x.cards || []).map(c => esc(cardText(c))).join(' ')}</td></tr>`;
+  }).join('');
+  const exited = (r.exited || []).filter(s => s !== null && s !== undefined).map(s => `<tr class="xt"><td>EXIT</td><td>${esc(nm(v, s))}</td><td colspan="2">out of the showdown</td></tr>`).join('');
+  return `<table class="res">${out}${exited}${guessRows(v)}</table>`;
+}
+function guessRows(v) {
+  return (v.guesses || []).map(g => `<tr class="gs ${g.correct === true ? 'ok' : g.correct === false ? 'bad' : ''}"><td>SCAN</td><td>${esc(g.name)}</td><td colspan="2">${esc(nm(v, g.by))} named ${esc(g.label)} for ${esc(nm(v, g.seat))} · ${g.correct === null ? 'PENDING' : g.correct ? 'CORRECT' : 'WRONG'}</td></tr>`).join('');
+}
+
+const OPS = {
+  'dealer-offer': byPending,
+  'dealer-pick': byPending,
+  vote: byPending,
+  guess(v) {
+    const e = byPending(v);
+    return {status: e.status, body: e.body + (v.guesses?.length ? `<table class="res">${guessRows(v)}</table>` : '')};
+  },
+  prepare(v) {
+    const ready = v.ready.includes(v.me);
+    return {status: ready ? 'Waiting on the crew to finish studying their pockets.' : 'Study your pocket on the desk, use any before-chips tools, then press READY.', body: `<div class="row">${btn('ready', ready ? 'READY ✓' : 'READY', '', ready ? 'disabled' : '')}</div>`};
+  },
+  'pocket-choice': byPending,
+  'specialist-choice': byPending,
+  chips(v) {
+    const mine = v.chips.find(c => c.owner === 0), myExit = (v.exits || []).find(c => c.owner === 0);
+    const exits = (v.exits || []).length;
+    let s = `${COLORS[v.round - 1]?.toUpperCase() || 'RED'} round. ${mine ? `You hold the ${mine.value}★ keycard${mine.locked ? ' (locked to you)' : ''}.` : 'Take a keycard from the floor that matches how your hand ranks against the crew.'} Most stars must go to the best hand.`;
+    if (exits) s += myExit ? ' You hold an EXIT: you sit out the showdown.' : ` ${exits} exit chip${exits > 1 ? 's' : ''} must be taken before the round ends; holders sit out the showdown.`;
+    return {status: s, body: ''};
+  },
+  showdown(v) {
+    const me = v.players[0];
+    if (v.showdownSeat !== 0) {
+      const out = (v.exits || []).some(c => c.owner === 0);
+      return {status: `${out ? 'You took an exit and sit this one out. ' : ''}Hands are revealed from the fewest stars up.`, body: waitBox(`AWAITING ${someone(v, v.showdownSeat)} · REVEAL`)};
+    }
+    const tool = !me.toolUsed && ['lockpick', 'smoke'].includes(me.tool) ? me.tool : null;
+    return {status: tool ? `Your turn to reveal. Last chance for your ${TOOL_NAMES[tool]}: set it up in the tool locker, or reveal as is.` : 'Your turn. Reveal your hand.', body: `<div class="row">${btn('reveal', tool ? 'REVEAL WITHOUT TOOL' : 'REVEAL HAND', 'warn')}</div>`};
+  },
+  'heist-over'(v) {
+    const r = v.result;
+    const status = r?.correct ? 'Hands came out in the right order. The safe is open.' : r?.ordered ? 'Hands came out in the right order, but the scan guess was wrong. The alarm is tripped.' : 'A weaker hand came out after a stronger one. The alarm is tripped.';
+    return {status, body: `${resultTable(v)}<div class="row">${btn('next', 'NEXT HEIST')}</div>`};
+  },
+  over(v) {
+    return {status: v.winner === 'gang' ? `Shift complete: ${v.gold} of ${v.goal} vaults emptied.` : `Shift failed: ${v.alarms} alarms.`, body: `${resultTable(v)}<div class="row">${btn('restart', 'NEW SHIFT')}${btn('settings', 'SETTINGS', 'cy')}</div>`};
+  },
+};
+
+/* ---------- tool locker ---------- */
+function lockpickTargets(rank) {
+  return [rank === 2 ? 14 : rank - 1, rank === 14 ? 2 : rank + 1];
+}
+function previewWith(v, mutate) {
+  const pocket = structuredClone((v.players[0].pocket || []).filter(c => !c.joker));
+  mutate(pocket);
+  const board = (v.board || []).map(pos => pos.filter(c => !c.joker)).filter(pos => pos.length);
+  const b = engine.evaluateHand(pocket, board);
+  return `<div class="preview">Would become: ${esc(b.rank)} · ${esc(describe(b))}</div>`;
+}
+function lockerHtml(v) {
+  const me = v.players[0], tool = me.tool;
+  const notice = v.toolNotice ? `<p class="notice">${esc(v.toolNotice)}</p>` : '';
+  if (!tool) return `<h3>TOOL LOCKER</h3><p>${v.config?.tools ? 'No tool issued to you this shift.' : 'Tools of the Trade is off. Turn it on in SHIFT SETTINGS.'}</p>${notice}`;
+  const art = `<svg class="toolart" aria-hidden="true"><use href="#t-${esc(tool)}"/></svg>`;
+  let h = `<h3>TOOL LOCKER</h3>${art}<div class="tname ${me.toolUsed ? 'used' : ''}">${esc(TOOL_NAMES[tool] || tool)}</div>`;
+  if (me.toolUsed) return h + '<p>Used. One use per game.</p>' + notice;
+  const preShow = ['prepare', 'chips'].includes(v.phase);
+  if (tool === 'goggles') {
+    h += '<p>Before the showdown: turn one pocket card face up for the whole crew.</p>';
+    if (preShow) h += `<div class="row">${btn('goggles', ui.sel.length ? `EXPOSE ${esc(cardText(me.pocket.find(c => c.id === ui.sel[0]) || {}))}` : 'SELECT A CARD', 'cy sm', ui.sel.length ? '' : 'disabled')}</div>`;
+  } else if (tool === 'phone') {
+    h += '<p>Call in one of your two specialists before the showdown.</p>';
+    const opts = me.phoneOptions || [];
+    h += opts.map(n => {
+      const s = SPEC[n] || {name: `Specialist ${n}`, desc: ''};
+      const blocked = !preShow || (s.prep && v.phase !== 'prepare');
+      return `<button class="spec ${ui.phone === n ? 'on' : ''}" data-act="phone" data-n="${n}" ${blocked ? 'disabled' : ''}><b>${n} · ${esc(s.name.toUpperCase())}</b><small>${esc(s.desc)}${s.prep ? ' Before chips only.' : ''}</small></button>`;
+    }).join('');
+    const s = SPEC[ui.phone];
+    if (s && preShow) {
+      const people = sel => v.players.map((p, i) => `<option value="${i}" ${sel === i ? 'selected' : ''}>${esc(nm(v, i))}</option>`).join('');
+      h += '<div class="row">';
+      if (s.target) h += `<label>RECIPIENT<select data-ui="target">${people(ui.target)}</select></label>`;
+      if (s.viewer) h += `<label>VIEWER<select data-ui="viewer">${v.players.map((p, i) => i === ui.target ? '' : `<option value="${i}" ${ui.viewer === i ? 'selected' : ''}>${esc(nm(v, i))}</option>`).join('')}</select></label>`;
+      if (s.rank) h += `<label>RANK<select data-ui="rank">${Array.from({length: 13}, (_, i) => i + 2).map(r => `<option value="${r}" ${ui.rank === r ? 'selected' : ''}>${rn(r)}</option>`).join('')}</select></label>`;
+      h += `</div><div class="row">${btn('phone-use', `CALL ${esc(s.name.toUpperCase())}`, 'cy sm')}</div>`;
+    }
+  } else if (tool === 'lockpick') {
+    h += '<p>At your reveal: move one pocket card up or down one rank (A↔2 wraps).</p>';
+    if (v.phase === 'showdown' && v.showdownSeat === 0) {
+      const card = me.pocket.find(c => c.id === ui.sel[0]);
+      if (!card) h += '<p class="preview">Select a pocket card.</p>';
+      else {
+        h += `<div class="row">${lockpickTargets(card.rank).map(r => btn('pick', `${esc(cardText(card))} → ${rn(r)}`, `sm ${ui.pick === r ? 'on' : ''}`, `data-rank="${r}"`)).join('')}</div>`;
+        if (ui.pick) h += previewWith(v, pk => { pk.find(c => c.id === card.id).rank = ui.pick; }) + `<div class="row">${btn('pick-reveal', 'PICK & REVEAL', 'warn sm')}</div>`;
+      }
+    }
+  } else if (tool === 'smoke') {
+    h += '<p>At your reveal: change one or two pocket cards to a single suit.</p>';
+    if (v.phase === 'showdown' && v.showdownSeat === 0) {
+      if (!ui.sel.length) h += '<p class="preview">Select one or two pocket cards.</p>';
+      else {
+        h += `<div class="row">${Object.entries(SUITS).map(([k, s]) => btn('suit', s, `sm ${ui.suit === k ? 'on' : ''}`, `data-suit="${k}" aria-label="${k}"`)).join('')}</div>`;
+        if (ui.suit) h += previewWith(v, pk => { pk.filter(c => ui.sel.includes(c.id)).forEach(c => { c.suit = ui.suit; }); }) + `<div class="row">${btn('smoke-reveal', 'SMOKE & REVEAL', 'warn sm')}</div>`;
+      }
+    }
+  }
+  return h + notice;
+}
+
+/* Mode specialist card: one use per heist, played by the human for the crew. */
+function contactHtml(v) {
+  const c = v.mode?.specialist;
+  if (!c) return '';
+  let h = `<h3>CONTACT ON THE LINE <span>CARD ${c.number}</span></h3><div class="tname ${c.used ? 'used' : ''}">${esc(c.name.toUpperCase())}</div><p>${esc(c.text)}</p>`;
+  if (c.used) return h + '<p class="why">Called in. The contact is spent for this heist.</p>';
+  const open = ['prepare', 'chips'].includes(v.phase) && (!c.immediate || v.phase === 'prepare');
+  const off = open ? '' : 'disabled';
+  const people = (key, skip) => v.players.map((p, i) => i === skip ? '' : `<option value="${i}" ${ui[key] === i ? 'selected' : ''}>${esc(nm(v, i))}</option>`).join('');
+  h += '<div class="row">';
+  if (c.targeted) h += `<label>RECIPIENT<select data-ui="ctarget" ${off}>${people('ctarget')}</select></label>`;
+  if (c.number === 1) h += `<label>VIEWER<select data-ui="cviewer" ${off}>${people('cviewer', ui.ctarget)}</select></label>`;
+  if (c.number === 4) h += `<label>RANK<select data-ui="crank" ${off}>${Array.from({length: 13}, (_, i) => i + 2).map(r => `<option value="${r}" ${ui.crank === r ? 'selected' : ''}>${rn(r)}</option>`).join('')}</select></label>`;
+  h += `</div><div class="row">${btn('contact', 'CALL IN FOR THE CREW', 'sm', off)}</div>`;
+  h += `<p class="why">${c.immediate ? 'Immediate: only while the crew studies pockets, before the white round.' : 'Any time before the showdown: while studying pockets or during the keycard rounds.'} The crew leaves this call to you.</p>`;
+  return h;
+}
+
+/* ---------- build + layout ---------- */
+function silhouette(seat) { return `<svg class="sil" viewBox="0 0 100 100" aria-hidden="true"><use href="#sil${seat % 5}"/></svg>`; }
+function tileHtml(seat, name) {
+  return `<div class="tile ${seat === 0 ? 'me' : ''}" data-seat="${seat}" style="--tint:${TINTS[seat % TINTS.length]}"><div class="feed"><div class="screen">${silhouette(seat)}<div class="roll"></div>
+    <div class="hud t"><span class="cam">${CAMS[seat % CAMS.length]}</span><span class="rec">REC</span></div>
+    <div class="tags"></div><span class="badge-host"></span><span class="outstamp">EXIT · OUT</span>
+    <div class="who">${seat === 0 ? 'YOU' : esc(name.toUpperCase())}</div>
+    <div class="hud b"><span class="ts">02:13:40</span><span>CH${String(seat + 1).padStart(2, '0')}</span></div>
+    <div class="hand"></div></div>
+    <div class="xslot"></div><div class="slot"></div></div>
+    <div class="faceup"></div><div class="strip"></div></div>`;
+}
+function build(names) {
+  $('crew').innerHTML = names.slice(1).map((n, i) => tileHtml(i + 1, n)).join('');
+  $('mytile').innerHTML = tileHtml(0, 'You');
+  $('bags').innerHTML = '';
+  seenCards = new Set();
+  layoutCrew();
+}
+function layoutCrew() {
+  const el = $('crew'), n = el.children.length;
+  if (!n) return;
+  const gap = 12, min = 150, max = 300, w = el.clientWidth;
+  const maxCols = Math.max(1, Math.floor((w + gap) / (min + gap)));
+  const rows = Math.ceil(n / maxCols), cols = Math.ceil(n / rows);
+  el.style.setProperty('--cols', cols);
+  el.style.setProperty('--colmax', `${max}px`);
+  el.classList.toggle('compact', Math.min(max, (w - gap * (cols - 1)) / cols) < 205);
+}
+new ResizeObserver(layoutCrew).observe($('crew'));
+
+function start() {
+  const p = effective(prefs);
+  const modules = Object.fromEntries(SETTINGS.map(s => [s.key, p[s.key] ?? s.default]));
+  const g = ++gen;
+  clearTimeout(alarmTimer);
+  $('wall').classList.remove('alarm', 'zone');
+  prev = null; lastSeen = null;
+  Object.assign(ui, {sel: [], phone: null, target: 0, viewer: 1, rank: 14, pick: null, suit: null, dpick: [], ctarget: 0, cviewer: 1, crank: 14, heist: 0, phase: ''});
+  let built = false;
+  renderShiftInfo();
+  try {
+    driver = createSoloHeist({players: p.crew, pace: 650, modules, onChange: (v, a) => {
+      if (g !== gen) return;
+      if (!built) { build(v.players.map(x => x.name)); built = true; }
+      render(v, a);
+    }});
+  } catch (e) { say(e.message || String(e)); }
+}
+
+const tile = seat => document.querySelector(`.tile[data-seat="${seat}"]`);
+const homeOf = e => e.closest('[data-seat]')?.dataset.seat ?? e.closest('.tray')?.id ?? '';
+function snapshot() {
+  const m = new Map();
+  document.querySelectorAll('.key[data-chip]').forEach(e => m.set(e.dataset.chip, {rect: e.getBoundingClientRect(), home: homeOf(e)}));
+  return m;
+}
+const clampScale = x => Math.min(1.4, Math.max(.6, x || 1));
+function flip(before) {
+  document.querySelectorAll('.key[data-chip]').forEach(e => {
+    const was = before.get(e.dataset.chip);
+    if (!was) { e.animate([{opacity: 0, transform: 'translateY(-16px) scale(.9)'}, {opacity: 1, transform: 'none'}], {duration: 380, easing: 'ease-out'}); return; }
+    if (was.home === homeOf(e)) return;
+    const o = was.rect, n = e.getBoundingClientRect();
+    const dx = o.left - n.left, dy = o.top - n.top;
+    if (Math.abs(dx) + Math.abs(dy) < 3) return;
+    e.classList.add('fly');
+    const a = e.animate([
+      {transform: `translate(${dx}px,${dy}px) scale(${clampScale(o.width / n.width)},${clampScale(o.height / n.height)}) rotate(-9deg)`},
+      {transform: `translate(${dx * .35}px,${dy * .35 - 14}px) scale(1.06) rotate(4deg)`, offset: .6},
+      {transform: 'none'}], {duration: 620, easing: 'cubic-bezier(.25,.8,.25,1)'});
+    a.onfinish = () => e.classList.remove('fly');
+  });
+}
+
+/* ---------- main render ---------- */
+function render(v, last) {
+  lastView = v; lastAct = last;
+  const before = snapshot();
+  const chipsPhase = v.phase === 'chips';
+  const exits = v.exits || [];
+  const exited = new Set(exits.map(c => c.owner).filter(o => o !== null));
+  const ended = ['heist-over', 'over'].includes(v.phase);
+  const failed = ended && v.result && !v.result.correct;
+  const passed = ended && v.result && v.result.correct;
+  const color = Math.min(4, Math.max(1, v.round || 1));
+  const me = v.players[0];
+
+  if (ui.heist !== v.heist || ui.phase !== v.phase) {
+    Object.assign(ui, {sel: [], pick: null, suit: null, dpick: []});
+    if (ui.heist !== v.heist) ui.phone = null;
+    ui.heist = v.heist; ui.phase = v.phase;
+  }
+  const pocketIds = new Set((me.pocket || []).map(c => c.id));
+  ui.sel = ui.sel.filter(id => pocketIds.has(id));
+  if (ui.phone && !(me.phoneOptions || []).includes(ui.phone)) ui.phone = null;
+
+  if (!prev || v.phase !== prev.phase || v.heist !== prev.heist) {
+    if (v.phase === 'prepare') seenCards = new Set();
+    if (failed) alarm();
+    if (!ended) { $('wall').classList.remove('zone', 'alarm'); clearTimeout(alarmTimer); }
+  }
+  $('wall').classList.toggle('zone', !!failed);
+
+  /* header */
+  $('heist-num').textContent = v.heist;
+  $('cash-num').textContent = `${v.gold}/${v.goal}`;
+  const alarmLimit = v.alarmLimit ?? 3;
+  $('alarm-num').textContent = `${v.alarms}/${alarmLimit}`;
+  $('leds').innerHTML = Array.from({length: alarmLimit}, (_, i) => i).map(i => `<span class="led ${i < v.alarms ? 'on' : ''}"></span>`).join('');
+  const bagsEl = $('bags');
+  if (bagsEl.children.length !== v.goal) bagsEl.innerHTML = Array.from({length: v.goal}, () => '<svg class="bag" viewBox="0 0 24 26"><use href="#bag"/></svg>').join('');
+  [...bagsEl.children].forEach((b, i) => b.classList.toggle('on', i < v.gold));
+  $('pips').innerHTML = COLORS.map((c, i) => `<span class="pip p${i + 1} ${v.heist && chipsPhase && v.round === i + 1 ? 'on' : ''} ${(v.round > i + 1 || ['showdown', 'guess', 'heist-over', 'over'].includes(v.phase)) && v.phase !== 'prepare' ? 'done' : ''}">${c.toUpperCase()}</span>`).join('');
+
+  /* best hand drives highlights */
+  const best = bestOf(v);
+  const hits = new Set(best ? best.cards.map(c => c.id) : []);
+
+  renderVinfo(v);
+  renderBoard(v, hits);
+  $('vault').classList.toggle('open', !!passed);
+
+  /* showdown queue skips exit holders */
+  if (['showdown', 'guess'].includes(v.phase) || ended) {
+    const order = v.chips.filter(c => c.owner !== null && !exited.has(c.owner)).sort((a, b) => a.value - b.value || a.owner - b.owner);
+    $('queue').innerHTML = order.map(c => `<span class="q ${v.showdownSeat === c.owner ? 'cur' : (v.revealed.includes(c.owner) || ended ? 'done' : '')}">${c.value}★ ${esc(nm(v, c.owner))}</span>`).join('');
+  } else $('queue').innerHTML = '';
+
+  caption(v, last);
+  renderTiles(v, color, exited, ended);
+  renderRail(v, color);
+  renderPocket(v, hits);
+  renderMyUp(v, hits);
+  renderBest(v, best);
+  $('locker').innerHTML = lockerHtml(v);
+  $('contact').innerHTML = contactHtml(v);
+  renderOps(v);
+  renderKey(v, best);
+  renderLog(v);
+
+  const end = $('end');
+  end.classList.toggle('show', v.phase === 'over');
+  end.classList.toggle('win', v.winner === 'gang');
+  end.classList.toggle('lose', v.winner === 'alarms');
+  if (v.phase === 'over') {
+    $('end-title').textContent = v.winner === 'gang' ? 'VAULT CRACKED' : 'LOCKDOWN';
+    $('end-sub').textContent = v.winner === 'gang' ? `${v.gold} of ${v.goal} vaults emptied. The Gang walks out rich.` : `${v.alarms} alarms. Police lights outside.`;
+  }
+
+  flip(before);
+  if (last && last !== lastSeen && (last.type === 'claim' || last.type === 'release')) {
+    document.querySelectorAll(`.key[data-chip="${CSS.escape(last.chip)}"]`).forEach(k => { k.classList.remove('swipe'); void k.offsetWidth; k.classList.add('swipe'); });
+  }
+  if (last && last !== lastSeen && last.type === 'reveal') {
+    const t = tile(last.by);
+    if (t) { t.classList.remove('zoom'); void t.offsetWidth; t.classList.add('zoom'); setTimeout(() => t.classList.remove('zoom'), 1750); }
+  }
+  lastSeen = last;
+  prev = {phase: v.phase, heist: v.heist, chips: v.chips, exits};
+  tick();
+}
+const rerender = () => { if (lastView) render(driver.view, lastAct); };
+
+function caption(v, last) {
+  if (!last) { $('evt').textContent = 'LASER GRID ARMED'; return; }
+  if (last === lastSeen) return;
+  const who = nm(v, last.by);
+  const pool = last.exit ? (prev?.exits || []) : (prev?.chips || []);
+  const p = pool.find(c => c.id === last.chip);
+  const c = (last.exit ? v.exits : v.chips).find(x => x.id === last.chip);
+  const val = last.exit ? 'EXIT' : `${c?.value ?? p?.value ?? ''}★`;
+  const text = {
+    claim: () => p && p.owner !== null && p.owner !== last.by ? `${who} STOLE ${val} FROM ${nm(v, p.owner)}` : `${who} SWIPED ${val} KEYCARD`,
+    release: () => `${who} RETURNED ${val} KEYCARD`,
+    reveal: () => `${who} HAND REVEALED${last.tool ? ` · ${TOOL_SHORT[last.tool]}` : ''}`,
+    ready: () => `${who} READY`,
+    goggles: () => `${who} GOGGLES · CARD EXPOSED`,
+    specialist: () => last.source === 'mode' ? `${who} CALLED THE CONTACT · ${(v.mode?.specialist?.name || 'SPECIALIST').toUpperCase()}` : `${who} BURNER PHONE · ${(SPEC[last.specialist]?.name || 'SPECIALIST').toUpperCase()}`,
+    'dealer-offer': () => last.accept ? `${who} TOOK THE DEALER CHIP` : `${who} PASSED THE DEALER CHIP`,
+    'dealer-pick': () => `DEALER ${who} PLAYED ${last.cards?.length || ''} CARD${last.cards?.length > 1 ? 'S' : ''}`,
+    vote: () => `${who} VOTED`,
+    guess: () => `${who} SCAN GUESS · ${(v.guesses?.at(-1)?.label || '').toUpperCase()}`,
+    'joker-choice': () => last.redraw ? `${who} REDREW AFTER JOKER` : `${who} SWAPPED A JOKER`,
+    'specialist-choice': () => `${who} RESPONDED`,
+    'next-heist': () => 'NEW HEIST · DECK SHUFFLED',
+    start: () => 'SHIFT STARTED · CREW ON CAMERA',
+  }[last.type];
+  $('evt').textContent = text ? text() : `${who} ${String(last.type).toUpperCase()}`;
+}
+
+function renderVinfo(v) {
+  let h = '';
+  const alerts = v.mode?.challenges || [];
+  if (alerts.length) {
+    const rotating = v.config?.mode === 'masterThief' ? Math.min(...alerts.map(c => c.number)) : null;
+    h += `<div class="alerts">${alerts.map(c => {
+      const tag = c.permanent ? ['perm', 'ALL GAME'] : c.number === rotating ? ['', 'ROTATES OUT NEXT'] : ['', v.config?.mode === 'masterThief' ? 'ACTIVE' : 'THIS HEIST'];
+      return `<div class="alert"><div class="ah">SECURITY ALERT · ${c.number} ${esc(c.name.toUpperCase())}<span class="${tag[0]}">${tag[1]}</span></div><p>${esc(c.text)}</p></div>`;
+    }).join('')}</div>`;
+  }
+  if (v.votes?.length) h += `<div class="votelog">VOTE LOG · ${v.votes.map(x => `R${x.round} swapped <b>#${x.replaced.map(i => i + 1).join(', #')}</b>`).join(' · ')}</div>`;
+  if (v.lockColor) h += `<div class="lockbar">VAULT LOCK · <b style="background:var(--${v.lockColor[0]})">${esc(v.lockColor.toUpperCase())}</b> keycards stick to their first holder</div>`;
+  if (v.config?.vaults) {
+    const shown = v.vaultsRevealed || [];
+    const cards = shown.map(c => c ? `<span class="vc lk-${esc(c)}" title="${esc(c)} lock vault">${esc(c[0].toUpperCase())}<br>LK</span>` : '<span class="vc gold" title="Plain vault">$</span>').join('');
+    const down = Math.max(0, 5 - shown.length);
+    h += `<div class="vcards">VAULTS ${cards}${Array.from({length: down}, () => '<span class="vc down" title="Face-down vault card"></span>').join('')}<span>GOAL ${v.goal}</span></div>`;
+  }
+  $('vinfo').innerHTML = h;
+}
+
+/* A position is an array of alternatives (more than one only after a Joker). */
+function positionCards(pos, hits) {
+  const alt = pos.length > 1;
+  return pos.map(c => {
+    const isNew = !seenCards.has(c.id); seenCards.add(c.id);
+    return cardHtml(c, `${isNew ? 'land' : ''} ${hits.has(c.id) ? 'hit' : ''} ${alt && hits.size && !hits.has(c.id) ? 'dimc' : ''}`);
+  }).join('');
+}
+const pairName = (v, [a, b]) => `${nm(v, a)} ⇄ ${nm(v, b)}`;
+const BOARD = {
+  stud: v => `<div class="floornote">SEVEN CARD STUD · NO SHARED BOARD<br>Each crew member's face-up cards play only for them and show on their own feed.</div>`,
+  bananaSplit(v, hits) {
+    const n = v.between.length;
+    const order = Array.from({length: n}, (_, k) => (k + n - 1) % n);
+    return `<div class="pairs">${order.map(i => {
+      const b = v.between[i], mine = b.seats.includes(0);
+      const cards = b.cards.map(pos => positionCards(pos, hits)).join('');
+      return `<div class="pair ${mine ? 'mine' : ''}" title="Cards between ${esc(pairName(v, b.seats))}: only these two neighbours use them"><div class="pl">${esc(pairName(v, b.seats))}</div><div class="pc">${cards || '<span class="none">DROPS FROM ROUND 2</span>'}</div></div>`;
+    }).join('')}</div>`;
+  },
+  shared(v, hits) {
+    const p = v.pending, open = v.phase === 'vote' && p && !p.responded;
+    const swapped = new Map();
+    (v.votes || []).forEach(x => x.replaced.forEach(i => swapped.set(i, x.round)));
+    let bh = '';
+    for (let i = 0; i < 5; i++) {
+      const pos = v.board[i];
+      if (!pos) { bh += `<div class="pos"><div class="ph">${i + 1}</div></div>`; continue; }
+      const alt = pos.length > 1;
+      const vtag = v.phase === 'vote' && p?.myVote === i ? '<span class="vtag mine">YOUR VOTE</span>' : swapped.has(i) ? `<span class="vtag">SWAPPED R${swapped.get(i)}</span>` : '';
+      const attrs = open ? `data-act="vote" data-pos="${i}" role="button" tabindex="0" aria-label="Vote to replace card ${i + 1}"` : '';
+      bh += `<div class="pos ${alt ? 'alt' : ''} ${open ? 'vote' : ''}" ${attrs} ${alt ? `title="Joker stack: use at most one of these ${pos.length} cards"` : ''}>${alt ? `<span class="alttag">PICK 1/${pos.length}</span>` : ''}${positionCards(pos, hits)}${vtag}</div>`;
+    }
+    return bh;
+  },
+};
+function renderBoard(v, hits) {
+  $('board').innerHTML = (BOARD[v.config?.poker] ?? BOARD.shared)(v, hits);
+}
+
+function renderTiles(v, color, exited, ended) {
+  const pub = new Map(), intel = new Map();
+  (v.publicCards || []).forEach(x => { if (!pub.has(x.seat)) pub.set(x.seat, []); pub.get(x.seat).push(x.card); });
+  (v.privateCards || []).forEach(x => { if (!intel.has(x.from)) intel.set(x.from, []); intel.get(x.from).push(x.card); });
+  v.players.forEach((p, i) => {
+    const t = tile(i); if (!t) return;
+    t.classList.toggle('turn', v.showdownSeat === i && v.phase === 'showdown');
+    const res = v.result?.results.find(r => r.seat === i);
+    const rev = v.revealed.includes(i) || (ended && !!res);
+    t.classList.toggle('frozen', rev && (['showdown', 'guess'].includes(v.phase) || ended));
+    t.classList.toggle('out', exited.has(i) && ['chips', 'showdown', 'heist-over', 'over'].includes(v.phase));
+
+    let badge = '';
+    if (v.phase === 'prepare' && v.ready.includes(p.id)) badge = '<span class="badge ready">READY</span>';
+    if (v.phase === 'showdown' && v.showdownSeat === i) badge = '<span class="badge turn">REVEALING</span>';
+    if (v.pending && v.waitingOn === p.id && ['pocket-choice', 'specialist-choice'].includes(v.phase)) badge = `<span class="badge act">${esc(String(v.pending.kind).toUpperCase())}</span>`;
+    if (v.pending?.seat === i) badge = {'dealer-offer': '<span class="badge act">DEALER CHIP?</span>', 'dealer-pick': '<span class="badge act">DEALING</span>', guess: '<span class="badge act">SCANNED</span>'}[v.phase] ?? badge;
+    if (v.phase === 'vote') badge = (v.pending?.voted || []).includes(i) ? '<span class="badge ready">VOTED</span>' : '<span class="badge act">VOTING</span>';
+    if (res && ended) badge = `<span class="badge rank">${esc(res.rank)}</span>`;
+    t.querySelector('.badge-host').innerHTML = badge;
+
+    const tags = [];
+    if (p.tool) tags.push(`<span class="tag tool ${p.toolUsed ? 'used' : ''}">${TOOL_SHORT[p.tool] || esc(p.tool).toUpperCase()}</span>`);
+    if (v.dealer === i) tags.push('<span class="tag dealer" title="Holds the dealer chip">● DEALER</span>');
+    if (v.muscle === i) tags.push('<span class="tag mus">MUSCLE</span>');
+    if (exited.has(i)) tags.push('<span class="tag xt">EXIT</span>');
+    t.querySelector('.tags').innerHTML = tags.join('');
+
+    let hand = '';
+    if (i !== 0) {
+      const shown = v.revealed.includes(i) && p.pocket ? p.pocket : (res && ended ? (p.pocket || res.cards) : null);
+      if (shown) hand = shown.map(c => cardHtml(c)).join('');
+      else if (v.heist && !ended) {
+        const known = [...(pub.get(i) || []).map(c => ({c, cls: 'pub'})), ...(intel.get(i) || []).map(c => ({c, cls: 'intel'}))];
+        const ids = new Set();
+        const face = known.filter(k => !ids.has(k.c.id) && ids.add(k.c.id)).map(k => cardHtml(k.c, k.cls, `title="${k.cls === 'pub' ? 'Exposed by Goggles' : 'Shown to you by the Informant'}"`));
+        hand = face.join('') + Array.from({length: Math.max(0, (p.pocketCount || 0) - face.length)}, () => '<span class="back"></span>').join('');
+      }
+    }
+    t.querySelector('.hand').innerHTML = hand;
+
+    const chip = v.chips.find(c => c.owner === i);
+    const slot = t.querySelector('.slot');
+    if (chip) {
+      const own = i === 0, go = v.phase === 'chips' && !chip.locked;
+      const title = own ? (chip.locked ? `Your ${chip.value}★ keycard is locked to you` : `Return your ${chip.value}★ keycard`) : (chip.locked ? `${nm(v, i)}'s ${chip.value}★ keycard is locked` : `Steal ${nm(v, i)}'s ${chip.value}★ keycard`);
+      slot.innerHTML = keyHtml(chip, color, {go, cls: `${go ? 'go' : ''} ${own ? 'mine' : ''}`, title});
+    } else slot.innerHTML = v.phase === 'chips' ? '<div class="empty">NO KEYCARD</div>' : '';
+    const ex = (v.exits || []).find(c => c.owner === i);
+    const go = v.phase === 'chips';
+    t.querySelector('.xslot').innerHTML = ex ? exitHtml(ex, {go, cls: `${go ? 'go' : ''} ${i === 0 ? 'mine' : ''}`, title: i === 0 ? 'Return your exit keycard' : `Take ${nm(v, i)}'s exit keycard`}) : '';
+
+    const up = i === 0 ? [] : (p.personal || []);
+    t.querySelector('.faceup').innerHTML = up.length ? '<span class="lbl">UP</span>' + up.map(pos => positionCards(pos, new Set())).join('') : '';
+
+    const hist = (v.history || []).filter(h => h.round < v.round || ['showdown', 'guess', 'heist-over', 'over'].includes(v.phase));
+    const wiped = v.historyHidden && (v.round > 1 || ['showdown', 'guess'].includes(v.phase));
+    t.querySelector('.strip').innerHTML = '<span class="lbl">PAST</span>' + (wiped ? '<span class="wiped" title="Blackout: earlier rounds\' keycards are hidden until the heist is settled">▮▮ FOOTAGE WIPED</span>' : hist.map(h => { const c = h.chips.find(x => x.owner === i); return c ? keyHtml(c, h.round, {cls: 'mini', title: `${COLORS[h.round - 1]} round: ${c.value} stars`}) : ''; }).join('') || '<span class="lbl">—</span>');
+  });
+}
+
+/* Cards on the desk that play only for you beside the pocket: Stud face-up cards or Banana Split neighbour strips. */
+function renderMyUp(v, hits) {
+  const el = $('myup');
+  if (!v.heist) { el.innerHTML = ''; return; }
+  if (v.config?.poker === 'stud') {
+    const up = v.players[0].personal || [];
+    el.innerHTML = up.length ? '<span class="lbl">YOUR FACE-UP</span>' + up.map(pos => positionCards(pos, hits)).join('') : '';
+    return;
+  }
+  if (v.config?.poker === 'bananaSplit') {
+    const mine = v.between.filter(b => b.seats.includes(0));
+    el.innerHTML = mine.map(b => `<span class="lbl">WITH ${esc(nm(v, b.seats.find(s => s !== 0) ?? 0))}</span>${b.cards.map(pos => positionCards(pos, hits)).join('') || '<span class="lbl">—</span>'}`).join('');
+    return;
+  }
+  el.innerHTML = '';
+}
+
+function renderRail(v, color) {
+  const chipsPhase = v.phase === 'chips';
+  const mine = v.chips.find(c => c.owner === 0);
+  const sorted = [...v.chips].sort((a, b) => a.value - b.value || a.id.localeCompare(b.id));
+  const lvl = COLORS[color - 1]?.toUpperCase();
+  $('rail-sub').textContent = v.chips.length ? `${lvl} CLEARANCE · ${v.chips.filter(c => c.owner === null).length}/${v.chips.length} ON THE FLOOR` : 'LOCKED';
+  $('tray-stars').innerHTML = '<span class="tl">STAR KEYCARDS</span>' + (sorted.length ? sorted.map(c => {
+    if (c.owner === null) return `<div class="rk">${keyHtml(c, color, {go: chipsPhase, cls: chipsPhase ? 'go' : '', title: mine ? `Return your keycard to take the ${c.value}★` : `Take the ${c.value}★ keycard`})}</div>`;
+    const own = c.owner === 0, go = chipsPhase && !c.locked;
+    return `<button class="held ${go ? 'go' : ''} ${c.locked ? 'lockd' : ''} ${own ? 'mine' : ''}" data-steal="${esc(c.id)}" ${go ? '' : 'tabindex="-1"'} title="${own ? 'Your keycard' : `Held by ${esc(nm(v, c.owner))}`}"><b>${c.value}★</b><span>${own ? 'YOURS' : esc(nm(v, c.owner))}</span></button>`;
+  }).join('') : '<span class="tl">No keycards outside the chip rounds.</span>');
+  const exits = v.exits || [];
+  $('tray-exits').hidden = !exits.length;
+  $('tray-exits').innerHTML = exits.length ? '<span class="tl">EXIT KEYCARDS</span>' + exits.map(x => x.owner === null
+    ? `<div class="rk">${exitHtml(x, {go: chipsPhase, cls: chipsPhase ? 'go' : '', title: 'Take an exit: you sit out the showdown'})}</div>`
+    : `<button class="held ${chipsPhase ? 'go' : ''} ${x.owner === 0 ? 'mine' : ''}" data-steal="${esc(x.id)}" data-x="1" title="Held by ${esc(nm(v, x.owner))}"><b>EXIT</b><span>${esc(nm(v, x.owner))}</span></button>`).join('') : '';
+  $('rail-hint').textContent = chipsPhase
+    ? `Click a keycard on the floor to take it, a crew feed's keycard to steal it, yours to return it.${exits.length ? ' Exits work the same; the round ends only when every star and exit keycard has a holder.' : ''}`
+    : 'Cabinet sealed outside the chip rounds.';
+}
+
+function renderPocket(v, hits) {
+  const me = v.players[0];
+  const rule = pickRule(v);
+  const pub = new Set((v.publicCards || []).filter(x => x.seat === 0).map(x => x.card.id));
+  $('pickhint').textContent = rule.max ? rule.hint : '';
+  $('pocket').classList.toggle('many', (me.pocket || []).length > 3);
+  if (!(me.pocket && v.heist)) { $('pocket').innerHTML = '<span class="none">NO CARDS</span>'; return; }
+  $('pocket').innerHTML = me.pocket.map(c => {
+    const can = rule.max && c.id !== rule.skip;
+    const cls = `${can ? 'pickable' : ''} ${ui.sel.includes(c.id) ? 'sel' : ''} ${hits.has(c.id) ? 'hit' : ''}`;
+    const flag = pub.has(c.id) || c.exposed ? '<span class="cflag">EXPOSED</span>' : c.id === 'specialist-jack' ? '<span class="cflag">NO SUIT</span>' : '';
+    return cardHtml(c, cls, can ? `data-pick="${esc(c.id)}" role="button" tabindex="0" aria-pressed="${ui.sel.includes(c.id)}"` : '').replace('</div>', `${flag}</div>`);
+  }).join('');
+}
+
+function renderBest(v, best) {
+  const el = $('best');
+  if (!best) { el.className = 'empty'; el.textContent = 'NO HAND YET'; return; }
+  el.className = '';
+  const cat = best.score[0], n = best.cards.length, pocketN = (v.players[0].pocket || []).length;
+  const sizeNote = n < 5 ? `<small>${n}/5 cards</small>` : pocketN > 2 ? `<small>${pocketN}-card pocket</small>` : '';
+  const notes = [];
+  if (best.cards.some(c => c.id === 'specialist-jack' || c.suit === null)) notes.push('Includes the suitless specialist Jack: it counts as a Jack but never makes a flush.');
+  if (v.muscle === 0) notes.push('You hold the Muscle: you beat every hand of this same category.');
+  if (VARIANT_NOTE[v.config?.poker]) notes.push(VARIANT_NOTE[v.config.poker].join(': '));
+  el.innerHTML = `<div class="cat">${esc(KEY[cat]?.name || best.rank)}${sizeNote}</div><div class="five">${best.cards.map(c => cardHtml(c, 'xs')).join('')}</div><div class="desc">${esc(describe(best))}</div><div class="tie"><b>Tie-break:</b> ${esc(KEY[cat]?.long || '')}</div>${notes.map(x => `<div class="note">${esc(x)}</div>`).join('')}`;
+}
+
+function renderOps(v) {
+  const entry = (OPS[v.phase] ?? (vv => genericPending(vv, vv.pending?.kind ?? vv.phase)))(v);
+  $('ops-phase').textContent = String(v.phase || '').replace(/-/g, ' ').toUpperCase();
+  $('status').textContent = entry.status;
+  const intel = (v.privateCards || []).map(x => `<div class="intel">Informant: ${esc(nm(v, x.from))} showed you ${esc(cardText(x.card))}.</div>`).join('');
+  $('opsbody').innerHTML = (entry.body || '') + intel;
+}
+
+const VARIANT_NOTE = {
+  omaha: ['Omaha', 'use exactly 2 pocket cards + 3 board cards, never more or fewer of either.'],
+  stud: ['Seven Card Stud', 'best five from your 3 pocket cards and your own face-up cards. Nobody shares a board.'],
+  bananaSplit: ['Banana Split', 'best five from your pocket and the cards between you and each neighbour.'],
+  voteOfChange: ['Vote of Change', 'before rounds 2-4 the crew votes a board card out and a fresh one replaces it.'],
+};
+function renderKey(v, best) {
+  const note = VARIANT_NOTE[v.config?.poker];
+  const cur = best ? best.score[0] : -1;
+  const ex = s => s.split(' ').map(t => `<span class="${/[♥♦]/.test(t) ? 'r' : ''}">${t}</span>`).join(' ');
+  $('pkey').innerHTML = KEY.map((k, i) => `<li class="${i === cur ? 'cur' : ''}" ${i === cur ? 'aria-current="true"' : ''}><span class="n">${i + 1}</span><span class="nm">${k.name}</span><span class="ex">${ex(k.ex)}</span><span class="tb">${k.tie}</span></li>`).join('');
+  $('pkey-foot').innerHTML = '<b>Kickers:</b> unused cards that pad a hand to five. <b>True tie:</b> identical best five (e.g. the board plays); those players may hold their chips in any order between them.' + (note ? `<br><b>${note[0]}:</b> ${note[1]}` : '');
+}
+
+function renderLog(v) {
+  const lines = v.log.slice(-40);
+  $('log').innerHTML = lines.map(l => `<li class="${/activates|announ|has \d|face cards|pocket total|pocket cards of rank| has [A-Z]/.test(l) ? 'sp' : ''}">${esc(l)}</li>`).join('');
+  $('log').scrollTop = 1e6;
+}
+
+function renderShiftInfo() {
+  const p = effective(prefs);
+  const on = SETTINGS.filter(s => s.kind === 'toggle' ? p[s.key] : s.kind === 'choice' && p[s.key] !== s.default).map(s => s.kind === 'choice' ? `${s.label}: ${optionsOf(s).find(o => o.value === p[s.key])?.label ?? p[s.key]}` : s.label);
+  $('shiftinfo').innerHTML = `CREW <b>${p.crew}</b>${on.length ? ' · ' + on.map(x => `<b>${esc(x.toUpperCase())}</b>`).join(' · ') : ' · BASE GAME'}`;
+}
+
+/* ---------- settings dialog ---------- */
+let draft = null;
+function renderSettings() {
+  const eff = effective(draft);
+  const crew = {key: 'crew', label: 'Crew size', kind: 'choice', options: [3, 4, 5, 6, 7, 8, 9, 10], help: 'You plus 2-9 crew. Above 6, More Players switches on: 0-star chips and red exit chips in round 4.'};
+  const row = (s, value, locked) => {
+    let ctl;
+    if (s.kind === 'toggle') ctl = `<button type="button" class="sw" role="switch" aria-checked="${!!value}" data-set="${esc(s.key)}" aria-label="${esc(s.label)}" ${locked ? 'disabled' : ''}></button>`;
+    else if (s.kind === 'choice') {
+      const opts = optionsOf(s);
+      ctl = opts.length <= 8 && opts.every(o => o.label.length <= 4)
+        ?`<div class="seg" role="radiogroup" aria-label="${esc(s.label)}">${opts.map(o => `<button type="button" role="radio" aria-checked="${o.value === value}" class="${o.value === value ? 'on' : ''}" data-set="${esc(s.key)}" data-val="${esc(JSON.stringify(o.value))}" ${o.help ? `title="${esc(o.help)}"` : ''}>${esc(o.label)}</button>`).join('')}</div>`
+        : `<select data-set="${esc(s.key)}" aria-label="${esc(s.label)}">${opts.map(o => `<option value="${esc(JSON.stringify(o.value))}" ${o.value === value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>`;
+    } else ctl = `<span class="h">unsupported</span>`;
+    return `<div class="set ${ctl.startsWith('<select') ? 'wide' : ''}"><span class="l">${esc(s.label)}</span><span class="h">${esc(s.help || '')}${locked ? ' (forced on by crew size)' : ''}</span><span class="ctl">${ctl}</span></div>`;
+  };
+  $('set-list').innerHTML = row(crew, draft.crew) + SETTINGS.map(s => row(s, eff[s.key], s.key === 'morePlayers' && draft.crew > 6)).join('');
+  $('set-notice').textContent = eff.tools ? (engine.TOOL_NOTICE || '') : '';
+  const refused = refusal(draft);
+  $('set-error').innerHTML = refused ? `<b>CONSOLE REFUSED THIS SHIFT</b>${esc(refused)} The current shift keeps its settings.` : '';
+  $('set-apply').disabled = !!refused;
+}
+function openSettings() {
+  draft = {...prefs};
+  renderSettings();
+  $('settings').showModal();
+}
+$('set-list').addEventListener('click', e => {
+  const b = e.target.closest('[data-set]');
+  if (!b || b.tagName === 'SELECT' || b.disabled) return;
+  const key = b.dataset.set;
+  draft[key] = b.dataset.val !== undefined ? JSON.parse(b.dataset.val) : !draft[key];
+  renderSettings();
+});
+$('set-list').addEventListener('change', e => {
+  const s = e.target.closest('select[data-set]');
+  if (s) { draft[s.dataset.set] = JSON.parse(s.value); renderSettings(); }
+});
+$('settings').addEventListener('close', () => {
+  if ($('settings').returnValue !== 'apply' || !draft || refusal(draft)) return;
+  prefs = {...draft};
+  savePrefs();
+  start();
+});
+
+/* ---------- input ---------- */
+function alarm() {
+  const w = $('wall');
+  w.classList.remove('alarm'); void w.offsetWidth; w.classList.add('alarm');
+  clearTimeout(alarmTimer);
+  alarmTimer = setTimeout(() => w.classList.remove('alarm'), 4000);
+}
+function say(text) {
+  $('msg').textContent = text;
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => { $('msg').textContent = ''; }, 4200);
+}
+const attempt = fn => { try { fn(); } catch (e) { say(e.message || String(e)); } };
+
+function keyClick(id, isExit) {
+  const v = driver.view;
+  if (v.phase !== 'chips') return say('Keycards only move during the chip rounds.');
+  const pool = isExit ? v.exits : v.chips;
+  const chip = pool.find(c => c.id === id);
+  if (!chip) return;
+  if (chip.owner === 0) {
+    if (chip.locked) return say('That keycard is locked to you for this round.');
+    return attempt(() => isExit ? driver.releaseExit(id) : driver.release(id));
+  }
+  if (pool.some(c => c.owner === 0)) return say(isExit ? 'You already hold an exit keycard.' : 'Return your own keycard before taking another.');
+  if (chip.locked && chip.owner !== null) return say('That keycard is locked to its first holder.');
+  attempt(() => isExit ? driver.claimExit(id) : driver.claim(id));
+}
+
+const ACT = {
+  ready: () => driver.ready(),
+  next: () => driver.nextHeist(),
+  reveal: () => driver.reveal(),
+  restart: () => start(),
+  settings: () => openSettings(),
+  keep: el => driver.send({type: 'joker-choice', card: el.dataset.card}),
+  redraw: () => driver.send({type: 'joker-choice', redraw: true}),
+  respond: () => driver.send({type: 'specialist-choice', card: ui.sel[0]}),
+  seen: () => driver.send({type: 'specialist-choice'}),
+  goggles: () => driver.send({type: 'goggles', card: ui.sel[0]}),
+  phone: el => {
+    ui.phone = Number(el.dataset.n);
+    if (ui.viewer === ui.target) ui.viewer = lastView.players.findIndex((_, i) => i !== ui.target);
+    rerender();
+  },
+  'phone-use': () => {
+    const s = SPEC[ui.phone];
+    if (s?.viewer && ui.viewer === ui.target) throw Error('Pick a viewer other than the recipient.');
+    driver.send({type: 'specialist', specialist: ui.phone, target: ui.target, to: ui.viewer, rank: ui.rank});
+  },
+  pick: el => { ui.pick = Number(el.dataset.rank); rerender(); },
+  'pick-reveal': () => driver.reveal({tool: 'lockpick', card: ui.sel[0], rank: ui.pick}),
+  suit: el => { ui.suit = el.dataset.suit; rerender(); },
+  'smoke-reveal': () => driver.reveal({tool: 'smoke', cards: [...ui.sel], suit: ui.suit}),
+  'dealer-accept': () => driver.send({type: 'dealer-offer', accept: true}),
+  'dealer-pass': () => driver.send({type: 'dealer-offer', accept: false}),
+  dpick: el => {
+    const id = el.dataset.card, count = lastView.pending?.count ?? 0;
+    if (ui.dpick.includes(id)) ui.dpick = ui.dpick.filter(x => x !== id);
+    else if (ui.dpick.length < count) ui.dpick = [...ui.dpick, id];
+    else throw Error(`The board takes exactly ${count}. Unpick one first.`);
+    rerender();
+  },
+  'dpick-clear': () => { ui.dpick = []; rerender(); },
+  'dpick-go': () => driver.send({type: 'dealer-pick', cards: [...ui.dpick]}),
+  vote: el => driver.send({type: 'vote', position: Number(el.dataset.pos)}),
+  guess: el => driver.send({type: 'guess', value: JSON.parse(el.dataset.val)}),
+  contact: () => {
+    const c = lastView.mode?.specialist;
+    if (c?.number === 1 && ui.cviewer === ui.ctarget) throw Error('Pick a viewer other than the recipient.');
+    driver.send({type: 'specialist', source: 'mode', ...(c?.targeted ? {target: ui.ctarget} : {}), to: ui.cviewer, rank: ui.crank});
+  },
+};
+
+function togglePick(id) {
+  const rule = pickRule(lastView);
+  if (!rule.max || id === rule.skip) return;
+  if (ui.sel.includes(id)) ui.sel = ui.sel.filter(x => x !== id);
+  else ui.sel = rule.max === 1 ? [id] : [...ui.sel, id].slice(-rule.max);
+  ui.pick = null;
+  rerender();
+}
+
+document.addEventListener('click', e => {
+  if (!driver) return;
+  const a = e.target.closest('[data-act]');
+  if (a) { if (!a.disabled) attempt(() => ACT[a.dataset.act]?.(a)); return; }
+  const k = e.target.closest('.key[data-chip]');
+  if (k) return keyClick(k.dataset.chip, !!k.dataset.x);
+  const s = e.target.closest('[data-steal]');
+  if (s) return keyClick(s.dataset.steal, !!s.dataset.x);
+  const p = e.target.closest('[data-pick]');
+  if (p) return togglePick(p.dataset.pick);
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const p = e.target.closest?.('[data-pick],[data-act][role="button"]');
+  if (!p) return;
+  e.preventDefault();
+  p.click();
+});
+document.addEventListener('change', e => {
+  const s = e.target.closest('select[data-ui]');
+  if (!s) return;
+  ui[s.dataset.ui] = Number(s.value);
+  if (ui.viewer === ui.target) ui.viewer = lastView.players.findIndex((_, i) => i !== ui.target);
+  if (ui.cviewer === ui.ctarget) ui.cviewer = lastView.players.findIndex((_, i) => i !== ui.ctarget);
+  rerender();
+});
+
+function tick() { const s = fmt(clock); document.querySelectorAll('.ts').forEach(e => { e.textContent = s; }); }
+setInterval(() => { clock++; tick(); }, 1000);
+
+start();
+window.__ns = {get driver() { return driver; }, get view() { return driver?.view; }, ui, get prefs() { return prefs; }, setPrefs(p) { prefs = {...prefs, ...p}; savePrefs(); start(); }, rerender, render};
+</script>
+</body>
+</html>

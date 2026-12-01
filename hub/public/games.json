@@ -645,6 +645,19 @@
     "cover": { "type": "image", "src": "covers/the-crew.webp" }
   },
   {
+    "id": "the-gang",
+    "party": true,
+    "setup": true,
+    "name": "The Gang: Night Shift",
+    "kind": "Cooperative poker",
+    "blurb": "Rank your hidden poker hands with clearance keycards, no talking allowed, and crack the vault before three alarms.",
+    "players": "3–10",
+    "time": "20 min",
+    "url": "https://the-gang.beancryptomogul.workers.dev/",
+    "bg": "#0a1414",
+    "cover": { "type": "image", "src": "covers/the-gang.webp" }
+  },
+  {
     "id": "modern-art",
     "score": { "label": "Best money", "agg": "max" },
     "party": true,
@@ -698,6 +711,10 @@
   },
   {
     "id": "heat",
+    "party": true,
+    "setup": true,
+    "bots": true,
+    "score": { "label": "Best finish", "agg": "min" },
     "name": "Heat",
     "kind": "Racing",
     "blurb": "Race toy cars around six diorama circuits, flooring it through the corners while you manage your engine's Heat.",
@@ -709,6 +726,8 @@
   },
   {
     "id": "splendor",
+    "party": true,
+    "score": { "label": "Best score", "agg": "max" },
     "name": "Splendor & Spirits",
     "kind": "Engine building",
     "blurb": "Collect bottles of spirit, mix famous cocktails and win over the patrons. First bar to 15 points calls last orders.",

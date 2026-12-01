@@ -21,7 +21,7 @@ globalThis.WebSocketPair = class {
 
 const { Room } = await import('../src/worker.js');
 
-export async function openRoom() {
+export async function openRoom(env) {
   const store = new Map(), sockets = [];
   const ctx = {
     storage: {
@@ -35,7 +35,7 @@ export async function openRoom() {
     getWebSockets: () => sockets.filter((s) => s.readyState !== 3),
     acceptWebSocket: (ws) => sockets.push(ws),
   };
-  const room = new Room(ctx);
+  const room = new Room(ctx, env);
   await new Promise((r) => setTimeout(r, 0));
   return room;
 }

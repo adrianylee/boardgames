@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {TRACKS, TRACK_BY_ID, getTrack} from '../public/tracks.js';
-import {createRoom, join, act, view, upgrade, botToMove, waitingSeat, waitingSeats, botMove, botDelay, MAX_CARS} from '../src/engine.js';
+import {createRoom, join, act, view, upgrade, botToMove, waitingSeat, waitingSeats, botMove, botDelay, MAX_CARS, result} from '../src/engine.js';
 
 const rng = () => 0.42;
 function lobby(guests = ['Ben']) {
@@ -270,4 +270,27 @@ test('bots race a full game with the Garage, Weather and Road Conditions on', ()
   assert.deepEqual([...s.race.finishOrder].sort(), [0, 1, 2, 3, 4, 5]);
   for (const t of ['draftRound', 'drafted', 'draftDone']) assert.ok(seen.has(t), `${t} happened`);
   assert.ok(botDelay(s, 0) > 0);
+});
+
+test('result is null until the flag, then places every car by finishing order', () => {
+  const s = createRoom('ABCD', 'Ana', 'a');
+  join(s, 'Ben', 'b');
+  act(s, 'a', {type: 'addBot', level: 'hard'});
+  assert.equal(result(s), null);
+  act(s, 'a', {type: 'away', seat: 0, on: true});
+  act(s, 'b', {type: 'away', seat: 1, on: true});
+  act(s, 'a', {type: 'start'}, rng);
+  assert.equal(result(s), null);
+  runBots(s);
+  const r = result(s), ids = ['a', 'b', 'bot-1'];
+  assert.equal(r.kind, 'versus');
+  assert.equal(r.mode, null);
+  assert.deepEqual(r.sides.flatMap(x => x.players).sort(), ids);
+  assert.deepEqual(r.sides.map(x => x.place).sort(), [1, 2, 3]);
+  s.race.finishOrder.forEach((seat, i) => {
+    assert.equal(r.sides.find(x => x.players[0] === ids[seat]).place, i + 1);
+    assert.equal(r.scores[ids[seat]], i + 1);
+  });
+  act(s, 'a', {type: 'rematch'}, rng);
+  assert.equal(result(s), null, 'a rematch starts a fresh race');
 });

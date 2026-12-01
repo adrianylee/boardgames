@@ -236,3 +236,15 @@ export function view(s, id, online = []) {
     race: s.race ? raceView(s.race, you) : null,
   };
 }
+
+// Party report: one side per car, placed by the order cars took the flag. Heat ranks by finishing place, not points,
+// so `scores` carries that place too.
+export function result(s) {
+  if (s.phase !== 'over' || !s.race) return null;
+  const id = c => s.players[c.seat].id;
+  return {
+    kind: 'versus', mode: null,
+    sides: s.race.cars.map(c => ({players: [id(c)], place: c.place})),
+    scores: Object.fromEntries(s.race.cars.map(c => [id(c), c.place])),
+  };
+}

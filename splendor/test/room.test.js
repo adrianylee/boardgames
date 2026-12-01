@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openRoom, post, Seat } from './harness.js';
 import { choose } from './bot.js';
+import { result } from '../src/room.js';
+import { peek } from '../../shared/party/server.js';
 
 async function table(n) {
   const room = await openRoom();
@@ -176,6 +178,51 @@ test('rematch deals a new game for the same seats, host only', async () => {
     assert.deepEqual(s.S.log, []);
     assert.ok(s.S.game.players.every((p) => p.score === 0 && p.purchased.length === 0));
   }
+});
+
+test('result places seats by points, then fewer cards, and ties share a place', () => {
+  const standings = [
+    { id: 'a', points: 16, developments: 12 }, { id: 'b', points: 16, developments: 12 },
+    { id: 'c', points: 16, developments: 14 }, { id: 'd', points: 9, developments: 8 },
+  ];
+  assert.equal(result({ game: { phase: 'turn', result: null } }), null);
+  assert.equal(result({ game: null }), null);
+  assert.deepEqual(result({ game: { phase: 'finished', result: { standings, winners: ['a', 'b'] } } }), {
+    kind: 'versus', mode: null,
+    sides: [{ players: ['a'], place: 1 }, { players: ['b'], place: 1 }, { players: ['c'], place: 3 }, { players: ['d'], place: 4 }],
+    scores: { a: 16, b: 16, c: 16, d: 9 },
+  });
+});
+
+test('a party ticket seats the roster, the last arrival starts the game, and the result reaches the platform once', async () => {
+  const reports = [];
+  const env = { PARTY_SECRET: 'test-key', PLATFORM: { fetch: async (url, init) => { reports.push(peek(JSON.parse(init.body).token)); return new Response('{}'); } } };
+  const room = await openRoom(env);
+  const r = [{ p: 'u-ana', n: 'Ana' }, { p: 'u-ben', n: 'Ben' }, { p: 'u-cai', n: 'Cai' }];
+  const seats = [];
+  for (const p of r) {
+    const j = await post(room, '/api/PRTY/party', { c: 'PRTY', m: 'match-1', g: 'splendor', a: true, r, you: p.p });
+    assert.equal(j.status, 200, j.error);
+    seats.push(await new Seat(room, 'PRTY', j.token, p.n).connect());
+    assert.equal(room.s.phase, seats.length < r.length ? 'lobby' : 'play', 'the game starts when the whole roster is at the table');
+  }
+  assert.equal(room.s.host, 'u-ana', 'the party host hosts the table');
+  assert.equal((await post(room, '/api/PRTY/join', { name: 'Eve' })).status, 403, 'a lobby table refuses ordinary joins');
+  assert.equal((await post(room, '/api/PRTY/party', { c: 'PRTY', m: 'match-2', r, you: 'u-ana' })).status, 409, 'another match cannot take the code');
+  assert.equal(result(room.s), null, 'no result mid-game');
+  await playOut(room, seats);
+  assert.equal(reports.length, 1);
+  const res = reports[0].result, standings = room.s.game.result.standings;
+  assert.equal(reports[0].match, 'match-1');
+  assert.equal(res.kind, 'versus');
+  assert.deepEqual(res.sides.flatMap((s) => s.players).sort(), r.map((p) => p.p).sort());
+  assert.deepEqual(res.sides.filter((s) => s.place === 1).flatMap((s) => s.players).sort(), [...room.s.game.result.winners].sort(), 'the engine winners take first place');
+  assert.deepEqual(res.scores, Object.fromEntries(standings.map((x) => [x.id, x.points])));
+  await seats[0].send({ type: 'chat', text: 'gg' });
+  assert.equal(reports.length, 1, 'later changes do not report again');
+  await seats[0].send({ type: 'start' });
+  await playOut(room, seats, { seed: 3 });
+  assert.deepEqual(reports.map((x) => x.seq), [0, 1], 'pouring another round reports the next game');
 });
 
 test('nudge reaches the waited-on seat, chat reaches everyone', async () => {

@@ -107,6 +107,18 @@ export function act(s, id, msg) {
   }
 }
 
+// Party report: one side per seat, placed by the engine's standings order (points, then fewer cards on a tie).
+export function result(s) {
+  const r = s.game?.phase === 'finished' && s.game.result;
+  if (!r) return null;
+  const ahead = (a) => r.standings.filter((b) => b.points > a.points || (b.points === a.points && b.developments < a.developments)).length;
+  return {
+    kind: 'versus', mode: null,
+    sides: r.standings.map((a) => ({ players: [a.id], place: ahead(a) + 1 })),
+    scores: Object.fromEntries(r.standings.map((a) => [a.id, a.points])),
+  };
+}
+
 export const waitingOn = (s) => (s.phase === 'play' ? s.game.currentPlayer : null);
 
 // One seat's frame. Player ids never leave the server; seats are named by their index in s.players.

@@ -4,7 +4,7 @@ This explains the lobby platform on the `party-platform-slice` branch: what play
 
 ## In one paragraph
 
-Everyone visits one address, the hub. The hub shows the shelf of 52 games, handles accounts and keeps the lobbies. A signed-in host opens a lobby, friends join with a link (no account needed), and the host picks a game card. When the host starts it, every player's screen switches to that game, played inside the hub page. The game still runs on its own Cloudflare Worker with its own look, rules and sound. When a game ends, the game's Worker tells the hub who won, and the hub updates that game's leaderboard. The host can then bring everyone back to the same lobby and pick another game.
+Everyone visits one address, the hub. The hub shows the shelf of 55 games, handles accounts and keeps the lobbies. A signed-in host opens a lobby, friends join with a link (no account needed), and the host picks a game card. When the host starts it, every player's screen switches to that game, played inside the hub page. The game still runs on its own Cloudflare Worker with its own look, rules and sound. When a game ends, the game's Worker tells the hub who won, and the hub updates that game's leaderboard. The host can then bring everyone back to the same lobby and pick another game.
 
 ## The pieces
 
@@ -80,14 +80,14 @@ Every card stays visible. When the host picks one, the lobby checks whether the 
 
 Every game has exactly one Start press.
 
-- **Start games (23).** The lobby's Start takes everyone into the game and the game begins by itself as soon as every player's screen has loaded. "Play again" inside the game works the same way.
-  Dice Mogul 2, Azul, Love Letter, Just One, Hot Streak, Magical Athlete, Cliffhoof, Cactus, Egyptian Rat Screw, That's Not a Hat, Halli Galli, Castle Combo, Gobblet, The Mind, The Estates, Coup, Tiny Towns, A Fake Artist Goes to New York, Featherfield, Sandcastle Open, The Crew, Modern Art, DNUP.
-- **Set up games (29).** These have choices to make before play (expansions, maps, teams, modes, adding bots). The lobby button reads "Set up <game>". Everyone lands in the game's own setup screen, where the host chooses and presses the game's own Start.
-  Beananza, Cryptobreak, Quacks All In, Wits & Wagers, Ra, Sea Salt & Paper, Cryptid, Bomb Busters, Spot It!, Shadows in the Forest, Last Call, Faraway, No Thanks!, Wavelength, Scrabble, So Clover!, Long Shot, King of Tokyo, Ticket to Ride, Kaiten Party, Catan, Architects, Dutch Blitz, The Great Dalmuti, Toybox Skirmish, Porkerface, El Grande, Avalon, Voidwake.
+- **Start games (24).** The lobby's Start takes everyone into the game and the game begins by itself as soon as every player's screen has loaded. "Play again" inside the game works the same way.
+  Dice Mogul 2, Azul, Love Letter, Just One, Hot Streak, Magical Athlete, Cliffhoof, Cactus, Egyptian Rat Screw, That's Not a Hat, Halli Galli, Castle Combo, Gobblet, The Mind, The Estates, Coup, Tiny Towns, A Fake Artist Goes to New York, Featherfield, Sandcastle Open, The Crew, Modern Art, DNUP, Splendor & Spirits.
+- **Set up games (31).** These have choices to make before play (expansions, maps, teams, modes, adding bots). The lobby button reads "Set up <game>". Everyone lands in the game's own setup screen, where the host chooses and presses the game's own Start.
+  Beananza, Cryptobreak, Quacks All In, Wits & Wagers, Ra, Sea Salt & Paper, Cryptid, Bomb Busters, Spot It!, Shadows in the Forest, Last Call, Faraway, No Thanks!, Wavelength, Scrabble, So Clover!, Long Shot, King of Tokyo, Ticket to Ride, Kaiten Party, Catan, Architects, Dutch Blitz, The Great Dalmuti, Toybox Skirmish, Porkerface, El Grande, The Gang, Avalon, Voidwake, Heat.
 
 Moving a game from one group to the other is one line in `hub/public/games.json` (`"setup": true`). A Start game played from the lobby uses its default options, so for example Coup's two-player draft and Egyptian Rat Screw's slap rules can't be changed unless it is moved to the Set up group.
 
-Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, The Estates, Ticket to Ride, Architects, Sandcastle Open, Porkerface, El Grande, Voidwake.
+Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, The Estates, Ticket to Ride, Architects, Sandcastle Open, Porkerface, El Grande, Voidwake, Heat.
 
 ## Returning to the lobby and switching games
 
