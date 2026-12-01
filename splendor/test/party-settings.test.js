@@ -50,6 +50,6 @@ test('a hub bot seated at a small setup table plays once the host starts', () =>
   act(record.state, 'p0', { type: 'start' });
   assert.equal(record.state.players.length, 3);
   const bot = record.state.players.find((p) => p.bot);
-  record.state.game.current = record.state.players.indexOf(bot);
+  record.state.game.currentPlayer = bot.id;
   assert.ok(nextBotMove(record.state, act, botMoves), 'the bot has a move');
 });
