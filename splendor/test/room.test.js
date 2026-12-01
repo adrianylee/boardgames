@@ -221,6 +221,8 @@ test('a party ticket seats the roster, the last arrival starts the game, and the
   await seats[0].send({ type: 'chat', text: 'gg' });
   assert.equal(reports.length, 1, 'later changes do not report again');
   await seats[0].send({ type: 'start' });
+  // Two whole games inside ten seconds is faster than any person plays, so the per-seat spam limit restarts between them.
+  room.rate.clear();
   await playOut(room, seats, { seed: 3 });
   assert.deepEqual(reports.map((x) => x.seq), [0, 1], 'pouring another round reports the next game');
 });
