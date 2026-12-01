@@ -119,11 +119,22 @@ export function foldBoards(rows, game, who = (r) => r.username) {
   return [...out.values()];
 }
 
-// Who won one game, by lobby name: first place in versus (shared places too), the whole team after a co-op success,
-// nobody after a co-op loss, and the runner in solo.
-export function winnersOf(result, names) {
-  const name = (id) => names.get(id) ?? "a bot";
-  if (result.kind === "versus") return result.sides.filter((s) => s.place === 1).flatMap((s) => s.players.map(name));
-  if (result.kind === "coop") return result.success ? result.players.map(name) : [];
-  return result.players.map(name);
+// Each seat's own outcome in one game: won, place (versus only), whether that place was dead last, and its score in
+// the game's unit (versus points or money, co-op progress, solo seconds).
+export function seatOutcomes(result) {
+  const out = new Map();
+  if (result.kind === "versus") {
+    const worst = Math.max(...result.sides.map((s) => s.place));
+    for (const s of result.sides) for (const id of s.players) out.set(id, { won: s.place === 1, place: s.place, last: worst > 1 && s.place === worst, score: result.scores?.[id] ?? null });
+  } else if (result.kind === "coop") for (const id of result.players) out.set(id, { won: result.success, place: null, last: false, score: result.reached });
+  else for (const id of result.players) out.set(id, { won: true, place: null, last: false, score: result.seconds });
+  return out;
+}
+
+// Who won, as seats: first place in versus (shared places too), the whole team after a co-op success, nobody after a
+// co-op loss, and the runner in solo. Seats, not names, so a guest's name is never stored.
+export function winnerSeats(result) {
+  if (result.kind === "versus") return result.sides.filter((s) => s.place === 1).flatMap((s) => s.players);
+  if (result.kind === "coop") return result.success ? [...result.players] : [];
+  return [...result.players];
 }

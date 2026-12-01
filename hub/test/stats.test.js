@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseResult, outcomes, rank, boardOf, foldBoards, winnersOf } from "../src/stats.js";
+import { parseResult, outcomes, rank, boardOf, foldBoards, seatOutcomes, winnerSeats } from "../src/stats.js";
 import { result as mind } from "../../the-mind/src/engine.js";
 import { result as justOne } from "../../just-one/src/engine.js";
 
@@ -135,10 +135,15 @@ test("folding adds wins and games, keeps the best and worst score, and keeps boa
   assert.equal(out.length, 3);
 });
 
-test("winners are named: first place in versus, the team after a co-op win, nobody after a loss", () => {
-  const names = new Map([["a", "Ana"], ["b", "Ben"], ["c", "Cai"]]);
-  assert.deepEqual(winnersOf({ kind: "versus", sides: [{ players: ["a"], place: 2 }, { players: ["b"], place: 1 }, { players: ["c"], place: 1 }] }, names), ["Ben", "Cai"]);
-  assert.deepEqual(winnersOf({ kind: "coop", success: true, players: ["a", "b"] }, names), ["Ana", "Ben"]);
-  assert.deepEqual(winnersOf({ kind: "coop", success: false, players: ["a", "b"] }, names), []);
-  assert.deepEqual(winnersOf({ kind: "versus", sides: [{ players: ["bot-1"], place: 1 }, { players: ["a"], place: 2 }] }, names), ["a bot"]);
+test("each seat gets its own place, dead last and score; winners are seats, never names", () => {
+  const r = { kind: "versus", sides: [{ players: ["a"], place: 1 }, { players: ["b"], place: 2 }, { players: ["c"], place: 3 }], scores: { a: 30, b: 20, c: 5 } };
+  const o = seatOutcomes(r);
+  assert.deepEqual(o.get("a"), { won: true, place: 1, last: false, score: 30 });
+  assert.deepEqual(o.get("c"), { won: false, place: 3, last: true, score: 5 }, "third of three is dead last");
+  assert.equal(o.get("b").last, false);
+  assert.deepEqual(winnerSeats(r), ["a"]);
+  assert.deepEqual(winnerSeats({ kind: "versus", sides: [{ players: ["a"], place: 1 }, { players: ["b"], place: 1 }] }), ["a", "b"], "a shared first place names both");
+  assert.deepEqual(seatOutcomes({ kind: "coop", players: ["a", "b"], success: false, reached: 4, unit: "rounds" }).get("a"), { won: false, place: null, last: false, score: 4 });
+  assert.deepEqual(winnerSeats({ kind: "coop", players: ["a", "b"], success: false }), [], "nobody wins a lost co-op game");
+  assert.deepEqual(seatOutcomes({ kind: "solo", players: ["a"], seconds: 42.5 }).get("a").score, 42.5);
 });

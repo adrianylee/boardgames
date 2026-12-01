@@ -83,8 +83,8 @@ function openAuth(tab) {
       <p class="switch"><button type="button" class="link" id="au-forgot">Forgot password?</button></p>
       <p class="switch">Don't have an account? <button type="button" class="link" id="au-create">Create one</button></p>`,
     up: `<h2 id="auth-title" class="sr-only">Create account</h2>
-      <p class="sheet-note">An account lets you host lobbies and keeps your stats. Friends can join your lobby without one.</p>
-      <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
+      <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20" aria-describedby="au-name-note">
+      <p class="hint" id="au-name-note">This is your permanent sign-in username. You will always use this to sign in. You can change your display name at any time.</p>
       <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required>
       <p class="hint">${EASY} Your password is never stored, only a scrambled version (hash) that can't be reversed. You stay signed in on this browser for 30 days after your last visit, unless you sign out.</p>
       <p class="form-error" id="au-error" role="alert"></p>
@@ -153,9 +153,25 @@ function openSettings(welcome = false) {
 
 // ---------- admin page (#admin), shown only to the admin; the server checks the flag on every call ----------
 const when = (t) => (t ? new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "–");
+// The admin can open any player's finished games (game, mode and date only) and come back with Back.
+let adminPlayer = null;
+async function renderAdminPlayer(el) {
+  el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">Loading…</p>`;
+  let data;
+  try { data = await api(`/api/admin/history?user=${encodeURIComponent(adminPlayer)}`); } catch (err) { el.innerHTML = `<h2 class="page-title">Admin</h2><button class="btn small" type="button" id="ad-back">← Back to admin</button><p class="muted">${esc(err.message)}</p>`; $("#ad-back").onclick = () => { adminPlayer = null; renderAdmin(); }; return; }
+  if (location.hash !== "#admin" || !adminPlayer) return;
+  const boardLabel = (h) => { const g = games.get(h.game); return g?.boards?.length > 1 ? g.boards.find((b) => b.id === h.mode)?.label : null; };
+  el.innerHTML = `<h2 class="page-title">Admin</h2>
+    <button class="btn small" type="button" id="ad-back">← Back to admin</button>
+    <section class="admin-block"><h3 class="board-title">${esc(data.name)}'s games <span class="count">${data.games.length}</span></h3>
+      ${data.games.length ? `<div class="history-scroll"><table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Mode</th><th scope="col">When</th></tr></thead>
+      <tbody>${data.games.map((h) => `<tr><td>${esc(games.get(h.game)?.name ?? h.game)}</td><td>${esc(boardLabel(h) ?? (h.kind === "solo" ? "Solo" : h.kind === "coop" ? "Co-op" : "Standard"))}</td><td>${esc(new Date(h.at).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }))}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No finished games yet.</p>`}</section>`;
+  $("#ad-back").onclick = () => { adminPlayer = null; renderAdmin(); };
+}
 async function renderAdmin() {
   const el = $("#admin-page");
   if (!me?.admin) { el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">This page is for the site's admin.</p>`; return; }
+  if (adminPlayer) return renderAdminPlayer(el);
   el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">Loading…</p>`;
   let data;
   try { data = await api("/api/admin/overview"); } catch (err) { el.innerHTML = `<h2 class="page-title">Admin</h2><p class="muted">${esc(err.message)}</p>`; return; }
@@ -164,7 +180,7 @@ async function renderAdmin() {
   el.innerHTML = `<h2 class="page-title">Admin</h2>
     <section class="admin-block"><h3 class="board-title">Players <span class="count">${data.users.length}</span></h3>
       <table class="board"><thead><tr><th scope="col">Username</th><th scope="col">Joined</th><th scope="col">Last online</th><th scope="col">Games</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${data.users.map((u) => `<tr${u.id === me.id ? ' class="me"' : ""}><td>${esc(u.name)}${u.name !== u.username ? ` <span class="muted-inline">signs in as ${esc(u.username)}</span>` : ""}${u.is_admin ? ' <span class="mode-tag">admin</span>' : ""}</td><td>${when(u.created_at)}</td><td>${when(u.last_seen)}</td><td>${u.games}</td><td>${u.id === me.id ? "" : `<button class="link danger" type="button" data-del-user="${esc(u.id)}" data-name="${esc(u.name)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></section>
+      <tbody>${data.users.map((u) => `<tr${u.id === me.id ? ' class="me"' : ""}><td><button class="link" type="button" data-history="${esc(u.id)}" title="See ${esc(u.name)}'s games">${esc(u.name)}</button>${u.name !== u.username ? ` <span class="muted-inline">signs in as ${esc(u.username)}</span>` : ""}${u.is_admin ? ' <span class="mode-tag">admin</span>' : ""}</td><td>${when(u.created_at)}</td><td>${when(u.last_seen)}</td><td>${u.games}</td><td>${u.id === me.id ? "" : `<button class="link danger" type="button" data-del-user="${esc(u.id)}" data-name="${esc(u.name)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></section>
     <section class="admin-block"><h3 class="board-title">Forgot-password question</h3>
       <form id="ad-answer" class="inline-form"><label for="ad-question-in">Question</label><input id="ad-question-in" name="question" value="${esc(data.resetQuestion)}" maxlength="140" required><label for="ad-answer-in">Answer</label><div class="row"><input id="ad-answer-in" name="answer" value="${esc(data.resetAnswer)}" maxlength="60" required><button class="btn primary" type="submit">Save</button></div><p class="hint">Checked ignoring capitals and spaces. It never resets the admin account.</p></form></section>
     <section class="admin-block"><h3 class="board-title">Leaderboard scores</h3>
@@ -175,6 +191,7 @@ async function renderAdmin() {
         <p class="hint">Deletes the chosen rows for good: a whole game's leaderboard, one player's scores in a game, or one player everywhere.</p></form></section>
     ${data.saveGames.map((g) => `<section class="admin-block"><h3 class="board-title">${esc(g.name)} saves</h3><div id="saves-${esc(g.id)}"><button class="btn small" type="button" data-load-saves="${esc(g.id)}">Show saved games</button></div></section>`).join("")}`;
 
+  for (const b of el.querySelectorAll("[data-history]")) b.onclick = () => { adminPlayer = b.dataset.history; renderAdmin(); scrollTo({ top: 0 }); };
   for (const b of el.querySelectorAll("[data-del-user]")) b.onclick = async () => {
     if (!confirm(`Delete ${b.dataset.name}'s account? Their scores and stats go with it, and this can't be undone.`)) return;
     try { await api("/api/admin/users/delete", { id: b.dataset.delUser }); toast(`Deleted ${b.dataset.name}.`); renderAdmin(); } catch (err) { toast(err.message); }
@@ -214,6 +231,7 @@ async function showSaves(game) {
 }
 
 // ---------- personal stats page (#stats) ----------
+const statsView = { wins: false, unplayed: false };
 async function renderStats() {
   const el = $("#stats-page");
   if (!me) {
@@ -223,36 +241,45 @@ async function renderStats() {
   }
   el.innerHTML = `<h2 class="page-title">Your stats</h2><p class="muted">Loading…</p>`;
   try {
-    const { stats, extras = {}, recent = [] } = await api("/api/stats/me");
+    const { stats, extras = {}, history = [] } = await api("/api/stats/me");
     if (!location.hash.startsWith("#stats")) return;
     const versus = stats.filter((r) => r.kind === "versus"), wins = versus.reduce((n, r) => n + r.wins, 0), vgames = versus.reduce((n, r) => n + r.played, 0);
-    const total = stats.reduce((n, r) => n + r.played, 0);
-    const more = (r) => {
-      const defs = games.get(r.game)?.stats, v = extras[r.game];
-      return defs && v ? `<div class="stat-line">${defs.filter((s) => v[s.key] != null).map((s) => `${esc(s.label)} ${esc(statValue(s, v[s.key]))}`).join(" · ")}</div>` : "";
+    const lobbyGames = [...games.values()].filter((g) => g.party), played = new Set(history.map((h) => h.game));
+    const unplayed = lobbyGames.filter((g) => !played.has(g.id)).map((g) => g.name).sort((x, y) => x.localeCompare(y));
+    const boardLabel = (h) => { const g = games.get(h.game); return g?.boards?.length > 1 ? g.boards.find((x) => x.id === h.mode)?.label : null; };
+    const playType = (h) => (h.kind === "solo" ? "solo" : h.bots ? "bots" : "multiplayer") + (h.kind === "coop" ? ", co-op" : "");
+    const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
+    // Your score in the game's own unit: time for solo runs, progress for co-op, the game's money or points otherwise.
+    const yourScore = (h) => {
+      if (h.score == null) return "";
+      if (h.kind === "solo") return statValue({ format: "duration" }, h.score);
+      if (h.kind === "coop") return h.unit === "mission" ? `Mission ${h.score}` : `${h.score} ${plural(h.score, h.unit ?? "points")}`;
+      const def = scoreOf(games.get(h.game), h.mode);
+      return def ? statValue(def, h.score) : `${h.score} ${plural(h.score, "points")}`;
     };
-    // A board tag names the way of playing when the game has several (and says co-op or solo).
-    const boardTag = (r) => { const g = games.get(r.game), label = g?.boards?.length > 1 ? g.boards.find((b) => b.id === r.mode)?.label : null; return `${label ? `<span class="mode-tag">${esc(label)}</span>` : ""}${r.kind !== "versus" ? ` <span class="mode-tag">${r.kind === "coop" ? "co-op" : "solo"}</span>` : ""}`; };
-    // Who won: you, or the winner by name when it wasn't you.
-    const outcome = (r) => {
-      if (r.kind === "solo") return `Finished in ${statValue({ format: "duration" }, r.score)}`;
-      if (r.kind === "coop") return r.won ? "Your team won" : "Your team lost";
-      const others = r.winners.filter((n) => n !== me.name);
-      return r.won ? (others.length ? `You won, tied with ${others.join(", ")}` : "You won") : others.length ? `Won by ${others.join(", ")}` : "You lost";
+    // Win or 1st is green, a loss or dead last is red, every other place is plain.
+    const yourPlace = (h) => {
+      if (h.kind === "solo") return ["Finished", ""];
+      if (h.kind === "coop" || h.place == null) return h.won ? ["Win", "good"] : ["Lose", "bad"];
+      return [ordinal(h.place), h.place === 1 ? "good" : h.last ? "bad" : ""];
     };
-    const scoreCell = (r) => {
-      const def = r.kind === "versus" ? scoreOf(games.get(r.game), r.mode) : null;
-      if (!def) return "";
-      const reset = def.resettable ? ` <button class="link small-link" type="button" data-reset="${esc(r.game)}">Reset</button>` : "";
-      return `${esc(def.label)} ${esc(statValue(def, r.best))}${reset}`;
-    };
+    const winner = (h) => (h.kind === "coop" ? (h.won ? "Your team" : "Nobody") : h.kind === "solo" ? "You" : h.winners.join(", ") || "Unknown");
+    const resettable = stats.filter((r) => r.kind === "versus" && scoreOf(games.get(r.game), r.mode)?.resettable);
+    const extraLines = Object.entries(extras).map(([id, v]) => { const defs = games.get(id)?.stats ?? []; const parts = defs.filter((d) => v[d.key] != null).map((d) => `${esc(d.label)} ${esc(statValue(d, v[d.key]))}`); return parts.length ? `<div class="stat-line"><b>${esc(games.get(id)?.name ?? id)}</b> ${parts.join(" · ")}</div>` : ""; }).join("");
     el.innerHTML = `<h2 class="page-title">Your stats</h2>
-      <div class="totals"><div><b>${total}</b><span>games played</span></div><div><b>${pct(wins, vgames)}</b><span>win rate in competitive games</span></div><div><b>${stats.length ? new Set(stats.map((r) => r.game)).size : 0}</b><span>different games</span></div></div>
-      ${stats.length ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Wins</th><th scope="col">Win rate</th><th scope="col">Furthest, fastest or score</th></tr></thead>
-      <tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${boardTag(r)}${more(r)}</td><td>${r.played}</td><td>${r.kind === "solo" ? "" : r.wins}</td><td>${r.kind === "solo" ? "" : pct(r.wins, r.played)}</td><td>${r.kind === "versus" ? scoreCell(r) : esc(rate(r))}</td></tr>`).join("")}</tbody></table>
-      <h3 class="board-title">Recent games</h3>${recent.length ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">When</th><th scope="col">Result</th></tr></thead>
-      <tbody>${recent.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${boardTag(r)}</td><td>${esc(new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td><td>${esc(outcome(r))}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Your finished games will show here.</p>`}`
-      : `<p class="muted">No finished games yet. Games count once they end with at least one other person playing (or a solo time trial).</p>`}`;
+      <div class="totals">
+        <div><b>${history.length}</b><span>games played</span></div>
+        <button type="button" class="total-toggle" id="toggle-wins" aria-pressed="${statsView.wins}">${statsView.wins ? `<b>${wins}</b><span>competitive wins (click for win rate)</span>` : `<b>${pct(wins, vgames)}</b><span>win rate in competitive games (click for wins)</span>`}</button>
+        <button type="button" class="total-toggle${statsView.unplayed ? " wide" : ""}" id="toggle-unplayed" aria-pressed="${statsView.unplayed}">${statsView.unplayed ? `<span class="unplayed">${unplayed.length ? `Not played yet: ${esc(unplayed.join(", "))}` : "You have played every game on the hub."}</span>` : `<b>${played.size} / ${lobbyGames.length}</b><span>different games (click for the ones you haven't played)</span>`}</button>
+      </div>
+      ${resettable.map((r) => `<p class="stat-line">${esc(games.get(r.game)?.name ?? r.game)} ${esc(scoreOf(games.get(r.game), r.mode).label.toLowerCase())}: ${esc(statValue(scoreOf(games.get(r.game), r.mode), r.best))} <button class="link small-link" type="button" data-reset="${esc(r.game)}">Reset</button></p>`).join("")}
+      ${extraLines}
+      <h3 class="board-title">History</h3>
+      ${history.length ? `<div class="history-scroll"><table class="board history"><thead><tr><th scope="col">Game</th><th scope="col">Players</th><th scope="col">Winner</th><th scope="col">Your score</th><th scope="col">Your place</th><th scope="col">When</th></tr></thead>
+      <tbody>${history.map((h) => { const [place, tone] = yourPlace(h); return `<tr><td>${esc(games.get(h.game)?.name ?? h.game)}${boardLabel(h) ? ` <span class="mode-tag">${esc(boardLabel(h))}</span>` : ""} <span class="mode-tag">${esc(playType(h))}</span></td><td>${esc(h.players.join(", ") || "Just you")}</td><td>${esc(winner(h))}</td><td>${esc(yourScore(h))}</td><td class="place ${tone}">${esc(place)}</td><td>${esc(new Date(h.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td></tr>`; }).join("")}</tbody></table></div>`
+      : `<p class="muted">No finished games yet. Every game you finish shows here, with bots or without.</p>`}`;
+    $("#toggle-wins").onclick = () => { statsView.wins = !statsView.wins; renderStats(); };
+    $("#toggle-unplayed").onclick = () => { statsView.unplayed = !statsView.unplayed; renderStats(); };
     for (const b of el.querySelectorAll("[data-reset]")) b.onclick = async () => {
       const name = games.get(b.dataset.reset)?.name ?? b.dataset.reset;
       if (!confirm(`Reset your ${name} lifetime points to 0? Your wins and games played stay. This can't be undone.`)) return;
@@ -270,7 +297,7 @@ async function renderDetail() {
   const picked = party?.game === g.id;
   let action = "";
   const f = party ? fit(g, n) : null;
-  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? (g.setup ? "Picked for your lobby. Set it up from the lobby, then start it at the table." : "Picked for your lobby. Press Start in the lobby.") : "Picked for your lobby.") : "Your host picked this game.") : !host && g.party ? "You recommended this game. Your host sees it next to your name." : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
+  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? (g.setup ? "Picked for your lobby. Set it up from the lobby, then start it at the table." : "Picked for your lobby. Press Start in the lobby.") : "Picked for your lobby.") : "Your host picked this game.") : !host && g.party && me ? "You recommended this game. Your host sees it next to your name." : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>
@@ -474,6 +501,7 @@ function renderAll() {
 
 addEventListener("hub:view", (e) => {
   view = e.detail.game;
+  if (!e.detail.admin) adminPlayer = null;
   renderAccount();
   boardTab = "rankings";
   if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
@@ -482,7 +510,8 @@ addEventListener("hub:view", (e) => {
     if (party.bots && !games.get(view).bots) toast("Bots aren't supported for this game.");
     else send({ type: "pick", game: view });
   }
-  else if (view && party && party.you !== party.host && games.get(view)?.party && party.game !== view && party.members.find((m) => m.pid === party.you)?.rec !== view) send({ type: "recommend", game: view });
+  else if (me && view && party && party.you !== party.host && games.get(view)?.party && party.game !== view && party.members.find((m) => m.pid === party.you)?.rec !== view) send({ type: "recommend", game: view });
+  if (view && !me && games.has(view)) toast("Sign in to view rankings.");
   renderDetail();
   if (view) scrollTo({ top: 0 });
 });
