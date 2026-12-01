@@ -236,7 +236,7 @@ export class Room extends DurableObject {
         const { ticket, auth } = await request.json();
         const now = Date.now();
         const stored = this.state;
-        const room = seatTicket(stored && !await this.expire(stored, now) ? this.state : null, ticket, auth, now);
+        const room = seatTicket(stored && !await this.expire(stored, now) ? this.state : null, ticket, auth, now, dependencies);
         await this.save(room);
         this.broadcast(room);
         return json({ ok: true });
