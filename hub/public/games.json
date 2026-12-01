@@ -591,7 +591,6 @@
     "players": "1–5",
     "time": "40–70 min",
     "url": "https://featherfield.beancryptomogul.workers.dev/",
-    "dev": "Lots of bugs, in development",
     "bg": "linear-gradient(160deg,#f3f1e8,#d9e4ec)",
     "cover": { "type": "image", "src": "covers/featherfield.webp" }
   },
