@@ -2,7 +2,8 @@ name: Deploy to Cloudflare
 
 # Every top-level folder with a wrangler.jsonc is its own Cloudflare Worker
 # (hub/ is the landing site). On a push to main, only the folders that changed
-# in that push are deployed. Run it by hand from the Actions tab to deploy any
+# in that push are deployed, plus every folder that imports shared/ when
+# shared/ changed. Run it by hand from the Actions tab to deploy any
 # folder, a comma-separated list of folders, or "all".
 
 on:
@@ -70,6 +71,15 @@ jobs:
             fi
             echo "Changes in $range"
             changed=$(git diff --name-only "$range" | grep / | cut -d/ -f1 | sort -u || true)
+            # Workers bundle code from shared/ at deploy time, so a change there redeploys every folder that imports it.
+            if echo "$changed" | grep -qx shared; then
+              users=$(for d in $all; do
+                grep -rqsE "from ['\"](\.\./)+shared/" --include='*.js' --include='*.mjs' --include='*.ts' \
+                  --exclude-dir=node_modules --exclude-dir=.wrangler --exclude-dir=dist "$d" && echo "$d"
+              done || true)
+              echo "shared/ changed; its importers: $(echo $users)"
+              changed=$(printf '%s\n%s\n' "$changed" "$users" | sed '/^$/d' | sort -u)
+            fi
             picked=$(comm -12 <(echo "$all") <(echo "$changed"))
           fi
 
