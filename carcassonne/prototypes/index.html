@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Carcassonne Prototypes</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f4efe4; --ink: #2a2620; --muted: #7a7062; --accent: #b5532d; --line: #d9cfbd; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--ink); font: 14px Inter, system-ui, sans-serif; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { font: 600 20px Fraunces, serif; margin: 0; }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 14px; font: 600 13px Inter; cursor: pointer; color: var(--ink); }
+  nav button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  #desc { color: var(--muted); flex: 1; min-width: 200px; }
+  a.open { color: var(--accent); font-weight: 600; text-decoration: none; }
+  iframe { flex: 1; border: 0; width: 100%; background: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Carcassonne prototypes</h1>
+  <nav id="nav"></nav>
+  <span id="desc"></span>
+  <a class="open" id="open" target="_blank">Open alone ↗</a>
+</header>
+<iframe id="frame" title="prototype"></iframe>
+<script>
+  const P = [
+    ['a', 'A · Ink Atlas', 'Cartographer\'s parchment map, inked tiles, click-to-place with a confirm step.'],
+    ['b', 'B · Lantern Night', 'Glowing night-time board, ghost tile follows the cursor and snaps, radial meeple menu, minimap.'],
+    ['c', 'C · Paper Table', 'Layered papercraft tiles on a felt table, drag the tile from your hand onto the map.'],
+    ['d', 'D · Mosaic', 'Bold flat geometric vector board, keyboard-first cursor play plus mouse, timeline sidebar.'],
+  ];
+  const nav = document.getElementById('nav'), frame = document.getElementById('frame');
+  function show(i) {
+    const [k, name, d] = P[i];
+    frame.src = `/prototypes/${k}/`;
+    document.getElementById('desc').textContent = d;
+    document.getElementById('open').href = `/prototypes/${k}/`;
+    [...nav.children].forEach((b, j) => b.setAttribute('aria-pressed', i === j));
+    history.replaceState(null, '', '#' + k);
+  }
+  P.forEach(([k, name], i) => { const b = document.createElement('button'); b.textContent = name; b.onclick = () => show(i); nav.append(b); });
+  show(Math.max(0, P.findIndex(p => '#' + p[0] === location.hash)));
+</script>
+</body>
+</html>

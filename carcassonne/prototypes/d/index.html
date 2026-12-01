@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>D · Mosaic — Carcassonne</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <div id="brand"><i></i><b>D · Mosaic</b><small>Carcassonne</small></div>
+    <div id="pods"></div>
+    <button id="sideBtn" class="sq" title="Timeline (T)">&#9776;</button>
+  </header>
+  <main>
+    <div id="stage">
+      <svg id="board" xmlns="http://www.w3.org/2000/svg">
+        <defs id="defs">
+          <clipPath id="clipT" clipPathUnits="userSpaceOnUse"><rect x="1.2" y="1.2" width="97.6" height="97.6"/></clipPath>
+          <pattern id="pCity" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="none"/><rect x="0" y="0" width="5" height="5" fill="#000" opacity=".09"/><rect x="5" y="5" width="5" height="5" fill="#fff" opacity=".09"/></pattern>
+          <pattern id="pField" width="12" height="12" patternUnits="userSpaceOnUse"><rect x="5" y="5" width="2" height="2" fill="#c9b98c" opacity=".5" transform="rotate(45 6 6)"/></pattern>
+        </defs>
+        <g id="gTiles"></g><g id="gHl"></g><g id="gGhost"></g><g id="gFeat"></g><g id="gFigs"></g><g id="gFx"></g><g id="gMarks"></g>
+      </svg>
+      <div id="tools">
+        <button class="sq" data-t="in" title="Zoom in (+)">+</button>
+        <button class="sq" data-t="out" title="Zoom out (-)">&minus;</button>
+        <button class="sq" data-t="fit" title="Recentre / fit (C)">&#9635;</button>
+        <button class="sq" data-t="auto" title="Auto-play (A)">&#9654;</button>
+        <button class="sq" data-t="speed" title="Speed (S)">1&times;</button>
+        <button class="sq" data-t="help" title="Keys (?)">?</button>
+        <button class="sq" data-t="new" title="New game">&#8634;</button>
+      </div>
+      <div id="dock"></div>
+    </div>
+    <aside id="side">
+      <div id="sideHead"><div><b id="tleft">0</b> tiles left</div><div class="bar"><i id="tbar"></i></div></div>
+      <ol id="tl"></ol>
+    </aside>
+  </main>
+  <footer>Not affiliated with Hans im Glück / Z-Man Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.zmangames.com/game/carcassonne/" target="_blank" rel="noopener">Carcassonne at Z-Man Games</a></footer>
+
+  <div id="setup" class="overlay">
+    <div class="poster"><i class="a"></i><i class="b"></i><i class="c"></i><i class="d"></i><i class="e"></i><i class="f"></i><i class="g"></i><i class="h"></i><span>D · MOSAIC</span></div>
+    <div class="form">
+      <h1>Carcassonne</h1><p class="sub">Mosaic prototype — flat geometry, keyboard first.</p>
+      <h2>Players</h2><div id="plist"></div><button id="addP" class="ghost">+ Add player</button>
+      <h2>Expansions</h2><div id="exps"></div>
+      <button id="start" class="go">Start game &rarr;</button>
+    </div>
+  </div>
+  <div id="help" class="overlay hidden"><div class="card">
+    <h2>Keyboard</h2>
+    <table>
+      <tr><td><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd></td><td>Jump to nearest legal spot in that direction</td></tr>
+      <tr><td><kbd>Space</kbd> / <kbd>R</kbd></td><td>Rotate through fitting rotations</td></tr>
+      <tr><td><kbd>Enter</kbd></td><td>Place tile / confirm</td></tr>
+      <tr><td><kbd>1</kbd>&ndash;<kbd>9</kbd></td><td>Pick a meeple spot / fairy target / dragon direction</td></tr>
+      <tr><td><kbd>0</kbd></td><td>Skip meeple or fairy</td></tr>
+      <tr><td><kbd>F</kbd> <kbd>B</kbd> <kbd>P</kbd> <kbd>X</kbd></td><td>Cycle figure kind, toggle builder, toggle pig, recall abbot</td></tr>
+      <tr><td><kbd>Tab</kbd></td><td>Cycle player info</td></tr>
+      <tr><td><kbd>Shift</kbd>+arrows</td><td>Pan camera</td></tr>
+      <tr><td><kbd>+</kbd> <kbd>-</kbd> <kbd>C</kbd></td><td>Zoom in, out, recentre</td></tr>
+      <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>T</kbd></td><td>Auto-play, speed, timeline</td></tr>
+      <tr><td><kbd>?</kbd> <kbd>Esc</kbd></td><td>This sheet, close</td></tr>
+    </table>
+    <p>Mouse: hover a spot to preview, click to lock it, click again (or Place) to commit. Drag to pan, wheel/pinch to zoom.</p>
+  </div></div>
+  <div id="final" class="overlay hidden"><div class="card" id="finalCard"></div></div>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

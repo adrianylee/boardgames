@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Carcassonne · Paper Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="table">
+  <div id="world">
+    <svg id="board" width="1" height="1">
+      <defs id="gdefs"></defs><defs id="tdefs"></defs>
+      <g id="shadows"></g><g id="tiles"></g><g id="hl"></g><g id="zones"></g><g id="ghost"></g><g id="figs"></g><g id="fx"></g>
+    </svg>
+  </div>
+</div>
+<div id="grain"></div>
+<div id="fxs"></div>
+
+<div id="hud" class="ui"></div>
+<div id="tools" class="ui">
+  <div class="deck"><span id="left">0</span><small>tiles left</small></div>
+  <button id="zin" title="Zoom in">+</button><button id="zout" title="Zoom out">&minus;</button><button id="fit" title="Fit all tiles">&#9635;</button>
+  <button id="autoBtn" title="Auto-play my seat">Auto</button><button id="spdBtn" title="Speed">1&times;</button><button id="newBtn" title="New game">New</button>
+</div>
+<div id="note" class="ui"></div>
+<div id="toast"></div>
+
+<div id="tray" class="ui"><div id="trayMain"></div></div>
+
+<div id="corner">C &middot; Paper Table</div>
+<footer>Not affiliated with Hans im Gl&uuml;ck / Z-Man Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.zmangames.com/game/carcassonne/" target="_blank" rel="noopener">Carcassonne at Z-Man Games</a></footer>
+
+<div id="setup" class="overlay"><div class="sheet">
+  <h1>Carcassonne</h1><div class="sub">a paper table</div>
+  <div id="prow"></div>
+  <div class="row"><button id="addP" class="ghostb">+ player</button><button id="delP" class="ghostb">&minus; player</button></div>
+  <h3>Expansions</h3><div id="exps" class="chips"></div>
+  <h3>Mini expansions</h3><div id="minis" class="chips"></div>
+  <button id="startBtn" class="primary big">Deal the tiles</button>
+</div></div>
+<div id="final" class="overlay hidden"><div class="sheet wide"></div></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

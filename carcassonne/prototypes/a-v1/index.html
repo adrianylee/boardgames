@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Carcassonne · Ink Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="board"></canvas>
+<div id="grain"></div><div id="vig"></div>
+
+<div id="players" class="panel"><h2>Legend <small>of Players</small></h2><div id="plist2"></div></div>
+
+<div id="side">
+  <div id="hand" class="panel">
+    <h2>The Next Plate</h2>
+    <canvas id="prev" width="240" height="240" title="Click to rotate"></canvas>
+    <div class="rotrow"><button class="btn" id="rotL" title="Rotate counter-clockwise (Q)">&#x27F2;</button><button class="btn" id="rotR" title="Rotate clockwise (R)">&#x27F3; Rotate</button></div>
+    <div id="handnote"></div>
+    <div class="left">Plates remaining <b id="left">0</b></div>
+  </div>
+  <div id="menu" class="panel">
+    <h2>Chart Controls</h2>
+    <label class="chk"><input type="checkbox" id="auto"> Auto-play my seat</label>
+    <div class="pace">Pace
+      <button class="btn sm on" data-sp="1">Calm</button><button class="btn sm" data-sp="3">Brisk</button><button class="btn sm" data-sp="10">Fleet</button>
+    </div>
+    <div class="pace"><button class="btn sm" id="newgame">New map</button><button class="btn sm" id="showres" hidden>Results</button></div>
+  </div>
+  <div id="chron" class="panel"><h2>Chronicle</h2><div id="logbody"></div></div>
+</div>
+
+<div id="tools">
+  <button class="btn sq" id="zin" title="Zoom in (+)">+</button>
+  <button class="btn sq" id="zout" title="Zoom out (-)">&minus;</button>
+  <button class="btn sq" id="zfit" title="Recentre and fit the map (F)">&#x2316;</button>
+  <button class="btn sq" id="menubtn" title="Controls">&#x2630;</button>
+</div>
+
+<div id="actionbar" class="panel"><div id="prompt"></div><div id="acts"></div></div>
+
+<div id="ghostbar"><button class="btn sq" id="gRot" title="Rotate (R)">&#x27F3;</button><button class="btn primary" id="gOk">&#x2713; Place</button><button class="btn" id="gNo">&#x2715; Cancel</button><span id="rotlab"></span></div>
+
+<div id="banner"></div><div id="toast"></div><div id="tip"></div>
+<div id="label">A &middot; Ink Atlas</div>
+<div id="foot">Not affiliated with Hans im Gl&uuml;ck / Z-Man Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.zmangames.com/game/carcassonne/" target="_blank" rel="noopener">Carcassonne at Z-Man Games</a></div>
+
+<div id="setup" class="overlay show"><div class="panel cartouche">
+  <h1>Carcassonne</h1><p class="sub">An atlas of walls, roads and fields</p>
+  <h2>The Company</h2>
+  <div id="plist"></div>
+  <button class="btn sm" id="addp">+ Add a player</button>
+  <h2>Supplements to the Atlas</h2>
+  <div id="exps"></div>
+  <button class="btn primary big" id="start">Unroll the Map</button>
+</div></div>
+
+<div id="end" class="overlay"><div class="panel cartouche">
+  <h1>The Map Is Complete</h1><p class="sub" id="winline"></p>
+  <div id="endtable"></div>
+  <div class="endbtns"><button class="btn" id="study">Study the map</button><button class="btn primary" id="again">New map</button></div>
+</div></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>B · Lantern Night — Carcassonne prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#dfe6ff;--dim:#9aa6d4;--gold:#ffcf7a;--panel:rgba(14,18,46,.74);--edge:rgba(160,180,255,.2)}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b0e26;color:var(--ink);font:13px/1.35 Inter,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+.glass{background:var(--panel);border:1px solid var(--edge);border-radius:12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 30px rgba(0,0,10,.45)}
+h1,h2,.cin{font-family:Cinzel,serif;font-weight:700;letter-spacing:.04em}
+#brand{position:fixed;left:14px;top:10px;font:700 13px Cinzel,serif;letter-spacing:.14em;color:var(--gold);text-shadow:0 0 12px rgba(255,200,110,.7);pointer-events:none}
+#players{position:fixed;left:10px;top:36px;width:228px;display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 270px);overflow:auto}
+.pc{padding:7px 10px;border-radius:10px;border:1px solid var(--edge);background:var(--panel);backdrop-filter:blur(8px);position:relative;transition:box-shadow .3s,border-color .3s}
+.pc.act{border-color:var(--gold);box-shadow:0 0 18px rgba(255,200,110,.45),inset 0 0 12px rgba(255,200,110,.12)}
+.pc .row{display:flex;align-items:center;gap:7px}
+.pc .dot{width:11px;height:11px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.pc .nm{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .tag{font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);border:1px solid var(--edge);border-radius:6px;padding:0 4px}
+.pc .sc{font:700 22px Cinzel,serif;min-width:34px;text-align:right;color:#fff;transition:text-shadow .2s}
+.pc .sup{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;color:var(--dim);font-size:11px}
+.pc .sup span{display:inline-flex;align-items:center;gap:2px}
+#prompt{position:fixed;left:50%;top:10px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;display:flex;gap:10px;align-items:center;max-width:46vw;text-align:center;white-space:nowrap}
+#prompt button{margin-left:4px}
+#tools{position:fixed;right:10px;top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:44vw}
+button,select{font:600 12px Inter,sans-serif;color:var(--ink);background:rgba(40,50,110,.65);border:1px solid var(--edge);border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{background:rgba(70,85,160,.8);border-color:var(--gold)}
+button.on{background:rgba(255,200,110,.25);border-color:var(--gold);color:var(--gold)}
+button:disabled{opacity:.35;cursor:default}
+.sq{width:32px;padding:6px 0;font-size:15px}
+#logbox{position:fixed;right:10px;top:48px;width:236px;max-height:150px;overflow:hidden;padding:8px 10px;font-size:11.5px;color:var(--dim)}
+#logbox div{margin:1px 0}#logbox div:last-child{color:var(--ink)}
+#preview{position:fixed;left:10px;bottom:30px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:5px;width:164px}
+#preview canvas{width:132px;height:132px;border-radius:8px;display:block}
+#preview .btns{display:flex;gap:6px}
+#preview .meta{font-size:11px;color:var(--dim);text-align:center}
+#mini{position:fixed;right:10px;bottom:30px;width:180px;height:136px;border-radius:12px;cursor:pointer}
+#footer{position:fixed;left:0;right:0;bottom:4px;text-align:center;font-size:10px;color:rgba(190,200,240,.5);padding:0 200px;pointer-events:none}
+#footer a{color:var(--gold);pointer-events:auto}
+#brandtag{position:fixed;left:14px;bottom:6px;display:none}
+#toast{position:fixed;left:50%;top:56px;transform:translateX(-50%);padding:6px 16px;border-radius:999px;font:600 14px Cinzel,serif;color:var(--gold);opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+.overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(30,36,90,.6),rgba(5,6,20,.9));z-index:10;overflow:auto}
+.overlay.hide{display:none}
+.card{width:min(560px,94vw);padding:22px 26px;margin:auto}
+.card h1{margin:0;font-size:30px;color:var(--gold);text-shadow:0 0 18px rgba(255,200,110,.6);text-align:center}
+.card .sub{text-align:center;color:var(--dim);margin:4px 0 14px}
+.prow{display:flex;gap:8px;align-items:center;margin:5px 0}
+.prow input{flex:1;background:rgba(0,0,20,.45);border:1px solid var(--edge);border-radius:8px;color:var(--ink);padding:6px 9px;font:500 13px Inter;min-width:0;-webkit-user-select:text;user-select:text}
+.sw{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.5);cursor:pointer;padding:0}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin:6px 0 4px}
+.sec{font:700 11px Cinzel;letter-spacing:.14em;color:var(--dim);margin-top:14px;text-transform:uppercase}
+.go{display:block;margin:18px auto 0;font:700 15px Cinzel;letter-spacing:.1em;padding:10px 34px;background:linear-gradient(#ffd98a,#e3a43c);color:#2a1a05;border:0;border-radius:999px;box-shadow:0 0 24px rgba(255,200,110,.6)}
+.go:hover{background:linear-gradient(#ffe4a8,#f0b24c)}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:12.5px}
+th,td{padding:5px 6px;text-align:right;border-bottom:1px solid var(--edge)}th:first-child,td:first-child{text-align:left}
+td.tot{font:700 17px Cinzel;color:#fff}
+tr.win td{color:var(--gold)}
+@media (max-width:1180px){#prompt{top:52px;max-width:60vw;white-space:normal;font-size:12px}#toast{top:100px}#logbox{top:48px}#tools{max-width:60vw}}
+@media (max-width:760px){
+ #players{left:6px;right:6px;top:30px;width:auto;flex-direction:row;overflow-x:auto;max-height:none}
+ .pc{flex:0 0 auto;padding:4px 7px}.pc .sc{font-size:16px}.pc .sup{display:none}.pc.act .sup{display:flex}
+ #prompt{top:84px;bottom:auto;max-width:96vw;white-space:normal;font-size:11.5px;padding:5px 12px}
+ #tools{top:auto;bottom:34px;right:6px;max-width:60vw;gap:4px}
+ #tools button,#tools select{padding:4px 6px;font-size:11px}.sq{width:26px}
+ #logbox{display:none}
+ #preview{left:6px;bottom:30px;width:104px;padding:5px}#preview canvas{width:84px;height:84px}#preview .meta{display:none}
+ #mini{width:110px;height:84px;bottom:112px;right:6px}
+ #footer{padding:0 6px;font-size:8.5px;bottom:2px}
+ #brand{font-size:11px;top:8px;left:8px}
+ #toast{top:70px;font-size:12px}
+}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="brand">B · LANTERN NIGHT</div>
+<div id="players"></div>
+<div id="prompt" class="glass"></div>
+<div id="tools">
+  <button id="bNew">New game</button>
+  <button id="bAuto" title="Let a bot play the human seats">Auto</button>
+  <select id="sSpeed"><option value="slow">Slow</option><option value="normal" selected>Normal</option><option value="fast">Fast</option><option value="turbo">Turbo</option></select>
+  <button class="sq" id="bOut" title="Zoom out">−</button><button class="sq" id="bIn" title="Zoom in">+</button><button id="bFit" title="Fit the map">Fit</button>
+</div>
+<div id="logbox" class="glass"></div>
+<div id="preview" class="glass">
+  <canvas id="pv" width="264" height="264"></canvas>
+  <div class="btns"><button id="bRotL" title="Rotate left (Q)">⟲ Q</button><button id="bRotR" title="Rotate right (E / right-click)">E ⟳</button></div>
+  <div class="meta" id="pvMeta"></div>
+</div>
+<canvas id="mini" class="glass" width="360" height="272"></canvas>
+<div id="toast" class="glass"></div>
+<div id="footer">Not affiliated with Hans im Glück / Z-Man Games. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://www.zmangames.com/game/carcassonne/" target="_blank" rel="noopener">Carcassonne at Z-Man Games</a></div>
+<div id="setup" class="overlay"><div class="card glass" id="setupCard"></div></div>
+<div id="final" class="overlay hide"><div class="card glass" id="finalCard"></div></div>
+<script type="module" src="app.js"></script>
+</body></html>
