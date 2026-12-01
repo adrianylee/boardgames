@@ -86,7 +86,7 @@ function openAuth(tab) {
       <p class="sheet-note">An account lets you host lobbies and keeps your stats. Friends can join your lobby without one.</p>
       <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
       <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required>
-      <p class="hint">${EASY} Your password is never stored, only a scrambled version (hash) that can't be reversed. You stay signed in on this device for 30 days after your last visit, unless you sign out.</p>
+      <p class="hint">${EASY} Your password is never stored, only a scrambled version (hash) that can't be reversed. You stay signed in on this browser for 30 days after your last visit, unless you sign out.</p>
       <p class="form-error" id="au-error" role="alert"></p>
       <button class="btn primary block" type="submit">Create account</button>
       <p class="switch">Already have an account? <button type="button" class="link" id="au-signin">Sign in</button></p>`,
