@@ -49,6 +49,15 @@ flowchart LR
 
 A username change shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account, not the name. A game already in progress keeps the old name until the next game.
 
+## The admin account
+
+The first account created with the username **adrian** (the hub's `ADMIN_USERNAME` setting changes the name) becomes the site admin. Its password needs at least 10 characters, and the Discord-question reset never works on it, so knowing the answer can't take over the admin. An **Admin** link appears in its header. The admin page:
+
+- lists every registered player with when they joined, when they were last online and how many games they have on record (never passwords or their hashes), and deletes an account after a confirmation, which also removes its scores and signs it out;
+- changes the forgot-password answer, stored in the database so it takes effect without a redeploy;
+- deletes leaderboard scores: a whole game, one player in one game, or one player everywhere;
+- lists and resets long-term saves of games that keep them (The Crew's saved campaigns), one at a time or all, through a request signed with that game's own key.
+
 ## Lobbies
 
 - Only signed-in players can create one. Codes are four capital letters.
@@ -99,7 +108,7 @@ The hub turns a report into stats with these rules:
 - **Wins against only bots don't count.** A versus game counts for you only if at least one other person (guest or account) was on another side.
 - **Co-op counts** when at least two people played together.
 - **Abandoned games never count.** That includes games left by vote, games still running when the host returns everyone to the lobby, and games whose lobby closed.
-- Each leaderboard is per game, and per mode where a game has truly different modes.
+- Each leaderboard is per game, and per mode where a game has truly different modes. Boards start sorted by win rate (or furthest, or fastest); clicking any column header sorts by that column, and clicking it again flips between ascending and descending.
   - **Versus boards** show each player's record (wins and losses) and win rate, ranked by win rate, then games played. In team games every member of the winning team gets a win.
   - **Co-op boards** show how many games each player has played and the furthest their team got, ranked by furthest, then games played.
   - **Score column.** Games with open-ended money or points add one more figure on the same line: best coins (Beananza), best money (Wits & Wagers, Modern Art, Hot Streak), best score (Cliffhoof, Scrabble, The Estates, Tiny Towns, Featherfield, El Grande), best total (Long Shot), lowest score (No Thanks!, where low wins).
@@ -170,12 +179,16 @@ sequenceDiagram
 
 ## Before the first deploy
 
-1. Create the database: `wrangler d1 create boardgames`, then put its id in `hub/wrangler.jsonc`.
-2. Set the hub's master secret: `wrangler secret put PARTY_SECRET` in `hub/`.
-3. Set each game's derived key (command in `shared/party/README.md`).
-4. For Google sign-in: create a Web OAuth client in Google Cloud with `https://<hub address>/api/auth/google/callback` as a redirect URI, then set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub.
-5. Deploy the hub first (games bind to it), then the games.
+Done already:
 
+1. The production D1 database `boardgames` exists (id in `hub/wrangler.jsonc`) with every migration applied.
+2. The hub's master `PARTY_SECRET` is set on the `boardgames` Worker and kept locally in `hub/.env.production` (gitignored; keep a copy somewhere safe, since new games' keys are derived from it). Each game Worker that already exists on the account has its own derived key.
+
+Still to do:
+
+3. Merge this branch and let the deploy workflow ship the hub first (games bind to it), then the games. Cactus, Cliffhoof and Last Call had no Worker on the account yet, so after their first deploy run `node scripts/set-game-keys.mjs cactus last-call cliffhoof` from `hub/`.
+4. Sign up as **adrian** straight after the hub's first deploy, so nobody else claims the admin name.
+5. Optional: Google sign-in (create a Web OAuth client, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub).
 ## Known limits
 
 - No "forgot password" email yet.
