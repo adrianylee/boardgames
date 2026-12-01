@@ -239,7 +239,7 @@ function goPlay(s) {
 }
 
 // ---------- number decks ----------
-function drawNumber(s, rng = Math.random) {
+function drawNumber(s, rng = draw) {
   for (let guard = 0; guard < 40; guard++) {
     if (!s.m.deck?.length) s.m.deck = shuffle(NUMS.filter((v) => totalOf(s, v) > 0 && !fullyCut(s, v)), rng);
     if (!s.m.deck.length) return null;
@@ -336,7 +336,7 @@ function mistake(s, by, k = 1) {
 }
 function dialBack(s, why) { if (s.mistakes > 0) { s.mistakes--; ev(s, { t: "dial", mistakes: s.mistakes, left: s.maxMistakes - s.mistakes, back: true, why }); } }
 
-function beginTurn(s, rng = Math.random) {
+function beginTurn(s, rng = draw) {
   const c = s.cfg, m = s.m, pi = s.turn;
   s.stabilized = false; m.fresh = true; m.turnV = null;
   if (!c.bat) s.radar = null;
@@ -389,7 +389,7 @@ function endTurn(s, pi, r = {}) {
   }
   if (c.yellowDraft && !m.draftDone && cutCount(s, "Y") >= 2) {
     m.draftDone = true;
-    const toks = shuffle([...NUMS], Math.random).slice(0, s.players.length);
+    const toks = shuffle([...NUMS], draw).slice(0, s.players.length);
     m.draft = { tokens: toks, order: seatOrder(s) };
     s.pending = { type: "draft", by: m.draft.order[0], then: { pi, r } };
     ev(s, { t: "draftStart", tokens: toks });
@@ -432,7 +432,7 @@ function nextTurn(s, forced, exact = false) {
   beginTurn(s);
 }
 // Returns true if the mission ended.
-function roundStart(s, rng = Math.random) {
+function roundStart(s, rng = draw) {
   const c = s.cfg, m = s.m;
   m.round++;
   if (c.oxygen === "round") m.oxy.used = 0;
@@ -470,7 +470,7 @@ function failInfo(s, cutter, f, stated) {
   if (c.info === "count" && typeof real === "number") { const st = s.players[f.pi].stands[f.si]; return addTag(s, f.pi, t, { k: "cnt", v: String(st.filter((w) => value(w) === real).length) }); }
   addTag(s, f.pi, t, { k: "v", v: String(real) });
 }
-function afterCuts(s, rng = Math.random, guard = 0) {
+function afterCuts(s, rng = draw, guard = 0) {
   if (guard > 6 || over(s)) return;
   const c = s.cfg, m = s.m;
   for (const v of NUMS) {
@@ -555,7 +555,7 @@ function payOxygen(s, pi, v, a) {
 function afterSuccessHooks(s, pi, v, a) {
   const c = s.cfg, m = s.m;
   if (c.nano === "robot" && m.nano.wires.length && v === m.nano.pos) {
-    const k = Math.floor(Math.random() * m.nano.wires.length), t = m.nano.wires.splice(k, 1)[0], p = s.players[pi];
+    const k = Math.floor(draw() * m.nano.wires.length), t = m.nano.wires.splice(k, 1)[0], p = s.players[pi];
     const st = p.stands[Math.min(Number(a.stand) || 0, p.stands.length - 1)];
     st.push(t); sortStand(st); ev(s, { t: "nanoTake", by: pi, id: t.id, left: m.nano.wires.length });
   }
@@ -869,8 +869,16 @@ export function configure(s, o) {
   act(s, s.host, { type: "opts", equip: o.equip, randomChar: !!o.randomChar, ...(charPool.length ? { charPool } : {}) });
 }
 
-// ---------- the action dispatcher ----------
+// Every random draw inside one action uses that action's rng, so a seeded game replays exactly. Actions run to the end
+// synchronously, so the draw is set for exactly one action.
+let draw = Math.random;
 export function act(s, id, a, rng = Math.random) {
+  draw = rng;
+  try { return dispatch(s, id, a, rng); } finally { draw = Math.random; }
+}
+
+// ---------- the action dispatcher ----------
+function dispatch(s, id, a, rng) {
   const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
   if (!p) fail("You are not on this team.");
   const isHost = s.host === id, c = s.cfg, m = s.m;
