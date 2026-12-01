@@ -41,6 +41,8 @@ export default {
 };
 
 // The lobby is the room before and between games: people in join order and the host's options.
+// The table size is the people plus the lobby's bots (empty seats are filled by bots when the game starts).
+export const configure = (lobby, bots = 0) => { lobby.opts = normalizeOpts({ seats: lobby.players.length + bots }); };
 export const newLobby = (code, id, name) => ({ code, host: id, opts: normalizeOpts(), players: [{ id, name }] });
 export function joinLobby(lobby, id, name) {
   if (lobby.players.length >= MAX_SEATS) fail(`This table is full (${MAX_SEATS} players).`);
@@ -88,8 +90,15 @@ export class Room {
   seatOf(id) { return this.players.findIndex((p) => p.id === id); }
   sockets() { return this.ctx.getWebSockets().filter((w) => w.readyState === 1); }
   online() { return [...new Set(this.sockets().map((w) => w.deserializeAttachment()?.id).filter(Boolean))]; }
+  // The lobby's Start is the only Start: once every person on the roster has the table open, the host's game begins.
+  autoStart() {
+    const r = this.record, online = this.online();
+    if (r.game || !r.party?.auto || !this.players.every((p) => online.includes(p.id))) return;
+    LOBBY.start(r, r.lobby.host);
+  }
   async persist() {
     if (!this.record) return;
+    this.autoStart();
     const r = this.record, due = r.game && !r.stuck ? autoDue(r.game) : null, now = Date.now();
     r.autoAt = due === null ? null : r.autoAt ?? now + due;
     if (r.party) trackResult({ party: r.party, state: r.game }, result);
@@ -138,7 +147,7 @@ export class Room {
       if (action === 'party') {
         const t = await req.json();
         if (!this.record) {
-          const lobby = seatRoom(t, { createRoom: (c, name, id) => newLobby(c, id, name), join: (l, name, id) => joinLobby(l, id, name) });
+          const lobby = seatRoom(t, { createRoom: (c, name, id) => newLobby(c, id, name), join: (l, name, id) => joinLobby(l, id, name), configure: (l) => configure(l, t.b) });
           this.record = { lobby, game: null, gameNo: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
