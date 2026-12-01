@@ -1,0 +1,11 @@
+{
+  "setup": false,
+  "options": [
+    {"key":"mode","label":"Game","type":"choice","default":"pepper","choices":[{"value":"pepper","label":"Pepper"},{"value":"pest","label":"Pest Poker"},{"value":"hs","label":"Hogshit"}],"help":"Pepper seats 3 to 6 pigs, Pest Poker 3 to 6, Hogshit 3 to 10."},
+    {"key":"royal","label":"Royal variant","type":"toggle","default":false,"help":"Royal pests, a penalty pile, the joker and the blank.","when":{"mode":"pest"}},
+    {"key":"loseAt","label":"Pests to lose","type":"choice","default":4,"choices":[{"value":4,"label":"4 of a kind"},{"value":3,"label":"3 of a kind (quick)"}],"help":"The rulebook says four of a kind.","when":{"mode":"pest"}},
+    {"key":"standard","label":"Standard","type":"toggle","default":false,"help":"Aces, 2s, 3s in seat order instead of the leader naming the rank.","when":{"mode":"hs"}},
+    {"key":"jokers","label":"Jokers","type":"toggle","default":false,"help":"Two jokers per deck, wild for any claim.","when":{"mode":"hs"}},
+    {"key":"twoDecks","label":"Two decks","type":"toggle","default":false,"help":"104 cards for big tables.","when":{"mode":"hs"}}
+  ]
+}

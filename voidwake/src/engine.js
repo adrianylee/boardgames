@@ -59,7 +59,8 @@ function start(s, id) {
     setup = fits[Math.floor(rand(s) * fits.length)].id;
   }
   // Seats are shuffled so turn order is random; the initiative is drawn inside the game.
-  s.players.forEach((p, i) => { p.color = i; });
+  const used = new Set(s.players.map((p) => p.color));
+  for (const p of s.players) if (p.color === undefined) { let c = 0; while (used.has(c)) c++; used.add(c); p.color = c; }
   s.players = shuffle(s, s.players);
   const pool = {
     leaders: s.opts.leaders === "off" ? [] : s.opts.leaders === "base" ? BASE_LEADERS : [...BASE_LEADERS, ...PACK_LEADERS],
@@ -164,7 +165,7 @@ export function view(s, id, online = []) {
   const you = seatOf(s, id), g = s.game;
   const base = {
     code: s.code, phase: s.phase, host: seatOf(s, s.host), you, opts: s.opts, seq: s.seq,
-    players: s.players.map((p, i) => { const c = s.phase === "lobby" ? i : p.color ?? i; return { name: p.name, bot: p.bot, online: p.bot || online.includes(p.id), color: COLORS[c], colorName: COLOR_NAMES[c] }; }),
+    players: s.players.map((p, i) => { const c = p.color ?? i; return { name: p.name, bot: p.bot, online: p.bot || online.includes(p.id), color: COLORS[c], colorName: COLOR_NAMES[c] }; }),
     setups: SETUPS.map((x) => ({ id: x.id, name: x.name, players: x.players, expert: !!x.expert, out: x.out })),
     minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS, log: s.log.slice(-20),
   };

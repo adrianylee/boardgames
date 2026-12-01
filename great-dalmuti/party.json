@@ -1,0 +1,10 @@
+{
+  "setup": false,
+  "options": [
+    {"key":"stripped","label":"Stripped deck","type":"toggle","default":true,"help":"Four players drop the Peasants and Stonecutters (57 cards). Five drop the Peasants (68 cards). No effect with six or more."},
+    {"key":"firstRevolution","label":"First deal revolution","type":"toggle","default":false,"help":"No taxes on the first hand. A Greater Peon with both Jesters can still call a greater revolution."},
+    {"key":"scoring","label":"Scoring","type":"toggle","default":true,"help":"After each hand, 1 point for every player you beat going out. Highest total wins."},
+    {"key":"hands","label":"Hands to play","type":"choice","default":5,"choices":[{"value":3,"label":"3"},{"value":5,"label":"5"},{"value":10,"label":"10"},{"value":15,"label":"15"},{"value":20,"label":"20"}],"help":"The game ends after this many hands.","when":{"scoring":true}},
+    {"key":"exchange","label":"Merchant exchange","type":"toggle","default":false,"help":"Six or more players: during taxes the highest Merchant may swap one card, blind, with another Merchant."}
+  ]
+}

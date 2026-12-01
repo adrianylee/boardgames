@@ -56,11 +56,21 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
+    this.autoStart();
     trackResult(this.record, () => result(this.room.game));
     await this.ctx.storage.put('room', this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put('room', this.record);
     await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  // The lobby's Start is the only Start: once every person on the roster has the table open, the host starts the game (a pair first gets a bot to fill the third seat).
+  autoStart() {
+    const room = this.room, party = this.record.party, online = this.online();
+    if (!party?.auto || room.phase !== 'lobby' || !room.seats.every((s) => s.bot || online.has(s.id))) return;
+    const next = structuredClone(room);
+    try { handle(next, next.host, { type: 'fill-bots' }); handle(next, next.host, { type: 'start' }); } catch { return; }
+    this.record.room = next;
+    this.planBot(next.events);
   }
   // Bots wait while nobody watches, and for the last events to play out on screen.
   planBot(fresh = []) {
@@ -95,7 +105,7 @@ export class Room {
       }
       if (action === 'party') {
         const t = await req.json();
-        if (!this.record) this.record = { room: partyRoom(t.c, t.r, t.b), sessions: {}, emptyAt: Date.now(), botAt: null, quick: false, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { room: partyRoom(t.c, t.r, t.b, t.o), sessions: {}, emptyAt: Date.now(), botAt: null, quick: false, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
         if (!this.room.seats.some((s) => s.id === t.you)) return json({ error: 'You are not seated in this game.' }, 403);
         const res = await this.seat(t.you);
