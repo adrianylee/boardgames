@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Room } from './room.js';
 import { CLOSE_FATAL, ERR, PING, PONG } from './protocol.js';
-import { seatRoster, isStranger, track, flush, configure, autoStart } from '../party.js';
+import { seatRoster, seatLateTicket, isStranger, track, flush, configure, autoStart } from '../party.js';
 
 const KEY = 'room';
 const PARTY = 'party';
@@ -75,6 +75,10 @@ export class TableRoom extends DurableObject {
       this.ctx.storage.put(PARTY, this.party);
     }
     if (this.party?.m !== ticket.m) return null;
+    if (!this.party.ids.includes(ticket.you)) {
+      const no = seatLateTicket(this.room, this.party, ticket);
+      if (no) return { error: no };
+    }
     const seat = this.room.seats[this.party.ids.indexOf(ticket.you)];
     if (seat?.kind !== 'human' || seat.left) return { error: 'You are not seated in this game.' };
     this.persist();

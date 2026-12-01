@@ -2,7 +2,7 @@ import { displayName, InputError } from './protocol.js';
 
 export const SEAT_LIMIT = 8;
 const CHAT_LIMIT = 100;
-const COLOR_COUNT = 8;
+export const COLOR_COUNT = 8;
 
 export function joinRoom(room, tokenHash, name) {
   const existing = room.players.find(player => player.tokenHash === tokenHash);

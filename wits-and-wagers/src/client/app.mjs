@@ -438,12 +438,26 @@ function updateWeightLabels(form, group) {
   }
 }
 
+// A player who cannot change the settings sees the host's current values.
+function showSettings(form, settings) {
+  for (const name of ['rounds', 'guessSeconds', 'betSeconds', 'questionChoices']) form.elements[name].value = settings[name];
+  form.elements.autoRounds.checked = settings.autoRounds;
+  form.elements.pvp.checked = settings.pvp;
+  for (const group of ['categories', 'difficulties']) {
+    for (const [key, value] of Object.entries(settings[group])) form.elements[`${group}.${key}`].value = value;
+    updateWeightLabels(form, group);
+  }
+}
+
 function updateLobby() {
   renderColors();
   document.querySelector('#pvp-note').hidden = !state.settings.pvp;
   const start = document.querySelector('#start');
-  if (!start) return;
   const form = document.querySelector('#settings');
+  if (!start) {
+    if (form) showSettings(form, state.settings);
+    return;
+  }
   if (form.elements.autoRounds.checked) form.elements.rounds.value = Math.max(2, 2 * state.players.filter((p) => !p.left).length);
   updateWeightLabels(form, 'categories');
   updateWeightLabels(form, 'difficulties');

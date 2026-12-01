@@ -127,7 +127,7 @@ export function lobby(s) {
   return `<section class="lobby panel"><h1>Room ${s.code}</h1><p>Share the room code or invite link to bring players to the table.</p>
     <button data-action="invite">Copy invite link</button>
     <fieldset class="lobby-colors"><legend>Choose your chip color</legend><div id="colors" class="colors"></div><p id="color-note" class="muted"></p></fieldset>
-    ${host ? `<form id="settings"><fieldset><legend>Game settings</legend><div class="settings-fields">
+    <form id="settings"><fieldset class="settings-lock" ${host ? '' : 'disabled'} style="border:0;padding:0;margin:0;min-width:0"><fieldset><legend>Game settings${host ? '' : ' (the host sets these)'}</legend><div class="settings-fields">
       <label>Rounds <input name="rounds" type="number" min="1" max="60" required value="${s.settings.rounds}"></label>
       <label>Guess seconds <input name="guessSeconds" type="number" min="15" max="180" required value="${s.settings.guessSeconds}"></label>
       <label>Bet seconds <input name="betSeconds" type="number" min="15" max="180" required value="${s.settings.betSeconds}"></label>
@@ -136,7 +136,8 @@ export function lobby(s) {
       <label class="auto-rounds"><input name="pvp" type="checkbox" aria-describedby="pvp-note" ${s.settings.pvp ? 'checked' : ''}> PVP brawl for the betting mats</label></fieldset>
       <p class="muted">Adjust relative weights. Percentages are targets; the table still gets a variety of choices.</p>
       ${weightFields(s.settings, 'categories', 'Question mix')}${weightFields(s.settings, 'difficulties', 'Difficulty mix')}
-      <button>Save settings</button></form>
+      </fieldset></form>
+    ${host ? `<button form="settings">Save settings</button>
       <button class="primary" id="start" data-action="start">Start game</button><p id="lobby-status" class="muted"></p>` : '<p>Waiting for the host to start.</p>'}
       <p id="pvp-note" class="pvp-note" ${s.settings.pvp ? '' : 'hidden'}><b>PVP is on.</b> Your one worker carries your chips to the mats and brawls for a spot. Each betting round opens with 5 seconds to load chips, and every player starts in a random bay.
       WASD moves, left click punches, and right click pings a target every player sees. Grab a bolt to sprint, a red fist for 3 stunning punches, or a blue freeze gun that left click fires at the cursor.</p>

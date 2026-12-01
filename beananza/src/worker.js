@@ -3,7 +3,7 @@ export function playerColor(players,random=Math.random){const free=PLAYER_COLORS
 import { tableAction, continueAutoTurn, tidyControls, settleVotes, majority, SKIP_DELAY_MS } from './table-controls.js';
 import { RULESET, NUDGE_COOLDOWN_MS } from '../public/rules.js';
 import { act, newGame, settingsValid, viewGame, requireThat, result } from './engine.js';
-import { verify, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatLate, trackResult, flushResults } from '../../shared/party/server.js';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const hex=bytes=>[...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -19,7 +19,7 @@ async function body(request) { const raw=await request.text();requireThat(raw.le
 function originAllowed(request) { const origin=request.headers.get('Origin');return !origin||origin===new URL(request.url).origin; }
 export function chooseStartingPlayer(count,rng=random){return Math.floor(rng()*count);}
 function beginGame(next) {
-  next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.votes=null;next.autoTurn=null;next.reminder=null;next.celebration=null;next.marketKept=[];
+  next.game=newGame(next.players,next.settings,chooseStartingPlayer(next.players.length),random);next.game.id=crypto.randomUUID();next.game.startedAt=Date.now();next.players.forEach(q=>q.inLobby=false);next.started=true;next.votes=null;next.autoTurn=null;next.reminder=null;next.celebration=null;next.marketKept=[];
 }
 // Table settings and bean colours chosen in the hub lobby (ticket.o, ticket.r[i].c); more than five players need the expansion.
 export function partyTable(t) {
@@ -29,6 +29,14 @@ export function partyTable(t) {
   for(const p of t.r)players.push({id:p.p,name:p.n,color:PLAYER_COLORS.includes(p.c?.color)&&!players.some(q=>q.color===p.c.color)?p.c.color:null,tokenHash:'',ready:false,recent:[]});
   for(const p of players)p.color??=playerColor(players);
   return {settings,players};
+}
+// A setup table has no empty seats: each latecomer takes the next seat, and six or more players always need the expansion.
+export const partyOpen=room=>!room.started;
+export function partyJoin(room,name,id) {
+  requireThat(room.players.length<7,'This table is full.');
+  room.players.push({id,name,color:playerColor(room.players),tokenHash:'',ready:false,recent:[]});
+  room.settings.seats=room.players.length;if(room.settings.seats>5)room.settings.mode='expanded';
+  room.players.forEach(q=>q.ready=false);
 }
 export function roomCode() {
   let code='';
@@ -85,7 +93,7 @@ export class BeanRoom {
   async save(next,exclude=null) {
     tidyControls(next);for(const p of next.players)if(!p.color)p.color=playerColor(next.players);
     next.updated=Date.now();
-    if(next.party)trackResult({party:next.party,state:next.game},result);
+    if(next.party)trackResult({party:next.party,state:next},s=>result(s.game),{join:partyJoin,open:partyOpen});
     await this.ctx.storage.put('room',next);this.room=next;
     if(next.party){await flushResults(next,this.env);await this.ctx.storage.put('room',next);}
     await this.syncPresence(exclude);
@@ -148,7 +156,7 @@ export class BeanRoom {
     return false;
   }
   public(pid,online=this.onlinePlayers()) {
-    return {serverNow:Date.now(),skipEligibleAt:this.room.turnClock?this.room.turnClock.startedAt+SKIP_DELAY_MS:null,reminderEligibleAt:(this.room.reminderTimes?.[pid]??0)+NUDGE_COOLDOWN_MS,voteSequence:this.room.voteSequence??0,code:this.room.code,revision:this.room.revision,host:this.room.host,you:pid,settings:this.room.settings,passwordProtected:!!this.room.passwordHash,
+    return {serverNow:Date.now(),skipEligibleAt:this.room.turnClock?this.room.turnClock.startedAt+SKIP_DELAY_MS:null,reminderEligibleAt:(this.room.reminderTimes?.[pid]??0)+NUDGE_COOLDOWN_MS,voteSequence:this.room.voteSequence??0,code:this.room.code,revision:this.room.revision,host:this.room.host,you:pid,settings:this.room.settings,lobbyTable:!!this.room.party,passwordProtected:!!this.room.passwordHash,
       players:this.room.players.map(p=>({id:p.id,name:p.name,color:p.color,inLobby:p.inLobby??false,slogan:p.slogan??'',ready:p.ready,online:online.has(p.id)})),
       game:this.room.players.find(p=>p.id===pid)?.inLobby?null:viewGame(this.room.game,pid),waitingForResults:this.room.game?.phase==='finished'?this.room.players.filter(p=>!p.inLobby).map(p=>p.name):[],marketKept:this.room.marketKept??[],votes:this.room.votes??{skip:[],draw:[]},autoTurn:this.room.autoTurn??null,majority:majority(online.size),reminder:this.room.reminder?.to===pid?this.room.reminder:null,celebration:this.room.celebration??null,chat:this.room.chat};
   }
@@ -182,8 +190,12 @@ export class BeanRoom {
             await this.save({code:t.c,host:t.r[0].p,revision:1,settings,players,salt:secret(),passwordHash:null,game:null,chat:[],party:{m:t.m,g:t.g,auto:t.a!==false,seq:0,reported:false,outbox:[]}});
           }
           if(this.room.party?.m!==t.m)return json({error:'That room code is busy. Return to the lobby and start again.'},409);
-          if(!this.room.players.some(p=>p.id===t.you))return json({error:'You are not seated in this game.'},403);
           const token=secret(),next=structuredClone(this.room);
+          if(!next.players.some(p=>p.id===t.you)) {
+            const no=seatLate({party:next.party,state:next},t,{join:partyJoin,open:partyOpen});
+            if(no)return json({error:no},403);
+            next.revision++;
+          }
           next.players.find(p=>p.id===t.you).tokenHash=await digest(token);
           await this.save(next);
           return json({code:next.code,token,state:this.public(t.you)});
@@ -243,8 +255,10 @@ export class BeanRoom {
         } else if(action.type==='settings') {
           requireThat(p.id===next.host&&!next.game,'Only the host can change lobby settings before the game.');
           settingsValid(action.settings);
-          requireThat(action.settings.seats>=next.players.length,'Kick players before reducing the lobby size below the number seated.');
-          next.settings={ruleset:RULESET,mode:action.settings.mode,seats:action.settings.seats};next.players.forEach(q=>q.ready=false);
+          const seats=next.party?next.players.length:action.settings.seats;
+          requireThat(seats>=next.players.length,'Kick players before reducing the lobby size below the number seated.');
+          if(next.party)settingsValid({...action.settings,seats});
+          next.settings={ruleset:RULESET,mode:action.settings.mode,seats};next.players.forEach(q=>q.ready=false);
         } else if(action.type==='ready') {
           requireThat(!next.game||next.game.phase==='finished'&&me.inLobby,'Game already started.');me.ready=Boolean(action.ready);
         } else if(action.type==='start') {

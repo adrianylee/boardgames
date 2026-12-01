@@ -44,7 +44,7 @@ test('a ticket seats the roster with the party host first, and only ticket holde
   const room = seatTicket(undefined, ticket('guest'), 'guest-hash');
   assert.deepEqual(room.players.map(p => [p.id, p.name, p.color]), [['host', 'Ada', 0], ['guest', 'Grace', 1], ['third', 'Edsger', 2]]);
   assert.deepEqual(joinRoom(room, 'guest-hash'), { player: room.players[1], joined: false });
-  assert.throws(() => seatTicket(room, ticket('stranger'), 'x'), /not seated/);
+  assert.throws(() => seatTicket(room, ticket('stranger'), 'x'), /already started/);
   assert.throws(() => seatTicket(room, ticket('host', { m: 'match-2' }), 'x'), /busy/);
 });
 

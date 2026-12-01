@@ -1,9 +1,9 @@
 // Party lobby glue for this table (shared/party/README.md): seats a room from a hub ticket, starts it on the lobby's
 // single Start and reports each finished match to the hub.
-import { verify, seatRoom, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
 import { result } from './game/engine.ts';
 import { defaultRoomSettings, gameCommand, readSettings } from './worker/game-commands.ts';
-import { SEAT_LIMIT } from './worker/lobby.js';
+import { COLOR_COUNT, SEAT_LIMIT } from './worker/lobby.js';
 import { json, ROOM_ID, tokenHash } from './worker/protocol.js';
 
 export const PARTY_SEAT = '/api/party/seat';
@@ -48,6 +48,15 @@ function applyLobbySettings(table, o, roster) {
   roster.forEach((entry, i) => { if (Number.isInteger(entry.c?.color)) table.players[i].color = entry.c.color; });
 }
 
+// The same seat the in-game lobby gives: the first board colour nobody has taken.
+function partyJoin(table, name, id) {
+  if (table.players.length >= SEAT_LIMIT) throw new SeatError('This room is full.', 403);
+  const used = new Set(table.players.map(entry => entry.color));
+  table.players.push(seat(name, id, Array.from({ length: COLOR_COUNT }, (_, index) => index).find(index => !used.has(index))));
+}
+
+const setupState = room => ({ ...room, phase: room.game ? 'game' : 'lobby', host: room.players[0].id });
+
 /** Returns the room this ticket seats, built from the roster the first time, with the ticket holder's credential set. */
 export function seatTicket(room, ticket, hash) {
   if (!room) {
@@ -60,8 +69,14 @@ export function seatTicket(room, ticket, hash) {
     room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
   }
   if (room.party?.m !== ticket.m) throw new SeatError('That room code is busy. Return to the lobby and start again.', 409);
+  if (!room.players.some(candidate => candidate.id === ticket.you)) {
+    const no = seatLate({ party: room.party, state: setupState(room) }, ticket, { join: partyJoin });
+    if (no) throw new SeatError(no, 403);
+    const color = ticket.r.find(entry => entry.p === ticket.you)?.c?.color;
+    const mine = room.players.at(-1);
+    if (Number.isInteger(color) && !room.players.some(entry => entry.color === color)) mine.color = color;
+  }
   const player = room.players.find(candidate => candidate.id === ticket.you);
-  if (!player) throw new SeatError('You are not seated in this game.', 403);
   player.tokenHash = hash;
   return room;
 }
@@ -69,7 +84,7 @@ export function seatTicket(room, ticket, hash) {
 /** Call after every room change. Returns true when the lobby's Start began a game. */
 export function partyStep(room, online) {
   if (!room.party) return false;
-  const state = { ...room, phase: room.game ? 'game' : 'lobby', host: room.players[0].id };
+  const state = setupState(room);
   const record = { party: room.party, state };
   autoStart(record, [...online], (next, host, action) => gameCommand(next, host, action, Math.random, online));
   const started = record.state !== state;
@@ -77,7 +92,7 @@ export function partyStep(room, online) {
     room.game = record.state.game;
     room.players = record.state.players;
   }
-  trackResult({ party: room.party, state: room.game }, game => game && result(game));
+  trackResult(record, ({ game }) => game && result(game), { join: partyJoin });
   return started;
 }
 
