@@ -1,0 +1,7 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "salt", "label": "Extra Salt", "type": "toggle", "default": false, "help": "Adds the Extra Salt cards: trios, new duos and the starfish." },
+    { "key": "pepper", "label": "Extra Pepper", "type": "toggle", "default": false, "help": "Adds a round event that applies to everyone and is awarded after scoring." }
+  ]
+}
