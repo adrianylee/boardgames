@@ -1,0 +1,13 @@
+{
+  "name": "the-gang-table",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node sync-engine.mjs",
+    "dev": "node sync-engine.mjs && node local-server.mjs --port 8958",
+    "dev:cloudflare": "node sync-engine.mjs && wrangler dev --port 8958",
+    "test": "node --test test/*.test.js",
+    "deploy": "node sync-engine.mjs && wrangler deploy"
+  },
+  "devDependencies": {"wrangler": "^4.162.0"}
+}

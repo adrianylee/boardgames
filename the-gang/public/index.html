@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Gang: Night Shift</title>
+<meta name="description" content="A private online table for The Gang, the cooperative poker heist for 3 to 10 players, run from a night-shift security control room.">
+<meta name="theme-color" content="#04070a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+<header class="banner" id="banner">
+  <div class="bgroup">
+    <a class="brand" href="/" aria-label="The Gang: Night Shift, home"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="5" width="28" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="16" cy="16" r="2" fill="currentColor"/><circle cx="26" cy="9" r="1.6" fill="#ff3b3b"/></svg><b>THE GANG<span>: NIGHT SHIFT</span></b></a>
+    <span class="room" id="roomPill" hidden><span class="dotsep" aria-hidden="true">·</span><span class="conn" id="conn" data-state="wait" title="Connecting"></span><span id="roomCode"></span></span>
+  </div>
+  <nav class="tools" aria-label="Room tools">
+    <button class="btn sm cy copy" id="copyInvite" type="button" title="Copy invite link" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>COPY INVITE LINK</span></button>
+    <div class="menuwrap" id="gearWrap" hidden>
+      <button class="icon" id="gear" type="button" aria-label="Host options" title="Host options" aria-expanded="false" aria-controls="gearMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.3 2h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9L2 13.7v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg></button>
+      <div class="menu" id="gearMenu" hidden>
+        <b>HOST CONSOLE</b>
+        <button class="btn sm cy" id="gearSettings" type="button">VIEW SHIFT SETTINGS</button>
+        <button class="btn sm warn" id="gearRestart" type="button">NEW SHIFT · BACK TO LOBBY</button>
+        <small id="gearNote"></small>
+      </div>
+    </div>
+    <button class="icon" id="rulesBtn" type="button" aria-label="How to play" title="How to play"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.3 9.4a2.8 2.8 0 1 1 3.9 2.6c-.8.4-1.2 1-1.2 1.9v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.4" r="1.2" fill="currentColor"/></svg></button>
+    <button class="icon" id="leaveBtn" type="button" aria-label="Leave room" title="Leave room" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 16l-4-4 4-4M6 12h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </nav>
+</header>
+
+<main id="home" class="page" hidden>
+  <section class="entry">
+    <div class="pitch">
+      <p class="eyebrow">A PRIVATE TABLE FOR 3 TO 10 PLAYERS</p>
+      <h1 class="display">THE GANG<span>NIGHT SHIFT</span></h1>
+      <p class="lede">A cooperative poker heist. Nobody may say what they hold. Rank your hands with star keycards, reveal from weakest to strongest, and crack three vaults before three alarms.</p>
+      <div class="hero" aria-hidden="true">
+        <div class="hero-feed"><span class="hrec">REC</span><span class="hcam">CAM 00 · VAULT FLOOR</span>
+          <div class="hero-board"><span class="card"><b>K</b><i>♠</i></span><span class="card red"><b>Q</b><i>♥</i></span><span class="card"><b>9</b><i>♣</i></span><span class="card red"><b>9</b><i>♦</i></span><span class="ph"></span></div>
+        </div>
+        <div class="hero-keys"><span class="hk c1">1★</span><span class="hk c2">2★</span><span class="hk c3">3★</span><span class="hk c4">4★</span></div>
+      </div>
+    </div>
+    <div class="entry-card">
+      <div class="entry-tabs" id="entryTabs" role="tablist" aria-label="Room options">
+        <button id="tabCreate" role="tab" type="button" aria-controls="entryForm">CREATE ROOM</button>
+        <button id="tabJoin" role="tab" type="button" aria-controls="entryForm">JOIN ROOM</button>
+      </div>
+      <h2 class="invite-title" id="inviteTitle" hidden>JOIN THE CREW</h2>
+      <form id="entryForm" class="room-form" role="tabpanel" autocomplete="off" novalidate>
+        <div id="codeChip" class="code-chip" hidden><span>ROOM</span><b id="codeChipText"></b></div>
+        <label for="nameInput">YOUR NAME</label>
+        <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="e.g. Vega" required>
+        <div id="joinFields">
+          <label for="codeInput">ROOM CODE OR INVITE LINK</label>
+          <input id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+        </div>
+        <button class="btn big" id="entrySubmit" type="submit">CREATE ROOM</button>
+        <p class="entry-error" id="entryError" role="alert"></p>
+      </form>
+      <a class="quiet-link" id="newRoomLink" href="/" hidden>Start a new room instead</a>
+      <button class="quiet-link" id="resumeLink" type="button" hidden></button>
+      <a class="practice-link" href="/practice.html"><b>PRACTICE WITH AN AI CREW</b><small>Try a solo shift right now with 2 to 9 computer crew. Nothing to set up.</small></a>
+    </div>
+  </section>
+</main>
+
+<main id="lobby" class="page" hidden>
+  <section class="lobby-card">
+    <div class="lobby-head">
+      <div><p class="eyebrow">BRIEFING ROOM</p><h1 class="display small">THE GANG<span>NIGHT SHIFT</span></h1></div>
+      <div class="lobby-code"><span>ROOM</span><b id="lobbyCode"></b></div>
+    </div>
+    <div class="share"><input id="shareLink" readonly aria-label="Invite link"><button class="btn cy" id="copyShare" type="button">COPY INVITE</button></div>
+    <div class="lobby-grid">
+      <div class="panel">
+        <h2>ON CAMERA <small id="seatCount"></small></h2>
+        <ul class="seats" id="seats"></ul>
+      </div>
+      <div class="panel">
+        <h2>SHIFT SETTINGS <small id="settingsWho"></small></h2>
+        <div id="lobbySettings" class="lobby-settings"></div>
+        <div id="toolBox"></div>
+      </div>
+    </div>
+    <div id="lobbyRefusal" class="refusal" role="status"></div>
+    <p class="entry-error" id="lobbyError" role="alert"></p>
+    <div class="lobby-foot"><p class="note" id="lobbyNote"></p><button class="btn big" id="startBtn" type="button">START THE SHIFT</button></div>
+  </section>
+</main>
+
+<div id="game" hidden><div id="table"></div></div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/legal.js" data-game="The Gang" data-publisher="KOSMOS" data-buy="https://www.thamesandkosmos.com" defer></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
