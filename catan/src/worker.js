@@ -46,7 +46,19 @@ function joinLobby(lobby, id, name) {
   if (lobby.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken at this table.");
   lobby.players.push({ id, name, color: COLORS.find((c) => lobby.players.every((p) => p.color !== c)) });
 }
-const LOBBY = {
+// The lobby the hub's ticket describes: the host's options and each seat's colour pick. The table size follows the
+// roster (the 5-6 board is the only one that seats 5 or 6), so a roster that cannot start never gets built.
+export function partyLobby(t) {
+  const [host, ...rest] = t.r, lobby = newLobby(t.c, host.p, host.n), o = t.o ?? {};
+  for (const p of rest) joinLobby(lobby, p.p, p.n);
+  const big = t.r.length > 4, board = !o.seafarers && !big && !!o.fixedBoard;
+  lobby.opts = normalizeOpts({ seafarers: o.seafarers, ck: o.ck, players56: big, fixedBoard: board, target: o.target || null });
+  const used = new Set();
+  const want = t.r.map((m) => { const c = m.c?.color; return COLORS.includes(c) && !used.has(c) ? (used.add(c), c) : null; });
+  lobby.players.forEach((p, i) => { p.color = want[i] ?? COLORS.find((c) => !used.has(c) && used.add(c)); });
+  return lobby;
+}
+export const LOBBY = {
   color(r, id, a) {
     if (!COLORS.includes(a.color)) fail("Unknown colour.");
     if (r.lobby.players.some((p) => p.color === a.color && p.id !== id)) fail("That colour is taken.");
@@ -150,9 +162,7 @@ export class Room {
       if (action === "party") {
         const t = await req.json();
         if (!this.record) {
-          const [host, ...rest] = t.r, lobby = newLobby(t.c, host.p, host.n);
-          for (const p of rest) joinLobby(lobby, p.p, p.n);
-          this.record = { lobby, state: null, game: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+          this.record = { lobby: partyLobby(t), state: null, game: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (this.seatOf(t.you) < 0) return json({ error: "You are not seated in this game." }, 403);

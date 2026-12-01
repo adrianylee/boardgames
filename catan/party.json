@@ -1,0 +1,17 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "seafarers", "label": "Seafarers", "type": "toggle", "default": false, "help": "Ships, islands and the pirate, on a new random board every game." },
+    { "key": "ck", "label": "Cities & Knights", "type": "toggle", "default": false, "help": "Commodities, knights, barbarians and progress cards." },
+    { "key": "fixedBoard", "label": "Beginner board", "type": "toggle", "default": false, "help": "The printed starting layout. Base game with 2 to 4 players only; Seafarers and 5-6 players always use a random board." },
+    { "key": "target", "label": "Victory points", "type": "choice", "default": 0, "choices": [
+      { "value": 0, "label": "Standard for the mode" }, { "value": 8, "label": "8" }, { "value": 10, "label": "10" }, { "value": 12, "label": "12" }, { "value": 14, "label": "14" }, { "value": 16, "label": "16" }, { "value": 18, "label": "18" }, { "value": 20, "label": "20" }
+    ] }
+  ],
+  "cosmetics": [
+    { "key": "color", "label": "Colour", "type": "choice", "unique": true, "choices": [
+      { "value": "#d6392f", "label": "Red", "swatch": "#d6392f" }, { "value": "#2f6fd6", "label": "Blue", "swatch": "#2f6fd6" }, { "value": "#ee8f22", "label": "Orange", "swatch": "#ee8f22" },
+      { "value": "#f3efe4", "label": "White", "swatch": "#f3efe4" }, { "value": "#8a4fd0", "label": "Purple", "swatch": "#8a4fd0" }, { "value": "#7a4a2a", "label": "Brown", "swatch": "#7a4a2a" }
+    ] }
+  ]
+}
