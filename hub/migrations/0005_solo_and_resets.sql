@@ -1,5 +1,6 @@
 -- Solo results (Spot It time trial) need a third kind, and SQLite cannot change a CHECK constraint in place, so the
 -- results table is rebuilt with the same columns and data.
+-- keeps-data: every row is copied into results_next before the old results table is dropped.
 CREATE TABLE results_next (
   match_id TEXT NOT NULL REFERENCES matches(id),
   seq INTEGER NOT NULL,

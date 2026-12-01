@@ -177,6 +177,14 @@ sequenceDiagram
 - `hub/test/enrolled.test.js` checks every enrolled game's wiring and its single Start. `hub/scripts/e2e-games.mjs` runs a real lobby through any set of running games (`npm run dev -- <games>` starts just those).
 - **Adding a game:** write its `result()` with a test, run `node shared/party/enroll.mjs <folder>` (or wire the same pieces by hand for a custom worker), set the embed tag in its page, and add `"party": true` to its card. `shared/party/README.md` has the steps.
 
+## Your data and deploys
+
+Accounts, sessions and every leaderboard live in the D1 database `boardgames`, which is separate from the hub's code. Deploying the hub replaces its code and leaves the database alone. For example, the admin account created at 04:41 UTC on 1 December was still there after the hub redeployed at 04:45.
+
+- **Only migrations change the database,** and they only ever add tables and columns. `hub/test/data-safety.test.js` runs before every hub deploy (in the workflow and in `npm run deploy`) and fails if a migration drops or deletes anything without a `-- keeps-data:` note explaining how the rows survive. It also fails if the hub's database binding changes, which would point the hub at an empty database.
+- **Restore point.** Every hub deploy prints a Time Travel bookmark before applying migrations. If something ever goes wrong, `npx wrangler d1 time-travel restore boardgames --bookmark=<id>` puts the data back as it was. Cloudflare keeps this history automatically.
+- **Local development** uses its own local copy of the database and never touches production.
+
 ## Before the first deploy
 
 Done already:

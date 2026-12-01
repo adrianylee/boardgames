@@ -130,8 +130,13 @@ jobs:
             echo '::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the repository Actions secrets.'
             exit 1
           fi
-          # The hub's database changes go first, so new hub code never meets an old schema.
+          # The hub's database changes go first, so new hub code never meets an old schema. Deploying code never touches
+          # accounts or scores; only migrations change the database, and npm test (hub/test/data-safety.test.js) refuses
+          # any that would delete data. The restore point below is printed first so a bad migration can be undone with
+          # `wrangler d1 time-travel restore boardgames --bookmark=<id>`.
           if [ -f migrations/0001_init.sql ] && grep -q '"d1_databases"' wrangler.jsonc; then
+            echo "::notice::Database restore point before this deploy:"
+            npx wrangler d1 time-travel info boardgames
             npx wrangler d1 migrations apply boardgames --remote
           fi
           # wrangler runs each folder's own build.command (Vite games) before uploading.
