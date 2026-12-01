@@ -1,0 +1,6 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "traders", "label": "Traders expansion", "type": "toggle", "default": false, "help": "Adds Trader tiles and Goods Crates." }
+  ]
+}

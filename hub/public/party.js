@@ -288,6 +288,42 @@ async function renderStats() {
   } catch (err) { el.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
 }
 
+// ---------- game settings (the picked game's page) ----------
+// The host's options for the picked game and each player's own picks (colours, chips), set here before Start. The host
+// changes options; everyone sees them; anyone changes their own picks. Choice values go through their index, since a
+// choice may be a number or true/false.
+function settingsPanel(g) {
+  const p = party, host = p.you === p.host, opts = g.options ?? [], looks = g.cosmetics ?? [], val = p.options ?? {}, mine = p.cosmetics?.[p.you] ?? {};
+  const fitNote = fit(g, p.members.filter((m) => m.online).length);
+  const head = `<p class="settings-who">${host ? "You're the host: these settings start the game." : "Only the host changes these settings."}</p>`;
+  const shown = opts.filter((o) => !o.when || Object.entries(o.when).every(([k, v]) => val[k] === v));
+  const control = (o) => {
+    const off = host ? "" : "disabled", v = val[o.key];
+    if (o.type === "toggle") return `<input type="checkbox" data-opt="${esc(o.key)}" ${v ? "checked" : ""} ${off}>`;
+    if (o.type === "number") return `<input type="number" data-opt="${esc(o.key)}" value="${esc(v)}" ${o.min != null ? `min="${o.min}"` : ""} ${o.max != null ? `max="${o.max}"` : ""} step="${o.step ?? 1}" ${off}>`;
+    return `<select data-opt="${esc(o.key)}" ${off}>${o.choices.map((c, i) => `<option value="${i}" ${c.value === v ? "selected" : ""}>${esc(c.label)}</option>`).join("")}</select>`;
+  };
+  const taken = (c, value) => Object.entries(p.cosmetics ?? {}).some(([pid, picks]) => pid !== p.you && picks[c.key] === value);
+  const look = (c) => `<div class="setting look"><span>${esc(c.label)}</span><div class="chips">${c.choices.map((x, i) => { const used = c.unique && taken(c, x.value); return `<button type="button" class="chip${mine[c.key] === x.value ? " on" : ""}" data-cos="${esc(c.key)}" data-i="${i}" ${used ? "disabled" : ""} aria-pressed="${mine[c.key] === x.value}" title="${esc(x.label)}${used ? " (taken)" : ""}">${x.swatch ? `<i style="background:${esc(x.swatch)}"></i>` : ""}${esc(x.label)}</button>`; }).join("")}</div></div>`;
+  return `<section class="game-settings" aria-label="${esc(g.name)} settings">
+    <h3 class="board-title">Settings</h3>${head}
+    ${shown.length ? `<div class="settings-grid">${shown.map((o) => `<label class="setting"><span>${esc(o.label)}${o.help ? `<small>${esc(o.help)}</small>` : ""}</span>${control(o)}</label>`).join("")}</div>` : `<p class="muted">${esc(g.name)} has no options to choose.</p>`}
+    ${looks.length ? `<h4 class="mode-head">Your look</h4>${looks.map(look).join("")}` : ""}
+    ${fitNote.note ? `<p class="fit-note${fitNote.ok ? "" : " warn"}" role="status">${esc(fitNote.note)}</p>` : ""}
+  </section>`;
+}
+function wireSettings(g) {
+  for (const el of document.querySelectorAll("[data-opt]")) el.onchange = () => {
+    const o = g.options.find((x) => x.key === el.dataset.opt);
+    const value = o.type === "toggle" ? el.checked : o.type === "number" ? Number(el.value) : o.choices[Number(el.value)].value;
+    send({ type: "option", key: o.key, value });
+  };
+  for (const el of document.querySelectorAll("[data-cos]")) el.onclick = () => {
+    const c = g.cosmetics.find((x) => x.key === el.dataset.cos);
+    send({ type: "cosmetic", key: c.key, value: c.choices[Number(el.dataset.i)].value });
+  };
+}
+
 // ---------- game page (left column) ----------
 async function renderDetail() {
   const el = $("#detail"), g = games.get(view);
@@ -297,14 +333,16 @@ async function renderDetail() {
   const picked = party?.game === g.id;
   let action = "";
   const f = party ? fit(g, n) : null;
-  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? (g.setup ? "Picked for your lobby. Set it up from the lobby, then start it at the table." : "Picked for your lobby. Press Start in the lobby.") : "Picked for your lobby.") : "Your host picked this game.") : !host && g.party && me ? "You recommended this game. Your host sees it next to your name." : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
+  if (party) action = `${picked ? "" : `<p class="pick-note">${!host && g.party && me ? "You recommended this game. Your host sees it next to your name." : ""}</p>`}${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>
     <div class="detail-head"><div class="detail-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-960.jpg` : g.cover?.src ?? "")}" alt=""></div>
       <div><h2 class="name">${esc(g.name)}</h2><p class="tag">${esc(g.blurb)}</p><p class="kind">${esc(g.kind)} · ${esc(g.players)} players · ${esc(g.time)}</p>${action}</div></div>
+    ${party && picked ? settingsPanel(g) : ""}
     <h3 class="board-title">Rankings</h3><div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
   $("#board-signin")?.addEventListener("click", () => openAuth("in"));
+  wireSettings(g);
   if (!me) return;
   try {
     const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}`);
@@ -408,7 +446,7 @@ function renderLobby() {
     <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${friendButton(m, p)}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
     ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button><span class="seg" role="group" aria-label="Bot level">${["normal", "hard"].map((l) => `<button type="button" data-bot-level="${l}" aria-pressed="${(p.botLevel ?? "normal") === l}">${l === "hard" ? "Hard" : "Normal"}</button>`).join("")}</span></div>` : p.bots ? `<p class="muted">${p.bots} ${p.botLevel === "hard" ? "hard " : ""}bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
     <label class="playable-row"><input type="checkbox" id="playable" ${p.playable ? "checked" : ""}> <span>Playable games only <small>(for everyone here)</small></span></label>${p.playable ? `<p class="muted playable-count" role="status">${playableCount(online)} game${playableCount(online) === 1 ? " fits" : "s fit"} this lobby</p>` : ""}
-    <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
+    ${g ? `<a class="chosen" href="#game/${esc(g.id)}" title="Open ${esc(g.name)}: settings and rankings"><div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span><span class="chosen-note">Click to change settings</span></div></a>` : `<div class="chosen"><p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p></div>`}
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
     ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>${g?.setup ? `Set up ${esc(g.name)}` : `Start${g ? ` ${esc(g.name)}` : ""}`}</button>${g?.setup && f?.ok ? `<p class="pick-note">Everyone joins the table, where you choose ${esc(g.name)}${String.fromCharCode(39)}s options and press its Start.</p>` : ""}${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
     <button class="btn quiet block" id="leave" type="button">${host ? "Close lobby" : "Leave lobby"}</button></div>`;

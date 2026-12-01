@@ -53,3 +53,12 @@ test("each game's leaderboards are well formed", () => {
     for (const m of Object.keys(g.scoreModes ?? {})) assert.ok(ids.includes(m), `${g.id}: scoreModes.${m} names a board`);
   }
 });
+
+test("every lobby game's settings in the hub match its party.json", async () => {
+  const { partySettings } = await import("../scripts/game-options.mjs");
+  for (const g of games) {
+    const spec = partySettings(g.id) ?? { options: [], cosmetics: [] };
+    assert.deepEqual([g.options ?? [], g.cosmetics ?? []], [spec.options, spec.cosmetics], `${g.id}: rerun node scripts/game-options.mjs`);
+    if (spec.setup === false) assert.ok(!g.setup, `${g.id}: its party.json brings all setup into the hub, so it is not a setup game`);
+  }
+});

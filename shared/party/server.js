@@ -33,12 +33,15 @@ export async function verify(secret, token) {
 }
 
 // Builds a fresh room from a ticket roster: the first roster entry is the party host and therefore the table host.
-export function seatRoom(ticket, { createRoom, join, addBot }) {
+export function seatRoom(ticket, { createRoom, join, addBot, configure }) {
   const [host, ...rest] = ticket.r;
   const s = createRoom(ticket.c, host.n, host.p);
   for (const p of rest) join(s, p.n, p.p);
   // Bots the host added in the hub lobby: games that support bots seat them with their own add-bot action.
   for (let i = 0; addBot && i < (ticket.b ?? 0); i++) addBot(s);
+  // Settings chosen in the hub lobby: the host's options (ticket.o) and each player's own picks (ticket.r[i].c), applied
+  // by the game before it starts, so the table opens already set up. See shared/party/README.md, "Lobby settings".
+  configure?.(s, ticket.o ?? {}, ticket.r);
   return s;
 }
 

@@ -74,7 +74,7 @@
   {
     "id": "ra",
     "party": true,
-    "setup": true,
+    "options": [{"key":"traders","label":"Traders expansion","type":"toggle","default":false,"help":"Adds Trader tiles and Goods Crates."}],
     "name": "Ra",
     "kind": "Auction",
     "blurb": "Bid your sun disks for little living dioramas across three epochs of Egypt.",

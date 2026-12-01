@@ -2,7 +2,7 @@
 // and everyone on the roster gets a signed ticket that seats them in that game's own Worker. The host never changes;
 // if the host is gone for HOST_GRACE the party closes and someone makes a new one.
 import { sign, gameKey } from "../../shared/party/server.js";
-import { GAMES, fits } from "./games.js";
+import { GAMES, fits, validValue, resolveOptions, resolveCosmetics } from "./games.js";
 
 const HOST_GRACE = 30000;
 const TICKET_TTL = 12 * 3600 * 1000;
@@ -25,6 +25,7 @@ export class Party {
     const p = this.p, m = p.match;
     return JSON.stringify({ type: "state", state: {
       code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0, botLevel: p.botLevel ?? "normal", playable: !!p.playable,
+      ...this.settings(),
       members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid), rec: x.rec ?? null })),
       match: m && { game: m.game, over: m.over, roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
         vote: m.vote && { by: m.vote.by, yes: m.vote.yes.length, no: m.vote.no.length, need: this.majority(online), mine: m.vote.yes.includes(pid) ? true : m.vote.no.includes(pid) ? false : null } },
@@ -33,6 +34,13 @@ export class Party {
   broadcast() {
     const online = this.online();
     for (const w of this.ctx.getWebSockets()) try { w.send(this.frame(w.deserializeAttachment().pid, online)); } catch {}
+  }
+  // The picked game's settings as everyone sees them: the host's options and every member's own picks, resolved.
+  settings() {
+    const g = GAMES.get(this.p.game);
+    if (!g) return { options: {}, cosmetics: {} };
+    const picks = resolveCosmetics(g, this.p.members.map((m) => ({ pid: m.pid, picks: m.picks?.[g.id] })));
+    return { options: resolveOptions(g, this.p.opts?.[g.id]), cosmetics: Object.fromEntries(picks) };
   }
   majority(online) { return Math.floor(this.p.match.roster.filter((pid) => online.has(pid)).length / 2) + 1; }
 
@@ -120,14 +128,15 @@ export class Party {
         if (g.saves && roster.some((m) => !m.userId)) throw Error(`${g.name} saves progress, so everyone at the table needs an account. Guests can sign in or sit this one out.`);
         if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
         const id = crypto.randomUUID(), code = letters(4), now = Date.now();
-        const r = roster.map((m) => ({ p: m.pid, n: m.name }));
+        const { options, cosmetics } = this.settings();
+        const r = roster.map((m) => ({ p: m.pid, n: m.name, c: cosmetics[m.pid] ?? {} }));
         await this.env.DB.batch([
           this.env.DB.prepare("INSERT INTO matches (id, party, game, status, started_at) VALUES (?, ?, ?, 'live', ?)").bind(id, p.code, g.id, now),
           ...roster.map((m) => this.env.DB.prepare("INSERT INTO match_players (match_id, seat, user_id, name) VALUES (?, ?, ?, ?)").bind(id, m.pid, m.userId, m.userId ? m.name : "Guest")),
         ]);
         const tickets = {};
         const k = await gameKey(this.env.PARTY_SECRET, g.id);
-        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, b: bots, bl: p.botLevel ?? "normal", a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
+        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, b: bots, bl: p.botLevel ?? "normal", o: options, a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
         p.match = { id, game: g.id, roster: roster.map((m) => m.pid), tickets, over: false, vote: null };
       } else if (a.type === "lobby") {
         if (!p.match) return;
@@ -156,6 +165,19 @@ export class Party {
         if (n && p.game && !GAMES.get(p.game)?.bots) throw Error("Bots aren't supported for this game.");
         p.bots = n;
         if (a.level === "normal" || a.level === "hard") p.botLevel = a.level;
+      } else if (a.type === "option") {
+        // Host settings for the picked game, kept per game so switching back restores them.
+        if (!host) throw Error("Only the host changes the game's settings.");
+        if (p.match && !p.match.over) throw Error("Change settings between games.");
+        const g = GAMES.get(p.game), o = g?.options?.find((x) => x.key === a.key);
+        if (!o || !validValue(o, a.value)) throw Error("That setting isn't available.");
+        p.opts ??= {}; p.opts[g.id] = { ...p.opts[g.id], [o.key]: a.value };
+      } else if (a.type === "cosmetic") {
+        // Anyone at the lobby picks their own look; a unique pick (a colour) can't be taken twice.
+        const g = GAMES.get(p.game), c = g?.cosmetics?.find((x) => x.key === a.key), m = this.member(pid);
+        if (!c || !validValue(c, a.value) || !m) throw Error("That choice isn't available.");
+        if (c.unique && p.members.some((x) => x !== m && x.picks?.[g.id]?.[c.key] === a.value)) throw Error("Someone already picked that.");
+        m.picks ??= {}; m.picks[g.id] = { ...m.picks[g.id], [c.key]: a.value };
       } else if (a.type === "playable") {
         // A shared shelf filter: anyone in the lobby can turn it on or off, and it changes every member's shelf.
         p.playable = !!a.on;
