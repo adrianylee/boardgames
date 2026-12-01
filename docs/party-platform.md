@@ -27,9 +27,11 @@ flowchart LR
 
 ## What players see
 
-**Anyone (no account).** Opens the site and sees the shelf exactly as before. Clicking a card opens that game's page with its details. Rankings there are only shown to signed-in players. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does.
+**The header.** Left to right: the Extras dice, search, the player-count filter, then on the right a **Stats** link, the light/dark switch, and the player's **username** (opens Settings) or a **Sign in** button.
 
-**Signed-in player.** Can host lobbies, sees every game's leaderboard, and has Settings: personal record for every game, username, email, password, Google link.
+**Anyone (no account).** Sees the shelf exactly as before. Clicking a card opens that game's page. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does. Rankings and the Stats page ask them to sign in.
+
+**Signed-in player.** Can host lobbies, sees every game's leaderboard, and has a **Stats page** (games played, competitive win rate, and a line per game) and **Settings** (username and password).
 
 **Host.** Presses "Start a lobby" (right column), copies the invite link, waits for friends to appear in the member list, and clicks a card on the left to pick the game. The lobby panel then shows the game and either "Start <game>" or "Set up <game>" (see below). The host can remove people from the lobby.
 
@@ -37,16 +39,15 @@ flowchart LR
 
 ## Accounts, usernames and passwords
 
-There are two ways to have an account. Both give the same account; a player can use either or both.
+- **Sign in** and **Create account** are two tabs of one window. "Don't have an account? Create one" switches tabs.
+- **Usernames** are chosen by the player: 3 to 20 characters (letters, numbers, spaces, dots, dashes, underscores), and only one of each, ignoring capitals.
+- **Passwords** need at least 4 characters. The window suggests something easy to remember that isn't reused from another site. Passwords are never stored: the hub keeps a PBKDF2-SHA256 hash (100,000 rounds, a random salt per account).
+- **Forgot password?** asks for the username, the answer to "What is the Discord username of this site's creator?" (Twimposter, ignoring capitals and spaces) and a new password. A right answer sets the new password at once, signs that account out everywhere else and signs the player in. This is an honor system: anyone who knows the answer can reset any account, which suits private rooms among friends. The answer can be changed with a `RESET_ANSWER` setting on the hub.
+- **Settings** (the username button) changes the username at any time and the password (with the current one).
+- **Sessions** last 30 days in an HttpOnly cookie; the database keeps only a hash of the session token.
+- **Google sign-in** still exists but stays hidden unless a Google client is configured on the hub.
 
-- **Username and password.** Username is 3 to 20 characters (letters, numbers, spaces, dots, dashes, underscores), unique ignoring case. Password is at least 8 characters. Email is optional and only kept for future password recovery. Passwords are never stored: the hub stores a PBKDF2-SHA256 hash (100,000 rounds, random salt per account).
-- **Continue with Google.** One click. The hub uses Google's standard sign-in with PKCE, so it never sees the Google password. A new Google account gets a username made from the player's Google name, and Settings opens so they can change it. A password user can link Google from Settings. Google-only accounts have no password until they set one. This needs a Google Cloud client ID and secret on the hub; without them the button is hidden.
-
-Signing in creates a session that lasts 30 days, held in an HttpOnly cookie. The database keeps only a hash of the session token.
-
-**Changing a username** needs no password. It shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account's internal id, not the name. A game already in progress keeps the old name until the next game. A **password change** needs the current password, unless the account has none yet.
-
-**Not built yet:** "forgot password" emails. That needs an email provider (for example Resend). Until then a password user who forgets their password can only sign in with Google, if they linked it.
+A username change shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account, not the name. A game already in progress keeps the old name until the next game.
 
 ## Lobbies
 
@@ -101,6 +102,10 @@ The hub turns a report into stats with these rules:
 - Each leaderboard is per game, and per mode where a game has truly different modes.
   - **Versus boards** show each player's record (wins and losses) and win rate, ranked by win rate, then games played. In team games every member of the winning team gets a win.
   - **Co-op boards** show how many games each player has played and the furthest their team got, ranked by furthest, then games played.
+  - **Score column.** Games with open-ended money or points add one more figure on the same line: best coins (Beananza), best money (Wits & Wagers, Modern Art, Hot Streak), best score (Cliffhoof, Scrabble, The Estates, Tiny Towns, Featherfield, El Grande), best total (Long Shot), lowest score (No Thanks!, where low wins).
+  - **Cactus lifetime points.** Cactus counts every round as a game and adds up each player's round points (low is good). On the Stats page a player can reset only their own Cactus lifetime points, after an "Are you sure?" prompt; their wins and games played stay. Every other leaderboard is lifetime and can't be reset.
+  - **Spot It Time Trial.** One player races the standard 55-card deck (a wrong tap costs a 2-second lockout). Fastest times sit on a second "Time Trial" tab of the Spot It leaderboard, beside the regular Rankings tab. Spot It's card now reads 1 to 8 players.
+  - **Rounds as games.** Bomb Busters and The Crew count every mission played as one game.
 
 **What "furthest" means in each co-op game:**
 
@@ -119,7 +124,7 @@ The hub turns a report into stats with these rules:
 
 **Separate leaderboards by mode:** Wavelength (versus, co-op), Shadows in the Forest (team, solo), Catan (base, Seafarers, Cities & Knights, both), Spot It! (each mini-game), Porkerface (its three games), Last Call (Cards, Dice, Gilded Bid), Cryptid (advanced), Cryptobreak (three-player, laser), Ra (Traders), Beananza (expansion), Wits & Wagers (PvP).
 
-**Games that report more than once per sitting:** Cactus has no final round, so each finished round is one result. The Crew reports each mission attempt. Spot It! tournaments report each mini-game.
+**Games that report more than once per sitting:** Cactus has no final round, so each finished round is one result. The Crew and Bomb Busters report each mission. Spot It! tournaments report each mini-game.
 
 **Early endings that never count:** Spot It! stopped games, Quacks games ended early by vote, Dice Mogul 2 voted draws, Bomb Busters abandoned missions, Beananza agreed draws. (A Last Call round with no winner does count, with every player in second place.)
 

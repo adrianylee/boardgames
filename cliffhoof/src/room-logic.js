@@ -1,4 +1,4 @@
-import { createGame, applyAction, publicView, places, IllegalAction, MIN_PLAYERS, MAX_PLAYERS } from './rules.js';
+import { createGame, applyAction, publicView, places, score, IllegalAction, MIN_PLAYERS, MAX_PLAYERS } from './rules.js';
 
 export const PALETTE = ['#f5c518', '#f4f1e8', '#e5383b', '#3a3d44'];
 export const SKIP_AFTER_MS = 20_000;
@@ -45,7 +45,7 @@ export function partyRoom(code, ticket, now) {
 export function result(room) {
   if (room.phase !== 'over' || !room.game) return null;
   const place = places(room.game);
-  return { kind: 'versus', mode: null, sides: room.seats.map((s, i) => ({ players: [s.id], place: place[i] })) };
+  return { kind: 'versus', mode: null, sides: room.seats.map((s, i) => ({ players: [s.id], place: place[i] })), scores: Object.fromEntries(room.seats.map((s, i) => [s.id, score(room.game.players[i])])) };
 }
 
 export const seatOf = (room, token) => (typeof token === 'string' ? room.seats.findIndex((s) => s.token === token) : -1);

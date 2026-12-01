@@ -157,6 +157,7 @@ test("party result is null mid-game; at the end the lowest score takes 1st and t
   assert.equal(r.kind, "versus");
   assert.equal(r.mode, null);
   assert.deepEqual(r.sides.map((x) => x.players[0]), s.players.map((p) => p.id));
+  assert.deepEqual(r.scores, Object.fromEntries(s.players.map((p, i) => [p.id, rows[i].score])));
   s.result.winners.forEach((w) => assert.equal(r.sides[w].place, 1));
   r.sides.forEach((x, i) => assert.equal(x.place, 1 + rows.filter((o) => o.score < rows[i].score).length));
   act(s, "id0", { type: "start" }, rng);

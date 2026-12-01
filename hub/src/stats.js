@@ -3,22 +3,31 @@
 // people; any other seat is a bot. Guests are on the roster with no account, so they count as opponents but get no row.
 
 const ids = (v) => Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "string");
+const numbers = (o) => (o && typeof o === "object" ? Object.fromEntries(Object.entries(o).filter(([, v]) => Number.isFinite(v))) : {});
 
 export function parseResult(r) {
   const mode = r?.mode == null ? "standard" : String(r.mode).slice(0, 40);
   if (r?.kind === "versus" && Array.isArray(r.sides) && r.sides.length >= 2 && r.sides.every((s) => ids(s.players) && Number.isInteger(s.place) && s.place >= 1))
-    return { kind: "versus", mode, sides: r.sides.map((s) => ({ players: s.players, place: s.place })) };
+    return { kind: "versus", mode, sides: r.sides.map((s) => ({ players: s.players, place: s.place })), scores: numbers(r.scores) };
   if (r?.kind === "coop" && ids(r.players) && typeof r.success === "boolean")
     return { kind: "coop", mode, players: r.players, success: r.success, reached: Math.max(0, Math.round(Number(r.reached) || 0)), unit: String(r.unit ?? "points").slice(0, 20), goal: Number(r.goal) || 0, of: Number(r.of) || 0 };
+  if (r?.kind === "solo" && ids(r.players) && r.players.length === 1 && Number.isFinite(r.seconds) && r.seconds >= 0)
+    return { kind: "solo", mode, players: r.players, seconds: Math.round(r.seconds * 10) / 10 };
   throw Error("Malformed result.");
 }
 
 // roster: Map of seat id -> account id (null for a guest). Returns one { userId, won, score, unit } per account that
-// counts; score and unit are the team's progress in a co-op game and null in a versus one.
+// counts. score is the team's progress in a co-op game, the player's final money or points in a versus game that
+// reports them, and the time in a solo run.
 // Versus: a seat counts only if at least one person (account or guest) sits on another side. Wins against bots alone
-// never count. First place, shared or not, is a win. Co-op: counts when at least two people played together.
+// never count. First place, shared or not, is a win. Co-op: counts when at least two people played together. Solo:
+// a timed run against the clock counts for its one player.
 export function outcomes(result, roster) {
   const person = (id) => roster.has(id);
+  if (result.kind === "solo") {
+    const userId = roster.get(result.players[0]);
+    return userId ? [{ userId, won: true, score: result.seconds, unit: "seconds" }] : [];
+  }
   if (result.kind === "coop") {
     const people = result.players.filter(person);
     if (people.length < 2) return [];
@@ -28,14 +37,29 @@ export function outcomes(result, roster) {
   result.sides.forEach((side, i) => {
     const opponents = result.sides.some((other, j) => j !== i && other.players.some(person));
     if (!opponents) return;
-    for (const id of side.players) if (roster.get(id)) out.push({ userId: roster.get(id), won: side.place === 1, score: null, unit: null });
+    for (const id of side.players) if (roster.get(id)) out.push({ userId: roster.get(id), won: side.place === 1, score: result.scores?.[id] ?? null, unit: null });
   });
   return out;
 }
 
-// Leaderboard order. Versus: win rate, then games played. Co-op: furthest reached, then games played.
+// How a game's per-player score shows on its board, from "score" (or "scoreModes"[mode]) on its games.json card:
+// { label, agg: "max" | "min" | "sum", format?, resettable? }. Co-op boards always show the furthest reached.
+export function scoreDef(game, mode) {
+  return game?.scoreModes?.[mode] ?? game?.score ?? null;
+}
+
+// The figure for one leaderboard row, from the row's aggregates: high (MAX), low (MIN) and since (SUM after the
+// player's own reset, for resettable totals).
+export function pickBest(row, def) {
+  if (row.kind === "coop") return row.high;
+  if (row.kind === "solo") return row.low;
+  if (!def) return null;
+  return { max: row.high, min: row.low, sum: row.since ?? 0 }[def.agg] ?? null;
+}
+
+// Leaderboard order. Versus: win rate, then games played. Co-op: furthest reached, then games played. Solo: fastest.
 export function rank(rows) {
-  const key = (r) => (r.kind === "coop" ? [r.best ?? 0, r.played] : [r.played ? r.wins / r.played : 0, r.played]);
+  const key = (r) => (r.kind === "coop" ? [r.best ?? 0, r.played] : r.kind === "solo" ? [-(r.best ?? Infinity), r.played] : [r.played ? r.wins / r.played : 0, r.played]);
   return [...rows].sort((a, b) => {
     const [x1, x2] = key(a), [y1, y2] = key(b);
     return y1 - x1 || y2 - x2 || String(a.username ?? "").localeCompare(String(b.username ?? ""));

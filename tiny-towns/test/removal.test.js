@@ -206,6 +206,7 @@ test('result is null mid-game, then follows the final ranking with a seat that l
   assert.equal(r.mode, null);
   assert.deepEqual(r.sides.map(x => x.players[0]), end.result.ranking);
   assert.deepEqual(r.sides.at(-1), { players: ['c'], place: 3 });
+  assert.deepEqual(r.scores, Object.fromEntries(end.result.ranking.map(id => [id, end.result.scores[id].total])));
   for (const side of r.sides) assert.equal(side.place === 1, end.result.winners.includes(side.players[0]));
   const tied = structuredClone(end);
   tied.result.winners = ['a', 'b'];

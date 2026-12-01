@@ -281,5 +281,5 @@ export function viewGame(g,pid) {
 // An agreed draw ends the game with no ranking, so it reports nothing.
 export function result(g) {
   if(g?.phase!=='finished'||!g.ranking)return null;
-  return {kind:'versus',mode:g.mode==='base'?null:g.mode,sides:g.ranking.map((r,i)=>({players:[r.id],place:i+1}))};
+  return {kind:'versus',mode:g.mode==='base'?null:g.mode,sides:g.ranking.map((r,i)=>({players:[r.id],place:i+1})),scores:Object.fromEntries(g.ranking.map(r=>[r.id,r.score]))};
 }

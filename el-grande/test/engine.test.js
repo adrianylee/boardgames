@@ -264,6 +264,7 @@ test('result is null until the game ends, then the winners share 1st and the res
     const p = who(s, side.players[0]);
     assert.equal(side.place, 1 + s.players.filter(q => q.score > p.score).length);
     assert.equal(side.place === 1, s.winners.includes(p.id));
+    assert.equal(r.scores[p.id], p.score);
   }
   const tied = structuredClone(s);
   tied.players[0].score = tied.players[1].score = 999;

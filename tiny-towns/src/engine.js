@@ -1017,5 +1017,5 @@ export function assertInvariants(state) {
 export function result(s) {
   if (s?.phase !== 'ended') return null;
   const { ranking, winners } = s.result;
-  return { kind: 'versus', mode: null, sides: ranking.map((id, i) => ({ players: [id], place: winners.includes(id) ? 1 : i + 1 })) };
+  return { kind: 'versus', mode: null, sides: ranking.map((id, i) => ({ players: [id], place: winners.includes(id) ? 1 : i + 1 })), scores: Object.fromEntries(ranking.map(id => [id, s.result.scores[id].total])) };
 }

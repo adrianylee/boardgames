@@ -155,5 +155,5 @@ export function view(s, id, online = []) {
 export function result(s) {
   if (s.phase !== "over") return null;
   const rows = s.result.rows;
-  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: 1 + rows.filter((r) => r.score < rows[i].score).length })) };
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: 1 + rows.filter((r) => r.score < rows[i].score).length })), scores: Object.fromEntries(s.players.map((p, i) => [p.id, rows[i].score])) };
 }

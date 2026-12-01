@@ -16,7 +16,7 @@ test('result is null mid-game and follows the final ranking once the last deck p
   g=act(g,'p1',{type:'drawOne'});
   assert.equal(g.phase,'finished');
   const r=result(g);
-  assert.deepEqual(r,{kind:'versus',mode:null,sides:g.ranking.map((x,i)=>({players:[x.id],place:i+1}))});
+  assert.deepEqual(r,{kind:'versus',mode:null,sides:g.ranking.map((x,i)=>({players:[x.id],place:i+1})),scores:Object.fromEntries(g.players.map(p=>[p.id,p.coins.length]))});
   assert.deepEqual(r.sides.slice(0,2),[{players:['p3'],place:1},{players:['p0'],place:2}]);
   assert.equal(r.sides[0].players[0],g.winner);
 });

@@ -1,7 +1,7 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes, rank, statRows, foldStats } from "./stats.js";
+import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 export { Party } from "./party.js";
@@ -21,7 +21,7 @@ async function pbkdf2(password, saltHex) {
 const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)));
 
 function checkPassword(pw) {
-  if (typeof pw !== "string" || pw.length < 8 || pw.length > 200) throw Error("Use a password of at least 8 characters.");
+  if (typeof pw !== "string" || pw.length < 4 || pw.length > 200) throw Error("Use a password of at least 4 characters.");
 }
 function checkUsername(u) {
   const name = String(u ?? "").trim();
@@ -110,6 +110,22 @@ async function routes(req, env, url) {
     if (!u || (await pbkdf2(String(b.password ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Wrong username or password." }, 401);
     return json({ user: { id: u.id, username: u.username, email: u.email } }, 200, { "Set-Cookie": await startSession(env, req, u.id) });
   }
+  // Honor-system recovery for a site of private rooms: anyone who knows the site creator's Discord username can set a
+  // new password for any account. RESET_ANSWER overrides the built-in answer.
+  if (p === "/api/reset-password" && req.method === "POST") {
+    const b = await body();
+    const expected = String(env.RESET_ANSWER ?? "Twimposter").trim().toLowerCase();
+    if (String(b.answer ?? "").trim().toLowerCase() !== expected) return json({ error: "That isn't the right answer." }, 401);
+    const u = await env.DB.prepare("SELECT id, username, email FROM users WHERE username = ?").bind(String(b.username ?? "").trim()).first();
+    if (!u) return json({ error: "No account has that username." }, 404);
+    checkPassword(b.password);
+    const salt = newSalt();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE users SET pw_hash = ?, pw_salt = ? WHERE id = ?").bind(await pbkdf2(b.password, salt), salt, u.id),
+      env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(u.id),
+    ]);
+    return json({ user: { id: u.id, username: u.username, email: u.email } }, 200, { "Set-Cookie": await startSession(env, req, u.id) });
+  }
   if (p === "/api/logout" && req.method === "POST") {
     const token = cookie(req, "sid");
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha(token)).run();
@@ -167,15 +183,23 @@ async function routes(req, env, url) {
     return json({ user: await currentUser(env, req) });
   }
   if (p === "/api/stats/me") {
-    const { results } = await env.DB.prepare("SELECT game, mode, kind, SUM(won) AS wins, COUNT(*) AS played, MAX(score) AS best, MAX(unit) AS unit FROM results WHERE user_id = ? GROUP BY game, mode, kind ORDER BY game, mode").bind(user.id).all();
+    const { results } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game WHERE r.user_id = ? GROUP BY r.game, r.mode, r.kind ORDER BY r.game, r.mode").bind(user.id).all();
+    for (const r of results) r.best = pickBest(r, scoreDef(GAMES.get(r.game), r.mode));
     const { results: extra } = await env.DB.prepare("SELECT s.game, u.username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
     const mine = {};
     for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.username] ?? {};
     return json({ stats: results, extras: mine });
   }
+  if (p === "/api/stats/reset" && req.method === "POST") {
+    const game = String((await body()).game ?? "");
+    if (!GAMES.get(game)?.score?.resettable) return json({ error: "Only Cactus lifetime points can be reset." }, 400);
+    await env.DB.prepare("INSERT INTO stat_resets (user_id, game, reset_at) VALUES (?, ?, ?) ON CONFLICT (user_id, game) DO UPDATE SET reset_at = excluded.reset_at").bind(user.id, game, Date.now()).run();
+    return json({ ok: true });
+  }
   if (p === "/api/leaderboard") {
     const game = url.searchParams.get("game");
-    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS best, MAX(r.unit) AS unit FROM results r JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
+    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
+    for (const r of results) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
     const defs = GAMES.get(game)?.stats;
     const extras = defs ? foldStats((await env.DB.prepare("SELECT u.username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
     return json({ rows: rank(results), extras });

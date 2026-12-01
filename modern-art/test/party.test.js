@@ -9,7 +9,7 @@ test('party result ranks every collector by final money, ties sharing a place',(
  const s=createRoom('TEST','A','p0');join(s,'B','p1');join(s,'C','p2');join(s,'D','p3');assert.equal(result(s),null);
  act(s,'p0',{type:'start'});play(s);assert.equal(s.phase,'over');
  s.players.forEach((p,i)=>p.cash=[90,120,90,120][i]);s.winners=['p1','p3'];
- assert.deepEqual(result(s),{kind:'versus',mode:null,sides:[{players:['p0'],place:3},{players:['p1'],place:1},{players:['p2'],place:3},{players:['p3'],place:1}]});
+ assert.deepEqual(result(s),{kind:'versus',mode:null,sides:[{players:['p0'],place:3},{players:['p1'],place:1},{players:['p2'],place:3},{players:['p3'],place:1}],scores:{p0:90,p1:120,p2:90,p3:120}});
  act(s,'p0',{type:'restart'});assert.equal(result(s),null);
 });
 test('party seat builds the table from the roster, auto-starts, and reports the finished game once',async()=>{

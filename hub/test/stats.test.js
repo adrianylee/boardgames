@@ -78,3 +78,31 @@ test("game stats keep only declared keys, for accounts whose game counted", asyn
   ], defs);
   assert.deepEqual(folded, { ana: { stolen: 9, fastestWin: 400 } });
 });
+
+test("versus results carry each player's final score, and solo runs count for their one player", async () => {
+  const r = parseResult({ kind: "versus", sides: [{ players: ["a"], place: 1 }, { players: ["b"], place: 2 }], scores: { a: 120, b: 80, c: "x" } });
+  assert.deepEqual(outcomes(r, roster({ a: "u1", b: "u2" })).map((o) => [o.userId, o.won, o.score]), [["u1", true, 120], ["u2", false, 80]]);
+  const solo = parseResult({ kind: "solo", mode: "time-trial", players: ["a"], seconds: 83.46 });
+  assert.deepEqual(outcomes(solo, roster({ a: "u1" })), [{ userId: "u1", won: true, score: 83.5, unit: "seconds" }]);
+  assert.deepEqual(outcomes(solo, roster({ a: null })), [], "a guest's time is not recorded");
+  assert.throws(() => parseResult({ kind: "solo", players: ["a", "b"], seconds: 10 }), "a solo run has exactly one player");
+});
+
+test("each board shows the figure its game declares: best, lowest, a running total, furthest or fastest", async () => {
+  const { pickBest, scoreDef } = await import("../src/stats.js");
+  const row = { kind: "versus", high: 90, low: 12, since: 40 };
+  assert.equal(pickBest(row, { agg: "max" }), 90);
+  assert.equal(pickBest(row, { agg: "min" }), 12);
+  assert.equal(pickBest(row, { agg: "sum" }), 40, "Cactus lifetime points count only since the player's reset");
+  assert.equal(pickBest(row, null), null);
+  assert.equal(pickBest({ kind: "coop", high: 7, low: 1 }, null), 7);
+  assert.equal(pickBest({ kind: "solo", high: 99, low: 61.2 }, null), 61.2);
+  const spot = { scoreModes: { "time-trial": { agg: "min" } } };
+  assert.equal(scoreDef(spot, "time-trial").agg, "min");
+  assert.equal(scoreDef(spot, "tower"), null);
+});
+
+test("solo boards rank the fastest time first", () => {
+  const rows = [{ username: "a", kind: "solo", played: 5, best: 90 }, { username: "b", kind: "solo", played: 1, best: 62.5 }];
+  assert.deepEqual(rank(rows).map((r) => r.username), ["b", "a"]);
+});

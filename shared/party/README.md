@@ -18,6 +18,8 @@ The hub (`hub/`, Worker `boardgames`) owns accounts, lobbies and stats. Each gam
 { kind: "coop", mode: null, players: [seatId], success: true, reached: 9, goal: 8, of: 12 }
 ```
 
+A versus report may add `scores: { [seatId]: number }`, each player's final money or points; the game's `score` setting in `games.json` says how boards show it (`max` for best money, `min` for lowest score, `sum` for a running total such as Cactus lifetime points, which players can reset). A one-player timed run reports `{ kind: "solo", mode, players: [seatId], seconds }` and gets its own tab of fastest times (Spot It's Time Trial).
+
 `mode` separates leaderboards (for example Wavelength or Shadows in the Forest variants); `null` means "standard". Any seat that is not on the party roster is treated as a bot. A versus game counts for a player only if at least one person sits on another side. A co-op game counts when at least two people played.
 
 ## Extra stats (optional)

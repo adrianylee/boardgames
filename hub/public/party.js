@@ -8,12 +8,25 @@ const api = async (path, body) => {
   return data;
 };
 const pct = (w, n) => (n ? Math.round((100 * w) / n) + "%" : "–");
-// A game's own stat, formatted by its declaration in games.json; durations are whole seconds.
-const statValue = (s, v) => (v == null ? "–" : s.format === "duration" ? `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, "0")}` : Number(v).toLocaleString());
-// Versus rows show a win-loss record and a win rate; co-op rows show games played and the furthest the team got.
+// A figure formatted by its declaration in games.json; durations are seconds, shown with tenths when they have them.
+const statValue = (s, v) => {
+  if (v == null) return "–";
+  if (s.format !== "duration") return Number(v).toLocaleString();
+  const sec = v % 60, shown = Number.isInteger(v) ? String(Math.round(sec)).padStart(2, "0") : sec.toFixed(1).padStart(4, "0");
+  return `${Math.floor(v / 60)}:${shown}`;
+};
 const games1 = (n) => `${n} ${n === 1 ? "game" : "games"}`;
-const record = (r) => (r.kind === "coop" ? games1(r.played) : `${r.wins}–${r.played - r.wins}`);
-const best = (r) => (r.kind === "coop" ? (r.unit === "mission" ? (r.best ? `Mission ${r.best}` : "None yet") : `${r.best ?? 0} ${(r.best === 1 ? (r.unit ?? "points").replace(/s$/, "") : r.unit ?? "points")}`) : pct(r.wins, r.played));
+const plural = (n, unit) => (n === 1 ? unit.replace(/s$/, "") : unit);
+const scoreOf = (g, mode) => g?.scoreModes?.[mode] ?? g?.score ?? null;
+// One board row by kind. Versus: record and win rate. Co-op: games played and furthest reached. Solo: games and fastest.
+// A game's own score (best money, lifetime points) adds a column, declared on its games.json card.
+const record = (r) => (r.kind === "versus" ? `${r.wins}–${r.played - r.wins}` : games1(r.played));
+const rate = (r) =>
+  r.kind === "versus" ? pct(r.wins, r.played)
+  : r.kind === "solo" ? statValue({ format: "duration" }, r.best)
+  : r.unit === "mission" ? (r.best ? `Mission ${r.best}` : "None yet")
+  : `${r.best ?? 0} ${plural(r.best ?? 0, r.unit ?? "points")}`;
+const rateLabel = (kind) => ({ versus: "Win rate", coop: "Furthest", solo: "Fastest" })[kind];
 const modeName = (m) => (m === "standard" ? "" : m.replace(/[-_]/g, " "));
 function toast(text) {
   const t = $("#toast");
@@ -32,56 +45,87 @@ function fit(g, n) {
   return { ok: true, note: "" };
 }
 
-let me = null, googleOn = false, origins = {}, games = new Map(), view = null;
+let me = null, googleOn = false, origins = {}, games = new Map(), view = null, boardTab = "rankings";
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
 
 // ---------- account ----------
+// The header's right end: a Stats link, the colour switch, then the player's name (opens Settings) or "Sign in".
 function renderAccount() {
   $("#account").innerHTML = me
-    ? `<button class="pill" id="open-settings" type="button" aria-haspopup="dialog"><span class="avatar" aria-hidden="true">${esc(me.username[0].toUpperCase())}</span>${esc(me.username)}</button>`
+    ? `<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.username)}</button>`
     : `<button class="pill" id="open-auth" type="button" aria-haspopup="dialog">Sign in</button>`;
-  $("#open-settings")?.addEventListener("click", openSettings);
+  $("#open-settings")?.addEventListener("click", () => openSettings());
   $("#open-auth")?.addEventListener("click", () => openAuth("in"));
 }
 
-function openAuth(mode) {
-  const d = $("#auth"), up = mode === "up";
-  d.innerHTML = `<form method="dialog" class="sheet-body" id="auth-form" novalidate>
-    <h2 id="auth-title">${up ? "Create an account" : "Sign in"}</h2>
-    <p class="sheet-note">${up ? "An account lets you host lobbies and keeps your stats. Friends can join your lobby without one." : "Sign in to host a lobby and see rankings."}</p>
-    ${googleOn ? `<a class="btn block" id="au-google" href="/api/auth/google?next=${encodeURIComponent(location.pathname + location.search + location.hash)}">Continue with Google</a><p class="or">or with a username and password</p>` : ""}
-    <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
-    <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="${up ? "new-password" : "current-password"}" required minlength="8">
-    ${up ? `<label for="au-mail">Email <span class="opt">(optional, only for password recovery)</span></label><input id="au-mail" name="email" type="email" autocomplete="email">` : ""}
-    <p class="form-error" id="au-error" role="alert"></p>
-    <div class="sheet-actions"><button class="btn primary" type="submit">${up ? "Create account" : "Sign in"}</button><button class="btn" type="button" id="au-cancel">Cancel</button></div>
-    <p class="switch">${up ? "Already have an account?" : "New here?"} <button type="button" class="link" id="au-switch">${up ? "Sign in" : "Create an account"}</button></p>
-  </form>`;
-  $("#au-switch").onclick = () => openAuth(up ? "in" : "up");
+const EASY = "Pick something easy to remember. Please don't reuse a password from another site.";
+async function signedIn(user, note) {
+  me = user;
+  ({ user: me } = await api("/api/me"));
+  $("#auth").close(); renderAll(); toast(note);
+}
+
+// One window with Sign in and Create account tabs, plus the honor-system password reset.
+function openAuth(tab) {
+  const d = $("#auth");
+  const tabs = tab === "forgot" ? "" : `<div class="tabs" role="tablist" aria-label="Account">
+      <button type="button" role="tab" id="tab-in" aria-selected="${tab === "in"}">Sign in</button>
+      <button type="button" role="tab" id="tab-up" aria-selected="${tab === "up"}">Create account</button></div>`;
+  const body = {
+    in: `<h2 id="auth-title" class="sr-only">Sign in</h2>
+      <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
+      <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="current-password" required>
+      <p class="form-error" id="au-error" role="alert"></p>
+      <button class="btn primary block" type="submit">Sign in</button>
+      <p class="switch"><button type="button" class="link" id="au-forgot">Forgot password?</button></p>
+      <p class="switch">Don't have an account? <button type="button" class="link" id="au-create">Create one</button></p>`,
+    up: `<h2 id="auth-title" class="sr-only">Create account</h2>
+      <p class="sheet-note">An account lets you host lobbies and keeps your stats. Friends can join your lobby without one.</p>
+      <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
+      <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required minlength="4">
+      <p class="hint">${EASY}</p>
+      <p class="form-error" id="au-error" role="alert"></p>
+      <button class="btn primary block" type="submit">Create account</button>
+      <p class="switch">Already have an account? <button type="button" class="link" id="au-signin">Sign in</button></p>`,
+    forgot: `<h2 id="auth-title">Reset your password</h2>
+      <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
+      <label for="au-answer">What is the Discord username of this site's creator?</label><input id="au-answer" name="answer" autocomplete="off" required>
+      <label for="au-pass">New password</label><input id="au-pass" name="password" type="password" autocomplete="new-password" required minlength="4">
+      <p class="hint">${EASY}</p>
+      <p class="form-error" id="au-error" role="alert"></p>
+      <button class="btn primary block" type="submit">Set new password</button>
+      <p class="switch"><button type="button" class="link" id="au-signin">Back to sign in</button></p>`,
+  }[tab];
+  d.innerHTML = `<form method="dialog" class="sheet-body" id="auth-form" novalidate aria-labelledby="auth-title">${tabs}${body}
+    ${googleOn && tab !== "forgot" ? `<p class="or">or</p><a class="btn block" href="/api/auth/google?next=${encodeURIComponent(location.pathname + location.search + location.hash)}">Continue with Google</a>` : ""}
+    <button type="button" class="x close-x" id="au-cancel" aria-label="Close">×</button></form>`;
+  $("#tab-in")?.addEventListener("click", () => openAuth("in"));
+  $("#tab-up")?.addEventListener("click", () => openAuth("up"));
+  $("#au-create")?.addEventListener("click", () => openAuth("up"));
+  $("#au-signin")?.addEventListener("click", () => openAuth("in"));
+  $("#au-forgot")?.addEventListener("click", () => openAuth("forgot"));
   $("#au-cancel").onclick = () => d.close();
   $("#auth-form").onsubmit = async (e) => {
     e.preventDefault();
-    const f = new FormData(e.target);
+    const f = Object.fromEntries(new FormData(e.target));
     try {
-      ({ user: me } = await api(up ? "/api/signup" : "/api/login", Object.fromEntries(f)));
-      d.close(); renderAll();
-      toast(up ? `Welcome, ${me.username}.` : `Signed in as ${me.username}.`);
+      const { user } = await api({ in: "/api/login", up: "/api/signup", forgot: "/api/reset-password" }[tab], f);
+      await signedIn(user, { in: `Signed in as ${user.username}.`, up: `Welcome, ${user.username}.`, forgot: `Password changed. Signed in as ${user.username}.` }[tab]);
     } catch (err) { $("#au-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
-  ($("#au-google") ?? $("#au-name")).focus();
+  $("#au-name").focus();
 }
 
-async function openSettings(welcome = false) {
+function openSettings(welcome = false) {
   const d = $("#settings");
-  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the username <b>${esc(me.username)}</b> from your Google name. Change it below if you like.</p>` : ""}<h3>Your stats</h3><div id="my-stats" class="stats-list">Loading…</div>
-    <h3>Account</h3>
+  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the username <b>${esc(me.username)}</b> from your Google name. Change it below if you like.</p>` : ""}
     <form id="acct" class="acct" novalidate>
       <label for="ac-name">Username</label><input id="ac-name" name="username" value="${esc(me.username)}" autocomplete="username" maxlength="20">
-      <label for="ac-mail">Email <span class="opt">(optional, for password recovery)</span></label><input id="ac-mail" name="email" type="email" value="${esc(me.email ?? "")}" autocomplete="email">
-      <label for="ac-new">${me.hasPassword ? "New password" : "Set a password"} <span class="opt">(${me.hasPassword ? "leave blank to keep" : "optional, to sign in without Google"})</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password" minlength="8">
+      <label for="ac-new">${me.hasPassword ? "New password" : "Set a password"} <span class="opt">(leave blank to keep)</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password" minlength="4">
       ${me.hasPassword ? `<label for="ac-cur">Current password <span class="opt">(only needed to change your password)</span></label><input id="ac-cur" name="current" type="password" autocomplete="current-password">` : ""}
-      <p class="muted">${me.google ? "Google sign-in is linked to this account." : googleOn ? `<a class="link" href="/api/auth/google?next=/">Link Google sign-in</a>` : ""}</p>
+      <p class="hint">${EASY}</p>
+      ${me.google ? `<p class="muted">Google sign-in is linked to this account.</p>` : googleOn ? `<p class="muted"><a class="link" href="/api/auth/google?next=/">Link Google sign-in</a></p>` : ""}
       <p class="form-error" id="ac-error" role="alert"></p>
       <div class="sheet-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn" type="button" id="ac-close">Close</button><button class="btn quiet" type="button" id="ac-out">Sign out</button></div>
     </form></div>`;
@@ -98,20 +142,46 @@ async function openSettings(welcome = false) {
       renderAll();
       if (e.target.current) e.target.current.value = "";
       e.target.password.value = ""; $("#ac-error").textContent = "";
-    }
-    catch (err) { $("#ac-error").textContent = err.message; }
+    } catch (err) { $("#ac-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
+}
+
+// ---------- personal stats page (#stats) ----------
+async function renderStats() {
+  const el = $("#stats-page");
+  if (!me) {
+    el.innerHTML = `<h2 class="page-title">Your stats</h2><p class="muted">Stats are for players with an account. <button class="link" type="button" id="stats-signin">Sign in</button></p>`;
+    $("#stats-signin").onclick = () => openAuth("in");
+    return;
+  }
+  el.innerHTML = `<h2 class="page-title">Your stats</h2><p class="muted">Loading…</p>`;
   try {
     const { stats, extras = {} } = await api("/api/stats/me");
+    if (!location.hash.startsWith("#stats")) return;
+    const versus = stats.filter((r) => r.kind === "versus"), wins = versus.reduce((n, r) => n + r.wins, 0), vgames = versus.reduce((n, r) => n + r.played, 0);
+    const total = stats.reduce((n, r) => n + r.played, 0);
     const more = (r) => {
       const defs = games.get(r.game)?.stats, v = extras[r.game];
       return defs && v ? `<div class="stat-line">${defs.filter((s) => v[s.key] != null).map((s) => `${esc(s.label)} ${esc(statValue(s, v[s.key]))}`).join(" · ")}</div>` : "";
     };
-    $("#my-stats").innerHTML = stats.length
-      ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Win rate or best</th></tr></thead><tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind === "coop" ? ' <span class="mode-tag">co-op</span>' : ""}${more(r)}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`
-      : `<p class="muted">No finished games yet. Games count once they end with at least one other person playing.</p>`;
-  } catch (err) { $("#my-stats").textContent = err.message; }
+    const scoreCell = (r) => {
+      const def = r.kind === "versus" ? scoreOf(games.get(r.game), r.mode) : null;
+      if (!def) return "";
+      const reset = def.resettable ? ` <button class="link small-link" type="button" data-reset="${esc(r.game)}">Reset</button>` : "";
+      return `${esc(def.label)} ${esc(statValue(def, r.best))}${reset}`;
+    };
+    el.innerHTML = `<h2 class="page-title">Your stats</h2>
+      <div class="totals"><div><b>${total}</b><span>games played</span></div><div><b>${pct(wins, vgames)}</b><span>win rate in competitive games</span></div><div><b>${stats.length ? new Set(stats.map((r) => r.game)).size : 0}</b><span>different games</span></div></div>
+      ${stats.length ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Win rate, furthest or fastest</th><th scope="col">Score</th></tr></thead>
+      <tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind !== "versus" ? ` <span class="mode-tag">${r.kind === "coop" ? "co-op" : "solo"}</span>` : ""}${more(r)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td><td>${scoreCell(r)}</td></tr>`).join("")}</tbody></table>`
+      : `<p class="muted">No finished games yet. Games count once they end with at least one other person playing (or a solo time trial).</p>`}`;
+    for (const b of el.querySelectorAll("[data-reset]")) b.onclick = async () => {
+      const name = games.get(b.dataset.reset)?.name ?? b.dataset.reset;
+      if (!confirm(`Reset your ${name} lifetime points to 0? Your wins and games played stay. This can't be undone.`)) return;
+      try { await api("/api/stats/reset", { game: b.dataset.reset }); toast(`Your ${name} lifetime points are back to 0.`); renderStats(); } catch (err) { toast(err.message); }
+    };
+  } catch (err) { el.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
 }
 
 // ---------- game page (left column) ----------
@@ -139,14 +209,22 @@ async function renderDetail() {
       ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
         <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.username ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
       : "";
+    // Solo modes (Spot It's time trial) get a tab of their own; every other mode stays on the Rankings tab.
     const modes = [...new Set(rows.map((r) => r.mode))];
-    $("#board").innerHTML = rows.length ? modes.map((m) => {
-      const list = rows.filter((r) => r.mode === m);
-      const coop = list[0].kind === "coop";
-      return `${modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(modeName(m) || "Standard")}</h4>` : ""}
-      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">${coop ? "Games" : "Record"}</th><th scope="col">${coop ? "Furthest" : "Win rate"}</th></tr></thead>
-      <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(best(r))}</td></tr>`).join("")}</tbody></table>`;
-    }).join("") + statTable : `<p class="muted">No ranked games yet.</p>`;
+    const solo = modes.filter((m) => rows.some((r) => r.mode === m && r.kind === "solo"));
+    const title = (m) => modeName(m).replace(/\b\w/g, (c) => c.toUpperCase()) || "Standard";
+    const tabs = [{ id: "rankings", label: "Rankings", modes: modes.filter((m) => !solo.includes(m)) }, ...solo.map((m) => ({ id: m, label: title(m), modes: [m] }))].filter((t) => t.modes.length);
+    if (!tabs.some((t) => t.id === boardTab)) boardTab = tabs[0]?.id;
+    const shown = tabs.find((t) => t.id === boardTab);
+    const table = (m) => {
+      const list = rows.filter((r) => r.mode === m), kind = list[0].kind, def = kind === "versus" ? scoreOf(g, m) : null;
+      return `${shown.modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(title(m))}</h4>` : ""}
+      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">${kind === "versus" ? "Record" : "Games"}</th><th scope="col">${rateLabel(kind)}</th>${def ? `<th scope="col">${esc(def.label)}</th>` : ""}</tr></thead>
+      <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td>${def ? `<td>${esc(statValue(def, r.best))}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+    };
+    const bar = tabs.length > 1 ? `<div class="tabs board-tabs" role="tablist" aria-label="${esc(g.name)} leaderboards">${tabs.map((t) => `<button type="button" role="tab" data-board-tab="${esc(t.id)}" aria-selected="${t.id === boardTab}">${esc(t.label)}</button>`).join("")}</div>` : "";
+    $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === "rankings" ? statTable : "") : `<p class="muted">No ranked games yet.</p>`;
+    for (const b of document.querySelectorAll("[data-board-tab]")) b.onclick = () => { boardTab = b.dataset.boardTab; renderDetail(); };
   } catch (err) { $("#board").textContent = err.message; }
 }
 
@@ -265,10 +343,13 @@ function renderAll() {
   renderLobby();
   renderPlay();
   if (view) renderDetail();
+  if (location.hash === "#stats") renderStats();
 }
 
 addEventListener("hub:view", (e) => {
   view = e.detail.game;
+  boardTab = "rankings";
+  if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
   if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) send({ type: "pick", game: view });
   renderDetail();
   if (view) scrollTo({ top: 0 });

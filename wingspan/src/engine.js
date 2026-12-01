@@ -398,5 +398,5 @@ export const settle = (s, rng = Math.random) => run(s, rng, s.turn);
 export function result(s) {
   if (s.phase !== "over") return null;
   const place = (i) => (s.winners.includes(i) ? 1 : Math.max(2, 1 + s.final.filter((t) => t.total > s.final[i].total).length));
-  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(i) })) };
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: place(i) })), scores: Object.fromEntries(s.players.map((p, i) => [p.id, s.final[i].total])) };
 }

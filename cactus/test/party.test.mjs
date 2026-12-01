@@ -37,6 +37,7 @@ test("result is null until a round ends, then ranks every seat by that round's s
   assert.equal(r.kind, "versus");
   assert.equal(r.mode, null);
   assert.deepEqual(r.sides.map((x) => x.players[0]), ["a", "b", "c"]);
+  assert.deepEqual(r.scores, { a: s.last.scores[0], b: s.last.scores[1], c: s.last.scores[2] }, "each seat reports the round score");
   assert.deepEqual(r.sides.filter((x) => x.place === 1).map((x) => x.players[0]), s.last.winners.map((i) => s.players[i].id), "round winners take first place");
   act(s, s.chooserId, { type: "start" }, online);
   assert.equal(result(s), null, "the next deal clears the result");
@@ -53,6 +54,7 @@ test("ties share a place and the next place skips", () => {
   s.players[3].hand = ["KS", "KC", "2D", "2H"]; // 24
   endRound(s);
   assert.deepEqual(result(s).sides.map((x) => x.place), [3, 1, 1, 4]);
+  assert.deepEqual(result(s).scores, { a: 8, b: 4, c: 4, d: 24 });
 });
 
 test("a lobby ticket seats the roster, starts once everyone is connected, and reports each round once", () => {

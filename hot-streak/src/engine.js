@@ -278,5 +278,5 @@ export function view(s, id, online = []) {
 // Party stats: the meeting is won on money, as the final standings screen ranks it; ties share a place.
 export function result(s) {
   if (s.phase !== "over") return null;
-  return { kind: "versus", mode: null, sides: s.players.map((p) => ({ players: [p.id], place: 1 + s.players.filter((q) => q.money > p.money).length })) };
+  return { kind: "versus", mode: null, sides: s.players.map((p) => ({ players: [p.id], place: 1 + s.players.filter((q) => q.money > p.money).length })), scores: Object.fromEntries(s.players.map((p) => [p.id, p.money])) };
 }

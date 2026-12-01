@@ -318,7 +318,7 @@ function view(s, pid, online) {
 export function result(s) {
   if (s.status !== "roundEnd" || !s.last) return null;
   const { scores } = s.last;
-  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: 1 + scores.filter((x) => x < scores[i]).length })) };
+  return { kind: "versus", mode: null, sides: s.players.map((p, i) => ({ players: [p.id], place: 1 + scores.filter((x) => x < scores[i]).length })), scores: Object.fromEntries(s.players.map((p, i) => [p.id, scores[i]])) };
 }
 
 export function newGame({ code, hostId, name }) {

@@ -367,7 +367,7 @@ export function result(room) {
   const { scores, top } = standings(room);
   if (scores.length < 2) return null;
   const place = (p) => (compareCash(p.bank, top) === 0 ? 1 : Math.max(2, 1 + scores.filter((q) => compareCash(q.bank, p.bank) > 0).length));
-  return { kind: 'versus', mode: room.settings.pvp ? 'pvp' : null, sides: scores.map((p) => ({ players: [p.id], place: place(p) })) };
+  return { kind: 'versus', mode: room.settings.pvp ? 'pvp' : null, sides: scores.map((p) => ({ players: [p.id], place: place(p) })), scores: Object.fromEntries(scores.map((p) => [p.id, Number(p.bank)])) };
 }
 
 export function roomView(room, player, deps, online, now) {

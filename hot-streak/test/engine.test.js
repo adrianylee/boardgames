@@ -50,5 +50,5 @@ test("result: null mid-game; players are placed by money once the meeting ends",
   act(s, "id0", { type: "start" }, rng);
   assert.equal(result(s), null);
   s.phase = "over"; s.players[0].money = 12; s.players[1].money = 30; s.players[2].money = 12;
-  assert.deepEqual(result(s), { kind: "versus", mode: null, sides: [{ players: ["id0"], place: 2 }, { players: ["id1"], place: 1 }, { players: ["id2"], place: 2 }] });
+  assert.deepEqual(result(s), { kind: "versus", mode: null, sides: [{ players: ["id0"], place: 2 }, { players: ["id1"], place: 1 }, { players: ["id2"], place: 2 }], scores: { id0: 12, id1: 30, id2: 12 } });
 });

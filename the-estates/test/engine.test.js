@@ -512,5 +512,6 @@ test("result: null mid-game, then one side per player with the winners in first"
   const seatOf = (x) => s.players.findIndex((p) => p.id === x.players[0]);
   assert.deepEqual(r.sides.filter((x) => x.place === 1).map(seatOf).sort(), [...s.result.winners].sort());
   const score = (x) => s.result.rows[seatOf(x)].score;
+  assert.deepEqual(r.scores, Object.fromEntries(r.sides.map((x) => [x.players[0], score(x)])));
   for (const a of r.sides) for (const b of r.sides) if (score(a) > score(b)) assert.ok(a.place <= b.place);
 });

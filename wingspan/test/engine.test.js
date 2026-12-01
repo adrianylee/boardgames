@@ -297,6 +297,7 @@ test("result is null until the game is over, then ranks every seat by the engine
   assert.equal(r.kind, "versus");
   assert.equal(r.mode, null);
   assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), s.players.map((p) => p.id).sort());
+  assert.deepEqual(r.scores, Object.fromEntries(s.players.map((p, i) => [p.id, s.final[i].total])));
   const placeOf = (i) => r.sides.find((x) => x.players[0] === s.players[i].id).place;
   for (const i of s.winners) assert.equal(placeOf(i), 1);
   s.players.forEach((_, i) => { if (!s.winners.includes(i)) assert.ok(placeOf(i) > 1); });

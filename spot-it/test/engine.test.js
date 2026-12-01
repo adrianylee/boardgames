@@ -127,3 +127,54 @@ test("result: a game the host stops does not count", () => {
   assert.equal(s.phase, "over");
   assert.equal(result(s), null);
 });
+
+function trial() { const s = createRoom("ABCD", "P0", "id0"); act(s, "id0", { type: "start" }); return s; }
+const match = (s) => shared(top(s.center), top(s.players[0].pile), PLANES[s.plane])[0];
+
+test("time trial: the default and only mini-game for one player; others still need two", () => {
+  const s = createRoom("ABCD", "P0", "id0");
+  assert.equal(s.game, "time-trial");
+  for (const game of ["tower", "well", "potato", "gift", "triplet"]) {
+    act(s, "id0", { type: "game", game });
+    assert.throws(() => act(s, "id0", { type: "start" }), /at least 2 players/, game);
+  }
+  join(s, "P1", "id1");
+  assert.throws(() => act(s, "id0", { type: "game", game: "time-trial" }), /one player/);
+  const t = createRoom("ABCD", "P0", "id0"); join(t, "P1", "id1");
+  assert.equal(t.game, "tower", "a second player moves the table off Time Trial");
+});
+
+test("time trial: a correct match flips to the next card; a wrong tap locks out for 2 s", () => {
+  const s = trial(), p = s.players[0];
+  assert.equal(s.phase, "play");
+  assert.equal(p.pile.length + s.center.length, 55);
+  const next = top(p.pile);
+  act(s, "id0", { type: "match", sym: match(s) });
+  assert.equal(top(s.center), next);
+  assert.equal(p.pile.length, 53);
+  const wrong = DECK[top(p.pile)].find((x) => !DECK[top(s.center)].includes(x));
+  act(s, "id0", { type: "match", sym: wrong });
+  assert.ok(p.lock > Date.now() + 1500 && p.lock <= Date.now() + 2000);
+  assert.equal(p.pile.length, 53, "a wrong tap does not advance");
+  assert.throws(() => act(s, "id0", { type: "match", sym: match(s) }), /Penalty/);
+});
+
+test("time trial: clearing the deck ends it and result() reports the server time", () => {
+  const s = trial();
+  assert.equal(result(s), null);
+  s.started -= 42345;
+  while (s.phase === "play") act(s, "id0", { type: "match", sym: match(s) });
+  assert.equal(s.players[0].pile.length, 0);
+  const { seconds, ...rest } = result(s);
+  assert.deepEqual(rest, { kind: "solo", mode: "time-trial", players: ["id0"] });
+  assert.ok(seconds >= 42.3 && seconds < 44, `${seconds}`);
+  assert.equal(seconds, Math.round(seconds * 10) / 10, "one decimal");
+});
+
+test("time trial: a run stopped early or still going does not count", () => {
+  const s = trial();
+  for (let i = 0; i < 10; i++) act(s, "id0", { type: "match", sym: match(s) });
+  assert.equal(result(s), null);
+  act(s, "id0", { type: "stop" });
+  assert.equal(result(s), null);
+});

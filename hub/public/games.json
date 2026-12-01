@@ -1,6 +1,7 @@
 [
   {
     "id": "beananza",
+    "score": { "label": "Best coins", "agg": "max" },
     "party": true,
     "setup": true,
     "name": "Beananza",
@@ -53,6 +54,7 @@
   },
   {
     "id": "wits-and-wagers",
+    "score": { "label": "Best money", "agg": "max" },
     "party": true,
     "setup": true,
     "name": "Wits & Wagers",
@@ -130,12 +132,13 @@
   },
   {
     "id": "spot-it",
+    "scoreModes": { "time-trial": { "label": "Fastest", "agg": "min", "format": "duration" } },
     "party": true,
     "setup": true,
     "name": "Spot It!",
     "kind": "Speed matching",
     "blurb": "Any two cards share exactly one symbol. Be first to find it.",
-    "players": "2–8",
+    "players": "1–8",
     "time": "15 min",
     "url": "https://spot-it.beancryptomogul.workers.dev/",
     "bg": "#f4efe6",
@@ -167,6 +170,7 @@
   },
   {
     "id": "hot-streak",
+    "score": { "label": "Best money", "agg": "max" },
     "party": true,
     "name": "Hot Streak",
     "kind": "Racing & betting",
@@ -205,6 +209,7 @@
   },
   {
     "id": "cliffhoof",
+    "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "name": "Cliffhoof",
     "kind": "Dice climbing",
@@ -231,6 +236,7 @@
   },
   {
     "id": "cactus",
+    "score": { "label": "Lifetime points", "agg": "sum", "resettable": true },
     "party": true,
     "name": "Cactus",
     "kind": "Memory cards",
@@ -316,6 +322,7 @@
   },
   {
     "id": "no-thanks",
+    "score": { "label": "Lowest score", "agg": "min" },
     "party": true,
     "setup": true,
     "name": "No Thanks!",
@@ -348,6 +355,7 @@
   },
   {
     "id": "scrabble",
+    "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "setup": true,
     "name": "Scrabble",
@@ -395,6 +403,7 @@
   },
   {
     "id": "long-shot",
+    "score": { "label": "Best total", "agg": "max" },
     "party": true,
     "setup": true,
     "bots": true,
@@ -409,6 +418,7 @@
   },
   {
     "id": "the-estates",
+    "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "bots": true,
     "name": "The Estates",
@@ -501,6 +511,7 @@
   },
   {
     "id": "tiny-towns",
+    "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "name": "Tiny Towns",
     "kind": "Town building",
@@ -565,6 +576,7 @@
   },
   {
     "id": "wingspan",
+    "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "name": "Featherfield",
     "kind": "Engine building",
@@ -606,6 +618,7 @@
   },
   {
     "id": "el-grande",
+    "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "setup": true,
     "bots": true,
@@ -632,6 +645,7 @@
   },
   {
     "id": "modern-art",
+    "score": { "label": "Best money", "agg": "max" },
     "party": true,
     "name": "Modern Art",
     "kind": "Art auctions",

@@ -44,12 +44,15 @@
         <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
       </div>
     </div>
-    <div class="account" id="account"></div>
+    <div class="right-tools">
+    <a class="pill stats-link" id="stats-link" href="#stats"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 13V8M8 13V3M13 13v-7"/></svg>Stats</a>
     <button class="mode" id="mode" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
       <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg>
       <span class="knob" aria-hidden="true"></span>
       <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
     </button>
+    <div class="account" id="account"></div>
+    </div>
   </header>
   <div class="shell">
   <div class="shelf">
@@ -59,6 +62,7 @@
   <section class="grid" id="extras-grid" aria-label="Extras"></section>
   <p class="none" id="none" role="status" hidden>No games match.</p>
   <section class="detail" id="detail" aria-live="polite"></section>
+  <section class="stats-page" id="stats-page" aria-live="polite"></section>
   </div>
   <aside class="lobby" id="lobby" aria-label="Lobby"></aside>
   </div>

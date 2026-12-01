@@ -34,5 +34,5 @@ export function settleDictionary(s,results){check(s.phase==='checking','No OSPD 
 export function result(s){
  if(s.phase!=='over')return null;
  const place=p=>s.winners.includes(p.id)?1:Math.max(2,1+s.players.filter(q=>q.score>p.score).length);
- return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:place(p)}))};
+ return {kind:'versus',mode:null,sides:s.players.map(p=>({players:[p.id],place:place(p)})),scores:Object.fromEntries(s.players.map(p=>[p.id,p.score]))};
 }

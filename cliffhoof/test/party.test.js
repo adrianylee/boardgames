@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { handle, partyRoom, result, RoomError } from '../src/room-logic.js';
 import { partyCommit } from '../src/party.js';
-import { places, rankWinners } from '../src/rules.js';
+import { places, rankWinners, score } from '../src/rules.js';
 import { botMove } from './bot.js';
 
 const ticket = { m: 'match-1', g: 'cliffhoof', a: true, r: [{ p: 'u-host', n: 'Ana' }, { p: 'u-bel', n: 'Bel' }, { p: 'bot-3', n: 'A very long goat herder name' }] };
@@ -57,6 +57,7 @@ test('a finished game reports every seat placed by the rules ranking, once per g
   const winners = rankWinners(room.game).map((i) => room.seats[i].id);
   assert.deepEqual(r.sides.filter((s) => s.place === 1).map((s) => s.players[0]), winners);
   assert.deepEqual(r.sides.map((s) => s.place), places(room.game));
+  assert.deepEqual(r.scores, Object.fromEntries(room.seats.map((s, i) => [s.id, score(room.game.players[i])])));
 
   room = partyCommit(room, [], () => assert.fail('no autostart after the game'));
   room = partyCommit(room, [], () => assert.fail('no autostart after the game'));

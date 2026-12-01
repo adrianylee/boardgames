@@ -1464,6 +1464,7 @@ test("result: null mid-race, then one side per player with the winners in first"
   assert.equal(r.mode, null);
   assert.deepEqual(r.sides.map((x) => x.players[0]).sort(), [0, 1, 2, 3].map(id));
   const total = (pid) => s.result.rows[s.players.findIndex((p) => p.id === pid)].total;
+  assert.deepEqual(r.scores, Object.fromEntries(s.players.map((p) => [p.id, total(p.id)])));
   const firsts = r.sides.filter((x) => x.place === 1).map((x) => s.players.findIndex((p) => p.id === x.players[0]));
   assert.deepEqual(firsts.sort(), [...s.result.winners].sort());
   for (const a of r.sides) for (const b of r.sides) if (total(a.players[0]) > total(b.players[0])) assert.ok(a.place < b.place);

@@ -41,7 +41,8 @@ test('result is null until the last round is settled, then places players by ban
   assert.deepEqual(view.winners, ['p1']);
   assert.deepEqual(result(room), { kind: 'versus', mode: null, sides: [
     { players: ['p0'], place: 2 }, { players: ['p1'], place: 1 }, { players: ['p2'], place: 2 },
-  ] });
+  ], scores: Object.fromEntries(room.players.map((p) => [p.id, p.bank])) });
+  assert.ok(result(room).scores.p1 > result(room).scores.p0, 'the winner banks the most');
 });
 
 test('tied banks share first place, PVP games carry their own mode, and a lone finisher reports nothing', () => {

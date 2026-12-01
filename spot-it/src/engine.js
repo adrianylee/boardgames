@@ -1,5 +1,5 @@
 // Spot It — rules engine. Cards come from a finite projective plane of order 7 (57 cards × 8 symbols),
-// so any two cards share exactly one symbol. Five simultaneous mini-games, an optional tournament
+// so any two cards share exactly one symbol. Five simultaneous mini-games plus a solo Time Trial, an optional tournament
 // (the worst player of each game is eliminated), adjustable deck size and per-player handicaps.
 const fail = (m) => { throw Error(m); };
 export const SEATS = ["#e8364e", "#2f6df6", "#2e9b4f", "#f59f00", "#8b5cf6", "#0ca5b8", "#e8590c", "#c2255c"];
@@ -9,9 +9,11 @@ export const GAMES = {
   potato: { name: "Hot Potato", goal: "Hold the fewest cards after 5 rounds.", text: "Find a symbol shared by your card and another player's card. Tap it on their card to hand them your whole stack. A round ends when one player holds every card." },
   gift: { name: "The Poisoned Gift", goal: "Have the fewest cards.", text: "Find the symbol shared by the centre card and another player's card. Tap it on their card to give them the centre card." },
   triplet: { name: "Triplet", goal: "Collect the most cards.", text: "Nine cards are face up. Click 3 cards that all share one symbol to take them." },
+  "time-trial": { name: "Time Trial", goal: "Clear all 55 cards as fast as you can.", text: "A solo race against the clock. Find the symbol shared by the face-up card and your next card, and tap it to flip to the next card. A wrong tap freezes you for 2 seconds. The clock stops when the deck runs out." },
 };
+export const SOLO = "time-trial";
 export const HANDICAP_GAMES = ["well", "gift", "potato"]; // games where extra starting cards are a penalty
-const LOCK_MS = 3000;
+const lockMs = (g) => (g === SOLO ? 2000 : 3000);
 const ROUNDS = 5;
 
 // Projective plane of order 7: 57 points, 57 lines, 8 points per line, any two lines meet once.
@@ -62,7 +64,7 @@ const inGame = (s) => s.players.map((_, i) => i).filter((i) => !s.players[i].out
 const tourLive = (s) => !!(s.tour && !s.tour.done);
 
 export function createRoom(code, name, id) {
-  return { code, host: id, phase: "lobby", game: "tower", players: [newPlayer(id, name, 0)], center: [], board: [], deck: [], round: 0, finishers: [], result: null,
+  return { code, host: id, phase: "lobby", game: SOLO, players: [newPlayer(id, name, 0)], center: [], board: [], deck: [], round: 0, finishers: [], result: null,
     settings: { deckSize: DECK_STD, tournament: false }, tour: null, seq: 0, events: [] };
 }
 export function join(s, name, id) {
@@ -71,6 +73,7 @@ export function join(s, name, id) {
   if (s.players.length >= 8) fail("The table is full (8 players).");
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken.");
   s.players.push(newPlayer(id, name, s.players.length));
+  if (s.game === SOLO) s.game = "tower";
 }
 export const waitingOn = () => null;
 
@@ -80,8 +83,9 @@ function need(s) {
 }
 function deal(s, rng) {
   const g = s.game, ids = inGame(s);
-  s.plane = planeFor(s.settings.deckSize);
-  const deck = shuffle(cardsOf(s).map((_, i) => i), rng).slice(0, s.settings.deckSize);
+  const size = g === SOLO ? DECK_STD : s.settings.deckSize;
+  s.plane = planeFor(size);
+  const deck = shuffle(cardsOf(s).map((_, i) => i), rng).slice(0, size);
   const hc = (i) => (HANDICAP_GAMES.includes(g) ? s.players[i].handicap | 0 : 0);
   for (const p of s.players) { p.pile = []; p.lock = 0; }
   s.center = []; s.board = []; s.deck = []; s.finishers = [];
@@ -90,19 +94,26 @@ function deal(s, rng) {
   if (g === "well") { s.center = [deck.pop()]; for (const i of ids) for (let k = 0; k < hc(i); k++) s.players[i].pile.push(deck.pop()); let k = 0; while (deck.length) s.players[ids[k++ % ids.length]].pile.push(deck.pop()); }
   if (g === "potato") { for (const i of ids) { const p = s.players[i]; p.pile = [deck.pop()]; for (let k = 0; k < hc(i); k++) p.pile.unshift(deck.pop()); } s.deck = deck; }
   if (g === "triplet") { s.board = deck.splice(0, 9); s.deck = deck; ensureTriplet(s, rng); }
+  if (g === SOLO) { s.center = [deck.pop()]; s.players[ids[0]].pile = deck; }
 }
 function start(s, rng) {
-  if (s.settings.tournament) { if (!tourLive(s)) { for (const p of s.players) p.out = false; s.tour = { game: 0, done: false, votes: [], out: [], champion: null }; } }
-  else { s.tour = null; for (const p of s.players) p.out = false; }
-  if (inGame(s).length < 2) fail("Spot It needs at least 2 players.");
-  if (s.settings.deckSize < need(s)) fail(`${GAMES[s.game].name} needs at least ${need(s)} cards with these settings. Raise the deck size.`);
+  if (s.game === SOLO) {
+    if (s.players.length !== 1) fail("Time Trial is for one player on their own.");
+    s.tour = null; s.players[0].out = false;
+  } else {
+    if (s.settings.tournament) { if (!tourLive(s)) { for (const p of s.players) p.out = false; s.tour = { game: 0, done: false, votes: [], out: [], champion: null }; } }
+    else { s.tour = null; for (const p of s.players) p.out = false; }
+    if (inGame(s).length < 2) fail("Spot It needs at least 2 players.");
+    if (s.settings.deckSize < need(s)) fail(`${GAMES[s.game].name} needs at least ${need(s)} cards with these settings. Raise the deck size.`);
+  }
   for (const p of s.players) p.score = 0;
   s.round = 1; s.result = null; s.phase = "play";
   if (s.tour) { s.tour.game++; s.tour.votes = []; }
   deal(s, rng);
+  if (s.game === SOLO) s.started = Date.now();
   ev(s, { t: "start", game: s.game, tour: s.tour?.game ?? 0 });
 }
-function lockout(s, pi) { s.players[pi].lock = Date.now() + LOCK_MS; ev(s, { t: "wrong", by: pi }); }
+function lockout(s, pi) { s.players[pi].lock = Date.now() + lockMs(s.game); ev(s, { t: "wrong", by: pi }); }
 function triplets(board, D) {
   const count = new Map();
   board.forEach((c, i) => { if (c != null) D[c].forEach((x) => count.set(x, [...(count.get(x) ?? []), i])); });
@@ -137,8 +148,10 @@ function finish(s, why, rng = Math.random) {
       const left = inGame(s); if (left.length === 1) { s.tour.done = true; s.tour.champion = left[0]; ev(s, { t: "champion", who: left[0] }); }
     }
   }
-  s.result = { winners, scores: s.players.map((p, i) => (ids.includes(i) ? val(i) : null)), order, why, eliminated };
-  ev(s, { t: "over", winners, eliminated });
+  s.result = { winners, scores: s.players.map((p, i) => (ids.includes(i) ? val(i) : null)), order, why, eliminated, game: g };
+  if (g !== SOLO) return ev(s, { t: "over", winners, eliminated });
+  s.result.seconds = why === "done" ? Math.round((Date.now() - s.started) / 100) / 10 : null;
+  ev(s, { t: "over", winners, eliminated, seconds: s.result.seconds });
 }
 
 export function act(s, id, a, rng = Math.random) {
@@ -146,7 +159,8 @@ export function act(s, id, a, rng = Math.random) {
   if (!p) fail("You are not at this table.");
   const host = s.host === id, idle = s.phase !== "play";
   switch (a?.type) {
-    case "game": if (!host) fail("Only the host picks the mini-game."); if (!idle) fail("Finish this game first."); if (!GAMES[a.game]) fail("Unknown game."); s.game = a.game; return;
+    case "game": if (!host) fail("Only the host picks the mini-game."); if (!idle) fail("Finish this game first."); if (!GAMES[a.game]) fail("Unknown game.");
+      if (a.game === SOLO && s.players.length > 1) fail("Time Trial is for one player on their own."); s.game = a.game; return;
     case "deckSize": {
       if (!host) fail("Only the host changes settings."); if (!idle) fail("Finish this game first.");
       const n = Number(a.n); if (!DECK_SIZES.includes(n)) fail("Pick one of the deck sizes."); s.settings.deckSize = n; return;
@@ -176,6 +190,13 @@ export function act(s, id, a, rng = Math.random) {
   if (p.lock > Date.now()) fail("Penalty! Wait a moment after a wrong tap.");
   const g = s.game, sym = Number(a.sym), ids = inGame(s), D = cardsOf(s);
   if (a.type === "match") {
+    if (g === SOLO) {
+      const c = top(s.center), next = top(p.pile);
+      if (!(D[c].includes(sym) && D[next].includes(sym))) return lockout(s, pi);
+      s.center.push(p.pile.pop()); ev(s, { t: "flip", by: pi, sym });
+      if (!p.pile.length) finish(s, "done", rng);
+      return;
+    }
     if (g === "tower" || g === "well") {
       const c = top(s.center), mine = top(p.pile);
       if (c == null || mine == null) fail("Nothing to match.");
@@ -229,15 +250,18 @@ export function view(s, id, online = []) {
     code: s.code, phase: s.phase, game: s.game, games: GAMES, you, isHost: s.host === id, round: s.round, rounds: ROUNDS,
     center: s.center.length ? { top: top(s.center), count: s.center.length } : null, board: s.board, deck: s.deck.length,
     cards: cardsOf(s), plane: s.plane ?? planeFor(s.settings?.deckSize ?? DECK_STD), deckSizes: DECK_SIZES, result: s.result, seq: s.seq, events: s.events, now: Date.now(), finishers: s.finishers ?? [],
+    started: s.started ?? null, lockMs: lockMs(s.game), solo: SOLO,
     settings: s.settings ?? { deckSize: DECK_STD, tournament: false }, deckStd: DECK_STD, deckMin: DECK_MIN, deckMax: DECK_MAX, handicapGames: HANDICAP_GAMES, tour: s.tour ?? null,
     players: s.players.map((p) => ({ name: p.name, color: p.color, online: online.includes(p.id), host: p.id === s.host, top: top(p.pile) ?? null, count: p.pile.length, score: p.score, wins: p.wins, lock: p.lock, handicap: p.handicap | 0, out: !!p.out })),
   };
 }
 
 // Party stats: each mini-game ranks on its own board. Players already eliminated from a tournament are not in the game, and a game the host stops early does not count.
+// A finished Time Trial is a solo run timed by the server, ranked by fastest time.
 export function result(s) {
   const r = s.phase === "over" && s.result;
   if (!r || r.why === "stopped") return null;
+  if (r.game === SOLO) return { kind: "solo", mode: SOLO, players: [s.players[r.order[0]].id], seconds: r.seconds };
   const high = s.game === "tower" || s.game === "triplet";
   const better = (a, b) => (high ? a > b : a < b);
   const place = (i) => (r.winners.includes(i) ? 1 : s.game === "well" ? r.order.indexOf(i) + 1 : 1 + r.order.filter((j) => better(r.scores[j], r.scores[i])).length);
