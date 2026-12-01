@@ -1,0 +1,105 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "set",
+      "label": "Horses",
+      "type": "choice",
+      "default": "random",
+      "choices": [
+        {
+          "value": "random",
+          "label": "Random set"
+        },
+        {
+          "value": "mix",
+          "label": "Random mix"
+        },
+        {
+          "value": "apple",
+          "label": "Apple Core"
+        },
+        {
+          "value": "gate",
+          "label": "Gate"
+        },
+        {
+          "value": "set3",
+          "label": "Set 3"
+        },
+        {
+          "value": "boot",
+          "label": "Boot"
+        },
+        {
+          "value": "market",
+          "label": "Market"
+        },
+        {
+          "value": "scoring",
+          "label": "At Scoring"
+        },
+        {
+          "value": "jockey",
+          "label": "Jockey"
+        },
+        {
+          "value": "concession",
+          "label": "Concession"
+        },
+        {
+          "value": "mixed",
+          "label": "Mixed Bag"
+        }
+      ],
+      "help": "Random set draws one of the nine sets at the start. Random mix takes each horse from any set."
+    },
+    {
+      "key": "event",
+      "label": "Track event",
+      "type": "choice",
+      "default": "off",
+      "choices": [
+        {
+          "value": "off",
+          "label": "Off"
+        },
+        {
+          "value": "random",
+          "label": "Random"
+        },
+        {
+          "value": "bank",
+          "label": "Bank Grand Opening"
+        },
+        {
+          "value": "mud",
+          "label": "Muddy Track"
+        },
+        {
+          "value": "convention",
+          "label": "Jockey Convention"
+        },
+        {
+          "value": "lucky",
+          "label": "Lucky Number"
+        },
+        {
+          "value": "narrow",
+          "label": "Narrow Track"
+        },
+        {
+          "value": "comeback",
+          "label": "The Comeback Kid"
+        }
+      ],
+      "help": "A track event from the expansion that changes the rules for the race."
+    },
+    {
+      "key": "quickBots",
+      "label": "Bots play without pausing",
+      "type": "toggle",
+      "default": false
+    }
+  ]
+}

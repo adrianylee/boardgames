@@ -34,7 +34,7 @@ test("party seat builds the crew from the roster, refuses outsiders and lobby sa
   assert.equal(r.s.lobby.persistent, false);
   await r.persist();
   assert.equal(r.s.phase, "game", "the lobby's Start is the only Start");
-  assert.equal(r.s.game.stage, "briefing");
+  assert.notEqual(r.s.game.stage, "briefing", "the first mission begins by itself, no second Begin");
 });
 
 test("a resolved attempt sends one signed coop report through PLATFORM, and Retry re-arms it", async () => {

@@ -1,0 +1,15 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "map", "label": "Map", "type": "choice", "default": "europe", "choices": [{ "value": "europe", "label": "Europe (2–5 players)" }, { "value": "nordic", "label": "Nordic Countries (2–3 players)" }] }
+  ],
+  "cosmetics": [
+    { "key": "color", "label": "Train colour", "type": "choice", "unique": true, "choices": [
+      { "value": "red", "label": "Red", "swatch": "#D9261C" },
+      { "value": "blue", "label": "Blue", "swatch": "#0A68C0" },
+      { "value": "green", "label": "Green", "swatch": "#07935C" },
+      { "value": "yellow", "label": "Yellow", "swatch": "#F7BE26" },
+      { "value": "black", "label": "Black", "swatch": "#24211F" }
+    ] }
+  ]
+}

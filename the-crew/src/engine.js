@@ -11,7 +11,7 @@ export function createRoom(code, name, id, seed = Math.floor(Math.random() * 2 *
   return {
     code, host: id, phase: "lobby", seed, players: [{ id, name }],
     lobby: { name: null, persistent: false },
-    opts: { mode: "sequence", start: null },
+    opts: { mode: "sequence", start: null, realtime: true },
     progress: { missions: {}, totalAttempts: 0, taskDeck: null, taskDiscard: [], sessions: 0 },
     game: null, log: [], logId: 0,
   };
@@ -266,6 +266,7 @@ function lobbyAct(s, id, me, host, a, ctx) {
     case "opts": {
       if (!host) fail("Only the host can change the table.");
       if (a.mode != null) { if (!["sequence", "random"].includes(a.mode)) fail("Bad mode."); s.opts.mode = a.mode; }
+      if (a.realtime != null) s.opts.realtime = !!a.realtime;
       if ("start" in a) {
         if (a.start !== null && !(Number.isInteger(a.start) && a.start >= 1 && a.start <= 32)) fail("Pick mission 1 to 32.");
         s.opts.start = a.start;
@@ -308,6 +309,17 @@ function lobbyAct(s, id, me, host, a, ctx) {
     }
     default: fail("Not in the lobby.");
   }
+}
+
+// Hub lobby settings go through the opts action, so its checks run. The lobby's Start is the only Start, so a party
+// table also presses Begin on the first mission's briefing (real time follows the hub's choice). Later missions keep
+// their briefing. The party's progress is never saved, so these options cannot touch a campaign save.
+export function configure(s, o) {
+  act(s, s.host, { type: "opts", mode: o.mode ?? "sequence", start: o.start == null || o.start === "auto" ? null : Number(o.start), realtime: o.realtime !== false });
+}
+export function partyAct(s, id, a, ctx) {
+  act(s, id, a, ctx);
+  if (a.type === "start" && s.phase === "game" && s.game.stage === "briefing") act(s, id, { type: "begin", realtime: s.opts.realtime !== false }, ctx);
 }
 
 const STAGES = {

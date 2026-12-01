@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "wrangler dev --port 8963",
-    "test": "node --test test/engine.test.js test/rules.test.js test/party.test.js",
+    "test": "node --test test/engine.test.js test/rules.test.js test/party.test.js test/party-settings.test.js",
     "smoke": "node test/transport-smoke.mjs && node test/host-refresh.mjs",
     "deploy": "wrangler deploy"
   },
