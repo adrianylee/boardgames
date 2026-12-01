@@ -1,3 +1,5 @@
+import { addBot } from '../../shared/party/bots.js';
+import { botMoves as gameBotMoves } from './bot.js';
 import { createGame, applyAction, publicView, places, score, IllegalAction, MIN_PLAYERS, MAX_PLAYERS } from './rules.js';
 
 export const PALETTE = ['#f5c518', '#f4f1e8', '#e5383b', '#3a3d44'];
@@ -9,6 +11,8 @@ export const NAME_MAX = 16;
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 5;
 export const CODE_RE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
+
+export const BOT_DELAY_MS = 1100;
 
 export class RoomError extends Error {}
 
@@ -25,10 +29,16 @@ export function randomCode() {
 
 export const newRoom = (code, now) => ({ code, phase: 'lobby', seats: [], hostSeat: 0, game: null, version: 0, lastActivity: now });
 
-// A lobby table: seats come from the party ticket roster (roster[0] hosts) and carry the roster's player ids.
+// A bot is a seat marked bot: "normal" | "hard"; it never connects and plays from the room's alarm.
+function seatPlayer(table, name, id) {
+  table.players.push({ id, token: crypto.randomUUID(), name, color: PALETTE[table.players.length], disconnectedAt: null });
+}
+
+// A lobby table: seats come from the party ticket roster (roster[0] hosts) and carry the roster's player ids;
+// ticket.b bots of level ticket.bl fill the remaining seats.
 export function partyRoom(code, ticket, now) {
   const room = newRoom(code, now);
-  room.seats = ticket.r.map((p, i) => {
+  room.seats = ticket.r.slice(0, MAX_PLAYERS).map((p, i) => {
     let name;
     try {
       name = cleanName([...String(p.n ?? '')].slice(0, NAME_MAX).join(''));
@@ -37,6 +47,8 @@ export function partyRoom(code, ticket, now) {
     }
     return { id: p.p, token: crypto.randomUUID(), name, color: PALETTE[i], disconnectedAt: now };
   });
+  const table = { players: room.seats };
+  for (let i = 0; i < (ticket.b ?? 0) && room.seats.length < MAX_PLAYERS; i++) addBot(table, seatPlayer, ticket.bl);
   room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
   return room;
 }
@@ -47,6 +59,8 @@ export function result(room) {
   const place = places(room.game);
   return { kind: 'versus', mode: null, sides: room.seats.map((s, i) => ({ players: [s.id], place: place[i] })), scores: Object.fromEntries(room.seats.map((s, i) => [s.id, score(room.game.players[i])])) };
 }
+
+export const isBot = (seat) => seat.bot != null;
 
 export const seatOf = (room, token) => (typeof token === 'string' ? room.seats.findIndex((s) => s.token === token) : -1);
 
@@ -206,9 +220,32 @@ export function handle(room, msg, ctx) {
   }
 }
 
+/** True while the seat to move is a bot. */
+export const botOwes = (room) => room.phase === 'playing' && isBot(room.seats[room.game.turn]);
+
+/** The actions this seat's bot could take now, best first; [] when it is not a bot or not its turn. */
+export function botMoves(room, id, level, rng = Math.random) {
+  const seat = room.seats.findIndex((s) => s.id === id);
+  return seat === -1 || room.phase !== 'playing' ? [] : gameBotMoves(room.game, seat, level, rng);
+}
+
+/** Plays the bot's first action the rules accept: the next room, or null when no bot owes a move. */
+export function botStep(room, ctx, rng = Math.random) {
+  if (!botOwes(room)) return null;
+  const bot = room.seats[room.game.turn];
+  for (const action of botMoves(room, bot.id, bot.bot, rng)) {
+    try {
+      return handle(room, { t: 'act', action }, { ...ctx, token: bot.token }).room;
+    } catch (err) {
+      if (!(err instanceof IllegalAction)) throw err;
+    }
+  }
+  return null;
+}
+
 export function markDisconnected(room, token, now) {
   const seat = seatOf(room, token);
-  if (seat === -1 || room.seats[seat].disconnectedAt != null) return null;
+  if (seat === -1 || isBot(room.seats[seat]) || room.seats[seat].disconnectedAt != null) return null;
   const next = structuredClone(room);
   next.seats[seat].disconnectedAt = now;
   return next;
@@ -224,7 +261,7 @@ export function viewFor(room, token, { connected, now, skipAfterMs, spectators, 
     hostSeat: room.hostSeat,
     you: you === -1 ? null : you,
     seats: room.seats.map((s) => {
-      const on = connected(s.token);
+      const on = isBot(s) || connected(s.token);
       return { name: s.name, color: s.color, connected: on, disconnectedAt: on ? null : s.disconnectedAt };
     }),
     game,

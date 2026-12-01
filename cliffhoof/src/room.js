@@ -1,8 +1,8 @@
 import { DurableObject } from 'cloudflare:workers';
 import { publicView } from './rules.js';
 import {
-  IllegalAction, RoomError, ROOM_TTL_MS, SKIP_AFTER_MS,
-  handle, markDisconnected, newRoom, partyRoom, parseMessage, roomInfo, seatOf, viewFor,
+  BOT_DELAY_MS, IllegalAction, RoomError, ROOM_TTL_MS, SKIP_AFTER_MS,
+  botOwes, botStep, handle, isBot, markDisconnected, newRoom, partyRoom, parseMessage, roomInfo, seatOf, viewFor,
 } from './room-logic.js';
 import { flushResults, partyCommit } from './party.js';
 
@@ -22,7 +22,7 @@ export class Room extends DurableObject {
       const now = Date.now();
       let stale = false;
       for (const seat of this.room.seats) {
-        if (seat.disconnectedAt == null && !this.connected(seat.token)) {
+        if (!isBot(seat) && seat.disconnectedAt == null && !this.connected(seat.token)) {
           seat.disconnectedAt = now;
           stale = true;
         }
@@ -47,6 +47,9 @@ export class Room extends DurableObject {
     if (!seat) return { status: 403, error: 'You are not seated in this game.' };
     return { code: this.room.code, token: seat.token };
   }
+
+  // A person is at the table: bots wait for people, never the other way round.
+  watched = (room = this.room) => room.seats.some((s) => !isBot(s) && this.connected(s.token));
 
   info() {
     return this.room ? roomInfo(this.room, this.connected) : null;
@@ -125,8 +128,10 @@ export class Room extends DurableObject {
       }).room;
       room = partyCommit(room, online, start);
     }
+    // A bot owes a move: book it, unless nobody is watching.
+    room.botAt = botOwes(room) && this.watched(room) ? (room.botAt ?? now + BOT_DELAY_MS) : null;
     await this.ctx.storage.put('room', room);
-    await this.ctx.storage.setAlarm(now + ROOM_TTL_MS);
+    await this.ctx.storage.setAlarm(Math.min(room.botAt ?? Infinity, now + ROOM_TTL_MS));
     this.room = room;
     if (bump) this.broadcast(except);
     if (room.party?.outbox.length) {
@@ -155,9 +160,18 @@ export class Room extends DurableObject {
 
   async alarm() {
     if (!this.room) return;
+    const now = Date.now();
+    if (this.room.botAt && now >= this.room.botAt - 20) {
+      const idle = { ...this.room, botAt: null };
+      const next = this.watched(idle) ? botStep(idle, {
+        now, connected: this.connected, skipAfterMs: this.skipAfterMs, seed: crypto.getRandomValues(new Uint32Array(1))[0],
+      }) : null;
+      await this.commit(next ?? idle, { bump: next != null });
+      return;
+    }
     const expires = this.room.lastActivity + ROOM_TTL_MS;
-    if (Date.now() < expires) {
-      await this.ctx.storage.setAlarm(expires);
+    if (now < expires) {
+      await this.ctx.storage.setAlarm(Math.min(this.room.botAt ?? Infinity, expires));
       return;
     }
     for (const ws of this.ctx.getWebSockets()) {

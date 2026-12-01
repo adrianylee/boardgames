@@ -1,5 +1,5 @@
 import { verify, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
-import { CODE_ALPHABET, CODE_LENGTH, result } from './room-logic.js';
+import { CODE_ALPHABET, CODE_LENGTH, isBot, result } from './room-logic.js';
 
 export { flushResults };
 
@@ -31,7 +31,7 @@ export async function partySeat(request, env) {
  * Start (start() returns the started room), and a finished game queues its Result for the hub.
  */
 export function partyCommit(room, online, start) {
-  const view = { party: room.party, state: { phase: room.phase, host: room.hostSeat, players: room.seats.map((s) => ({ id: s.id })) } };
+  const view = { party: room.party, state: { phase: room.phase, host: room.hostSeat, players: room.seats.map((s) => ({ id: s.id, bot: isBot(s) })) } };
   autoStart(view, online, () => {
     room = start();
   });
