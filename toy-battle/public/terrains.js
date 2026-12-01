@@ -258,6 +258,17 @@ export const TERRAINS = [
 ];
 
 export const ruleText = (t) => t.rule ?? BASE_EFFECTS[t.effect] ?? "";
+// Hover text for a board spot: what it is, what it does, and which toys it takes.
+export function spotTip(t, n, baseEffects = true) {
+  const sideName = { B: "Blue", R: "Red" };
+  const only = n.allow && baseEffects ? ` Only toys ${n.allow.map((v) => (v === "J" ? "★" : v)).join(", ")} can be placed here.` : "";
+  if (n.kind === "hq") return { title: `${sideName[n.side]} fort`, text: `Place a toy here to win the game. You can only reach it through bases you hold.${only}` };
+  if (n.kind !== "sp") return null;
+  const parts = [];
+  if (t.troopEffects === false) parts.push(baseEffects ? "Shield: toy abilities do nothing when placed here." : "No effect this game.");
+  else if (t.effect !== "none") parts.push(baseEffects ? BASE_EFFECTS[t.effect] : "No effect this game.");
+  return { title: "Special base", text: (parts.join(" ") + only).trim() || "A plain base with no effect." };
+}
 export const terrainById = (id) => TERRAINS.find((t) => t.id === id) ?? TERRAINS[0];
 export const isBase = (n) => n && n.kind !== "hq";
 export function adjacency(t) {
