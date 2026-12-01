@@ -1,0 +1,12 @@
+{
+  "setup": false,
+  "options": [],
+  "cosmetics": [
+    { "key": "spirit", "label": "Spirit", "type": "choice", "unique": true, "choices": [
+      { "value": "gold", "label": "Bitters", "swatch": "#e3a91f" },
+      { "value": "green", "label": "Gin", "swatch": "#2a9b4f" },
+      { "value": "red", "label": "Whisky", "swatch": "#c8381a" },
+      { "value": "blue", "label": "Tequila", "swatch": "#1f78d1" }
+    ] }
+  ]
+}
