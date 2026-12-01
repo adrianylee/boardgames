@@ -1,4 +1,4 @@
-import { verify, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatLate, trackResult, flushResults } from "../../shared/party/server.js";
 import { act, join, newGame, cleanName, result } from "./rules.js";
 
 // Party lobbies (shared/party/README.md). Seats here are the hub's roster ids, which are not valid Cactus player ids,
@@ -20,10 +20,20 @@ export function seatTable(t) {
 
 const mintPid = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => (b % 36).toString(36)).join("");
 
+// The table is in setup until its first round is dealt; there is no seat limit.
+const setupOpen = (s) => s.status === "lobby";
+const partyJoin = (s, name, id) => {
+  const no = join(s, id, cleanName(name) || "Player");
+  if (no) throw Error(no);
+};
+
 // The ticket's seat gets one Cactus pid, reused if the player opens the table again.
 export function claimSeat(s, party, t) {
   if (party?.m !== t.m) return { status: 409, error: "That room code is busy. Return to the lobby and start again." };
-  if (!s.players.some((p) => p.id === t.you)) return { status: 403, error: "You are not seated in this game." };
+  if (!s.players.some((p) => p.id === t.you)) {
+    const no = seatLate({ party, state: s }, t, { join: partyJoin, open: setupOpen });
+    if (no) return { status: 403, error: no };
+  }
   return { pid: (party.pids[t.you] ??= mintPid()) };
 }
 
@@ -40,7 +50,7 @@ export function autoStart(s, party, online) {
 // Call after every state change, then persist, then flush.
 export function settle(s, party, online) {
   autoStart(s, party, online);
-  trackResult({ state: s, party }, result);
+  trackResult({ state: s, party }, result, { join: partyJoin, open: setupOpen });
 }
 
 export const flush = (party, env) => flushResults({ party }, env);
