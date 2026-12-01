@@ -1,7 +1,7 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest } from "./stats.js";
+import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, winnersOf, boardOf } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 import { adminRoutes, resetPrompt } from "./admin.js";
@@ -154,7 +154,7 @@ async function routes(req, env, url) {
     const result = parseResult(t.result);
     const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
     if (!match || match.status !== "live" || match.game !== t.game) return json({ error: "Match is closed." }, 409);
-    const { results: seats } = await env.DB.prepare("SELECT seat, user_id FROM match_players WHERE match_id = ?").bind(t.match).all();
+    const { results: seats } = await env.DB.prepare("SELECT seat, user_id, name FROM match_players WHERE match_id = ?").bind(t.match).all();
     const roster = new Map(seats.map((s) => [s.seat, s.user_id])), rows = outcomes(result, roster);
     const extra = statRows(t.result.stats, roster, new Set(rows.map((r) => r.userId)), GAMES.get(t.game)?.stats);
     const now = Date.now();
@@ -162,6 +162,7 @@ async function routes(req, env, url) {
       ...rows.map((r) => env.DB.prepare("INSERT OR IGNORE INTO results (match_id, seq, user_id, game, mode, kind, won, at, score, unit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, r.userId, t.game, result.mode, result.kind, r.won ? 1 : 0, now, r.score, r.unit)),
       ...extra.map((s) => env.DB.prepare("INSERT OR IGNORE INTO result_stats (match_id, seq, user_id, game, key, value) VALUES (?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.userId, t.game, s.key, s.value)),
     ]);
+    await env.DB.prepare("UPDATE matches SET winners = ? WHERE id = ?").bind(JSON.stringify(winnersOf(result, new Map(seats.map((s) => [s.seat, s.name])))), t.match).run();
     await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match }) });
     return json({ ok: true, counted: rows.length });
   }
@@ -206,11 +207,15 @@ async function routes(req, env, url) {
   }
   if (p === "/api/stats/me") {
     const { results } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game WHERE r.user_id = ? GROUP BY r.game, r.mode, r.kind ORDER BY r.game, r.mode").bind(user.id).all();
-    for (const r of results) r.best = pickBest(r, scoreDef(GAMES.get(r.game), r.mode));
+    const boards = [...new Set(results.map((r) => r.game))].flatMap((g) => foldBoards(results.filter((r) => r.game === g), GAMES.get(g), () => g));
+    for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(r.game), r.mode));
+    // Your latest games, with who won them by lobby name (older games name only the account holders who won).
+    const { results: recent } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, r.won, r.score, r.unit, r.at, COALESCE(m.winners, (SELECT json_group_array(COALESCE(u.display_name, u.username)) FROM results w JOIN users u ON u.id = w.user_id WHERE w.match_id = r.match_id AND w.seq = r.seq AND w.won = 1)) AS winners FROM results r JOIN matches m ON m.id = r.match_id WHERE r.user_id = ? ORDER BY r.at DESC LIMIT 15").bind(user.id).all();
+    for (const r of recent) { r.winners = JSON.parse(r.winners ?? "[]"); r.mode = boardOf(GAMES.get(r.game), r.mode); }
     const { results: extra } = await env.DB.prepare("SELECT s.game, COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
     const mine = {};
     for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.name] ?? {};
-    return json({ stats: results, extras: mine });
+    return json({ stats: boards, extras: mine, recent });
   }
   if (p === "/api/stats/reset" && req.method === "POST") {
     const game = String((await body()).game ?? "");
@@ -221,10 +226,11 @@ async function routes(req, env, url) {
   if (p === "/api/leaderboard") {
     const game = url.searchParams.get("game");
     const { results } = await env.DB.prepare("SELECT r.mode, r.kind, COALESCE(u.display_name, u.username) AS username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
-    for (const r of results) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
+    const boards = foldBoards(results, GAMES.get(game));
+    for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
     const defs = GAMES.get(game)?.stats;
     const extras = defs ? foldStats((await env.DB.prepare("SELECT COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
-    return json({ rows: rank(results), extras });
+    return json({ rows: rank(boards), extras });
   }
   return json({ error: "Not found" }, 404);
 }

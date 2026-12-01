@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseResult, outcomes, rank } from "../src/stats.js";
+import { parseResult, outcomes, rank, boardOf, foldBoards, winnersOf } from "../src/stats.js";
 import { result as mind } from "../../the-mind/src/engine.js";
 import { result as justOne } from "../../just-one/src/engine.js";
 
@@ -110,4 +110,35 @@ test("each board shows the figure its game declares: best, lowest, a running tot
 test("solo boards rank the fastest time first", () => {
   const rows = [{ username: "a", kind: "solo", played: 5, best: 90 }, { username: "b", kind: "solo", played: 1, best: 62.5 }];
   assert.deepEqual(rank(rows).map((r) => r.username), ["b", "a"]);
+});
+
+const twoBoards = { boards: [{ id: "standard", label: "Classic", modes: ["standard"] }, { id: "solo", label: "Time trial", modes: ["time-trial"] }] };
+
+test("a mode with its own board keeps it; every other mode folds into the main board", () => {
+  assert.equal(boardOf(twoBoards, "time-trial"), "solo");
+  assert.equal(boardOf(twoBoards, "standard"), "standard");
+  assert.equal(boardOf(twoBoards, "expansion"), "standard", "a variant shares the main board");
+  assert.equal(boardOf({}, "anything"), "standard", "a game without boards has one");
+});
+
+test("folding adds wins and games, keeps the best and worst score, and keeps boards apart", () => {
+  const rows = [
+    { username: "Ana", mode: "standard", kind: "versus", wins: 2, played: 5, high: 40, low: 10, since: 50 },
+    { username: "Ana", mode: "expansion", kind: "versus", wins: 1, played: 3, high: 55, low: 5, since: null },
+    { username: "Ana", mode: "time-trial", kind: "solo", wins: 4, played: 4, high: 90, low: 31, since: null },
+    { username: "Ben", mode: "expansion", kind: "versus", wins: 3, played: 3, high: 20, low: 20, since: 20 },
+  ];
+  const out = foldBoards(rows, twoBoards), find = (u, m) => out.find((r) => r.username === u && r.mode === m);
+  assert.deepEqual({ ...find("Ana", "standard") }, { username: "Ana", mode: "standard", kind: "versus", wins: 3, played: 8, high: 55, low: 5, since: 50 });
+  assert.equal(find("Ana", "solo").played, 4, "the time trial stays on its own board");
+  assert.equal(find("Ben", "standard").wins, 3);
+  assert.equal(out.length, 3);
+});
+
+test("winners are named: first place in versus, the team after a co-op win, nobody after a loss", () => {
+  const names = new Map([["a", "Ana"], ["b", "Ben"], ["c", "Cai"]]);
+  assert.deepEqual(winnersOf({ kind: "versus", sides: [{ players: ["a"], place: 2 }, { players: ["b"], place: 1 }, { players: ["c"], place: 1 }] }, names), ["Ben", "Cai"]);
+  assert.deepEqual(winnersOf({ kind: "coop", success: true, players: ["a", "b"] }, names), ["Ana", "Ben"]);
+  assert.deepEqual(winnersOf({ kind: "coop", success: false, players: ["a", "b"] }, names), []);
+  assert.deepEqual(winnersOf({ kind: "versus", sides: [{ players: ["bot-1"], place: 1 }, { players: ["a"], place: 2 }] }, names), ["a bot"]);
 });

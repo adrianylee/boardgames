@@ -43,3 +43,13 @@ test("every lobby game's banner colour matches its own page", async () => {
   const { themeOf } = await import("../scripts/theme-colors.mjs");
   for (const g of games) assert.equal(g.theme, themeOf(g), `${g.id}: rerun node scripts/theme-colors.mjs`);
 });
+
+test("each game's leaderboards are well formed", () => {
+  for (const g of games.filter((x) => x.boards)) {
+    const ids = g.boards.map((b) => b.id), modes = g.boards.flatMap((b) => b.modes);
+    assert.ok(g.boards.every((b) => b.id && b.label && Array.isArray(b.modes) && b.modes.length), `${g.id}: every board has an id, a label and its modes`);
+    assert.equal(new Set(ids).size, ids.length, `${g.id}: board ids are unique`);
+    assert.equal(new Set(modes).size, modes.length, `${g.id}: a mode belongs to one board`);
+    for (const m of Object.keys(g.scoreModes ?? {})) assert.ok(ids.includes(m), `${g.id}: scoreModes.${m} names a board`);
+  }
+});
