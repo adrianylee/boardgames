@@ -55,7 +55,7 @@ input { font: inherit; padding: 8px 12px; border: 3px solid var(--ink); border-r
 .tog input { width: 22px; height: 22px; }
 
 /* play layout */
-#play { display: grid; grid-template-columns: minmax(0, 1fr) 260px; grid-template-areas: "opp opp" "prompt prompt" "board me" "lower lower"; gap: 12px; max-width: 1240px; margin: 0 auto; }
+#play { display: grid; grid-template-columns: 260px minmax(0, 1fr); grid-template-areas: "opp opp" "prompt prompt" "me board" "lower lower"; gap: 12px; max-width: 1240px; margin: 0 auto; }
 .opp { grid-area: opp; } .prompt { grid-area: prompt; } .boardwrap { grid-area: board; min-width: 0; } .me { grid-area: me; } .lower { grid-area: lower; }
 @media (max-width: 900px) { #play { grid-template-columns: minmax(0, 1fr); grid-template-areas: "opp" "prompt" "board" "me" "lower"; } }
 .side { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
