@@ -14,6 +14,7 @@ export async function sign(secret, payload) {
 // Each game Worker holds only its own key, derived from the hub's secret, so a leaked game key cannot forge tickets
 // or results for any other game. The hub derives the same key to sign that game's tickets and check its reports.
 export async function gameKey(master, game) {
+  if (!master) throw Error("The hub has no PARTY_SECRET, so it can't launch games. Run hub/scripts/set-game-keys.mjs.");
   return b64url(await crypto.subtle.sign("HMAC", await key(master), enc.encode(`game:${game}`)));
 }
 

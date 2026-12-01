@@ -25,7 +25,7 @@ export class Party {
     const p = this.p, m = p.match;
     return JSON.stringify({ type: "state", state: {
       code: p.code, you: pid, host: p.host, game: p.game,
-      members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid) })),
+      members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid), rec: x.rec ?? null })),
       match: m && { game: m.game, over: m.over, roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
         vote: m.vote && { by: m.vote.by, yes: m.vote.yes.length, no: m.vote.no.length, need: this.majority(online), mine: m.vote.yes.includes(pid) ? true : m.vote.no.includes(pid) ? false : null } },
     } });
@@ -43,7 +43,7 @@ export class Party {
         if (this.p) return json({ error: "Code occupied" }, 409);
         const b = await req.json();
         const pid = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        this.p = { code: b.code, host: pid, game: null, match: null, hostGoneAt: null, members: [{ pid, name: b.user.username, userId: b.user.id, token: await hash(token) }] };
+        this.p = { code: b.code, host: pid, game: null, match: null, hostGoneAt: null, members: [{ pid, name: b.user.name, userId: b.user.id, token: await hash(token) }] };
         await this.save();
         return json({ code: b.code, pid, token });
       }
@@ -54,7 +54,7 @@ export class Party {
           const th = await hash(b.token), m = this.p.members.find((x) => x.token === th);
           if (m) return json({ code: this.p.code, pid: m.pid, token: b.token });
         }
-        const name = b.user ? b.user.username : cleanName(b.name);
+        const name = b.user ? b.user.name : cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1 to 20 characters." }, 400);
         const again = b.user && this.p.members.find((x) => x.userId === b.user.id);
         const token = crypto.randomUUID() + crypto.randomUUID();
@@ -101,6 +101,7 @@ export class Party {
         if (p.match && !p.match.over) throw Error("Finish or leave the current game first.");
         if (a.game !== null && !GAMES.get(a.game)) throw Error("Unknown game.");
         p.game = a.game;
+        for (const x of p.members) if (x.rec === a.game) x.rec = null;
       } else if (a.type === "start") {
         if (!host) throw Error("Only the host starts the game.");
         if (p.match) throw Error("A game is already running.");
@@ -137,11 +138,18 @@ export class Party {
         v.yes = v.yes.filter((x) => x !== pid); v.no = v.no.filter((x) => x !== pid);
         (a.yes ? v.yes : v.no).push(pid);
         await this.tally();
+      } else if (a.type === "recommend") {
+        // Anyone but the host can suggest a game; the host sees it beside their name and can pick it with one click.
+        if (host) return;
+        if (a.game !== null && !GAMES.get(a.game)?.party) throw Error("That game can't be played from the lobby.");
+        const m = this.member(pid);
+        if (!m || m.rec === a.game || p.game === a.game) return;
+        m.rec = a.game;
       } else if (a.type === "refresh-name") {
-        const m = this.member(pid), u = m?.userId && (await this.env.DB.prepare("SELECT username FROM users WHERE id = ?").bind(m.userId).first());
-        if (!u || u.username === m.name) return;
-        if (p.members.some((x) => x !== m && x.name.toLowerCase() === u.username.toLowerCase())) throw Error("Someone in this lobby already has that name, so you keep your old one here.");
-        m.name = u.username;
+        const m = this.member(pid), u = m?.userId && (await this.env.DB.prepare("SELECT COALESCE(display_name, username) AS name FROM users WHERE id = ?").bind(m.userId).first());
+        if (!u || u.name === m.name) return;
+        if (p.members.some((x) => x !== m && x.name.toLowerCase() === u.name.toLowerCase())) throw Error("Someone in this lobby already has that name, so you keep your old one here.");
+        m.name = u.name;
       } else if (a.type === "kick") {
         if (!host || a.pid === p.host) throw Error("Only the host can remove someone.");
         if (p.match && !p.match.over && p.match.roster.includes(a.pid)) throw Error("They are in the current game.");

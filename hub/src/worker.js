@@ -27,7 +27,7 @@ function checkPassword(pw) {
 const adminName = (env) => String(env.ADMIN_USERNAME ?? "adrian").toLowerCase();
 function checkUsername(u) {
   const name = String(u ?? "").trim();
-  if (!USERNAME.test(name)) throw Error("Usernames are 3 to 20 letters, numbers, spaces, dots, dashes or underscores.");
+  if (!USERNAME.test(name)) throw Error("Names are 3 to 20 letters, numbers, spaces, dots, dashes or underscores.");
   return name;
 }
 
@@ -43,13 +43,14 @@ async function startSession(env, req, userId) {
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)").bind(await sha(token), userId, Date.now() + SESSION_DAYS * 86400000).run();
   return sessionCookie(req, token, SESSION_DAYS * 86400);
 }
+const nameTaken = async (env, name, exceptId = "") => !!(await env.DB.prepare("SELECT 1 FROM users WHERE (username = ?1 OR display_name = ?1 COLLATE NOCASE) AND id != ?2").bind(name, exceptId).first());
 async function currentUser(env, req) {
   const token = cookie(req, "sid");
   if (!token) return null;
-  const u = await env.DB.prepare("SELECT u.id, u.username, u.email, u.pw_hash != '' AS has_password, u.google_sub IS NOT NULL AS google, u.is_admin, u.last_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
+  const u = await env.DB.prepare("SELECT u.id, u.username, u.display_name, u.email, u.pw_hash != '' AS has_password, u.google_sub IS NOT NULL AS google, u.is_admin, u.last_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
   if (!u) return null;
   if (!u.last_seen || Date.now() - u.last_seen > 5 * 60000) await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(Date.now(), u.id).run();
-  return { id: u.id, username: u.username, email: u.email, hasPassword: !!u.has_password, google: !!u.google, admin: !!u.is_admin };
+  return { id: u.id, username: u.username, name: u.display_name ?? u.username, email: u.email, hasPassword: !!u.has_password, google: !!u.google, admin: !!u.is_admin };
 }
 
 // Google identity -> account: an existing link signs in, a signed-in player links Google to their account, and anyone
@@ -63,8 +64,8 @@ async function googleAccount(env, req, identity) {
     return { id: me.id, created: false };
   }
   const id = crypto.randomUUID();
-  const username = await google.suggestUsername(identity, async (n) => !!(await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(n).first()));
-  await env.DB.prepare("INSERT INTO users (id, username, email, pw_hash, pw_salt, created_at, google_sub) VALUES (?, ?, ?, '', '', ?, ?)").bind(id, username, identity.email, Date.now(), identity.sub).run();
+  const username = await google.suggestUsername(identity, (n) => nameTaken(env, n));
+  await env.DB.prepare("INSERT INTO users (id, username, display_name, email, pw_hash, pw_salt, created_at, google_sub) VALUES (?, ?, ?, ?, '', '', ?, ?)").bind(id, username, username, identity.email, Date.now(), identity.sub).run();
   return { id, created: true };
 }
 
@@ -103,9 +104,9 @@ async function routes(req, env, url) {
     checkPassword(b.password);
     const email = String(b.email ?? "").trim() || null;
     if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error("That email address does not look right.");
-    if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ?").bind(username).first()) return json({ error: "That username is taken." }, 409);
+    if (await nameTaken(env, username)) return json({ error: "That username is taken." }, 409);
     const id = crypto.randomUUID(), salt = newSalt();
-    await env.DB.prepare("INSERT INTO users (id, username, email, pw_hash, pw_salt, created_at, is_admin, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?)").bind(id, username, email, await pbkdf2(b.password, salt), salt, Date.now(), claimsAdmin ? 1 : 0, Date.now()).run();
+    await env.DB.prepare("INSERT INTO users (id, username, display_name, email, pw_hash, pw_salt, created_at, is_admin, last_seen) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(id, username, username, email, await pbkdf2(b.password, salt), salt, Date.now(), claimsAdmin ? 1 : 0, Date.now()).run();
     return json({ user: { id, username, email } }, 200, { "Set-Cookie": await startSession(env, req, id) });
   }
   if (p === "/api/login" && req.method === "POST") {
@@ -176,10 +177,12 @@ async function routes(req, env, url) {
   if (p === "/api/account" && req.method === "POST") {
     const b = await body(), u = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
     if (b.password && u.pw_hash && (await pbkdf2(String(b.current ?? ""), u.pw_salt)) !== u.pw_hash) return json({ error: "Your current password is wrong." }, 401);
-    if (b.username != null && b.username !== u.username) {
-      const name = checkUsername(b.username);
-      if (await env.DB.prepare("SELECT 1 FROM users WHERE username = ? AND id != ?").bind(name, user.id).first()) return json({ error: "That username is taken." }, 409);
-      await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(name, user.id).run();
+    // The login username is fixed once the account exists; only the display name others see can change.
+    if (b.username != null && b.username !== u.username) return json({ error: "Login usernames can't be changed. Change your display name instead." }, 400);
+    if (b.name != null && b.name !== (u.display_name ?? u.username)) {
+      const name = checkUsername(b.name);
+      if (await nameTaken(env, name, user.id)) return json({ error: "That name is taken." }, 409);
+      await env.DB.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name, user.id).run();
     }
     if (b.email !== undefined) await env.DB.prepare("UPDATE users SET email = ? WHERE id = ?").bind(String(b.email).trim() || null, user.id).run();
     if (b.password) {
@@ -192,9 +195,9 @@ async function routes(req, env, url) {
   if (p === "/api/stats/me") {
     const { results } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game WHERE r.user_id = ? GROUP BY r.game, r.mode, r.kind ORDER BY r.game, r.mode").bind(user.id).all();
     for (const r of results) r.best = pickBest(r, scoreDef(GAMES.get(r.game), r.mode));
-    const { results: extra } = await env.DB.prepare("SELECT s.game, u.username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
+    const { results: extra } = await env.DB.prepare("SELECT s.game, COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
     const mine = {};
-    for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.username] ?? {};
+    for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.name] ?? {};
     return json({ stats: results, extras: mine });
   }
   if (p === "/api/stats/reset" && req.method === "POST") {
@@ -205,10 +208,10 @@ async function routes(req, env, url) {
   }
   if (p === "/api/leaderboard") {
     const game = url.searchParams.get("game");
-    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, u.username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
+    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, COALESCE(u.display_name, u.username) AS username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
     for (const r of results) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
     const defs = GAMES.get(game)?.stats;
-    const extras = defs ? foldStats((await env.DB.prepare("SELECT u.username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
+    const extras = defs ? foldStats((await env.DB.prepare("SELECT COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
     return json({ rows: rank(results), extras });
   }
   return json({ error: "Not found" }, 404);

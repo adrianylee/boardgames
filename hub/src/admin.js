@@ -28,7 +28,7 @@ export async function adminRoutes(p, req, env, user, url) {
   const body = () => req.json();
 
   if (p === "/api/admin/overview") {
-    const { results: users } = await env.DB.prepare("SELECT u.id, u.username, u.email, u.created_at, u.last_seen, u.is_admin, (SELECT COUNT(*) FROM results r WHERE r.user_id = u.id) AS games FROM users u ORDER BY COALESCE(u.last_seen, u.created_at) DESC").all();
+    const { results: users } = await env.DB.prepare("SELECT u.id, u.username, COALESCE(u.display_name, u.username) AS name, u.email, u.created_at, u.last_seen, u.is_admin, (SELECT COUNT(*) FROM results r WHERE r.user_id = u.id) AS games FROM users u ORDER BY COALESCE(u.last_seen, u.created_at) DESC").all();
     const { question, answer } = await resetPrompt(env);
     return json({ users, resetQuestion: question, resetAnswer: answer, saveGames: saveGames(env).map((g) => ({ id: g.id, name: g.name })) });
   }

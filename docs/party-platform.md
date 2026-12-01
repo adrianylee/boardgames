@@ -27,27 +27,27 @@ flowchart LR
 
 ## What players see
 
-**The header.** Left to right: the Extras dice, search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), the light/dark switch, and the player's **username** (opens Settings) or a **Sign in** button.
+**The header.** Left to right: the Extras dice, search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), the light/dark switch, and the player's **display name** (opens Settings) or a **Sign in** button.
 
 **Anyone (no account).** Sees the shelf exactly as before. Clicking a card opens that game's page. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does. Rankings and the Stats page ask them to sign in.
 
-**Signed-in player.** Can host lobbies, sees every game's leaderboard, and has a **Stats page** (games played, competitive win rate, and a line per game) and **Settings** (username and password).
+**Signed-in player.** Can host lobbies, sees every game's leaderboard, and has a **Stats page** (games played, competitive win rate, and a line per game) and **Settings** (display name and password).
 
-**Host.** Presses "Start a lobby" (right column), copies the invite link, waits for friends to appear in the member list, and clicks a card on the left to pick the game. The lobby panel then shows the game and either "Start <game>" or "Set up <game>" (see below). The host can remove people from the lobby.
+**Host.** Presses "Start a lobby" (right column), copies the invite link, waits for friends to appear in the member list, and clicks a card on the left to pick the game. Anyone else in the lobby who opens a game's page suggests it: "suggests <game>" appears under their name in the member list, and the host can click it to pick that game. Picking a game clears everyone's suggestion of it. The lobby panel then shows the game and either "Start <game>" or "Set up <game>" (see below). The host can remove people from the lobby.
 
 **Inside a game.** The shelf disappears and the game fills the page under one standard banner. The banner always shows the hub logo, the game's name, the lobby code, who is playing, the game's own buttons (rules, sound and so on, copied from the game's hidden top bar) and the way back to the lobby. Everything below the banner is the game exactly as it looks on its own site.
 
 ## Accounts, usernames and passwords
 
 - **Sign in** and **Create account** are two tabs of one window. "Don't have an account? Create one" switches tabs.
-- **Usernames** are chosen by the player: 3 to 20 characters (letters, numbers, spaces, dots, dashes, underscores), and only one of each, ignoring capitals.
+- **Login username and display name.** The login username is chosen at sign-up and never changes; it is only for signing in and for Forgot password. The display name is what everyone sees in lobbies, rankings and stats. It starts equal to the login username and can be changed in Settings. Both are 3 to 20 characters (letters, numbers, spaces, dots, dashes, underscores), and no display name can match anyone else's display name or login username, ignoring capitals.
 - **Passwords** can be any length (at least one character). The window suggests something easy to remember that isn't reused from another site. Passwords are never stored: the hub keeps a PBKDF2-SHA256 hash (100,000 rounds, a random salt per account).
 - **Forgot password?** asks for the username, the answer to "What is the Discord username of this site's creator?" (Twimposter, ignoring capitals and spaces) and a new password. A right answer sets the new password at once, signs that account out everywhere else and signs the player in. This is an honor system: anyone who knows the answer can reset any account, which suits private rooms among friends. The answer can be changed with a `RESET_ANSWER` setting on the hub.
-- **Settings** (the username button) changes the username at any time and the password (with the current one).
+- **Settings** (the name button) changes the display name at any time and the password (with the current one). It also shows the fixed login username.
 - **Sessions** last 30 days in an HttpOnly cookie; the database keeps only a hash of the session token.
 - **Google sign-in** still exists but stays hidden unless a Google client is configured on the hub.
 
-A username change shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account, not the name. A game already in progress keeps the old name until the next game.
+A display name change shows up straight away in the current lobby and on every leaderboard, because stats are stored against the account, not the name. A game already in progress keeps the old name until the next game.
 
 ## The admin account
 

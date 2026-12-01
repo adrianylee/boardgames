@@ -52,7 +52,7 @@ let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSr
 // The header's right end: a Stats link, the colour switch, then the player's name (opens Settings) or "Sign in".
 function renderAccount() {
   $("#account").innerHTML = me
-    ? `${me.admin ? `<a class="pill admin-link" href="#admin">Admin</a>` : ""}<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.username)}</button>`
+    ? `${me.admin ? `<a class="pill admin-link" href="#admin">Admin</a>` : ""}<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.name)}</button>`
     : `<button class="pill" id="open-auth" type="button" aria-haspopup="dialog">Sign in</button>`;
   $("#open-settings")?.addEventListener("click", () => openSettings());
   $("#open-auth")?.addEventListener("click", () => openAuth("in"));
@@ -110,7 +110,7 @@ function openAuth(tab) {
     const f = Object.fromEntries(new FormData(e.target));
     try {
       const { user } = await api({ in: "/api/login", up: "/api/signup", forgot: "/api/reset-password" }[tab], f);
-      await signedIn(user, { in: `Signed in as ${user.username}.`, up: `Welcome, ${user.username}.`, forgot: `Password changed. Signed in as ${user.username}.` }[tab]);
+      await signedIn(user, { in: `Signed in as ${me.name}.`, up: `Welcome, ${me.name}.`, forgot: `Password changed. Signed in as ${me.name}.` }[tab]);
     } catch (err) { $("#au-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
@@ -119,9 +119,10 @@ function openAuth(tab) {
 
 function openSettings(welcome = false) {
   const d = $("#settings");
-  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the username <b>${esc(me.username)}</b> from your Google name. Change it below if you like.</p>` : ""}
+  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the name <b>${esc(me.name)}</b> from your Google name. Change it below if you like.</p>` : ""}
     <form id="acct" class="acct" novalidate>
-      <label for="ac-name">Username</label><input id="ac-name" name="username" value="${esc(me.username)}" autocomplete="username" maxlength="20">
+      <label for="ac-name">Display name <span class="opt">(what other players see)</span></label><input id="ac-name" name="name" value="${esc(me.name)}" autocomplete="nickname" maxlength="20">
+      <p class="hint">You sign in as <b>${esc(me.username)}</b>. That login username can't be changed.</p>
       <label for="ac-new">${me.hasPassword ? "New password" : "Set a password"} <span class="opt">(leave blank to keep)</span></label><input id="ac-new" name="password" type="password" autocomplete="new-password">
       ${me.hasPassword ? `<label for="ac-cur">Current password <span class="opt">(only needed to change your password)</span></label><input id="ac-cur" name="current" type="password" autocomplete="current-password">` : ""}
       <p class="hint">${EASY}</p>
@@ -160,13 +161,13 @@ async function renderAdmin() {
   el.innerHTML = `<h2 class="page-title">Admin</h2>
     <section class="admin-block"><h3 class="board-title">Players <span class="count">${data.users.length}</span></h3>
       <table class="board"><thead><tr><th scope="col">Username</th><th scope="col">Joined</th><th scope="col">Last online</th><th scope="col">Games</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>${data.users.map((u) => `<tr${u.id === me.id ? ' class="me"' : ""}><td>${esc(u.username)}${u.is_admin ? ' <span class="mode-tag">admin</span>' : ""}</td><td>${when(u.created_at)}</td><td>${when(u.last_seen)}</td><td>${u.games}</td><td>${u.id === me.id ? "" : `<button class="link danger" type="button" data-del-user="${esc(u.id)}" data-name="${esc(u.username)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></section>
+      <tbody>${data.users.map((u) => `<tr${u.id === me.id ? ' class="me"' : ""}><td>${esc(u.name)}${u.name !== u.username ? ` <span class="muted-inline">signs in as ${esc(u.username)}</span>` : ""}${u.is_admin ? ' <span class="mode-tag">admin</span>' : ""}</td><td>${when(u.created_at)}</td><td>${when(u.last_seen)}</td><td>${u.games}</td><td>${u.id === me.id ? "" : `<button class="link danger" type="button" data-del-user="${esc(u.id)}" data-name="${esc(u.name)}">Delete</button>`}</td></tr>`).join("")}</tbody></table></section>
     <section class="admin-block"><h3 class="board-title">Forgot-password question</h3>
       <form id="ad-answer" class="inline-form"><label for="ad-question-in">Question</label><input id="ad-question-in" name="question" value="${esc(data.resetQuestion)}" maxlength="140" required><label for="ad-answer-in">Answer</label><div class="row"><input id="ad-answer-in" name="answer" value="${esc(data.resetAnswer)}" maxlength="60" required><button class="btn primary" type="submit">Save</button></div><p class="hint">Checked ignoring capitals and spaces. It never resets the admin account.</p></form></section>
     <section class="admin-block"><h3 class="board-title">Leaderboard scores</h3>
       <form id="ad-scores" class="inline-form">
         <div class="row"><label for="ad-game" class="sr-only">Game</label><select id="ad-game" name="game"><option value="">Every game</option>${list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("")}</select>
-        <label for="ad-user" class="sr-only">Player</label><select id="ad-user" name="userId"><option value="">Every player</option>${data.users.map((u) => `<option value="${esc(u.id)}">${esc(u.username)}</option>`).join("")}</select>
+        <label for="ad-user" class="sr-only">Player</label><select id="ad-user" name="userId"><option value="">Every player</option>${data.users.map((u) => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join("")}</select>
         <button class="btn danger-btn" type="submit">Delete scores</button></div>
         <p class="hint">Deletes the chosen rows for good: a whole game's leaderboard, one player's scores in a game, or one player everywhere.</p></form></section>
     ${data.saveGames.map((g) => `<section class="admin-block"><h3 class="board-title">${esc(g.name)} saves</h3><div id="saves-${esc(g.id)}"><button class="btn small" type="button" data-load-saves="${esc(g.id)}">Show saved games</button></div></section>`).join("")}`;
@@ -183,7 +184,7 @@ async function renderAdmin() {
     e.preventDefault();
     const game = $("#ad-game").value, userId = $("#ad-user").value;
     if (!game && !userId) return toast("Choose a game, a player, or both.");
-    const who = userId ? data.users.find((u) => u.id === userId)?.username : "every player";
+    const who = userId ? data.users.find((u) => u.id === userId)?.name : "every player";
     const what = game ? games.get(game)?.name : "every game";
     if (!confirm(`Delete the scores of ${who} in ${what}? This can't be undone.`)) return;
     try { const r = await api("/api/admin/scores/delete", { game, userId }); toast(`Deleted ${r.removed} result${r.removed === 1 ? "" : "s"}.`); renderAdmin(); } catch (err) { toast(err.message); }
@@ -255,7 +256,7 @@ async function renderDetail() {
   const picked = party?.game === g.id;
   let action = "";
   const f = party ? fit(g, n) : null;
-  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? (g.setup ? "Picked for your lobby. Set it up from the lobby, then start it at the table." : "Picked for your lobby. Press Start in the lobby.") : "Picked for your lobby.") : "Your host picked this game.") : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
+  if (party) action = `<p class="pick-note">${picked ? (host ? (f.ok ? (g.setup ? "Picked for your lobby. Set it up from the lobby, then start it at the table." : "Picked for your lobby. Press Start in the lobby.") : "Picked for your lobby.") : "Your host picked this game.") : !host && g.party ? "You recommended this game. Your host sees it next to your name." : ""}</p>${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>
@@ -269,7 +270,7 @@ async function renderDetail() {
     if (view !== g.id) return;
     const statTable = g.stats && Object.keys(extras).length
       ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
-        <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.username ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
+        <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.name ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
       : "";
     // Solo modes (Spot It's time trial) get a tab of their own; every other mode stays on the Rankings tab.
     const modes = [...new Set(rows.map((r) => r.mode))];
@@ -287,7 +288,7 @@ async function renderDetail() {
       const head = (col, label) => `<th scope="col" aria-sort="${s?.col === col ? (s.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort" data-sort="${esc(key)}|${col}|${col === "player" || (col === "rate" && kind === "solo") || (col === "score" && def?.agg === "min") ? 1 : -1}">${esc(label)}<span aria-hidden="true">${s?.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`;
       return `${shown.modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(title(m))}</h4>` : ""}
       <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th>${head("player", "Player")}${head("record", kind === "versus" ? "Record" : "Games")}${head("rate", rateLabel(kind))}${def ? head("score", def.label) : ""}</tr></thead>
-      <tbody>${list.map((r, i) => `<tr${r.username === me.username ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td>${def ? `<td>${esc(statValue(def, r.best))}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+      <tbody>${list.map((r, i) => `<tr${r.username === me.name ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td>${def ? `<td>${esc(statValue(def, r.best))}</td>` : ""}</tr>`).join("")}</tbody></table>`;
     };
     const bar = tabs.length > 1 ? `<div class="tabs board-tabs" role="tablist" aria-label="${esc(g.name)} leaderboards">${tabs.map((t) => `<button type="button" role="tab" data-board-tab="${esc(t.id)}" aria-selected="${t.id === boardTab}">${esc(t.label)}</button>`).join("")}</div>` : "";
     $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === "rankings" ? statTable : "") : `<p class="muted">No ranked games yet.</p>`;
@@ -360,7 +361,7 @@ function renderLobby() {
   const f = g ? fit(g, online) : null, canStart = host && f?.ok && !p.match;
   const invite = `${location.origin}/?party=${p.code}`;
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
-    <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
     <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
     ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>${g?.setup ? `Set up ${esc(g.name)}` : `Start${g ? ` ${esc(g.name)}` : ""}`}</button>${g?.setup && f?.ok ? `<p class="pick-note">Everyone joins the table, where you choose ${esc(g.name)}${String.fromCharCode(39)}s options and press its Start.</p>` : ""}${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
@@ -370,6 +371,7 @@ function renderLobby() {
   $("#rejoin")?.addEventListener("click", () => { party.match.hidden = false; renderAll(); });
   $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
+  for (const b of el.querySelectorAll("[data-rec]")) b.onclick = () => { if (!p.match) send({ type: "pick", game: b.dataset.rec }); };
 }
 
 // ---------- play view ----------
@@ -425,6 +427,7 @@ addEventListener("hub:view", (e) => {
   if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
   if (e.detail.admin) { renderAdmin(); scrollTo({ top: 0 }); }
   if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) send({ type: "pick", game: view });
+  else if (view && party && party.you !== party.host && games.get(view)?.party && party.game !== view && party.members.find((m) => m.pid === party.you)?.rec !== view) send({ type: "recommend", game: view });
   renderDetail();
   if (view) scrollTo({ top: 0 });
 });
