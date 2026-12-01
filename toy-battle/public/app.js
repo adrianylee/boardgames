@@ -1,5 +1,6 @@
 // Toybox Skirmish table client (crayon look). The server sends only what this general may see.
-import { TROOPS, STRENGTHS, COPIES, RACK_MAX, TERRAINS, BASE_EFFECTS, terrainById, adjacency } from "/terrains.js";
+import { TROOPS, STRENGTHS, COPIES, RACK_MAX, TERRAINS, terrainById, adjacency, ruleText } from "/terrains.js";
+import { mapArtHTML, mapTint } from "/mapart.js";
 import { artSVG } from "/art.js";
 
 const $ = (q) => document.querySelector(q);
@@ -26,7 +27,21 @@ setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && seat && (!ws || ws.readyState > 1)) connect(); });
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); };
 
+// /?map=<id> shows an empty board for that map with no table behind it ("&demo" scatters a few toys, "&side=1" views it as Red).
+function preview(id) {
+  const t = terrainById(id), adj = adjacency(t), put = (k, p, v) => { if (V.stacks[k]) V.stacks[k].push({ p, v }); };
+  const V = { code: "VIEW", phase: "play", you: params.get("side") === "1" ? 1 : 0, isHost: false, score: [0, 0], terrain: t.id, randomTerrain: false, baseEffects: true, log: [], turn: 0, first: 0, winner: null,
+    players: [{ name: "Blue", side: "B", online: true }, { name: "Red", side: "R", online: true }], stacks: Object.fromEntries(Object.keys(t.nodes).filter((k) => t.nodes[k].kind !== "hq").map((k) => [k, []])),
+    medals: [0, 0], regionsTaken: t.regions.map(() => null), discard: [], reserve: [20, 20], rackCount: [4, 4], rack: [7, 6, 3, 1], locked: [null, null], pending: null, slots: null, canDraw: false, last: null, boxed: null };
+  if (params.has("demo")) for (const [p, side] of [[0, "B"], [1, "R"]]) {
+    const hq = Object.keys(t.nodes).find((k) => t.nodes[k].kind === "hq" && t.nodes[k].side === side);
+    adj[hq].filter((k) => t.nodes[k].kind === "base" && !t.nodes[k].allow).slice(0, 2).forEach((k, i) => { put(k, p, [3, 6][i]); adj[k].filter((m) => t.nodes[m].kind === "base" && !t.nodes[m].allow && !V.stacks[m].length).slice(0, 1).forEach((m) => put(m, p, 2)); });
+  }
+  S = V; $("#home").hidden = true; $("#game").hidden = false; render();
+}
+
 async function boot() {
+  if (params.get("map")) return preview(params.get("map"));
   $("#hero").innerHTML = ["dino", "duck", "unicorn", "robot"].map((k) => artSVG(k)).join("");
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
@@ -84,7 +99,7 @@ function toyBox() {
   const heads = V.phase === "lobby" ? "" : [0, 1].map((p) => `<th><span class="dot ${SIDE[p]}"></span>${esc(V.players[p]?.name ?? SIDE_NAME[p])}<br><small>board / discard / left</small></th>`).join("");
   openModal(`<h2>Toy box</h2><p>Each general has ${COPIES} of every toy (${STRENGTHS.length * COPIES} each). 4 per general stay boxed, unseen, each game.</p>
     <div class="tbwrap"><table class="toybox"><thead><tr><th>Toy</th><th class="nw">In box</th>${heads}</tr></thead><tbody>${rows}</tbody></table></div>
-    ${t.effect !== "none" ? `<p><b>${esc(t.name)} special bases:</b> ${esc(BASE_EFFECTS[t.effect])}${V.baseEffects === false ? " <i>(switched off this game)</i>" : ""}</p>` : ""}
+    ${ruleText(t) ? `<p><b>${esc(t.name)}:</b> ${esc(ruleText(t))}${V.baseEffects === false ? " <i>(special bases are switched off this game)</i>" : ""}</p>` : ""}
     <div class="foot"><button class="btn primary" data-act="close">Close</button></div>`);
 }
 
@@ -102,6 +117,18 @@ function boardSVG(t, V) {
   const regions = t.regions.map((r, i) => `<polygon class="region ${V.regionsTaken?.[i] != null ? "taken " + SIDE[V.regionsTaken[i]] : ""}" points="${r.ring.map((k) => `${P(t.nodes[k]).x},${P(t.nodes[k]).y}`).join(" ")}"/>`).join("");
   const paths = t.edges.map(([a, b]) => `<line x1="${P(t.nodes[a]).x}" y1="${P(t.nodes[a]).y}" x2="${P(t.nodes[b]).x}" y2="${P(t.nodes[b]).y}"/>`).join("");
   return `<svg class="paths" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">${regions}<g class="pathlines">${paths}</g></svg>`;
+}
+
+// The crayon scenery is mounted once per map and left alone, so its drawing animation is not restarted by each move.
+function mountBoard(t, html) {
+  const board = $("#board");
+  let art = board.querySelector(":scope > .mapart"), layer = board.querySelector(":scope > .layer");
+  if (!art || art.dataset.art !== t.id) {
+    board.innerHTML = `<div class="mapart" data-art="${t.id}" style="--tint:${mapTint(t.id)}55">${mapArtHTML(t.id)}</div><div class="layer"></div>`;
+    art = board.firstElementChild; layer = board.lastElementChild;
+  }
+  art.classList.toggle("flip", FLIP);
+  layer.innerHTML = html;
 }
 
 // What a click on the board means right now.
@@ -139,13 +166,13 @@ function render() {
   // board
   const nodes = Object.entries(t.nodes).map(([k, n]) => {
     const act = tg.get(k), hot = act ? "hot" : "", picked = pick === k ? "picked" : "";
-    if (n.kind === "hq") return `<button class="hq ${n.side} ${hot}" style="${pct(n)}" data-node="${k}" ${act ? "" : "tabindex=-1"} aria-label="${SIDE_NAME[SIDE.indexOf(n.side)]} fort"><span>${n.side === SIDE[me] ? "my fort" : "their fort"}</span></button>`;
+    if (n.kind === "hq") return `<button class="hq ${n.side} ${hot}" style="${pct(n)}" data-node="${k}" ${act ? "" : "tabindex=-1"} aria-label="${SIDE_NAME[SIDE.indexOf(n.side)]} fort"><span>${n.side === SIDE[me] ? "my fort" : "their fort"}</span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}</button>`;
     const st = V.stacks[k] ?? [], top = st.at(-1), last = V.last?.node === k && V.last.seq > 0;
     return `<button class="node ${n.kind} ${hot} ${picked} ${last ? "last" : ""}" style="${pct(n)}" data-node="${k}" aria-label="${top ? TROOPS[top.v].name : "empty base"}${st.length > 1 ? `, ${st.length - 1} underneath` : ""}">
-      <span class="pad"></span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}${top ? tileHTML(SIDE[top.p], top.v, { depth: st.length - 1 }) : ""}</button>`;
+      <span class="pad" data-fx="${n.kind === "sp" && t.troopEffects === false ? "∅" : "!"}"></span>${n.allow ? `<span class="allow">${n.allow.map(lbl).join("/")}</span>` : ""}${top ? tileHTML(SIDE[top.p], top.v, { depth: st.length - 1 }) : ""}</button>`;
   }).join("");
   const medals = t.regions.map((r, i) => (V.regionsTaken[i] == null && r.medals ? `<div class="medals" style="${pct(r.at ?? { x: centroid(t, r.ring)[0], y: centroid(t, r.ring)[1] })}">${'<span class="medal">★</span>'.repeat(r.medals)}</div>` : "")).join("");
-  $("#board").innerHTML = boardSVG(t, V) + medals + nodes;
+  mountBoard(t, boardSVG(t, V) + medals + nodes);
   // sides
   const objective = (p) => t.objective[SIDE[p]];
   $("#oppSide").innerHTML = `<div class="who"><span class="dot ${SIDE[o]}"></span><b>${esc(V.players[o]?.name ?? "…")}</b>${V.players[o]?.online === false ? ' <i>(away)</i>' : ""}${V.turn === o && V.phase === "play" ? ' <span class="turnflag">their turn</span>' : ""}</div>
@@ -179,7 +206,7 @@ function renderLobby(V) {
     <h2>Generals</h2><ul class="gens">${[0, 1].map((p) => `<li><span class="dot ${SIDE[p]}"></span>${V.players[p] ? esc(V.players[p].name) + (p === V.you ? " (you)" : "") : '<i>waiting for a friend…</i>'}</li>`).join("")}</ul>
     ${V.players.length < 2 ? `<p>Send this to your opponent: <button class="btn" data-act="copy">Copy invite link</button> or room code <b>${V.code}</b></p>` : ""}
     <h2>Map</h2>
-    <div class="maps">${TERRAINS.map((m) => `<button class="map ${!V.randomTerrain && m.id === V.terrain ? "on" : ""}" data-map="${m.id}" ${V.isHost ? "" : "disabled"}><b>${esc(m.name)}</b><span>${esc(m.blurb)}</span><small>${esc(BASE_EFFECTS[m.effect] || "No special bases.")} Medals to win: ${m.objective.B}${m.objective.R !== m.objective.B ? ` / ${m.objective.R}` : ""}.</small></button>`).join("")}
+    <div class="maps">${TERRAINS.map((m) => `<button class="map ${!V.randomTerrain && m.id === V.terrain ? "on" : ""}" data-map="${m.id}" ${V.isHost ? "" : "disabled"}><b>${esc(m.name)}</b><span>${esc(m.blurb)}</span><small>${esc(ruleText(m) || "No special bases.")} Medals to win: ${m.objective.B}${m.objective.R !== m.objective.B ? ` / ${m.objective.R}` : ""}.</small></button>`).join("")}
       <button class="map ${V.randomTerrain ? "on" : ""}" data-map="random" ${V.isHost ? "" : "disabled"}><b>🎲 Random</b><span>Pick a map at random when the game starts.</span></button></div>
     <label class="tog"><input type="checkbox" id="beTog" ${V.baseEffects ? "checked" : ""} ${V.isHost ? "" : "disabled"}> Use special base effects <small>(leave off for a first game)</small></label>
     ${V.isHost ? `<button class="btn primary big" data-act="start" ${V.players.length < 2 ? "disabled" : ""}>Start the skirmish</button>` : "<p>The host picks the map and starts the game.</p>"}

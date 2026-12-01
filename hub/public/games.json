@@ -618,7 +618,6 @@
     "players": "2",
     "time": "20 min",
     "url": "https://toybox-skirmish.beancryptomogul.workers.dev/",
-    "dev": "Lots of bugs, in development",
     "bg": "#fbf8ef",
     "theme": "#fbf8ef",
     "cover": { "type": "image", "src": "covers/toy-battle.webp" }
