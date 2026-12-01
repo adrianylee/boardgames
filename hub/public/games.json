@@ -144,6 +144,7 @@
     "id": "spot-it",
     "scoreModes": { "time-trial": { "label": "Fastest", "agg": "min", "format": "duration" } },
     "party": true,
+    "boards": [{ "id": "standard", "label": "Party games", "modes": ["tower", "well", "potato", "gift", "triplet"] }, { "id": "time-trial", "label": "Time trial", "modes": ["time-trial"] }],
     "setup": true,
     "name": "Spot It!",
     "kind": "Speed matching",
@@ -198,6 +199,7 @@
   {
     "id": "shadows-in-the-forest",
     "party": true,
+    "boards": [{ "id": "team", "label": "Team", "modes": ["team"] }, { "id": "solo", "label": "Every shadow for itself", "modes": ["solo"] }],
     "setup": true,
     "bots": true,
     "name": "Shadows in the Forest",
@@ -241,6 +243,7 @@
   {
     "id": "last-call",
     "party": true,
+    "boards": [{ "id": "cards", "label": "Cards", "modes": ["cards"] }, { "id": "dice", "label": "Dice", "modes": ["dice"] }, { "id": "gilded-bid", "label": "Gilded Bid", "modes": ["gilded-bid"] }],
     "setup": true,
     "bots": true,
     "name": "Last Call",
@@ -368,6 +371,7 @@
   {
     "id": "wavelength",
     "party": true,
+    "boards": [{ "id": "versus", "label": "Teams", "modes": ["versus"] }, { "id": "coop", "label": "Co-op", "modes": ["coop"] }],
     "setup": true,
     "name": "Wavelength",
     "kind": "Party guessing",
@@ -655,6 +659,7 @@
   {
     "id": "porkerface",
     "party": true,
+    "boards": [{ "id": "pepper", "label": "Pepper", "modes": ["pepper"] }, { "id": "pest", "label": "Pest Poker", "modes": ["pest"] }, { "id": "hs", "label": "Hogshit", "modes": ["hs"] }],
     "setup": true,
     "bots": true,
     "name": "Porkerface",

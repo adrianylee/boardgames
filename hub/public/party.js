@@ -223,13 +223,22 @@ async function renderStats() {
   }
   el.innerHTML = `<h2 class="page-title">Your stats</h2><p class="muted">Loading…</p>`;
   try {
-    const { stats, extras = {} } = await api("/api/stats/me");
+    const { stats, extras = {}, recent = [] } = await api("/api/stats/me");
     if (!location.hash.startsWith("#stats")) return;
     const versus = stats.filter((r) => r.kind === "versus"), wins = versus.reduce((n, r) => n + r.wins, 0), vgames = versus.reduce((n, r) => n + r.played, 0);
     const total = stats.reduce((n, r) => n + r.played, 0);
     const more = (r) => {
       const defs = games.get(r.game)?.stats, v = extras[r.game];
       return defs && v ? `<div class="stat-line">${defs.filter((s) => v[s.key] != null).map((s) => `${esc(s.label)} ${esc(statValue(s, v[s.key]))}`).join(" · ")}</div>` : "";
+    };
+    // A board tag names the way of playing when the game has several (and says co-op or solo).
+    const boardTag = (r) => { const g = games.get(r.game), label = g?.boards?.length > 1 ? g.boards.find((b) => b.id === r.mode)?.label : null; return `${label ? `<span class="mode-tag">${esc(label)}</span>` : ""}${r.kind !== "versus" ? ` <span class="mode-tag">${r.kind === "coop" ? "co-op" : "solo"}</span>` : ""}`; };
+    // Who won: you, or the winner by name when it wasn't you.
+    const outcome = (r) => {
+      if (r.kind === "solo") return `Finished in ${statValue({ format: "duration" }, r.score)}`;
+      if (r.kind === "coop") return r.won ? "Your team won" : "Your team lost";
+      const others = r.winners.filter((n) => n !== me.name);
+      return r.won ? (others.length ? `You won, tied with ${others.join(", ")}` : "You won") : others.length ? `Won by ${others.join(", ")}` : "You lost";
     };
     const scoreCell = (r) => {
       const def = r.kind === "versus" ? scoreOf(games.get(r.game), r.mode) : null;
@@ -239,8 +248,10 @@ async function renderStats() {
     };
     el.innerHTML = `<h2 class="page-title">Your stats</h2>
       <div class="totals"><div><b>${total}</b><span>games played</span></div><div><b>${pct(wins, vgames)}</b><span>win rate in competitive games</span></div><div><b>${stats.length ? new Set(stats.map((r) => r.game)).size : 0}</b><span>different games</span></div></div>
-      ${stats.length ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Win rate, furthest or fastest</th><th scope="col">Score</th></tr></thead>
-      <tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${modeName(r.mode) ? `<span class="mode-tag">${esc(modeName(r.mode))}</span>` : ""}${r.kind !== "versus" ? ` <span class="mode-tag">${r.kind === "coop" ? "co-op" : "solo"}</span>` : ""}${more(r)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td><td>${scoreCell(r)}</td></tr>`).join("")}</tbody></table>`
+      ${stats.length ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">Played</th><th scope="col">Wins</th><th scope="col">Win rate</th><th scope="col">Furthest, fastest or score</th></tr></thead>
+      <tbody>${stats.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${boardTag(r)}${more(r)}</td><td>${r.played}</td><td>${r.kind === "solo" ? "" : r.wins}</td><td>${r.kind === "solo" ? "" : pct(r.wins, r.played)}</td><td>${r.kind === "versus" ? scoreCell(r) : esc(rate(r))}</td></tr>`).join("")}</tbody></table>
+      <h3 class="board-title">Recent games</h3>${recent.length ? `<table class="board"><thead><tr><th scope="col">Game</th><th scope="col">When</th><th scope="col">Result</th></tr></thead>
+      <tbody>${recent.map((r) => `<tr><td>${esc(games.get(r.game)?.name ?? r.game)} ${boardTag(r)}</td><td>${esc(new Date(r.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td><td>${esc(outcome(r))}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">Your finished games will show here.</p>`}`
       : `<p class="muted">No finished games yet. Games count once they end with at least one other person playing (or a solo time trial).</p>`}`;
     for (const b of el.querySelectorAll("[data-reset]")) b.onclick = async () => {
       const name = games.get(b.dataset.reset)?.name ?? b.dataset.reset;
@@ -275,26 +286,29 @@ async function renderDetail() {
       ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
         <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.name ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
       : "";
-    // Solo modes (Spot It's time trial) get a tab of their own; every other mode stays on the Rankings tab.
-    const modes = [...new Set(rows.map((r) => r.mode))];
-    const solo = modes.filter((m) => rows.some((r) => r.mode === m && r.kind === "solo"));
-    const title = (m) => modeName(m).replace(/\b\w/g, (c) => c.toUpperCase()) || "Standard";
-    const tabs = [{ id: "rankings", label: "Rankings", modes: modes.filter((m) => !solo.includes(m)) }, ...solo.map((m) => ({ id: m, label: title(m), modes: [m] }))].filter((t) => t.modes.length);
+    // One leaderboard per way of playing: the server folds each result into its game's board (games.json "boards"),
+    // and each board present gets its own tab, main board first.
+    const order = (g.boards ?? []).map((b) => b.id), present = [...new Set(rows.map((r) => r.mode))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    const title = (m) => g.boards?.find((b) => b.id === m)?.label ?? (modeName(m).replace(/w/g, (c) => c.toUpperCase()) || "Rankings");
+    const tabs = present.map((m) => ({ id: m, label: present.length > 1 ? title(m) : "Rankings", modes: [m] }));
     if (!tabs.some((t) => t.id === boardTab)) boardTab = tabs[0]?.id;
     const shown = tabs.find((t) => t.id === boardTab);
     const table = (m) => {
       const all = rows.filter((r) => r.mode === m), kind = all[0].kind, def = kind === "versus" ? scoreOf(g, m) : null;
-      // Rows arrive in the default order (win rate, furthest or fastest); a clicked header re-sorts by that column.
+      // Rows arrive ranked (win rate, furthest or fastest); a clicked header re-sorts by that column.
       const key = `${g.id}:${m}`, s = sorts[key];
-      const value = { player: (r) => r.username.toLowerCase(), record: (r) => (kind === "versus" ? r.wins * 1e6 + r.played : r.played), rate: (r) => (kind === "versus" ? (r.played ? r.wins / r.played : 0) : r.best ?? 0), score: (r) => r.best ?? 0 };
+      const value = { player: (r) => r.username.toLowerCase(), played: (r) => r.played, wins: (r) => r.wins, rate: (r) => (r.played ? r.wins / r.played : 0), best: (r) => r.best ?? 0, score: (r) => r.best ?? 0 };
       const list = s ? [...all].sort((a, b) => { const x = value[s.col](a), y = value[s.col](b); return (x < y ? -1 : x > y ? 1 : 0) * s.dir || a.username.localeCompare(b.username); }) : all;
-      const head = (col, label) => `<th scope="col" aria-sort="${s?.col === col ? (s.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort" data-sort="${esc(key)}|${col}|${col === "player" || (col === "rate" && kind === "solo") || (col === "score" && def?.agg === "min") ? 1 : -1}">${esc(label)}<span aria-hidden="true">${s?.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`;
-      return `${shown.modes.length > 1 || modeName(m) ? `<h4 class="mode-head">${esc(title(m))}</h4>` : ""}
-      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(modeName(m))} rankings</caption><thead><tr><th scope="col">#</th>${head("player", "Player")}${head("record", kind === "versus" ? "Record" : "Games")}${head("rate", rateLabel(kind))}${def ? head("score", def.label) : ""}</tr></thead>
-      <tbody>${list.map((r, i) => `<tr${r.username === me.name ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td><td>${record(r)}</td><td>${esc(rate(r))}</td>${def ? `<td>${esc(statValue(def, r.best))}</td>` : ""}</tr>`).join("")}</tbody></table>`;
+      const head = (col, label) => `<th scope="col" aria-sort="${s?.col === col ? (s.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort" data-sort="${esc(key)}|${col}|${col === "player" || (col === "best" && kind === "solo") || (col === "score" && def?.agg === "min") ? 1 : -1}">${esc(label)}<span aria-hidden="true">${s?.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`;
+      const cols = kind === "solo"
+        ? [["played", "Runs", (r) => r.played], ["best", "Fastest", (r) => rate(r)]]
+        : [["played", "Played", (r) => r.played], ["wins", "Wins", (r) => r.wins], ["rate", "Win rate", (r) => pct(r.wins, r.played)], ...(kind === "coop" ? [["best", "Furthest", (r) => rate(r)]] : def ? [["score", def.label, (r) => statValue(def, r.best)]] : [])];
+      return `${shown.modes.length > 1 ? `<h4 class="mode-head">${esc(title(m))}</h4>` : ""}
+      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(title(m))} rankings</caption><thead><tr><th scope="col">#</th>${head("player", "Player")}${cols.map(([c, label]) => head(c, label)).join("")}</tr></thead>
+      <tbody>${list.map((r, i) => `<tr${r.username === me.name ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td>${cols.map(([, , cell]) => `<td>${esc(cell(r))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     };
     const bar = tabs.length > 1 ? `<div class="tabs board-tabs" role="tablist" aria-label="${esc(g.name)} leaderboards">${tabs.map((t) => `<button type="button" role="tab" data-board-tab="${esc(t.id)}" aria-selected="${t.id === boardTab}">${esc(t.label)}</button>`).join("")}</div>` : "";
-    $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === "rankings" ? statTable : "") : `<p class="muted">No ranked games yet.</p>`;
+    $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === tabs[0]?.id ? statTable : "") : `<p class="muted">No ranked games yet.</p>`;
     for (const b of document.querySelectorAll("[data-board-tab]")) b.onclick = () => { boardTab = b.dataset.boardTab; renderDetail(); };
     for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
       const [key, col, first] = b.dataset.sort.split("|"), cur = sorts[key];

@@ -94,3 +94,36 @@ export function foldStats(rows, defs = []) {
   }
   return out;
 }
+
+// Leaderboards per way of playing. A game lists its boards in games.json ("boards": [{ id, label, modes }]); the first
+// is its main board. A reported mode named in a board's modes goes to that board; any other mode (an expansion, a
+// variant rule) folds into the main board. Without "boards" a game has one board. Results keep their reported mode,
+// so regrouping boards never rewrites stored data.
+export function boardOf(game, mode) {
+  const boards = game?.boards;
+  if (!boards?.length) return "standard";
+  return (boards.find((b) => b.modes?.includes(mode)) ?? boards[0]).id;
+}
+
+// Merges stored aggregate rows (one per reported mode) into one row per board, kind and player.
+export function foldBoards(rows, game, who = (r) => r.username) {
+  const out = new Map();
+  for (const r of rows) {
+    const board = boardOf(game ?? null, r.mode), key = `${board}\u0000${r.kind}\u0000${who(r)}`, prev = out.get(key);
+    if (!prev) { out.set(key, { ...r, mode: board }); continue; }
+    prev.wins += r.wins; prev.played += r.played;
+    prev.high = r.high == null ? prev.high : prev.high == null ? r.high : Math.max(prev.high, r.high);
+    prev.low = r.low == null ? prev.low : prev.low == null ? r.low : Math.min(prev.low, r.low);
+    if (r.since != null) prev.since = (prev.since ?? 0) + r.since;
+  }
+  return [...out.values()];
+}
+
+// Who won one game, by lobby name: first place in versus (shared places too), the whole team after a co-op success,
+// nobody after a co-op loss, and the runner in solo.
+export function winnersOf(result, names) {
+  const name = (id) => names.get(id) ?? "a bot";
+  if (result.kind === "versus") return result.sides.filter((s) => s.place === 1).flatMap((s) => s.players.map(name));
+  if (result.kind === "coop") return result.success ? result.players.map(name) : [];
+  return result.players.map(name);
+}
