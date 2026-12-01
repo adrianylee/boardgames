@@ -1,10 +1,10 @@
-// Starter decks, the robot deck, the tournament plan and trophy fans.
-// PROVISIONAL: these are printed only on components the rule sources don't list.
-// They are stand-ins that keep the game playable until checked against the physical cards.
+// Starter decks (the same 7 cards for every player), the robot deck, the tournament plan and trophy fans.
+// PROVISIONAL: the robot deck, plan and trophy fans are stand-ins until checked against the physical cards.
 export const STARTERS = [
   ['S-1', 'S', 'S', 1, 3, null],
   ['S-2', 'S', 'S', 2, 2, null],
-  ['S-3', 'S', 'S', 3, 1, null],
+  ['S-3', 'S', 'S', 3, 1, { k: 'peekTopKeepOrBottom' }],
+  ['S-4', 'S', 'S', 4, 1, null],
 ];
 // Robot start cards (level X) and the harder robot cards (level R).
 export const ROBOT = [

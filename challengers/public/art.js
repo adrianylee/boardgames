@@ -73,6 +73,7 @@ function hatSvg(kind, ink, sw, col, sp) {
     case 'visor': return g(`<path d="M26 28 Q50 20 74 28" fill="none" stroke="${col}" stroke-width="${sw * 2.4}" stroke-linecap="round"/><path d="M50 26 Q72 26 84 32 Q70 36 50 32Z" fill="${shade(col, -20)}" ${st}/>`);
     case 'crown': return g(`<path d="M30 26 L30 8 L40 18 L50 4 L60 18 L70 8 L70 26 Z" fill="#ffd23f" ${st}/>`);
     case 'beanie': return g(`<path d="M26 32 Q26 8 50 8 Q74 8 74 32 Z" fill="${shade(col, -15)}" ${st}/><circle cx="50" cy="6" r="5" fill="#fff" ${st}/>`);
+    case 'sunhat': return g(`<path d="M10 32 Q50 42 90 32 Q80 26 70 26 Q50 22 30 26 Q20 26 10 32Z" fill="#f2d48a" ${st}/><path d="M30 27 Q30 6 50 6 Q70 6 70 27 Q50 32 30 27Z" fill="#f2d48a" ${st}/><path d="M30 24 Q50 30 70 24" fill="none" stroke="#ff7b6b" stroke-width="${sw * 1.8}"/><circle cx="64" cy="22" r="4" fill="#fff" ${st}/>`);
     case 'chef': return g(`<path d="M32 30 V20 Q22 18 26 8 Q34 0 42 6 Q50 -2 58 6 Q66 0 74 8 Q78 18 68 20 V30 Z" fill="#fff" ${st}/>`);
     case 'captain': return g(`<path d="M26 26 Q50 6 74 26 Z" fill="#fff" ${st}/><path d="M24 28 H76" stroke="${ink}" stroke-width="${sw * 1.6}"/><circle cx="50" cy="18" r="3" fill="#ffd23f"/>`);
     case 'helmet': return g(`<path d="M24 40 Q22 12 50 10 Q78 12 76 40 Z" fill="${shade(col, -10)}" ${st}/><path d="M50 10 V40" stroke="#fff" stroke-width="${sw * 1.4}"/>`);

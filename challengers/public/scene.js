@@ -159,8 +159,10 @@ export function createScene(canvas, { info, onHover }) {
         tween.set(g, { p: stackPos(k, i, S.stack.length, holding), ry: rot + (i % 2 ? 0.04 : -0.03), s: 1 });
       });
       let x = 0;
+      // a seventh chair (a trainer rule) squeezes the row into the same six-chair width
+      const seats = S.seats || SEATX.length, seatX = (i) => (seats <= SEATX.length ? SEATX[i] : SEATX[0] + ((SEATX.at(-1) - SEATX[0]) * i) / (seats - 1));
       S.bench.forEach((seat) => {
-        const cx = seat.span === 2 ? (SEATX[x] + SEATX[x + 1]) / 2 : SEATX[x];
+        const cx = seat.span === 2 ? (seatX(x) + seatX(x + 1)) / 2 : seatX(x);
         seat.cards.forEach((c, j) => {
           live.add(c.u);
           let g = meshes.get(c.u); if (!g) { g = makeCard(c.u, c.id); g.position.set(cx, 2, BENCH_Z[k]); meshes.set(c.u, g); }

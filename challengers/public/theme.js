@@ -40,7 +40,7 @@ const N = {
   'H-A1': 'Bone Crab|crab|none', 'H-A2': 'Ghostly Butler|ghost|tophat', 'H-A3': 'Lamp Spider|moth|none', 'H-B1': 'Tide Necromancer|kid|hood', 'H-B2': 'Sea Ghost|ghost|none', 'H-B3': 'Night Teen|kid|beanie', 'H-B4': 'Fruit Bat|moth|none', 'H-C1': 'Vampire Squid|squid|none', 'H-C2': 'Wreck Vacuum|robot|none', 'H-C3': 'Were-Seal|walrus|none',
   'O-A1': 'Escape Pod|robot|antenna', 'O-A2': 'Shape Shifter|blob|none', 'O-A3': 'Beach Bot|robot|antenna', 'O-A4': 'Space Calf|pup|antenna', 'O-B1': 'Comet Band|kid|helmet', 'O-B2': 'Clone Crabs|crab|antenna', 'O-B3': 'Saucer|robot|none', 'O-B4': 'Star Visitor|goblin|antenna', 'O-C1': 'Hologram Ray|ray|antenna', 'O-C2': 'Star Gazer|kid|helmet', 'O-C3': 'Goo Blob|blob|antenna',
   'W-A1': 'Treasure Chest|clam|crown', 'W-A2': 'Reef Merfolk|fish|crown', 'W-A3': 'Deckhand|kid|bandana', 'W-A4': 'Parrot|bird|captain', 'W-B1': 'Galley Cook|walrus|chef', 'W-B2': 'Shore Lifeguard|kid|visor', 'W-B3': 'Navigator|kid|captain', 'W-B4': 'Reef Shark|fish|none', 'W-C1': 'Siren|squid|bow', 'W-C2': 'Brass Submarine|robot|captain', 'W-C3': 'Kraken|squid|crown',
-  'S-1': 'Newbie Tourist|kid|bucket', 'S-2': 'Day Tripper|kid|cap', 'S-3': 'Lifeguard Cadet|kid|visor',
+  'S-1': 'Newbie Tourist|kid|bucket', 'S-2': 'Amateur Tourist|kid|sunhat', 'S-3': 'Beach Pup|pup|bandana', 'S-4': 'Sandcastle Champion|kid|crown',
   'X-1': 'Robo-Crab Alpha|robot|antenna', 'X-2': 'Robo-Crab Beta|robot|antenna', 'X-3': 'Helper Bot|robot|cap', 'X-4': 'Champ Bot|robot|crown', 'X-5': 'Crab Drone|robot|none',
   'X-R1': 'Rust Bucket|robot|bucket', 'X-R2': 'Tin Gull|robot|cap', 'X-R3': 'Servo Shark|robot|none', 'X-R4': 'Dredger|robot|helmet', 'X-R5': 'Mega Claw|robot|crown', 'X-R6': 'Tide Engine|robot|captain',
 };
@@ -122,9 +122,11 @@ export function cardText(d) {
     case 'flagLossNextPlus': return T('Pennant lost', `Your next card gets +${f.v} while attacking.`);
     case 'onFlagFans': return T('', `When this takes the pennant, take ${plural(f.v, 'fan')}.`);
     case 'reorderTop': return T('', `Look at your top ${f.n} cards and put them back in any order.`);
-    case 'fansIfDeckAtMost': return T('', `If your tote has ${f.max} or fewer cards left, take 2 fans.`);
+    case 'fansIfDeckAtMost': return T('', `If your tote has ${f.max} or fewer cards left, take ${plural(f.v, 'fan')}.`);
     case 'flagLossSearchToTop': return T('Pennant lost', 'Search your tote for any card and put it on top.');
     case 'plusPerEmptySeat': return T('', `+${f.v} for each empty chair you have.`);
+    case 'flagPlusPerBenchSet': return T('Holding the pennant', `+${f.v} for each ${S} card in your chairs.`);
+    case 'selfMillTop': return T('', `Move the top ${f.n} cards of your tote to your cooler.`);
     case 'flagPlusPerEmptySeat': return T('Holding the pennant', `+${f.v} for each empty chair you have.`);
     case 'mayExhaustBenchCards': return T('', `Move up to ${f.n} cards from your chairs to your cooler.`);
     case 'benchPowerToTop': return T('', `Put a card with base power ${f.pow} from your chairs on top of your tote.`);
@@ -142,4 +144,43 @@ export function cardText(d) {
     case 'deckBottomToExhaust': return T('', 'Move the bottom card of your tote to your cooler.');
     default: return null;
   }
+}
+
+// ---------- trainers ----------
+// id: 'Name|species|hat'. The names are this beach's own coaches.
+const TN = {
+  changer: 'Shell Swapper|crab|shell', chiller: 'Hammock Coach|walrus|sunhat', clearer: 'Tide Sweeper|bird|whistle', collector: 'Shell Collector|otter|bucket',
+  defender: 'Castle Keeper|turtle|helmet', earlybird: 'Dawn Patrol|gull|visor', fighter: 'Splash Sergeant|frog|bandana', logistician: 'Chair Wrangler|bear|cap',
+  motivator: 'Pep Talker|pup|headset', planner: 'Tide Charter|owl|captain', revitalizer: 'Smoothie Medic|lemur|cherry', strategist: 'Scout Master|fox|ranger',
+  tactician: 'Playbook Pelican|gull|tophat', transformer: 'Makeover Mole|mole|bow', uplifter: 'Kite Lifter|moose|lei', urbanist: 'Boardwalk Boss|raccoon|cap',
+};
+export const TRAINER_COLOR = '#2fa7b8';
+export function trainerName(id) { return (TN[id] || id).split('|')[0]; }
+export function trainerArt(id) { const [, species = 'blob', hat = 'none'] = (TN[id] || '').split('|'); return { species, hat }; }
+
+const RULE_TEXT = {
+  matchStartPileToBench: (r) => `At the start of every match, put the top card of pile ${r.pile} in one of your chairs. It joins your deck.`,
+  chillSeat: (r) => `Your closest chair holds cards with different names, up to a combined base power of ${r.max}. Cards there are out of the match. Nothing counts them and nothing can pick them.`,
+  collectSeat: (r) => `Your closest chair holds one card only, never a ${r.not.map(setName).join(' or ')} card. While a card sits there, your cards from the same set get +${r.v}.`,
+  powerPlus: (r) => `Your ${r.set ? `${setName(r.set)} cards` : `cards with base power ${r.pow}`} get +${r.v} while ${r.role === 'flag' ? 'holding the pennant' : 'attacking'}.`,
+  benchShape: (r) => `You have ${r.seats} beach chairs. Each chair holds at most ${r.cap} cards, so further copies need another chair.`,
+  round1Remove: (r) => `In round 1, your ${cardName(r.card)} goes home for good.`,
+  round1Fans: (r) => `In round 1, take ${plural(r.v, 'fan')}.`,
+  matchStartMill: (r) => `At the start of every match, move the top ${r.n === 1 ? 'card' : `${r.n} cards`} of your tote to your cooler.`,
+  drawSize: (r) => `Draw ${r.n} cards instead of 5 when you build your deck.`,
+  roundFansIfLostPrevious: (r) => `Lost your last match? Take ${plural(r.v, 'fan')} when the next round begins.`,
+  matchStartReorder: (r) => `At the start of every match, look at your top ${r.n} cards and put them back in any order.`,
+};
+const FLIP_TEXT = {
+  benchToTop: (f) => `Put a ${f.lvl ? `level ${f.lvl} card` : `card with base power ${f.powMax} or less`} from your chairs on top of your tote.`,
+  benchToExhaust: (f) => `Move a card with base power ${f.powMax} or less from your chairs to your cooler.`,
+  searchDeck: (f) => `Search your tote for any card and put it on ${f.to === 'top' ? 'top' : 'the bottom'}.`,
+  exhaustToTop: () => 'Put a card from your cooler on top of your tote.',
+  reorderTop: (f) => `Look at your top ${f.n} cards and put them back in any order.`,
+  removeBenchForPile: (f) => `Send a card with base power ${f.powMin} or more from your chairs home for good, then put the top card of pile ${f.pile} in your cooler.`,
+  lastCardPlus: (f) => `The card you revealed last gets +${f.v} while attacking.`,
+};
+// Rules text for a trainer, generated from its definition: { always: [lines], flip: line or null }.
+export function trainerText(t) {
+  return { always: t.rules.map((r) => RULE_TEXT[r.k](r)), flip: t.flip ? FLIP_TEXT[t.flip.k](t.flip) : null };
 }
