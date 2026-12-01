@@ -1,0 +1,116 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "game",
+      "label": "Mini-game",
+      "type": "choice",
+      "default": "tower",
+      "help": "Time Trial is a solo race and only starts with exactly one player; every other game needs two or more.",
+      "choices": [
+        {
+          "value": "tower",
+          "label": "The Tower"
+        },
+        {
+          "value": "well",
+          "label": "The Well"
+        },
+        {
+          "value": "potato",
+          "label": "Hot Potato"
+        },
+        {
+          "value": "gift",
+          "label": "The Poisoned Gift"
+        },
+        {
+          "value": "triplet",
+          "label": "Triplet"
+        },
+        {
+          "value": "time-trial",
+          "label": "Time Trial (solo)"
+        }
+      ]
+    },
+    {
+      "key": "deckSize",
+      "label": "Deck size",
+      "type": "choice",
+      "default": 55,
+      "help": "73 adds the puppy, 91 adds the puppy and the dog.",
+      "choices": [
+        {
+          "value": 55,
+          "label": "55 cards (standard)"
+        },
+        {
+          "value": 57,
+          "label": "57 cards"
+        },
+        {
+          "value": 73,
+          "label": "73 cards"
+        },
+        {
+          "value": 91,
+          "label": "91 cards"
+        }
+      ]
+    },
+    {
+      "key": "tournament",
+      "label": "Tournament",
+      "type": "toggle",
+      "default": false,
+      "help": "The worst player of each game is eliminated."
+    }
+  ],
+  "cosmetics": [
+    {
+      "key": "handicap",
+      "label": "Extra starting cards",
+      "type": "choice",
+      "help": "A handicap you take on yourself in The Well, The Poisoned Gift and Hot Potato.",
+      "choices": [
+        {
+          "value": 0,
+          "label": "None"
+        },
+        {
+          "value": 1,
+          "label": "+1"
+        },
+        {
+          "value": 2,
+          "label": "+2"
+        },
+        {
+          "value": 3,
+          "label": "+3"
+        },
+        {
+          "value": 5,
+          "label": "+5"
+        },
+        {
+          "value": 8,
+          "label": "+8"
+        },
+        {
+          "value": 10,
+          "label": "+10"
+        },
+        {
+          "value": 15,
+          "label": "+15"
+        },
+        {
+          "value": 25,
+          "label": "+25"
+        }
+      ]
+    }
+  ]
+}
