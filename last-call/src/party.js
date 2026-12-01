@@ -37,6 +37,30 @@ export function result(state) {
   return { kind: 'versus', mode: MODE_SLUGS[state.options.mode] ?? state.options.mode, sides: seats.map((x) => ({ players: [id(x)], place: place(x) })) };
 }
 
+
+/**
+ * The hub lobby's settings (ticket.o, declared in party.json) set the way the host's own lobby screen would, so the
+ * table's checks still run. The table size never drops below the people and bots already seated, or the mode's minimum.
+ */
+export function configure(room, o) {
+  const mode = ['deck', 'dice', 'auction'].includes(o.mode) ? o.mode : room.options.mode;
+  const variant = o[`variant_${mode}`];
+  room.setOptions({ mode, ...(variant ? { variant } : {}), turnSeconds: o.turnSeconds ?? room.options.turnSeconds, players: Math.max(o.players ?? room.options.players, room.seated(), room.engines[mode].minPlayers ?? 2) });
+}
+
+/**
+ * The lobby's Start is the only Start: once every person on the roster has the table open, everyone is marked ready
+ * and the table deals by itself. Returns true when it dealt.
+ */
+export function autoStart(room, party) {
+  if (!party?.auto || room.phase !== 'lobby') return false;
+  const people = room.seats.filter((x) => x.kind === 'human' && !x.left);
+  if (!people.length || !people.every((x) => x.connected)) return false;
+  room.seats = room.seats.map((x) => (x.kind === 'human' ? { ...x, ready: true } : x));
+  try { room.start(); } catch { return false; }
+  return true;
+}
+
 /** A Last Call table code for a hub match: the hub's codes use letters Last Call leaves out, so derive one. */
 export async function tableCode(match, attempt) {
   const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${match}:${attempt}`)));

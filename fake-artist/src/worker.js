@@ -94,7 +94,7 @@ export class Room {
       if (action === "party") {
         const t = await req.json();
         if (!this.record) {
-          const state = seatRoom(t, { createRoom, join });
+          const state = seatRoom(t, { createRoom, join, configure: (s, o) => act(s, s.host, { type: "opts", target: o.target }) });
           this.record = { state, sessions: {}, offAt: Object.fromEntries(state.players.map((p) => [p.id, Date.now()])), emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);

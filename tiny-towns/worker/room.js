@@ -34,6 +34,15 @@ export function join(s, name, id) {
   s.players.push({ id, name, color: pickColor(s.players.map((p) => p.color)) });
   fitCharter(s);
 }
+// The hub lobby's settings (party.json), applied through the host's own setup actions so every check still runs.
+export function configure(s, o) {
+  const charter = o.charter === "random" ? "random" : "base";
+  act(s, s.host, { type: "opts", opts: { fortune: !!o.fortune, monuments: !!o.monuments, charter } });
+  if (o.charter !== "custom") return;
+  const groups = choicesFor(s);
+  for (const [type, ids] of Object.entries(groups)) if (ids.includes(o["charter_" + type])) act(s, s.host, { type: "charterPick", building: o["charter_" + type] });
+}
+
 export const seated = (s, id) => s.players.some((p) => p.id === id);
 
 function tryStart(s) {

@@ -1,0 +1,250 @@
+{
+  "setup": false,
+  "options": [
+    {
+      "key": "fortune",
+      "label": "Fortune",
+      "type": "toggle",
+      "default": false,
+      "help": "Coins, a chest of four, and the Fortune buildings and monuments."
+    },
+    {
+      "key": "monuments",
+      "label": "Monuments",
+      "type": "toggle",
+      "default": false,
+      "help": "Everyone is dealt two monuments and secretly keeps one to build."
+    },
+    {
+      "key": "charter",
+      "label": "Buildings",
+      "type": "choice",
+      "default": "base",
+      "help": "Base set: the rulebook's first-game set. Randomize: one random building of each type. Custom: pick each type below (a Fortune building is ignored unless Fortune is on).",
+      "choices": [
+        {
+          "value": "base",
+          "label": "Base set"
+        },
+        {
+          "value": "random",
+          "label": "Randomize"
+        },
+        {
+          "value": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "key": "charter_feeder",
+      "label": "Feeder building",
+      "type": "choice",
+      "default": "farm",
+      "when": {
+        "charter": "custom"
+      },
+      "choices": [
+        {
+          "value": "farm",
+          "label": "Farm"
+        },
+        {
+          "value": "granary",
+          "label": "Granary"
+        },
+        {
+          "value": "greenhouse",
+          "label": "Greenhouse"
+        },
+        {
+          "value": "orchard",
+          "label": "Orchard"
+        },
+        {
+          "value": "root_cellar",
+          "label": "Root Cellar (Fortune)"
+        },
+        {
+          "value": "tithe_barn",
+          "label": "Tithe Barn (Fortune)"
+        }
+      ]
+    },
+    {
+      "key": "charter_civic",
+      "label": "Civic building",
+      "type": "choice",
+      "default": "well",
+      "when": {
+        "charter": "custom"
+      },
+      "choices": [
+        {
+          "value": "fountain",
+          "label": "Fountain"
+        },
+        {
+          "value": "millstone",
+          "label": "Millstone"
+        },
+        {
+          "value": "shed",
+          "label": "Shed"
+        },
+        {
+          "value": "well",
+          "label": "Well"
+        },
+        {
+          "value": "statue",
+          "label": "Statue (Fortune)"
+        },
+        {
+          "value": "mine",
+          "label": "Mine (Fortune)"
+        }
+      ]
+    },
+    {
+      "key": "charter_chapel",
+      "label": "Chapel building",
+      "type": "choice",
+      "default": "chapel",
+      "when": {
+        "charter": "custom"
+      },
+      "choices": [
+        {
+          "value": "abbey",
+          "label": "Abbey"
+        },
+        {
+          "value": "chapel",
+          "label": "Chapel"
+        },
+        {
+          "value": "cloister",
+          "label": "Cloister"
+        },
+        {
+          "value": "temple",
+          "label": "Temple"
+        },
+        {
+          "value": "parsonage",
+          "label": "Parsonage (Fortune)"
+        },
+        {
+          "value": "cathedral",
+          "label": "Cathedral (Fortune)"
+        }
+      ]
+    },
+    {
+      "key": "charter_tavern",
+      "label": "Tavern building",
+      "type": "choice",
+      "default": "tavern",
+      "when": {
+        "charter": "custom"
+      },
+      "choices": [
+        {
+          "value": "almshouse",
+          "label": "Almshouse"
+        },
+        {
+          "value": "feast_hall",
+          "label": "Feast Hall"
+        },
+        {
+          "value": "inn",
+          "label": "Inn"
+        },
+        {
+          "value": "tavern",
+          "label": "Tavern"
+        },
+        {
+          "value": "schoolhouse",
+          "label": "Schoolhouse (Fortune)"
+        },
+        {
+          "value": "gamblers_den",
+          "label": "Gamblers' Den (Fortune)"
+        }
+      ]
+    },
+    {
+      "key": "charter_shop",
+      "label": "Shop building",
+      "type": "choice",
+      "default": "theater",
+      "when": {
+        "charter": "custom"
+      },
+      "choices": [
+        {
+          "value": "bakery",
+          "label": "Bakery"
+        },
+        {
+          "value": "market",
+          "label": "Market"
+        },
+        {
+          "value": "tailor",
+          "label": "Tailor"
+        },
+        {
+          "value": "theater",
+          "label": "Theater"
+        },
+        {
+          "value": "teahouse",
+          "label": "Teahouse (Fortune)"
+        },
+        {
+          "value": "jeweler",
+          "label": "Jeweler (Fortune)"
+        }
+      ]
+    },
+    {
+      "key": "charter_bank",
+      "label": "Bank building",
+      "type": "choice",
+      "default": "factory",
+      "when": {
+        "charter": "custom"
+      },
+      "choices": [
+        {
+          "value": "bank",
+          "label": "Bank"
+        },
+        {
+          "value": "factory",
+          "label": "Factory"
+        },
+        {
+          "value": "trading_post",
+          "label": "Trading Post"
+        },
+        {
+          "value": "warehouse",
+          "label": "Warehouse"
+        },
+        {
+          "value": "museum",
+          "label": "Museum (Fortune)"
+        },
+        {
+          "value": "oddity_shop",
+          "label": "Oddity Shop (Fortune)"
+        }
+      ]
+    }
+  ]
+}

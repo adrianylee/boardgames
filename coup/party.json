@@ -1,0 +1,6 @@
+{
+  "setup": false,
+  "options": [
+    { "key": "variant", "label": "Two-player draft variant", "type": "toggle", "default": false, "help": "With two players, each secretly chooses one opening influence, then draws one. Ignored with more players." }
+  ]
+}
