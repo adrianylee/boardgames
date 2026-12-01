@@ -13,6 +13,8 @@ export function seatTable(t) {
   const [host, ...rest] = t.r;
   const s = newGame({ code: t.c, hostId: host.p, name: cleanName(host.n) || "Host" });
   for (const p of rest) join(s, p.p, cleanName(p.n) || "Player");
+  // The hub's peek count (party.json) is the first round's choice; later rounds are chosen by the round's winner.
+  if (Number.isInteger(t.o?.peek)) act(s, host.p, { type: "setPeek", n: t.o.peek });
   return { s, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [], pids: {} } };
 }
 
