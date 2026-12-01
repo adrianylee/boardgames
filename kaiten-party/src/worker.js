@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see azul/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn, result, botMoves } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, result, botMoves, configure } from "./engine.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
 import { addBot, nextBotMove, BOT_DELAY } from "../../shared/party/bots.js";
 
@@ -93,7 +93,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => addBot(s, join, t.bl) }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => addBot(s, join, t.bl), configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) return json({ error: "You are not seated in this game." }, 403);
         const token = crypto.randomUUID() + crypto.randomUUID();
