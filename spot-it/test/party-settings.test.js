@@ -7,14 +7,13 @@ const roster = (n, cs = []) => Array.from({ length: n }, (_, i) => ({ p: `p${i}`
 const ticket = (o, r) => ({ m: "m1", g: "spot-it", c: "ABCD", r, b: 0, o, a: true });
 const seat = (o, r) => seatRoom(ticket(o, r), { createRoom, join, configure });
 
-test("the hub's mini-game, deck, tournament, colours and handicaps reach the table, which starts by itself", () => {
-  const r = roster(3, [{ color: "#8b5cf6", handicap: 3 }, {}, { color: "#e8364e", handicap: 0 }]);
+test("the hub's mini-game, deck, tournament and handicaps reach the table, which starts by itself", () => {
+  const r = roster(3, [{ handicap: 3 }, {}, { handicap: 0 }]);
   const record = { state: seat({ game: "well", deckSize: 73, tournament: true }, r), party: { auto: true } };
   const s = record.state;
   assert.equal(s.game, "well");
   assert.equal(s.settings.deckSize, 73);
   assert.equal(s.settings.tournament, true);
-  assert.deepEqual(s.players.map((p) => p.color), ["#8b5cf6", "#2f6df6", "#e8364e"], "picked colours win, the unpicked seat takes a free one");
   assert.deepEqual(s.players.map((p) => p.handicap), [3, 0, 0]);
   autoStart(record, ["p0", "p1", "p2"], act);
   assert.equal(record.state.phase, "play");

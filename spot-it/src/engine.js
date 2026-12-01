@@ -269,7 +269,7 @@ export function result(s) {
 }
 
 // Lobby settings from the hub (shared/party/README.md): the host's mini-game, deck size and tournament switch go through
-// act so its checks run, and each player's colour and self-chosen handicap land on their seat.
+// act so its checks run, and each player's self-chosen handicap lands on their seat.
 export function configure(s, o, roster = []) {
   const game = o.game ?? "tower", n = s.players.length;
   if (game === SOLO && n > 1) fail("Time Trial is for one player on their own. Pick another mini-game, or leave the other players out.");
@@ -277,10 +277,5 @@ export function configure(s, o, roster = []) {
   act(s, s.host, { type: "game", game });
   if (o.deckSize != null) act(s, s.host, { type: "deckSize", n: o.deckSize });
   act(s, s.host, { type: "tournament", on: !!o.tournament });
-  const pick = (i) => roster[i]?.c ?? {}, chosen = new Set(s.players.map((_, i) => pick(i).color).filter(Boolean));
-  const free = SEATS.filter((c) => !chosen.has(c));
-  s.players.forEach((p, i) => {
-    p.color = pick(i).color ?? free.shift() ?? p.color;
-    if (pick(i).handicap != null) act(s, s.host, { type: "handicap", player: i, n: pick(i).handicap });
-  });
+  s.players.forEach((_, i) => { const h = roster[i]?.c?.handicap; if (h != null) act(s, s.host, { type: "handicap", player: i, n: h }); });
 }
