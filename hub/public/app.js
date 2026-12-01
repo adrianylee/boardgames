@@ -106,6 +106,7 @@ function applyView() {
   statsLink.setAttribute("aria-label", stats ? "Return to where you were" : "Your stats");
   dispatchEvent(new CustomEvent("hub:view", { detail: { game: game ? decodeURIComponent(location.hash.slice(6)) : null, stats, admin } }));
   dice.setAttribute("aria-pressed", String(extras));
+  dice.querySelector(".dice-label").textContent = extras ? "Hub" : "Extras";
   document.getElementById("title").textContent = extras ? "Extras" : "Board Games";
   document.title = extras ? "Extras | Board Games" : "Board Games";
   players.disabled = extras;

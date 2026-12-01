@@ -89,3 +89,10 @@ for (const mode of ['deck', 'dice', 'auction']) {
     assert.equal(result(state()), null, 'a rematch clears it');
   });
 }
+
+test('lobby bots from the hub ticket take seats after the roster', () => {
+  const room = new Room({ code: 'BOTS', clock: new FakeClock(), rng: mulberry32(3), send: () => {} });
+  seatRoster(room, [{ p: 'host-pid', n: 'Host' }]);
+  for (let i = 0; i < 2; i++) room.addBot();
+  assert.deepEqual(room.seats.map((s) => s.kind).filter((k) => k !== 'empty'), ['human', 'bot', 'bot']);
+});

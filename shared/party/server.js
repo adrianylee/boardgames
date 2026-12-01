@@ -33,10 +33,12 @@ export async function verify(secret, token) {
 }
 
 // Builds a fresh room from a ticket roster: the first roster entry is the party host and therefore the table host.
-export function seatRoom(ticket, { createRoom, join }) {
+export function seatRoom(ticket, { createRoom, join, addBot }) {
   const [host, ...rest] = ticket.r;
   const s = createRoom(ticket.c, host.n, host.p);
   for (const p of rest) join(s, p.n, p.p);
+  // Bots the host added in the hub lobby: games that support bots seat them with their own add-bot action.
+  for (let i = 0; addBot && i < (ticket.b ?? 0); i++) addBot(s);
   return s;
 }
 

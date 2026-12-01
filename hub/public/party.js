@@ -35,14 +35,15 @@ function toast(text) {
 }
 
 const seats = (p) => { const n = String(p).match(/\d+/g)?.map(Number) ?? []; return n.length ? [n[0], /\+\s*$/.test(p) ? Infinity : n[1] ?? n[0]] : [1, Infinity]; };
-// Whether a lobby of n people can start g, and what to tell them when it cannot (or when bots will fill seats).
-function fit(g, n) {
-  const [min, max] = seats(g.players);
+// Whether a lobby of n people (plus the lobby's bots) can start g, and what to tell them when it cannot.
+function fit(g, people) {
+  const [min, max] = seats(g.players), bots = party?.bots ?? 0, n = people + bots;
   if (!g.party) return { ok: false, note: `${g.name} is not in lobbies yet. It still opens its own table in a new tab.` };
-  if (n > max) return { ok: false, note: `Too many players. ${g.name} seats at most ${max} and ${n} are in the lobby, so someone needs to leave or be removed by the host.` };
+  if (bots && !g.bots) return { ok: false, note: "Bots aren't supported for this game. Remove the bots from the lobby to play it." };
+  if (n > max) return { ok: false, note: `Too many players. ${g.name} seats at most ${max} and the lobby has ${n}${bots ? ` counting ${bots} bot${bots > 1 ? "s" : ""}` : ""}, so the host needs to remove someone${bots ? " or a bot" : ""}.` };
   if (n < min && !g.bots) return { ok: false, note: `${g.name} needs at least ${min} players. Invite ${min - n} more.` };
-  if (n < min) return { ok: true, note: `Bots can fill the other ${min - n} seat${min - n > 1 ? "s" : ""}. Add them at the table before you start.` };
-  return { ok: true, note: "" };
+  if (n < min) return { ok: true, note: `Bots can fill the other ${min - n} seat${min - n > 1 ? "s" : ""}. Add them in the lobby or at the table.` };
+  return { ok: true, note: bots ? "Games with bots don't count for stats." : "" };
 }
 
 let me = null, googleOn = false, resetQuestion = "What is the Discord username of this site's creator?", origins = {}, games = new Map(), view = null, boardTab = "rankings", sorts = {};
@@ -362,12 +363,14 @@ function renderLobby() {
   const invite = `${location.origin}/?party=${p.code}`;
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
     <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button></div>` : p.bots ? `<p class="muted">${p.bots} bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
     <div class="chosen">${g ? `<div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span></div>` : `<p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p>`}</div>
     ${p.match && !p.match.playing ? `<p class="muted">A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.</p>` : ""}
     ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>${g?.setup ? `Set up ${esc(g.name)}` : `Start${g ? ` ${esc(g.name)}` : ""}`}</button>${g?.setup && f?.ok ? `<p class="pick-note">Everyone joins the table, where you choose ${esc(g.name)}${String.fromCharCode(39)}s options and press its Start.</p>` : ""}${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
     <button class="btn quiet block" id="leave" type="button">${host ? "Close lobby" : "Leave lobby"}</button></div>`;
   $("#copy").onclick = async () => { try { await navigator.clipboard.writeText(invite); toast("Invite link copied."); } catch { prompt("Copy this invite link", invite); } };
   $("#start")?.addEventListener("click", () => send({ type: "start" }));
+  for (const b of el.querySelectorAll("[data-bots]")) b.onclick = () => send({ type: "bots", n: (p.bots ?? 0) + Number(b.dataset.bots) });
   $("#rejoin")?.addEventListener("click", () => { party.match.hidden = false; renderAll(); });
   $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
@@ -412,7 +415,18 @@ addEventListener("message", (e) => {
 });
 
 // ---------- wiring ----------
+// With bots in the lobby, games that can't seat bots are greyed out on the shelf.
+function markBotGames() {
+  const on = !!party?.bots;
+  for (const el of document.querySelectorAll("#grid .game")) {
+    const off = on && !el.hasAttribute("data-bots");
+    el.classList.toggle("nobots", off);
+    el.title = off ? "Bots aren't supported for this game." : "";
+  }
+}
+
 function renderAll() {
+  markBotGames();
   renderAccount();
   renderLobby();
   renderPlay();
@@ -426,7 +440,10 @@ addEventListener("hub:view", (e) => {
   boardTab = "rankings";
   if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
   if (e.detail.admin) { renderAdmin(); scrollTo({ top: 0 }); }
-  if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) send({ type: "pick", game: view });
+  if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) {
+    if (party.bots && !games.get(view).bots) toast("Bots aren't supported for this game.");
+    else send({ type: "pick", game: view });
+  }
   else if (view && party && party.you !== party.host && games.get(view)?.party && party.game !== view && party.members.find((m) => m.pid === party.you)?.rec !== view) send({ type: "recommend", game: view });
   renderDetail();
   if (view) scrollTo({ top: 0 });

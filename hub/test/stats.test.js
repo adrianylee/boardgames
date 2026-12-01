@@ -12,8 +12,13 @@ test("a win against bots only does not count", () => {
 });
 
 test("one other person on an opposing side makes the game count, guest or not", () => {
-  const r = versus([["a"], 1], [["guest"], 2], [["bot"], 3]);
+  const r = versus([["a"], 1], [["guest"], 2]);
   assert.deepEqual(outcomes(r, roster({ a: "u1", guest: null })), [{ userId: "u1", won: true, score: null, unit: null }]);
+});
+
+test("any bot in the game means it doesn't count for anyone", () => {
+  assert.deepEqual(outcomes(versus([["a"], 1], [["b"], 2], [["bot"], 3]), roster({ a: "u1", b: "u2" })), []);
+  assert.deepEqual(outcomes({ kind: "coop", mode: "standard", players: ["a", "b", "bot"], success: true, reached: 5, unit: "rounds" }, roster({ a: "u1", b: "u2" })), []);
 });
 
 test("a shared first place is a win for everyone tied", () => {

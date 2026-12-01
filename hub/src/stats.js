@@ -19,11 +19,14 @@ export function parseResult(r) {
 // roster: Map of seat id -> account id (null for a guest). Returns one { userId, won, score, unit } per account that
 // counts. score is the team's progress in a co-op game, the player's final money or points in a versus game that
 // reports them, and the time in a solo run.
-// Versus: a seat counts only if at least one person (account or guest) sits on another side. Wins against bots alone
-// never count. First place, shared or not, is a win. Co-op: counts when at least two people played together. Solo:
+// A game with any bot in it never counts, whether the bot came from the hub lobby or was added at the table.
+// Versus: a seat counts only if at least one person (account or guest) sits on another side. First place, shared or
+// not, is a win. Co-op: counts when at least two people played together. Solo:
 // a timed run against the clock counts for its one player.
 export function outcomes(result, roster) {
   const person = (id) => roster.has(id);
+  const seats = result.kind === "versus" ? result.sides.flatMap((s) => s.players) : result.players;
+  if (!seats.every(person)) return [];
   if (result.kind === "solo") {
     const userId = roster.get(result.players[0]);
     return userId ? [{ userId, won: true, score: result.seconds, unit: "seconds" }] : [];

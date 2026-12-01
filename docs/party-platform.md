@@ -27,7 +27,7 @@ flowchart LR
 
 ## What players see
 
-**The header.** Left to right: the Extras dice, search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), the light/dark switch, and the player's **display name** (opens Settings) or a **Sign in** button.
+**The header.** Left to right: the Extras dice (it reads **Hub** on the Extras page, as the way back), search, the player-count filter, then on the right a **Stats** link (it turns into **Return** on the Stats page, back to wherever the player was; the lobby on the right stays connected the whole time), the light/dark switch, and the player's **display name** (opens Settings) or a **Sign in** button.
 
 **Anyone (no account).** Sees the shelf exactly as before. Clicking a card opens that game's page. To play, they open an invite link (`/?party=ABCD`) or type the four-letter code, then type the name they want for that lobby. That's all a guest ever does. Rankings and the Stats page ask them to sign in.
 
@@ -74,6 +74,7 @@ Every card stays visible. When the host picks one, the lobby checks whether the 
 | Players fit the game's range | Start is enabled. |
 | Fewer than the minimum, game has bots | Start is enabled. A note says bots will fill the remaining seats at the table. |
 | Fewer than the minimum, no bots | Start is disabled. A note says how many more people are needed. |
+| Bots in the lobby, game has no bots | The game is greyed out on the shelf and can't be picked. Opening it shows "Bots aren't supported for this game." |
 | More than the maximum | Start is disabled with "Too many players". Someone leaves or the host removes them. |
 
 ## Starting: "Start" games and "Set up" games
@@ -88,6 +89,8 @@ Every game has exactly one Start press.
 Moving a game from one group to the other is one line in `hub/public/games.json` (`"setup": true`). A Start game played from the lobby uses its default options, so for example Coup's two-player draft and Egyptian Rat Screw's slap rules can't be changed unless it is moved to the Set up group.
 
 Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, The Estates, Ticket to Ride, Architects, Sandcastle Open, Porkerface, El Grande, Voidwake, Heat.
+
+**Lobby bots.** The host sets a bot count with the − and + under the member list. Bots count toward the game's seats. The ticket carries the count as `b`, and each game seats that many with its own add-bot action through the `addBot` hook of `seatRoom` (El Grande and Last Call do the same in their own seating code). Architects and Sandcastle Open choose their bot seats by their own rules (Architects in its setup, Sandcastle Open's robot fills an odd seat), so they ignore the lobby count. While bots are in the lobby, games without bots are greyed out and can't be picked, and bots can't be added while such a game is picked. `node scripts/e2e-games.mjs --bots 2` checks every bot game end to end.
 
 ## Returning to the lobby and switching games
 
@@ -105,7 +108,7 @@ Every game has a `result()` function that returns nothing while the game is runn
 The hub turns a report into stats with these rules:
 
 - Only accounts get stats. Guests count as real opponents but have no record.
-- **Wins against only bots don't count.** A versus game counts for you only if at least one other person (guest or account) was on another side.
+- **Games with bots don't count.** Any bot in the game, from the lobby or added at the table, means the game counts for nobody. A versus game also needs at least one other person (guest or account) on another side.
 - **Co-op counts** when at least two people played together.
 - **Abandoned games never count.** That includes games left by vote, games still running when the host returns everyone to the lobby, and games whose lobby closed.
 - Each leaderboard is per game, and per mode where a game has truly different modes. Boards start sorted by win rate (or furthest, or fastest); clicking any column header sorts by that column, and clicking it again flips between ascending and descending.

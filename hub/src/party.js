@@ -24,7 +24,7 @@ export class Party {
   frame(pid, online = this.online()) {
     const p = this.p, m = p.match;
     return JSON.stringify({ type: "state", state: {
-      code: p.code, you: pid, host: p.host, game: p.game,
+      code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0,
       members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid), rec: x.rec ?? null })),
       match: m && { game: m.game, over: m.over, roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
         vote: m.vote && { by: m.vote.by, yes: m.vote.yes.length, no: m.vote.no.length, need: this.majority(online), mine: m.vote.yes.includes(pid) ? true : m.vote.no.includes(pid) ? false : null } },
@@ -100,6 +100,7 @@ export class Party {
         if (!host) throw Error("Only the host picks the game.");
         if (p.match && !p.match.over) throw Error("Finish or leave the current game first.");
         if (a.game !== null && !GAMES.get(a.game)) throw Error("Unknown game.");
+        if (a.game !== null && p.bots && !GAMES.get(a.game).bots) throw Error("Bots aren't supported for this game. Remove the bots to pick it.");
         p.game = a.game;
         for (const x of p.members) if (x.rec === a.game) x.rec = null;
       } else if (a.type === "start") {
@@ -107,8 +108,9 @@ export class Party {
         if (p.match) throw Error("A game is already running.");
         const g = GAMES.get(p.game);
         if (!g?.party) throw Error("Pick a game that can be played from the lobby.");
-        const roster = p.members.filter((m) => online.has(m.pid));
-        if (!fits(g, roster.length)) throw Error(`${g.name} is for ${g.players} players and ${roster.length} are connected. Someone needs to leave, or the host can remove players.`);
+        const roster = p.members.filter((m) => online.has(m.pid)), bots = p.bots ?? 0;
+        if (bots && !g.bots) throw Error("Bots aren't supported for this game.");
+        if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
         const id = crypto.randomUUID(), code = letters(4), now = Date.now();
         const r = roster.map((m) => ({ p: m.pid, n: m.name }));
         await this.env.DB.batch([
@@ -117,7 +119,7 @@ export class Party {
         ]);
         const tickets = {};
         const k = await gameKey(this.env.PARTY_SECRET, g.id);
-        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
+        for (const m of roster) tickets[m.pid] = await sign(k, { m: id, g: g.id, c: code, r, b: bots, a: !g.setup, you: m.pid, exp: now + TICKET_TTL });
         p.match = { id, game: g.id, roster: roster.map((m) => m.pid), tickets, over: false, vote: null };
       } else if (a.type === "lobby") {
         if (!p.match) return;
@@ -138,6 +140,13 @@ export class Party {
         v.yes = v.yes.filter((x) => x !== pid); v.no = v.no.filter((x) => x !== pid);
         (a.yes ? v.yes : v.no).push(pid);
         await this.tally();
+      } else if (a.type === "bots") {
+        // Bots sit in the lobby as a count; a game that supports bots seats that many at its table. Games with bots never count for stats.
+        if (!host) throw Error("Only the host adds bots.");
+        if (p.match && !p.match.over) throw Error("Change bots between games.");
+        const n = Math.max(0, Math.min(10, Math.floor(Number(a.n) || 0)));
+        if (n && p.game && !GAMES.get(p.game)?.bots) throw Error("Bots aren't supported for this game.");
+        p.bots = n;
       } else if (a.type === "recommend") {
         // Anyone but the host can suggest a game; the host sees it beside their name and can pick it with one click.
         if (host) return;

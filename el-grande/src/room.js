@@ -26,12 +26,13 @@ export function createRoom(code, hostName) {
 
 // A lobby party sits down as it is: seat ids are the party's player ids, the party host is the table host, and the
 // table is sized to the party (at least three, so a pair adds a bot before starting).
-export function partyRoom(code, roster) {
-  if (roster.length > 5) fail('El Grande seats 3 to 5 players.');
+export function partyRoom(code, roster, bots = 0) {
+  if (roster.length + bots > 5) fail('El Grande seats 3 to 5 players.');
   const { room } = createRoom(code, 'Host');
   room.seats = roster.map((p) => ({ id: p.p, name: cleanName(p.n).slice(0, 20) || 'Player', bot: false, away: false }));
   room.host = room.seats[0].id;
-  room.settings.seats = Math.max(3, roster.length);
+  room.settings.seats = Math.max(3, roster.length + bots);
+  for (let i = 0; i < bots; i++) handle(room, room.host, { type: 'add-bot' });
   return room;
 }
 

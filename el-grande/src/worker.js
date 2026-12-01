@@ -95,7 +95,7 @@ export class Room {
       }
       if (action === 'party') {
         const t = await req.json();
-        if (!this.record) this.record = { room: partyRoom(t.c, t.r), sessions: {}, emptyAt: Date.now(), botAt: null, quick: false, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { room: partyRoom(t.c, t.r, t.b), sessions: {}, emptyAt: Date.now(), botAt: null, quick: false, party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
         if (!this.room.seats.some((s) => s.id === t.you)) return json({ error: 'You are not seated in this game.' }, 403);
         const res = await this.seat(t.you);

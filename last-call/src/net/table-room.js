@@ -69,6 +69,7 @@ export class TableRoom extends DurableObject {
     if (!this.room) {
       const room = this.makeRoom(null, code);
       this.party = { m: ticket.m, g: ticket.g, seq: 0, reported: false, outbox: [], ids: seatRoster(room, ticket.r) };
+      for (let i = 0; i < (ticket.b ?? 0); i++) room.addBot();
       this.room = room;
       this.ctx.storage.put(PARTY, this.party);
     }
