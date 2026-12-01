@@ -193,14 +193,6 @@ export const RECIPES: Record<SfxKind, Recipe> = {
       noise(0.17, 0.04, 'lowpass', 900, 0.18),
     ],
   },
-  cheer: {
-    gain: 0.7, wet: 0.25,
-    voices: [
-      tone(0, 0.5, 'sawtooth', 330, 0.17, { f2: 560, lp: 1800, lp2: 3200, a: 0.03, r: 0.1, vib: { rate: 22, depth: 14 } }),
-      tone(0, 0.5, 'square', 331, 0.05, { f2: 561, lp: 1500, a: 0.03, r: 0.1 }),
-      ...[0.34, 0.4, 0.46, 0.52, 0.6, 0.66].map((s, i) => noise(s, 0.1, 'highpass', 4500 + i * 400, 0.12, { pan: (i % 3 - 1) * 0.5 })),
-    ],
-  },
   select: {
     gain: 0.7, wet: 0.05,
     voices: [

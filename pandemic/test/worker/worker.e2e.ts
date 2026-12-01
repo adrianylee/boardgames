@@ -193,10 +193,6 @@ test('create, join, start, play to the end, resume, no deck leaks', { timeout: 2
   assert.ok(steps > 10, `played ${steps} steps`);
   assert.ok(resumed);
 
-  a.send({ type: 'cheer' });
-  await b.until(() => b.state.cheer?.count >= 1);
-  assert.equal(b.state.cheer.from, 0);
-
   const end = a.state.game.status;
   console.log(`played ${steps} steps, game status: ${end}`);
   if (end !== 'playing') {

@@ -66,16 +66,16 @@ export interface Local { x: number; y: number; z: number }
 
 /**
  * Piece sizes in globe units. At the default zoom one unit near the view centre is about 600 px on a 900 px tall
- * view, so a cube is about 17 px and a pawn about 60 px tall; both grow and shrink with the globe.
+ * view, so a cube is about 17 px and a pawn about 49 px tall; both grow and shrink with the globe.
  */
 export const PIECE = {
   cube: 0.028,
   pileGap: 0.006,
-  pawnR: 0.022,
-  pawnH: 0.102,
-  pawnGap: 0.008,
+  pawnR: 0.0176,
+  pawnH: 0.0816,
+  pawnGap: 0.0064,
   /** station footprint edge; the base slab is a little wider */
-  station: 0.036,
+  station: 0.054,
   /** gap between the marker edge and the nearest piece */
   clear: 0.006,
 } as const;
@@ -96,8 +96,8 @@ export function cubePiles(c: CubeCounts, ring: number): CubeSpot[] {
   return out;
 }
 
-/** The research station stands west of the marker, opposite the cubes. */
-export const stationSpot = (ring: number): Local => ({ x: -(ring + PIECE.clear + stationHalf), y: 0, z: 0 });
+/** The research station stands west of the marker, opposite the cubes. A marker smaller than the station pushes it north so it never reaches the label south of the marker. */
+export const stationSpot = (ring: number): Local => ({ x: -(ring + PIECE.clear + stationHalf), y: Math.max(0, stationHalf - ring), z: 0 });
 
 /**
  * Pawn bases: one row north of the marker, cube piles and station, fanned east to west and bowed slightly away from
@@ -106,7 +106,7 @@ export const stationSpot = (ring: number): Local => ({ x: -(ring + PIECE.clear +
  */
 export function pawnRow(n: number, ring: number, scale = 1): Local[] {
   const r = PIECE.pawnR * scale;
-  const y = Math.max(ring, PIECE.cube / 2, stationHalf) + PIECE.clear + r;
+  const y = Math.max(ring, PIECE.cube / 2, stationSpot(ring).y + stationHalf) + PIECE.clear + r;
   const step = 2 * r + PIECE.pawnGap * scale;
   return Array.from({ length: n }, (_, i) => {
     const off = i - (n - 1) / 2;
@@ -120,7 +120,7 @@ export function footprint(c: CubeCounts, station: boolean, ring: number): { x0: 
   for (const s of cubePiles(c, ring)) rects.push([s.at.x - PIECE.cube / 2, s.at.x + PIECE.cube / 2, -PIECE.cube / 2, PIECE.cube / 2, s.at.z + PIECE.cube / 2]);
   if (station) {
     const s = stationSpot(ring);
-    rects.push([s.x - stationHalf, s.x + stationHalf, -stationHalf, stationHalf, PIECE.station * 1.1]);
+    rects.push([s.x - stationHalf, s.x + stationHalf, s.y - stationHalf, s.y + stationHalf, PIECE.station * 1.1]);
   }
   if (!rects.length) return null;
   return {

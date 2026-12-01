@@ -77,7 +77,7 @@ test('pawn row: fanned east to west north of the city, never touching each other
       assert.ok(p.z === 0 && p.y - r > 0, 'standing north of the city');
       assert.ok(Math.hypot(p.x, p.y) - r >= ring, 'clear of the marker');
       for (const c of cubePiles(cubes(3, 3, 3, 3), ring)) assert.ok(p.y - r >= c.at.y + PIECE.cube / 2 || Math.abs(p.x - c.at.x) >= r + PIECE.cube / 2, 'clear of cubes');
-      assert.ok(p.y - r >= STATION_HALF, 'clear of the station');
+      assert.ok(p.y - r >= stationSpot(ring).y + STATION_HALF, 'clear of the station');
     }
   }
   assert.ok(pawnRow(3, ring)[0]!.y > pawnRow(3, ring)[1]!.y, 'outer pawns bow away from the city');
@@ -93,7 +93,13 @@ test('boosted pawns spread the row so they still do not touch or reach the marke
 test('station stands west of the marker, opposite the cubes', () => {
   const s = stationSpot(ring);
   assert.ok(s.x + STATION_HALF <= -ring);
-  assert.equal(s.y, 0);
+  assert.ok(s.y - STATION_HALF >= -ring, 'never reaches south of the marker, where the label goes');
+  assert.equal(stationSpot(0.1).y, 0, 'centred on the city axis when the marker is larger than the station');
+  for (const r of [0.012, 0.02, 0.03, 0.06]) for (const n of [2, 3, 4]) {
+    const st = stationSpot(r);
+    for (const c of cubePiles(cubes(3, 3, 3, 3), r)) assert.ok(c.at.x - PIECE.cube / 2 >= st.x + STATION_HALF, 'station and cube piles apart');
+    for (const p of pawnRow(n, r, 1.45)) assert.ok(p.y - PIECE.pawnR * 1.45 >= st.y + STATION_HALF, 'station and pawns apart');
+  }
 });
 
 test('footprint covers cubes and station, stays clear of the pawn row and the label band, and is empty for a bare city', () => {
@@ -103,7 +109,7 @@ test('footprint covers cubes and station, stays clear of the pawn row and the la
   assert.ok(stationSpot(ring).x - STATION_HALF >= fp.x0 - 1e-12);
   assert.ok(Math.abs(fp.h - PIECE.cube * 3) < 1e-12, 'a full pile is the tallest');
   for (const p of pawnRow(4, ring, 1.45)) assert.ok(p.y - PIECE.pawnR * 1.45 >= fp.y1, 'pawns stand outside it, even boosted');
-  assert.ok(fp.y0 > -ring, 'nothing reaches past the south edge of the marker, where the label goes');
+  assert.ok(fp.y0 >= -ring - 1e-12, 'nothing reaches past the south edge of the marker, where the label goes');
 });
 const item = (id: string, x: number, y: number, priority: number): LabelItem => ({ id, x, y, r: 8, right: 8, top: 8, w: 80, h: 24, priority });
 const bounds: Box = { x: 0, y: 0, w: 1000, h: 800 };

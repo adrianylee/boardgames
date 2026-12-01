@@ -16,8 +16,6 @@ export const EPIDEMICS: Record<Difficulty, number> = { introductory: 4, standard
 export const HOST_GRACE_MS = 45_000;
 export const NUDGE_STREAK_MS = 2000;
 export const NUDGE_MIN_GAP_MS = 250;
-export const CHEER_STREAK_MS = 2000;
-export const CHEER_MIN_GAP_MS = 150;
 export const UNDO_KEEP = 8;
 const LOG_KEEP = 40;
 const GAME_LOG_VIEW = 80;
@@ -42,12 +40,6 @@ export interface Nudge {
   id: number;
   from: string;
   to: string;
-  at: number;
-  count: number;
-}
-export interface Cheer {
-  id: number;
-  from: string;
   at: number;
   count: number;
 }
@@ -81,9 +73,7 @@ export interface Room {
   undone: Undone | null;
   msgs: TableMsg[];
   nudge: Nudge | null;
-  cheer: Cheer | null;
   lastNudgeAt: Record<string, number>;
-  lastCheerAt: Record<string, number>;
   hostGoneAt: number | null;
 }
 
@@ -132,9 +122,7 @@ export function createRoom(code: string, name: string, id: string): Room {
     undone: null,
     msgs: [],
     nudge: null,
-    cheer: null,
     lastNudgeAt: {},
-    lastCheerAt: {},
     hostGoneAt: null,
   };
 }
@@ -163,7 +151,6 @@ function dropSeat(r: Room, id: string): void {
   const [gone] = r.seats.splice(i, 1);
   if (r.opts.roleMode === 'draft') resetRoles(r);
   delete r.lastNudgeAt[id];
-  delete r.lastCheerAt[id];
   if (r.host === id && r.seats.length) {
     const next = r.seats.find((s) => s.online) ?? r.seats[0]!;
     r.host = next.id;
@@ -278,7 +265,6 @@ export function start(r: Room, by: string, seed: number): void {
   r.undo = [];
   r.undone = null;
   r.nudge = null;
-  r.cheer = null;
   say(r, `The game begins on ${r.opts.difficulty} difficulty.`);
 }
 
@@ -293,7 +279,6 @@ export function toLobby(r: Room, by: string): void {
   r.undo = [];
   r.undone = null;
   r.nudge = null;
-  r.cheer = null;
   for (const s of r.seats) {
     s.pid = null;
     s.role = null;
@@ -398,15 +383,6 @@ export function nudge(r: Room, id: string, now: number): void {
   r.nudge = { id: (prev?.id ?? 0) + 1, from: id, to: to!, at: now, count: repeat ? prev!.count + 1 : 1 };
 }
 
-export function cheer(r: Room, id: string, now: number): void {
-  seatOf(r, id);
-  if (r.phase !== 'game') fail('Nothing to cheer yet.');
-  if (now - (r.lastCheerAt[id] ?? -Infinity) < CHEER_MIN_GAP_MS) fail('Easy there.');
-  r.lastCheerAt[id] = now;
-  const prev = r.cheer;
-  r.cheer = { id: (prev?.id ?? 0) + 1, from: id, at: now, count: prev && now - prev.at < CHEER_STREAK_MS ? prev.count + 1 : 1 };
-}
-
 // ---------- presence ----------
 
 /** Apply the set of seat ids that have a live socket. Starts the host-grace clock when the host drops. */
@@ -446,7 +422,6 @@ export interface RoomView {
   game: GameView | null;
   log: TableMsg[];
   nudge: { id: number; from: number; to: number; count: number } | null;
-  cheer: { id: number; from: number; count: number } | null;
   seq: number;
   /** the viewer may send `undo` now */
   canUndo: boolean;
@@ -480,7 +455,6 @@ export function view(r: Room, viewerId: string | null): RoomView {
     game,
     log: r.msgs,
     nudge: r.nudge ? { id: r.nudge.id, from: idx(r.nudge.from), to: idx(r.nudge.to), count: r.nudge.count } : null,
-    cheer: r.cheer ? { id: r.cheer.id, from: idx(r.cheer.from), count: r.cheer.count } : null,
     seq: r.seq,
     canUndo,
     undoLabel: canUndo ? r.undo.at(-1)!.label : null,

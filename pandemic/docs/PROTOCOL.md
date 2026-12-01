@@ -38,7 +38,6 @@ state = {
   game: GameView | null,            // viewFor(game, you). Decks hidden, discards public; game.log keeps the last 80 events
   log: [{ id, text }],              // table messages (joins, leaves, host changes, start), last 40
   nudge: { id, from: seat, to: seat, count } | null,
-  cheer: { id, from: seat, count } | null,
   seq,                              // accepted game actions so far; matches the last `events` frame
   canUndo: boolean,                 // you may send `undo` right now (see Undo and Confirm turn)
   undoLabel: string | null,         // label of the action an undo takes back ("Drive to Chicago"); null when canUndo is false
@@ -47,7 +46,7 @@ state = {
 }
 ```
 
-`id` fields only ever increase: diff by id to trigger a nudge or cheer effect exactly once, and ignore the value present on your first frame. `nudge.count` and `cheer.count` are shared press streaks (a press within 2 s of the last of the same kind adds one, otherwise 1), shown as the red xN badge from the confetti-celebrate skill.
+`id` fields only ever increase: diff by id to trigger a nudge effect exactly once, and ignore the value present on your first frame. `nudge.count` is a shared press streak (a press within 2 s of the last adds one, otherwise 1), shown as a red xN badge.
 
 Player ids inside `game` are `p0` to `p3` and equal the seat index (`players[i]` is `p<i>`). `game.viewer` is your own id.
 
@@ -62,7 +61,6 @@ Player ids inside `game` are `p0` to `p3` and equal the seat index (`players[i]`
 | `{ type: 'act', action }` | game. `action` is an engine `Action` sent as the viewer; the engine decides legality (turn player, pending responder or discarder, events by any holder) |
 | `{ type: 'undo' }` | game, the turn player, while `state.canUndo`. Takes back the last undoable action. No `events` frame, `seq` unchanged |
 | `{ type: 'nudge' }` | game. Targets `state.waiting`. Error when it is your move or nobody is waited on. Min gap 250 ms per sender |
-| `{ type: 'cheer' }` | game (use it on the game-over screen). Min gap 150 ms per sender |
 | `{ type: 'leave' }` | lobby only. Leaving a draft restarts it; the host passes to the next online seat |
 | `{ type: 'remove', seat }` | host, lobby, another seat |
 | `{ type: 'makeHost', seat }` | host |
@@ -100,6 +98,5 @@ At 0 actions left the turn waits on the turn player's `endActions`. The table sh
 - Added `makeHost` and `lobby` messages, and the `canStart`, `waiting` and `seq` state fields (plus `events.seq`).
 - `remove` replaces the spec's "`leave`/remove" pair as `leave` (self) and `remove {seat}` (host).
 - `state.log` holds table messages. The game log is `state.game.log` (last 80 events).
-- Nudge and cheer carry seat indexes, like azul.
-- Only the game phase accepts `cheer`; there is no chat.
+- Nudge carries seat indexes, like azul. There is no chat.
 - Added `undo`, `opts.touchMove` and the `canUndo`, `undoLabel` and `undone` state fields (Undo and Confirm turn).

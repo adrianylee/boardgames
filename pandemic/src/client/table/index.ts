@@ -8,10 +8,9 @@ import type { MusicState } from '../audio/index.ts';
 import * as Cards from '../cards/api.ts';
 import type { GlobeApi as GlobeCallbacks, GlobeHandle } from '../globe/api.ts';
 import { mountGlobe as realMountGlobe } from '../globe/index.ts';
-import { celebrate, pressBadge } from './celebrate.ts';
 import { createRunner, heldBack, planTimeline, realSleep } from './director.ts';
 import type { Held, Runner } from './director.ts';
-import { h, patch, storageGet, storageSet } from './dom.ts';
+import { h, patch, pressBadge, storageGet, storageSet } from './dom.ts';
 import type { Child } from './dom.ts';
 import { DISEASE_HEX, playItem, stopEffects } from './effects.ts';
 import type { FxCtx } from './effects.ts';
@@ -32,13 +31,12 @@ export interface TableRoom extends UndoRoom {
   /** seat the game waits on */
   waiting: number | null;
   nudge: { id: number; from: number; to: number; count: number } | null;
-  cheer: { id: number; from: number; count: number } | null;
   seq: number;
   /** the last undo, diffed by id like nudge */
   undone?: { id: number; from: number; label: string } | null;
 }
 
-export type TableMsg = { type: 'act'; action: unknown } | { type: 'undo' } | { type: 'nudge' } | { type: 'cheer' };
+export type TableMsg = { type: 'act'; action: unknown } | { type: 'undo' } | { type: 'nudge' };
 
 export interface TableDeps {
   getState(): TableRoom;
@@ -106,7 +104,6 @@ const speakerIcon = (on: boolean): SVGElement => svgIcon('<path d="M4 9v6h4l5 4V
 const noteIcon = (on: boolean): SVGElement => svgIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', !on);
 const bellIcon = (): SVGElement => svgIcon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', false);
 const undoIcon = (): SVGElement => svgIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', false);
-const starIcon = (): SVGElement => svgIcon('<path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 16.5 5.5 21l2-7.5L2 9h7z"/>', false);
 
 // ---------- mount ----------
 
@@ -116,7 +113,7 @@ export function mountTable(host: HTMLElement, deps: TableDeps): TableHandle {
 
   let room = deps.getState();
   let pendingEvents: { events: GameEvent[]; seq: number } | null = null;
-  const seen = { nudge: room.nudge?.id ?? 0, cheer: room.cheer?.id ?? 0, undone: room.undone?.id ?? 0 };
+  const seen = { nudge: room.nudge?.id ?? 0, undone: room.undone?.id ?? 0 };
 
   const collapsed: Record<SectionId, boolean> = { players: false, actions: false, piles: false, log: false };
   try {
@@ -183,9 +180,8 @@ export function mountTable(host: HTMLElement, deps: TableDeps): TableHandle {
     h('div', { class: 'tb-cures' }, h('div', { class: 'tb-label' }, 'Cures'), h('div', { class: 'tb-cure-row' }, DISEASES.map((d) => cureEls[d]))),
     tools);
 
-  const nudgeBtn = h('button', { type: 'button', class: 'tb-tool talk', onClick: () => sendTalk('nudge') }, bellIcon(), h('span', { class: 'lbl' }, 'Nudge'));
-  const cheerBtn = h('button', { type: 'button', class: 'tb-tool talk', onClick: () => sendTalk('cheer') }, starIcon(), h('span', null, 'Congratulate'));
-  tools.append(nudgeBtn, cheerBtn);
+  const nudgeBtn = h('button', { type: 'button', class: 'tb-tool talk', onClick: sendNudge }, bellIcon(), h('span', { class: 'lbl' }, 'Nudge'));
+  tools.append(nudgeBtn);
   if (deps.soundControls) tools.append(soundControls(audio));
 
   // ----- globe -----
@@ -278,9 +274,9 @@ export function mountTable(host: HTMLElement, deps: TableDeps): TableHandle {
     root.querySelector<HTMLElement>('[data-focus="end-early"]')?.focus();
   }
 
-  function sendTalk(kind: 'nudge' | 'cheer'): void {
+  function sendNudge(): void {
     audio.unlock();
-    deps.send({ type: kind });
+    deps.send({ type: 'nudge' });
   }
 
   function clickCity(city: CityId): void {
@@ -946,14 +942,6 @@ export function mountTable(host: HTMLElement, deps: TableDeps): TableHandle {
       seen.undone = r.undone.id;
       if (runner.busy) runner.skip();
       toast(r.undone.from === r.you ? `Undid ${r.undone.label}` : `${seatName(r.undone.from)} undid a move`, 'undo');
-    }
-    if (r.cheer && r.cheer.id > seen.cheer) {
-      seen.cheer = r.cheer.id;
-      const c = r.cheer;
-      audio.sfx('cheer');
-      celebrate({ seed: c.count, ribbons: c.count % 2 === 0 });
-      if (c.from !== r.you) toast(`${seatName(c.from)} congratulates the team${c.count > 1 ? ` ×${c.count}` : ''}`, 'cheer');
-      pressBadge(cheerBtn, c.count);
     }
   }
 

@@ -24,7 +24,7 @@ class LogDriver implements MusicDriver {
 }
 
 test('every SfxKind has a sane recipe', () => {
-  assert.equal(SFX_KINDS.length, 19);
+  assert.equal(SFX_KINDS.length, 18);
   for (const kind of SFX_KINDS) {
     const r = RECIPES[kind];
     assert.ok(r, `recipe for ${kind}`);

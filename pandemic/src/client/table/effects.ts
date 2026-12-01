@@ -4,7 +4,6 @@ import type { CityId, Disease } from '../../data/map.ts';
 import type { Card, PlayerId } from '../../engine/types.ts';
 import type { GlobeHandle } from '../globe/api.ts';
 import type { SfxKind } from '../audio/index.ts';
-import { celebrate } from './celebrate.ts';
 import type { TimelineItem } from './director.ts';
 import { h } from './dom.ts';
 import { cityName, eventName, humanize, infectionRate, outcomeText } from './model.ts';
@@ -227,8 +226,6 @@ export function playItem(item: TimelineItem, ctx: FxCtx): void {
           h('div', { class: 'fx-collapse-reason' }, outcomeText({ status: 'lost', endReason: item.reason ?? undefined }))), ms);
       } else {
         ctx.sfx('win');
-        celebrate({ seed: 1, ribbons: true });
-        later(1400, () => celebrate({ seed: 2, ribbons: false }));
         transient(ctx, h('div', { class: 'fx-victory', role: 'alert' }, h('div', { class: 'fx-victory-title' }, 'CURED'), h('div', null, outcomeText({ status: 'won' }))), ms);
       }
       break;

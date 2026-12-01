@@ -295,7 +295,6 @@ export class Room {
         case 'act': events = R.act(next, id, m.action); break;
         case 'undo': R.undo(next, id); break;
         case 'nudge': R.nudge(next, id, now); break;
-        case 'cheer': R.cheer(next, id, now); break;
         case 'leave': R.leave(next, id); break;
         case 'remove': R.remove(next, id, Number(m.seat)); break;
         case 'makeHost': R.makeHost(next, id, Number(m.seat)); break;

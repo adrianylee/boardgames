@@ -17,7 +17,7 @@ npm run deploy     # builds public/app.js then wrangler deploy
 | Path | What |
 | --- | --- |
 | `src/engine/` | Pure rules engine. `base.ts` is the entry the Worker uses (no Legacy rules). |
-| `src/room/` | Lobby state machine: seats, difficulty, role modes (random, draft, choose), nudge, cheer. |
+| `src/room/` | Lobby state machine: seats, difficulty, role modes (random, draft, choose), nudge. |
 | `src/worker.ts` | Worker and `Room` Durable Object. Protocol in `docs/PROTOCOL.md`. |
 | `src/client/shell/` | Landing, lobby, banner, networking (hub house pattern). |
 | `src/client/table/` | HUD, piles popup, animation director. |

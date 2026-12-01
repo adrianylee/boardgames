@@ -60,3 +60,11 @@ export function storageSet(key: string, value: string): void {
     /* private mode: remembering a panel state is a convenience */
   }
 }
+
+/** The red xN badge on a table-talk button; replaces any badge already there. */
+export function pressBadge(button: HTMLElement, count: number): void {
+  button.querySelector('.press-count')?.remove();
+  const badge = Object.assign(document.createElement('span'), { className: 'press-count', textContent: `×${count}` });
+  button.append(badge);
+  setTimeout(() => badge.remove(), 2000);
+}

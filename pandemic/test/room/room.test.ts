@@ -204,22 +204,6 @@ test('nudge follows pending decisions (a discard waits on the discarder)', () =>
   assert.equal(R.waitingOn(r), null);
 });
 
-test('cheer counts a shared streak and rate limits each sender', () => {
-  const r = lobby(2);
-  throws(() => R.cheer(r, 'id0', NOW), /yet/);
-  R.start(r, 'id0', 2);
-  R.cheer(r, 'id0', NOW);
-  assert.equal(r.cheer!.count, 1);
-  throws(() => R.cheer(r, 'id0', NOW + 50), /Easy/);
-  R.cheer(r, 'id1', NOW + 50);
-  assert.deepEqual([r.cheer!.id, r.cheer!.count], [2, 2]);
-  R.cheer(r, 'id0', NOW + 400);
-  assert.equal(r.cheer!.count, 3);
-  R.cheer(r, 'id0', NOW + 400 + R.CHEER_STREAK_MS + 1);
-  assert.equal(r.cheer!.count, 1);
-  assert.equal(R.view(r, 'id1').cheer!.from, 0);
-});
-
 test('toLobby only after the game ends and only by the host', () => {
   const r = lobby(2);
   R.start(r, 'id0', 4);

@@ -4,7 +4,7 @@ import type { MusicState, SfxKind } from './index.ts';
 export const SFX_PRESENCE: Record<SfxKind, true> = {
   move: true, teleport: true, share: true, cure: true, eradicate: true, epidemic: true, outbreak: true,
   pandemic: true, infect: true, build: true, treat: true, event: true, draw: true, nudge: true,
-  cheer: true, select: true, error: true, win: true, tick: true,
+  select: true, error: true, win: true, tick: true,
 };
 export const SFX_KINDS = Object.keys(SFX_PRESENCE) as SfxKind[];
 

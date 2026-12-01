@@ -145,9 +145,9 @@ test('a lobby ticket seats the roster, plays over the normal socket and reports 
   assert.equal((await platform()).attempts, 0, 'nothing is reported mid-game');
 
   const status = await playToTheEnd([a, b]);
-  // The fake hub refuses the first report. Any change at the table retries it, so keep cheering until it lands.
+  // The fake hub refuses the first report. Any change at the table retries it, so keep re-selecting the host until it lands.
   const delivered = (n: number) => until(async () => {
-    a.send({ type: 'cheer' });
+    a.send({ type: 'makeHost', seat: 0 });
     await sleep(300);
     const got = (await platform()).accepted;
     return got.length >= n ? got : null;

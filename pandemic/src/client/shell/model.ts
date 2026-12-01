@@ -58,7 +58,6 @@ export interface RoomState {
   game: GameView | null;
   log: Array<{ id: number; text: string }>;
   nudge: { id: number; from: number; to: number; count: number } | null;
-  cheer: { id: number; from: number; count: number } | null;
   seq: number;
   canUndo: boolean;
   undoLabel: string | null;
@@ -73,7 +72,6 @@ export type ClientMsg =
   | { type: 'start' }
   | { type: 'act'; action: unknown }
   | { type: 'nudge' }
-  | { type: 'cheer' }
   | { type: 'sync' }
   | { type: 'remove'; seat: number }
   | { type: 'makeHost'; seat: number }

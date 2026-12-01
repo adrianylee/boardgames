@@ -20,8 +20,6 @@ let seq = 0;
 let fixedSeat: number | null = params.get('seat') === null ? null : Number(params.get('seat'));
 const online = NAMES.slice(0, players).map(() => true);
 let nudge: TableRoom['nudge'] = null;
-let cheer: TableRoom['cheer'] = null;
-let lastCheerAt = 0;
 
 function newGame(): GameState {
   return createGame({
@@ -47,7 +45,6 @@ function room(): TableRoom {
     game: viewFor(g, `p${you}`),
     waiting: g.status === 'playing' ? seatOfPid(waitingOn(g)) : null,
     nudge,
-    cheer,
     seq,
   };
 }
@@ -85,10 +82,6 @@ const deps: TableDeps = {
       const to = seatOfPid(waitingOn(g));
       if (to < 0 || to === me) return false;
       nudge = { id: (nudge?.id ?? 0) + 1, from: me, to, count: nudge && nudge.from === me && nudge.to === to ? nudge.count + 1 : 1 };
-    } else {
-      const now = Date.now();
-      cheer = { id: (cheer?.id ?? 0) + 1, from: me, count: cheer && now - lastCheerAt < 2000 ? cheer.count + 1 : 1 };
-      lastCheerAt = now;
     }
     publish([]);
     return true;

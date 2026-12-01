@@ -87,7 +87,7 @@ class MockConn implements Conn {
       players: r.players.map((p, seat) => ({ name: p.name, online: p.name !== this.away, seat, role: p.role })),
       opts: { ...r.opts },
       draft: { turn: turn < 0 ? null : turn, taken: r.players.flatMap((p) => (p.role ? [p.role] : [])) },
-      limits: { min: 2, max: 4 }, canStart, waiting: null, game, log: [], nudge: null, cheer: null, seq: this.seq, canUndo: false, undoLabel: null, undone: null, serverNow: Date.now(),
+      limits: { min: 2, max: 4 }, canStart, waiting: null, game, log: [], nudge: null, seq: this.seq, canUndo: false, undoLabel: null, undone: null, serverNow: Date.now(),
     };
   }
 

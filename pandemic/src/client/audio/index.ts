@@ -3,7 +3,7 @@ import { AudioEngine, browserEnv, type AudioStats } from './engine.ts';
 
 export type SfxKind =
   | 'move' | 'teleport' | 'share' | 'cure' | 'eradicate' | 'epidemic' | 'outbreak' | 'pandemic'
-  | 'infect' | 'build' | 'treat' | 'event' | 'draw' | 'nudge' | 'cheer' | 'select' | 'error' | 'win' | 'tick';
+  | 'infect' | 'build' | 'treat' | 'event' | 'draw' | 'nudge' | 'select' | 'error' | 'win' | 'tick';
 export type MusicState = 'idle' | 'game' | 'lost' | 'won';
 
 let engine: AudioEngine | null = null;

@@ -13,7 +13,7 @@ function room(patch: Partial<RoomState> & { names?: string[] } = {}): RoomState 
     players: names.map((name, seat) => ({ name, online: true, seat, role: null })),
     opts: { difficulty: 'standard', roleMode: 'random', touchMove: false },
     draft: { turn: null, taken: [] }, limits: { min: 2, max: 4 }, canStart: null, waiting: null,
-    game: null, log: [], nudge: null, cheer: null, seq: 0, canUndo: false, undoLabel: null, undone: null, ...rest,
+    game: null, log: [], nudge: null, seq: 0, canUndo: false, undoLabel: null, undone: null, ...rest,
   };
 }
 
