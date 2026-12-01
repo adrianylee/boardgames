@@ -599,5 +599,16 @@
     "url": "https://heat.beancryptomogul.workers.dev/",
     "bg": "#d6b56f",
     "cover": { "type": "image", "src": "covers/heat.webp" }
+  },
+  {
+    "id": "splendor",
+    "name": "Splendor & Spirits",
+    "kind": "Engine building",
+    "blurb": "Collect bottles of spirit, mix famous cocktails and win over the patrons. First bar to 15 points calls last orders.",
+    "players": "2–4",
+    "time": "30 min",
+    "url": "https://splendor-spirits.beancryptomogul.workers.dev/",
+    "bg": "#2a1a12",
+    "cover": { "type": "image", "src": "covers/splendor.webp" }
   }
 ]
