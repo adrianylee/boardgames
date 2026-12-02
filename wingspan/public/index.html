@@ -60,23 +60,29 @@
     <section class="top">
       <div id="feeder" class="wash" style="--w:#bcd3e6"></div>
       <div id="supply"></div>
+      <div id="prompt" role="status"></div>
       <div id="tray"></div>
-      <div id="goals"></div>
     </section>
     <main id="mat"></main>
-    <section id="handWrap"><h4>In hand <small id="handCount"></small></h4><div id="hand" class="hand"></div><div id="bonus"></div></section>
+    <section id="handWrap">
+      <div class="hand-head"><h4>In hand <small id="handCount"></small></h4><h4 class="bonus-h">Bonus</h4></div>
+      <div id="hand" class="hand"></div>
+      <div id="bonus"></div>
+    </section>
     <aside class="side">
       <div id="players"></div>
+      <div id="goals"></div>
       <div class="tabs" role="tablist"><button data-tab="log" role="tab" aria-selected="true">Log</button><button data-tab="chat" role="tab" aria-selected="false">Chat <span id="chatBadge" class="badge" hidden></span></button></div>
       <ol id="log"></ol>
       <div id="chat" hidden><ol id="chatList"></ol><form id="chatForm"><input id="chatInput" maxlength="300" placeholder="Say something" aria-label="Chat message"></form></div>
     </aside>
-    <div id="prompt" role="status"></div>
   </div>
 </div>
 
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<div id="peek" aria-hidden="true"></div>
+<div id="tip" role="tooltip" aria-hidden="true"></div>
 <script src="/sound.js"></script>
 <script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:featherfield-seat-{code}" data-room-param data-bar="header.bar" data-status="#roundTag" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
 </body>

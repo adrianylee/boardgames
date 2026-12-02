@@ -62,33 +62,42 @@ $("#seatForm").addEventListener("submit", async (e) => {
   $("#seatBtn").disabled = false;
 });
 function show(id) { for (const k of ["home", "lobby", "game"]) $("#" + k).hidden = k !== id; if (id === "game") fit(); }
-function fit() { const st = $("#stage"), k = Math.min(innerWidth / 1440, innerHeight / 900); st.style.transform = `translate(${(innerWidth - 1440 * k) / 2}px, ${(innerHeight - 900 * k) / 2}px) scale(${k})`; }
+// The stage is a 1280x720 design scaled by k to fit the window, then stretched so it fills what k leaves over.
+function fit() {
+  const st = $("#stage"), k = Math.min(innerWidth / 1280, innerHeight / 720, 2.2), H = innerHeight / k;
+  Object.assign(st.style, { width: innerWidth / k + "px", height: H + "px", transform: `scale(${k})` });
+  st.style.setProperty("--lh", H + "px"); st.style.setProperty("--lw", innerWidth / k + "px");
+  st.classList.toggle("nobar", getComputedStyle($(".bar")).display === "none");
+  st.style.setProperty("--mat-h", $("#mat").offsetHeight + "px");
+  document.documentElement.style.setProperty("--k", k);
+}
 addEventListener("resize", fit);
 
 /* ---------- card faces ---------- */
 const ART = new Map();
 function art(id) { if (!ART.has(id)) ART.set(id, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(birdSVG(BIRD[id]))); return ART.get(id); }
+const nestName = (n) => ({ any: "Wild nest, counts as any nest", none: "No nest" })[n] ?? `${NEST[n]} nest`;
 const food = (k, cls = "") => `<i class="fi ${cls}" title="${FOOD[k].name}">${FOOD_SVG[k]}</i>`;
-const costHTML = (b) => !b.cost.length ? '<span title="Free">free</span>' : b.cost.map((k) => food(k)).join(b.alt ? "/" : "");
+const costHTML = (b) => !b.cost.length ? '<span title="No food cost">free</span>' : b.cost.map((k) => food(k)).join(b.alt ? '<i class="or" title="or: pay either food">/</i>' : "");
 const FOOD_BY_NAME = Object.fromEntries(Object.entries(FOOD).map(([k, v]) => [v.name.toLowerCase(), k]));
-const powerHTML = (code) => esc(powerText(code)).replace(/\[([a-z ]+)\]/g, (m, n) => FOOD_BY_NAME[n] ? `<span title="${n}">${FOOD_SVG[FOOD_BY_NAME[n]]}</span>` : n);
+const powerHTML = (code) => esc(powerText(code)).replace(/\[([a-z ]+)\]/g, (m, n) => FOOD_BY_NAME[n] ? `<span title="${FOOD[FOOD_BY_NAME[n]].name}">${FOOD_SVG[FOOD_BY_NAME[n]]}</span>` : n);
 const rangeText = (b) => b.range.map((k) => REGIONS[k]).join(", ");
-function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null } = {}) {
+function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null, at = "" } = {}) {
   const b = BIRD[id], pc = b.color;
-  const badges = placed ? `<div class="c-badges"><div class="eggs">${Array.from({ length: b.eggs }, (_, i) => `<i class="egg ${i < placed.eggs ? "on" : ""}"></i>`).join("")}</div>${placed.cache ? `<span class="pill cache">${placed.cache} cached</span>` : ""}${placed.tuck ? `<span class="pill">${placed.tuck} tucked</span>` : ""}</div>` : "";
-  return `<${tag} class="card ${cls}" ${attrs} ${tag === "button" ? 'type="button"' : ""} aria-label="${esc(b.name)}">
-    <span class="c-head"><span class="c-habs">${b.hab.map((h) => `<i class="hb hb-${h}" title="${HAB[h].name}"></i>`).join("")}</span><span class="c-cost">${costHTML(b)}</span></span>
+  const badges = placed ? `<div class="c-badges"><div class="eggs" title="${placed.eggs} of ${b.eggs} eggs">${Array.from({ length: b.eggs }, (_, i) => `<i class="egg ${i < placed.eggs ? "on" : ""}"></i>`).join("")}</div>${placed.cache ? `<span class="pill cache" title="Food cached on this bird. Each is worth 1 point.">${placed.cache} cached</span>` : ""}${placed.tuck ? `<span class="pill" title="Cards tucked behind this bird. Each is worth 1 point.">${placed.tuck} tucked</span>` : ""}</div>` : "";
+  return `<${tag} class="card ${cls}" ${attrs} data-card="${id}"${at ? ` data-at="${at}"` : ""} style="--pw:${COLORS[pc].bg}" ${tag === "button" ? 'type="button"' : ""} aria-label="${esc(b.name)}">
+    <span class="c-head"><span class="c-habs">${b.hab.map((h) => `<i class="hb hb-${h}" title="Lives in the ${HAB[h].name}"></i>`).join("")}</span><span class="c-cost">${costHTML(b)}</span></span>
     <span class="c-name">${esc(b.name)}</span><span class="c-latin">${esc(b.latin)}</span>
     <span class="c-art"><img alt="" src="${art(id)}" loading="lazy"></span>
-    <span class="c-stats"><b class="c-pts" title="Points">${b.pts}</b><span title="${NEST[b.nest]} nest">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Egg limit">${FOOD_SVG.egg}${b.eggs}</span><span title="Wingspan">${wingText(b)}</span></span>
-    ${b.power ? `<span class="c-power" title="${esc(powerText(b.power))}" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
+    <span class="c-stats"><b class="c-pts" title="Victory points">${b.pts}</b><span title="${nestName(b.nest)}">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Holds up to ${b.eggs} eggs">${FOOD_SVG.egg}${b.eggs}</span><span title="${b.len == null ? "Flightless: counts as any wingspan" : `Wingspan ${b.len} cm`}">${wingText(b)}</span></span>
+    ${b.power ? `<span class="c-power" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
     <span class="c-foot">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>${esc(rangeText(b))}</span></span>
     ${b.set !== "b" && !placed ? `<span class="c-set">${SETS[b.set]}</span>` : ""}${badges}</${tag}>`;
 }
-const bonusHTML = (id, me, tag = "div", attrs = "") => {
+const bonusHTML = (id, me, tag = "div", attrs = "", shared = false) => {
   const c = BONUS_BY[id]; if (!c) return "";
-  const now = me ? `<span class="now">Now: ${c.f(me)} → ${bonusPoints(c, me)} pts</span>` : "";
-  return `<${tag} class="bonus" ${attrs}><b>${esc(c.name)}</b>${esc(c.text)}${c.tiers ? `<em>${c.tiers.map(([n, p]) => `${n}+: ${p} pts`).join(" · ")}</em>` : ""}${now}</${tag}>`;
+  const now = me ? `<span class="now" title="You have ${c.f(me)} so far, which scores ${bonusPoints(c, me)} points">${c.f(me)} → ${bonusPoints(c, me)} pts</span>` : "";
+  return `<${tag} class="bonus" ${attrs}${shared ? ' title="Shared bonus card: every player scores it"' : ""}><b><span>${shared ? "Everyone: " : ""}${esc(c.name)}</span>${now}</b>${esc(c.text)}${c.tiers ? `<em>${c.tiers.map(([n, p]) => `${n}+: ${p} pts`).join(" · ")}</em>` : ""}</${tag}>`;
 };
 
 /* ---------- state ---------- */
@@ -222,20 +231,27 @@ function cachedLive() {
 }
 function renderSupply() {
   const p = me(), keys = S.opts.oceania ? ["w", "s", "f", "b", "m", "n"] : ["w", "s", "f", "b", "m"];
-  $("#supply").innerHTML = `<h4>Your food</h4><div class="foods">${keys.map((f) => `<button class="food ${p.food[f] ? "" : "zero"} ${foodLive(f) ? "live" : ""}" data-food="${f}" title="${FOOD[f].name}">${FOOD_SVG[f]}${p.food[f]}</button>`).join("")}</div>`;
+  $("#supply").innerHTML = `<h4>Your food</h4><div class="foods">${keys.map((f) => `<button class="food ${p.food[f] ? "" : "zero"} ${foodLive(f) ? "live" : ""}" data-food="${f}" title="${FOOD[f].name}: ${p.food[f]} in your supply">${FOOD_SVG[f]}${p.food[f]}</button>`).join("")}</div>`;
 }
+// The deck is drawn as a card back, the same size as a tray card, with the number of cards left on it.
+const deckBack = (n, live) => `<button type="button" class="deck ${live ? "live" : ""}" data-tray="deck" title="Deck: ${n} cards left" aria-label="Deck, ${n} cards left"><svg viewBox="0 0 74 100" aria-hidden="true">
+  <rect width="74" height="100" fill="#f6f1e2"/><ellipse cx="37" cy="44" rx="26" ry="32" fill="#bcd3e6" opacity=".55" filter="url(#bleed)"/>
+  <rect x="3" y="3" width="68" height="94" rx="5" fill="none" stroke="#2f5d7c" stroke-width="1.6"/><rect x="6.5" y="6.5" width="61" height="87" rx="3" fill="none" stroke="#2f5d7c" stroke-width=".7" stroke-dasharray="2 2.2"/>
+  <g transform="rotate(32 37 42)"><path d="M37 11C54 25 55 56 37 74 19 56 20 25 37 11Z" fill="#7aa7cf" stroke="#2f5d7c" stroke-width="1.3"/><path d="M37 8V80" stroke="#2f5d7c" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M37 24 46 18M37 33 49 26M37 42 50 35M37 51 49 45M37 60 45 55M37 24 28 18M37 33 25 26M37 42 24 35M37 51 25 45M37 60 29 55" stroke="#2f5d7c" stroke-width=".8" stroke-linecap="round" fill="none"/></g>
+  <rect x="22" y="80" width="30" height="14" rx="7" fill="#fdfcf6" stroke="#2f5d7c" stroke-width="1.1"/><text x="37" y="90.4" text-anchor="middle" font-family="Caveat, cursive" font-size="11" font-weight="700" fill="#3a3328">${n}</text></svg></button>`;
 function renderTray() {
   const pr = P(), deck = pr.k === "cards", pick = (id) => deck || (pr.k === "trayPick" && (!pr.only || pr.only.includes(id))) || (pr.k === "playExtra" && pr.from === "tray" && canPlay(me(), id));
-  $("#tray").innerHTML = `<h4>Bird tray</h4><div class="tray">${S.tray.map((id, i) => cardHTML(id, { tag: "button", cls: `${pick(id) ? "live" : ""} ${selected === id ? "sel" : ""}`, attrs: `data-tray="${i}"` })).join("")}<button class="deck ${deck ? "live" : ""}" data-tray="deck">Deck<small>${S.deck} cards</small></button></div>`;
+  $("#tray").innerHTML = `<h4>Bird tray</h4><div class="tray">${S.tray.map((id, i) => cardHTML(id, { tag: "button", cls: `${pick(id) ? "live" : ""} ${selected === id ? "sel" : ""}`, attrs: `data-tray="${i}"` })).join("")}${deckBack(S.deck, deck)}</div>`;
 }
 function renderGoals() {
-  const side = S.opts.goals === "friendly" ? "Friendly: 1 point per item, up to 5" : "Competitive";
-  $("#goals").innerHTML = `<h4>Round goals</h4><ol class="goals">${S.goals.map((g, i) => {
+  const friendly = S.opts.goals === "friendly", place = ["1st", "2nd", "3rd"];
+  $("#goals").innerHTML = `<h4>Round goals <small>${friendly ? "friendly: 1 point per item, up to 5" : "competitive"}</small></h4><ol class="goals">${S.goals.map((g, i) => {
     const done = S.goalCounts[i], cls = i + 1 === S.round ? "now" : i + 1 < S.round || S.phase === "over" ? "done" : "";
     if (!GOAL_BY[g]) return "";
-    const right = done?.gone ? "cached on a bird" : done ? `you ${done.counts[S.me]} → ${done.pts[S.me]}` : S.opts.goals === "friendly" ? `you ${GOAL_BY[g].f(me())}` : `${GOAL_PTS[i].join("·")} · you ${GOAL_BY[g].f(me())}`;
-    return `<li class="${cls}"><i>${i + 1}</i><span>${esc(GOAL_BY[g].text)}</span><em>${right}</em></li>`;
-  }).join("")}</ol><p class="goalnote">${side}</p>`;
+    const right = done?.gone ? "cached on a bird" : done ? `you ${done.counts[S.me]} → ${done.pts[S.me]} pts` : friendly ? `you ${GOAL_BY[g].f(me())}` : `${GOAL_PTS[i].map((n, j) => `${place[j]} ${n}`).join(" · ")} · you ${GOAL_BY[g].f(me())}`;
+    return `<li class="${cls}" title="Round ${i + 1} goal. ${friendly ? "Each item scores 1 point, up to 5." : "Most gets the first number of points, then second and third place."}"><i>${i + 1}</i><span>${esc(GOAL_BY[g].text)}</span><em>${right}</em></li>`;
+  }).join("")}</ol>`;
 }
 // Where the selected bird may go: a fresh space, or (Red Kite, Cassowary) over a bird already there.
 function placing() { const k = P().k; return selected && (k === "act" || k === "playExtra") ? BIRD[selected] : null; }
@@ -250,7 +266,7 @@ function renderMat() {
     const eggCost = pr.k !== "playExtra" ? EGG_COST[col] : pr.free || pr.noEgg ? 0 : Math.max(0, EGG_COST[col] - (pr.eggOff ?? 0));
     const selOk = sel && sel.hab.includes(h) && (pr.k !== "playExtra" || !pr.target || pr.target === h) && col + width <= 5 && eggsHeld(p) >= eggCost;
     const note = spaceNote(rowMat, space);
-    const head = `<button class="row-head ${canAct && !selected ? "live" : ""}" data-act-hab="${h}" style="--pc:${p.color}"><b>${HAB[h].name}</b><span>${HAB[h].action}</span><em>${space.n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em>${note ? `<small>+ ${note}</small>` : ""}<span class="cubes">${"<i></i>".repeat(p.cubes[h])}</span></button>`;
+    const head = `<button class="row-head ${canAct && !selected ? "live" : ""}" data-act-hab="${h}" style="--pc:${p.color}"><b>${HAB[h].name}</b><span class="rh-act">${HAB[h].action} <em>${space.n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em></span>${note ? `<small>+ ${note}</small>` : ""}<span class="cubes">${"<i></i>".repeat(p.cubes[h])}</span></button>`;
     const birds = row.map((x, i) => {
       const live = ((pr.k === "eggs" || pr.k === "layOn") && x.eggs < BIRD[x.id].eggs && (!pr.only || pr.only.some(([a, b]) => a === h && b === i)))
         || (pr.k === "trade" && mat[pr.hab].pay.includes("egg") && x.eggs > 0) || (pr.k === "eggOff" && x.eggs > 0 && !(pr.other && pr.hab === h && pr.i === i))
@@ -272,13 +288,16 @@ function renderHand() {
   const live = (id) => (pr.k === "tuck" && (!pr.only || pr.only.includes(id))) || pr.k === "card" || (pr.k === "trade" && matOf(S.opts)[pr.hab].pay.includes("card"))
     || (pr.k === "playExtra" && !pr.from && !pr.cards && BIRD[id].hab.some((h) => !pr.target || pr.target === h) && canPlay(p, id));
   $("#hand").innerHTML = (p.hand ?? []).map((id) => cardHTML(id, { tag: "button", cls: `${selected === id ? "sel" : ""} ${pr.k === "act" && !canPlay(p, id) ? "poor" : ""} ${live(id) ? "live" : ""}`, attrs: `data-hand="${id}"` })).join("");
-  $("#bonus").innerHTML = `<h4>Bonus</h4>${(p.bonus ?? []).map((id) => bonusHTML(id, p)).join("")}${(S.shared ?? []).map((id) => bonusHTML(id, p).replace("<b>", "<b>Everyone scores: ")).join("")}`;
+  $("#bonus").innerHTML = (p.bonus ?? []).map((id) => bonusHTML(id, p)).join("") + (S.shared ?? []).map((id) => bonusHTML(id, p, "div", "", true)).join("");
 }
 function renderPlayers() {
   const w = waitingIdx();
-  $("#players").innerHTML = S.players.map((p, i) => `<button class="pl ${i === w ? "turn" : ""} ${p.online ? "" : "off"} ${i === S.me ? "me" : ""}" style="--pc:${p.color}" data-view="${i}">
-    <b>${i === S.me ? "You" : esc(p.name)}</b><span class="sc">${p.score} pts</span>
-    <small>${HABS.reduce((a, h) => a + p.board[h].length, 0)} birds · ${HABS.reduce((a, h) => a + p.board[h].reduce((x, y) => x + y.eggs, 0), 0)} eggs · ${p.handCount} cards · ${Object.values(p.food).reduce((a, n) => a + n, 0)} food${S.phase === "play" ? ` · ${S.cubes - p.used} left` : ""}</small></button>`).join("");
+  $("#players").innerHTML = S.players.map((p, i) => {
+    const birds = HABS.reduce((a, h) => a + p.board[h].length, 0), eggs = HABS.reduce((a, h) => a + p.board[h].reduce((x, y) => x + y.eggs, 0), 0), fd = Object.values(p.food).reduce((a, n) => a + n, 0);
+    return `<button type="button" class="pl ${i === w ? "turn" : ""} ${p.online ? "" : "off"} ${i === S.me ? "me" : ""}" style="--pc:${p.color}" data-view="${i}" title="${i === S.me ? "Your board" : `Click to see ${esc(p.name)}'s board`}${i === w ? ". It is their move." : ""}">
+    <b>${i === S.me ? "You" : esc(p.name)}</b><span class="sc" title="Score so far, before bonus cards">${p.score} pts</span>
+    <small><span title="Birds on the table">${birds} birds</span> · <span title="Eggs on the table">${eggs} eggs</span> · <span title="Cards in hand">${p.handCount} cards</span> · <span title="Food in supply">${fd} food</span>${S.phase === "play" ? ` · <span title="Actions left this round">${S.cubes - p.used} left</span>` : ""}</small></button>`;
+  }).join("");
 }
 const logLine = (e) => (e.p != null ? `<b style="--pc:${S.players[e.p]?.color}">${pname(e.p)}</b> ` : "") + esc(e.msg);
 function renderLog() {
@@ -307,7 +326,7 @@ function renderPrompt() {
   // Cached food a bird lets you spend here, offered beside the supply.
   const cached = cachedLive().map((t) => `<button class="food" data-cfood="${t.f}" data-from="${t.h}:${t.i}" title="Cached on ${esc(BIRD[me().board[t.h][t.i].id].name)}">${FOOD_SVG[t.f]} cached</button>`).join("");
   const cachedNote = cached ? ` Or spend cached food: <span class="chooser">${cached}</span>` : "";
-  const look = (o) => pr.look === "bonus" && BONUS_BY[o.v] ? bonusHTML(o.v, me(), "button", `data-pick="${esc(o.v)}" style="color:var(--ink);white-space:normal;width:220px"`)
+  const look = (o) => pr.look === "bonus" && BONUS_BY[o.v] ? bonusHTML(o.v, me(), "button", `data-pick="${esc(o.v)}" style="color:var(--ink);white-space:normal"`)
     : pr.look === "cards" && BIRD[o.v] ? cardHTML(o.v, { tag: "button", attrs: `data-pick="${esc(o.v)}"` }) : `<button class="btn" data-pick="${esc(o.v)}">${esc(o.label)}</button>`;
   const playWhat = pr.cards ? "one of these birds" : pr.from === "tray" ? "a bird from the tray" : "another bird";
   const playCostNote = pr.free ? " at no cost" : pr.noEgg ? " for no eggs" : pr.eggOff ? ` for ${pr.eggOff} egg less` : "";
@@ -334,13 +353,13 @@ function renderPrompt() {
     chooseFood: `${pr.all ? "Name a food every player gains" : `Choose a food (${pr.n} left)`}: <span class="chooser">${chooseKeys.map((f) => `<button class="food" data-choose="${f}">${FOOD_SVG[f]}</button>`).join("")}</span>`,
     repeat: `${who}pick another ${src?.power === "repeatHunt" ? "hunting" : "brown"} power in this row to use again. ${skip()}`,
     playExtra: `${who}play ${playWhat} in ${pr.target ? `your ${HAB[pr.target]?.name}` : "any habitat"}${playCostNote}. ${playHow}${cacheToggle} ${skip()}`,
-    bonusPick: `Keep ${pr.keep > 1 ? pr.keep : "one"} bonus card${pr.keep > 1 ? "s" : ""}: <span class="chooser">${(pr.opts ?? []).map((id) => bonusHTML(id, me(), "button", `data-bonus="${id}" style="color:var(--ink);white-space:normal;width:220px"`)).join("")}</span>`,
+    bonusPick: `Keep ${pr.keep > 1 ? pr.keep : "one"} bonus card${pr.keep > 1 ? "s" : ""}: <span class="chooser">${(pr.opts ?? []).map((id) => bonusHTML(id, me(), "button", `data-bonus="${id}" style="color:var(--ink);white-space:normal"`)).join("")}</span>`,
     pick: `${who}${pr.text ? `${esc(pr.text)}: ` : ""}<span class="chooser">${(pr.opts ?? []).map(look).join("")}</span> ${pr.optional ? skip() : ""}`,
     foods: `${who}${foodsFx}. Click a food in your supply.${cachedNote} ${pr.optional === false ? "" : skip(pr.max > 1 ? "Done" : "Skip")}`,
     trayPick: `${who}take a lit card from the bird tray.`,
     wait: `Waiting for ${pname(pr.p)}…`,
   }[pr.k] ?? "";
-  el.innerHTML = t; if (pr.k === "wait") el.className = "wait"; else if (/class="card/.test(t)) el.className = "tall";
+  el.innerHTML = t; if (pr.k === "wait") el.className = "wait"; else if (/class="(card|bonus)/.test(t)) el.className = "tall";
 }
 
 /* ---------- clicks ---------- */
