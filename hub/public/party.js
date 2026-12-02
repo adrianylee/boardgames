@@ -295,9 +295,7 @@ async function renderStats() {
 function suggestButton(g) {
   if (!me) return `<p class="pick-note">Sign in to suggest games to your host.</p>`;
   const mine = party.members.find((m) => m.pid === party.you)?.rec === g.id;
-  return mine
-    ? `<p class="pick-note">You suggested this game. Everyone in the lobby sees it on its card.</p><button class="btn small" type="button" id="suggest" data-game="">Take back suggestion</button>`
-    : `<button class="btn small primary" type="button" id="suggest" data-game="${esc(g.id)}">Suggest this game</button>`;
+  return `<button class="btn small${mine ? "" : " primary"}" type="button" id="suggest" data-game="${mine ? "" : esc(g.id)}" aria-pressed="${mine}">${mine ? "Suggested ✓ (press to take back)" : "Suggest this game"}</button>${mine ? `<p class="pick-note">Everyone in the lobby sees your suggestion on this card until you suggest another game.</p>` : ""}`;
 }
 
 // ---------- game page (left column) ----------
@@ -309,7 +307,7 @@ async function renderDetail() {
   const picked = party?.game === g.id;
   let action = "";
   const f = party ? fit(g, n) : null;
-  if (party) action = `${picked || host || !g.party ? "" : suggestButton(g)}${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
+  if (party) action = `${host || !g.party ? "" : suggestButton(g)}${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>

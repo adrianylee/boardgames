@@ -65,6 +65,11 @@ test("suggestions change only when the button sends them, and everyone sees them
   assert.equal(state(hostWs).members.find((m) => m.pid === friend.pid).rec, "azul", "the host's lobby shows it");
   await say(friendWs, { type: "recommend", game: null });
   assert.equal(state(hostWs).members.find((m) => m.pid === friend.pid).rec, null, "taken back");
+  await say(friendWs, { type: "recommend", game: "azul" });
+  await say(hostWs, { type: "pick", game: "azul" });
+  assert.equal(state(hostWs).members.find((m) => m.pid === friend.pid).rec, "azul", "picking the game keeps the suggestion");
+  await say(friendWs, { type: "recommend", game: "spot-it" });
+  assert.equal(state(hostWs).members.find((m) => m.pid === friend.pid).rec, "spot-it", "a new suggestion replaces it");
   const guest = await call("join", { name: "Guest" });
   const guestWs = connect(guest.pid);
   await say(guestWs, { type: "recommend", game: "azul" });

@@ -165,7 +165,6 @@ export class Party {
         if (a.game !== null && !GAMES.get(a.game)) throw Error("Unknown game.");
         if (a.game !== null && p.bots && !GAMES.get(a.game).bots) throw Error("Bots aren't supported for this game. Remove the bots to pick it.");
         p.game = a.game;
-        for (const x of p.members) if (x.rec === a.game) x.rec = null;
       } else if (a.type === "start") {
         if (!host) throw Error("Only the host starts the game.");
         if (p.match) throw Error("A game is already running.");
@@ -215,12 +214,13 @@ export class Party {
         // A shared shelf filter: anyone in the lobby can turn it on or off, and it changes every member's shelf.
         p.playable = !!a.on;
       } else if (a.type === "recommend") {
-        // Anyone but the host can suggest a game; the host sees it beside their name and can pick it with one click.
+        // Anyone but the host can suggest a game; the host sees it beside their name and can pick it with one click. A
+        // suggestion stays until its player suggests another game or takes it back, through picks and games alike.
         if (host) return;
         if (a.game !== null && !GAMES.get(a.game)?.party) throw Error("That game can't be played from the lobby.");
         const m = this.member(pid);
         if (!m?.userId) throw Error("Sign in to suggest games.");
-        if (m.rec === a.game || (a.game && p.game === a.game)) return;
+        if (m.rec === a.game) return;
         m.rec = a.game;
       } else if (a.type === "refresh-name") {
         const m = this.member(pid), u = m?.userId && (await this.env.DB.prepare("SELECT COALESCE(display_name, username) AS name FROM users WHERE id = ?").bind(m.userId).first());
