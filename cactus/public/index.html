@@ -525,14 +525,12 @@ body.app .side .talk .log{flex:1 1 0;min-height:0;max-height:none}
   .banner div{animation-name:bannerFade!important;animation-duration:1.8s!important}
 }
 @keyframes bannerFade{0%{opacity:0}12%,82%{opacity:1}100%{opacity:0}}
-/* sound toggle */
 .top>.hdr{margin-left:auto}
-.btn.sound{flex:none;width:44px;min-height:44px;padding:0;margin-left:-4px;color:var(--sage-deep);border-color:transparent}
-.btn.sound svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.btn.sound .x,.btn.sound.off .w{display:none}
-.btn.sound.off{color:var(--faint)}
-.btn.sound.off .x{display:inline}
-@media (hover:hover) and (pointer:fine){.btn.sound:hover:not(:disabled){border-color:var(--line);background:var(--bg)}}
+.volume-control{display:grid;grid-template-columns:auto minmax(36px,1fr) 4ch;align-items:center;gap:6px;min-height:44px;padding:0 6px;color:var(--text);font-size:12px;font-weight:600}
+.volume-control:focus-within{background:var(--sage-tint);border-radius:8px}
+.volume-control input{width:clamp(40px,14vw,92px);min-width:0;height:34px;margin:0;accent-color:var(--sage-deep);cursor:pointer}
+.volume-control output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
+@media (max-width:600px){body.app .volume-control>span{display:none}body.app .volume-control{grid-template-columns:minmax(36px,1fr) 4ch}}
 .sndlink{margin:12px 20px 0 40px;font-size:13px;color:var(--dim)}
 .sndlink a{color:var(--sage-deep)}
 </style>
@@ -544,7 +542,11 @@ body.app .side .talk .log{flex:1 1 0;min-height:0;max-height:none}
     <span>Cactus</span>
   </a>
   <div class="hdr" id="hdr"></div>
-  <button class="btn sound" id="soundBtn" data-party-setting="Sound" data-party-invert type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <label class="volume-control">
+    <span>Effects</span>
+    <input id="sound-volume" data-sfx-volume type="range" min="0" max="100" value="100" aria-label="Effects volume" data-party-setting="Effects volume" data-party-group="Sound">
+    <output for="sound-volume" aria-hidden="true">100%</output>
+  </label>
 </header>
 <main id="app"></main>
 <div id="layer" aria-hidden="true"></div>

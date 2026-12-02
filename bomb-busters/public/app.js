@@ -38,7 +38,6 @@ document.addEventListener("visibilitychange", resync); window.addEventListener("
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 
 async function boot() {
-  syncAudioBtns();
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
   show("home"); $("#nameInput").value = localStorage.getItem("bb-name") || ""; $("#codeInput").value = room; syncSeatBtn();
@@ -814,13 +813,15 @@ document.addEventListener("mouseover", (e) => {
   tip.hidden = false;
 });
 document.addEventListener("mousemove", (e) => { const tip = $("#eqtip"); if (!tip || tip.hidden) return; tip.style.left = Math.min(innerWidth - 340, e.clientX + 16) + "px"; tip.style.top = Math.min(innerHeight - 180, e.clientY + 18) + "px"; });
-function syncAudioBtns() {
-  const s = soundOn(), mu = musicOn();
-  $("#soundBtn").classList.toggle("on", s); $("#soundBtn").setAttribute("aria-pressed", String(s)); $("#soundBtn").title = s ? "Sound effects: on" : "Sound effects: off";
-  $("#musicBtn").classList.toggle("on", mu); $("#musicBtn").setAttribute("aria-pressed", String(mu)); $("#musicBtn").title = mu ? "Music: on" : "Music: off";
+for (const [id, read, set] of [["soundVolume", effectsVolume, setEffectsVolume], ["musicVolume", musicVolume, setMusicVolume]]) {
+  const slider = $("#" + id);
+  slider.value = String(read());
+  slider.setAttribute("aria-valuetext", slider.value + "%");
+  slider.addEventListener("input", () => {
+    set(slider.valueAsNumber);
+    slider.setAttribute("aria-valuetext", slider.value + "%");
+  });
 }
-$("#soundBtn").onclick = () => { toggleSound(); syncAudioBtns(); };
-$("#musicBtn").onclick = () => { toggleMusic(); syncAudioBtns(); };
 $("#rulesBtn").onclick = () => openModal(rulesHTML(), "rules");
 $("#startBtn").onclick = () => send({ type: "start" });
 $("#copyBtn").onclick = async () => { try { await navigator.clipboard.writeText($("#shareLink").value); $("#copyBtn").textContent = "Copied!"; } catch { $("#shareLink").select(); } setTimeout(() => { $("#copyBtn").textContent = "Copy invite"; }, 1500); };

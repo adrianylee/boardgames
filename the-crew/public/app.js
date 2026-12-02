@@ -2,7 +2,7 @@ import { $, store, inviteUrl, roomFrom, esc } from "./util.js";
 import { api, connect } from "./net.js";
 import { icon, titleMark, helm } from "./art.js";
 import { RULES_SUMMARY } from "./data.js";
-import { initSound, toggleSound, soundWanted, onSoundChange, play } from "./sound.js";
+import { initSound, effectsVolume, ambienceVolume, setEffectsVolume, setAmbienceVolume, play } from "./sound.js";
 import { app, setHooks, toast, openDialog, confirmDialog, send, isHost } from "./shell.js";
 import { initLanding, renderLanding, landingActions, bindLanding } from "./landing.js";
 import { renderLobby, lobbyActions, bindLobby } from "./lobby.js";
@@ -45,9 +45,6 @@ function banner() {
   const light = document.documentElement.dataset.theme === "light";
   $("#themeBtn").innerHTML = icon(light ? "moon" : "sun");
   $("#themeBtn").setAttribute("aria-pressed", String(light));
-  $("#soundBtn").innerHTML = icon(soundWanted() ? "sound" : "mute");
-  $("#soundBtn").setAttribute("aria-pressed", String(soundWanted()));
-  $("#soundBtn").title = soundWanted() ? "Sound on" : "Sound off";
 }
 
 function gearItems() {
@@ -116,7 +113,6 @@ const bannerActions = {
     store.set("crew-theme", light ? "light" : "dark");
     banner();
   },
-  sound: () => toggleSound(),
   rules: () => openDialog({ title: "How to dive", body: `<div class="rules">${RULES_SUMMARY}</div>`, cls: "wide", actions: [{ id: "ok", label: "Got it", cls: "primary", submit: true }] }),
   "copy-invite": async (el) => {
     const url = inviteUrl(app.S.code);
@@ -161,7 +157,15 @@ async function boot() {
   $("#rulesBtn").innerHTML = icon("help");
   $("#leaveBtn").innerHTML = icon("exit");
   initSound();
-  onSoundChange(banner);
+  for (const [id, read, set] of [["soundVolume", effectsVolume, setEffectsVolume], ["ambienceVolume", ambienceVolume, setAmbienceVolume]]) {
+    const slider = $("#" + id);
+    slider.value = String(read());
+    slider.setAttribute("aria-valuetext", slider.value + "%");
+    slider.addEventListener("input", () => {
+      set(slider.valueAsNumber);
+      slider.setAttribute("aria-valuetext", slider.value + "%");
+    });
+  }
   startSea();
   bindLanding(); bindLobby(); bindTable();
   setHooks({ render, send: (m) => app.conn?.send(m) ?? false });

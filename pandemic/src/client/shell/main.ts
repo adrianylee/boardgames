@@ -212,13 +212,6 @@ function renderBanner(): void {
   $('#themeBtn').innerHTML = icon(light ? 'moon' : 'sun');
   $('#themeBtn').setAttribute('aria-pressed', String(light));
   $('#themeBtn').title = $('#themeBtn').ariaLabel = light ? 'Switch to dark theme' : 'Switch to light theme';
-  const sfx = audio.isSfxEnabled(), music = audio.isMusicEnabled();
-  $('#soundBtn').innerHTML = icon(sfx ? 'sound' : 'soundOff');
-  $('#soundBtn').setAttribute('aria-pressed', String(sfx));
-  $('#soundBtn').title = $('#soundBtn').ariaLabel = sfx ? 'Sound effects on' : 'Sound effects off';
-  $('#musicBtn').innerHTML = icon(music ? 'music' : 'musicOff');
-  $('#musicBtn').setAttribute('aria-pressed', String(music));
-  $('#musicBtn').title = $('#musicBtn').ariaLabel = music ? 'Music on' : 'Music off';
 }
 
 async function copyInvite(): Promise<void> {
@@ -252,8 +245,6 @@ const bannerActions: Record<string, (e: Event) => void> = {
     store.set(THEME_KEY, light ? 'light' : 'dark');
     renderBanner();
   },
-  sound() { audio.setSfxEnabled(!audio.isSfxEnabled()); renderBanner(); if (audio.isSfxEnabled()) audio.sfx('select'); },
-  music() { audio.setMusicEnabled(!audio.isMusicEnabled()); renderBanner(); },
   rules() { void rules(); },
   copy() { void copyInvite(); },
   leave() { void leave(); },
@@ -269,6 +260,15 @@ function landingOpts(invite: string | null = null): Parameters<typeof initLandin
   return { transport, onEnter: enter, onNewRoom: () => { setRoomUrl(null); }, invite };
 }
 
+function bindVolume(inputId: string, outputId: string, level: number, setLevel: (value: number) => void): void {
+  const input = $<HTMLInputElement>(inputId);
+  const output = $<HTMLOutputElement>(outputId);
+  const show = (): void => { output.value = input.value + '%'; };
+  input.value = String(Math.round(level * 100));
+  show();
+  input.addEventListener('input', () => { setLevel(input.valueAsNumber / 100); show(); });
+}
+
 async function boot(): Promise<void> {
   const theme = store.get(THEME_KEY) ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
   document.documentElement.dataset.theme = theme;
@@ -276,6 +276,9 @@ async function boot(): Promise<void> {
   $('#copyIcon').innerHTML = icon('link', 18);
   $('#rulesBtn').innerHTML = icon('help');
   $('#leaveBtn').innerHTML = icon('exit');
+  $('#audioSettings').innerHTML = icon('sound');
+  bindVolume('#soundVolume', '#soundPercent', audio.getSfxVolume(), audio.setSfxVolume);
+  bindVolume('#musicVolume', '#musicPercent', audio.getMusicVolume(), audio.setMusicVolume);
 
   const unlock = (): void => { audio.unlock(); };
   addEventListener('pointerdown', unlock, { once: true, capture: true });

@@ -17,6 +17,121 @@
 // aria-pressed. data-party-invert marks a switch that is on when the setting is off (a Mute button).
 // data-party-group="Sound|Music|Theme|Game" picks the heading; without it the label decides. The hub's change is applied the way a player would make it (click, or set the value and fire input and change), so
 // the game's own handlers run and save it. data-party-skip keeps a bar button out of the banner.
+// These clients own their audio buses or have no audio at all.
+const nativeVolumeGames = new Set([
+  "bomb-busters", "cactus", "cryptid", "el-grande", "hot-streak", "king-of-tokyo",
+  "last-call", "magical-athlete", "pandemic", "porkerface", "the-crew",
+]);
+const silentGames = new Set(["avalon", "ink-atlas", "modern-art", "scrabble", "the-gang", "the-mind"]);
+
+function installGameVolume(game) {
+  const key = "party-volume:" + game;
+  const valid = (value) => Number.isInteger(value) && value >= 0 && value <= 100;
+  const read = (saved) => saved !== null && saved !== "" && valid(Number(saved)) ? Number(saved) : 100;
+  let value = 100;
+  try { value = read(localStorage.getItem(key)); } catch {}
+
+  // Route only the live context's final output through the player gain.
+  // Offline rendering and internal game buses keep their original wiring.
+  const outputs = new WeakMap();
+  const activeOutputs = new Set();
+  const Context = window.AudioContext ?? window.webkitAudioContext;
+  if (window.AudioNode && Context) {
+    const { connect, disconnect } = window.AudioNode.prototype;
+    window.AudioNode.prototype.connect = function (destination, ...ports) {
+      const context = this.context;
+      if (!(context instanceof Context) || destination !== context.destination) {
+        return connect.call(this, destination, ...ports);
+      }
+      let output = outputs.get(context);
+      if (!output) {
+        output = context.createGain();
+        output.gain.value = value / 100;
+        connect.call(output, destination);
+        outputs.set(context, output);
+        activeOutputs.add(output);
+        context.addEventListener("statechange", () => {
+          if (context.state === "closed") activeOutputs.delete(output);
+        });
+      }
+      connect.call(this, output, ...ports);
+      return destination;
+    };
+    window.AudioNode.prototype.disconnect = function (...args) {
+      const [destination, ...ports] = args;
+      const output = outputs.get(this.context);
+      if (output && destination === this.context.destination) return disconnect.call(this, output, ...ports);
+      return disconnect.apply(this, args);
+    };
+  }
+
+  // Direct media clips keep their own nominal volume, including game fades.
+  const nominalLevels = new WeakMap();
+  const playing = new Set();
+  const media = window.HTMLMediaElement?.prototype;
+  const volume = media && Object.getOwnPropertyDescriptor(media, "volume");
+  const applyMedia = (el) => {
+    if (!nominalLevels.has(el)) nominalLevels.set(el, volume.get.call(el));
+    volume.set.call(el, nominalLevels.get(el) * value / 100);
+  };
+  const track = (el) => {
+    if (playing.has(el)) return;
+    playing.add(el);
+    const forget = () => {
+      playing.delete(el);
+      el.removeEventListener("ended", forget);
+      el.removeEventListener("pause", forget);
+      el.removeEventListener("emptied", forget);
+    };
+    el.addEventListener("ended", forget);
+    el.addEventListener("pause", forget);
+    el.addEventListener("emptied", forget);
+  };
+  if (volume?.configurable) {
+    Object.defineProperty(media, "volume", {
+      ...volume,
+      get() { return nominalLevels.get(this) ?? volume.get.call(this); },
+      set(level) {
+        const number = Number(level);
+        if (!Number.isFinite(number) || number < 0 || number > 1) return volume.set.call(this, level);
+        nominalLevels.set(this, number);
+        applyMedia(this);
+      },
+    });
+    const play = media.play;
+    media.play = function (...args) {
+      applyMedia(this);
+      const result = play.apply(this, args);
+      if (!this.paused) track(this);
+      return result;
+    };
+    document.addEventListener("play", ({ target }) => {
+      if (!(target instanceof window.HTMLMediaElement)) return;
+      applyMedia(target);
+      track(target);
+    }, true);
+  }
+
+  const apply = (next) => {
+    value = next;
+    for (const output of activeOutputs) {
+      if (output.context.state !== "closed") output.gain.setTargetAtTime(next / 100, output.context.currentTime, 0.01);
+    }
+    for (const el of playing) applyMedia(el);
+  };
+  addEventListener("storage", (event) => {
+    if (event.key === key || event.key === null) apply(read(event.newValue));
+  });
+  return {
+    get value() { return value; },
+    set(next) {
+      if (!valid(next)) return;
+      apply(next);
+      try { localStorage.setItem(key, String(next)); } catch {}
+    },
+  };
+}
+
 (async () => {
   const HUB = "https://boardgames.beancryptomogul.workers.dev";
   const me = document.querySelector('script[src$="party-embed.js"]');
@@ -29,6 +144,7 @@
   };
   const framed = parent !== window;
   if (!framed && !["localhost", "127.0.0.1"].includes(location.hostname)) return location.replace(`${HUB}/#game/${cfg.game}`);
+  const gameVolume = nativeVolumeGames.has(cfg.game) || silentGames.has(cfg.game) ? null : installGameVolume(cfg.game);
   const ticket = new URLSearchParams(location.search).get("ticket");
   if (!ticket || !framed || !cfg.seat) return load();
 
@@ -87,18 +203,34 @@
   // Seats, the host and the way back come from the party, so the game's own versions of those stay out of the banner.
   // So does a button that only opens the settings the page has declared: the hub draws those itself.
   const SKIP = /invite|copy|exit|leave|share|room code|remove|kick|lobby|host/i, OPENER = /settings|options|preferences|⚙/i;
+  const audioControl = ({ group, label }) => group === "sound" || group === "music" ||
+    /^(?:(?:game )?(?:sound(?: effects?)?|audio|sfx|music)(?: on| off)?|nudge bell|(?:mute|unmute)(?: game)? (?:sound(?:s| effects)?|music)|turn (?:sounds?|music) (?:on|off))$/i.test(label);
   const controls = () => {
     const declared = [...document.querySelectorAll("[data-party-setting]")].map((el) => ({ el, label: el.dataset.partySetting, group: (el.dataset.partyGroup || "").toLowerCase(), ...read(el), disabled: !!el.disabled }));
     const mirrored = (bar ? [...document.querySelectorAll(`:is(${bar}) :is(button, [role=menuitem])`)] : [])
       .filter((el) => !el.closest("[data-party-setting], [data-party-skip], [hidden]") && el.tagName !== "SUMMARY")
       .map((el) => ({ el, label: (el.getAttribute("aria-label") || el.title || el.textContent).trim(), ...(el.hasAttribute("aria-pressed") ? { kind: "toggle", value: on(el, "aria-pressed") } : { kind: "action" }) }))
       .filter((c) => c.label && !SKIP.test(c.label) && !(declared.length && OPENER.test(c.label)));
-    return [...declared, ...mirrored];
+    const items = [...declared, ...mirrored];
+    const audio = items.filter(audioControl);
+    const legacy = audio.filter((item) => item.kind !== "range");
+    if (!gameVolume) return items.filter((item) => !legacy.includes(item));
+    const toggle = legacy.find((item) => item.kind === "toggle" && !item.disabled);
+    const slider = {
+      label: "Effects volume", group: "sound", kind: "range",
+      value: toggle && !toggle.value ? 0 : gameVolume.value, min: 0, max: 100, step: 1,
+      apply(value) {
+        if (!Number.isInteger(value) || value < 0 || value > 100) return;
+        gameVolume.set(value);
+        if (value > 0 && toggle && !toggle.value) toggle.el.click();
+      },
+    };
+    return [slider, ...items.filter((item) => !legacy.includes(item))];
   };
   const status = () => (cfg.status ? [...document.querySelectorAll(cfg.status)] : []).map((el) => el.textContent.trim()).filter(Boolean);
   let last = "";
   const publish = () => {
-    const items = controls().map(({ el, ...item }, i) => ({ i, ...item }));
+    const items = controls().map(({ el, apply, ...item }, i) => ({ i, ...item }));
     const next = JSON.stringify({ items, status: status() });
     if (next !== last) { last = next; tell({ type: "bar", ...JSON.parse(next) }); }
   };
@@ -109,8 +241,11 @@
   addEventListener("message", (e) => {
     if (e.source !== parent || e.data?.source !== "party-banner") return;
     const c = controls()[e.data.i], named = c && (e.data.label === undefined || e.data.label === c.label);
-    if (e.data.type === "click" && named) c.el.click();
-    else if (e.data.type === "set" && named) write(c.el, e.data.value);
+    if (e.data.type === "click" && named) c.el?.click();
+    else if (e.data.type === "set" && named) {
+      if (c.apply) c.apply(e.data.value);
+      else write(c.el, e.data.value);
+    }
     publish();
   });
   publish();

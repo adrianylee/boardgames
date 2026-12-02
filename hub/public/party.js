@@ -1,7 +1,7 @@
 // Accounts, the lobby column, game pages with rankings, and the play view (standard banner over the game's iframe).
 import { initFriends, friendButton, wireFriendButtons, refreshFriends, lobbyFriends } from "/friends.js";
 import { esc, groupItems, segmented, percent, statusLine, backoff } from "/helpers.js";
-import { alertsOn, setAlerts, notifyState, setNotify, alertUser } from "/alerts.js";
+import { alertsOn, setAlerts, notifyState, setNotify, alertUser, chimeVolume, setChimeVolume } from "/alerts.js";
 const $ = (s) => document.querySelector(s);
 const api = async (path, body) => {
   const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -155,10 +155,17 @@ function openSettings(welcome = false) {
 
 // The alert switches, shown in account Settings and in the game banner's Settings menu. Both read one stored choice.
 function drawAlertControls(box, focus) {
-  const n = notifyState();
+  const n = notifyState(), volume = chimeVolume();
   box.innerHTML = `<label class="toggle-row"><input type="checkbox" data-k="alerts" ${alertsOn() ? "checked" : ""}> <span>Game alerts <small>While this tab is in the background, its title flashes and a soft chime plays when your game starts, a vote opens or a friend invites you.</small></span></label>
+    <label class="menu-line"><span>Alert chime</span><span class="menu-range"><input type="range" data-k="chime" min="0" max="100" step="1" value="${volume}" aria-valuetext="${volume}%" ${alertsOn() ? "" : "disabled"}><output aria-hidden="true">${volume}%</output></span></label>
     ${n === "unsupported" ? "" : n === "blocked" ? `<p class="hint">Browser notifications are blocked for this site in your browser's settings.</p>` : `<label class="toggle-row"><input type="checkbox" data-k="notify" ${n === "on" ? "checked" : ""} ${alertsOn() ? "" : "disabled"}> <span>Browser notifications too <small>Your browser asks for permission first.</small></span></label>`}`;
   box.querySelector('[data-k="alerts"]').onchange = (e) => { setAlerts(e.target.checked); drawAlertControls(box, "alerts"); };
+  const chime = box.querySelector('[data-k="chime"]');
+  chime.oninput = () => {
+    const value = Number(chime.value);
+    setChimeVolume(value);
+    updateRange(chime, { value, min: 0, max: 100 });
+  };
   const note = box.querySelector('[data-k="notify"]');
   if (note) note.onchange = async (e) => { await setNotify(e.target.checked); drawAlertControls(box, "notify"); };
   if (focus) box.querySelector(`[data-k="${focus}"]`)?.focus();
@@ -677,7 +684,7 @@ function exitRow(m) {
 function menuControl(it) {
   const k = `data-k="i${it.i}" data-item="${it.i}"${it.disabled ? " disabled" : ""}`, label = esc(it.label);
   if (it.kind === "toggle") return `<button class="menu-row" type="button" role="switch" ${k} aria-checked="${!!it.value}">${label}<span class="switch" aria-hidden="true"></span></button>`;
-  if (it.kind === "range") return `<label class="menu-line"><span>${label}</span><span class="menu-range"><input type="range" ${k} min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.step)}" value="${esc(it.value)}"><output>${percent(it)}</output></span></label>`;
+  if (it.kind === "range") return `<label class="menu-line"><span>${label}</span><span class="menu-range"><input type="range" ${k} min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.step)}" value="${esc(it.value)}" aria-valuetext="${percent(it)}"><output aria-hidden="true">${percent(it)}</output></span></label>`;
   if (it.kind !== "choice") return `<button class="menu-row" type="button" ${k}>${label}${it.value && it.value.toLowerCase() !== it.label.toLowerCase() ? `<span class="menu-val">${esc(it.value)}</span>` : ""}</button>`;
   if (!segmented(it.options)) return `<label class="menu-line"><span>${label}</span><select ${k}>${it.options.map((o) => `<option value="${esc(o.value)}" ${o.value === it.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`;
   return `<div class="menu-line"><span>${label}</span><span class="seg" role="group" aria-label="${label}">${it.options.map((o) => `<button type="button" data-k="i${it.i}-${esc(o.value)}" data-item="${it.i}" data-value="${esc(o.value)}" aria-pressed="${o.value === it.value}"${it.disabled ? " disabled" : ""}>${esc(o.label)}</button>`).join("")}</span></div>`;
@@ -686,7 +693,7 @@ function menuControl(it) {
 function syncControls(menu) {
   for (const it of menuItems) for (const el of menu.querySelectorAll(`[data-item="${it.i}"]`)) {
     if (it.kind === "toggle") el.setAttribute("aria-checked", !!it.value);
-    else if (it.kind === "range") { if (el !== document.activeElement) el.value = it.value; el.nextElementSibling.textContent = percent(it); }
+    else if (it.kind === "range" && !draggingRanges.has(el)) updateRange(el, it);
     else if (el.tagName === "SELECT") el.value = it.value;
     else if (it.kind === "choice") el.setAttribute("aria-pressed", el.dataset.value === it.value);
   }
@@ -695,6 +702,13 @@ function syncControls(menu) {
 // The Settings menu under the gear: one flat list. The game's own settings are drawn here by the hub, under Sound,
 // Music, Theme and Game, with the hub's light and dark, fullscreen and alerts; Back to lobby is the last row. It is
 // drawn outside the banner so it still opens in fullscreen, where the banner is hidden.
+const draggingRanges = new WeakSet();
+function updateRange(el, item) {
+  el.value = item.value;
+  const reading = percent(item);
+  el.setAttribute("aria-valuetext", reading);
+  el.nextElementSibling.textContent = reading;
+}
 let menuItems = [], menuShape = "";
 function renderMenu(groups = groupItems(barItems), m = party.match) {
   const menu = $("#bn-menu"), fs = !!document.fullscreenElement;
@@ -725,7 +739,15 @@ function renderMenu(groups = groupItems(barItems), m = party.match) {
     const item = (el) => menuItems.find((it) => it.i === Number(el.dataset.item));
     for (const el of menu.querySelectorAll("[data-item]")) {
       const it = item(el);
-      if (it.kind === "range") el.oninput = () => { el.nextElementSibling.textContent = percent({ ...it, value: Number(el.value) }); setItem(it, Number(el.value)); };
+      if (it.kind === "range") {
+        el.onpointerdown = () => draggingRanges.add(el);
+        el.onpointerup = el.onpointercancel = el.onblur = () => draggingRanges.delete(el);
+        el.oninput = () => {
+          const value = Number(el.value);
+          updateRange(el, { ...it, value });
+          setItem(it, value);
+        };
+      }
       else if (el.tagName === "SELECT") el.onchange = () => setItem(it, el.value);
       else if (it.kind === "choice") el.onclick = () => setItem(it, el.dataset.value);
       // A switch reads its state at the click, since the game may have changed it since the menu was drawn.
@@ -733,16 +755,16 @@ function renderMenu(groups = groupItems(barItems), m = party.match) {
       else el.onclick = () => clickItem(it);
     }
     for (const b of menu.querySelectorAll("[data-hub-mode]")) b.onclick = () => { if ((b.dataset.hubMode === "dark") !== dark) $("#mode").click(); renderMenu(); };
+    drawAlertControls($("#bn-alerts"));
     $("#bn-fs").onclick = toggleFullscreen;
     $("#bn-exit").onclick = () => { toggleMenu(false); exit.act(); };
   }
-  drawAlertControls($("#bn-alerts"), focus === "alerts" || focus === "notify" ? focus : null);
   if (focus) menu.querySelector(`[data-k="${focus}"]`)?.focus();
 }
 function toggleMenu(open = !menuOpen) {
   menuOpen = open;
   redrawBanner();
-  if (open) { post({ type: "sync" }); $("#bn-menu").querySelector(".menu-row, .seg button, input, select")?.focus(); }
+  if (open) { post({ type: "sync" }); $("#bn-menu").querySelector("#bn-menu-close")?.focus(); }
   else (document.fullscreenElement ? $("#fs-gear") : $("#bn-gear"))?.focus();
 }
 // One click hides the browser's bars and the banner (party.css hides it while #play is fullscreen).

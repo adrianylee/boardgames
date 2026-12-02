@@ -22,13 +22,18 @@ let room = roomFrom(new URLSearchParams(location.search).get('room') || '');
 const inviteURL = () => new URL('/?room=' + room, location.origin).href;
 
 // ---------- audio ----------
-const silent = { init() {}, play() {}, startMusic() {}, stopMusic() {}, setMuted() {}, setMusicVolume() {}, setSfxVolume() {}, isMuted: () => true };
+const silent = { init() {}, play() {}, startMusic() {}, stopMusic() {}, setMasterVolume() {}, setMusicVolume() {}, setSfxVolume() {} };
 let audio = silent, gestured = false;
-const prefs = { muted: false, music: 0.45, sfx: 0.8, ...load('eg-audio', {}) };
+const { muted, ...savedAudio } = load('eg-audio', {});
+const prefs = { master: muted ? 0 : 1, music: 0.45, sfx: 0.8, ...savedAudio };
+const celebrationAudio = new Set();
 function applyAudio() {
-  audio.setMuted(prefs.muted); audio.setMusicVolume(prefs.music); audio.setSfxVolume(prefs.sfx);
-  $('#muteBox').checked = !prefs.muted; $('#musicVol').value = Math.round(prefs.music * 100); $('#sfxVol').value = Math.round(prefs.sfx * 100);
-  $('#soundBtn').classList.toggle('off', prefs.muted);
+  audio.setMasterVolume(prefs.master); audio.setMusicVolume(prefs.music); audio.setSfxVolume(prefs.sfx);
+  $('#masterVol').value = Math.round(prefs.master * 100);
+  $('#musicVol').value = Math.round(prefs.music * 100);
+  $('#sfxVol').value = Math.round(prefs.sfx * 100);
+  $('#soundBtn').classList.toggle('off', prefs.master === 0);
+  for (const clip of celebrationAudio) clip.volume = 0.2 * prefs.master * prefs.sfx;
 }
 function wake() {
   if (gestured || audio === silent) return;
@@ -39,7 +44,7 @@ import('/audio.js').then((m) => { audio = m.audio; applyAudio(); }).catch((e) =>
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, wake, { capture: true });
 const sfx = (name) => { if (gestured) try { audio.play(name); } catch {} };
 $('#soundBtn').onclick = () => { const pop = $('#soundPop'); pop.hidden = !pop.hidden; $('#soundBtn').setAttribute('aria-expanded', String(!pop.hidden)); };
-$('#muteBox').onchange = (e) => { prefs.muted = !e.target.checked; save('eg-audio', prefs); applyAudio(); };
+$('#masterVol').oninput = (e) => { prefs.master = e.target.value / 100; save('eg-audio', prefs); applyAudio(); };
 $('#musicVol').oninput = (e) => { prefs.music = e.target.value / 100; save('eg-audio', prefs); applyAudio(); };
 $('#sfxVol').oninput = (e) => { prefs.sfx = e.target.value / 100; save('eg-audio', prefs); applyAudio(); sfx('click'); };
 document.addEventListener('click', (e) => { if (!e.target.closest('.soundwrap')) $('#soundPop').hidden = true; });
@@ -779,7 +784,14 @@ function onCongrats(m) {
   if (btn) { btn.querySelector('.celebrate-count')?.remove(); const b = Object.assign(document.createElement('span'), { className: 'celebrate-count', textContent: '×' + m.n }); btn.append(b); setTimeout(() => b.remove(), 2000); }
 }
 function celebrate({ seed = 0, ribbons = true, sound, colors = ['#f0c878', '#f0509a', '#19c9b0', '#8c9bff'] } = {}) {
-  if (sound && !prefs.muted) { const a = new Audio(sound); a.volume = 0.2 * prefs.sfx; a.play().catch(() => {}); }
+  if (sound && prefs.master > 0 && prefs.sfx > 0) {
+    const clip = new Audio(sound);
+    const forget = () => celebrationAudio.delete(clip);
+    clip.volume = 0.2 * prefs.master * prefs.sfx;
+    celebrationAudio.add(clip);
+    clip.addEventListener('ended', forget, { once: true });
+    clip.play().catch(forget);
+  }
   if (REDUCED) return;
   const width = innerWidth, height = innerHeight;
   const layer = Object.assign(document.createElement('div'), { className: 'celebrate-layer' });

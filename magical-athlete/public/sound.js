@@ -1,16 +1,33 @@
 // Synthesised cartoon sounds and race music (Web Audio, no files). Nothing plays until the first user gesture.
 (() => {
-  let ctx = null, master = null, on = true, gestured = false;
-  try { on = localStorage.getItem("ma-sound") !== "off"; } catch {}
+  function readVolume(key, fallback) {
+    try {
+      const saved = localStorage.getItem(key), level = Number(saved);
+      return saved !== null && Number.isInteger(level) && level >= 0 && level <= 100 ? level : fallback;
+    } catch { return fallback; }
+  }
+  function saveVolume(key, value) {
+    try { localStorage.setItem(key, String(value)); } catch {}
+  }
+  let legacyLevel = 100;
+  try { if (localStorage.getItem("ma-sound") === "off") legacyLevel = 0; } catch {}
+  let effectsLevel = readVolume("ma-effects-volume", legacyLevel);
+  let musicLevel = readVolume("ma-music-volume", legacyLevel);
+  let ctx = null, effectsBus = null, gestured = false;
   const ac = () => {
     if (!gestured) return null;
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination); }
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      effectsBus = ctx.createGain();
+      effectsBus.gain.value = .9 * effectsLevel / 100;
+      effectsBus.connect(ctx.destination);
+    }
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
   };
   for (const ev of ["pointerdown", "keydown", "touchstart"]) addEventListener(ev, () => { gestured = true; syncMusic(); }, { capture: true, passive: true });
 
-  function tone(freq, { at = 0, dur = 0.2, type = "sine", gain = 0.12, slide = 0, out = master, filter = 0, vib = 0 } = {}) {
+  function tone(freq, { at = 0, dur = 0.2, type = "sine", gain = 0.12, slide = 0, out = effectsBus, filter = 0, vib = 0 } = {}) {
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t + dur);
@@ -20,7 +37,7 @@
     if (vib) { const l = ctx.createOscillator(), d = ctx.createGain(); l.frequency.value = vib; d.gain.value = freq * 0.03; l.connect(d).connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
     head.connect(g).connect(out); o.start(t); o.stop(t + dur + 0.05);
   }
-  function noise({ at = 0, dur = 0.1, gain = 0.2, freq = 2000, type = "bandpass", sweep = 0, out = master } = {}) {
+  function noise({ at = 0, dur = 0.1, gain = 0.2, freq = 2000, type = "bandpass", sweep = 0, out = effectsBus } = {}) {
     const t = ctx.currentTime + at, len = Math.max(1, Math.floor(ctx.sampleRate * dur)), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2;
     const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
@@ -166,11 +183,11 @@
     if (musicGain) { const g = musicGain; g.gain.setTargetAtTime(0, ctx.currentTime, 0.08); setTimeout(() => g.disconnect(), 600); musicGain = null; }
   }
   function syncMusic() {
-    const want = on && !document.hidden && THEMES[wanted] ? wanted : null;
+    const want = musicLevel && !document.hidden && THEMES[wanted] ? wanted : null;
     if (want === playing) return;
     stopMusic();
     if (!want || !ac()) return;
-    musicGain = ctx.createGain(); musicGain.gain.value = 0.55; musicGain.connect(master);
+    musicGain = ctx.createGain(); musicGain.gain.value = .55 * .9 * musicLevel / 100; musicGain.connect(ctx.destination);
     playing = want; step = 0; nextAt = ctx.currentTime + 0.08;
     tick(); timer = setInterval(tick, 40);
   }
@@ -179,7 +196,18 @@
   window.music = (board) => { wanted = board; syncMusic(); };
   window.musicNow = () => (playing ? { board: playing, name: THEMES[playing].name } : null);
 
-  window.sfx = (name) => { if (!on || !ac()) return; try { sounds[name]?.(); } catch {} };
-  window.sfxOn = () => on;
-  window.sfxToggle = () => { on = !on; try { localStorage.setItem("ma-sound", on ? "on" : "off"); } catch {} syncMusic(); return on; };
+  window.sfx = (name) => { if (!effectsLevel || !ac()) return; try { sounds[name]?.(); } catch {} };
+  window.effectsVolume = () => effectsLevel;
+  window.musicVolume = () => musicLevel;
+  window.setEffectsVolume = (level) => {
+    effectsLevel = level;
+    saveVolume("ma-effects-volume", level);
+    if (effectsBus) effectsBus.gain.setTargetAtTime(.9 * level / 100, ctx.currentTime, .015);
+  };
+  window.setMusicVolume = (level) => {
+    musicLevel = level;
+    saveVolume("ma-music-volume", level);
+    if (musicGain) musicGain.gain.setTargetAtTime(.55 * .9 * level / 100, ctx.currentTime, .015);
+    syncMusic();
+  };
 })();

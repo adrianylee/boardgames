@@ -14,7 +14,11 @@ class Audio {
   constructor() {
     this.ctx = null;
     this.vol = { master: 0.8, music: 0.5, sfx: 0.85, ambience: 0.5, ...store.get('volume', {}) };
-    this.muted = store.get('muted', false);
+    this.lastAudibleMaster = this.vol.master || store.get('lastAudibleMaster', 0.8);
+    if (store.get('muted', false)) {
+      this.setVolume('master', 0);
+      store.set('muted', false);
+    }
     this.tension = 0;
   }
 
@@ -63,15 +67,23 @@ class Audio {
   applyVolumes() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime, v = this.vol;
-    this.master.gain.setTargetAtTime(this.muted ? 0 : taper(v.master), t, 0.05);
+    this.master.gain.setTargetAtTime(taper(v.master), t, 0.05);
     for (const k of ['sfx', 'music', 'ambience']) {
       const g = taper(v[k]) * BUS_TRIM[k];
       this.bus[k].gain.setTargetAtTime(g, t, 0.05);
       this.send[k].gain.setTargetAtTime(g, t, 0.05);
     }
   }
-  setVolume(key, value) { this.vol[key] = clamp(+value || 0, 0, 1); store.set('volume', this.vol); this.applyVolumes(); }
-  setMuted(m) { this.muted = m; store.set('muted', m); this.applyVolumes(); }
+  setVolume(key, value) {
+    const level = clamp(+value || 0, 0, 1);
+    if (key === 'master') {
+      if (level > 0) this.lastAudibleMaster = level;
+      store.set('lastAudibleMaster', this.lastAudibleMaster);
+    }
+    this.vol[key] = level;
+    store.set('volume', this.vol);
+    this.applyVolumes();
+  }
 
   /* ---------- primitives ---------- */
   noise({ dur = 0.1, type = 'bandpass', freq = 2000, q = 1, gain = 0.3, attack = 0.003, t = 0, bus = 'sfx', verb = 0, pan = 0 }) {

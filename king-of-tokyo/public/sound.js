@@ -14,7 +14,6 @@ function saveVolume(key, volume) {
   try { localStorage.setItem(key, String(volume)); } catch {}
 }
 
-// The nudge bell bypasses the effects mix.
 let AC = null, sfxVolume = readVolume('kom-sfx', 0), effectsGain = null;
 addEventListener('pointerdown', () => {
   try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); else if (AC.state === 'suspended') AC.resume(); } catch {}
@@ -28,11 +27,11 @@ function effectsBus() {
   }
   return effectsGain;
 }
-function tone(f, d = .08, type = 'square', v = .05, f2, output) {
+function tone(f, d = .08, type = 'square', v = .05, f2) {
   if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g).connect(output ?? effectsBus()); o.start(t); o.stop(t + d + .02);
+  o.connect(g).connect(effectsBus()); o.start(t); o.stop(t + d + .02);
 }
 function noise(d = .12, v = .12) {
   if (!AC) return; const n = AC.sampleRate * d, b = AC.createBuffer(1, n, AC.sampleRate), ch = b.getChannelData(0);
@@ -72,8 +71,9 @@ export const sound = {
 };
 export const sfx = (name, delay = 0) => { if (!sfxVolume) return; if (delay > 0) setTimeout(() => SFX[name]?.(), delay); else SFX[name]?.(); };
 export function bell() {
-  tone(1568, .5, 'triangle', .09, undefined, AC?.destination);
-  setTimeout(() => tone(2093, .7, 'triangle', .07, undefined, AC?.destination), 140);
+  if (!sfxVolume) return;
+  tone(1568, .5, 'triangle', .09);
+  setTimeout(() => { if (sfxVolume) tone(2093, .7, 'triangle', .07); }, 140);
 }
 
 // Soundtrack: a 4-bar loop per theme, sequenced on the audio clock. A theme change waits for the next bar.

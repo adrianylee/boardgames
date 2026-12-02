@@ -51,7 +51,6 @@ window.addEventListener("pagehide", (e) => { if (!e.persisted) dropTable(); });
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 
 async function boot() {
-  syncSound();
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
   show("home"); $("#nameInput").value = localStorage.getItem("cryptid-name") || ""; $("#codeInput").value = room; syncSeatBtn();
@@ -338,7 +337,6 @@ function rulesHTML() {
 }
 
 // ---------- input ----------
-function syncSound() { const on = soundOn(); $("#soundBtn").textContent = on ? "Sound on" : "Muted"; $("#soundBtn").setAttribute("aria-pressed", String(on)); }
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
   const b = e.target.closest("[data-act]");
@@ -366,7 +364,15 @@ $("#rulesBtn").onclick = () => openModal(rulesHTML());
 const syncKey = () => $("#keyBtn").setAttribute("aria-expanded", String(getComputedStyle($("#legend")).display !== "none"));
 $("#keyBtn").onclick = () => { document.body.classList.toggle("legend-flip"); syncKey(); };
 addEventListener("resize", syncKey);
-$("#soundBtn").onclick = () => { toggleSound(); syncSound(); };
+for (const [id, read, set] of [["soundVolume", effectsVolume, setEffectsVolume], ["ambienceVolume", ambienceVolume, setAmbienceVolume]]) {
+  const slider = $("#" + id);
+  slider.value = String(read());
+  slider.setAttribute("aria-valuetext", slider.value + "%");
+  slider.addEventListener("input", () => {
+    set(slider.valueAsNumber);
+    slider.setAttribute("aria-valuetext", slider.value + "%");
+  });
+}
 $("#advInput").onchange = (e) => send({ type: "option", advanced: e.target.checked });
 $("#startBtn").onclick = () => send({ type: "start" });
 $("#copyBtn").onclick = async () => {

@@ -18,8 +18,17 @@
     <div class="banner-tools">
       <button class="btn ghost sm copy-invite" id="copyInvite" type="button" data-banner="copy" hidden><span id="copyIcon" aria-hidden="true"></span><span class="lbl">Copy invite link</span></button>
       <button class="icon-btn" id="themeBtn" type="button" data-banner="theme" aria-label="Theme" title="Theme"></button>
-      <button class="icon-btn" id="soundBtn" data-party-setting="Sound effects" type="button" data-banner="sound" aria-label="Sound effects" title="Sound effects"></button>
-      <button class="icon-btn" id="musicBtn" data-party-setting="Music" type="button" data-banner="music" aria-label="Music" title="Music"></button>
+      <details class="audio-settings">
+        <summary class="icon-btn" id="audioSettings" aria-label="Sound settings" title="Sound settings"></summary>
+        <div class="audio-panel">
+          <label for="soundVolume">Effects volume</label>
+          <input type="range" id="soundVolume" min="0" max="100" step="1" value="100" data-party-setting="Effects volume" data-party-group="Sound">
+          <output id="soundPercent" for="soundVolume">100%</output>
+          <label for="musicVolume">Music volume</label>
+          <input type="range" id="musicVolume" min="0" max="100" step="1" value="100" data-party-setting="Music volume" data-party-group="Music">
+          <output id="musicPercent" for="musicVolume">100%</output>
+        </div>
+      </details>
       <button class="icon-btn" id="rulesBtn" type="button" data-banner="rules" aria-label="Rules" title="Rules"></button>
       <button class="icon-btn" id="leaveBtn" type="button" data-banner="leave" aria-label="Leave room" title="Leave room" hidden></button>
     </div>

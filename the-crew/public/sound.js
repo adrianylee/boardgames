@@ -1,8 +1,13 @@
 import { store } from "./util.js";
 
-let ctx = null, master = null, noiseBuf = null, drone = null;
-let enabled = store.get("crew-sound", true);
-const listeners = new Set();
+let ctx = null, effectsBus = null, ambienceBus = null, noiseBuf = null, drone = null;
+const legacyLevel = store.get("crew-sound", true) ? 100 : 0;
+function loadLevel(key) {
+  const level = store.get(key, legacyLevel);
+  return Number.isInteger(level) && level >= 0 && level <= 100 ? level : legacyLevel;
+}
+let effectsLevel = loadLevel("crew-effects-volume");
+let ambienceLevel = loadLevel("crew-ambience-volume");
 
 // Browsers refuse to start audio before a user gesture, so the context is built on the first one.
 export function initSound() {
@@ -10,28 +15,35 @@ export function initSound() {
     removeEventListener("pointerdown", unlock, true);
     removeEventListener("keydown", unlock, true);
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    master = ctx.createGain();
-    master.gain.value = 0.55;
-    master.connect(ctx.destination);
+    effectsBus = ctx.createGain();
+    effectsBus.gain.value = .55 * effectsLevel / 100;
+    effectsBus.connect(ctx.destination);
+    ambienceBus = ctx.createGain();
+    ambienceBus.gain.value = .55 * ambienceLevel / 100;
+    ambienceBus.connect(ctx.destination);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    if (enabled) startDrone();
-    listeners.forEach((f) => f());
+    if (ambienceLevel) startDrone();
   };
   addEventListener("pointerdown", unlock, true);
   addEventListener("keydown", unlock, true);
 }
 
-export const soundOn = () => enabled && !!ctx;
-export const soundWanted = () => enabled;
-export const onSoundChange = (f) => listeners.add(f);
-export function toggleSound() {
-  enabled = !enabled;
-  store.set("crew-sound", enabled);
-  if (ctx) enabled ? startDrone() : stopDrone();
-  listeners.forEach((f) => f());
-  if (enabled) play("bubble");
+export const effectsVolume = () => effectsLevel;
+export const ambienceVolume = () => ambienceLevel;
+export function setEffectsVolume(level) {
+  effectsLevel = level;
+  store.set("crew-effects-volume", level);
+  if (effectsBus) effectsBus.gain.setTargetAtTime(.55 * level / 100, ctx.currentTime, .015);
+}
+export function setAmbienceVolume(level) {
+  ambienceLevel = level;
+  store.set("crew-ambience-volume", level);
+  if (!ambienceBus) return;
+  ambienceBus.gain.setTargetAtTime(.55 * level / 100, ctx.currentTime, .015);
+  if (level) startDrone();
+  else stopDrone();
 }
 
 function env(g, t, a, peak, dur) {
@@ -39,7 +51,7 @@ function env(g, t, a, peak, dur) {
   g.gain.exponentialRampToValueAtTime(peak, t + a);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 }
-function tone(type, f0, f1, t, dur, peak = 0.3, a = 0.008, out = master) {
+function tone(type, f0, f1, t, dur, peak = 0.3, a = 0.008, out = effectsBus) {
   const o = ctx.createOscillator(), g = ctx.createGain();
   o.type = type;
   o.frequency.setValueAtTime(f0, t);
@@ -55,14 +67,14 @@ function noise(t, dur, filter, f0, f1, peak = 0.25, q = 1) {
   f.frequency.setValueAtTime(f0, t);
   f.frequency.exponentialRampToValueAtTime(f1, t + dur);
   env(g, t, 0.01, peak, dur);
-  s.connect(f).connect(g).connect(master);
+  s.connect(f).connect(g).connect(effectsBus);
   s.start(t); s.stop(t + dur + 0.05);
 }
 function echo(time = 0.22, fb = 0.38) {
   const d = ctx.createDelay(1), g = ctx.createGain(), lp = ctx.createBiquadFilter();
   d.delayTime.value = time; g.gain.value = fb; lp.type = "lowpass"; lp.frequency.value = 1800;
   d.connect(lp).connect(g).connect(d);
-  lp.connect(master);
+  lp.connect(effectsBus);
   setTimeout(() => d.disconnect(), 4000);
   return d;
 }
@@ -73,7 +85,7 @@ const SOUNDS = {
   ping(t, pos) {
     const f = { top: 1320, only: 990, bottom: 660 }[pos] ?? 880;
     const wet = echo(0.26, 0.42), g = ctx.createGain();
-    g.gain.value = 1; g.connect(master); g.connect(wet);
+    g.gain.value = 1; g.connect(effectsBus); g.connect(wet);
     tone("sine", f, f * 0.98, t, 1.1, 0.32, 0.004, g);
     tone("sine", f * 2, f * 2, t, 0.25, 0.05, 0.004, g);
   },
@@ -88,7 +100,7 @@ const SOUNDS = {
     f.type = "lowpass"; f.frequency.setValueAtTime(1600, t); f.frequency.exponentialRampToValueAtTime(140, t + 1.6);
     lfo.frequency.value = 7; lg.gain.value = 14; lfo.connect(lg).connect(o.frequency);
     env(g, t, 0.02, 0.22, 1.7);
-    o.connect(f).connect(g).connect(master);
+    o.connect(f).connect(g).connect(effectsBus);
     o.start(t); lfo.start(t); o.stop(t + 1.8); lfo.stop(t + 1.8);
   },
   fanfare(t) {
@@ -107,7 +119,7 @@ const SOUNDS = {
 };
 
 export function play(name, arg) {
-  if (!soundOn() || !SOUNDS[name]) return;
+  if (!ctx || !effectsLevel || !SOUNDS[name]) return;
   if (ctx.state === "suspended") ctx.resume();
   SOUNDS[name](ctx.currentTime + 0.01, arg);
 }
@@ -117,7 +129,7 @@ function startDrone() {
   const out = ctx.createGain();
   out.gain.setValueAtTime(0.0001, ctx.currentTime);
   out.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + 3);
-  out.connect(master);
+  out.connect(ambienceBus);
   const lp = ctx.createBiquadFilter();
   lp.type = "lowpass"; lp.frequency.value = 260; lp.Q.value = 2;
   lp.connect(out);

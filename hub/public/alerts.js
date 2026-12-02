@@ -5,6 +5,15 @@ const read = (k) => { try { return localStorage.getItem(k); } catch { return nul
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 let flashing = null, base = "", audio = null;
 
+const chimeKey = "hub-chime-volume";
+export function chimeVolume() {
+  const stored = read(chimeKey), value = Number(stored);
+  return stored !== null && Number.isInteger(value) && value >= 0 && value <= 100 ? value : 100;
+}
+export function setChimeVolume(value) {
+  if (Number.isInteger(value) && value >= 0 && value <= 100) write(chimeKey, String(value));
+}
+
 export const alertsOn = () => read("hub-alerts") !== "off";
 export function setAlerts(on) { write("hub-alerts", on ? "on" : "off"); if (!on) stop(); }
 
@@ -26,6 +35,8 @@ function stop() {
   document.title = base;
 }
 function chime() {
+  const volume = chimeVolume() / 100;
+  if (volume === 0) return;
   try {
     audio ??= new AudioContext();
     const t = audio.currentTime;
@@ -33,8 +44,8 @@ function chime() {
       const osc = audio.createOscillator(), gain = audio.createGain();
       osc.type = "sine"; osc.frequency.value = freq;
       gain.gain.setValueAtTime(0, t + at);
-      gain.gain.linearRampToValueAtTime(0.07, t + at + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + at + 0.5);
+      gain.gain.linearRampToValueAtTime(0.07 * volume, t + at + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001 * volume, t + at + 0.5);
       osc.connect(gain).connect(audio.destination);
       osc.start(t + at); osc.stop(t + at + 0.55);
     }

@@ -1,5 +1,5 @@
 // @ts-check
-const KEY = "party-plaza-sound";
+const KEY = "party-plaza-volume";
 
 /** Each cue is a list of notes: [startSec, freqHz, durSec, wave, gain, endFreqHz?]. */
 /** @type {Record<string, [number, number, number, OscillatorType, number, number?][]>} */
@@ -31,29 +31,48 @@ const CUES = {
 
 /** @type {AudioContext | null} */
 let ctx = null;
-let muted = (() => { try { return localStorage.getItem(KEY) === "off"; } catch { return false; } })();
+/** @type {GainNode | null} */
+let mix = null;
+let volume = (() => {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (/^(?:[0-9]{1,2}|100)$/.test(saved ?? "")) return Number(saved);
+    return localStorage.getItem("party-plaza-sound") === "off" ? 0 : 100;
+  } catch { return 100; }
+})();
 
-export const isMuted = () => muted;
+export const getVolume = () => volume;
 
-/** @param {boolean} value */
-export function setMuted(value) {
-  muted = value;
-  try { localStorage.setItem(KEY, value ? "off" : "on"); } catch {}
+/** @param {number} value */
+export function setVolume(value) {
+  if (!Number.isInteger(value) || value < 0 || value > 100 || value === volume) return;
+  volume = value;
+  try { localStorage.setItem(KEY, String(volume)); } catch {}
+  if (mix && ctx) mix.gain.setTargetAtTime(volume / 100, ctx.currentTime, 0.015);
 }
 
 /** Browsers start audio only after a gesture; call this from any click or key handler. */
 export function unlock() {
-  if (muted) return;
-  if (!ctx) { try { ctx = new AudioContext(); } catch { return; } }
+  if (volume === 0) return;
+  if (!ctx) {
+    try {
+      const context = new AudioContext();
+      const output = context.createGain();
+      output.gain.value = volume / 100;
+      output.connect(context.destination);
+      ctx = context;
+      mix = output;
+    } catch { return; }
+  }
   if (ctx.state === "suspended") ctx.resume().catch(() => {});
 }
 
 /** @param {string} name */
 export function play(name) {
   const notes = CUES[name];
-  if (muted || !notes) return;
+  if (!volume || !notes) return;
   unlock();
-  if (!ctx || ctx.state !== "running") return;
+  if (!ctx || !mix || ctx.state !== "running") return;
   const t0 = ctx.currentTime + 0.01;
   for (const [at, freq, dur, wave, gain, endFreq] of notes) {
     const osc = ctx.createOscillator(), amp = ctx.createGain();
@@ -63,7 +82,7 @@ export function play(name) {
     amp.gain.setValueAtTime(0.0001, t0 + at);
     amp.gain.exponentialRampToValueAtTime(gain, t0 + at + 0.01);
     amp.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
-    osc.connect(amp).connect(ctx.destination);
+    osc.connect(amp).connect(mix);
     osc.start(t0 + at);
     osc.stop(t0 + at + dur + 0.02);
   }

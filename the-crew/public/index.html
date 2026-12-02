@@ -26,7 +26,8 @@
         <div class="menu" id="gearMenu" role="menu" hidden></div>
       </div>
       <button class="icon-btn" id="themeBtn" data-party-setting="Light theme" data-party-group="Theme" data-act="theme" aria-label="Toggle light theme" title="Theme" aria-pressed="false"></button>
-      <button class="icon-btn" id="soundBtn" data-act="sound" aria-label="Sound" title="Sound" aria-pressed="false"></button>
+      <label class="audio-level"><span>Effects</span><input id="soundVolume" type="range" min="0" max="100" step="1" data-party-setting="Effects volume" data-party-group="Sound" aria-label="Effects volume"></label>
+      <label class="audio-level"><span>Ambience</span><input id="ambienceVolume" type="range" min="0" max="100" step="1" data-party-setting="Ambience volume" data-party-group="Sound" aria-label="Ambience volume"></label>
       <button class="icon-btn" id="rulesBtn" data-act="rules" aria-label="Rules" title="Rules"></button>
       <button class="icon-btn" id="leaveBtn" data-act="leave" aria-label="Leave table" title="Leave table" hidden></button>
     </div>

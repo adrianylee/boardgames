@@ -345,3 +345,7 @@ button.slot:hover { transform: translateY(-3px); border-color: var(--brass); box
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .bubbles, .caustics, .rays { display: none; }
 }
+
+.audio-level { display:inline-grid; gap:2px; min-width:54px; font-size:.72rem; line-height:1.2; }
+.audio-level input { width:clamp(54px, 12vw, 76px); min-height:24px; margin:0; accent-color:currentColor; cursor:pointer; }
+.audio-level input:focus-visible { outline:2px solid currentColor; outline-offset:2px; }

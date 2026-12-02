@@ -79,20 +79,19 @@ function icon(el: SVGElement | null | undefined): Child {
   return el ?? null;
 }
 
-/** The sound and music toggles; reflect and flip the audio module's persisted settings. */
+/** Local table preview controls use the same persisted channel levels as the game. */
 export function soundControls(audio: typeof AudioModule): HTMLElement {
-  const wrap = h('span', { class: 'tb-sound' });
-  const draw = (): void => {
-    const sfx = audio.isSfxEnabled();
-    const music = audio.isMusicEnabled();
-    wrap.replaceChildren(
-      h('button', { type: 'button', class: `tb-tool${sfx ? ' on' : ''}`, 'aria-pressed': String(sfx), title: sfx ? 'Sound effects on' : 'Sound effects off', onClick: () => { audio.unlock(); audio.setSfxEnabled(!sfx); draw(); } },
-        speakerIcon(sfx), h('span', null, 'Sound')),
-      h('button', { type: 'button', class: `tb-tool${music ? ' on' : ''}`, 'aria-pressed': String(music), title: music ? 'Music on' : 'Music off', onClick: () => { audio.unlock(); audio.setMusicEnabled(!music); draw(); } },
-        noteIcon(music), h('span', null, 'Music')));
+  const control = (label: string, level: number, setLevel: (value: number) => void): HTMLElement => {
+    const input = h('input', { type: 'range', min: 0, max: 100, step: 1, value: Math.round(level * 100) });
+    input.addEventListener('input', () => {
+      audio.unlock();
+      setLevel(input.valueAsNumber / 100);
+    });
+    return h('label', null, label, input);
   };
-  draw();
-  return wrap;
+  return h('span', { class: 'tb-sound' },
+    control('Effects volume', audio.getSfxVolume(), audio.setSfxVolume),
+    control('Music volume', audio.getMusicVolume(), audio.setMusicVolume));
 }
 
 function svgIcon(paths: string, off: boolean): SVGElement {
@@ -100,8 +99,6 @@ function svgIcon(paths: string, off: boolean): SVGElement {
   s.innerHTML = paths + (off ? '<line x1="3" y1="3" x2="21" y2="21"/>' : '');
   return s;
 }
-const speakerIcon = (on: boolean): SVGElement => svgIcon('<path d="M4 9v6h4l5 4V5L8 9H4z"/>' + (on ? '<path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>' : ''), !on);
-const noteIcon = (on: boolean): SVGElement => svgIcon('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>', !on);
 const bellIcon = (): SVGElement => svgIcon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', false);
 const undoIcon = (): SVGElement => svgIcon('<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>', false);
 

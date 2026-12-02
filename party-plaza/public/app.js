@@ -1,6 +1,6 @@
 // @ts-check
 import { post, connect, SnapBuffer } from "./net.js";
-import { play, unlock, isMuted, setMuted } from "./sound.js";
+import { play, unlock, getVolume, setVolume } from "./sound.js";
 import { sizeCanvas, fit, toWorld, enterWorld, drawSurround } from "./shared/view2d.js";
 
 const ROOM_CAPACITY = 5;
@@ -22,8 +22,7 @@ const ICONS = {
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/></svg>',
   help: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 1 1 3.8 2.6c-.8.3-1.1.9-1.1 1.7v.4"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/></svg>',
   exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4M6 12h10"/></svg>',
-  soundOn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
-  soundOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+  sound: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
 };
 
 const $ = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s));
@@ -88,12 +87,6 @@ function syncBanner() {
   $("#copyBtn").hidden = !seated;
   $("#leaveBtn").hidden = !seated;
   $("#endMatchBtn").hidden = !(live && S.room.hostSeat === S.you);
-  const muted = isMuted();
-  const sb = $("#soundBtn");
-  sb.innerHTML = `<span class="ico">${muted ? ICONS.soundOff : ICONS.soundOn}</span>`;
-  sb.setAttribute("aria-pressed", String(!muted));
-  sb.setAttribute("aria-label", muted ? "Turn sounds on" : "Mute sounds");
-  sb.title = muted ? "Turn sounds on" : "Mute sounds";
 }
 
 for (const el of document.querySelectorAll("[data-icon]")) el.innerHTML = ICONS[/** @type {keyof ICONS} */ (/** @type {HTMLElement} */ (el).dataset.icon)] || "";
@@ -635,7 +628,16 @@ canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
 /* ---------- banner tools ---------- */
 
-$("#soundBtn").addEventListener("click", () => { setMuted(!isMuted()); unlock(); play("click"); syncBanner(); });
+const soundVolume = /** @type {HTMLInputElement} */ ($("#soundVolume"));
+function showVolume() {
+  const level = getVolume();
+  soundVolume.value = String(level);
+  soundVolume.setAttribute("aria-valuetext", level + "%");
+  $("#soundPercent").textContent = level + "%";
+}
+soundVolume.addEventListener("input", () => { setVolume(soundVolume.valueAsNumber); showVolume(); });
+soundVolume.addEventListener("change", () => { play("click"); });
+showVolume();
 $("#helpBtn").addEventListener("click", () => {
   if (S.screen === "table") { S.controlsPinned = !(S.controlsPinned ?? S.controlsOpen); renderControls(entryFor(S.room?.phase.match?.game)); }
   else /** @type {HTMLDialogElement} */ ($("#helpDialog")).showModal();

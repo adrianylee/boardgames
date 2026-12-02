@@ -166,7 +166,7 @@ addEventListener('keydown', (e) => {
   if (chatKey(e)) return;
   if (emoteKey(e)) return;
   if (e.key === 'Escape') { e.preventDefault(); return togglePause(); }
-  if (e.key === 'm' || e.key === 'M') return $('#sound-btn').click();
+  if (e.key === 'm' || e.key === 'M') return ui.toggleSound();
   if (settings.paused || ui.topOverlay()) return;
   D.mode?.keydown(T, e);
 });

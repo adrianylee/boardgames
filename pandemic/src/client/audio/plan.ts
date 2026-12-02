@@ -185,28 +185,38 @@ export interface StorageLike {
 export const SFX_KEY = 'pandemic-sfx';
 export const MUSIC_KEY = 'pandemic-music';
 
-/** Mute flags persisted as '1'/'0'; default on; never throws on broken storage. */
+/** Channel levels are 0..1. Existing saved mute flags map to the slider endpoints. */
 export class Settings {
-  private sfx: boolean;
-  private music: boolean;
+  private sfx: number;
+  private music: number;
   private readonly storage: StorageLike | null;
   constructor(storage: StorageLike | null) {
     this.storage = storage;
     this.sfx = this.read(SFX_KEY);
     this.music = this.read(MUSIC_KEY);
   }
-  get sfxOn(): boolean { return this.sfx; }
-  get musicOn(): boolean { return this.music; }
-  setSfx(on: boolean): void { this.sfx = on; this.write(SFX_KEY, on); }
-  setMusic(on: boolean): void { this.music = on; this.write(MUSIC_KEY, on); }
-  private read(key: string): boolean {
+  get sfxOn(): boolean { return this.sfx > 0; }
+  get musicOn(): boolean { return this.music > 0; }
+  get sfxVolume(): number { return this.sfx; }
+  get musicVolume(): number { return this.music; }
+  setSfx(on: boolean): void { this.setSfxVolume(Number(on)); }
+  setMusic(on: boolean): void { this.setMusicVolume(Number(on)); }
+  setSfxVolume(volume: number): void { this.sfx = this.write(SFX_KEY, volume); }
+  setMusicVolume(volume: number): void { this.music = this.write(MUSIC_KEY, volume); }
+  private read(key: string): number {
     try {
-      const v = this.storage?.getItem(key);
-      return !(v === '0' || v === 'false');
-    } catch { return true; }
+      const value = this.storage?.getItem(key);
+      if (value === 'false') return 0;
+      if (!value?.trim()) return 1;
+      const volume = Number(value);
+      if (volume >= 0 && volume <= 1) return volume;
+    } catch { /* storage blocked */ }
+    return 1;
   }
-  private write(key: string, on: boolean): void {
-    try { this.storage?.setItem(key, on ? '1' : '0'); } catch { /* storage blocked */ }
+  private write(key: string, volume: number): number {
+    const bounded = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0;
+    try { this.storage?.setItem(key, String(bounded)); } catch { /* storage blocked */ }
+    return bounded;
   }
 }
 

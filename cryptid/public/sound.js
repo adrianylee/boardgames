@@ -1,11 +1,31 @@
 // Synthesised night sounds (Web Audio, no files): lantern whooshes, wooden discs, stone cubes, and a
 // quiet clearing ambience (wind, crickets, a distant owl). Nothing plays until the first user gesture.
 (() => {
-  let ctx = null, master = null, on = true, gestured = false, amb = null, wantAmb = false;
-  try { on = localStorage.getItem("cryptid-sound") !== "off"; } catch {}
+  function readVolume(key, fallback) {
+    try {
+      const saved = localStorage.getItem(key), level = Number(saved);
+      return saved !== null && Number.isInteger(level) && level >= 0 && level <= 100 ? level : fallback;
+    } catch { return fallback; }
+  }
+  function saveVolume(key, value) {
+    try { localStorage.setItem(key, String(value)); } catch {}
+  }
+  let legacyLevel = 100;
+  try { if (localStorage.getItem("cryptid-sound") === "off") legacyLevel = 0; } catch {}
+  let effectsLevel = readVolume("cryptid-effects-volume", legacyLevel);
+  let ambienceLevel = readVolume("cryptid-ambience-volume", legacyLevel);
+  let ctx = null, effectsBus = null, ambienceBus = null, gestured = false, amb = null, wantAmb = false;
   const ac = () => {
     if (!gestured) return null;
-    if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination); }
+    if (!ctx) {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      effectsBus = ctx.createGain();
+      effectsBus.gain.value = effectsLevel / 100;
+      effectsBus.connect(ctx.destination);
+      ambienceBus = ctx.createGain();
+      ambienceBus.gain.value = ambienceLevel / 100;
+      ambienceBus.connect(ctx.destination);
+    }
     if (ctx.state === "suspended") ctx.resume();
     return ctx;
   };
@@ -17,7 +37,7 @@
     o.type = type; o.frequency.setValueAtTime(freq, t);
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq + slide), t + dur);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g).connect(out ?? master); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g).connect(out ?? effectsBus); o.start(t); o.stop(t + dur + 0.05);
   }
   function noise({ at = 0, dur = 0.1, gain = 0.2, freq = 2000, type = "bandpass", sweep = 0, q = 1, out } = {}) {
     const c = ctx, t = c.currentTime + at, len = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
@@ -26,7 +46,7 @@
     src.buffer = buf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t);
     if (sweep) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq + sweep), t + dur);
     g.gain.value = gain;
-    src.connect(f).connect(g).connect(out ?? master); src.start(t);
+    src.connect(f).connect(g).connect(out ?? effectsBus); src.start(t);
   }
   const sounds = {
     tick() { noise({ dur: 0.03, gain: 0.1, freq: 3500 }); },
@@ -50,7 +70,7 @@
   // Night ambience: looped lowpassed wind, cricket chirps and an occasional owl, all very quiet.
   function startAmbience() {
     const c = ac(); if (!c || amb) return;
-    const bus = c.createGain(); bus.gain.setValueAtTime(0.0001, c.currentTime); bus.gain.exponentialRampToValueAtTime(1, c.currentTime + 2); bus.connect(master);
+    const bus = c.createGain(); bus.gain.setValueAtTime(0.0001, c.currentTime); bus.gain.exponentialRampToValueAtTime(1, c.currentTime + 2); bus.connect(ambienceBus);
     const len = c.sampleRate * 4, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
     let b = 0; for (let i = 0; i < len; i++) { b = 0.985 * b + 0.015 * (Math.random() * 2 - 1); d[i] = b * 3; }
     const wind = c.createBufferSource(), lp = c.createBiquadFilter(), wg = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
@@ -68,15 +88,26 @@
     const { bus, wind, lfo, timers } = amb; amb = null; timers.forEach(clearTimeout);
     try { const t = ctx.currentTime; bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(Math.max(0.0001, bus.gain.value), t); bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.6); wind.stop(t + 0.7); lfo.stop(t + 0.7); } catch {}
   }
-  function syncAmbience() { if (on && wantAmb && gestured && !document.hidden) startAmbience(); else stopAmbience(); }
+  function syncAmbience() { if (ambienceLevel && wantAmb && gestured && !document.hidden) startAmbience(); else stopAmbience(); }
   document.addEventListener("visibilitychange", syncAmbience);
 
   window.sfx = (name, delay = 0) => {
-    if (!on || document.hidden || !ac()) return;
+    if (!effectsLevel || document.hidden || !ac()) return;
     const play = () => { try { sounds[name]?.(); } catch {} };
     if (delay) setTimeout(play, delay); else play();
   };
   window.ambience = (want) => { wantAmb = want; syncAmbience(); };
-  window.soundOn = () => on;
-  window.toggleSound = () => { on = !on; try { localStorage.setItem("cryptid-sound", on ? "on" : "off"); } catch {} syncAmbience(); if (on) sfx("disc"); return on; };
+  window.effectsVolume = () => effectsLevel;
+  window.ambienceVolume = () => ambienceLevel;
+  window.setEffectsVolume = (level) => {
+    effectsLevel = level;
+    saveVolume("cryptid-effects-volume", level);
+    if (effectsBus) effectsBus.gain.setTargetAtTime(level / 100, ctx.currentTime, .015);
+  };
+  window.setAmbienceVolume = (level) => {
+    ambienceLevel = level;
+    saveVolume("cryptid-ambience-volume", level);
+    if (ambienceBus) ambienceBus.gain.setTargetAtTime(level / 100, ctx.currentTime, .015);
+    syncAmbience();
+  };
 })();

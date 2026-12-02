@@ -432,3 +432,7 @@ table.score tr.win td { background:var(--yellow); }
 .tag.bot { background:var(--paper); }
 .lobby-players .tag.bot + .btn { margin-left:0; }
 .bot-row[hidden] { display:none; }
+
+.audio-level { display:inline-grid; gap:2px; min-width:54px; font-size:.72rem; line-height:1.2; }
+.audio-level input { width:clamp(54px, 12vw, 76px); min-height:24px; margin:0; accent-color:currentColor; cursor:pointer; }
+.audio-level input:focus-visible { outline:2px solid currentColor; outline-offset:2px; }

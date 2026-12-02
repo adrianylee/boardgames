@@ -121,10 +121,13 @@ function bindSettings() {
   });
   settings.blood = store.get('blood', true);
   seg('blood-seg', settings.blood ? 'on' : 'off', (v) => { settings.blood = v === 'on'; store.set('blood', settings.blood); if (!settings.blood) clearBlood(); });
-  const sb = $('#sound-btn');
-  const syncSound = () => sb.setAttribute('aria-pressed', String(!audio.muted));
-  syncSound();
-  sb.addEventListener('click', () => { audio.setMuted(!audio.muted); syncSound(); });
+  $('#sound-btn').addEventListener('click', () => openOverlay('settings'));
+}
+
+export function toggleSound() {
+  const slider = $('#vol-master');
+  slider.value = audio.vol.master > 0 ? 0 : audio.lastAudibleMaster;
+  slider.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 /* ---------- HUD ---------- */

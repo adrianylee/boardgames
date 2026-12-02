@@ -62,7 +62,9 @@ export const TABLE_CSS = `
 .tb-tool:hover:not([disabled]){background:rgba(79,209,232,.12);border-color:var(--accent)}
 .tb-tool[disabled]{opacity:.45;cursor:default}
 .tb-tool.on{color:var(--accent)}
-.tb-sound{display:inline-flex;gap:6px}
+.tb-sound{display:inline-flex;flex-wrap:wrap;gap:8px 16px}
+.tb-sound label{display:inline-flex;align-items:center;gap:8px}
+.tb-sound input{width:90px;min-height:36px;accent-color:var(--accent)}
 .press-count{position:absolute;right:-8px;top:-9px;min-width:23px;height:23px;display:grid;place-items:center;padding:0 3px;border-radius:999px;
   background:#d84130;color:#fff;font-size:.75rem;pointer-events:none;animation:press-fade 2s both}
 @keyframes press-fade{0%,75%{opacity:1}100%{opacity:0;visibility:hidden}}

@@ -125,16 +125,16 @@ function inPage() {
   check(live.ok && live.during > 0 && live.during <= 14, `live play() survives bad input and caps voices (${live.during} during a mash)`);
   check(live.ok && live.after === 0, `every voice is released after it ends (${live.after} left)`);
 
-  // Mute persists across a reload, and defaults to on.
-  check((await page.evaluate(() => Sfx.muted)) === false, 'sound defaults to on');
-  await page.click('#mute');
-  check((await page.evaluate(() => Sfx.muted)) === true, 'the mute button mutes');
+  const slider = page.locator('#sound-volume');
+  check((await page.evaluate(() => Sfx.volume)) === 100, 'effects default to full volume');
+  await slider.press('Home');
+  check((await page.evaluate(() => { Sfx.play('turn'); return Sfx.volume === 0 && Sfx.voices === 0; })), 'the lowest slider setting is silent');
   await page.reload();
-  const after = await page.evaluate(() => ({ muted: Sfx.muted, pressed: document.querySelector('#mute').getAttribute('aria-pressed') }));
-  check(after.muted === true && after.pressed === 'true', 'mute persists across a reload');
-  await page.click('#mute');
+  check((await slider.inputValue()) === '0', 'mute persists across a reload');
+  await slider.press('End');
+  await slider.press('ArrowLeft');
   await page.reload();
-  check((await page.evaluate(() => Sfx.muted)) === false, 'unmute persists across a reload');
+  check((await slider.inputValue()) === '99' && (await slider.getAttribute('aria-valuetext')) === '99%', 'an intermediate volume persists and keeps its accessible reading');
 
   const blocked = await browser.newContext();
   const bp = await blocked.newPage();
@@ -147,7 +147,7 @@ function inPage() {
   bp.on('pageerror', (e) => bErrors.push(e.message));
   await bp.goto(BASE + 'sounds');
   await bp.mouse.click(5, 300);
-  const b = await bp.evaluate(() => { try { Sfx.play('turn'); Sfx.toggle(); return Sfx.state; } catch (e) { return 'threw ' + e; } });
+  const b = await bp.evaluate(() => { try { Sfx.play('turn'); Sfx.setVolume(40); return Sfx.state; } catch (e) { return 'threw ' + e; } });
   check(b === 'unsupported' && !bErrors.length, `no Web Audio and no localStorage is tolerated (${b}${bErrors.length ? ', ' + bErrors[0] : ''})`);
 
   check(!errors.length, `no page errors${errors.length ? ': ' + errors.join(' | ') : ''}`);

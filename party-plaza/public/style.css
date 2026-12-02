@@ -94,6 +94,19 @@ body[data-screen="table"] .topbar { position: fixed; left: 0; right: 0; }
 .tools { display: flex; align-items: center; gap: 4px; }
 .tools .btn { color: var(--ink); margin-right: 6px; }
 .tools .icon { color: #fff; }
+.sound-settings {
+  position: fixed; inset: calc(var(--header) + 8px) 12px auto auto; margin: 0;
+  width: min(280px, calc(100vw - 24px)); padding: 8px; border: 0; border-radius: 14px;
+  background: var(--card); color: var(--ink); box-shadow: 0 8px 24px #1f234033;
+}
+.sound-control {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
+  padding: 8px 12px; border-radius: 8px; font-size: 14px; font-weight: 700;
+}
+.sound-control:focus-within { background: var(--paper); }
+.sound-control output { color: var(--muted); font-variant-numeric: tabular-nums; }
+.sound-control input { grid-column: 1 / -1; width: 100%; height: 32px; margin: 0; accent-color: var(--crew-deep); cursor: pointer; }
+
 
 /* Screens */
 .screen { min-height: calc(100vh - var(--header)); padding: 28px 16px 96px; }

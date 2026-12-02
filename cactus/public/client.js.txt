@@ -1371,7 +1371,7 @@ function sound(event, d = {}) {
 // Returns when the moment's sounds are over, in seconds from now.
 function sndPlay(moment, d = {}, after = 0) {
   const calls = SOUND[moment](d);
-  if (!Sfx.muted) for (const [name, delay = 0, o] of calls) Sfx.play(name, { ...o, delay: after + delay });
+  for (const [name, delay = 0, o] of calls) Sfx.play(name, { ...o, delay: after + delay });
   return Math.max(0, ...calls.map(([name, delay = 0]) => after + delay + (SND_LEN[name] || 0.12)));
 }
 const sndMyTurn = (s) => s.status === 'play' && s.you >= 0 && s.turn === s.you;
@@ -1421,20 +1421,4 @@ function sndState() {
   if (late) sndPlay(late, {}, end && end + 0.12);
 }
 
-// The speaker toggle in the header. The engine persists the setting and announces changes with sfx:mute.
-(() => {
-  const btn = $('#soundBtn');
-  if (!btn) return;
-  if (!window.Sfx || Sfx.state === 'unsupported') { btn.hidden = true; return; }
-  const show = () => {
-    btn.setAttribute('aria-pressed', String(Sfx.muted));
-    btn.title = Sfx.muted ? 'Sound is off' : 'Sound is on';
-    tog(btn, 'off', Sfx.muted);
-  };
-  btn.addEventListener('click', () => { Sfx.toggle(); show(); });
-  window.addEventListener('sfx:mute', show);
-  // The soundboard, open in another tab, changed the setting.
-  window.addEventListener('storage', (e) => { if (e.key === 'cactus.sound.muted' && (e.newValue === '1') !== Sfx.muted) Sfx.setMuted(e.newValue === '1'); });
-  window.addEventListener('hashchange', () => (sndPrev = null));
-  show();
-})();
+window.addEventListener('hashchange', () => (sndPrev = null));

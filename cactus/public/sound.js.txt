@@ -1,7 +1,7 @@
 /* Cactus sound: every sound is synthesized with Web Audio. No files, no dependencies, one global: Sfx. */
 (function () {
   'use strict';
-  const STORE = 'cactus.sound.muted';
+  const STORE = 'cactus.sound.volume';
   const LEVEL = 0.7;
   const MAX_VOICES = 14;
   // G major pentatonic: every musical sound and every nudge-combo step agree with each other.
@@ -231,8 +231,12 @@
 
   /* ---------- the live engine: one context, unlocked by the first gesture ---------- */
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
-  let ctx = null, eng = null, muted = false;
-  try { muted = localStorage.getItem(STORE) === '1'; } catch (e) {}
+  let ctx = null, eng = null, volume = 100;
+  const readVolume = (saved) => /^(?:[0-9]{1,2}|100)$/.test(saved ?? '') ? Number(saved) : null;
+  try {
+    volume = readVolume(localStorage.getItem(STORE)) ?? (localStorage.getItem('cactus.sound.muted') === '1' ? 0 : 100);
+  } catch (e) {}
+
 
   function unlock() {
     if (!AC) return;
@@ -242,7 +246,7 @@
         try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) {}
         ctx = new AC({ latencyHint: 'interactive' });
         eng = engine(ctx);
-        eng.input.out.gain.value = muted ? 0 : LEVEL;
+        eng.input.out.gain.value = LEVEL * volume / 100;
         // Old iOS only unlocks after a buffer actually plays inside the gesture.
         const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(0);
       }
@@ -255,24 +259,41 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); });
   }
 
-  function setMuted(m) {
-    muted = !!m;
-    try { localStorage.setItem(STORE, muted ? '1' : '0'); } catch (e) {}
-    try { if (eng) eng.input.out.gain.setTargetAtTime(muted ? 0 : LEVEL, ctx.currentTime, 0.015); } catch (e) {}
-    try { window.dispatchEvent(new CustomEvent('sfx:mute', { detail: { muted } })); } catch (e) {}
-    return muted;
+  function applyVolume(next) {
+    volume = next;
+    if (eng) eng.input.out.gain.setTargetAtTime(LEVEL * volume / 100, ctx.currentTime, 0.015);
+    for (const input of sliders) {
+      input.value = String(volume);
+      input.setAttribute('aria-valuetext', volume + '%');
+      input.nextElementSibling.textContent = volume + '%';
+    }
   }
+  function setVolume(next) {
+    if (!Number.isInteger(next) || next < 0 || next > 100 || next === volume) return;
+    applyVolume(next);
+    try { localStorage.setItem(STORE, String(volume)); } catch (e) {}
+  }
+  const sliders = document.querySelectorAll('[data-sfx-volume]');
+  for (const input of sliders) {
+    input.disabled = !AC;
+    input.addEventListener('input', () => setVolume(input.valueAsNumber));
+  }
+  window.addEventListener('storage', ({ key, newValue }) => {
+    if (key !== STORE) return;
+    const next = readVolume(newValue);
+    if (next !== null) applyVolume(next);
+  });
+  applyVolume(volume);
 
   window.Sfx = {
     play(name, opts) {
       try {
-        if (muted || !eng || ctx.state !== 'running') return;
+        if (!volume || !eng || ctx.state !== 'running') return;
         eng.play(name, opts);
       } catch (e) {}
     },
-    get muted() { return muted; },
-    setMuted,
-    toggle() { return setMuted(!muted); },
+    get volume() { return volume; },
+    setVolume,
     names,
     get state() { return !AC ? 'unsupported' : !ctx ? 'locked' : ctx.state; },
     get voices() { return eng ? eng.voices.length : 0; },

@@ -393,7 +393,7 @@ function createMusic(c, dest, startAt, startBar = 0) {
 
 function buildChain(c) {
   const sfxBus = c.createGain(), musicBus = c.createGain(), duck = c.createGain(), musicGain = c.createGain(), sfxGain = c.createGain();
-  const mix = c.createGain(), comp = c.createDynamicsCompressor(), clip = c.createWaveShaper(), mute = c.createGain();
+  const mix = c.createGain(), comp = c.createDynamicsCompressor(), clip = c.createWaveShaper(), master = c.createGain();
   comp.threshold.value = -16;
   comp.knee.value = 18;
   comp.ratio.value = 4;
@@ -405,20 +405,20 @@ function buildChain(c) {
   clip.oversample = "2x";
   musicBus.connect(duck).connect(musicGain).connect(mix);
   sfxBus.connect(sfxGain).connect(mix);
-  mix.connect(comp).connect(clip).connect(mute).connect(c.destination);
-  return { sfxBus, musicBus, duck, musicGain, sfxGain, mute };
+  mix.connect(comp).connect(clip).connect(master).connect(c.destination);
+  return { sfxBus, musicBus, duck, musicGain, sfxGain, master };
 }
 
 const MUSIC_TRIM = 0.7;
 let ctx = null, chain = null, music = null, timer = null;
-let wantMusic = false, muted = false, musicVol = 0.5, sfxVol = 0.8;
+let wantMusic = false, masterVol = 1, musicVol = 0.5, sfxVol = 0.8;
 
 function applyVolumes() {
   if (!chain) return;
   const t = ctx.currentTime;
   chain.musicGain.gain.setTargetAtTime(musicVol * MUSIC_TRIM, t, 0.03);
   chain.sfxGain.gain.setTargetAtTime(sfxVol, t, 0.03);
-  chain.mute.gain.setTargetAtTime(muted ? 0 : 1, t, 0.03);
+  chain.master.gain.setTargetAtTime(masterVol, t, 0.03);
 }
 
 function duckMusic(c, ch, dur) {
@@ -447,13 +447,13 @@ export const audio = {
     chain = buildChain(ctx);
     chain.musicGain.gain.value = musicVol * MUSIC_TRIM;
     chain.sfxGain.gain.value = sfxVol;
-    chain.mute.gain.value = muted ? 0 : 1;
+    chain.master.gain.value = masterVol;
     ctx.resume();
     if (wantMusic) this.startMusic();
   },
   play(name) {
     const def = SFX[name];
-    if (!ctx || muted || !def) return;
+    if (!ctx || masterVol === 0 || sfxVol === 0 || !def) return;
     if (ctx.state === "suspended") ctx.resume();
     try {
       def.run(ctx, chain.sfxBus, ctx.currentTime + 0.005);
@@ -480,10 +480,9 @@ export const audio = {
     m.bus.gain.linearRampToValueAtTime(0, t + 1.2);
     setTimeout(() => m.dispose(), 1500);
   },
-  setMuted(b) { muted = !!b; applyVolumes(); },
+  setMasterVolume(v) { masterVol = clamp01(v); applyVolumes(); },
   setMusicVolume(v) { musicVol = clamp01(v); applyVolumes(); },
   setSfxVolume(v) { sfxVol = clamp01(v); applyVolumes(); },
-  isMuted() { return muted; },
   getMusicVolume() { return musicVol; },
   getSfxVolume() { return sfxVol; },
 };

@@ -29,8 +29,10 @@ const button = (label, attrs = {}, props = {}) => el("BUTTON", attrs, { textCont
 // A game's own toggle: its handler flips aria-pressed, as the games' sound buttons do.
 const toggle = (label, pressed, attrs = {}) => button(label, { "aria-pressed": String(pressed), ...attrs }, { onclick: (b) => b.setAttribute("aria-pressed", b.attrs["aria-pressed"] !== "true") });
 
-async function page({ hostname = "azul.beancryptomogul.workers.dev", framed = true, search = "?ticket=T", tag = { game: "azul", app: "/app.js", seat: "local:azul-seat-{code}" }, declared = [], bar = [], status = [] } = {}) {
-  const seen = { messages: [], redirects: [], scripts: [], stored: {}, listeners: {} };
+const nativeTag = { game: "hot-streak", app: "/app.js", seat: "local:seat-{code}" };
+
+async function page({ hostname = "azul.beancryptomogul.workers.dev", framed = true, search = "?ticket=T", tag = { game: "azul", app: "/app.js", seat: "local:azul-seat-{code}" }, declared = [], bar = [], status = [], initial = {} } = {}) {
+  const seen = { messages: [], redirects: [], scripts: [], stored: { ...initial }, listeners: {} };
   const parent = { postMessage: (msg) => seen.messages.push(msg) };
   const window = framed ? {} : parent;
   const document = {
@@ -41,7 +43,7 @@ async function page({ hostname = "azul.beancryptomogul.workers.dev", framed = tr
     body: { append: (node) => { if (node.name === "script") seen.scripts.push(node.src); } },
     referrer: "https://hub.example/",
   };
-  const storage = { setItem: (k, v) => { seen.stored[k] = v; } };
+  const storage = { getItem: (k) => seen.stored[k] ?? null, setItem: (k, v) => { seen.stored[k] = v; } };
   vm.runInNewContext(source, {
     document, window, parent, URL, URLSearchParams, Event,
     location: { hostname, search, replace: (url) => seen.redirects.push(url) },
@@ -83,6 +85,7 @@ test("declared settings reach the banner as switches, sliders and choices, ahead
   const theme = el("DIV", { "data-party-setting": "Table theme", "data-party-group": "Theme" }, { children: [toggle("Papyrus", false, { "data-party-option": "Papyrus" }), toggle("Basalt", true, { "data-party-option": "Basalt" })] });
   const pace = el("DIV", { "data-party-setting": "Pace" }, { children: [toggle("Calm", true), toggle("Brisk", false)] });
   const p = await page({
+    tag: nativeTag,
     declared: [
       el("INPUT", { "data-party-setting": "Music volume", "data-party-group": "Music" }, { type: "range", value: "70", min: "0", max: "100", step: "1" }),
       el("INPUT", { "data-party-setting": "Animations" }, { type: "checkbox", checked: true }),
@@ -97,20 +100,18 @@ test("declared settings reach the banner as switches, sliders and choices, ahead
   assert.deepEqual(p.items(), [
     { i: 0, label: "Music volume", group: "music", kind: "range", value: 70, min: 0, max: 100, step: 1, disabled: false },
     { i: 1, label: "Animations", group: "", kind: "toggle", value: true, disabled: false },
-    { i: 2, label: "Sound", group: "", kind: "toggle", value: true, disabled: false },
-    { i: 3, label: "Sound effects", group: "", kind: "toggle", value: false, disabled: false },
-    { i: 4, label: "Graphics", group: "", kind: "choice", value: "high", options: [{ value: "low", label: "Low" }, { value: "high", label: "High" }], disabled: false },
-    { i: 5, label: "Table theme", group: "theme", kind: "choice", value: "1", options: [{ value: "0", label: "Papyrus" }, { value: "1", label: "Basalt" }], disabled: false },
-    { i: 6, label: "Pace", group: "", kind: "choice", value: "0", options: [{ value: "0", label: "Calm" }, { value: "1", label: "Brisk" }], disabled: false },
-    { i: 7, label: "Animation speed", group: "game", kind: "action", value: "2x", disabled: false },
-    { i: 8, label: "Rules", kind: "action" },
-    { i: 9, label: "Chat", kind: "toggle", value: false },
+    { i: 2, label: "Graphics", group: "", kind: "choice", value: "high", options: [{ value: "low", label: "Low" }, { value: "high", label: "High" }], disabled: false },
+    { i: 3, label: "Table theme", group: "theme", kind: "choice", value: "1", options: [{ value: "0", label: "Papyrus" }, { value: "1", label: "Basalt" }], disabled: false },
+    { i: 4, label: "Pace", group: "", kind: "choice", value: "0", options: [{ value: "0", label: "Calm" }, { value: "1", label: "Brisk" }], disabled: false },
+    { i: 5, label: "Animation speed", group: "game", kind: "action", value: "2x", disabled: false },
+    { i: 6, label: "Rules", kind: "action" },
+    { i: 7, label: "Chat", kind: "toggle", value: false },
   ], "the Settings opener, invite, leave, hidden and skipped buttons stay out");
 });
 
 test("a game that declares nothing still has its bar mirrored, its own Settings button included", async () => {
   const p = await page({ bar: [button("Settings"), toggle("Sound", true)] });
-  assert.deepEqual(p.items(), [{ i: 0, label: "Settings", kind: "action" }, { i: 1, label: "Sound", kind: "toggle", value: true }]);
+  assert.deepEqual(p.items(), [{ i: 0, label: "Effects volume", group: "sound", kind: "range", value: 100, min: 0, max: 100, step: 1 }, { i: 1, label: "Settings", kind: "action" }]);
 });
 
 test("a change from the hub's menu is made the way a player would make it", async () => {
@@ -121,7 +122,7 @@ test("a change from the hub's menu is made the way a player would make it", asyn
   const quality = el("SELECT", { "data-party-setting": "Graphics" }, { value: "high", options: [{ value: "low", textContent: "Low" }, { value: "high", textContent: "High" }] });
   const pace = el("DIV", { "data-party-setting": "Pace" }, { children: [toggle("Calm", true), toggle("Brisk", false)] });
   const rules = button("Rules");
-  const p = await page({ declared: [volume, motion, sound, mute, quality, pace], bar: [rules] });
+  const p = await page({ tag: nativeTag, declared: [volume, motion, sound, mute, quality, pace], bar: [rules] });
 
   p.hub({ type: "set", i: 0, label: "Music volume", value: 35 });
   assert.deepEqual([volume.value, volume.events], ["35", ["input", "change"]], "a slider gets the value, then input and change for the game's handlers");
@@ -132,28 +133,40 @@ test("a change from the hub's menu is made the way a player would make it", asyn
   p.hub({ type: "set", i: 1, label: "Animations", value: false });
   assert.deepEqual([motion.clicks, motion.checked, p.items()[1].value], [1, false, false]);
 
-  p.hub({ type: "set", i: 2, label: "Sound", value: false });
-  assert.deepEqual([sound.clicks, p.items()[2].value], [1, false], "a button is pressed once to turn it off");
-  p.hub({ type: "set", i: 3, label: "Sound effects", value: false });
-  assert.deepEqual([mute.clicks, mute.attrs["aria-pressed"], p.items()[3].value], [1, "true", false], "turning sound off presses a Mute button");
-
-  p.hub({ type: "set", i: 4, label: "Graphics", value: "low" });
+  p.hub({ type: "set", i: 2, label: "Graphics", value: "low" });
   assert.deepEqual([quality.value, quality.events], ["low", ["input", "change"]]);
-  p.hub({ type: "set", i: 5, label: "Pace", value: "1" });
+  p.hub({ type: "set", i: 3, label: "Pace", value: "1" });
   assert.deepEqual(pace.children.map((c) => c.clicks), [0, 1], "a choice presses the option picked");
 
-  p.hub({ type: "click", i: 6, label: "Rules" });
+  p.hub({ type: "click", i: 4, label: "Rules" });
   assert.equal(rules.clicks, 1);
-  p.hub({ type: "click", i: 6 });
+  p.hub({ type: "click", i: 4 });
   assert.equal(rules.clicks, 2, "an older hub page presses by position alone");
   p.hub({ type: "set", i: 2, label: "Music volume", value: true });
-  assert.equal(sound.clicks, 1, "a control that moved since the menu was drawn is left alone");
+  assert.equal(sound.clicks, 0, "a control that moved since the menu was drawn is left alone");
 });
 
 test("the hub's menu asks for the settings as it opens, catching values the game set from script", async () => {
   const volume = el("INPUT", { "data-party-setting": "Music volume" }, { type: "range", value: "50" });
-  const p = await page({ declared: [volume] });
+  const p = await page({ tag: nativeTag, declared: [volume] });
   volume.value = "80";
   p.hub({ type: "sync" });
   assert.equal(p.items()[0].value, 80);
+});
+
+test("legacy mute becomes a granular slider, survives reload, and stays player-local", async () => {
+  const mute = toggle("Mute sounds", true, { "data-party-setting": "Sound", "data-party-invert": "" });
+  const p = await page({ declared: [mute] });
+  assert.equal(p.items()[0].value, 0);
+  p.hub({ type: "set", i: 0, label: "Effects volume", value: 41 });
+  assert.deepEqual([mute.clicks, p.items()[0].value, p.stored["party-volume:azul"]], [1, 41, "41"]);
+  p.hub({ type: "set", i: 0, label: "Effects volume", value: 101 });
+  assert.equal(p.items()[0].value, 41);
+  assert.equal((await page({ initial: p.stored })).items()[0].value, 41);
+  assert.equal((await page()).items()[0].value, 100);
+});
+
+test("games without audio do not get a pretend volume control", async () => {
+  const p = await page({ tag: { game: "the-mind", app: "/app.js", seat: "local:seat" }, bar: [button("Rules")] });
+  assert.deepEqual(p.items(), [{ i: 0, label: "Rules", kind: "action" }]);
 });

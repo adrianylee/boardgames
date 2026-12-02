@@ -77,7 +77,7 @@ async function boot() {
   META = await (await fetch("/api/meta")).json();
   const count = { racers: Object.keys(META.racers).length, boards: Object.keys(META.boards).length };
   document.querySelectorAll("[data-count]").forEach((el) => { el.textContent = count[el.dataset.count]; });
-  syncSound(); syncSpeed(); parade();
+  syncSpeed(); parade();
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
   show("home"); $("#nameInput").value = localStorage.getItem("ma-name") || ""; $("#codeInput").value = room; syncSeatBtn();
@@ -1012,8 +1012,15 @@ function rules() {
     <h3>TEAMS</h3><p>With 4 to 8 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
 }
 $("#galleryBtn").addEventListener("click", gallery); $("#homeGallery").addEventListener("click", gallery); $("#rulesBtn").addEventListener("click", rules);
-function syncSound() { $("#soundBtn").textContent = sfxOn() ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", String(sfxOn())); }
-$("#soundBtn").addEventListener("click", () => { sfxToggle(); syncSound(); });
+for (const [id, read, set] of [["soundVolume", effectsVolume, setEffectsVolume], ["musicVolume", musicVolume, setMusicVolume]]) {
+  const slider = $("#" + id);
+  slider.value = String(read());
+  slider.setAttribute("aria-valuetext", slider.value + "%");
+  slider.addEventListener("input", () => {
+    set(slider.valueAsNumber);
+    slider.setAttribute("aria-valuetext", slider.value + "%");
+  });
+}
 function syncSpeed() { $("#speedBtn").textContent = speed + "x"; document.documentElement.style.setProperty("--speed", speed / SLOW); }
 $("#speedBtn").addEventListener("click", () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; try { localStorage.setItem("ma-speed", speed); } catch {} syncSpeed(); });
 // Test hook: lets an automated check wait for the board to finish animating.

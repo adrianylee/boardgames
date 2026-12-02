@@ -6,7 +6,18 @@ const FLIP_MS = 3000; // auto-flip pace (1.5 s base + 1.5 s)
 const NUDGE_WINDOW = 1500; // the nudge counter resets after 1.5 s without a nudge
 const MEGA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4h3l9 5V5L6 10z"/><path d="M18 9l3-2M18 15l3 2M19 12h3"/></svg>';
 let S = null, ws = null, seat = null, retry = 0, retryT = 0, lastSeq = 0, first = true, LOG = [], logSeq = 0, auto = true, autoT = 0, picks = [];
-let soundOn = localStorage.getItem("hs-sound") !== "off", musicOn = localStorage.getItem("hs-music") !== "off";
+function readVolume(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key), level = Number(saved);
+    return saved !== null && Number.isInteger(level) && level >= 0 && level <= 100 ? level : fallback;
+  } catch { return fallback; }
+}
+function saveVolume(key, value) {
+  try { localStorage.setItem(key, String(value)); } catch {}
+}
+const legacyLevel = (key) => { try { return localStorage.getItem(key) === "off" ? 0 : 100; } catch { return 100; } };
+let effectsLevel = readVolume("hs-effects-volume", legacyLevel("hs-sound"));
+let musicLevel = readVolume("hs-music-volume", legacyLevel("hs-music"));
 let lastNudge = 0, nudgeAt = 0, shown = "", trackKey = "", tokKey = "", prevRunners = null, lastFlipKey = "", sbqRace = 0;
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -38,8 +49,8 @@ function ac() {
   if (!actx) {
     try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
     const master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
-    sfxBus = actx.createGain(); sfxBus.gain.value = soundOn ? 1 : 0; sfxBus.connect(master);
-    musBus = actx.createGain(); musBus.gain.value = musicOn ? 0.45 : 0; musBus.connect(master);
+    sfxBus = actx.createGain(); sfxBus.gain.value = effectsLevel / 100; sfxBus.connect(master);
+    musBus = actx.createGain(); musBus.gain.value = .45 * musicLevel / 100; musBus.connect(master);
     noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   if (actx.state === "suspended") actx.resume().catch(() => {});
@@ -49,7 +60,7 @@ function ac() {
 const mf = (m) => 440 * 2 ** ((m - 69) / 12);
 function O(bus, type, f0, f1, t, dur, g) { const o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + Math.min(0.012, dur / 4)); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(v).connect(bus); o.start(t); o.stop(t + dur + 0.05); return o; }
 function N(bus, t, dur, g, type = "bandpass", f = 1000, f1 = 0, q = 1, atk = 0.01) { const s = actx.createBufferSource(), fl = actx.createBiquadFilter(), v = actx.createGain(); s.buffer = noiseBuf; s.loop = true; fl.type = type; fl.frequency.setValueAtTime(f, t); if (f1) fl.frequency.exponentialRampToValueAtTime(f1, t + dur); fl.Q.value = q; v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + Math.min(atk, dur / 2)); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(fl).connect(v).connect(bus); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05); }
-const fx = (fn) => (...a) => { if (!soundOn || !ac()) return; const t = actx.currentTime + 0.02; fn(t, ...a); };
+const fx = (fn) => (...a) => { if (!effectsLevel || !ac()) return; const t = actx.currentTime + 0.02; fn(t, ...a); };
 const sfx = {
   steps: fx((t, n = 1) => { for (let i = 0; i < Math.min(n, 5); i++) { O(sfxBus, "triangle", 760, 260, t + i * 0.2, 0.07, 0.22); N(sfxBus, t + i * 0.2 + 0.09, 0.05, 0.12, "highpass", 2500); } }),
   card: fx((t) => { N(sfxBus, t, 0.07, 0.3, "highpass", 3200); N(sfxBus, t + 0.05, 0.05, 0.15, "bandpass", 1500); }),
@@ -96,16 +107,32 @@ function playStep(mode, i, t) {
   }
 }
 setInterval(() => {
-  if (!actx || !musicMode || !musicOn || actx.state !== "running") return;
+  if (!actx || !musicMode || !musicLevel || actx.state !== "running") return;
   if (mNext < actx.currentTime - 0.2) mNext = actx.currentTime + 0.05;
   const spb = musicMode === "race" ? RACE.spb : PENSIVE.spb;
   while (mNext < actx.currentTime + 0.15) { playStep(musicMode, mStep++, mNext); mNext += spb; }
 }, 30);
 const setMusic = (mode) => { if (mode !== musicMode) { musicMode = mode; mStep = 0; mNext = 0; } };
-function syncToggles() { $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); $("#musicBtn").classList.toggle("on", musicOn); $("#musicBtn").setAttribute("aria-pressed", String(musicOn)); if (actx) { sfxBus.gain.value = soundOn ? 1 : 0; musBus.gain.value = musicOn ? 0.45 : 0; } }
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("hs-sound", soundOn ? "on" : "off"); syncToggles(); };
-$("#musicBtn").onclick = () => { musicOn = !musicOn; localStorage.setItem("hs-music", musicOn ? "on" : "off"); syncToggles(); };
-syncToggles();
+function setEffectsLevel(level) {
+  effectsLevel = level;
+  saveVolume("hs-effects-volume", level);
+  if (sfxBus) sfxBus.gain.setTargetAtTime(level / 100, actx.currentTime, .015);
+}
+function setMusicLevel(level) {
+  musicLevel = level;
+  saveVolume("hs-music-volume", level);
+  if (musBus) musBus.gain.setTargetAtTime(.45 * level / 100, actx.currentTime, .015);
+  if (level) ac();
+}
+for (const [id, read, set] of [["soundVolume", () => effectsLevel, setEffectsLevel], ["musicVolume", () => musicLevel, setMusicLevel]]) {
+  const slider = $("#" + id);
+  slider.value = String(read());
+  slider.setAttribute("aria-valuetext", slider.value + "%");
+  slider.addEventListener("input", () => {
+    set(slider.valueAsNumber);
+    slider.setAttribute("aria-valuetext", slider.value + "%");
+  });
+}
 
 // ---------- helpers ----------
 const mascot = (k) => window.MASCOTS[S.mascots[k]];

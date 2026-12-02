@@ -23,7 +23,14 @@
   <div class="tools">
     <button class="btn secondary small" id="endMatchBtn" type="button" hidden>End match</button>
     <button class="btn secondary small" id="copyBtn" type="button" hidden title="Copy invite link"><span class="ico" data-icon="link"></span><span class="lbl">Copy invite link</span></button>
-    <button class="icon" id="soundBtn" type="button" aria-pressed="true" aria-label="Mute sounds" title="Mute sounds"></button>
+    <button class="icon" type="button" popovertarget="soundSettings" aria-label="Audio settings" title="Audio settings"><span class="ico" data-icon="sound"></span></button>
+    <div class="sound-settings" id="soundSettings" popover>
+      <label class="sound-control">
+        <span>Effects volume</span>
+        <output id="soundPercent" for="soundVolume" aria-hidden="true">100%</output>
+        <input id="soundVolume" type="range" min="0" max="100" value="100">
+      </label>
+    </div>
     <button class="icon" id="helpBtn" type="button" aria-label="How to play" title="How to play (?)"><span class="ico" data-icon="help"></span></button>
     <button class="icon" id="leaveBtn" type="button" hidden aria-label="Leave room" title="Leave room"><span class="ico" data-icon="exit"></span></button>
   </div>

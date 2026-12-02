@@ -42,6 +42,8 @@ export class AudioEngine {
   private unlocked = false;
   private sfxBus: GainNode | null = null;
   private reverbIn: GainNode | null = null;
+  private sfxVolume: GainNode | null = null;
+  private musicVolume: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private music: MusicRuntime | null = null;
   private readonly settings: Settings;
@@ -113,13 +115,29 @@ export class AudioEngine {
     this.controller.set(state, outbreaks);
   }
 
-  setSfxEnabled(on: boolean): void { this.settings.setSfx(on); }
+  setSfxEnabled(on: boolean): void { this.setSfxVolume(Number(on)); }
   isSfxEnabled(): boolean { return this.settings.sfxOn; }
-  setMusicEnabled(on: boolean): void {
-    this.settings.setMusic(on);
-    this.controller.setEnabled(on);
+  getSfxVolume(): number { return this.settings.sfxVolume; }
+  setSfxVolume(level: number): void {
+    this.settings.setSfxVolume(level);
+    this.updateVolume(this.sfxVolume, this.settings.sfxVolume);
   }
+  setMusicEnabled(on: boolean): void { this.setMusicVolume(Number(on)); }
   isMusicEnabled(): boolean { return this.settings.musicOn; }
+  getMusicVolume(): number { return this.settings.musicVolume; }
+  setMusicVolume(level: number): void {
+    this.settings.setMusicVolume(level);
+    this.updateVolume(this.musicVolume, this.settings.musicVolume);
+    this.controller.setEnabled(this.settings.musicOn);
+  }
+
+  private updateVolume(bus: GainNode | null, level: number): void {
+    if (!this.ctx || !bus) return;
+    const now = this.ctx.currentTime;
+    bus.gain.cancelScheduledValues(now);
+    if (level === 0) bus.gain.setValueAtTime(0, now);
+    else bus.gain.setTargetAtTime(level, now, 0.02);
+  }
 
   stats(): AudioStats {
     const snap = this.controller.snapshot();
@@ -176,33 +194,41 @@ export class AudioEngine {
 
     const sfxBus = ctx.createGain();
     sfxBus.gain.value = SFX_GAIN;
-    sfxBus.connect(master);
+    const sfxVolume = ctx.createGain();
+    sfxVolume.gain.value = this.settings.sfxVolume;
+    sfxBus.connect(sfxVolume).connect(master);
     const musicBus = ctx.createGain();
     musicBus.gain.value = MUSIC_GAIN;
-    musicBus.connect(master);
+    const musicVolume = ctx.createGain();
+    musicVolume.gain.value = this.settings.musicVolume;
+    musicBus.connect(musicVolume).connect(master);
 
     const noise = ctx.createBuffer(1, Math.max(1, Math.floor(ctx.sampleRate * 2)), ctx.sampleRate);
     const nd = noise.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
 
-    const reverbIn = ctx.createGain();
-    reverbIn.gain.value = 1;
-    const conv = ctx.createConvolver();
     const len = Math.floor(ctx.sampleRate * 2.4);
     const imp = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) {
       const d = imp.getChannelData(c);
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6);
     }
-    conv.buffer = imp;
-    const wetOut = ctx.createGain();
-    wetOut.gain.value = 0.45;
-    reverbIn.connect(conv); conv.connect(wetOut); wetOut.connect(master);
+    const reverb = (channel: GainNode): GainNode => {
+      const input = ctx.createGain();
+      const conv = ctx.createConvolver();
+      conv.buffer = imp;
+      const wetOut = ctx.createGain();
+      wetOut.gain.value = 0.45;
+      input.connect(conv).connect(wetOut).connect(channel);
+      return input;
+    };
 
     this.sfxBus = sfxBus;
-    this.reverbIn = reverbIn;
+    this.sfxVolume = sfxVolume;
+    this.musicVolume = musicVolume;
+    this.reverbIn = reverb(sfxVolume);
     this.noise = noise;
-    this.music = createMusicDriver({ ctx, out: musicBus, reverbIn, noise, timer: this.env.timer });
+    this.music = createMusicDriver({ ctx, out: musicBus, reverbIn: reverb(musicVolume), noise, timer: this.env.timer });
   }
 
   private play(ctx: AudioContext, recipe: Recipe): void {

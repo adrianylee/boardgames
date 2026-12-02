@@ -51,7 +51,8 @@
     <div class="tools hit">
       <button class="icon-btn" id="keyBtn" type="button" aria-expanded="false" aria-controls="legend">Key</button>
       <button class="icon-btn" id="rulesBtn" type="button">Rules</button>
-      <button class="icon-btn" id="soundBtn" data-party-setting="Sound" type="button"></button>
+      <label class="audio-level"><span>Effects</span><input id="soundVolume" type="range" min="0" max="100" step="1" data-party-setting="Effects volume" data-party-group="Sound" aria-label="Effects volume"></label>
+      <label class="audio-level"><span>Ambience</span><input id="ambienceVolume" type="range" min="0" max="100" step="1" data-party-setting="Ambience volume" data-party-group="Sound" aria-label="Ambience volume"></label>
     </div>
     <ul class="team hit" id="players" aria-label="The team"></ul>
     <div class="legend hit" id="legend"></div>
