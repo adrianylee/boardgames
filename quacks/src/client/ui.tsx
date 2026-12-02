@@ -87,6 +87,17 @@ export function reducedMotion(prefs: Prefs) {
 // (shared/party/embed.js); that copy is never shown.
 export function SettingsFields({ party = false }: { party?: boolean }) {
   const { prefs, set } = usePrefs();
+  const volumeKey = 'party-volume:quacks';
+  const [storedVolume, changeVolume] = useState(() => {
+    try { return Number(localStorage.getItem(volumeKey) ?? 100); } catch { return 100; }
+  });
+  const volume = prefs.sound ? storedVolume : 0;
+  function updateVolume(value: number) {
+    changeVolume(value);
+    try { localStorage.setItem(volumeKey, String(value)); } catch {}
+    window.dispatchEvent(new StorageEvent('storage', { key: volumeKey, newValue: String(value) }));
+    if (value > 0 && !prefs.sound) set({ sound: true });
+  }
   const mark = (label: string, group = 'Game') => (party ? { 'data-party-setting': label, 'data-party-group': group } : {});
   return <div className="stack">
       <div className="setting"><h4>Theme</h4>
@@ -95,8 +106,13 @@ export function SettingsFields({ party = false }: { party?: boolean }) {
             {theme === 'system' ? 'Match device' : theme === 'light' ? 'Light' : 'Dark'}</button>)}
         </div>
       </div>
-      <label className="switch"><input type="checkbox" {...mark('Sound effects', 'Sound')} checked={prefs.sound} onChange={event => set({ sound: event.target.checked })} />
-        <span>Sound effects<span className="hint">Bubbles, explosions, the nudge bell and the shop till.</span></span></label>
+      {party
+        ? <input type="checkbox" {...mark('Sound effects', 'Sound')} checked={prefs.sound} onChange={event => set({ sound: event.target.checked })} />
+        : <label className="effects-volume">
+            <span>Effects volume<span className="hint">Bubbles, explosions, the nudge bell and the shop till.</span></span>
+            <input type="range" min={0} max={100} value={volume} aria-valuetext={volume + '%'} onChange={event => updateVolume(Number(event.target.value))} />
+            <output aria-hidden="true">{volume}%</output>
+          </label>}
       <label className="switch"><input type="checkbox" {...mark('Animations')} checked={prefs.motion} onChange={event => set({ motion: event.target.checked })} />
         <span>Animations<span className="hint">Turn off for a calmer table. Your device's reduced-motion setting is always respected.</span></span></label>
       <label className="switch"><input type="checkbox" {...mark('Show my pull odds')} checked={prefs.stats} onChange={event => set({ stats: event.target.checked })} />

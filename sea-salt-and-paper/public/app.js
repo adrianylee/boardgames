@@ -496,9 +496,24 @@ function awardHTML() {
 function syncHubSettings() {
   $("#hubSettings").innerHTML = `<div data-party-setting="Table theme" data-party-group="Theme">${Themes.pickerHTML()}</div><button type="button" data-act="hubSound" data-party-setting="Sound" aria-pressed="${soundOn()}"></button>`;
 }
+const volumeKey = "party-volume:sea-salt-and-paper";
+function currentVolume() {
+  if (!soundOn()) return 0;
+  try { return Number(localStorage.getItem(volumeKey) ?? 100); } catch { return 100; }
+}
+document.addEventListener("input", (event) => {
+  const input = event.target;
+  if (input.id !== "effects-volume") return;
+  const value = input.value;
+  try { localStorage.setItem(volumeKey, value); } catch {}
+  window.dispatchEvent(new StorageEvent("storage", { key: volumeKey, newValue: value }));
+  if (Number(value) > 0 && !soundOn()) { toggleSound(); syncHubSettings(); }
+  input.nextElementSibling.textContent = input.value + "%";
+  input.setAttribute("aria-valuetext", input.value + "%");
+});
 function settingsHTML() {
   return `<h2>Settings</h2><h3>Theme</h3>${Themes.pickerHTML()}<p class="hint">Your choice is saved on this device.</p>
-    <h3>Sound</h3><button class="btn" data-act="sound">${soundOn() ? "Sound is on" : "Sound is off"}<small>click to turn ${soundOn() ? "off" : "on"}</small></button>
+    <label class="effects-volume"><span>Effects volume</span><input id="effects-volume" type="range" min="0" max="100" value="${currentVolume()}" aria-valuetext="${currentVolume()}%"><output aria-hidden="true">${currentVolume()}%</output></label>
     <div class="btnrow"><button class="btn primary" data-act="closeModal">Done</button></div>`;
 }
 function rulesHTML() {
@@ -552,7 +567,6 @@ document.addEventListener("click", (e) => {
   if (a === "settings") openModal("settings", settingsHTML());
   else if (a === "rules") openModal("rules", rulesHTML());
   else if (a === "closeModal") closeModal();
-  else if (a === "sound") { toggleSound(); syncHubSettings(); openModal("settings", settingsHTML()); }
   else if (a === "hubSound") { toggleSound(); syncHubSettings(); }
   else if (a === "closeResult") { dismissed = S.phase + S.round; closeModal(); }
   else if (a === "showResult") { dismissed = ""; openModal("result", resultHTML()); }

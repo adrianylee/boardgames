@@ -364,6 +364,9 @@ dialog::backdrop{background:rgba(15,10,5,.6)}
 .dialog-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;position:relative}
 .setting-row{display:flex;align-items:center;gap:10px;font-family:'Special Elite';font-size:16px;margin:10px 0;position:relative}
 .setting-row input{width:18px;height:18px;accent-color:var(--red)}
+.volume-row{min-height:44px;padding:6px 10px}
+.volume-row input{flex:1;width:auto;min-width:45px;height:32px}
+.volume-row output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
 .manual{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:6px 0 14px;position:relative}
 .manual .dossier{height:auto;width:100%}
 .manual .dossier{aspect-ratio:3/4.7}

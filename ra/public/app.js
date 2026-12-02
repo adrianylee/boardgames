@@ -540,9 +540,24 @@ function bagHTML() {
 function syncHubSettings() {
   $("#hubSettings").innerHTML = `<div data-party-setting="Table theme" data-party-group="Theme">${Themes.pickerHTML()}</div><button type="button" data-act="hubSound" data-party-setting="Sound" aria-pressed="${soundOn()}"></button>`;
 }
+const volumeKey = "party-volume:ra";
+function currentVolume() {
+  if (!soundOn()) return 0;
+  try { return Number(localStorage.getItem(volumeKey) ?? 100); } catch { return 100; }
+}
+document.addEventListener("input", (event) => {
+  const input = event.target;
+  if (input.id !== "effects-volume") return;
+  const value = input.value;
+  try { localStorage.setItem(volumeKey, value); } catch {}
+  window.dispatchEvent(new StorageEvent("storage", { key: volumeKey, newValue: value }));
+  if (Number(value) > 0 && !soundOn()) { toggleSound(); syncHubSettings(); }
+  input.nextElementSibling.textContent = input.value + "%";
+  input.setAttribute("aria-valuetext", input.value + "%");
+});
 function settingsHTML() {
   return `<h2>Settings</h2><h3>Theme</h3>${Themes.pickerHTML()}<p class="sub">Your choice is saved on this device.</p>
-    <h3>Sound</h3><button class="btn ghost" data-act="sound">${soundOn() ? "Sound is on — turn off" : "Sound is off — turn on"}</button>
+    <label class="effects-volume"><span>Effects volume</span><input id="effects-volume" type="range" min="0" max="100" value="${currentVolume()}" aria-valuetext="${currentVolume()}%"><output aria-hidden="true">${currentVolume()}%</output></label>
     <div class="modal-foot"><button class="btn gold" data-act="closeModal">Done</button></div>`;
 }
 document.addEventListener("click", (e) => {
@@ -573,7 +588,6 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.act;
   if (a === "settings") openModal("settings", settingsHTML());
-  else if (a === "sound") { toggleSound(); syncHubSettings(); openModal("settings", settingsHTML()); }
   else if (a === "hubSound") { toggleSound(); syncHubSettings(); }
   else if (a === "godMode") { godMode = true; render(); }
   else if (a === "cancelGod") { godMode = false; render(); }

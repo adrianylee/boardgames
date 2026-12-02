@@ -166,7 +166,8 @@
 <dialog id="settings" class="mbox">
   <div class="dialog-head"><h2>SETTINGS</h2><button class="pbtn" data-close>CLOSE</button></div>
   <label class="setting-row"><input type="checkbox" id="reduce-motion" data-party-setting="Reduce motion" data-party-group="Game"> Reduce motion</label>
-  <label class="setting-row"><input type="checkbox" id="sound" data-party-setting="Nudge bell" data-party-group="Sound"> Nudge bell</label>
+  <input type="checkbox" id="sound" data-party-setting="Nudge bell" data-party-group="Sound" hidden>
+  <label class="setting-row volume-row"><span>Nudge bell volume</span><input type="range" id="bell-volume" min="0" max="100" value="100"><output aria-hidden="true">100%</output></label>
 </dialog>
 <dialog id="rules" class="mbox">
   <div class="dialog-head"><h2>FIELD MANUAL</h2><button class="pbtn" data-close>CLOSE</button></div>

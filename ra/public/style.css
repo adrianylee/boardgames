@@ -340,3 +340,7 @@ aside { display:grid; gap:12px; align-content:start; min-width:0; }
 /* Badges near a board's left edge open their explanation rightwards so it stays on screen. */
 .z-pharaoh .hpop, .z-river .hpop { right:auto; left:-4px; }
 @media (max-width:600px) { .board:not(.mini) .z-river .hpop, .board:not(.mini) .z-gold .hpop { left:auto; right:-4px; } .board:not(.mini) .z-sun .hpop { right:auto; left:-4px; } }
+
+.effects-volume { display:grid; grid-template-columns:minmax(0, 1fr) minmax(64px, 1.3fr) 4ch; align-items:center; gap:10px; min-height:44px; margin:8px 0; padding:6px 10px; }
+.effects-volume input { width:100%; min-width:0; height:32px; margin:0; }
+.effects-volume output { text-align:right; font-variant-numeric:tabular-nums; }

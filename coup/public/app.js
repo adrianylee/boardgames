@@ -680,6 +680,22 @@ const rm = localStorage.getItem('coup-reduce-motion') === 'true';
 document.body.classList.toggle('reduce-motion', rm);
 $('#reduce-motion').checked = rm;
 $('#sound').checked = soundOn;
+const bellVolume = $('#bell-volume'), bellKey = 'party-volume:coup';
+const bellOutput = bellVolume.nextElementSibling;
+function showBellVolume() {
+  bellVolume.value = soundOn ? localStorage.getItem(bellKey) ?? '100' : '0';
+  bellOutput.textContent = bellVolume.value + '%';
+  bellVolume.setAttribute('aria-valuetext', bellOutput.textContent);
+}
+bellVolume.oninput = () => {
+  const value = bellVolume.value;
+  if (Number(value) > 0 && !soundOn) $('#sound').click();
+  try { localStorage.setItem(bellKey, value); } catch {}
+  window.dispatchEvent(new StorageEvent('storage', { key: bellKey, newValue: value }));
+  showBellVolume();
+};
+new MutationObserver(showBellVolume).observe($('#settings'), { attributes: true, attributeFilter: ['open'] });
+showBellVolume();
 try { seat = JSON.parse(sessionStorage.getItem('coup-seat')); } catch { seat = null; }
 render();
 if (seat) post('/api/' + seat.code + '/resume', { token: seat.token }).then(connect).catch(() => { sessionStorage.removeItem('coup-seat'); seat = null; view = null; render(); });
