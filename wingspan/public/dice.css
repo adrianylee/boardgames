@@ -1,0 +1,67 @@
+/* Food dice: the Birdfeeder's five fixed slots, the die face they share with the thrown cubes, and the throw layer.
+   Owned by the dice work; style.css must not style .df*, .fslot*, .feed-*, .td-*, #feeder* or #throwZone. */
+#throwZone, #feeder { --die:54px; }
+#throwZone { position:absolute; inset:0; pointer-events:none; z-index:8; }
+
+/* Wood for the base game's dice, pearl for Oceania's. The static dice, the cube faces and the flat landed face all read these. */
+[data-look="wood"] { --die-base:#c28b52; --die-edge:#7c4a22; --disc:rgba(255,246,224,.82);
+  --grain:radial-gradient(circle at 28% 18%, rgba(255,236,196,.42), transparent 62%), repeating-linear-gradient(97deg, transparent 0 5px, rgba(98,56,22,.13) 5px 6px, rgba(255,226,170,.10) 6px 9px); }
+[data-look="pearl"] { --die-base:#f3ecdf; --die-edge:#b4a78f; --disc:rgba(255,255,255,.5);
+  --grain:radial-gradient(circle at 26% 20%, #fff 0, rgba(255,255,255,0) 58%), linear-gradient(135deg, rgba(255,205,225,.28), rgba(196,226,240,.30) 55%, rgba(226,214,250,.26)); }
+
+/* ---------- the Birdfeeder panel ---------- */
+#feeder { position:relative; }
+.feed-title { margin-bottom:6px; }
+.feed-slots { display:grid; grid-template-columns:repeat(3, var(--die)); gap:8px; }
+.fslot { width:var(--die); height:var(--die); border-radius:17%; background:rgba(58,51,40,.07); box-shadow:inset 0 1px 3px rgba(58,51,40,.22); }
+.fslot.empty { border:1.5px dashed rgba(109,102,88,.4); box-shadow:none; background:none; }
+.fslot.held .df { visibility:hidden; }
+.feed-outside { font-family:var(--hand); font-size:17px; color:var(--pencil); margin-top:4px; }
+
+/* ---------- one die face ---------- */
+.df { position:relative; display:block; width:100%; height:100%; overflow:hidden; border-radius:17%;
+  background:var(--grain), var(--die-base); box-shadow:inset 0 0 0 1px var(--die-edge); }
+.fslot .df { overflow:visible; box-shadow:inset 0 0 0 1px var(--die-edge), 0 3px 4px -1px rgba(0,0,0,.4); }
+.df-half { position:absolute; inset:0; display:block; margin:0; padding:0; border:0; border-radius:17%; background:none; color:inherit; }
+button.df-half { cursor:default; }
+.df-half.ul { clip-path:polygon(0 0, 100% 0, 0 100%); }
+.df-half.lr { clip-path:polygon(100% 0, 100% 100%, 0 100%); }
+.df-ico { position:absolute; display:block; border-radius:50%; background:var(--disc); padding:6%; transition:transform .12s ease-out; }
+.df-ico svg { display:block; width:100%; height:100%; }
+.df-half.whole .df-ico { inset:13%; }
+.df-half.ul .df-ico, .df-half.lr .df-ico { width:34%; height:34%; }
+.df-half.ul .df-ico { left:13%; top:13%; }
+.df-half.lr .df-ico { right:13%; bottom:13%; }
+.df.split::after { content:""; position:absolute; inset:12%; pointer-events:none;
+  background:linear-gradient(to bottom right, transparent calc(50% - .75px), var(--die-edge) calc(50% - .75px) calc(50% + .75px), transparent 0); opacity:.8; }
+
+/* A half is only reachable while the prompt wants its food; its hit area is its own triangle. */
+button.df-half.live { cursor:pointer; }
+button.df-half.live:hover, button.df-half.live:focus-visible { background:rgba(255,255,255,.42); outline:none; }
+button.df-half.live:hover .df-ico, button.df-half.live:focus-visible .df-ico { transform:scale(1.14); }
+.df.dim { filter:saturate(.55) brightness(.94); }
+.fslot .df.live { animation:nudge 1.3s ease-in-out infinite; } .fslot .df.live:hover { animation-play-state:paused; }
+@keyframes nudge { 50% { transform:translateY(-3px); } }
+
+/* ---------- thrown dice ---------- */
+.td-flight { --die-size:54px; position:absolute; perspective:1400px; pointer-events:none; }
+.td-die, .td-shadow { position:absolute; width:var(--die-size); height:var(--die-size); }
+.td-die { transform-style:preserve-3d; }
+.td-shadow { margin-top:4px; border-radius:22%; background:#0000004d; filter:blur(4px); }
+.td-cube { position:relative; display:block; width:100%; height:100%; transform-style:preserve-3d; }
+.td-side, .td-core { position:absolute; inset:0; --depth:calc(var(--die-size) / 2); backface-visibility:hidden; }
+.td-core { --depth:calc(var(--die-size) * .475); inset:2.5%; border-radius:15%; background:color-mix(in srgb, var(--die-base), #000 14%); }
+.td-core.td-inner { --depth:calc(var(--die-size) * .42); inset:8%; border-radius:0; background:color-mix(in srgb, var(--die-base), #000 22%); }
+.td-front { transform:translateZ(var(--depth)); }
+.td-back { transform:rotateY(180deg) translateZ(var(--depth)); }
+.td-right { transform:rotateY(90deg) translateZ(var(--depth)); }
+.td-left { transform:rotateY(-90deg) translateZ(var(--depth)); }
+.td-top { transform:rotateX(90deg) translateZ(var(--depth)); }
+.td-bottom { transform:rotateX(-90deg) translateZ(var(--depth)); }
+.td-side:is(.td-right, .td-left) { filter:brightness(.9); }
+.td-side.td-top { filter:brightness(1.07); }
+.td-side.td-bottom { filter:brightness(.82); }
+.td-flat { position:absolute; inset:0; opacity:0; transform:translateZ(.5px); transition:opacity .25s ease-out; }
+.td-flight[data-settled] .td-flat { opacity:1; }
+.td-flight[data-settled] .td-cube { visibility:hidden; transition:visibility 0s .25s; }
+@media (prefers-reduced-motion: reduce) { .td-flat, .td-flight[data-settled] .td-cube { transition:none; } .fslot .df.live { animation:none; } }

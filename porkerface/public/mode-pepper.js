@@ -5,6 +5,8 @@ import * as THREE from "three";
 const coasterGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.034, 40);
 const sideMat = new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.8 });
 let P = { plates: [], coasters: [] };
+// Flipped coasters lie on an arc around the plate's table-centre side, far enough out that none overlaps the plate.
+const PLATE_R = 0.35, COASTER_R = 0.16, SHOWN_R = PLATE_R + COASTER_R + 0.03, SHOWN_STEP = 2 * Math.asin((COASTER_R + 0.02) / SHOWN_R);
 
 const chiliGeo = (() => {
   const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.09, 0.02, 0), new THREE.Vector3(-0.02, 0.03, 0), new THREE.Vector3(0.05, 0.015, 0), new THREE.Vector3(0.1, -0.02, 0)]);
@@ -98,7 +100,10 @@ export default {
       const rest = [];
       for (let j = 0; j < s.down; j++) rest.push({ pos: plate.clone().setY(base + 0.018 + j * 0.036), up: false });
       const r = s.shown.length;
-      for (let j = 0; j < r; j++) { const slot = r - 1 - j; rest.push({ pos: at(i, 1.02, (slot - (r - 1) / 2) * 0.36, T + 0.018), up: true, face: s.shown[slot] }); }
+      for (let j = 0; j < r; j++) {
+        const slot = r - 1 - j, a = (slot - (r - 1) / 2) * SHOWN_STEP;
+        rest.push({ pos: at(i, 1.42 - SHOWN_R * Math.cos(a), SHOWN_R * Math.sin(a), T + 0.018), up: true, face: s.shown[slot] });
+      }
       for (let j = 0; j < s.hand; j++) rest.push({ pos: held.clone(), up: false, held: true });
       P.coasters[i].forEach((c, j) => {
         const t = rest[j];
