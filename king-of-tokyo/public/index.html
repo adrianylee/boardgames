@@ -14,6 +14,19 @@
 <body>
 <div id="app"></div>
 <div id="toast" role="alert"></div>
+<dialog id="settings-dialog" class="box" aria-labelledby="settings-title">
+  <h2 id="settings-title">SETTINGS</h2>
+  <label class="check"><input id="set-motion" data-party-setting="Animations" data-party-group="Game" type="checkbox"> ANIMATIONS</label>
+  <div class="volume-setting">
+    <label for="set-sfx">SOUND EFFECTS</label><span aria-hidden="true"></span>
+    <input id="set-sfx" data-party-setting="Sound effects" data-party-group="Sound" type="range" min="0" max="100">
+  </div>
+  <div class="volume-setting">
+    <label for="set-music">MUSIC</label><span aria-hidden="true"></span>
+    <input id="set-music" data-party-setting="Music" data-party-group="Music" type="range" min="0" max="100">
+  </div>
+  <form method="dialog"><button class="btn">DONE</button></form>
+</dialog>
 <dialog id="help" class="box">
   <h2>HOW TO BRAWL</h2>
   <p class="eyebrow">BASE GAME + WICKEDNESS</p>

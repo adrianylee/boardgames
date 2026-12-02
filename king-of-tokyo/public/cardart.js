@@ -1745,9 +1745,9 @@ const TOKEN = { star: 'VP', energy: 'ENERGY', heart: 'HEART', claw: 'SMASH', 1: 
 const plain = t => String(t ?? '').replace(/\{(\w+)\}/g, (m, k) => TOKEN[k] ?? k);
 const rich = t => esc(t).replace(/\{(\w+)\}/g, (m, k) => `<b class="tk ${esc(k)}">${TOKEN[k] ?? esc(k)}</b>`);
 // Full card. size is 'lg' (shop) or 'xl' (hover zoom); cost overrides the printed cost; buy adds a Buy button.
-export function cardHTML(c, { size = 'lg', cost = c.cost, buy = null, fresh = '' } = {}) {
+export function cardHTML(c, { size = 'lg', cost = c.cost, buy = null, fresh = '', preview = false } = {}) {
   const kind = kindOf(c), corner = c.level ? `W${c.level}` : `${cost}<small>E</small>`;
-  return `<div class="pc ${size} ${kind}${fresh}" data-card="${esc(key(c))}">
+  return `<div class="pc ${size} ${kind}${fresh}" data-card="${esc(key(c))}"${preview ? ` data-zoom="${esc(key(c))}" tabindex="0" aria-label="${esc(c.name)}: ${esc(plain(c.text))}"` : ''}>
   <div class="pc-head"><span class="pc-cost">${corner}</span><span class="pc-name">${esc(c.name.toUpperCase())}</span></div>
   <div class="pc-art"><canvas width="${size === 'xl' ? 160 : 20}" height="${size === 'xl' ? 160 : 20}" data-art="${esc(key(c))}"></canvas></div>
   <div class="pc-meta"><span class="pc-tag">${TAG[kind]}</span>${c.level ? `<span class="pc-lv">LEVEL ${c.level}</span>` : ''}</div>

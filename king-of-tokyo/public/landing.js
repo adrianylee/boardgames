@@ -1,5 +1,3 @@
-import { sound, music } from './sound.js';
-
 const escape = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const MOTION = 'kom-motion';
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -26,11 +24,6 @@ export function mountLanding(o) {
   </section>
   ${FOOTER}
 </div>
-<dialog id="settings-dialog" class="box"><h2>SETTINGS</h2>
-  <label class="check"><input id="set-motion" type="checkbox" ${motionOn() ? 'checked' : ''}> ANIMATIONS</label>
-  <label class="check"><input id="set-sfx" type="checkbox" ${sound.on ? 'checked' : ''}> CHIPTUNE SOUND</label>
-  <label class="check"><input id="set-music" type="checkbox" ${music.on ? 'checked' : ''}> SOUNDTRACK</label>
-  <button class="btn" data-close>DONE</button></dialog>
 <dialog id="legal-dialog" class="box"><h2>LEGAL NOTICE</h2>
   <p>Unofficial fan implementation for private play. King of Tokyo and Wickedness belong to their creators and publisher. No affiliation or endorsement. The monster sprites and card art here are original pixel art.</p>
   <button class="btn" data-close>CLOSE</button></dialog>`;
@@ -38,11 +31,8 @@ export function mountLanding(o) {
   q('#create').onclick = o.onCreate; q('#join').onclick = o.onJoin;
   if (o.resume) q('#resume').onclick = o.onResume;
   q('#l-rules').onclick = o.onHelp;
-  q('#l-settings').onclick = () => q('#settings-dialog').showModal();
+  q('#l-settings').onclick = o.onSettings;
   q('#l-legal').onclick = () => q('#legal-dialog').showModal();
-  q('#set-motion').onchange = e => setMotion(e.target.checked);
-  q('#set-sfx').onchange = e => sound.set(e.target.checked);
-  q('#set-music').onchange = e => music.set(e.target.checked);
   q('#code').oninput = e => { e.target.value = e.target.value.toUpperCase(); };
   let tab;
   const show = t => {

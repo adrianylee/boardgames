@@ -16,6 +16,22 @@ const DEMO = [['nightjaw', 'NIGHTJAW'], ['hydra', 'BRINE HYDRA'], ['coil', 'COIL
 const LEVELS = [3, 6, 10];
 const PROBE_WINDOW_MS = 3500;
 
+const motion = $('#set-motion');
+motion.checked = motionOn();
+motion.onchange = () => setMotion(motion.checked);
+for (const [id, channel] of [['set-sfx', sound], ['set-music', music]]) {
+  const slider = $('#' + id), value = slider.parentElement.querySelector('span');
+  const showVolume = () => {
+    const percent = slider.value + '%';
+    value.textContent = percent;
+    slider.setAttribute('aria-valuetext', percent);
+  };
+  slider.value = Math.round(channel.volume * 100);
+  showVolume();
+  slider.oninput = () => { channel.setVolume(slider.valueAsNumber / 100); showVolume(); };
+}
+const openSettings = () => $('#settings-dialog').showModal();
+
 let state = null, session = null, ws = null, retry = null, attempt = 0;
 let mode = null, stage = null, conn = { text: 'OFFLINE', live: false }, attract = null;
 let seenNudge, nudgeN = 0, nudgeTimer = null, logKey = null, chatKey = null, rollIv = null, shopFx = null;
@@ -99,8 +115,9 @@ function stageModel() {
 
 function entry() {
   mode = 'landing'; state = null; holds.clear(); hideZoom();
+  music.theme('city');
   let name = ''; try { name = sessionStorage.getItem('midnight-name') || ''; } catch {}
-  const wrap = mountLanding({ root: app, name, room: new URLSearchParams(location.search).get('room'), resume: session?.code, onCreate: () => openRoom(false), onJoin: () => openRoom(true), onResume: () => connect(), onHelp: () => $('#help').showModal() });
+  const wrap = mountLanding({ root: app, name, room: new URLSearchParams(location.search).get('room'), resume: session?.code, onCreate: () => openRoom(false), onJoin: () => openRoom(true), onResume: () => connect(), onHelp: () => $('#help').showModal(), onSettings: openSettings });
   setStage(wrap);
   stage.setModel({ bay: false, monsters: DEMO.map(([id, label], i) => { const p = { monster: id }; return { i, key: monsterKey(p, i), color: monsterColor(p, i), label, me: false, alive: true, loc: i === 2 ? 'city' : null }; }) });
   attract = setInterval(() => {
@@ -169,7 +186,7 @@ function update(old) {
   }
   updateChat();
 }
-const ctrl = (invite) => `<div class="ctrl"><button class="mini" data-ui="invite">${invite}</button><button class="mini" data-ui="rules">RULES</button><button class="mini ${sound.on ? 'on' : ''}" data-ui="sfx" data-party-setting="Sound effects" aria-pressed="${sound.on}">SFX ${sound.on ? 'ON' : 'OFF'}</button><button class="mini ${music.on ? 'on' : ''}" data-ui="music" data-party-setting="Music" aria-pressed="${music.on}">BGM ${music.on ? 'ON' : 'OFF'}</button><button class="mini" data-ui="leave">EXIT</button><input type="checkbox" hidden data-motion data-party-setting="Animations" data-party-group="Game" ${motionOn() ? 'checked' : ''}></div>`;
+const ctrl = (invite) => `<div class="ctrl"><button class="mini" data-ui="invite">${invite}</button><button class="mini" data-ui="rules">RULES</button><button class="mini" data-ui="settings">SETTINGS</button><button class="mini" data-ui="leave">EXIT</button></div>`;
 const stageHTML = extra => `<main class="stagewrap" id="stageWrap"><div class="stage-inner"><canvas></canvas><div class="overlay"></div></div>${extra}</main>`;
 const chatHTML = () => `<div class="panel" id="chatPanel"><div class="ph"><span>MONSTER RADIO</span><span>CHAT</span></div><div id="chatMsgs"></div><form id="chatForm"><input id="chatInput" class="field" maxlength="300" placeholder="SAY SOMETHING" aria-label="Chat message" autocomplete="off"><button class="btn sm alt">SEND</button></form></div>`;
 function paintPortraits(root = document) {
@@ -441,7 +458,7 @@ function updateShop() {
   box.style.setProperty('--n', items.length);
   box.innerHTML = items.map(({ id, from }) => {
     const c = cardOf(id), cost = price(id), fresh = box.dataset.market !== undefined && !before.has(id) && !from;
-    const html = card(c, { cost, buy: { can: afford(id) }, fresh: fresh && !reduced() ? (fx?.swept ? ' flipin late' : ' flipin') : '' }).replace('class="pc', `class="pc${me.energy < cost ? ' poor' : ''}`);
+    const html = card(c, { cost, preview: true, buy: { can: afford(id) }, fresh: fresh && !reduced() ? (fx?.swept ? ' flipin late' : ' flipin') : '' }).replace('class="pc', `class="pc${me.energy < cost ? ' poor' : ''}`);
     return from ? `<div class="labtop" data-from="deck"><span class="rib">LAB: DECK TOP</span>${html}</div>` : html;
   }).join('');
   box.dataset.key = key; box.dataset.market = state.market.join(',');
@@ -784,7 +801,7 @@ function showZoom(anchor) {
   }
   left = Math.min(W - zw - m, Math.max(m, left));
   Object.assign(z.style, { left: left + 'px', top: top + 'px', transformOrigin: `${Math.min(100, Math.max(0, (r.left + r.width / 2 - left) / zw * 100))}% ${origin === 'bottom' ? '100%' : origin === 'top' ? '0%' : '50%'}` });
-  requestAnimationFrame(() => z.classList.add('show'));
+  requestAnimationFrame(() => { if (zoomAnchor === anchor) z.classList.add('show'); });
 }
 function hideZoom() { zoomAnchor = null; $('#zoom')?.classList.remove('show'); }
 document.addEventListener('pointerdown', e => { lastPointer = e.pointerType; if (zoomAnchor && !e.target.closest('[data-zoom]')) hideZoom(); }, true);
@@ -814,8 +831,7 @@ const refresh = () => { if (mode === 'game') { updateDice(); updatePrompt(); } }
 const ui = {
   async invite() { try { const u = new URL(location.href); u.searchParams.set('room', state.code); await navigator.clipboard.writeText(u.toString()); toast('ROOM INVITE COPIED.'); } catch { toast(`ROOM ${state.code}: SHARE THIS PAGE URL.`); } },
   rules() { $('#help').showModal(); },
-  sfx() { sound.set(!sound.on); $$('[data-ui="sfx"]').forEach(b => { b.textContent = 'SFX ' + (sound.on ? 'ON' : 'OFF'); b.classList.toggle('on', sound.on); b.setAttribute('aria-pressed', sound.on); }); },
-  music() { music.set(!music.on); $$('[data-ui="music"]').forEach(b => { b.textContent = 'BGM ' + (music.on ? 'ON' : 'OFF'); b.classList.toggle('on', music.on); b.setAttribute('aria-pressed', music.on); }); },
+  settings: openSettings,
   steal() { shopView = shopView === 'steal' ? 'market' : 'steal'; updateShop(); },
   cancel() { pick = chooser = null; refresh(); },
   leave, nudge
@@ -835,7 +851,13 @@ function clickDie(i) {
   sfx('keep'); send({ type: 'lock', index: i });
 }
 app.addEventListener('click', e => {
-  const t = e.target.closest('button'); if (!t || t.disabled) return;
+  const t = e.target.closest('button');
+  if (!t) {
+    const preview = e.target.closest('#shopCards .pc[data-zoom]');
+    if (preview && lastPointer !== 'mouse') zoomAnchor === preview ? hideZoom() : showZoom(preview);
+    return;
+  }
+  if (t.disabled) return;
   const d = t.dataset;
   if (d.send) { const a = JSON.parse(d.send); send(a); if (a.type === 'mimic' || a.type === 'fluxling') chooser = null; if (a.type === 'buy' && a.from && a.from !== 'deck') shopView = 'market'; }
   else if (d.draft) editDraft(d.draft);
@@ -847,8 +869,6 @@ app.addEventListener('click', e => {
   else if (d.ui) ui[d.ui]();
   else if (d.zoom) { if (lastPointer !== 'mouse') zoomAnchor === t ? hideZoom() : showZoom(t); }
 });
-// The table has no Animations switch of its own (the title screen does); the lobby hub's Settings menu flips this one.
-app.addEventListener('change', e => { if ('motion' in e.target.dataset) setMotion(e.target.checked); });
 app.addEventListener('change', e => { if (e.target.id === 'wickToggle') send({ type: 'settings', wickedness: e.target.checked }); });
 app.addEventListener('submit', e => {
   if (e.target.id !== 'chatForm') return; e.preventDefault();

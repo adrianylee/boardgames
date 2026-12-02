@@ -1,20 +1,43 @@
-// Chiptune effects, muted by default. The nudge bell rings even when effects are off.
-let AC = null, on = false;
-try { on = localStorage.getItem('kom-sfx') === 'on'; } catch {}
+function readVolume(key, fallback) {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'on') return 1;
+    if (saved === 'off') return 0;
+    if (saved !== null && saved.trim() !== '') {
+      const volume = Number(saved);
+      if (volume >= 0 && volume <= 1) return volume;
+    }
+  } catch {}
+  return fallback;
+}
+function saveVolume(key, volume) {
+  try { localStorage.setItem(key, String(volume)); } catch {}
+}
+
+// The nudge bell bypasses the effects mix.
+let AC = null, sfxVolume = readVolume('kom-sfx', 0), effectsGain = null;
 addEventListener('pointerdown', () => {
   try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); else if (AC.state === 'suspended') AC.resume(); } catch {}
 }, { capture: true });
 
-function tone(f, d = .08, type = 'square', v = .05, f2) {
+function effectsBus() {
+  if (!effectsGain) {
+    effectsGain = AC.createGain();
+    effectsGain.gain.value = sfxVolume;
+    effectsGain.connect(AC.destination);
+  }
+  return effectsGain;
+}
+function tone(f, d = .08, type = 'square', v = .05, f2, output) {
   if (!AC) return; const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  o.connect(g).connect(output ?? effectsBus()); o.start(t); o.stop(t + d + .02);
 }
 function noise(d = .12, v = .12) {
   if (!AC) return; const n = AC.sampleRate * d, b = AC.createBuffer(1, n, AC.sampleRate), ch = b.getChannelData(0);
   for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / n);
-  const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = v; s.buffer = b; s.connect(g).connect(AC.destination); s.start();
+  const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = v; s.buffer = b; s.connect(g).connect(effectsBus()); s.start();
 }
 const seq = (notes, step = 70, type = 'square') => notes.forEach((f, i) => setTimeout(() => tone(f, .09, type, .05), i * step));
 const SFX = {
@@ -40,11 +63,18 @@ const SFX = {
   leave: () => seq([659, 523, 392], 70)
 };
 export const sound = {
-  get on() { return on; },
-  set(v) { on = v; try { localStorage.setItem('kom-sfx', v ? 'on' : 'off'); } catch {} if (v) SFX.buy(); }
+  get volume() { return sfxVolume; },
+  setVolume(volume) {
+    sfxVolume = volume;
+    saveVolume('kom-sfx', volume);
+    if (effectsGain) effectsGain.gain.value = volume;
+  }
 };
-export const sfx = (name, delay = 0) => { if (!on) return; if (delay > 0) setTimeout(() => SFX[name]?.(), delay); else SFX[name]?.(); };
-export function bell() { tone(1568, .5, 'triangle', .09); setTimeout(() => tone(2093, .7, 'triangle', .07), 140); }
+export const sfx = (name, delay = 0) => { if (!sfxVolume) return; if (delay > 0) setTimeout(() => SFX[name]?.(), delay); else SFX[name]?.(); };
+export function bell() {
+  tone(1568, .5, 'triangle', .09, undefined, AC?.destination);
+  setTimeout(() => tone(2093, .7, 'triangle', .07, undefined, AC?.destination), 140);
+}
 
 // Soundtrack: a 4-bar loop per theme, sequenced on the audio clock. A theme change waits for the next bar.
 // City prowls in A minor; Tokyo is the brighter, faster loop for a monster holding the city.
@@ -59,7 +89,7 @@ const SONGS = {
                   71 . . 67 . . 62 . 67 . 71 . 74 . . . | 76 . . . 74 . 71 . 67 . . . 64 . . .`)
   },
   tokyo: {
-    bpm: 152, lead: 'square', leadV: .035, arpV: .016, bassV: .075,
+    bpm: 106.4, lead: 'square', leadV: .035, arpV: .016, bassV: .075,
     chords: [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]],
     bass: 'r o r o r o r o r o r o r o f o', arp: '. 0 . 1 . 2 . 1 . 0 . 1 . 2 . 1',
     drums: 'k . . . s . . k k . k . s . . .', hats: 'h . h h h . h h h . h h h . h h',
@@ -69,8 +99,7 @@ const SONGS = {
 };
 for (const s of Object.values(SONGS)) for (const k of ['bass', 'arp', 'drums', 'hats']) s[k] = s[k].split(' ');
 const hz = m => 440 * 2 ** ((m - 69) / 12);
-let musicOn = true, want = 'city', cur = null, step = 0, nextT = 0, timer = null, bus = null, hiss = null;
-try { musicOn = localStorage.getItem('kom-music') !== 'off'; } catch {}
+let musicVolume = readVolume('kom-music', 1), want = 'city', cur = null, step = 0, nextT = 0, timer = null, bus = null, hiss = null;
 
 function note(m, t, d, type, v) {
   const o = AC.createOscillator(), g = AC.createGain();
@@ -111,19 +140,22 @@ function pump() {
 }
 function sync() {
   if (AC) AC.onstatechange ??= sync;
-  const live = musicOn && AC && AC.state === 'running';
+  const live = musicVolume > 0 && AC && AC.state === 'running';
   if (live && !timer) {
-    bus ??= (() => { const g = AC.createGain(); g.connect(AC.destination); return g; })();
-    bus.gain.cancelScheduledValues(AC.currentTime); bus.gain.setTargetAtTime(.9, AC.currentTime, .05);
+    bus ??= (() => { const g = AC.createGain(); g.gain.value = 0; g.connect(AC.destination); return g; })();
     cur = null; step = 0; nextT = 0; timer = setInterval(pump, 25); pump();
   } else if (!live && timer) {
-    clearInterval(timer); timer = null; bus.gain.setTargetAtTime(0, AC.currentTime, .03);
+    clearInterval(timer); timer = null;
+  }
+  if (bus) {
+    bus.gain.cancelScheduledValues(AC.currentTime);
+    bus.gain.setTargetAtTime(live ? .9 * musicVolume : 0, AC.currentTime, .03);
   }
 }
 addEventListener('pointerdown', () => setTimeout(sync, 50), { capture: true });
 addEventListener('keydown', () => { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); else if (AC.state === 'suspended') AC.resume(); } catch {} setTimeout(sync, 50); }, { capture: true });
 export const music = {
-  get on() { return musicOn; },
-  set(v) { musicOn = v; try { localStorage.setItem('kom-music', v ? 'on' : 'off'); } catch {} sync(); },
+  get volume() { return musicVolume; },
+  setVolume(volume) { musicVolume = volume; saveVolume('kom-music', volume); sync(); },
   theme(name) { want = SONGS[name] ? name : 'city'; sync(); }
 };
