@@ -20,8 +20,9 @@ const areFriends = async (env, a, b) => !!(await env.DB.prepare("SELECT 1 FROM f
 export async function friendRoutes(p, req, env, user) {
   const now = Date.now();
   if (p === "/api/presence" && req.method === "POST") {
-    const code = String((await req.json()).party ?? "");
-    await env.DB.prepare("UPDATE users SET last_seen = ?, party = ? WHERE id = ?").bind(now, CODE.test(code) ? code : null, user.id).run();
+    // A page in a background tab still collects its invites (for alerts) but doesn't count as online.
+    const b = await req.json(), code = String(b.party ?? "");
+    if (!b.away) await env.DB.prepare("UPDATE users SET last_seen = ?, party = ? WHERE id = ?").bind(now, CODE.test(code) ? code : null, user.id).run();
     const { results } = await env.DB.prepare("SELECT i.id, i.party, i.expires_at AS expires, COALESCE(u.display_name, u.username) AS name FROM invites i JOIN users u ON u.id = i.from_id WHERE i.to_id = ? AND i.expires_at > ? AND i.dismissed = 0 ORDER BY i.created_at DESC").bind(user.id, now).all();
     return json({ invites: results });
   }

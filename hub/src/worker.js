@@ -1,7 +1,7 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, boardOf, seatOutcomes, winnerSeats } from "./stats.js";
+import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, seatOutcomes, winnerSeats, boardQuery } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 import { adminRoutes, resetPrompt } from "./admin.js";
@@ -170,11 +170,11 @@ async function routes(req, env, url) {
       ...extra.map((s) => env.DB.prepare("INSERT OR IGNORE INTO result_stats (match_id, seq, user_id, game, key, value) VALUES (?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.userId, t.game, s.key, s.value)),
     ]);
     // History keeps every finished game for every signed-in player, counted for rankings or not.
-    const seatsOut = seatOutcomes(result), bots = [...seatsOut.keys()].filter((id) => !roster.has(id)).length, winners = JSON.stringify(winnerSeats(result)), tableSeats = JSON.stringify([...seatsOut.keys()]);
+    const seatsOut = seatOutcomes(result), bots = [...seatsOut.keys()].filter((id) => !roster.has(id)).length, won = winnerSeats(result), winners = JSON.stringify(won), tableSeats = JSON.stringify([...seatsOut.keys()]);
     const unit = result.kind === "coop" ? result.unit : result.kind === "solo" ? "seconds" : null;
     const mine = seats.filter((s) => s.user_id && seatsOut.has(s.seat));
     if (mine.length) await env.DB.batch(mine.map((s) => { const o = seatsOut.get(s.seat); return env.DB.prepare("INSERT OR IGNORE INTO history (match_id, seq, user_id, game, mode, kind, at, won, place, last, score, unit, bots, seats, winners) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.user_id, t.game, result.mode, result.kind, now, o.won ? 1 : 0, o.place, o.last ? 1 : 0, o.score, unit, bots, tableSeats, winners); }));
-    await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match }) });
+    await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match, seq: t.seq, winners: won, bots }) });
     return json({ ok: true, counted: rows.length });
   }
 
@@ -233,7 +233,8 @@ async function routes(req, env, url) {
   }
   if (p === "/api/leaderboard") {
     const game = url.searchParams.get("game");
-    const { results } = await env.DB.prepare("SELECT r.mode, r.kind, COALESCE(u.display_name, u.username) AS username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game JOIN users u ON u.id = r.user_id WHERE r.game = ? GROUP BY r.mode, r.kind, r.user_id").bind(game).all();
+    const q = boardQuery(game, { scope: url.searchParams.get("scope"), userId: user.id, since: Number(url.searchParams.get("since")) });
+    const { results } = await env.DB.prepare(q.sql).bind(...q.binds).all();
     const boards = foldBoards(results, GAMES.get(game));
     for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
     const defs = GAMES.get(game)?.stats;
