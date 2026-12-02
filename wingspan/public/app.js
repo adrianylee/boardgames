@@ -76,6 +76,13 @@ addEventListener("resize", fit);
 /* ---------- card faces ---------- */
 const ART = new Map();
 function art(id) { if (!ART.has(id)) ART.set(id, "data:image/svg+xml;charset=utf-8," + encodeURIComponent(birdSVG(BIRD[id]))); return ART.get(id); }
+const COLOR_TIP = {
+  brown: "Brown power: fires each time you use this bird's habitat action, from right to left.",
+  white: "White power: happens once, when you play the bird.",
+  pink: "Pink power: fires between turns, when another player takes a matching action. It resolves for you automatically.",
+  teal: "Teal power: fires at the end of each round, before the round goal is scored (Europe).",
+  yellow: "Yellow power: scores at the end of the game, after round 4 (Oceania).",
+};
 const nestName = (n) => ({ any: "Wild nest, counts as any nest", none: "No nest" })[n] ?? `${NEST[n]} nest`;
 const food = (k, cls = "") => `<i class="fi ${cls}" title="${FOOD[k].name}">${FOOD_SVG[k]}</i>`;
 const costHTML = (b) => !b.cost.length ? '<span title="No food cost">free</span>' : b.cost.map((k) => food(k)).join(b.alt ? '<i class="or" title="or: pay either food">/</i>' : "");
@@ -90,7 +97,7 @@ function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null, at = "
     <span class="c-name">${esc(b.name)}</span><span class="c-latin">${esc(b.latin)}</span>
     <span class="c-art"><img alt="" src="${art(id)}" loading="lazy"></span>
     <span class="c-stats"><b class="c-pts" title="Victory points">${b.pts}</b><span title="${nestName(b.nest)}">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Holds up to ${b.eggs} eggs">${FOOD_SVG.egg}${b.eggs}</span><span title="${b.len == null ? "Flightless: counts as any wingspan" : `Wingspan ${b.len} cm`}">${wingText(b)}</span></span>
-    ${b.power ? `<span class="c-power" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
+    ${b.power ? `<span class="c-power" style="--pw:${COLORS[pc].bg}"><b title="${COLOR_TIP[pc]}">${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
     <span class="c-foot" title="Native to ${rangeText(b)}">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>${esc(rangeText(b))}</span></span>
     ${b.set !== "b" && !placed ? `<span class="c-set">${SETS[b.set]}</span>` : ""}${badges}</${tag}>`;
 }
@@ -174,7 +181,7 @@ function renderBar() {
   $("#roomTag").textContent = S.code;
   const w = waitingIdx();
   $("#status").innerHTML = S.phase === "over" ? `${S.winners.map(pname).join(" and ")} won.` : w == null ? "" : w === S.me ? "Your move." : `${pname(w)} is playing.`;
-  $("#nudge").innerHTML = w != null && w !== S.me && S.phase !== "over" ? `<button class="icon-btn" data-act="nudge">Nudge</button>` : "";
+  $("#nudge").innerHTML = w != null && w !== S.me && S.phase !== "over" ? `<button class="icon-btn" data-act="nudge" data-tip="Send a nudge: it pops up on their screen with a bell.">Nudge</button>` : "";
 }
 function waitingIdx() {
   if (S.phase === "setup") { const i = S.players.findIndex((p) => !p.setup?.done); return i < 0 ? null : i; }
@@ -370,7 +377,7 @@ function renderPrompt() {
     tuck: `${who}tuck ${pr.only ? "a lit card" : "a card"} from your hand${tuckLeft > 1 ? ` (up to ${tuckLeft} more)` : ""}? ${skip(pr.count ? "Stop" : "Skip")}`,
     card: pr.optional ? `${who}discard any cards from your hand (${pr.count ?? 0} so far). ${skip("Done")}` : `Discard ${pr.n} card${pr.n > 1 ? "s" : ""} from your hand.`,
     eggOff: `${who}discard an egg from ${pr.other ? "another bird" : "one of your birds"}${pr.food ? ` for ${pr.food} food` : ` to draw ${pr.draw} cards`}? ${skip()}`,
-    chooseFood: `${pr.all ? "Name a food every player gains" : `Choose a food (${pr.n} left)`}: <span class="chooser">${chooseKeys.map((f) => `<button class="food" data-choose="${f}">${FOOD_SVG[f]}</button>`).join("")}</span>`,
+    chooseFood: `${pr.all ? "Name a food every player gains" : `Choose a food (${pr.n} left)`}: <span class="chooser">${chooseKeys.map((f) => `<button class="food" data-choose="${f}" title="${FOOD[f].name}">${FOOD_SVG[f]}</button>`).join("")}</span>`,
     repeat: `${who}pick another ${src?.power === "repeatHunt" ? "hunting" : "brown"} power in this row to use again. ${skip()}`,
     playExtra: `${who}play ${playWhat} in ${pr.target ? `your ${HAB[pr.target]?.name}` : "any habitat"}${playCostNote}. ${playHow}${cacheToggle} ${skip()}`,
     bonusPick: `Keep ${pr.keep > 1 ? pr.keep : "one"} bonus card${pr.keep > 1 ? "s" : ""}: <span class="chooser">${(pr.opts ?? []).map((id) => bonusHTML(id, me(), "button", `data-bonus="${id}" style="color:var(--ink);white-space:normal"`)).join("")}</span>`,
@@ -402,7 +409,7 @@ $("#stage").addEventListener("click", (e) => {
   if (d.pick != null) return send({ type: "pick", v: d.pick });
   if (d.bonus) return send({ type: "bonus", id: d.bonus });
   if (d.tray != null && pr.k === "playExtra" && pr.from === "tray" && d.tray !== "deck") {
-    const id = S.tray[+d.tray]; if (!canPlay(me(), id)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
+    const id = S.tray[+d.tray]; if (!canPlay(me(), id)) { toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad"); return tapPeek(t); }
     if (pr.target) return send({ type: "play", bird: id, ...playWith() });
     selected = selected === id ? null : id; viewing = null; sfx("pick"); return render();
   }
@@ -427,7 +434,7 @@ $("#stage").addEventListener("click", (e) => {
     if (pr.k === "playExtra" && (pr.from || pr.cards)) return tapPeek(t);
     if (pr.k === "playExtra" && pr.target) return send({ type: "play", bird: id, ...playWith() });
     if (pr.k === "act" || pr.k === "playExtra") {
-      if (!canPlay(me(), id)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
+      if (!canPlay(me(), id)) { toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad"); return tapPeek(t); }
       selected = selected === id ? null : id; viewing = null; sfx("pick"); return render();
     }
     return tapPeek(t);
@@ -473,7 +480,7 @@ function peekHTML(id, placed) {
     <div class="pk-name">${esc(b.name)}</div><div class="pk-latin">${esc(b.latin)}</div>
     <div class="pk-art"><img alt="" src="${art(id)}"></div>
     <div class="pk-stats"><b class="pk-pts">${b.pts}<small>points</small></b><span>${NEST_SVG[b.nest]} ${nestName(b.nest)}</span><span>${FOOD_SVG.egg} Holds up to ${b.eggs} egg${b.eggs === 1 ? "" : "s"}</span><span>${b.len == null ? "Flightless: counts as any wingspan" : `Wingspan ${b.len} cm`}</span></div>
-    ${b.power ? `<div class="pk-power"><b>${c.label}</b>${powerHTML(b.power)}</div>` : '<div class="pk-power none">No power</div>'}
+    ${b.power ? `<div class="pk-power"><b>${c.label}</b><i class="pk-when">${COLOR_TIP[b.color]}</i>${powerHTML(b.power)}</div>` : '<div class="pk-power none">No power</div>'}
     <div class="pk-foot">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>Native to ${esc(rangeText(b))}</span></div>
     <div class="pk-tags">${tags.map((t) => `<span>${t}</span>`).join("")}</div>
     ${placed ? `<div class="pk-state"><span>${placed.eggs} of ${b.eggs} eggs</span>${placed.cache ? `<span>${placed.cache} cached food</span>` : ""}${placed.tuck ? `<span>${placed.tuck} tucked cards</span>` : ""}</div>` : ""}</div>`;
@@ -545,9 +552,37 @@ function renderFinal() {
     <p class="sub">Ties go to the player with the most food left.</p>
     <div class="modal-foot"><button class="btn" data-act="close">Look at the table</button>${S.isHost ? '<button class="btn primary" data-act="rematch">Back to lobby</button>' : ""}</div>`, "final");
 }
+// The symbols on cards and the mat, drawn with the same icons the game uses.
+const lg = (icon, text, cls = "") => `<div class="lg"><span class="lg-i ${cls}">${icon}</span><span>${text}</span></div>`;
+function legendHTML() {
+  const foods = ["w", "s", "f", "b", "m", "n"].map((k) => lg(FOOD_SVG[k], `<b>${FOOD[k].name}</b>${k === "n" ? ". Oceania only: a wild food that is lost at round end." : ""}`)).join("");
+  const habs = HABS.map((h) => lg(`<i class="hb hb-${h}"></i>`, `<b>${HAB[h].name}</b>. A dot at the top left of a card shows each habitat the bird can live in.`)).join("");
+  return `<div class="legend">
+    ${lg(NEST_SVG.cup, "<b>Cup nest</b>")}${lg(NEST_SVG.cavity, "<b>Cavity nest</b>")}${lg(NEST_SVG.ground, "<b>Ground nest</b>")}${lg(NEST_SVG.platform, "<b>Platform nest</b>")}
+    ${lg(NEST_SVG.any, "<b>Star nest: wild.</b> It counts as any nest type for bonus cards and round goals.")}${lg(NEST_SVG.none, "<b>No nest.</b> The bird has no nest of its own.")}
+    ${lg(FOOD_SVG.egg, "<b>Egg limit.</b> The number beside the egg is the most eggs the bird can hold. Each egg on your birds is worth 1 point.")}
+    ${lg("4", "<b>Points.</b> The big number is the bird's victory points.", "pts")}
+    ${lg("38 cm", "<b>Wingspan</b> in centimetres. Flightless birds count as any wingspan for hunts and bonus cards.", "txt")}
+    ${habs}
+  </div>
+  <h3>Food</h3><div class="legend">${foods}
+    ${lg(FOOD_SVG["*"], "<b>Any food.</b> In a cost, the star means one food of your choice.")}
+    ${lg("/", "<b>Or.</b> A slash between two foods means you pay either one.", "txt")}
+    ${lg("2 for 1", "<b>Swap.</b> Any 2 food can stand in for 1 food you lack when you pay for a bird.", "txt")}
+  </div>
+  <h3>On the table</h3><div class="legend">
+    ${lg(rangeSVG(["N", "E"], "Range map"), "<b>Range map.</b> The coloured continents are where the bird is native.", "map")}
+    ${lg(FOOD_SVG.card, "<b>Cards.</b> The Wetland action draws cards, from the bird tray or the face-down deck.")}
+    ${lg("+", "<b>Upgrade space.</b> An optional trade: discard a card, food or egg for one more of what the row gives.", "txt")}
+    ${lg("↻", "<b>Reset space</b> (Oceania mat). Discard a food to reset the birdfeeder or the bird tray.", "txt")}
+    ${lg("1×", "<b>Egg cost.</b> The eggs you must spend to play a bird into that column.", "txt")}
+    ${lg('<i class="cube"></i>', "<b>Action cubes.</b> The small squares on a habitat show the actions you have used there.")}
+  </div>`;
+}
 function rulesHTML() {
   return `<h2>How to play</h2>
   <p>Over 4 rounds you build a field of birds in three habitats. Each habitat powers one action, and the more birds live there, the stronger it gets. Most points wins.</p>
+  <h3>Reading a card</h3>${legendHTML()}
   <h3>On your turn</h3><ul>
   <li><b>Play a bird:</b> pick a card in your hand, then a lit space in a habitat it can live in. Pay its food (any 2 food can stand in for 1) and the column's egg cost (0, 1, 1, 2, 2).</li>
   <li><b>Woodland, gain food:</b> take dice from the birdfeeder. If every die shows the same food you may reroll them.</li>
