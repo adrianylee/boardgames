@@ -60,7 +60,8 @@ main();
 // Search matches the typed letters anywhere in a card's name or description, in either view. The player menu keeps games
 // that seat that many; Extras are other people's sites with no seat count, so the menu is disabled there instead of hiding everything.
 const query = document.getElementById("q"), players = document.getElementById("players"), clear = document.getElementById("clear");
-const dice = document.getElementById("dice"), root = document.documentElement;
+const gamesButton = document.getElementById("browse-games"), extrasButton = document.getElementById("browse-extras");
+const root = document.documentElement;
 const inExtras = () => root.dataset.view === "extras";
 function filter() {
   const extras = inExtras();
@@ -101,17 +102,21 @@ function applyView() {
   document.getElementById("friends-label").textContent = friends ? "Return" : "Friends";
   friendsLink.setAttribute("aria-label", friends ? "Return to where you were" : "Your friends");
   dispatchEvent(new CustomEvent("hub:view", { detail: { game: game ? decodeURIComponent(location.hash.slice(6)) : null, stats, admin } }));
-  dice.setAttribute("aria-pressed", String(extras));
-  dice.querySelector(".dice-label").textContent = extras ? "Hub" : "Extras";
+  gamesButton.setAttribute("aria-pressed", String(!extras && !stats && !admin && !friends));
+  extrasButton.setAttribute("aria-pressed", String(extras));
   document.getElementById("title").textContent = extras ? "Extras" : "Board Games";
   document.title = extras ? "Extras | Board Games" : "Board Games";
   players.disabled = extras;
   players.title = extras ? "Extras are other sites, so there is no player count to filter by" : "";
   filter();
 }
-dice.addEventListener("click", () => {
+gamesButton.addEventListener("click", () => {
+  if (!root.dataset.view) return;
+  history.pushState(null, "", location.pathname + location.search);
+  applyView();
+});
+extrasButton.addEventListener("click", () => {
   if (!inExtras()) location.hash = "extras";
-  else { history.pushState(null, "", location.pathname + location.search); applyView(); }
 });
 addEventListener("hashchange", applyView);
 addEventListener("popstate", applyView);

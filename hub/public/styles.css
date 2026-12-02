@@ -1,20 +1,14 @@
 :root { --paper:#f5f0e6; --ink:#1f1b16; --muted:#6f675b; --line:#d9d0bf; --card:#fffdf8; --accent:#a2572f; --mat:#efe7d8; --shadow:60,40,10; }
 :root[data-mode="dark"] { --paper:#15120f; --ink:#f3ece0; --muted:#a79c8b; --line:#3a332b; --card:#201c17; --accent:#e08a4e; --mat:#2a241e; --shadow:0,0,0; color-scheme:dark; }
 * { box-sizing: border-box; }
-/* The dice button: a labelled chip that switches between the games and the Extras page. */
-.dice { flex:none; display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 15px 0 8px; border-radius:99px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer;
-  box-shadow: 0 2px 0 var(--line); transition: transform .15s, box-shadow .15s, border-color .2s, background .25s, color .25s; }
-.dice:hover { border-color:var(--accent); transform:translateY(-1px); box-shadow: 0 3px 0 var(--accent); }
-.dice:active { transform:translateY(2px); box-shadow: 0 0 0 var(--line); }
-.dice:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
-.dice[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 60%, #000); }
-.dice[aria-pressed="true"]:hover { box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000); }
-.mark { width:30px; height:30px; display:block; transition: transform .45s cubic-bezier(.3,1.4,.5,1); }
-.dice:hover .mark { transform: rotate(-12deg); }
-.dice[aria-pressed="true"] .mark { transform: rotate(90deg); }
-:root[data-mode="dark"] .dice:not([aria-pressed="true"]) .mark { filter: drop-shadow(0 0 0 #000) brightness(1.05); }
-:root[data-mode="dark"] .dice[aria-pressed="true"] { color:#1a120b; }
-.dice-label { line-height:1; }
+.hub-nav { display:flex; align-items:center; gap:4px; flex:none; }
+.view-button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; border:0; border-radius:9px; background:transparent; color:var(--ink); font:inherit; cursor:pointer; }
+.view-button { gap:7px; padding:0 12px; font-size:14px; font-weight:600; }
+.mark { width:28px; height:28px; display:block; }
+.view-button:hover { background:color-mix(in srgb, var(--mat) 65%, transparent); }
+.view-button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+:root[data-mode="dark"] .view-button[aria-pressed="true"] { color:#1a120b; }
+.view-button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 
 /* Two pages share the grid slot; the view hash sets data-view on <html>. */
 #extras-grid, .note { display:none; }
@@ -108,8 +102,12 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
 @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; } }
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
-  header { padding-top: 16px; align-items:flex-start; }
-  .search { flex:1 1 160px; }
+  .wrap > header { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:4px 2px; padding:10px 0 18px; }
+  .tools { display:contents; }
+  .hub-nav { grid-column:1 / -1; }
+  .search { grid-column:1; min-width:0; }
+  .players { grid-column:2; }
+  .wrap .right-tools { grid-column:1 / -1; margin-left:0; justify-content:flex-start; flex-wrap:wrap; }
   .grid { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 60px; }
   .game { padding: 8px; border-radius: 18px; }
   .frame { border-radius: 11px; }
@@ -117,4 +115,4 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
   .name { font-size: 22px; }
   .soon { min-height: 140px; }
 }
-@media (prefers-reduced-motion: reduce) { .game, .art, .go, .dice, .mark, .note, #title { transition: none; animation: none !important; } .game:hover .art { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .game, .art, .go, .note, #title { transition: none; animation: none !important; } .game:hover .art { transform:none; } }

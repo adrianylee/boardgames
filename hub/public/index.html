@@ -30,10 +30,13 @@
 <div class="wrap">
   <header>
     <div class="tools">
-      <button class="dice" id="dice" type="button" aria-pressed="false" aria-label="Extras: links to other board game sites" title="Extras: links to other board game sites. Click again to go back to the games.">
-        <img class="mark" src="/favicon.svg" alt="" width="30" height="30">
-        <span class="dice-label">Extras</span>
-      </button>
+      <nav class="hub-nav" aria-label="Browse">
+        <button class="view-button" id="browse-games" type="button" aria-pressed="true">
+          <img class="mark" src="/favicon.svg" alt="" width="28" height="28">
+          Games
+        </button>
+        <button class="view-button" id="browse-extras" type="button" aria-pressed="false">Extras</button>
+      </nav>
       <div class="search" role="search">
         <svg class="glass" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.8"/><path d="m10.6 10.6 3.4 3.4"/></svg>
         <input id="q" type="search" placeholder="Search games" aria-label="Search games by name or description" autocomplete="off" spellcheck="false">
