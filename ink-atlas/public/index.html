@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#7a2e1e">
+<meta name="description" content="Ink Atlas: lay tiles to draw a map of cities, roads and fields. A private online table for 2 to 6 players.">
+<title>Ink Atlas</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="pre">
+<canvas id="board"></canvas>
+<div id="grain"></div><div id="vig"></div>
+
+<div id="players" class="panel"><h2>Legend <small>of Players</small></h2><div id="plist2"></div></div>
+
+<div id="side">
+  <div id="hand" class="panel">
+    <h2>The Next Tile</h2>
+    <canvas id="prev" width="240" height="240" title="Click to rotate"></canvas>
+    <div class="rotrow"><button class="btn" id="rotL" title="Rotate counter-clockwise (Q)">&#x27F2;</button><button class="btn" id="rotR" title="Rotate clockwise (R)">&#x27F3; Rotate</button></div>
+    <div id="handnote"></div>
+    <div class="left">Tiles remaining <b id="left">0</b></div>
+  </div>
+  <div id="menu" class="panel">
+    <h2>Chart Controls</h2>
+    <div class="pace">Pace
+      <button class="btn sm on" data-sp="1">Calm</button><button class="btn sm" data-sp="3">Brisk</button><button class="btn sm" data-sp="10">Fleet</button>
+    </div>
+    <div class="pace"><button class="btn sm" id="rulesbtn">Rules</button><button class="btn sm" id="showres" hidden>Results</button></div>
+  </div>
+  <div id="chron" class="panel"><h2>Chronicle</h2><div id="logbody"></div></div>
+</div>
+
+<div id="tools">
+  <button class="btn sq" id="zin" title="Zoom in (+)">+</button>
+  <button class="btn sq" id="zout" title="Zoom out (-)">&minus;</button>
+  <button class="btn sq" id="zfit" title="Recentre and fit the map (F)">&#x2316;</button>
+  <button class="btn sq" id="menubtn" title="Controls">&#x2630;</button>
+</div>
+
+<div id="actionbar" class="panel"><div id="prompt"></div><div id="acts"></div></div>
+
+<div id="ghostbar"><button class="btn sq" id="gRot" title="Rotate (R)">&#x27F3;</button><button class="btn primary" id="gOk">&#x2713; Place</button><button class="btn" id="gNo">&#x2715; Cancel</button><span id="rotlab"></span></div>
+
+<div id="banner"></div><div id="toast"></div><div id="tip"></div>
+<div id="label">Ink Atlas</div>
+
+<div id="home" class="overlay"><div class="panel cartouche">
+  <h1>Ink Atlas</h1><p class="sub">A map of walls, roads and fields, drawn one tile at a time</p>
+  <form id="seatForm" autocomplete="off">
+    <label class="field">Your name<input id="nameInput" type="text" maxlength="20" required placeholder="e.g. Marguerite"></label>
+    <label class="field">Room code <small>(leave blank to open a new table)</small><input id="codeInput" type="text" maxlength="4" placeholder="ABCD" pattern="[A-Za-z]{4}"></label>
+    <div class="endbtns"><button class="btn" id="homerules" type="button">Read the rules</button><button class="btn primary big" id="seatBtn" type="submit">Open a table</button></div>
+    <p class="err" id="homeErr" role="alert"></p>
+  </form>
+</div></div>
+
+<div id="lobby" class="overlay"><div class="panel cartouche">
+  <h1>Ink Atlas</h1>
+  <p class="sub" id="invite">Table <b id="roomcode"></b><input id="invitelink" type="text" readonly aria-label="Invite link"><button class="btn sm" id="copyinvite" type="button">Copy invite</button></p>
+  <h2>The Company</h2>
+  <div id="seats"></div>
+  <div class="setrow">Your colour <span id="colors"></span></div>
+  <div class="setrow" id="botrow">Add a bot <button class="btn sm" type="button" data-bot="normal">Normal</button><button class="btn sm" type="button" data-bot="hard">Hard</button></div>
+  <h2>Supplements to the Atlas</h2>
+  <div id="exps"></div>
+  <div class="endbtns"><button class="btn" id="setuprules" type="button">Read the rules</button><button class="btn primary big" id="start" type="button">Unroll the Map</button></div>
+  <p class="note" id="lobbynote"></p>
+</div></div>
+
+<div id="end" class="overlay"><div class="panel cartouche">
+  <h1>The Map Is Complete</h1><p class="sub" id="winline"></p>
+  <div id="endtable"></div>
+  <div class="endbtns"><button class="btn" id="study">Study the map</button><button class="btn primary" id="again">Play again</button></div>
+  <p class="note" id="againnote"></p>
+</div></div>
+
+<div id="rules" class="overlay"><div class="panel cartouche rulesbook">
+  <h1>The Rules of the Atlas</h1><p class="sub">The base game and every supplement, with the pieces drawn as they appear on the map</p>
+  <div id="rulesbody"></div>
+  <div class="endbtns"><button class="btn primary" id="rulesclose">Back to the map</button></div>
+</div></div>
+
+<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:ink-atlas-seat-{code}" data-room-param data-hide="#invite, #label"></script>
+</body>
+</html>
