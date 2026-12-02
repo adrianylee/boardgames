@@ -9,7 +9,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 let S = null, ws = null, seat = null, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
 let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, lastTurnMine = false, lastRound = 0;
-let selected = null, setupPick = null, cacheFirst = false;
+let selected = null, setupPick = null, cacheFirst = false, viewing = null, lastPromptKey = "";
 const params = new URLSearchParams(location.search);
 let room = (params.get("room") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
 
@@ -91,13 +91,13 @@ function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null, at = "
     <span class="c-art"><img alt="" src="${art(id)}" loading="lazy"></span>
     <span class="c-stats"><b class="c-pts" title="Victory points">${b.pts}</b><span title="${nestName(b.nest)}">${NEST_SVG[b.nest]}</span><span class="c-eggcap" title="Holds up to ${b.eggs} eggs">${FOOD_SVG.egg}${b.eggs}</span><span title="${b.len == null ? "Flightless: counts as any wingspan" : `Wingspan ${b.len} cm`}">${wingText(b)}</span></span>
     ${b.power ? `<span class="c-power" style="--pw:${COLORS[pc].bg}"><b>${COLORS[pc].label}:</b> ${powerHTML(b.power)}</span>` : ""}
-    <span class="c-foot">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>${esc(rangeText(b))}</span></span>
+    <span class="c-foot" title="Native to ${rangeText(b)}">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>${esc(rangeText(b))}</span></span>
     ${b.set !== "b" && !placed ? `<span class="c-set">${SETS[b.set]}</span>` : ""}${badges}</${tag}>`;
 }
 const bonusHTML = (id, me, tag = "div", attrs = "", shared = false) => {
   const c = BONUS_BY[id]; if (!c) return "";
   const now = me ? `<span class="now" title="You have ${c.f(me)} so far, which scores ${bonusPoints(c, me)} points">${c.f(me)} → ${bonusPoints(c, me)} pts</span>` : "";
-  return `<${tag} class="bonus" ${attrs}${shared ? ' title="Shared bonus card: every player scores it"' : ""}><b><span>${shared ? "Everyone: " : ""}${esc(c.name)}</span>${now}</b>${esc(c.text)}${c.tiers ? `<em>${c.tiers.map(([n, p]) => `${n}+: ${p} pts`).join(" · ")}</em>` : ""}</${tag}>`;
+  return `<${tag} class="bonus" ${attrs}${shared ? ' title="Shared bonus card: every player scores it"' : ""}><b><span>${shared ? "Everyone: " : ""}${esc(c.name)}</span>${now}</b>${esc(c.text)}${c.tiers ? ` <em>${c.tiers.map(([n, p]) => `${n}+: ${p} pts`).join(" · ")}</em>` : ""}</${tag}>`;
 };
 
 /* ---------- state ---------- */
@@ -112,6 +112,9 @@ function onState(next) {
   lastNudge = n?.id ?? 0;
   const cid = S.chat?.at(-1)?.id ?? 0; if (!first && cid > lastChat && S.chat.at(-1).p !== S.me) sfx("chat"); lastChat = cid;
   const mine = S.phase === "play" && S.prompt && S.prompt.k !== "wait";
+  const promptKey = mine ? S.prompt.k + (S.prompt.hab ?? "") : "";
+  if (viewing != null && (!S.players[viewing] || S.phase === "lobby" || (mine && promptKey !== lastPromptKey))) viewing = null;
+  lastPromptKey = promptKey;
   if (!first && mine && !lastTurnMine) sfx("turn"); lastTurnMine = mine;
   if (!first && S.round !== prevRound && S.round > 1 && S.phase === "play") { sfx("round"); toast(`Round ${S.round}: ${S.cubes} actions each.`); }
   if (!first && S.phase === "over" && prevRound) sfx("fanfare");
@@ -120,11 +123,13 @@ function onState(next) {
   render(); throws.forEach((t) => t()); first = false;
 }
 function render() {
-  if (S.phase === "lobby") { show("lobby"); return renderLobby(); }
+  const had = peekFor;
+  if (S.phase === "lobby") { hidePeek(); show("lobby"); return renderLobby(); }
   show("game");
   renderBar(); renderFeeder(); renderSupply(); renderTray(); renderGoals(); renderMat(); renderHand(); renderPlayers(); renderLog(); renderChat(); renderPrompt();
   if (S.phase === "setup") renderSetup(); else if (setupPick) { setupPick = null; closeModal(); }
   if (S.phase === "over" && !$("#modal").dataset.final) renderFinal();
+  keepPeek(had);
 }
 const me = () => S.players[S.me];
 
@@ -258,24 +263,39 @@ function placing() { const k = P().k; return selected && (k === "act" || k === "
 const onTopOk = (b, h) => b?.power === "wOnTop" && b.hab.includes(h);
 const replaceOk = (b, h) => !!b?.power?.startsWith("wReplace:") && h === { f: "forest", g: "grassland", w: "wetland" }[b.power.split(":")[1]];
 const spaceNote = (row, sp) => [sp.reset && row.reset.toLowerCase(), sp.trades && `${sp.trades > 1 ? "twice: " : ""}${row.trade.toLowerCase()}`].filter(Boolean).join(" · ");
+const viewStrip = (p) => {
+  const keys = S.opts.oceania ? ["w", "s", "f", "b", "m", "n"] : ["w", "s", "f", "b", "m"];
+  return `<div class="view-strip" style="--pc:${p.color}"><b>${esc(p.name)}'s field</b><span title="Score so far, before bonus cards">${p.score} points</span>
+    <span class="vs-food" title="Food in ${esc(p.name)}'s supply">${keys.map((f) => `<span title="${FOOD[f].name}: ${p.food[f] ?? 0}">${FOOD_SVG[f]}${p.food[f] ?? 0}</span>`).join("")}</span>
+    <span title="Cards in their hand">${p.handCount} cards in hand</span><span title="Bonus cards stay hidden until the game ends">${p.bonusCount ?? 0} bonus cards hidden</span>
+    <em>${waitingIdx() === S.me && S.phase === "play" ? "It is your turn. " : ""}Click your name to go back.</em></div>`;
+};
 function renderMat() {
-  const p = me(), pr = P(), canAct = pr.k === "act", mat = matOf(S.opts), sel = placing();
-  $("#mat").innerHTML = HABS.map((h) => {
+  const v = viewing != null && viewing !== S.me && S.players[viewing] ? viewing : null;
+  if (v == null) viewing = null;
+  const own = v == null, owner = own ? S.me : v, p = S.players[owner];
+  const pr = own ? P() : {}, canAct = pr.k === "act", mat = matOf(S.opts), sel = own ? placing() : null;
+  $("#mat").classList.toggle("viewing", !own);
+  $("#mat").innerHTML = (own ? "" : viewStrip(p)) + HABS.map((h) => {
     const row = p.board[h], col = spanOf(row), rowMat = mat[h], space = rowMat.spaces[Math.min(col, 5)];
     const width = sel?.power === "wSideways" ? 2 : 1;
     const eggCost = pr.k !== "playExtra" ? EGG_COST[col] : pr.free || pr.noEgg ? 0 : Math.max(0, EGG_COST[col] - (pr.eggOff ?? 0));
     const selOk = sel && sel.hab.includes(h) && (pr.k !== "playExtra" || !pr.target || pr.target === h) && col + width <= 5 && eggsHeld(p) >= eggCost;
-    const note = spaceNote(rowMat, space);
-    const head = `<button class="row-head ${canAct && !selected ? "live" : ""}" data-act-hab="${h}" style="--pc:${p.color}"><b>${HAB[h].name}</b><span class="rh-act">${HAB[h].action} <em>${space.n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em></span>${note ? `<small>+ ${note}</small>` : ""}<span class="cubes">${"<i></i>".repeat(p.cubes[h])}</span></button>`;
+    const note = spaceNote(rowMat, space), gain = { forest: "food", grassland: "eggs", wetland: "cards" }[h];
+    const ht = own ? "button" : "div", hAttr = own ? `type="button" data-act-hab="${h}"` : "";
+    const hTip = `${HAB[h].name}: ${HAB[h].action.toLowerCase()}, ${space.n} ${space.n === 1 ? gain.replace(/s$/, "") : gain} now${note ? `, then ${note}` : ""}.${own ? (canAct && !selected ? " Click to take this action." : " Birds here fire their brown powers after the action, right to left.") : ""}`;
+    const head = `<${ht} class="row-head ${own && canAct && !selected ? "live" : ""}" ${hAttr} style="--pc:${p.color}" title="${esc(hTip)}"><b>${HAB[h].name}</b><span class="rh-act">${HAB[h].action} <em>${space.n} ${FOOD_SVG[{ forest: "*", grassland: "egg", wetland: "card" }[h]]}</em></span>${note ? `<small>+ ${note}</small>` : ""}<span class="cubes" title="Action cubes used here">${"<i></i>".repeat(p.cubes[h])}</span></${ht}>`;
     const birds = row.map((x, i) => {
-      const live = ((pr.k === "eggs" || pr.k === "layOn") && x.eggs < BIRD[x.id].eggs && (!pr.only || pr.only.some(([a, b]) => a === h && b === i)))
+      const live = own && (((pr.k === "eggs" || pr.k === "layOn") && x.eggs < BIRD[x.id].eggs && (!pr.only || pr.only.some(([a, b]) => a === h && b === i)))
         || (pr.k === "trade" && mat[pr.hab].pay.includes("egg") && x.eggs > 0) || (pr.k === "eggOff" && x.eggs > 0 && !(pr.other && pr.hab === h && pr.i === i))
-        || (pr.k === "repeat" && pr.hab === h && pr.opts.includes(i)) || (pr.k === "bird" && pr.only.some(([a, b]) => a === h && b === i)) || onTopOk(sel, h) || replaceOk(sel, h);
-      return `<div class="slot" style="grid-column:span ${x.wide ? 2 : 1}">${cardHTML(x.id, { tag: "button", cls: live ? "live" : "", attrs: `data-bird="${h}:${i}"`, placed: x })}</div>`;
+        || (pr.k === "repeat" && pr.hab === h && pr.opts.includes(i)) || (pr.k === "bird" && pr.only.some(([a, b]) => a === h && b === i)) || onTopOk(sel, h) || replaceOk(sel, h));
+      const face = own ? { tag: "button", cls: live ? "live" : "", attrs: `data-bird="${h}:${i}"` } : { tag: "div" };
+      return `<div class="slot" style="grid-column:span ${x.wide ? 2 : 1}">${cardHTML(x.id, { ...face, placed: x, at: `${owner}:${h}:${i}` })}</div>`;
     });
     const empty = Array.from({ length: 5 - col }, (_, k) => {
       const at = col + k, next = rowMat.spaces[at + 1], open = k === 0 && selOk, marks = (next.reset ? "↻" : "") + "+".repeat(next.trades);
-      return `<div class="slot ${open ? "open" : ""}" ${open ? `data-slot="${h}" role="button" tabindex="0"` : ""} title="${esc(spaceNote(rowMat, next) || "No upgrade")}"><span class="slot-cost">${EGG_COST[at] ? `${EGG_COST[at]}×${FOOD_SVG.egg}` : ""}</span><span class="slot-gain">+${next.n}</span>${marks ? `<span class="slot-mark">${marks}</span>` : ""}</div>`;
+      const tip = `${EGG_COST[at] ? `Playing a bird here costs ${EGG_COST[at]} egg${EGG_COST[at] > 1 ? "s" : ""}.` : "Playing a bird here costs no eggs."} Once filled, the ${HAB[h].action.toLowerCase()} action gives ${next.n}${spaceNote(rowMat, next) ? `, with an upgrade: ${spaceNote(rowMat, next)}` : ""}.`;
+      return `<div class="slot ${open ? "open" : ""}" ${open ? `data-slot="${h}" role="button" tabindex="0"` : ""} title="${esc(tip)}"><span class="slot-cost">${EGG_COST[at] ? `${EGG_COST[at]}×${FOOD_SVG.egg}` : ""}</span><span class="slot-gain">+${next.n}</span>${marks ? `<span class="slot-mark">${marks}</span>` : ""}</div>`;
     });
     return `<section class="row row-${h}"><div style="display:contents">${head}</div><div class="slots">${birds.join("")}${empty.join("")}</div></section>`;
   }).join("");
@@ -294,7 +314,7 @@ function renderPlayers() {
   const w = waitingIdx();
   $("#players").innerHTML = S.players.map((p, i) => {
     const birds = HABS.reduce((a, h) => a + p.board[h].length, 0), eggs = HABS.reduce((a, h) => a + p.board[h].reduce((x, y) => x + y.eggs, 0), 0), fd = Object.values(p.food).reduce((a, n) => a + n, 0);
-    return `<button type="button" class="pl ${i === w ? "turn" : ""} ${p.online ? "" : "off"} ${i === S.me ? "me" : ""}" style="--pc:${p.color}" data-view="${i}" title="${i === S.me ? "Your board" : `Click to see ${esc(p.name)}'s board`}${i === w ? ". It is their move." : ""}">
+    return `<button type="button" class="pl ${i === w ? "turn" : ""} ${p.online ? "" : "off"} ${i === S.me ? "me" : ""} ${i === viewing ? "viewed" : ""}" style="--pc:${p.color}" data-view="${i}" aria-pressed="${i === (viewing ?? S.me)}" title="${i === S.me ? (viewing != null ? "Back to your board" : "Your board") : i === viewing ? `Showing ${esc(p.name)}'s board. Click to go back to yours` : `Click to see ${esc(p.name)}'s board`}${i === w ? ". It is their move." : ""}">
     <b>${i === S.me ? "You" : esc(p.name)}</b><span class="sc" title="Score so far, before bonus cards">${p.score} pts</span>
     <small><span title="Birds on the table">${birds} birds</span> · <span title="Eggs on the table">${eggs} eggs</span> · <span title="Cards in hand">${p.handCount} cards</span> · <span title="Food in supply">${fd} food</span>${S.phase === "play" ? ` · <span title="Actions left this round">${S.cubes - p.used} left</span>` : ""}</small></button>`;
   }).join("");
@@ -372,8 +392,8 @@ $("#stage").addEventListener("click", (e) => {
   if (d.act === "unselect") { selected = null; return render(); }
   if (d.act === "cachefirst") { cacheFirst = !cacheFirst; return render(); }
   if (d.cfood) { const [h, i] = d.from.split(":"), from = [h, +i]; return send(pr.k === "trade" ? { type: "trade", food: d.cfood, from } : { type: "food", f: d.cfood, from }); }
-  if (d.offer) { selected = selected === d.offer ? null : d.offer; sfx("pick"); return render(); }
-  if (d.view != null) return +d.view === S.me ? null : viewBoard(+d.view);
+  if (d.offer) { selected = selected === d.offer ? null : d.offer; viewing = null; sfx("pick"); return render(); }
+  if (d.view != null) { const i = +d.view; viewing = i === S.me || i === viewing ? null : i; hidePeek(); return render(); }
   if (d.tab) return setTab(d.tab);
   if (t.id === "rulesBtn") return openModal(rulesHTML());
   if (t.id === "soundBtn") { toggleSound(); return syncSound(); }
@@ -384,9 +404,9 @@ $("#stage").addEventListener("click", (e) => {
   if (d.tray != null && pr.k === "playExtra" && pr.from === "tray" && d.tray !== "deck") {
     const id = S.tray[+d.tray]; if (!canPlay(me(), id)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
     if (pr.target) return send({ type: "play", bird: id, ...playWith() });
-    selected = selected === id ? null : id; sfx("pick"); return render();
+    selected = selected === id ? null : id; viewing = null; sfx("pick"); return render();
   }
-  if (d.tray != null) return (pr.k === "cards" || pr.k === "trayPick") && send({ type: "draw", from: d.tray === "deck" ? "deck" : +d.tray });
+  if (d.tray != null) return pr.k === "cards" || pr.k === "trayPick" ? send({ type: "draw", from: d.tray === "deck" ? "deck" : +d.tray }) : tapPeek(t);
   if (d.food) return foodLive(d.food) && send(pr.k === "trade" ? { type: "trade", food: d.food } : { type: "food", f: d.food });
   if (d.actHab) { if (pr.k !== "act") return; if (selected) return; sfx("pick"); return send({ type: "action", hab: d.actHab }); }
   if (d.slot) { if (placing()) { send({ type: "play", bird: selected, hab: d.slot, ...playWith() }); selected = null; sfx("flip"); } return; }
@@ -397,20 +417,20 @@ $("#stage").addEventListener("click", (e) => {
     if (pr.k === "eggs" || pr.k === "layOn" || pr.k === "eggOff" || pr.k === "bird") return send({ type: "egg", hab: h, i: +i });
     if (pr.k === "trade") return send({ type: "trade", hab: h, i: +i });
     if (pr.k === "repeat") return send({ type: "bird", i: +i });
-    return peek(BIRD[me().board[h][+i].id]);
+    return tapPeek(t);
   }
   if (d.hand) {
     const id = d.hand;
     if (pr.k === "tuck") return send({ type: "tuck", card: id });
     if (pr.k === "card") return send({ type: "card", card: id });
     if (pr.k === "trade") return send({ type: "trade", card: id });
-    if (pr.k === "playExtra" && (pr.from || pr.cards)) return peek(BIRD[id]);
+    if (pr.k === "playExtra" && (pr.from || pr.cards)) return tapPeek(t);
     if (pr.k === "playExtra" && pr.target) return send({ type: "play", bird: id, ...playWith() });
     if (pr.k === "act" || pr.k === "playExtra") {
       if (!canPlay(me(), id)) return toast(`Not enough food for ${esc(BIRD[id].name)}.`, "bad");
-      selected = selected === id ? null : id; sfx("pick"); return render();
+      selected = selected === id ? null : id; viewing = null; sfx("pick"); return render();
     }
-    return peek(BIRD[id]);
+    return tapPeek(t);
   }
 });
 // Extra fields for a play message: whether cached food should be spent before food from the supply.
@@ -438,11 +458,83 @@ $("#modal").addEventListener("click", (e) => {
   }
 });
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden && $("#modal").dataset.kind !== "setup") closeModal(); });
-function peek(b) { openModal(`<div style="display:grid;grid-template-columns:260px 1fr;gap:18px;align-items:start"><div class="pick-grid">${cardHTML(b.id, { cls: "" }).replace('class="card ', 'style="width:260px;height:340px" class="card ')}</div><div><h2>${esc(b.name)}</h2><p><i>${esc(b.latin)}</i></p><p>Lives in: ${b.hab.map((h) => HAB[h].name).join(", ")}. ${NEST[b.nest]}${["none", "any"].includes(b.nest) ? "" : " nest"}, up to ${b.eggs} eggs. Wingspan ${wingText(b)}. ${b.pts} points.${b.hunter ? " Hunter." : ""}${b.flock ? " Flocking." : ""}</p><p>Native to ${esc(rangeText(b))}.</p>${b.power ? `<p><b>${COLORS[b.color].label}:</b> ${powerHTML(b.power)}</p>` : "<p>No power.</p>"}<div class="modal-foot"><button class="btn" data-act="close">Close</button></div></div></div>`); }
-function viewBoard(i) {
-  const p = S.players[i];
-  openModal(`<h2>${esc(p.name)}'s field</h2><p class="sub">${p.score} points showing · ${p.handCount} cards in hand · bonus cards hidden</p><div class="board-view">${HABS.map((h) => `<div class="brow" style="--w:${HAB[h].color}"><div class="bh">${HAB[h].name}</div>${p.board[h].map((x) => `<div class="slot" style="grid-column:span ${x.wide ? 2 : 1}">${cardHTML(x.id, { placed: x })}</div>`).join("")}${'<div class="slot"></div>'.repeat(5 - spanOf(p.board[h]))}</div>`).join("")}</div><div class="modal-foot"><button class="btn" data-act="close">Close</button></div>`);
+/* ---------- hover preview and tooltips ---------- */
+// One shared preview shows any card in full (all text, no clamps) beside the card under the pointer. Tooltips are instant
+// replacements for the slow native title: the first hover moves `title` into `data-tip`.
+const hoverOK = matchMedia("(hover: hover)"), touchOnly = matchMedia("(hover: none)");
+const peekEl = $("#peek"), tipEl = $("#tip");
+let peekFor = null, tipFor = null, lastXY = [0, 0];
+const placedAt = (at) => { const [o, h, i] = at.split(":"); return S?.players[+o]?.board[h]?.[+i] ?? null; };
+function peekHTML(id, placed) {
+  const b = BIRD[id], c = COLORS[b.color];
+  const tags = [SETS[b.set] + " set", b.hunter && "Hunter: its power hunts for a bird", b.flock && "Flocking"].filter(Boolean);
+  return `<div class="pk-card" style="--pw:${c?.bg ?? "#b9b1a0"}">
+    <div class="pk-top"><span class="pk-habs">${b.hab.map((h) => `<span><i class="hb hb-${h}"></i>${HAB[h].name}</span>`).join("")}</span><span class="pk-cost">Food: ${b.cost.length ? b.cost.map((k) => `${FOOD_SVG[k]}${FOOD[k].name}`).join(b.alt ? " or " : ", ") : "none"}</span></div>
+    <div class="pk-name">${esc(b.name)}</div><div class="pk-latin">${esc(b.latin)}</div>
+    <div class="pk-art"><img alt="" src="${art(id)}"></div>
+    <div class="pk-stats"><b class="pk-pts">${b.pts}<small>points</small></b><span>${NEST_SVG[b.nest]} ${nestName(b.nest)}</span><span>${FOOD_SVG.egg} Holds up to ${b.eggs} egg${b.eggs === 1 ? "" : "s"}</span><span>${b.len == null ? "Flightless: counts as any wingspan" : `Wingspan ${b.len} cm`}</span></div>
+    ${b.power ? `<div class="pk-power"><b>${c.label}</b>${powerHTML(b.power)}</div>` : '<div class="pk-power none">No power</div>'}
+    <div class="pk-foot">${rangeSVG(b.range, `Native to ${rangeText(b)}`)}<span>Native to ${esc(rangeText(b))}</span></div>
+    <div class="pk-tags">${tags.map((t) => `<span>${t}</span>`).join("")}</div>
+    ${placed ? `<div class="pk-state"><span>${placed.eggs} of ${b.eggs} eggs</span>${placed.cache ? `<span>${placed.cache} cached food</span>` : ""}${placed.tuck ? `<span>${placed.tuck} tucked cards</span>` : ""}</div>` : ""}</div>`;
 }
+// Puts a popup beside `r`, on the first listed side with room, clamped inside the window. The stage is scaled by --k, so popups are too.
+function placePop(el, r, sides) {
+  const k = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--k")) || 1, g = 8, vw = innerWidth, vh = innerHeight;
+  el.style.transform = `scale(${k})`;
+  const w = el.offsetWidth * k, h = el.offsetHeight * k;
+  const room = { right: r.right + g + w <= vw - 4, left: r.left - g - w >= 4, below: r.bottom + g + h <= vh - 4, above: r.top - g - h >= 4 };
+  const side = sides.find((x) => room[x]) ?? sides[0];
+  const mid = (a, b) => a + b / 2;
+  let x = side === "right" ? r.right + g : side === "left" ? r.left - g - w : mid(r.left, r.width) - w / 2;
+  let y = side === "below" ? r.bottom + g : side === "above" ? r.top - g - h : mid(r.top, r.height) - h / 2;
+  x = Math.min(Math.max(4, x), Math.max(4, vw - w - 4)); y = Math.min(Math.max(4, y), Math.max(4, vh - h - 4));
+  el.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+}
+function showPeek(card) {
+  const at = card.dataset.at, r = card.getBoundingClientRect();
+  peekEl.innerHTML = peekHTML(card.dataset.card, at ? placedAt(at) : null); peekEl.classList.add("on"); peekFor = card; hideTip();
+  const sides = card.closest("#hand") ? ["above", "right", "left"] : card.closest("#tray") ? ["below", "left", "right"] : card.closest("#mat") ? (r.left + r.width / 2 < innerWidth * 0.55 ? ["right", "left", "below"] : ["left", "right", "below"]) : ["right", "left", "below", "above"];
+  placePop(peekEl, r, sides);
+}
+function hidePeek() { peekFor = null; peekEl.classList.remove("on"); }
+function hideTip() { tipFor = null; tipEl.classList.remove("on"); }
+function tapPeek(el) { if (touchOnly.matches && el?.dataset?.card) showPeek(el); }
+function tipOver(target) {
+  const el = target.closest?.("[title], [data-tip]");
+  if (el === tipFor) return;
+  tipFor = el;
+  if (el?.title) { if (!el.getAttribute("aria-label") && !el.textContent.trim()) el.setAttribute("aria-label", el.title); el.dataset.tip = el.title; el.removeAttribute("title"); }
+  if (!el || !hoverOK.matches || el.closest("[data-card]") || !el.dataset.tip) return tipEl.classList.remove("on");
+  tipEl.textContent = el.dataset.tip; tipEl.classList.add("on"); placePop(tipEl, el.getBoundingClientRect(), ["below", "above", "right", "left"]);
+}
+document.addEventListener("mouseover", (e) => {
+  lastXY = [e.clientX, e.clientY];
+  if (!hoverOK.matches) return;
+  const c = e.target.closest?.("[data-card]");
+  if (c !== peekFor) c ? showPeek(c) : hidePeek();
+  tipOver(e.target);
+});
+document.addEventListener("mousemove", (e) => { lastXY = [e.clientX, e.clientY]; });
+document.addEventListener("mouseleave", () => { hidePeek(); hideTip(); });
+document.addEventListener("focusin", (e) => { const c = e.target.closest?.("[data-card]"); if (c && c.matches(":focus-visible")) showPeek(c); });
+document.addEventListener("focusout", (e) => { if (e.target.closest?.("[data-card]") === peekFor) hidePeek(); });
+document.addEventListener("click", () => { hideTip(); if (!touchOnly.matches || peekFor) hidePeek(); }, true);
+addEventListener("scroll", () => { hidePeek(); hideTip(); }, true);
+addEventListener("keydown", (e) => { if (e.key === "Escape") hidePeek(); });
+// A re-render replaces the cards. If the pointer is still over one, show it again for the new element.
+function keepPeek(had) {
+  if (!had || had.isConnected) return;
+  hidePeek();
+  if (!hoverOK.matches) return;
+  const c = document.elementFromPoint(...lastXY)?.closest?.("[data-card]"); if (c) showPeek(c);
+}
+// The hand only scrolls sideways, so the mouse wheel's up and down motion moves it along.
+$("#hand").addEventListener("wheel", (e) => {
+  const h = e.currentTarget; if (h.scrollWidth <= h.clientWidth) return;
+  const d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  h.scrollLeft += e.deltaMode === 1 ? d * 16 : e.deltaMode === 2 ? d * h.clientWidth : d; e.preventDefault();
+}, { passive: false });
 function renderFinal() {
   $("#modal").dataset.final = "1";
   const rows = S.players.map((p, i) => ({ p, i, t: S.final[i] })).sort((a, b) => b.t.total - a.t.total);
