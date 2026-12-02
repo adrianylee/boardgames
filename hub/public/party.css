@@ -18,7 +18,10 @@
 .fit-note { margin:8px 0 0; padding:8px 12px; border-radius:12px; background:var(--mat); font-size:14px; line-height:1.45; }
 .fit-note.warn { background:color-mix(in srgb, #c0392b 14%, var(--card)); color:var(--ink); border:1px solid color-mix(in srgb, #c0392b 40%, transparent); }
 .board-title { font-family:Fraunces,serif; font-size:24px; font-weight:600; margin:34px 0 10px; }
-.mode-head { margin:18px 0 6px; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.rankings-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; margin:34px 0 10px; }
+.rankings-head .board-title { margin:0; }
+.mode-tabs { display:flex; flex-wrap:wrap; gap:6px; }
+.mode-tabs [aria-pressed=true] { background:var(--ink); border-color:var(--ink); color:var(--card); }
 .board { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; font-size:15px; }
 .board th { text-align:left; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); font-weight:600; padding:10px 14px; background:var(--mat); }
 .board td { padding:10px 14px; border-top:1px solid var(--line); font-variant-numeric: tabular-nums; }

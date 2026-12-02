@@ -158,9 +158,13 @@ async function routes(req, env, url) {
       if (live) await party(env, live.party).fetch("https://party/table", { method: "POST", body: JSON.stringify({ match: t.match, table: t.table }) });
       return json({ ok: true });
     }
-    const result = parseResult(t.result);
     const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
     if (!match || match.status !== "live" || match.game !== t.game) return json({ error: "Match is closed." }, 409);
+    // Drain old Tiny Towns solo reports from the table outbox. They did not distinguish completion from abandonment.
+    const raw = t.result;
+    if (t.game === "tiny-towns" && raw?.kind === "versus" && raw.mode == null && raw.sides?.length === 1 && raw.sides[0]?.players?.length === 1)
+      return json({ ok: true, counted: 0 });
+    const result = parseResult(raw);
     const { results: seats } = await env.DB.prepare("SELECT seat, user_id, name FROM match_players WHERE match_id = ?").bind(t.match).all();
     const roster = new Map(seats.map((s) => [s.seat, s.user_id])), rows = outcomes(result, roster);
     const extra = statRows(t.result.stats, roster, new Set(rows.map((r) => r.userId)), GAMES.get(t.game)?.stats);
@@ -171,7 +175,7 @@ async function routes(req, env, url) {
     ]);
     // History keeps every finished game for every signed-in player, counted for rankings or not.
     const seatsOut = seatOutcomes(result), bots = [...seatsOut.keys()].filter((id) => !roster.has(id)).length, won = winnerSeats(result), winners = JSON.stringify(won), tableSeats = JSON.stringify([...seatsOut.keys()]);
-    const unit = result.kind === "coop" ? result.unit : result.kind === "solo" ? "seconds" : null;
+    const unit = result.unit ?? null;
     const mine = seats.filter((s) => s.user_id && seatsOut.has(s.seat));
     if (mine.length) await env.DB.batch(mine.map((s) => { const o = seatsOut.get(s.seat); return env.DB.prepare("INSERT OR IGNORE INTO history (match_id, seq, user_id, game, mode, kind, at, won, place, last, score, unit, bots, seats, winners) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").bind(t.match, t.seq, s.user_id, t.game, result.mode, result.kind, now, o.won ? 1 : 0, o.place, o.last ? 1 : 0, o.score, unit, bots, tableSeats, winners); }));
     await party(env, match.party).fetch("https://party/finished", { method: "POST", body: JSON.stringify({ match: t.match, seq: t.seq, winners: won, bots }) });
@@ -239,7 +243,7 @@ async function routes(req, env, url) {
     for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
     const defs = GAMES.get(game)?.stats;
     const extras = defs ? foldStats((await env.DB.prepare("SELECT COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
-    return json({ rows: rank(boards), extras });
+    return json({ rows: rank(boards, GAMES.get(game)), extras });
   }
   return json({ error: "Not found" }, 404);
 }

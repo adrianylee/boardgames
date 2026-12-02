@@ -106,6 +106,20 @@ test("every lobby game's banner colour matches its own page", async () => {
   for (const g of games) assert.equal(g.theme, themeOf(g), `${g.id}: rerun node scripts/theme-colors.mjs`);
 });
 
+test("each game has the requested mode leaderboards", () => {
+  const boards = {
+    wavelength: ["versus", "coop"],
+    "wits-and-wagers": ["standard", "pvp"],
+    "spot-it": ["standard", "time-trial"],
+    "shadows-in-the-forest": ["team", "solo", "board"],
+    "last-call": ["cards", "dice", "gilded-bid"],
+    "tiny-towns": ["standard", "solo"],
+    porkerface: ["pepper", "pest", "hs"],
+  };
+  for (const [id, modes] of Object.entries(boards))
+    assert.deepEqual(games.find((g) => g.id === id).boards.map((b) => b.id), modes, id);
+});
+
 test("each game's leaderboards are well formed", () => {
   for (const g of games.filter((x) => x.boards)) {
     const ids = g.boards.map((b) => b.id), modes = g.boards.flatMap((b) => b.modes);

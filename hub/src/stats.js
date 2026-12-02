@@ -11,24 +11,27 @@ export function parseResult(r) {
     return { kind: "versus", mode, sides: r.sides.map((s) => ({ players: s.players, place: s.place })), scores: numbers(r.scores) };
   if (r?.kind === "coop" && ids(r.players) && typeof r.success === "boolean")
     return { kind: "coop", mode, players: r.players, success: r.success, reached: Math.max(0, Math.round(Number(r.reached) || 0)), unit: String(r.unit ?? "points").slice(0, 20), goal: Number(r.goal) || 0, of: Number(r.of) || 0 };
-  if (r?.kind === "solo" && ids(r.players) && r.players.length === 1 && Number.isFinite(r.seconds) && r.seconds >= 0)
-    return { kind: "solo", mode, players: r.players, seconds: Math.round(r.seconds * 10) / 10 };
+  if (r?.kind === "solo" && ids(r.players) && r.players.length === 1) {
+    if (Number.isFinite(r.seconds) && r.seconds >= 0)
+      return { kind: "solo", mode, players: r.players, score: Math.round(r.seconds * 10) / 10, unit: "seconds" };
+    if (Number.isFinite(r.score)) return { kind: "solo", mode, players: r.players, score: r.score, unit: "points" };
+  }
   throw Error("Malformed result.");
 }
 
 // roster: Map of seat id -> account id (null for a guest). Returns one { userId, won, score, unit } per account that
 // counts. score is the team's progress in a co-op game, the player's final money or points in a versus game that
-// reports them, and the time in a solo run.
+// reports them, and the score or time in a solo run.
 // A game with any bot in it never counts, whether the bot came from the hub lobby or was added at the table.
 // Versus: a seat counts only if at least one person (account or guest) sits on another side. First place, shared or
-// not, is a win. Co-op: counts when at least two people played together. Solo: a timed run counts for its one player.
+// not, is a win. Co-op: counts when at least two people played together. Solo: a completed run counts as a win for its one player.
 export function outcomes(result, roster) {
   const person = (id) => roster.has(id);
   const seats = result.kind === "versus" ? result.sides.flatMap((s) => s.players) : result.players;
   if (!seats.every(person)) return [];
   if (result.kind === "solo") {
     const userId = roster.get(result.players[0]);
-    return userId ? [{ userId, won: true, score: result.seconds, unit: "seconds" }] : [];
+    return userId ? [{ userId, won: true, score: result.score, unit: result.unit }] : [];
   }
   if (result.kind === "coop") {
     const people = result.players.filter(person);
@@ -54,8 +57,7 @@ export function scoreDef(game, mode) {
 // player's own reset, for resettable totals).
 export function pickBest(row, def) {
   if (row.kind === "coop") return row.high;
-  if (row.kind === "solo") return row.low;
-  if (!def) return null;
+  if (!def) return row.kind === "solo" && row.unit === "seconds" ? row.low : null;
   return { max: row.high, min: row.low, sum: row.since ?? 0 }[def.agg] ?? null;
 }
 
@@ -71,12 +73,26 @@ export function boardQuery(game, { scope, userId, since } = {}) {
   };
 }
 
-// Leaderboard order. Versus: win rate, then games played. Co-op: furthest reached, then games played. Solo: fastest.
-export function rank(rows) {
-  const key = (r) => (r.kind === "coop" ? [r.best ?? 0, r.played] : r.kind === "solo" ? [-(r.best ?? Infinity), r.played] : [r.played ? r.wins / r.played : 0, r.played]);
-  return [...rows].sort((a, b) => {
-    const [x1, x2] = key(a), [y1, y2] = key(b);
-    return y1 - x1 || y2 - x2 || String(a.username ?? "").localeCompare(String(b.username ?? ""));
+// Places are local to a mode. Names order tied rows without breaking the tie.
+export function rank(rows, game) {
+  const modes = Map.groupBy(rows, (row) => row.mode);
+  return [...modes].flatMap(([mode, board]) => {
+    const def = scoreDef(game, mode);
+    const lowerIsBetter = def?.agg === "min" || def?.lowerIsBetter || board[0].unit === "seconds";
+    const compare = (a, b) => {
+      const record = b.wins * (a.played || 1) - a.wins * (b.played || 1)
+        || b.wins - a.wins || b.played - a.played;
+      if (record || a.best === b.best) return record;
+      if (a.best == null) return 1;
+      if (b.best == null) return -1;
+      return lowerIsBetter ? a.best - b.best : b.best - a.best;
+    };
+    board.sort((a, b) => compare(a, b) || a.username.localeCompare(b.username));
+    let place = 0;
+    return board.map((row, i) => {
+      if (i === 0 || compare(board[i - 1], row) !== 0) place = i + 1;
+      return { ...row, place };
+    });
   });
 }
 
@@ -138,7 +154,7 @@ export function seatOutcomes(result) {
     const worst = Math.max(...result.sides.map((s) => s.place));
     for (const s of result.sides) for (const id of s.players) out.set(id, { won: s.place === 1, place: s.place, last: worst > 1 && s.place === worst, score: result.scores?.[id] ?? null });
   } else if (result.kind === "coop") for (const id of result.players) out.set(id, { won: result.success, place: null, last: false, score: result.reached });
-  else for (const id of result.players) out.set(id, { won: true, place: null, last: false, score: result.seconds });
+  else for (const id of result.players) out.set(id, { won: true, place: null, last: false, score: result.score });
   return out;
 }
 

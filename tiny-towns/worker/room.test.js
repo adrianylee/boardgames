@@ -312,9 +312,15 @@ const playOut = s => {
 
 test('a table of bots plays whole games to the end, at every size and with the optional rules', () => {
   for (const [levels, opts] of [[['hard'], {}], [['hard', 'normal'], {}], [['hard', 'normal', 'hard', 'normal', 'hard', 'normal'], { fortune: true, monuments: true }]]) {
-    const r = playOut(botTable(levels, opts));
-    assert.equal(r.sides.length, levels.length);
-    assert.ok(r.sides.some(side => side.place === 1));
+    const room = botTable(levels, opts);
+    const r = playOut(room);
+    if (levels.length === 1) {
+      assert.deepEqual(r, { kind: 'solo', mode: 'solo', players: ['host'], score: room.game.result.scores.host.total });
+    } else {
+      assert.equal(r.kind, 'versus');
+      assert.equal(r.sides.length, levels.length);
+      assert.ok(r.sides.some(side => side.place === 1));
+    }
   }
 });
 

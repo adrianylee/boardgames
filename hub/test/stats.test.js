@@ -55,14 +55,27 @@ test("Just One succeeds at 8 of 13 cards", () => {
   assert.deepEqual([8, 7].map((score) => justOne({ phase: "over", score, players }).success), [true, false]);
 });
 
-test("co-op boards rank by furthest reached, then games played", () => {
-  const rows = [{ username: "a", kind: "coop", played: 9, wins: 0, best: 5 }, { username: "b", kind: "coop", played: 2, wins: 0, best: 8 }, { username: "c", kind: "coop", played: 4, wins: 0, best: 5 }];
-  assert.deepEqual(rank(rows).map((r) => r.username), ["b", "a", "c"]);
-});
-
-test("versus boards rank by win rate, then games played", () => {
-  const rows = [{ username: "a", kind: "versus", played: 4, wins: 2 }, { username: "b", kind: "versus", played: 1, wins: 1 }, { username: "c", kind: "versus", played: 8, wins: 4 }];
-  assert.deepEqual(rank(rows).map((r) => r.username), ["b", "c", "a"]);
+test("each board ranks by win rate, wins, games played and score, with shared places", () => {
+  const record = (username, wins, played, best, mode = "coop") => ({ username, mode, wins, played, best });
+  const rows = [
+    record("Most wins", 12, 20, 100),
+    record("Tie B", 7, 10, 10),
+    record("Tie A", 7, 10, 10),
+    record("Best score", 7, 10, 11),
+    record("More wins at the same rate", 14, 20, 9),
+    record("Higher rate", 2, 2, 0),
+    record("One loss", 0, 1, 500),
+    record("Two losses", 0, 2, 10),
+    record("Low score", 7, 10, -10),
+    record("No score", 7, 10, null),
+    record("Other mode", 0, 1, 0, "versus"),
+  ];
+  const placed = rank(rows).map(({ username, place }) => [username, place]);
+  assert.deepEqual(placed, [
+    ["Higher rate", 1], ["More wins at the same rate", 2], ["Best score", 3],
+    ["Tie A", 4], ["Tie B", 4], ["Low score", 6], ["No score", 7], ["Most wins", 8],
+    ["Two losses", 9], ["One loss", 10], ["Other mode", 1],
+  ]);
 });
 
 test("each team member on the winning side gets a win", () => {
@@ -101,15 +114,24 @@ test("each board shows the figure its game declares: best, lowest, a running tot
   assert.equal(pickBest(row, { agg: "sum" }), 40, "Cactus lifetime points count only since the player's reset");
   assert.equal(pickBest(row, null), null);
   assert.equal(pickBest({ kind: "coop", high: 7, low: 1 }, null), 7);
-  assert.equal(pickBest({ kind: "solo", high: 99, low: 61.2 }, null), 61.2);
+  assert.equal(pickBest({ kind: "solo", unit: "seconds", high: 99, low: 61.2 }, null), 61.2);
+  assert.equal(pickBest({ kind: "solo", unit: "points", high: 20, low: -2 }, { agg: "max" }), 20);
   const spot = { scoreModes: { "time-trial": { agg: "min" } } };
   assert.equal(scoreDef(spot, "time-trial").agg, "min");
   assert.equal(scoreDef(spot, "tower"), null);
 });
 
-test("solo boards rank the fastest time first", () => {
-  const rows = [{ username: "a", kind: "solo", played: 5, best: 90 }, { username: "b", kind: "solo", played: 1, best: 62.5 }];
-  assert.deepEqual(rank(rows).map((r) => r.username), ["b", "a"]);
+test("a completed scored solo run counts as a win and preserves a negative score", () => {
+  const solo = parseResult({ kind: "solo", mode: "solo", players: ["a"], score: -6 });
+  assert.deepEqual(outcomes(solo, roster({ a: "u1" })), [{ userId: "u1", won: true, score: -6, unit: "points" }]);
+  assert.equal(seatOutcomes(solo).get("a").score, -6);
+  assert.deepEqual(winnerSeats(solo), ["a"]);
+});
+
+test("time trials rank by runs first and faster time breaks equal records", () => {
+  const runner = (username, runs, best) => ({ username, kind: "solo", mode: "time-trial", unit: "seconds", played: runs, wins: runs, best });
+  const rows = [runner("Fast", 1, 30), runner("Slow", 2, 90), runner("Faster", 2, 60)];
+  assert.deepEqual(rank(rows).map((r) => r.username), ["Faster", "Slow", "Fast"]);
 });
 
 const twoBoards = { boards: [{ id: "standard", label: "Classic", modes: ["standard"] }, { id: "solo", label: "Time trial", modes: ["time-trial"] }] };
@@ -145,5 +167,5 @@ test("each seat gets its own place, dead last and score; winners are seats, neve
   assert.deepEqual(winnerSeats({ kind: "versus", sides: [{ players: ["a"], place: 1 }, { players: ["b"], place: 1 }] }), ["a", "b"], "a shared first place names both");
   assert.deepEqual(seatOutcomes({ kind: "coop", players: ["a", "b"], success: false, reached: 4, unit: "rounds" }).get("a"), { won: false, place: null, last: false, score: 4 });
   assert.deepEqual(winnerSeats({ kind: "coop", players: ["a", "b"], success: false }), [], "nobody wins a lost co-op game");
-  assert.deepEqual(seatOutcomes({ kind: "solo", players: ["a"], seconds: 42.5 }).get("a").score, 42.5);
+  assert.deepEqual(seatOutcomes(parseResult({ kind: "solo", players: ["a"], seconds: 42.5 })).get("a").score, 42.5);
 });

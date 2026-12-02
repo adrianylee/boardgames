@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, applyAction, getLegalActions, getPlayerView, projectScores, assertInvariants } from '../src/engine.js';
+import { createGame, applyAction, getLegalActions, getPlayerView, projectScores, assertInvariants, removePlayer, result } from '../src/engine.js';
 import { scoreTown, feeding } from '../src/scoring.js';
 import { orientations, findMatches } from '../src/patterns.js';
 import { BUILDINGS, MONUMENTS, CARDS, LETTERS, RESOURCES } from '../src/content.js';
@@ -664,6 +664,17 @@ test('Solo: a finished game reports the skill level from the chart', () => {
   for (const [total, skill] of [[38, 'Master Architect'], [37, 'Town Planner'], [32, 'Town Planner'], [31, 'Engineer'], [25, 'Engineer'], [24, 'Carpenter'], [18, 'Carpenter'], [17, "Builder's Apprentice"], [10, "Builder's Apprentice"], [9, 'Aspiring Architect']]) {
     assert.equal(skillFor(total), skill);
   }
+});
+
+test('Solo: reports the final score only when the player completes the game', () => {
+  const inProgress = createGame({ players: ['solo'], seed: 2 });
+  assert.equal(result(inProgress), null);
+  assert.equal(result(removePlayer(inProgress, 'solo')), null);
+
+  const finished = simulate({ players: ['solo'], seed: 2 }, 5);
+  assert.deepEqual(result(finished), {
+    kind: 'solo', mode: 'solo', players: ['solo'], score: finished.result.scores.solo.total,
+  });
 });
 
 test('Solo: a coin changes the chosen card to another resource', () => {

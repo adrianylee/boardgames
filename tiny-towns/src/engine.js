@@ -1016,6 +1016,11 @@ export function assertInvariants(state) {
 // Party stats: every town is its own side, in the engine's final ranking (seats that left rank last); the winners share 1st.
 export function result(s) {
   if (s?.phase !== 'ended') return null;
+  if (s.config.variant === 'solo') {
+    const [id] = s.order;
+    if (s.players[id].status === 'left') return null;
+    return { kind: 'solo', mode: 'solo', players: [id], score: s.result.scores[id].total };
+  }
   const { ranking, winners } = s.result;
   return { kind: 'versus', mode: null, sides: ranking.map((id, i) => ({ players: [id], place: winners.includes(id) ? 1 : i + 1 })), scores: Object.fromEntries(ranking.map(id => [id, s.result.scores[id].total])) };
 }

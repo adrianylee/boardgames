@@ -32,12 +32,13 @@ The steps from a new game folder to a game people can start from a lobby. `hub/t
 ```js
 { kind: "versus", mode: null, sides: [{ players: [seatId], place: 1 }, ...] }   // place 1 wins; ties share a place
 { kind: "coop", mode: null, players: [seatId], success: true, reached: 9, goal: 8, of: 12 }
-{ kind: "solo", mode, players: [seatId], seconds }                              // a timed run, ranked fastest first
+{ kind: "solo", mode, players: [seatId], seconds }                              // timed run
+{ kind: "solo", mode, players: [seatId], score }                                // scored run
 ```
 
 A versus report may add `scores: { [seatId]: number }`, each player's final money or points. The game's `score` setting in `games.json` says how boards show it: `max` for best money, `min` for lowest score, `sum` for a running total such as Cactus lifetime points, which players can reset.
 
-`mode` names a variant (`null` is the standard game). A game lists the modes that get their own leaderboard as `boards` in `games.json`, and any other mode folds into its main board. A seat that is not on the lobby roster is a bot. A versus game counts for a player only if a person sits on another side, and a co-op game counts when at least two people played.
+`mode` names a variant (`null` is the standard game). A game lists the modes that get their own leaderboard as `boards` in `games.json`, and any other mode folds into its main board. A seat that is not on the lobby roster is a bot. A versus game counts for a player only if a person sits on another side, and a co-op game counts when at least two people played. A completed solo run counts as a win.
 
 ## Extra stats (optional)
 

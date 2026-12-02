@@ -20,16 +20,8 @@ const statValue = (s, v) => {
 const games1 = (n) => `${n} ${n === 1 ? "game" : "games"}`;
 const plural = (n, unit) => (n === 1 ? unit.replace(/s$/, "") : unit);
 const scoreOf = (g, mode) => g?.scoreModes?.[mode] ?? g?.score ?? null;
-// One board row by kind. Versus: record and win rate. Co-op: games played and furthest reached. Solo: games and fastest.
-// A game's own score (best money, lifetime points) adds a column, declared on its games.json card.
-const record = (r) => (r.kind === "versus" ? `${r.wins}–${r.played - r.wins}` : games1(r.played));
-const rate = (r) =>
-  r.kind === "versus" ? pct(r.wins, r.played)
-  : r.kind === "solo" ? statValue({ format: "duration" }, r.best)
-  : r.unit === "mission" ? (r.best ? `Mission ${r.best}` : "None yet")
-  : `${r.best ?? 0} ${plural(r.best ?? 0, r.unit ?? "points")}`;
-const rateLabel = (kind) => ({ versus: "Win rate", coop: "Furthest", solo: "Fastest" })[kind];
-const modeName = (m) => (m === "standard" ? "" : m.replace(/[-_]/g, " "));
+const progress = (r) => r.unit === "mission" ? (r.best ? `Mission ${r.best}` : "None yet")
+  : r.best == null ? "–" : `${r.best} ${plural(r.best, r.unit ?? "points")}`;
 function toast(text, ms = 4000) {
   const t = $("#toast");
   t.textContent = text; t.hidden = false;
@@ -270,10 +262,10 @@ async function renderStats() {
     const boardLabel = (h) => { const g = games.get(h.game); return g?.boards?.length > 1 ? g.boards.find((x) => x.id === h.mode)?.label : null; };
     const playType = (h) => (h.kind === "solo" ? "solo" : h.bots ? "bots" : "multiplayer") + (h.kind === "coop" ? ", co-op" : "");
     const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th");
-    // Your score in the game's own unit: time for solo runs, progress for co-op, the game's money or points otherwise.
+    // Format the score the game reported, including time for timed solo runs.
     const yourScore = (h) => {
       if (h.score == null) return "";
-      if (h.kind === "solo") return statValue({ format: "duration" }, h.score);
+      if (h.kind === "solo" && h.unit === "seconds") return statValue({ format: "duration" }, h.score);
       if (h.kind === "coop") return h.unit === "mission" ? `Mission ${h.score}` : `${h.score} ${plural(h.score, h.unit ?? "points")}`;
       const def = scoreOf(games.get(h.game), h.mode);
       return def ? statValue(def, h.score) : `${h.score} ${plural(h.score, "points")}`;
@@ -297,7 +289,7 @@ async function renderStats() {
       ${extraLines}
       <h3 class="board-title">History</h3>
       ${history.length ? `<div class="history-scroll"><table class="board history"><thead><tr><th scope="col">Game</th><th scope="col">Players</th><th scope="col">Winner</th><th scope="col">Your score</th><th scope="col">Your place</th><th scope="col">When</th></tr></thead>
-      <tbody>${history.map((h) => { const [place, tone] = yourPlace(h); return `<tr><td>${esc(games.get(h.game)?.name ?? h.game)}${boardLabel(h) ? ` <span class="mode-tag">${esc(boardLabel(h))}</span>` : ""} <span class="mode-tag">${esc(playType(h))}</span></td><td>${esc(h.players.join(", ") || "Just you")}</td><td>${esc(winner(h))}</td><td>${esc(yourScore(h))}</td><td class="place ${tone}">${esc(place)}</td><td>${esc(new Date(h.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td></tr>`; }).join("")}</tbody></table></div>`
+      <tbody>${history.map((h) => { const [place, tone] = yourPlace(h), mode = boardLabel(h), type = playType(h); return `<tr><td>${esc(games.get(h.game)?.name ?? h.game)}${mode && mode.toLowerCase() !== type ? ` <span class="mode-tag">${esc(mode)}</span>` : ""} <span class="mode-tag">${esc(type)}</span></td><td>${esc(h.players.join(", ") || "Just you")}</td><td>${esc(winner(h))}</td><td>${esc(yourScore(h))}</td><td class="place ${tone}">${esc(place)}</td><td>${esc(new Date(h.at).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td></tr>`; }).join("")}</tbody></table></div>`
       : `<p class="muted">No finished games yet. Every game you finish shows here, with bots or without.</p>`}`;
     $("#toggle-wins").onclick = () => { statsView.wins = !statsView.wins; renderStats(); };
     $("#toggle-unplayed").onclick = () => { statsView.unplayed = !statsView.unplayed; renderStats(); };
@@ -330,54 +322,73 @@ async function renderDetail() {
   if (party) action = `${host || !g.party ? "" : suggestButton(g)}${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
+  const tabs = g.boards ?? [{ id: "standard", label: "Rankings" }];
+  if (!tabs.some((tab) => tab.id === boardTab)) boardTab = tabs[0].id;
   el.innerHTML = `<a class="back" href="#">← All games</a>
     <div class="detail-head"><div class="detail-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-960.jpg` : g.cover?.src ?? "")}" alt=""></div>
       <div><h2 class="name">${esc(g.name)}</h2><p class="tag">${esc(g.blurb)}</p><p class="kind">${esc(g.kind)} · ${esc(g.players)} players · ${esc(g.time)}</p>${action}</div></div>
-    <h3 class="board-title">Rankings</h3>${me ? `<div class="tabs board-tabs" role="tablist" aria-label="Whose results to rank">${SCOPES.map(([id, label]) => `<button type="button" role="tab" data-scope="${id}" aria-selected="${id === boardScope}">${label}</button>`).join("")}</div>` : ""}<div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
+    <div class="rankings-head"><h3 class="board-title">Rankings</h3>
+      ${tabs.length > 1 ? `<div class="mode-tabs" role="group" aria-label="${esc(g.name)} leaderboard modes">
+        ${tabs.map((tab) => `<button class="btn small" type="button" data-board-tab="${esc(tab.id)}" aria-pressed="${tab.id === boardTab}" aria-controls="board">${esc(tab.label)}</button>`).join("")}</div>` : ""}</div>${me ? `<div class="tabs board-tabs" role="tablist" aria-label="Whose results to rank">${SCOPES.map(([id, label]) => `<button type="button" role="tab" data-scope="${id}" aria-selected="${id === boardScope}">${label}</button>`).join("")}</div>` : ""}<div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
   $("#board-signin")?.addEventListener("click", () => openAuth("in"));
   $("#suggest")?.addEventListener("click", (e) => send({ type: "recommend", game: e.currentTarget.dataset.game || null }));
   for (const b of el.querySelectorAll("[data-scope]")) b.onclick = () => { boardScope = b.dataset.scope; detailFocus = `[data-scope="${boardScope}"]`; renderDetail(); };
   if (detailFocus) { el.querySelector(detailFocus)?.focus(); detailFocus = null; }
+  const board = el.querySelector("#board");
+  const modeButtons = el.querySelectorAll("[data-board-tab]");
+  let drawBoard;
+  for (const button of modeButtons) button.onclick = () => {
+    boardTab = button.dataset.boardTab;
+    for (const tab of modeButtons) tab.setAttribute("aria-pressed", tab === button);
+    drawBoard?.();
+  };
   if (!me) return;
   try {
     // "This month" starts at midnight on the 1st in the player's own time zone.
     const scope = boardScope, month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
     const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}${scope === "all" ? "" : `&scope=${scope}`}${scope === "month" ? `&since=${month.getTime()}` : ""}`);
-    if (view !== g.id || scope !== boardScope) return;
+    if (!board.isConnected) return;
     const statTable = g.stats && Object.keys(extras).length
       ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
         <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.name ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
       : "";
-    // One leaderboard per way of playing: the server folds each result into its game's board (games.json "boards"),
-    // and each board present gets its own tab, main board first.
-    const order = (g.boards ?? []).map((b) => b.id), present = [...new Set(rows.map((r) => r.mode))].sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
-    const title = (m) => g.boards?.find((b) => b.id === m)?.label ?? (modeName(m).replace(/w/g, (c) => c.toUpperCase()) || "Rankings");
-    const tabs = present.map((m) => ({ id: m, label: present.length > 1 ? title(m) : "Rankings", modes: [m] }));
-    if (!tabs.some((t) => t.id === boardTab)) boardTab = tabs[0]?.id;
-    const shown = tabs.find((t) => t.id === boardTab);
-    const table = (m) => {
-      const all = rows.filter((r) => r.mode === m), kind = all[0].kind, def = kind === "versus" ? scoreOf(g, m) : null;
-      // Rows arrive ranked (win rate, furthest or fastest); a clicked header re-sorts by that column.
-      const key = `${g.id}:${m}`, s = sorts[key];
-      const value = { player: (r) => r.username.toLowerCase(), played: (r) => r.played, wins: (r) => r.wins, rate: (r) => (r.played ? r.wins / r.played : 0), best: (r) => r.best ?? 0, score: (r) => r.best ?? 0 };
-      const list = s ? [...all].sort((a, b) => { const x = value[s.col](a), y = value[s.col](b); return (x < y ? -1 : x > y ? 1 : 0) * s.dir || a.username.localeCompare(b.username); }) : all;
-      const head = (col, label) => `<th scope="col" aria-sort="${s?.col === col ? (s.dir > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="sort" data-sort="${esc(key)}|${col}|${col === "player" || (col === "best" && kind === "solo") || (col === "score" && def?.agg === "min") ? 1 : -1}">${esc(label)}<span aria-hidden="true">${s?.col === col ? (s.dir > 0 ? " ▲" : " ▼") : ""}</span></button></th>`;
-      const cols = kind === "solo"
-        ? [["played", "Runs", (r) => r.played], ["best", "Fastest", (r) => rate(r)]]
-        : [["played", "Played", (r) => r.played], ["wins", "Wins", (r) => r.wins], ["rate", "Win rate", (r) => pct(r.wins, r.played)], ...(kind === "coop" ? [["best", "Furthest", (r) => rate(r)]] : def ? [["score", def.label, (r) => statValue(def, r.best)]] : [])];
-      return `${shown.modes.length > 1 ? `<h4 class="mode-head">${esc(title(m))}</h4>` : ""}
-      <table class="board"><caption class="sr-only">${esc(g.name)} ${esc(title(m))} rankings</caption><thead><tr><th scope="col">#</th>${head("player", "Player")}${cols.map(([c, label]) => head(c, label)).join("")}</tr></thead>
-      <tbody>${list.map((r, i) => `<tr${r.username === me.name ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td>${cols.map(([, , cell]) => `<td>${esc(cell(r))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    drawBoard = () => {
+      const tab = tabs.find((tab) => tab.id === boardTab);
+      const all = rows.filter((row) => row.mode === tab.id);
+      const extra = tab === tabs[0] && scope === "all" ? statTable : "";
+      if (!all.length) {
+        board.innerHTML = `<p class="muted">${NO_GAMES[scope]}</p>${extra}`;
+        return;
+      }
+      const { kind } = all[0], def = scoreOf(g, tab.id);
+      const key = `${g.id}:${tab.id}`, sort = sorts[key];
+      const value = { player: (r) => r.username.toLowerCase(), played: (r) => r.played, wins: (r) => r.wins, rate: (r) => r.wins / r.played, score: (r) => r.best };
+      const list = sort ? [...all].sort((a, b) => {
+        const x = value[sort.col](a), y = value[sort.col](b);
+        if (x == null) return y == null ? 0 : 1;
+        if (y == null) return -1;
+        return (x < y ? -1 : x > y ? 1 : 0) * sort.dir;
+      }) : all;
+      const head = (col, label) => {
+        const direction = sort?.col === col ? (sort.dir > 0 ? "ascending" : "descending") : "none";
+        const first = col === "player" || (col === "score" && (def?.agg === "min" || def?.lowerIsBetter)) ? 1 : -1;
+        return `<th scope="col" aria-sort="${direction}"><button type="button" class="sort" data-sort="${col}" data-first="${first}">${esc(label)}<span aria-hidden="true">${direction === "ascending" ? " ▲" : direction === "descending" ? " ▼" : ""}</span></button></th>`;
+      };
+      const cols = [["played", kind === "solo" ? "Runs" : "Played", (r) => r.played], ["wins", "Wins", (r) => r.wins], ["rate", "Win rate", (r) => pct(r.wins, r.played)]];
+      if (kind === "coop") cols.push(["score", "Furthest", progress]);
+      else if (def) cols.push(["score", def.label, (r) => statValue(def, r.best)]);
+      const title = tabs.length > 1 ? `${g.name} ${tab.label} rankings` : `${g.name} rankings`;
+      board.innerHTML = `<table class="board"><caption class="sr-only">${esc(title)}</caption><thead><tr><th scope="col">#</th>${head("player", "Player")}${cols.map(([c, label]) => head(c, label)).join("")}</tr></thead>
+        <tbody>${list.map((r) => `<tr${r.username === me.name ? ' class="me"' : ""}><td>${r.place}</td><td>${esc(r.username)}</td>${cols.map(([, , cell]) => `<td>${esc(cell(r))}</td>`).join("")}</tr>`).join("")}</tbody></table>${extra}`;
+      for (const button of board.querySelectorAll("[data-sort]")) button.onclick = () => {
+        const { sort: col, first } = button.dataset;
+        sorts[key] = { col, dir: sort?.col === col ? -sort.dir : Number(first) };
+        drawBoard();
+        board.querySelector(`[data-sort="${col}"]`)?.focus();
+      };
     };
-    const bar = tabs.length > 1 ? `<div class="tabs board-tabs" role="tablist" aria-label="${esc(g.name)} leaderboards">${tabs.map((t) => `<button type="button" role="tab" data-board-tab="${esc(t.id)}" aria-selected="${t.id === boardTab}">${esc(t.label)}</button>`).join("")}</div>` : "";
-    $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === tabs[0]?.id && scope === "all" ? statTable : "") : `<p class="muted">${NO_GAMES[scope]}</p>`;
-    for (const b of document.querySelectorAll("[data-board-tab]")) b.onclick = () => { boardTab = b.dataset.boardTab; renderDetail(); };
-    for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
-      const [key, col, first] = b.dataset.sort.split("|"), cur = sorts[key];
-      sorts[key] = { col, dir: cur?.col === col ? -cur.dir : Number(first) };
-      renderDetail();
-    };
-  } catch (err) { $("#board").textContent = err.message; }
+    drawBoard();
+  } catch (err) { board.textContent = err.message; }
 }
 
 // ---------- lobby (right column) ----------
@@ -806,10 +817,10 @@ function renderAll() {
 }
 
 addEventListener("hub:view", (e) => {
+  if (view !== e.detail.game) boardTab = "rankings";
   view = e.detail.game;
   if (!e.detail.admin) adminPlayer = null;
   renderAccount();
-  boardTab = "rankings";
   if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
   if (e.detail.admin) { renderAdmin(); scrollTo({ top: 0 }); }
   if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) {

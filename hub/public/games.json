@@ -65,6 +65,7 @@
   },
   {
     "id": "wits-and-wagers",
+    "boards": [{ "id": "standard", "label": "Classic", "modes": ["standard"] }, { "id": "pvp", "label": "PvP", "modes": ["pvp"] }],
     "score": { "label": "Best money", "agg": "max" },
     "party": true,
     "setup": true,
@@ -162,7 +163,7 @@
     "setup": true,
     "options": [{"key":"game","label":"Mini-game","type":"choice","default":"tower","help":"Time Trial is a solo race and only starts with exactly one player; every other game needs two or more.","choices":[{"value":"tower","label":"The Tower","minPlayers":2},{"value":"well","label":"The Well","minPlayers":2},{"value":"potato","label":"Hot Potato","minPlayers":2},{"value":"gift","label":"The Poisoned Gift","minPlayers":2},{"value":"triplet","label":"Triplet","minPlayers":2},{"value":"time-trial","label":"Time Trial (solo)","minPlayers":1,"maxPlayers":1}]},{"key":"deckSize","label":"Deck size","type":"choice","default":55,"help":"73 adds the puppy, 91 adds the puppy and the dog.","choices":[{"value":55,"label":"55 cards (standard)"},{"value":57,"label":"57 cards"},{"value":73,"label":"73 cards"},{"value":91,"label":"91 cards"}]},{"key":"tournament","label":"Tournament","type":"toggle","default":false,"help":"The worst player of each game is eliminated."}],
     "cosmetics": [{"key":"handicap","label":"Extra starting cards","type":"choice","help":"A handicap you take on yourself in The Well, The Poisoned Gift and Hot Potato.","choices":[{"value":0,"label":"None"},{"value":1,"label":"+1"},{"value":2,"label":"+2"},{"value":3,"label":"+3"},{"value":5,"label":"+5"},{"value":8,"label":"+8"},{"value":10,"label":"+10"},{"value":15,"label":"+15"},{"value":25,"label":"+25"}]}],
-    "boards": [{ "id": "standard", "label": "Party games", "modes": ["tower", "well", "potato", "gift", "triplet"] }, { "id": "time-trial", "label": "Time trial", "modes": ["time-trial"] }],
+    "boards": [{ "id": "standard", "label": "Competitive", "modes": ["tower", "well", "potato", "gift", "triplet"] }, { "id": "time-trial", "label": "Time trial", "modes": ["time-trial"] }],
     "name": "Spot It!",
     "kind": "Speed matching",
     "blurb": "Any two cards share exactly one symbol. Be first to find it.",
@@ -282,7 +283,7 @@
   },
   {
     "id": "cactus",
-    "score": { "label": "Lifetime points", "agg": "sum", "resettable": true },
+    "score": { "label": "Lifetime points", "agg": "sum", "lowerIsBetter": true, "resettable": true },
     "party": true,
     "setup": true,
     "options": [{"key":"peek","label":"Cards to peek at","type":"choice","default":2,"choices":[{"value":0,"label":"None"},{"value":1,"label":"1"},{"value":2,"label":"2"},{"value":3,"label":"3"},{"value":4,"label":"All 4"}],"help":"How many of your four cards you may look at before the first round. After each round its winner chooses for the next."}],
@@ -412,7 +413,7 @@
     "setup": true,
     "options": [{"key":"mode","label":"Mode","type":"choice","default":"versus","choices":[{"value":"versus","label":"Two teams","minPlayers":4},{"value":"coop","label":"Co-op"}],"help":"Two teams needs two players per team; co-op needs two players."},{"key":"lessExtreme","label":"Fewer edge targets","type":"toggle","default":false,"help":"Targets avoid the outermost edges of the dial."}],
     "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#ff3d8b","label":"Pink","swatch":"#ff3d8b"},{"value":"#ff7a1a","label":"Orange","swatch":"#ff7a1a"},{"value":"#ffc400","label":"Yellow","swatch":"#ffc400"},{"value":"#2fc95a","label":"Green","swatch":"#2fc95a"},{"value":"#1fb6ff","label":"Sky","swatch":"#1fb6ff"},{"value":"#8a5cff","label":"Violet","swatch":"#8a5cff"},{"value":"#ff4d4d","label":"Red","swatch":"#ff4d4d"},{"value":"#00d1c1","label":"Teal","swatch":"#00d1c1"},{"value":"#c04dff","label":"Purple","swatch":"#c04dff"},{"value":"#a3d900","label":"Lime","swatch":"#a3d900"},{"value":"#ff9f1c","label":"Amber","swatch":"#ff9f1c"},{"value":"#3d7bff","label":"Blue","swatch":"#3d7bff"},{"value":"#ff66c4","label":"Rose","swatch":"#ff66c4"},{"value":"#00c46a","label":"Mint","swatch":"#00c46a"},{"value":"#ffd60a","label":"Gold","swatch":"#ffd60a"},{"value":"#6b5bff","label":"Indigo","swatch":"#6b5bff"}]},{"key":"team","label":"Team (Two teams mode)","type":"choice","choices":[{"value":0,"label":"Left team"},{"value":1,"label":"Right team"}]}],
-    "boards": [{ "id": "versus", "label": "Teams", "modes": ["versus"] }, { "id": "coop", "label": "Co-op", "modes": ["coop"] }],
+    "boards": [{ "id": "versus", "label": "Versus", "modes": ["versus"] }, { "id": "coop", "label": "Co-op", "modes": ["coop"] }],
     "name": "Wavelength",
     "kind": "Party guessing",
     "blurb": "Give one clue and tune the dial to your team's hidden target.",
@@ -614,6 +615,7 @@
   },
   {
     "id": "tiny-towns",
+    "boards": [{ "id": "standard", "label": "Multiplayer", "modes": ["standard"] }, { "id": "solo", "label": "Solo", "modes": ["solo"] }],
     "score": { "label": "Best score", "agg": "max" },
     "party": true,
     "setup": true,
