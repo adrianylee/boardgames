@@ -92,7 +92,7 @@ const rangeText = (b) => b.range.map((k) => REGIONS[k]).join(", ");
 function cardHTML(id, { tag = "div", cls = "", attrs = "", placed = null, at = "" } = {}) {
   const b = BIRD[id], pc = b.color;
   const badges = placed ? `<div class="c-badges"><div class="eggs" title="${placed.eggs} of ${b.eggs} eggs">${Array.from({ length: b.eggs }, (_, i) => `<i class="egg ${i < placed.eggs ? "on" : ""}"></i>`).join("")}</div>${placed.cache ? `<span class="pill cache" title="Food cached on this bird. Each is worth 1 point.">${placed.cache} cached</span>` : ""}${placed.tuck ? `<span class="pill" title="Cards tucked behind this bird. Each is worth 1 point.">${placed.tuck} tucked</span>` : ""}</div>` : "";
-  return `<${tag} class="card ${cls}" ${attrs} data-card="${id}"${at ? ` data-at="${at}"` : ""} style="--pw:${COLORS[pc].bg}" ${tag === "button" ? 'type="button"' : ""} aria-label="${esc(b.name)}">
+  return `<${tag} class="card ${cls}" ${attrs} data-card="${id}"${at ? ` data-at="${at}"` : ""} style="--pw:${COLORS[pc]?.bg ?? "#b9b1a0"}" ${tag === "button" ? 'type="button"' : ""} aria-label="${esc(b.name)}">
     <span class="c-head"><span class="c-habs">${b.hab.map((h) => `<i class="hb hb-${h}" title="Lives in the ${HAB[h].name}"></i>`).join("")}</span><span class="c-cost">${costHTML(b)}</span></span>
     <span class="c-name">${esc(b.name)}</span><span class="c-latin">${esc(b.latin)}</span>
     <span class="c-art"><img alt="" src="${art(id)}" loading="lazy"></span>
