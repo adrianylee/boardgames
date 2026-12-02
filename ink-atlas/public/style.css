@@ -99,3 +99,4 @@ body.pre #players,body.pre #side,body.pre #tools,body.pre #actionbar,body.pre #l
 .swatch{width:26px;height:26px;border-radius:50%;background:var(--c);border:1px solid var(--ink);box-shadow:0 0 0 2px var(--parch),0 0 0 3px var(--ink2);cursor:pointer;padding:0}
 .swatch.on{box-shadow:0 0 0 2px var(--parch),0 0 0 5px var(--red)}.swatch:disabled{opacity:.25;cursor:default}
 .erow.locked{cursor:default}.erow input:disabled{opacity:.7}
+.erow .xseal{vertical-align:baseline;position:relative;top:1px}

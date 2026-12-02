@@ -321,7 +321,7 @@ async function apply(v) {
   const prev = S.g, same = prev && V && V.phase !== 'lobby' && S.games === v.games && v.seq >= S.seen;
   const quiet = same && v.seq === S.seen && v.game?.phase === prev.phase;
   V = v;
-  if (v.phase === 'lobby') { S.g = null; S.gid++; S.busy = false; S.humanUI = false; hideGhostBar(); show('lobby'); renderLobby(); return; }
+  if (v.phase === 'lobby') { S.g = null; S.gid++; S.busy = false; S.humanUI = false; hideGhostBar(); $('#end').classList.remove('show'); show('lobby'); renderLobby(); return; }
   // Someone came or went: nothing on the map changed, so a half-chosen placement stays as it is.
   if (quiet) { updateHUD(); return; }
   const g = Game.fromJSON({ ...v.game, deck: [], riverDeck: [] });
