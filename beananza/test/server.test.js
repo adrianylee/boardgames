@@ -13,7 +13,7 @@ function harness(){
     const e=entries.get(code);await e.ctx.ready;return e.room.fetch(req);
   }})}};
   const req=async(path,b,token,origin)=>{
-    const r=await worker.fetch(new Request('https://bean.example'+path,{method:b===undefined?'GET':'POST',headers:{...(token?{Authorization:`Bearer ${token}`} :{}),...(origin?{Origin:origin}:{})},body:b===undefined?undefined:JSON.stringify(b)}),env);
+    const r=await worker.fetch(new Request('http://localhost:8787'+path,{method:b===undefined?'GET':'POST',headers:{...(token?{Authorization:`Bearer ${token}`} :{}),...(origin?{Origin:origin}:{})},body:b===undefined?undefined:JSON.stringify(b)}),env);
     let data;try{data=await r.json();}catch{data={};}return {status:r.status,...data};
   };
   const create=(n=3,mode='base')=>req('/api/create',{name:'Host',password:'long-test-password',settings:{mode,seats:n}});

@@ -7,6 +7,7 @@ import playerArmGlb from '../assets/models/player_arm.glb';
 import { TableRoom } from './net/table-room.js';
 import { ROOM_CODE_RE, randomRoomCode } from './net/protocol.js';
 import { partySeat } from './party.js';
+import { localRequest } from '../../shared/party/server.js';
 
 export { TableRoom };
 
@@ -44,6 +45,7 @@ export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
     if (pathname === '/api/party/seat') return request.method === 'POST' ? partySeat(request, env) : new Response('Method not allowed', { status: 405 });
+    if (pathname === '/api/rooms' && !localRequest(request)) return Response.json({ error: 'Play this game from the hub lobby.' }, { status: 403 });
     if (pathname === '/api/rooms') return request.method === 'POST' ? newRoom(env) : new Response('Method not allowed', { status: 405 });
     if (pathname.startsWith('/ws/')) {
       const code = pathname.slice(4).toUpperCase();

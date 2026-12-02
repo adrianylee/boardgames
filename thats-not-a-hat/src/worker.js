@@ -2,7 +2,7 @@
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 import { createRoom, join, act, view, waitingOn, result } from "./engine.js";
 import { botMoves, botToMove, actAndWatch } from "./bot.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate, localRequest } from "../../shared/party/server.js";
 import { addBot, nextBotMove, BOT_DELAY } from "../../shared/party/bots.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -22,6 +22,7 @@ export default {
         const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
         return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
       }
+      if (/^\/api\/(create|[A-Z]{4}\/join)$/.test(url.pathname) && !localRequest(req)) return json({ error: "Play this game from the hub lobby." }, 403);
       if (url.pathname === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join("");

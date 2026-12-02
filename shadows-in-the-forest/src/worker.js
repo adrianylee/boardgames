@@ -4,7 +4,7 @@
 // The original turn-based board game lives at /board/ with its own rooms (BoardRoom, /api/b/...).
 import * as REALTIME from "./engine.js";
 import * as BOARD from "./board/engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate, localRequest } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -26,6 +26,7 @@ export default {
         return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: "POST", body: JSON.stringify(ticket) }));
       }
       const board = url.pathname.startsWith("/api/b/"), rooms = board ? env.BOARDS : env.ROOMS, path = board ? "/api" + url.pathname.slice(6) : url.pathname;
+      if (/^\/api\/(create|[A-Z]{4}\/join)$/.test(path) && !localRequest(req)) return json({ error: "Play this game from the hub lobby." }, 403);
       if (path === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join("");

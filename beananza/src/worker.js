@@ -3,7 +3,7 @@ export function playerColor(players,random=Math.random){const free=PLAYER_COLORS
 import { tableAction, continueAutoTurn, tidyControls, settleVotes, majority, SKIP_DELAY_MS } from './table-controls.js';
 import { RULESET, NUDGE_COOLDOWN_MS } from '../public/rules.js';
 import { act, newGame, settingsValid, viewGame, requireThat, result } from './engine.js';
-import { verify, seatLate, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatLate, trackResult, flushResults, localRequest } from '../../shared/party/server.js';
 const json=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 const random=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
 const hex=bytes=>[...bytes].map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -56,6 +56,7 @@ export default {
         const ticket=await verify(env.PARTY_SECRET,(await body(request)).token);
         return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(new URL('/party',url),{method:'POST',body:JSON.stringify(ticket)}));
       }
+      if(/^\/api\/(create|rooms\/[^/]+\/join)$/.test(url.pathname)&&!localRequest(request))return json({error:'Play this game from the hub lobby.'},403);
       if(url.pathname==='/api/create'&&request.method==='POST') {
         const b=await body(request);b.settings??={mode:'base',seats:4};settingsValid(b.settings);cleanName(b.name);
         requireThat(b.password===undefined||typeof b.password==='string','Password must be text.');

@@ -134,6 +134,8 @@ For a game on the house room template, `shared/party/bots.js` gives Normal and H
 
 The hub is the only way to play. If the page is not inside an iframe and the host is not `localhost` or `127.0.0.1`, `party-embed.js` sends it to `https://boardgames.beancryptomogul.workers.dev/#game/<data-game>` and never loads the game. Local development and the hub's iframe are untouched. The game Workers keep running, since the hub's iframes load from them.
 
+The game Workers enforce the same rule. A game Worker serves standalone create or join (a table or seat without a lobby ticket) only for local development, when `localRequest(req)` from `server.js` says the request came to `localhost`, `127.0.0.1` or `[::1]`. Everywhere else those routes answer 403 `{ error: "Play this game from the hub lobby." }`, and players are seated only through `/api/party/seat`. Resume, sockets for seats that already exist, and internal routes stay open.
+
 ## Local development
 
 From `hub/`, after `npm ci`: `node scripts/dev.mjs <game> [<game> ...]` starts the hub on :8787 and each named game on its own port, connected through wrangler's dev registry. Name the games: with no names it starts every lobby game at once. It writes the hub's `PARTY_SECRET` and each game's derived key into their `.dev.vars`, and applies the D1 migrations to the local database. Then:

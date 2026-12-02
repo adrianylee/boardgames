@@ -18,6 +18,10 @@ export async function gameKey(master, game) {
   return b64url(await crypto.subtle.sign("HMAC", await key(master), enc.encode(`game:${game}`)));
 }
 
+// The hub is the only way to play, so a game Worker serves standalone create and join (tables without a lobby ticket)
+// only to local development. Everything else seats players through /api/party/seat.
+export const localRequest = (req) => ["localhost", "127.0.0.1", "[::1]"].includes(new URL(req.url).hostname);
+
 // Reads a token's payload without checking it, only to learn which game's key to verify it with.
 export function peek(token) {
   try { return JSON.parse(new TextDecoder().decode(unb64url(String(token).split(".")[0]))); } catch { throw Error("Invalid ticket."); }

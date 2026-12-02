@@ -6,6 +6,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Room } from './room.js';
 import { CLOSE_FATAL, ERR, PING, PONG } from './protocol.js';
 import { seatRoster, seatLateTicket, isStranger, track, flush, configure, autoStart } from '../party.js';
+import { localRequest } from '../../../shared/party/server.js';
 
 const KEY = 'room';
 const PARTY = 'party';
@@ -100,7 +101,7 @@ export class TableRoom extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair());
     const id = crypto.randomUUID();
     this.ctx.acceptWebSocket(server, [id]);
-    server.serializeAttachment({ id });
+    server.serializeAttachment({ id, local: localRequest(request) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -111,10 +112,14 @@ export class TableRoom extends DurableObject {
       ws.send(JSON.stringify({ type: 'error', code: ERR.notFound, message: 'There is no table with that code.' }));
       return ws.close(CLOSE_FATAL, 'no such room');
     }
-    const id = ws.deserializeAttachment().id;
+    const { id, local } = ws.deserializeAttachment();
     if (this.party && isStranger(this.room, id, data)) {
       ws.send(JSON.stringify({ type: 'error', code: ERR.roomFull, message: 'This table belongs to a lobby. Ask the host for the lobby link.' }));
       return ws.close(CLOSE_FATAL, 'lobby table');
+    }
+    if (!local && isStranger(this.room, id, data)) {
+      ws.send(JSON.stringify({ type: 'error', code: ERR.roomFull, message: 'Play this game from the hub lobby.' }));
+      return ws.close(CLOSE_FATAL, 'lobby only');
     }
     this.room.receive(id, data);
     autoStart(this.room, this.party);

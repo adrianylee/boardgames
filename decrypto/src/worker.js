@@ -9,7 +9,7 @@ import {
   expireVotes,
   result,
 } from "./engine.js";
-import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
+import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults, localRequest } from "../../shared/party/server.js";
 const json = (v, status = 200) =>
   Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -64,6 +64,7 @@ export default {
           }),
         );
       }
+      if (/^\/api\/(create|[A-Z]{4}\/join)$/.test(url.pathname) && !localRequest(req)) return json({ error: "Play this game from the hub lobby." }, 403);
       if (url.pathname === "/api/create" && req.method === "POST") {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(

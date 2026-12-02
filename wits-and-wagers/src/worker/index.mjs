@@ -4,6 +4,7 @@ import { GameError, addPlayer, applyAction, expirePhase, newRoom, roomView, upda
 import { deckSummary, dependencies } from './game-data.mjs';
 import { POWERUPS, arenaFrame, parseInput, queueInput, tick } from '../game/arena.mjs';
 import { PARTY_SEAT, partySeat, partyStep, reportResults, seatTicket } from '../party.mjs';
+import { localRequest } from '../../../shared/party/server.js';
 
 const TICK_MS = 50;
 const ARENA_SAVE_MS = 2_000;
@@ -81,6 +82,7 @@ export default {
     if (request.method === 'POST' && url.pathname === PARTY_SEAT) return partySeat(request, env);
 
     if (request.method === 'POST' && (url.pathname === '/api/rooms' || /^\/api\/rooms\/[A-Z]{4}\/join$/.test(url.pathname))) {
+      if (!localRequest(request)) return failure('Play this game from the hub lobby.', 403);
       const ip = request.headers.get('CF-Connecting-IP') || 'local';
       if (env.ENTRY_LIMIT && !(await env.ENTRY_LIMIT.limit({ key: ip })).success) {
         return failure('Too many attempts. Try again in a minute.', 429);
