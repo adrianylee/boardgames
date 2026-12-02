@@ -1,11 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { boardQuery } from "../src/stats.js";
+import worker from "../src/worker.js";
 
 globalThis.WebSocketRequestResponsePair ??= class {};
 const { Party } = await import("../src/party.js");
 
-function lobby() {
+function lobby({ beforeBatch = async () => {} } = {}) {
   const store = new Map(), sql = [], sockets = [];
   const ctx = {
     storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, structuredClone(v)), setAlarm: async () => {}, deleteAll: async () => store.clear() },
@@ -14,7 +15,7 @@ function lobby() {
     getWebSockets: () => sockets,
   };
   const stmt = (q) => ({ bind: (...v) => ({ run: async () => sql.push([q, v]), first: async () => null, all: async () => ({ results: [] }) }) });
-  const DB = { prepare: stmt, batch: async (list) => { for (const s of list) await s.run(); } };
+  const DB = { prepare: stmt, batch: async (list) => { await beforeBatch(); for (const s of list) await s.run(); } };
   const party = new Party(ctx, { DB, PARTY_SECRET: "test-secret" });
   const call = async (action, body) => { const res = await party.fetch(new Request(`https://party/${action}`, { method: "POST", body: JSON.stringify(body) })); return { status: res.status, ...(await res.json()) }; };
   const connect = (pid) => { const ws = { readyState: 1, frames: [], deserializeAttachment: () => ({ pid }), send(m) { this.frames.push(JSON.parse(m)); }, close() { this.readyState = 3; } }; sockets.push(ws); return ws; };
@@ -211,4 +212,84 @@ test("leaderboard scopes: all time, friends (yourself included) and this month",
   assert.match(month.sql, /WHERE r\.game = \? AND r\.at > \? GROUP BY/);
   assert.deepEqual(month.binds, ["azul", 1764547200000]);
   assert.deepEqual(boardQuery("azul", { scope: "month", since: NaN }).binds, ["azul", 0], "a bad date falls back to everything");
+});
+
+test("a waiting connected host publishes the lobby and game start removes it until everyone returns", async () => {
+  const l = await azulLobby(), { party, call, say, drop, hostWs, sql } = l;
+  const published = () => sql.filter(([q]) => /INSERT INTO lobby_directory/.test(q)).at(-1)?.[1];
+  assert.deepEqual(published(), ["ABCD", "Hana", "azul", 2]);
+  const writes = () => sql.filter(([q]) => q.includes("lobby_directory")).length;
+  const before = writes();
+  await say(hostWs, { type: "playable", on: true });
+  assert.equal(writes(), before, "unrelated state never writes the directory");
+  assert.equal((await call("join", { listed: true })).status, 401);
+  await say(hostWs, { type: "start" });
+  assert.match(sql.filter(([q]) => q.includes("lobby_directory")).at(-1)[0], /DELETE FROM lobby_directory/);
+  const refused = await call("join", { user: ines, listed: true });
+  assert.equal(refused.status, 409);
+  assert.equal(party.p.members.length, 2);
+  assert.equal((await call("join", { user: ines })).status, 200, "a code can still join the running lobby");
+  await finish(l);
+  assert.equal((await call("join", { user: ines, listed: true })).status, 409, "a finished game stays off the directory until the host returns");
+  await say(hostWs, { type: "lobby" });
+  assert.deepEqual(published(), ["ABCD", "Hana", "azul", 2]);
+  assert.equal((await call("join", { user: ines, listed: true })).status, 200);
+  await drop(hostWs);
+  assert.match(sql.at(-1)[0], /DELETE FROM lobby_directory/);
+});
+
+test("a directory join cannot slip into a game while its roster is being committed", async () => {
+  const { call, connect, say, party } = lobby({
+    beforeBatch: () => new Promise(resolve => { release = resolve; entered(); }),
+  });
+  let release, entered;
+  const started = new Promise(resolve => { entered = resolve; });
+  const host = await call("create", { code: "ABCD", user: hana });
+  const friend = await call("join", { user: gil });
+  const hostWs = connect(host.pid);
+  connect(friend.pid);
+  await say(hostWs, { type: "pick", game: "azul" });
+  const starting = say(hostWs, { type: "start" });
+  await started;
+  try {
+    assert.equal(party.p.match, null, "the match record has not been assigned yet");
+    assert.equal((await call("join", { user: ines, listed: true })).status, 409);
+    assert.equal(party.p.members.length, 2);
+  } finally {
+    release();
+    await starting;
+  }
+  assert.equal(party.p.match.roster.length, 2);
+});
+
+test("the open directory requires an account and resolves upgrade candidates through their lobbies", async () => {
+  const waiting = { code: "ABCD", host: "Hana", game: "azul", players: 2 };
+  const lookedUp = [], cleaned = [];
+  const env = {
+    DB: { prepare: (sql) => {
+      if (sql.includes("FROM sessions")) return { bind: () => ({ first: async () => ({ id: "viewer", username: "Viewer", last_seen: Date.now() }) }) };
+      if (sql.includes("WHERE host IS NULL")) return { all: async () => ({ results: [{ code: "OLDX" }, { code: "OLDY" }] }) };
+      if (sql.startsWith("DELETE FROM lobby_directory")) return { bind: (code) => ({ run: async () => cleaned.push(code) }) };
+      if (sql.startsWith("SELECT code, host, game, players")) return { all: async () => ({ results: [waiting] }) };
+      throw Error("Unexpected query: " + sql);
+    } },
+    PARTIES: { idFromName: (code) => code, get: (code) => ({ fetch: async (url) => {
+      lookedUp.push([code, url]); return new Response(null, { status: code === "OLDX" ? 404 : 200 });
+    } }) },
+  };
+  const url = "https://hub.example/api/parties/open";
+  assert.equal((await worker.fetch(new Request(url), env)).status, 401);
+  const res = await worker.fetch(new Request(url, { headers: { Cookie: "sid=valid" } }), env);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await res.json(), { lobbies: [waiting] });
+  assert.deepEqual(lookedUp, [["OLDX", "https://party/directory"], ["OLDY", "https://party/directory"]]);
+  assert.deepEqual(cleaned, ["OLDX"]);
+
+  const join = (headers) => worker.fetch(new Request("https://hub.example/api/party/ABCD/join", {
+    method: "POST", headers, body: JSON.stringify({ listed: true }),
+  }), env);
+  assert.equal((await join({})).status, 401);
+  assert.equal((await join({ Cookie: "sid=valid" })).status, 200);
+  assert.deepEqual(lookedUp.at(-1), ["ABCD", "https://party/join"]);
 });

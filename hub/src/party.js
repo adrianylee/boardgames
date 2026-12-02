@@ -7,6 +7,7 @@ import { GAMES, fits, seats, defaultOptions, defaultCosmetics } from "./games.js
 const HOST_GRACE = 30000;
 const TICKET_TTL = 12 * 3600 * 1000;
 const STATUS_GAP = 10000;
+const LOBBY_CAPACITY = 20;
 const TONIGHT_MAX = 60;
 const cleanChips = (v) => (Array.isArray(v) ? v : []).slice(0, 4).map((s) => String(s).replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean);
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -20,7 +21,35 @@ export class Party {
     ctx.blockConcurrencyWhile(async () => { this.p = (await ctx.storage.get("party")) ?? null; });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
-  async save() { if (this.p) await this.ctx.storage.put("party", this.p); }
+  async save() {
+    if (!this.p) return;
+    await this.ctx.storage.put("party", this.p);
+    await this.syncDirectory(this.p?.code);
+  }
+  listing() {
+    const p = this.p;
+    if (!p || p.match || this.starting || p.members.length >= LOBBY_CAPACITY) return null;
+    const host = this.member(p.host), online = this.online();
+    if (!host?.userId || !online.has(p.host)) return null;
+    return { code: p.code, host: host.name, game: p.game ?? null, players: p.members.filter((member) => online.has(member.pid)).length };
+  }
+  syncDirectory(code) {
+    if (!code) return;
+    // A write that has yielded to D1 must finish before the next snapshot is applied.
+    this.directoryWrite = (this.directoryWrite ?? Promise.resolve()).then(async () => {
+      const row = this.listing(), snapshot = JSON.stringify(row);
+      if (this.directorySnapshot === snapshot) return;
+      if (row) {
+        await this.env.DB.prepare("INSERT INTO lobby_directory (code, host, game, players) VALUES (?, ?, ?, ?) ON CONFLICT (code) DO UPDATE SET host = excluded.host, game = excluded.game, players = excluded.players").bind(row.code, row.host, row.game, row.players).run();
+      } else {
+        await this.env.DB.prepare("DELETE FROM lobby_directory WHERE code = ?").bind(code).run();
+      }
+      this.directorySnapshot = snapshot;
+    }).catch((error) => {
+      console.error("Could not refresh the lobby directory", error);
+    });
+    return this.directoryWrite;
+  }
   online() { return new Set(this.ctx.getWebSockets().filter((w) => w.readyState === 1).map((w) => w.deserializeAttachment()?.pid)); }
   member(pid) { return this.p.members.find((m) => m.pid === pid); }
 
@@ -101,6 +130,7 @@ export class Party {
     // A game that saves long-term progress keeps only accounts in it; guests are never saved anywhere.
     if (g.saves && roster.some((m) => !m.userId)) throw Error(`${g.name} saves progress, so everyone at the table needs an account. Guests can sign in or sit this one out.`);
     if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
+    await this.syncDirectory(p.code);
     if (p.match) await this.endMatch();
     const id = crypto.randomUUID(), code = letters(4), now = Date.now();
     await this.env.DB.batch([
@@ -116,10 +146,12 @@ export class Party {
   // Who takes over a lobby whose host has gone: the first other member with an account who is connected.
   heir(online) { return this.p.members.find((x) => x.pid !== this.p.host && x.userId && online.has(x.pid)); }
   async close() {
+    const code = this.p.code;
     if (this.p.match) await this.endMatch();
     for (const w of this.ctx.getWebSockets()) { try { w.send(JSON.stringify({ type: "closed" })); w.close(4003, "The lobby closed"); } catch {} }
     this.p = null;
     await this.ctx.storage.deleteAll();
+    await this.syncDirectory(code);
   }
   majority(online) { return Math.floor(this.p.match.roster.filter((pid) => online.has(pid)).length / 2) + 1; }
 
@@ -135,9 +167,14 @@ export class Party {
         return json({ code: b.code, pid, token });
       }
       if (!this.p) return json({ error: "That lobby has closed. Ask the host for a new link." }, 404);
+      if (action === "directory") {
+        await this.syncDirectory(this.p.code);
+        return json({ ok: true });
+      }
       if (action === "join") {
-        const b = await req.json();
-        if (b.token) {
+        const b = await req.json(), listed = b.listed === true;
+        if (listed && !b.user) return json({ error: "Sign in to join an open lobby." }, 401);
+        if (b.token && !listed) {
           const th = await hash(b.token), m = this.p.members.find((x) => x.token === th);
           if (m) {
             if (b.user && !m.userId) await this.claim(m, b.user);
@@ -146,13 +183,15 @@ export class Party {
         }
         const name = b.user ? b.user.name : cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1 to 20 characters." }, 400);
+        const token = crypto.randomUUID() + crypto.randomUUID(), tokenHash = await hash(token);
+        if (!this.p) return json({ error: "That lobby has closed." }, 404);
+        if (listed && !this.listing()) return json({ error: "That lobby is no longer open. Use its code to join during a game." }, 409);
         const again = b.user && this.p.members.find((x) => x.userId === b.user.id);
-        const token = crypto.randomUUID() + crypto.randomUUID();
-        if (again) { again.token = await hash(token); await this.save(); return json({ code: this.p.code, pid: again.pid, token }); }
+        if (again) { again.token = tokenHash; await this.save(); return json({ code: this.p.code, pid: again.pid, token }); }
         if (this.p.members.some((x) => x.name.toLowerCase() === name.toLowerCase())) return json({ error: "Someone in this lobby already has that name." }, 409);
-        if (this.p.members.length >= 20) return json({ error: "This lobby is full." }, 409);
+        if (this.p.members.length >= LOBBY_CAPACITY) return json({ error: "This lobby is full." }, 409);
         const pid = crypto.randomUUID();
-        this.p.members.push({ pid, name, userId: b.user?.id ?? null, token: await hash(token) });
+        this.p.members.push({ pid, name, userId: b.user?.id ?? null, token: tokenHash });
         await this.save();
         this.broadcast();
         return json({ code: this.p.code, pid, token });
@@ -220,15 +259,18 @@ export class Party {
         if (a.game !== null && !GAMES.get(a.game)) throw Error("Unknown game.");
         if (a.game !== null && p.bots && !GAMES.get(a.game).bots) throw Error("Bots aren't supported for this game. Remove the bots to pick it.");
         p.game = a.game;
-      } else if (a.type === "start") {
-        if (!host) throw Error("Only the host starts the game.");
-        if (p.match) throw Error("A game is already running.");
-        await this.begin(GAMES.get(p.game), online);
-      } else if (a.type === "rematch") {
-        // The same game again, straight from a finished one, with everyone connected now.
-        if (!host) throw Error("Only the host starts a rematch.");
-        if (!p.match?.over) throw Error("The game is still going.");
-        await this.begin(GAMES.get(p.match.game), online);
+      } else if (a.type === "start" || a.type === "rematch") {
+        const rematch = a.type === "rematch";
+        if (!host) throw Error(rematch ? "Only the host starts a rematch." : "Only the host starts the game.");
+        if (this.starting || (!rematch && p.match)) throw Error("A game is already running.");
+        if (rematch && !p.match?.over) throw Error("The game is still going.");
+        this.starting = true;
+        try {
+          await this.begin(GAMES.get(rematch ? p.match.game : p.game), online);
+        } finally {
+          this.starting = false;
+          if (!rematch && !this.p?.match) await this.syncDirectory(p.code);
+        }
       } else if (a.type === "rematch-vote") {
         const m = p.match;
         if (!m?.over || host) return;

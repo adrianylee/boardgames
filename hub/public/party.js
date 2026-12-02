@@ -1,5 +1,6 @@
 // Accounts, the lobby column, game pages with rankings, and the play view (standard banner over the game's iframe).
 import { initFriends, friendButton, wireFriendButtons, refreshFriends, lobbyFriends } from "/friends.js";
+import { openLobbyPanel } from "/open-lobbies.js";
 import { esc, groupItems, segmented, percent, statusLine, backoff } from "/helpers.js";
 import { alertsOn, setAlerts, notifyState, setNotify, alertUser, chimeVolume, setChimeVolume } from "/alerts.js";
 const $ = (s) => document.querySelector(s);
@@ -48,12 +49,13 @@ let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSr
 let steppedOut = false, menuOpen = false, copiedUntil = 0, retries = 0, nudgeOff = false, boardScope = "all", detailFocus = null;
 
 // ---------- account ----------
-// The header's right end: a Stats link, the colour switch, then the player's name (opens Settings) or "Sign in".
+// The account links are permanent hub tabs.
 function renderAccount() {
-  $("#account").innerHTML = me
-    ? `${me.admin ? (location.hash === "#admin" ? `<a class="pill admin-link returning" href="${esc(document.documentElement.dataset.back || "#")}" aria-label="Return to where you were">Return</a>` : `<a class="pill admin-link" href="#admin">Admin</a>`) : ""}<button class="pill name-pill" id="open-settings" type="button" aria-haspopup="dialog" title="Account settings">${esc(me.name)}</button>`
-    : `<button class="pill" id="open-auth" type="button" aria-haspopup="dialog">Sign in</button>`;
-  $("#open-settings")?.addEventListener("click", () => openSettings());
+  const current = (page) => location.hash === page ? ' aria-current="page"' : "";
+  $("#account").innerHTML = `
+    ${me?.admin ? `<a class="pill admin-link" href="#admin"${current("#admin")}>Admin</a>` : ""}
+    <a class="pill name-pill" id="open-settings" href="#settings" aria-label="${me ? `${esc(me.name)} settings` : "Settings"}"${current("#settings")}>${GEAR_ICON}<span>${esc(me?.name ?? "Settings")}</span></a>
+    ${me ? "" : `<button class="pill" id="open-auth" type="button" aria-haspopup="dialog">Sign in</button>`}`;
   $("#open-auth")?.addEventListener("click", () => openAuth("in"));
 }
 
@@ -120,9 +122,20 @@ function openAuth(tab) {
   $("#au-name").focus();
 }
 
-function openSettings(welcome = false) {
-  const d = $("#settings");
-  d.innerHTML = `<div class="sheet-body"><h2 id="settings-title">Settings</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the name <b>${esc(me.name)}</b> from your Google name. Change it below if you like.</p>` : ""}
+let settingsOwner;
+function renderSettings(welcome = false) {
+  if (location.hash !== "#settings") { settingsOwner = undefined; return; }
+  const owner = me?.id ?? me?.username ?? null;
+  if (settingsOwner === owner && !welcome) return;
+  settingsOwner = owner;
+  const d = $("#settings-account");
+  drawAlertControls($("#ac-alerts"));
+  if (!me) {
+    d.innerHTML = '<h2>Account</h2><button class="btn" type="button" id="settings-signin">Sign in</button>';
+    $("#settings-signin").onclick = () => openAuth("in");
+    return;
+  }
+  d.innerHTML = `<h2>Account</h2>${welcome ? `<p class="fit-note" role="status">Welcome! We picked the name <b>${esc(me.name)}</b> from your Google name. Change it below if you like.</p>` : ""}
     <form id="acct" class="acct" novalidate>
       <label for="ac-name">Display name <span class="opt">(what other players see)</span></label><input id="ac-name" name="name" value="${esc(me.name)}" autocomplete="nickname" maxlength="20">
       <p class="hint">You sign in as <b>${esc(me.username)}</b>. That login username can't be changed.</p>
@@ -131,12 +144,9 @@ function openSettings(welcome = false) {
       <p class="hint">${EASY}</p>
       ${me.google ? `<p class="muted">Google sign-in is linked to this account.</p>` : googleOn ? `<p class="muted"><a class="link" href="/api/auth/google?next=/">Link Google sign-in</a></p>` : ""}
       <p class="form-error" id="ac-error" role="alert"></p>
-      <div class="sheet-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn" type="button" id="ac-close">Close</button><button class="btn quiet" type="button" id="ac-out">Sign out</button></div>
-    </form>
-    <h3>Alerts</h3><div id="ac-alerts"></div></div>`;
-  drawAlertControls($("#ac-alerts"));
-  $("#ac-close").onclick = () => d.close();
-  $("#ac-out").onclick = async () => { await api("/api/logout", {}); me = null; d.close(); leaveParty(); renderAll(); };
+      <div class="sheet-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn quiet" type="button" id="ac-out">Sign out</button></div>
+    </form>`;
+  $("#ac-out").onclick = async () => { await api("/api/logout", {}); me = null; leaveParty(); };
   $("#acct").onsubmit = async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -150,14 +160,13 @@ function openSettings(welcome = false) {
       e.target.password.value = ""; $("#ac-error").textContent = "";
     } catch (err) { $("#ac-error").textContent = err.message; }
   };
-  if (!d.open) d.showModal();
 }
 
 // The alert switches, shown in account Settings and in the game banner's Settings menu. Both read one stored choice.
 function drawAlertControls(box, focus) {
   const n = notifyState(), volume = chimeVolume();
   box.innerHTML = `<label class="toggle-row"><input type="checkbox" data-k="alerts" ${alertsOn() ? "checked" : ""}> <span>Game alerts <small>While this tab is in the background, its title flashes and a soft chime plays when your game starts, a vote opens or a friend invites you.</small></span></label>
-    <label class="menu-line"><span>Alert chime</span><span class="menu-range"><input type="range" data-k="chime" min="0" max="100" step="1" value="${volume}" aria-valuetext="${volume}%" ${alertsOn() ? "" : "disabled"}><output aria-hidden="true">${volume}%</output></span></label>
+    <label class="menu-line"><span>Alert chime</span><span class="menu-range"><input type="range" data-k="chime" min="0" max="100" step="1" value="${volume}" aria-valuetext="${volume}%" style="--range-fill:${volume}%" ${alertsOn() ? "" : "disabled"}><output aria-hidden="true">${volume}%</output></span></label>
     ${n === "unsupported" ? "" : n === "blocked" ? `<p class="hint">Browser notifications are blocked for this site in your browser's settings.</p>` : `<label class="toggle-row"><input type="checkbox" data-k="notify" ${n === "on" ? "checked" : ""} ${alertsOn() ? "" : "disabled"}> <span>Browser notifications too <small>Your browser asks for permission first.</small></span></label>`}`;
   box.querySelector('[data-k="alerts"]').onchange = (e) => { setAlerts(e.target.checked); drawAlertControls(box, "alerts"); };
   const chime = box.querySelector('[data-k="chime"]');
@@ -400,8 +409,8 @@ async function renderDetail() {
 
 // ---------- lobby (right column) ----------
 const saved = () => { try { return JSON.parse(sessionStorage.getItem("party-seat")); } catch { return null; } };
-async function joinParty(code, name, token) {
-  seat = await api(`/api/party/${code}/join`, { name, token });
+async function joinParty(code, name, token, { listed = false } = {}) {
+  seat = await api(`/api/party/${code}/join`, { name, token, ...(listed ? { listed: true } : {}) });
   sessionStorage.setItem("party-seat", JSON.stringify(seat));
   connect();
 }
@@ -413,6 +422,7 @@ function pill(text, ms) {
   if (ms) pill.timer = setTimeout(() => (el.hidden = true), ms);
 }
 function connect() {
+  syncOpenLobbies();
   ws?.close();
   const sock = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/party/${seat.code}/socket?token=${encodeURIComponent(seat.token)}`));
   const ping = setInterval(() => sock.readyState === 1 && sock.send("ping"), 20000);
@@ -684,7 +694,7 @@ function exitRow(m) {
 function menuControl(it) {
   const k = `data-k="i${it.i}" data-item="${it.i}"${it.disabled ? " disabled" : ""}`, label = esc(it.label);
   if (it.kind === "toggle") return `<button class="menu-row" type="button" role="switch" ${k} aria-checked="${!!it.value}">${label}<span class="switch" aria-hidden="true"></span></button>`;
-  if (it.kind === "range") return `<label class="menu-line"><span>${label}</span><span class="menu-range"><input type="range" ${k} min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.step)}" value="${esc(it.value)}" aria-valuetext="${percent(it)}"><output aria-hidden="true">${percent(it)}</output></span></label>`;
+  if (it.kind === "range") return `<label class="menu-line"><span>${label}</span><span class="menu-range"><input type="range" ${k} min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.step)}" value="${esc(it.value)}" aria-valuetext="${percent(it)}" style="--range-fill:${percent(it)}"><output aria-hidden="true">${percent(it)}</output></span></label>`;
   if (it.kind !== "choice") return `<button class="menu-row" type="button" ${k}>${label}${it.value && it.value.toLowerCase() !== it.label.toLowerCase() ? `<span class="menu-val">${esc(it.value)}</span>` : ""}</button>`;
   if (!segmented(it.options)) return `<label class="menu-line"><span>${label}</span><select ${k}>${it.options.map((o) => `<option value="${esc(o.value)}" ${o.value === it.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`;
   return `<div class="menu-line"><span>${label}</span><span class="seg" role="group" aria-label="${label}">${it.options.map((o) => `<button type="button" data-k="i${it.i}-${esc(o.value)}" data-item="${it.i}" data-value="${esc(o.value)}" aria-pressed="${o.value === it.value}"${it.disabled ? " disabled" : ""}>${esc(o.label)}</button>`).join("")}</span></div>`;
@@ -707,6 +717,7 @@ function updateRange(el, item) {
   el.value = item.value;
   const reading = percent(item);
   el.setAttribute("aria-valuetext", reading);
+  el.style.setProperty("--range-fill", reading);
   el.nextElementSibling.textContent = reading;
 }
 let menuItems = [], menuShape = "";
@@ -830,7 +841,9 @@ const SUGGEST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="cu
 function renderAll() {
   markBotGames();
   renderAccount();
+  renderSettings();
   renderLobby();
+  syncOpenLobbies();
   renderPlay();
   if (view) renderDetail();
   if (location.hash === "#stats") renderStats();
@@ -841,10 +854,12 @@ function renderAll() {
 addEventListener("hub:view", (e) => {
   if (view !== e.detail.game) boardTab = "rankings";
   view = e.detail.game;
-  if (!e.detail.admin) adminPlayer = null;
+  if (e.detail.route !== "admin") adminPlayer = null;
   renderAccount();
-  if (e.detail.stats) { renderStats(); scrollTo({ top: 0 }); }
-  if (e.detail.admin) { renderAdmin(); scrollTo({ top: 0 }); }
+  renderSettings();
+  if (e.detail.route === "stats") renderStats();
+  if (e.detail.route === "admin") renderAdmin();
+  if (["stats", "friends", "admin", "settings"].includes(e.detail.route)) scrollTo({ top: 0 });
   if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) {
     if (party.bots && !games.get(view).bots) toast("Bots aren't supported for this game.");
     else send({ type: "pick", game: view });
@@ -852,6 +867,14 @@ addEventListener("hub:view", (e) => {
   if (view && !me && games.has(view)) toast("Sign in to view rankings.");
   renderDetail();
   if (view) scrollTo({ top: 0 });
+});
+
+const syncOpenLobbies = openLobbyPanel({
+  owner: () => !party && !seat && me ? (me.id ?? me.username) : null,
+  load: () => api("/api/parties/open"),
+  join: (code) => joinParty(code, null, null, { listed: true }),
+  gameName: (id) => games.get(id)?.name,
+  showError: (error) => toast(error.message),
 });
 
 initFriends({ me: () => me, party: () => party, api, toast, openAuth, joinParty, leaveParty, renderLobby, alertUser });
@@ -862,7 +885,7 @@ initFriends({ me: () => me, party: () => party, api, toast, openAuth, joinParty,
   if (authError || welcome) { params.delete("auth_error"); params.delete("welcome"); history.replaceState(null, "", location.pathname + (params.size ? `?${params}` : "") + location.hash); }
   if (authError) toast(authError);
   games = new Map(list.map((g) => [g.id, g]));
-  if (welcome && me) setTimeout(() => openSettings(true));
+  if (welcome && me) { location.hash = "settings"; renderSettings(true); }
   view = location.hash.startsWith("#game/") ? decodeURIComponent(location.hash.slice(6)) : null;
   const s = saved(), invite = new URLSearchParams(location.search).get("party");
   if (s && (!invite || invite.toUpperCase() === s.code)) joinParty(s.code, null, s.token).catch(() => { sessionStorage.removeItem("party-seat"); renderAll(); });
