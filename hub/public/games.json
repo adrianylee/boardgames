@@ -888,5 +888,23 @@
     "bg": "#0a1414",
     "theme": "#04070a",
     "cover": { "type": "image", "src": "covers/the-gang.webp" }
+  },
+  {
+    "id": "ink-atlas",
+    "party": true,
+    "setup": true,
+    "options": [{"key":"taverns","label":"Taverns & Spires","type":"toggle","default":false,"help":"Taverns double a finished road, spires triple a finished city, and everyone gets a large meeple."},{"key":"merchants","label":"Merchants & Masons","type":"toggle","default":false,"help":"Goods to collect from finished cities, a mason for double turns and a pig for richer fields."},{"key":"wyrm","label":"Wyrm & Sprite","type":"toggle","default":false,"help":"A wyrm that eats followers, a sprite that guards one, and portals to stand anywhere."},{"key":"river","label":"The River","type":"toggle","default":false,"help":"The map begins with a winding river."},{"key":"hermit","label":"The Hermit","type":"toggle","default":false,"help":"A hermit for monasteries and gardens, who can be called home early."}],
+    "cosmetics": [{"key":"color","label":"Colour","type":"choice","unique":true,"choices":[{"value":"#d33b2c","label":"Red","swatch":"#d33b2c"},{"value":"#2f6fd6","label":"Blue","swatch":"#2f6fd6"},{"value":"#f0c419","label":"Yellow","swatch":"#f0c419"},{"value":"#2e9e4f","label":"Green","swatch":"#2e9e4f"},{"value":"#2b2b2b","label":"Black","swatch":"#2b2b2b"},{"value":"#e46ab4","label":"Pink","swatch":"#e46ab4"}]}],
+    "bots": true,
+    "score": { "label": "Best score", "agg": "max" },
+    "name": "Ink Atlas",
+    "kind": "Tile laying",
+    "blurb": "Draw a map together, one tile at a time: wall in cities, run roads and send followers to claim them. Five supplements add a wyrm, masons, taverns, a river and a hermit.",
+    "players": "2–6",
+    "time": "45 min",
+    "url": "https://ink-atlas.beancryptomogul.workers.dev/",
+    "bg": "#e8d8ac",
+    "theme": "#7a2e1e",
+    "cover": { "type": "image", "src": "covers/ink-atlas.webp" }
   }
 ]
