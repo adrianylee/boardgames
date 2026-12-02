@@ -1,11 +1,14 @@
 // One Durable Object per party (lobby). The party outlives the games played in it: the host picks a game, starts it,
-// and everyone on the roster gets a signed ticket that seats them in that game's own Worker. The host never changes;
-// if the host is gone for HOST_GRACE the party closes and someone makes a new one.
+// and everyone on the roster gets a signed ticket that seats them in that game's own Worker. If the host is gone for
+// HOST_GRACE the party passes to the next connected member with an account, and closes only when there is none.
 import { sign, gameKey } from "../../shared/party/server.js";
 import { GAMES, fits, seats, resolveOptions, resolveCosmetics } from "./games.js";
 
 const HOST_GRACE = 30000;
 const TICKET_TTL = 12 * 3600 * 1000;
+const STATUS_GAP = 10000;
+const TONIGHT_MAX = 60;
+const cleanChips = (v) => (Array.isArray(v) ? v : []).slice(0, 4).map((s) => String(s).replace(/\s+/g, " ").trim().slice(0, 40)).filter(Boolean);
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (x) => x.toString(16).padStart(2, "0")).join("");
 const letters = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (v) => String.fromCharCode(65 + (v % 26))).join("");
@@ -26,13 +29,26 @@ export class Party {
     return JSON.stringify({ type: "state", state: {
       code: p.code, you: pid, host: p.host, game: p.game, bots: p.bots ?? 0, botLevel: p.botLevel ?? "normal", playable: !!p.playable,
       members: p.members.map((x) => ({ pid: x.pid, name: x.name, account: !!x.userId, online: online.has(x.pid), rec: x.rec ?? null })),
-      match: m && { game: m.game, over: m.over, open: !!m.open && !m.over, full: !!m.open && this.tableFull(), roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
+      tonight: this.tonight(pid),
+      match: m && { game: m.game, at: m.at, over: m.over, open: !!m.open && !m.over, full: !!m.open && this.tableFull(), roster: m.roster, playing: m.roster.includes(pid), ticket: m.tickets[pid] ?? null,
+        status: m.status ?? [], tableHost: m.host ?? p.host, rematch: m.over ? { votes: (m.rematch ?? []).length, mine: (m.rematch ?? []).includes(pid) } : null,
         vote: m.vote && { by: m.vote.by, yes: m.vote.yes.length, no: m.vote.no.length, need: this.majority(online), mine: m.vote.yes.includes(pid) ? true : m.vote.no.includes(pid) ? false : null } },
     } });
   }
   broadcast() {
     const online = this.online();
     for (const w of this.ctx.getWebSockets()) try { w.send(this.frame(w.deserializeAttachment().pid, online)); } catch {}
+  }
+  // Tonight's scoreboard: every game finished in this lobby and each person's wins, by their current lobby name. A game
+  // with bots is listed but gives nobody a point. "mine" tells a guest they have a result worth keeping.
+  tonight(pid) {
+    const rows = this.p.tonight ?? [], name = (w) => this.member(w.pid)?.name ?? w.name, wins = new Map();
+    for (const r of rows) for (const w of r.winners) wins.set(w.pid, { name: name(w), wins: (wins.get(w.pid)?.wins ?? 0) + 1 });
+    return {
+      games: rows.map((r) => ({ game: r.game, at: r.at, bots: r.bots, winners: r.winners.map(name) })),
+      tally: [...wins.values()].sort((a, b) => b.wins - a.wins || a.name.localeCompare(b.name)),
+      mine: { played: rows.some((r) => r.players.includes(pid)), won: rows.some((r) => r.winners.some((w) => w.pid === pid)) },
+    };
   }
   // A table on its own setup screen seats latecomers: anyone in the lobby and online who isn't at it yet, while the
   // table (people and bots) has room. Guests stay out of games that save progress.
@@ -76,6 +92,35 @@ export class Party {
     await this.save();
     this.broadcast();
   }
+  // Starts g with everyone connected (and the lobby's bots). Every check runs before the last match is closed, so a
+  // rematch that can't start leaves the finished game on screen.
+  async begin(g, online) {
+    const p = this.p, roster = p.members.filter((m) => online.has(m.pid)), bots = p.bots ?? 0;
+    if (!g?.party) throw Error("Pick a game that can be played from the lobby.");
+    if (bots && !g.bots) throw Error("Bots aren't supported for this game.");
+    // A game that saves long-term progress keeps only accounts in it; guests are never saved anywhere.
+    if (g.saves && roster.some((m) => !m.userId)) throw Error(`${g.name} saves progress, so everyone at the table needs an account. Guests can sign in or sit this one out.`);
+    if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
+    if (p.match) await this.endMatch();
+    const id = crypto.randomUUID(), code = letters(4), now = Date.now();
+    await this.env.DB.batch([
+      this.env.DB.prepare("INSERT INTO matches (id, party, game, status, started_at) VALUES (?, ?, ?, 'live', ?)").bind(id, p.code, g.id, now),
+      ...roster.map((m) => this.env.DB.prepare("INSERT INTO match_players (match_id, seat, user_id, name) VALUES (?, ?, ?, ?)").bind(id, m.pid, m.userId, m.userId ? m.name : "Guest")),
+    ]);
+    // A game with settings opens on its own setup screen, and stays open to latecomers until its own Start. The game
+    // table keeps the host it was built with, even if the lobby's host changes before the next game.
+    p.game = g.id;
+    p.match = { id, game: g.id, code, at: now, host: p.host, bots, botLevel: p.botLevel ?? "normal", roster: roster.map((m) => m.pid), tickets: {}, over: false, vote: null, open: !!g.setup };
+    for (const pid of p.match.roster) p.match.tickets[pid] = await this.ticket(g, pid);
+  }
+  // Who takes over a lobby whose host has gone: the first other member with an account who is connected.
+  heir(online) { return this.p.members.find((x) => x.pid !== this.p.host && x.userId && online.has(x.pid)); }
+  async close() {
+    if (this.p.match) await this.endMatch();
+    for (const w of this.ctx.getWebSockets()) { try { w.send(JSON.stringify({ type: "closed" })); w.close(4003, "The lobby closed"); } catch {} }
+    this.p = null;
+    await this.ctx.storage.deleteAll();
+  }
   majority(online) { return Math.floor(this.p.match.roster.filter((pid) => online.has(pid)).length / 2) + 1; }
 
   async fetch(req) {
@@ -106,7 +151,6 @@ export class Party {
         if (again) { again.token = await hash(token); await this.save(); return json({ code: this.p.code, pid: again.pid, token }); }
         if (this.p.members.some((x) => x.name.toLowerCase() === name.toLowerCase())) return json({ error: "Someone in this lobby already has that name." }, 409);
         if (this.p.members.length >= 20) return json({ error: "This lobby is full." }, 409);
-        if (this.p.match?.open && !this.p.match.over && this.tableFull()) return json({ error: "This lobby's table is full and the host is setting up the game. Try again once it has started." }, 409);
         const pid = crypto.randomUUID();
         this.p.members.push({ pid, name, userId: b.user?.id ?? null, token: await hash(token) });
         await this.save();
@@ -145,7 +189,18 @@ export class Party {
       }
       if (action === "finished") {
         const b = await req.json();
-        if (this.p.match?.id === b.match) { this.p.match.over = true; this.p.match.vote = null; await this.save(); this.broadcast(); }
+        const m = this.p.match;
+        if (m?.id === b.match) {
+          m.over = true; m.vote = null; m.rematch ??= [];
+          // Games that report more than once a sitting (rounds, missions) add a row each; a retried report adds none.
+          const rows = (this.p.tonight ??= []), key = `${m.id}:${b.seq ?? 0}`;
+          if (!rows.some((r) => r.key === key)) {
+            const winners = b.bots ? [] : (b.winners ?? []).filter((pid) => m.roster.includes(pid)).map((pid) => ({ pid, name: this.member(pid)?.name ?? "Player" }));
+            rows.push({ key, game: m.game, at: Date.now(), bots: b.bots ?? 0, players: [...m.roster], winners });
+            if (rows.length > TONIGHT_MAX) rows.shift();
+          }
+          await this.save(); this.broadcast();
+        }
         return json({ ok: true });
       }
       return json({ error: "Not found" }, 404);
@@ -168,21 +223,40 @@ export class Party {
       } else if (a.type === "start") {
         if (!host) throw Error("Only the host starts the game.");
         if (p.match) throw Error("A game is already running.");
-        const g = GAMES.get(p.game);
-        if (!g?.party) throw Error("Pick a game that can be played from the lobby.");
-        const roster = p.members.filter((m) => online.has(m.pid)), bots = p.bots ?? 0;
-        if (bots && !g.bots) throw Error("Bots aren't supported for this game.");
-        // A game that saves long-term progress keeps only accounts in it; guests are never saved anywhere.
-        if (g.saves && roster.some((m) => !m.userId)) throw Error(`${g.name} saves progress, so everyone at the table needs an account. Guests can sign in or sit this one out.`);
-        if (!fits(g, roster.length + bots)) throw Error(`${g.name} is for ${g.players} players and the lobby has ${roster.length} connected${bots ? ` plus ${bots} bot${bots > 1 ? "s" : ""}` : ""}. Someone needs to leave, or the host can remove players${bots ? " or bots" : ""}.`);
-        const id = crypto.randomUUID(), code = letters(4), now = Date.now();
-        await this.env.DB.batch([
-          this.env.DB.prepare("INSERT INTO matches (id, party, game, status, started_at) VALUES (?, ?, ?, 'live', ?)").bind(id, p.code, g.id, now),
-          ...roster.map((m) => this.env.DB.prepare("INSERT INTO match_players (match_id, seat, user_id, name) VALUES (?, ?, ?, ?)").bind(id, m.pid, m.userId, m.userId ? m.name : "Guest")),
-        ]);
-        // A game with settings opens on its own setup screen, and stays open to latecomers until its own Start.
-        p.match = { id, game: g.id, code, at: now, bots, botLevel: p.botLevel ?? "normal", roster: roster.map((m) => m.pid), tickets: {}, over: false, vote: null, open: !!g.setup };
-        for (const pid of p.match.roster) p.match.tickets[pid] = await this.ticket(g, pid);
+        await this.begin(GAMES.get(p.game), online);
+      } else if (a.type === "rematch") {
+        // The same game again, straight from a finished one, with everyone connected now.
+        if (!host) throw Error("Only the host starts a rematch.");
+        if (!p.match?.over) throw Error("The game is still going.");
+        await this.begin(GAMES.get(p.match.game), online);
+      } else if (a.type === "rematch-vote") {
+        const m = p.match;
+        if (!m?.over || host) return;
+        m.rematch = (m.rematch ?? []).filter((x) => x !== pid);
+        if (a.yes) m.rematch.push(pid);
+      } else if (a.type === "status") {
+        // Players at the table relay the game's own status chips (round, score) for people waiting in the lobby. Last
+        // writer wins; only the people not at the table are told, so the table isn't redrawn for it.
+        const m = p.match, chips = cleanChips(a.chips), now = Date.now();
+        if (!m || m.over || !m.roster.includes(pid) || now - (m.statusAt ?? 0) < STATUS_GAP || JSON.stringify(chips) === JSON.stringify(m.status ?? [])) return;
+        m.status = chips; m.statusAt = now;
+        await this.save();
+        const note = JSON.stringify({ type: "status", chips });
+        for (const w of this.ctx.getWebSockets()) if (!m.roster.includes(w.deserializeAttachment()?.pid)) try { w.send(note); } catch {}
+        return;
+      } else if (a.type === "transfer") {
+        const to = this.member(a.pid);
+        if (!host) throw Error("Only the host can hand the lobby over.");
+        if (!to || to.pid === pid) return;
+        if (!to.userId) throw Error("Only a player with an account can host. They can sign in from the lobby.");
+        if (!online.has(to.pid)) throw Error(`${to.name} isn't connected right now.`);
+        p.host = to.pid; p.hostGoneAt = null;
+      } else if (a.type === "leave") {
+        // A host who leaves on purpose hands the lobby on at once; with nobody to take it, it closes for everyone.
+        if (!host) return;
+        const next = this.heir(online);
+        if (!next) return this.close();
+        p.host = next.pid; p.hostGoneAt = null;
       } else if (a.type === "lobby") {
         if (!p.match) return;
         if (!host) throw Error("Only the host can bring everyone back.");
@@ -270,11 +344,14 @@ export class Party {
   async webSocketError(ws) { return this.webSocketClose(ws); }
 
   async alarm() {
-    if (!this.p?.hostGoneAt || this.online().has(this.p.host)) return;
+    if (!this.p?.hostGoneAt) return;
+    const online = this.online();
+    if (online.has(this.p.host)) return;
     if (Date.now() - this.p.hostGoneAt < HOST_GRACE) return this.ctx.storage.setAlarm(this.p.hostGoneAt + HOST_GRACE);
-    if (this.p.match) await this.endMatch();
-    for (const w of this.ctx.getWebSockets()) { try { w.send(JSON.stringify({ type: "closed" })); w.close(4003, "The host left"); } catch {} }
-    this.p = null;
-    await this.ctx.storage.deleteAll();
+    const next = this.heir(online);
+    if (!next) return this.close();
+    this.p.host = next.pid; this.p.hostGoneAt = null;
+    await this.save();
+    this.broadcast();
   }
 }

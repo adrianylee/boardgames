@@ -74,10 +74,13 @@
 <section class="play" id="play" hidden>
   <header class="game-banner" id="banner"></header>
   <div class="play-stage"><iframe id="table" title="Game table" allow="autoplay; fullscreen; clipboard-write"></iframe><p class="play-msg" id="play-msg" role="alert" hidden></p></div>
+  <button class="fs-gear" id="fs-gear" type="button" aria-label="Settings (fullscreen is on)" title="Settings. Esc leaves fullscreen." aria-haspopup="dialog" aria-controls="bn-menu" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  <div class="bn-menu" id="bn-menu" role="dialog" aria-label="Settings" hidden></div>
 </section>
 <dialog class="sheet" id="auth" aria-labelledby="auth-title"></dialog>
 <dialog class="sheet wide" id="settings" aria-labelledby="settings-title"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="net-pill" id="net-pill" role="status" aria-live="polite" hidden></div>
 <script src="/app.js" defer></script>
 <script src="/party.js" type="module"></script>
 </body>

@@ -1,5 +1,7 @@
 // Accounts, the lobby column, game pages with rankings, and the play view (standard banner over the game's iframe).
-import { initFriends, friendButton, wireFriendButtons, refreshFriends } from "/friends.js";
+import { initFriends, friendButton, wireFriendButtons, refreshFriends, lobbyFriends } from "/friends.js";
+import { groupItems, statusLine, backoff } from "/helpers.js";
+import { alertsOn, setAlerts, notifyState, setNotify, alertUser } from "/alerts.js";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const api = async (path, body) => {
@@ -29,11 +31,13 @@ const rate = (r) =>
   : `${r.best ?? 0} ${plural(r.best ?? 0, r.unit ?? "points")}`;
 const rateLabel = (kind) => ({ versus: "Win rate", coop: "Furthest", solo: "Fastest" })[kind];
 const modeName = (m) => (m === "standard" ? "" : m.replace(/[-_]/g, " "));
-function toast(text) {
+function toast(text, ms = 4000) {
   const t = $("#toast");
   t.textContent = text; t.hidden = false;
-  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 4000);
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), ms);
 }
+const recall = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const remember = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 
 const seats = (p) => { const n = String(p).match(/\d+/g)?.map(Number) ?? []; return n.length ? [n[0], /\+\s*$/.test(p) ? Infinity : n[1] ?? n[0]] : [1, Infinity]; };
 // Whether a lobby of n people (plus the lobby's bots) can start g, and what to tell them when it cannot.
@@ -49,6 +53,8 @@ function fit(g, people) {
 
 let me = null, googleOn = false, resetQuestion = "What is the Discord username of this site's creator?", origins = {}, games = new Map(), view = null, boardTab = "rankings", sorts = {};
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
+// steppedOut: the player is looking at the hub while their table keeps running. retries: failed socket reconnects so far.
+let steppedOut = false, menuOpen = false, copiedUntil = 0, retries = 0, nudgeOff = false, boardScope = "all", detailFocus = null;
 
 // ---------- account ----------
 // The header's right end: a Stats link, the colour switch, then the player's name (opens Settings) or "Sign in".
@@ -135,7 +141,9 @@ function openSettings(welcome = false) {
       ${me.google ? `<p class="muted">Google sign-in is linked to this account.</p>` : googleOn ? `<p class="muted"><a class="link" href="/api/auth/google?next=/">Link Google sign-in</a></p>` : ""}
       <p class="form-error" id="ac-error" role="alert"></p>
       <div class="sheet-actions"><button class="btn primary" type="submit">Save changes</button><button class="btn" type="button" id="ac-close">Close</button><button class="btn quiet" type="button" id="ac-out">Sign out</button></div>
-    </form></div>`;
+    </form>
+    <h3>Alerts</h3><div id="ac-alerts"></div></div>`;
+  drawAlertControls($("#ac-alerts"));
   $("#ac-close").onclick = () => d.close();
   $("#ac-out").onclick = async () => { await api("/api/logout", {}); me = null; d.close(); leaveParty(); renderAll(); };
   $("#acct").onsubmit = async (e) => {
@@ -152,6 +160,17 @@ function openSettings(welcome = false) {
     } catch (err) { $("#ac-error").textContent = err.message; }
   };
   if (!d.open) d.showModal();
+}
+
+// The alert switches, shown in account Settings and in the game banner's Settings menu. Both read one stored choice.
+function drawAlertControls(box, focus) {
+  const n = notifyState();
+  box.innerHTML = `<label class="toggle-row"><input type="checkbox" data-k="alerts" ${alertsOn() ? "checked" : ""}> <span>Game alerts <small>While this tab is in the background, its title flashes and a soft chime plays when your game starts, a vote opens or a friend invites you.</small></span></label>
+    ${n === "unsupported" ? "" : n === "blocked" ? `<p class="hint">Browser notifications are blocked for this site in your browser's settings.</p>` : `<label class="toggle-row"><input type="checkbox" data-k="notify" ${n === "on" ? "checked" : ""} ${alertsOn() ? "" : "disabled"}> <span>Browser notifications too <small>Your browser asks for permission first.</small></span></label>`}`;
+  box.querySelector('[data-k="alerts"]').onchange = (e) => { setAlerts(e.target.checked); drawAlertControls(box, "alerts"); };
+  const note = box.querySelector('[data-k="notify"]');
+  if (note) note.onchange = async (e) => { await setNotify(e.target.checked); drawAlertControls(box, "notify"); };
+  if (focus) box.querySelector(`[data-k="${focus}"]`)?.focus();
 }
 
 // ---------- admin page (#admin), shown only to the admin; the server checks the flag on every call ----------
@@ -299,6 +318,8 @@ function suggestButton(g) {
 }
 
 // ---------- game page (left column) ----------
+const SCOPES = [["all", "All time"], ["friends", "Friends"], ["month", "This month"]];
+const NO_GAMES = { all: "No ranked games yet.", friends: "No ranked games between you and your friends yet.", month: "No ranked games this month yet." };
 async function renderDetail() {
   const el = $("#detail"), g = games.get(view);
   if (!g) { el.innerHTML = ""; return; }
@@ -313,13 +334,17 @@ async function renderDetail() {
   el.innerHTML = `<a class="back" href="#">← All games</a>
     <div class="detail-head"><div class="detail-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-960.jpg` : g.cover?.src ?? "")}" alt=""></div>
       <div><h2 class="name">${esc(g.name)}</h2><p class="tag">${esc(g.blurb)}</p><p class="kind">${esc(g.kind)} · ${esc(g.players)} players · ${esc(g.time)}</p>${action}</div></div>
-    <h3 class="board-title">Rankings</h3><div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
+    <h3 class="board-title">Rankings</h3>${me ? `<div class="tabs board-tabs" role="tablist" aria-label="Whose results to rank">${SCOPES.map(([id, label]) => `<button type="button" role="tab" data-scope="${id}" aria-selected="${id === boardScope}">${label}</button>`).join("")}</div>` : ""}<div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
   $("#board-signin")?.addEventListener("click", () => openAuth("in"));
   $("#suggest")?.addEventListener("click", (e) => send({ type: "recommend", game: e.currentTarget.dataset.game || null }));
+  for (const b of el.querySelectorAll("[data-scope]")) b.onclick = () => { boardScope = b.dataset.scope; detailFocus = `[data-scope="${boardScope}"]`; renderDetail(); };
+  if (detailFocus) { el.querySelector(detailFocus)?.focus(); detailFocus = null; }
   if (!me) return;
   try {
-    const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}`);
-    if (view !== g.id) return;
+    // "This month" starts at midnight on the 1st in the player's own time zone.
+    const scope = boardScope, month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+    const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}${scope === "all" ? "" : `&scope=${scope}`}${scope === "month" ? `&since=${month.getTime()}` : ""}`);
+    if (view !== g.id || scope !== boardScope) return;
     const statTable = g.stats && Object.keys(extras).length
       ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
         <tbody>${Object.entries(extras).sort(([a], [b]) => a.localeCompare(b)).map(([name, v]) => `<tr${name === me.name ? ' class="me"' : ""}><td>${esc(name)}</td>${g.stats.map((s) => `<td>${esc(statValue(s, v[s.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table>`
@@ -346,7 +371,7 @@ async function renderDetail() {
       <tbody>${list.map((r, i) => `<tr${r.username === me.name ? ' class="me"' : ""}><td>${i + 1}</td><td>${esc(r.username)}</td>${cols.map(([, , cell]) => `<td>${esc(cell(r))}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
     };
     const bar = tabs.length > 1 ? `<div class="tabs board-tabs" role="tablist" aria-label="${esc(g.name)} leaderboards">${tabs.map((t) => `<button type="button" role="tab" data-board-tab="${esc(t.id)}" aria-selected="${t.id === boardTab}">${esc(t.label)}</button>`).join("")}</div>` : "";
-    $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === tabs[0]?.id ? statTable : "") : `<p class="muted">No ranked games yet.</p>`;
+    $("#board").innerHTML = rows.length ? bar + shown.modes.map(table).join("") + (boardTab === tabs[0]?.id && scope === "all" ? statTable : "") : `<p class="muted">${NO_GAMES[scope]}</p>`;
     for (const b of document.querySelectorAll("[data-board-tab]")) b.onclick = () => { boardTab = b.dataset.boardTab; renderDetail(); };
     for (const b of document.querySelectorAll("[data-sort]")) b.onclick = () => {
       const [key, col, first] = b.dataset.sort.split("|"), cur = sorts[key];
@@ -363,6 +388,13 @@ async function joinParty(code, name, token) {
   sessionStorage.setItem("party-seat", JSON.stringify(seat));
   connect();
 }
+// The small pill at the top of the page: "Reconnecting…" while the lobby socket is down, "Back online" when it returns.
+function pill(text, ms) {
+  const el = $("#net-pill");
+  el.textContent = text; el.hidden = !text;
+  clearTimeout(pill.timer);
+  if (ms) pill.timer = setTimeout(() => (el.hidden = true), ms);
+}
 function connect() {
   ws?.close();
   const sock = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/party/${seat.code}/socket?token=${encodeURIComponent(seat.token)}`));
@@ -370,22 +402,102 @@ function connect() {
   sock.onmessage = (e) => {
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
-    if (m.type === "state") { party = m.state; renderAll(); }
+    if (m.type === "state") {
+      if (retries) pill("Back online", 2500);
+      retries = 0;
+      const before = party;
+      party = m.state;
+      noticeChanges(before, party);
+      renderAll();
+    }
+    else if (m.type === "status") { if (party?.match) { party.match.status = m.chips; drawLiveLine(); } }
     else if (m.type === "error") toast(m.message);
-    else if (m.type === "closed") { toast("The host left, so the lobby closed."); leaveParty(); }
+    else if (m.type === "closed") { toast("The lobby closed: its host left and nobody else with an account was connected."); leaveParty(); }
   };
   sock.onclose = (e) => {
     clearInterval(ping);
     if (ws !== sock) return;
     if (e.code >= 4001 && e.code <= 4003) { toast(e.reason || "You left the lobby."); return leaveParty(); }
-    setTimeout(() => ws === sock && seat && connect(), 1500);
+    pill("Reconnecting…");
+    setTimeout(() => ws === sock && seat && reconnect(), backoff(retries++));
   };
+}
+// After a few failed tries, ask whether the lobby still exists, so a closed lobby isn't retried forever.
+async function reconnect() {
+  const mine = seat;
+  if (retries > 2) {
+    const res = await fetch(`/api/party/${mine.code}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: mine.token }) }).catch(() => null);
+    if (seat !== mine) return;
+    if (res?.status === 404) { toast("That lobby has closed."); return leaveParty(); }
+  }
+  connect();
 }
 function send(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
 function leaveParty() {
   const sock = ws; ws = null; sock?.close();
-  party = null; seat = null; tableSrc = ""; sessionStorage.removeItem("party-seat");
+  party = null; seat = null; tableSrc = ""; steppedOut = false; retries = 0; sessionStorage.removeItem("party-seat");
+  pill("");
   renderAll();
+}
+
+// What changed between two lobby states that the player should hear about: a toast when they can see the page, and an
+// alert (alerts.js) when the tab is in the background.
+function noticeChanges(before, now) {
+  if (!before) return;
+  const was = before.match, m = now.match, name = (pid) => now.members.find((x) => x.pid === pid)?.name;
+  if (m?.ticket && m.ticket !== was?.ticket) { steppedOut = false; alertUser("Your game is starting"); }
+  if (m?.vote && !was?.vote && m.vote.mine === null) {
+    alertUser("Vote to leave the game");
+    if (steppedOut) toast("Your table is voting on leaving the game. Return to the game to vote.");
+  }
+  if (m?.over && was && !was.over) alertUser(now.you === now.host ? "Game over" : "Game over. Rematch?");
+  if (now.you === now.host && (m?.rematch?.votes ?? 0) > (was?.rematch?.votes ?? 0)) alertUser("Rematch vote");
+  if (before.host !== now.host) {
+    toast(now.host === now.you ? "You're the host of this lobby now." : `${name(now.host) ?? "Someone else"} is the host of this lobby now.`, 6000);
+    if (now.host === now.you) alertUser("You're the host now");
+  }
+}
+
+const inviteLink = () => `${location.origin}/?party=${party.code}`;
+async function copyInvite() {
+  try { await navigator.clipboard.writeText(inviteLink()); return true; } catch { prompt("Copy this invite link", inviteLink()); return false; }
+}
+
+// After a game ends: the host can start the same game again or bring everyone back; everyone else votes for a rematch.
+// Shown in the banner (cls "bn") and, for anyone who isn't at the table, in the lobby column (cls "btn small").
+function afterGame(g, m, cls) {
+  const r = m.rematch ?? { votes: 0, mine: false };
+  if (party.you !== party.host) return `<button class="${cls}${r.mine ? "" : " primary"}" type="button" data-act="rematch" data-k="rematch" aria-pressed="${r.mine}" title="${r.mine ? "Take back your rematch vote" : "Tell the host you want to play again"}">${r.mine ? "Rematch ✓" : "Rematch?"}</button><span class="bn-note">${r.votes ? `${r.votes} vote${r.votes === 1 ? "" : "s"} for a rematch. ` : ""}The host decides.</span>`;
+  const f = fit(g, connected()), others = party.members.filter((x) => x.online && x.pid !== party.host).length;
+  const sub = f.ok ? (r.votes ? `${r.votes} of ${others} want a rematch` : others ? "No rematch votes yet" : "") : f.note;
+  return `<span class="again"><button class="${cls} primary" type="button" data-act="again" data-k="again" ${f.ok ? "" : "disabled"} title="${esc(f.ok ? `Start ${g.name} again with everyone in the lobby` : f.note)}">Play again</button><small class="again-sub${f.ok ? "" : " warn"}">${esc(sub)}</small></span><button class="${cls}" type="button" data-act="lobby" data-k="lobby">Back to lobby</button>`;
+}
+function wireAfterGame(el) {
+  el.querySelector('[data-act="again"]')?.addEventListener("click", () => send({ type: "rematch" }));
+  el.querySelector('[data-act="lobby"]')?.addEventListener("click", () => send({ type: "lobby" }));
+  el.querySelector('[data-act="rematch"]')?.addEventListener("click", (e) => send({ type: "rematch-vote", yes: e.currentTarget.getAttribute("aria-pressed") !== "true" }));
+}
+
+// What someone in the lobby reads about a game they aren't looking at: a spectator, or a player who stepped out.
+function watching(m) {
+  const name = games.get(m.game)?.name ?? "A game";
+  if (m.over) return m.playing ? "" : `<p class="muted">${esc(name)} has finished.</p>`;
+  if (m.playing) return `<p class="live-line" id="live-line"></p><p class="muted">Your table keeps going while you're here.</p>`;
+  if (m.open) return `<p class="muted">${m.full ? `The host is setting up ${esc(name)} and its table is full. You're watching from the lobby and will join the next game.` : `Taking you to the ${esc(name)} table…`}</p>`;
+  return `<p class="live-line" id="live-line"></p><p class="muted">You're watching from the lobby and will join the next game.</p>`;
+}
+function drawLiveLine() {
+  const el = $("#live-line"), m = party?.match;
+  if (el && m) el.textContent = statusLine(games.get(m.game)?.name ?? "A game", m.playing ? barStatus : m.status, m.at);
+}
+setInterval(drawLiveLine, 20000);
+
+// Tonight's scoreboard, under the lobby box: wins per person, then each game played, newest first.
+function tonightPanel(t) {
+  if (!t?.games.length) return "";
+  return `<div class="panel tonight"><div class="panel-row"><h2 class="panel-title">Tonight</h2><span class="muted">${games1(t.games.length)} played</span></div>
+    ${t.tally.length ? `<ol class="tally" aria-label="Wins tonight">${t.tally.map((x) => `<li>${esc(x.name)} <b>${x.wins}</b></li>`).join("")}</ol>` : `<p class="muted">No wins yet.</p>`}
+    <ul class="tonight-games" aria-label="Games played tonight">${[...t.games].reverse().map((r) => `<li><span>${esc(games.get(r.game)?.name ?? r.game)}</span><span class="muted">${r.bots ? "with bots, no points" : r.winners.length ? `${esc(r.winners.join(", "))} won` : "no winner"}</span></li>`).join("")}</ul></div>`;
 }
 
 function renderLobby() {
@@ -414,41 +526,79 @@ function renderLobby() {
   }
   const p = party, host = p.you === p.host, g = games.get(p.game), online = p.members.filter((m) => m.online).length;
   const f = g ? fit(g, online) : null, canStart = host && f?.ok && !p.match;
-  const invite = `${location.origin}/?party=${p.code}`;
+  const away = !!p.match && (!p.match.playing || steppedOut), mg = games.get(p.match?.game);
+  // Whoever the lobby would pass to if the host left now, and the host the running table was built with.
+  const heir = p.members.find((m) => m.pid !== p.host && m.account && m.online);
+  const tableHost = p.match && !p.match.over && p.match.tableHost !== p.host ? p.members.find((m) => m.pid === p.match.tableHost)?.name ?? "The last host" : null;
+  const nudge = !me && p.tonight?.mine.played && !nudgeOff;
   el.innerHTML = `<div class="panel"><div class="panel-row"><h2 class="panel-title">Lobby <span class="code">${esc(p.code)}</span></h2><button class="btn small" id="copy" type="button">Copy invite</button></div>
-    <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${friendButton(m, p)}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    ${nudge ? `<div class="nudge" role="status"><p><b>${p.tonight.mine.won ? "Create an account to keep wins like this one." : "Create an account to keep games like this one."}</b> Guests' results aren't saved. You keep your place in this lobby.</p><div class="nudge-actions"><button class="btn small primary" id="nudge-up" type="button">Create account</button><button class="btn small quiet" id="nudge-x" type="button">Not now</button></div></div>` : ""}
+    <ul class="members">${p.members.map((m) => `<li><span class="dot ${m.online ? "on" : ""}" title="${m.online ? "Connected" : "Away"}"></span><span class="who">${esc(m.name)}${m.pid === p.you ? " (you)" : ""}${m.rec && games.has(m.rec) ? (host ? `<button class="rec" type="button" data-rec="${esc(m.rec)}" title="Pick ${esc(games.get(m.rec).name)}">suggests ${esc(games.get(m.rec).name)}</button>` : `<span class="rec">suggests ${esc(games.get(m.rec).name)}</span>`) : ""}</span>${m.pid === p.host ? '<span class="badge">Host</span>' : m.account ? "" : '<span class="badge quiet">Guest</span>'}${friendButton(m, p)}${host && m.pid !== p.host && m.account && m.online ? `<button class="add-friend" type="button" data-make-host="${esc(m.pid)}" data-name="${esc(m.name)}" title="Hand this lobby to ${esc(m.name)}">Make host</button>` : ""}${host && m.pid !== p.host ? `<button class="x" data-kick="${esc(m.pid)}" aria-label="Remove ${esc(m.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    ${tableHost ? `<p class="muted">${esc(tableHost)} still hosts the game table until the next game. The lobby's host picks and starts what comes after.</p>` : ""}
+    ${lobbyFriends(p, !!f && !f.ok && /Invite \d+ more/.test(f.note))}
     ${host && !(p.match && !p.match.over) ? `<div class="bots-row"><span>Bots</span><button class="btn small" type="button" data-bots="-1" ${p.bots ? "" : "disabled"} aria-label="Remove a bot">−</button><b>${p.bots ?? 0}</b><button class="btn small" type="button" data-bots="1" aria-label="Add a bot">+</button><span class="seg" role="group" aria-label="Bot level">${["normal", "hard"].map((l) => `<button type="button" data-bot-level="${l}" aria-pressed="${(p.botLevel ?? "normal") === l}">${l === "hard" ? "Hard" : "Normal"}</button>`).join("")}</span></div>` : p.bots ? `<p class="muted">${p.bots} ${p.botLevel === "hard" ? "hard " : ""}bot${p.bots > 1 ? "s" : ""} in this lobby</p>` : ""}
     <label class="playable-row"><input type="checkbox" id="playable" ${p.playable ? "checked" : ""}> <span>Playable games only <small>(for everyone here)</small></span></label>${p.playable ? `<p class="muted playable-count" role="status">${playableCount(online)} game${playableCount(online) === 1 ? " fits" : "s fit"} this lobby</p>` : ""}
     ${g ? `<a class="chosen" href="#game/${esc(g.id)}" title="Open ${esc(g.name)}: rankings"><div class="chosen-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-640.jpg` : g.cover?.src ?? "")}" alt=""></div><div><b>${esc(g.name)}</b><span>${esc(g.players)} players</span>${g.setup ? `<span class="chosen-note">Settings are chosen together at the table</span>` : ""}</div></a>` : `<div class="chosen"><p class="muted">${host ? "Click a game on the left to pick it." : "Waiting for the host to pick a game."}</p></div>`}
-    ${p.match && !p.match.playing ? `<p class="muted">${p.match.open ? (p.match.full ? `The host is setting up ${esc(games.get(p.match.game)?.name)} and its table is full. You'll join the next one.` : `Taking you to the ${esc(games.get(p.match.game)?.name)} table…`) : `A game of ${esc(games.get(p.match.game)?.name)} is in progress. You'll join the next one.`}</p>` : ""}
+    ${away ? watching(p.match) : ""}
+    ${away && p.match.over && mg ? `<div class="after-game">${afterGame(mg, p.match, "btn small")}</div>` : ""}
     ${p.match?.playing ? `<button class="btn primary block" id="rejoin" type="button">Return to the game</button>` : host ? `<button class="btn primary block" id="start" type="button" ${canStart ? "" : "disabled"}>${g?.setup ? `Set up ${esc(g.name)}` : `Start${g ? ` ${esc(g.name)}` : ""}`}</button>${g?.setup && f?.ok ? `<p class="pick-note">Everyone joins the table, where everyone sees ${esc(g.name)}${String.fromCharCode(39)}s settings and you choose them and press its Start. Anyone who joins the lobby before then gets a seat while there's room.</p>` : ""}${f?.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}` : ""}
-    <button class="btn quiet block" id="leave" type="button">${host ? "Close lobby" : "Leave lobby"}</button></div>`;
-  $("#copy").onclick = async () => { try { await navigator.clipboard.writeText(invite); toast("Invite link copied."); } catch { prompt("Copy this invite link", invite); } };
+    <button class="btn quiet block" id="leave" type="button">${host && !heir ? "Close lobby" : "Leave lobby"}</button></div>${tonightPanel(p.tonight)}`;
+  drawLiveLine();
+  $("#copy").onclick = async () => { if (await copyInvite()) toast("Invite link copied."); };
+  $("#nudge-up")?.addEventListener("click", () => openAuth("up"));
+  $("#nudge-x")?.addEventListener("click", () => { nudgeOff = true; renderLobby(); });
   $("#start")?.addEventListener("click", () => send({ type: "start" }));
   for (const b of el.querySelectorAll("[data-bots]")) b.onclick = () => send({ type: "bots", n: (p.bots ?? 0) + Number(b.dataset.bots) });
   for (const b of el.querySelectorAll("[data-bot-level]")) b.onclick = () => send({ type: "bots", n: p.bots ?? 0, level: b.dataset.botLevel });
   $("#playable").onchange = (e) => send({ type: "playable", on: e.target.checked });
-  $("#rejoin")?.addEventListener("click", () => { party.match.hidden = false; renderAll(); });
-  $("#leave").onclick = () => { if (!host || confirm("Close the lobby for everyone?")) leaveParty(); };
+  $("#rejoin")?.addEventListener("click", () => { steppedOut = false; renderAll(); });
+  $("#leave").onclick = () => {
+    if (host && !confirm(heir ? `Leave the lobby? ${heir.name} becomes the host.` : "Close the lobby for everyone? Nobody else connected has an account to host it.")) return;
+    send({ type: "leave" });
+    leaveParty();
+  };
   for (const b of el.querySelectorAll("[data-kick]")) b.onclick = () => send({ type: "kick", pid: b.dataset.kick });
+  for (const b of el.querySelectorAll("[data-make-host]")) b.onclick = () => { if (confirm(`Make ${b.dataset.name} the host? They will pick and start the games from now on.`)) send({ type: "transfer", pid: b.dataset.makeHost }); };
+  wireAfterGame(el);
   wireFriendButtons(el);
   for (const b of el.querySelectorAll("[data-rec]")) b.onclick = () => { if (!p.match) send({ type: "pick", game: b.dataset.rec }); };
 }
 
 // ---------- play view ----------
+// A seated player sees the table unless they stepped out to the hub; the iframe stays loaded behind the shelf, so the
+// game keeps running and "Return to the game" brings it straight back.
 function renderPlay() {
-  const m = party?.match, playing = !!(m?.playing && m.ticket && !m.hidden);
+  const m = party?.match, seated = !!(m?.playing && m.ticket);
+  if (!seated) steppedOut = false;
+  const playing = seated && !steppedOut;
   $("#play").hidden = !playing;
   document.querySelector(".wrap").hidden = playing;
   document.documentElement.classList.toggle("in-game", playing);
-  if (!playing) { $("#banner").removeAttribute("style"); if (!m?.playing) { tableSrc = ""; $("#table").src = "about:blank"; barItems = []; barStatus = []; } return; }
+  if (!playing) {
+    menuOpen = false; $("#bn-menu").hidden = true;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    $("#banner").removeAttribute("style");
+    if (!seated) { tableSrc = ""; $("#table").src = "about:blank"; barItems = []; barStatus = []; }
+    return;
+  }
   const g = games.get(m.game), src = `${origins[m.game]}/?ticket=${encodeURIComponent(m.ticket)}`;
-  if (tableSrc !== src) { tableSrc = src; barItems = []; barStatus = []; $("#play-msg").hidden = true; $("#table").src = src; }
+  if (tableSrc !== src) { tableSrc = src; barItems = []; barStatus = []; statusMine = "[]"; $("#play-msg").hidden = true; $("#table").src = src; }
   renderBanner(g, m);
+}
+function stepOut() {
+  steppedOut = true;
+  if (recall("hub-stepout-warned") !== "1") {
+    remember("hub-stepout-warned", "1");
+    toast("Your table keeps going while you're away, so real-time games won't wait. Press Return to the game in the lobby to go back.", 9000);
+  }
+  renderAll();
+  scrollTo({ top: 0 });
+  $("#rejoin")?.focus();
 }
 
 // The banner wears the game's own theme colour (games.json "theme"), with light or dark ink picked for contrast. The
-// overrides live on #banner only, and renderPlay drops them when the table closes, so the lobby keeps the hub's colours.
+// overrides live on #banner and its Settings menu only, and renderPlay drops them when the table closes, so the lobby
+// keeps the hub's colours.
 function bannerTheme(hex) {
   const lin = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const [r, g, b] = hex.slice(1).match(/../g).map((h) => lin(parseInt(h, 16) / 255));
@@ -456,34 +606,122 @@ function bannerTheme(hex) {
   return `--card:${hex};--ink:${ink};--paper:${hex};--muted:rgba(${tint},.68);--line:rgba(${tint},.22);--mat:rgba(${tint},.12);background:${hex};color:${ink}`;
 }
 
+const COPY_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.500V4A1.500 1.500 0 0 0 9 2.500H4A1.500 1.500 0 0 0 2.500 4v5A1.500 1.500 0 0 0 4 10.500h1.500"/></svg>';
+const GEAR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-1.820-.330 1.650 1.650 0 0 0-1 1.510V21a2 2 0 1 1-4 0v-.090a1.650 1.650 0 0 0-1.080-1.510 1.650 1.650 0 0 0-1.820.330l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0 .330-1.820 1.650 1.650 0 0 0-1.510-1H3a2 2 0 1 1 0-4h.090a1.650 1.650 0 0 0 1.510-1.080 1.650 1.650 0 0 0-.330-1.820l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 1.820.330h.080a1.650 1.650 0 0 0 1-1.510V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 1 1.510 1.650 1.650 0 0 0 1.820-.330l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0-.330 1.820v.080a1.650 1.650 0 0 0 1.510 1H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg>';
+
+// Left to right: the hub logo, the game and lobby, the game's status chips, who is playing, the way out (Hub, Back to
+// lobby, Play again), then the three standard buttons: copy the lobby code, rules, and Settings (always rightmost).
 function renderBanner(g, m) {
-  const p = party, host = p.you === p.host, v = m.vote;
-  if (/^#[0-9a-f]{6}$/i.test(g.theme ?? "")) $("#banner").setAttribute("style", bannerTheme(g.theme)); else $("#banner").removeAttribute("style");
+  const p = party, v = m.vote, banner = $("#banner"), groups = groupItems(barItems);
+  const focus = banner.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  const theme = /^#[0-9a-f]{6}$/i.test(g.theme ?? "") ? bannerTheme(g.theme) : "";
+  for (const el of [banner, $("#bn-menu")]) { if (theme) el.setAttribute("style", theme); else el.removeAttribute("style"); }
   let lobby;
-  if (m.over) lobby = host ? `<button class="bn primary" id="bn-lobby" type="button">Back to lobby</button>` : `<span class="bn-note">Game over. The host will bring everyone back.</span>`;
-  else if (v) lobby = `<span class="bn-vote" role="status">Leave this game? ${v.yes} of ${v.need} needed</span>${v.mine === null ? `<button class="bn primary" data-vote="1" type="button">Leave</button><button class="bn" data-vote="0" type="button">Stay</button>` : `<span class="bn-note">You voted ${v.mine ? "leave" : "stay"}</span>`}`;
-  else lobby = `<button class="bn" id="bn-exit" type="button" title="Ask the table to stop this game and go back to the lobby">Back to lobby…</button>`;
-  $("#banner").innerHTML = `<a class="bn-home" href="/" aria-label="Board Games home"><img src="/favicon.svg" alt="" width="26" height="26"></a>
+  if (m.over) lobby = afterGame(g, m, "bn");
+  else if (v) lobby = `<span class="bn-vote" role="status">Leave this game? ${v.yes} of ${v.need} needed</span>${v.mine === null ? `<button class="bn primary" data-vote="1" data-k="vote1" type="button">Leave</button><button class="bn" data-vote="0" data-k="vote0" type="button">Stay</button>` : `<span class="bn-note">You voted ${v.mine ? "leave" : "stay"}</span>`}`;
+  else lobby = `<button class="bn" id="bn-exit" data-k="exit" type="button" title="Ask the table to stop this game and go back to the lobby">Back to lobby…</button>`;
+  const copied = Date.now() < copiedUntil;
+  banner.innerHTML = `<button class="bn-home" id="bn-home" data-k="home" type="button" aria-label="Go to the hub. The game keeps running." title="Go to the hub. The game keeps running."><img src="/favicon.svg" alt="" width="26" height="26"></button>
     <div class="bn-title"><b>${esc(g.name)}</b><span>Lobby ${esc(p.code)}</span></div>
     <div class="bn-status">${barStatus.map((s) => `<span class="bn-chip">${esc(s)}</span>`).join("")}</div>
-    <div class="bn-tools">${barItems.map((it) => `<button class="bn" type="button" data-item="${it.i}" ${it.pressed ? `aria-pressed="${esc(it.pressed)}"` : ""}>${esc(it.label)}</button>`).join("")}</div>
     <ul class="bn-people" aria-label="Players">${p.members.filter((x) => m.roster.includes(x.pid)).map((x) => `<li title="${esc(x.name)}${x.online ? "" : " (away)"}" class="${x.online ? "" : "away"}">${esc(x.name[0].toUpperCase())}</li>`).join("")}</ul>
-    <div class="bn-lobby">${lobby}</div>`;
-  $("#bn-lobby")?.addEventListener("click", () => send({ type: "lobby" }));
+    <div class="bn-lobby"><button class="bn" id="bn-hub" data-k="hub" type="button" title="See the shelf, lobby and stats. The game keeps running.">Hub</button>${lobby}</div>
+    <div class="bn-tools">
+      <button class="bn bn-code" id="bn-copy" data-k="copy" type="button" aria-label="Copy the invite link for lobby ${esc(p.code)}" title="Copy the invite link">${COPY_ICON}<span aria-live="polite">${copied ? "Copied" : esc(p.code)}</span></button>
+      <button class="bn bn-icon" id="bn-rules" data-k="rules" type="button" ${groups.rules ? `aria-label="${esc(groups.rules.label)}" title="${esc(groups.rules.label)}"` : `aria-label="Rules (this game has no rules button)" aria-disabled="true" title="This game has no rules button"`}>?</button>
+      <button class="bn bn-icon" id="bn-gear" data-k="gear" type="button" aria-label="Settings" title="Settings: sound, music, theme, fullscreen and alerts" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="bn-menu">${GEAR_ICON}</button>
+    </div>`;
+  wireAfterGame(banner);
+  $("#bn-home").onclick = $("#bn-hub").onclick = stepOut;
   $("#bn-exit")?.addEventListener("click", () => { if (confirm("Start a vote to leave this game? It ends if most connected players agree, and it will not count toward anyone's stats.")) send({ type: "propose-exit" }); });
-  for (const b of document.querySelectorAll("[data-vote]")) b.onclick = () => send({ type: "vote", yes: b.dataset.vote === "1" });
-  for (const b of document.querySelectorAll("[data-item]")) b.onclick = () => $("#table").contentWindow.postMessage({ source: "party-banner", type: "click", i: Number(b.dataset.item) }, origins[party.match.game]);
+  for (const b of banner.querySelectorAll("[data-vote]")) b.onclick = () => send({ type: "vote", yes: b.dataset.vote === "1" });
+  $("#bn-copy").onclick = async () => {
+    if (!(await copyInvite())) return;
+    copiedUntil = Date.now() + 1600;
+    redrawBanner();
+    setTimeout(redrawBanner, 1650);
+  };
+  $("#bn-rules").onclick = () => { if (groups.rules) clickItem(groups.rules.i); };
+  $("#bn-gear").onclick = () => toggleMenu();
+  if (focus) banner.querySelector(`[data-k="${focus}"]`)?.focus();
+  renderMenu(groups);
+}
+function redrawBanner() {
+  const m = party?.match;
+  if (m?.playing && m.ticket && !steppedOut) renderBanner(games.get(m.game), m);
+}
+const clickItem = (i) => $("#table").contentWindow.postMessage({ source: "party-banner", type: "click", i }, origins[party.match.game]);
+
+// The Settings menu under the gear. The game's own sound, music and theme buttons (mirrored from its hidden top bar)
+// live here under their headings, with the hub's light and dark, fullscreen and alerts; any other button the game
+// offers sits under Game. It is drawn outside the banner so it still opens in fullscreen, where the banner is hidden.
+function renderMenu(groups = groupItems(barItems)) {
+  const menu = $("#bn-menu"), fs = !!document.fullscreenElement;
+  $("#fs-gear").hidden = !fs;
+  $("#fs-gear").setAttribute("aria-expanded", String(menuOpen));
+  menu.hidden = !menuOpen;
+  if (!menuOpen) return;
+  const focus = menu.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  const row = (it) => `<button class="menu-row" type="button" data-k="i${it.i}" data-item="${it.i}" ${it.pressed == null ? "" : `aria-pressed="${esc(it.pressed)}"`}>${esc(it.label)}</button>`;
+  const section = (title, body) => (body ? `<section><h3>${title}</h3>${body}</section>` : "");
+  const dark = document.documentElement.dataset.mode === "dark";
+  menu.style.setProperty("--menu-top", `${$("#banner").offsetHeight + 6}px`);
+  menu.innerHTML = `<div class="menu-head"><h2>Settings</h2><button class="x" type="button" data-k="close" id="bn-menu-close" aria-label="Close settings">×</button></div>
+    ${section("Sound", groups.sound.map(row).join(""))}
+    ${section("Music", groups.music.map(row).join(""))}
+    ${section("Theme", `${groups.theme.map(row).join("")}<div class="menu-line"><span>Hub pages</span><span class="seg" role="group" aria-label="Hub theme"><button type="button" data-k="light" data-hub-mode="light" aria-pressed="${!dark}">Light</button><button type="button" data-k="dark" data-hub-mode="dark" aria-pressed="${dark}">Dark</button></span></div>`)}
+    ${section("Display", `<button class="menu-row" type="button" data-k="fs" id="bn-fs" aria-pressed="${fs}" title="Hides the browser's bars and this banner. Esc brings them back.">Fullscreen</button>`)}
+    ${section("Alerts", `<div id="bn-alerts"></div>`)}
+    ${section("Game", groups.game.map(row).join(""))}`;
+  drawAlertControls($("#bn-alerts"), focus === "alerts" || focus === "notify" ? focus : null);
+  $("#bn-menu-close").onclick = () => toggleMenu(false);
+  for (const b of menu.querySelectorAll("[data-item]")) b.onclick = () => clickItem(Number(b.dataset.item));
+  for (const b of menu.querySelectorAll("[data-hub-mode]")) b.onclick = () => { if ((b.dataset.hubMode === "dark") !== dark) $("#mode").click(); renderMenu(); };
+  $("#bn-fs").onclick = toggleFullscreen;
+  if (focus) menu.querySelector(`[data-k="${focus}"]`)?.focus();
+}
+function toggleMenu(open = !menuOpen) {
+  menuOpen = open;
+  redrawBanner();
+  if (open) $("#bn-menu").querySelector(".menu-row, .seg button")?.focus();
+  else (document.fullscreenElement ? $("#fs-gear") : $("#bn-gear"))?.focus();
+}
+// One click hides the browser's bars and the banner (party.css hides it while #play is fullscreen).
+async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await $("#play").requestFullscreen();
+  } catch { toast("This browser wouldn't go fullscreen."); }
+}
+document.addEventListener("fullscreenchange", redrawBanner);
+$("#fs-gear").onclick = () => toggleMenu();
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && menuOpen) { e.preventDefault(); toggleMenu(false); } });
+document.addEventListener("pointerdown", (e) => { if (menuOpen && !e.target.closest("#bn-menu, #bn-gear, #fs-gear")) { menuOpen = false; redrawBanner(); } });
+// A click on the table lands in the game's frame, which this page only sees as losing focus.
+addEventListener("blur", () => setTimeout(() => { if (menuOpen && document.activeElement === $("#table")) { menuOpen = false; redrawBanner(); } }));
+
+// Players at the table pass the game's status chips to the lobby for the people waiting there. The lobby takes one
+// update every ten seconds, so a change inside that window is sent when it ends.
+// Each player sends only when their own chips change, so two players whose chips differ don't take turns forever.
+let statusTimer = null, statusSent = 0, statusMine = "";
+function relayStatus() {
+  clearTimeout(statusTimer);
+  const m = party?.match, chips = JSON.stringify(barStatus);
+  if (!m?.playing || m.over || chips === statusMine) return;
+  const wait = statusSent + 10500 - Date.now();
+  if (wait > 0) { statusTimer = setTimeout(relayStatus, wait); return; }
+  statusSent = Date.now(); statusMine = chips;
+  send({ type: "status", chips: barStatus });
 }
 
 addEventListener("message", (e) => {
   const m = party?.match;
   if (!m || e.origin !== origins[m.game] || e.data?.source !== "party-game") return;
-  if (e.data.type === "bar") { barItems = e.data.items; barStatus = e.data.status ?? []; renderBanner(games.get(m.game), m); }
+  if (e.data.type === "bar") { barItems = e.data.items; barStatus = e.data.status ?? []; redrawBanner(); drawLiveLine(); relayStatus(); }
   if (e.data.type === "error") { $("#play-msg").textContent = e.data.message; $("#play-msg").hidden = false; }
 });
 
 // ---------- wiring ----------
-// With bots in the lobby, games that can't seat bots are greyed out on the shelf.
 // With bots in the lobby, games that can't seat bots are greyed out on the shelf. With "Playable games only" on, every
 // game this lobby couldn't start right now (too many or too few people for it, counting bots, or no bots when the
 // lobby has some) is hidden instead.
@@ -535,7 +773,7 @@ addEventListener("hub:view", (e) => {
   if (view) scrollTo({ top: 0 });
 });
 
-initFriends({ me: () => me, party: () => party, api, toast, openAuth, joinParty, leaveParty, renderLobby });
+initFriends({ me: () => me, party: () => party, api, toast, openAuth, joinParty, leaveParty, renderLobby, alertUser });
 (async () => {
   const [{ user, games: o, google, resetQuestion: rq }, list] = await Promise.all([api("/api/me"), fetch("/games.json").then((r) => r.json())]);
   me = user; origins = o; googleOn = google; if (rq) resetQuestion = rq;

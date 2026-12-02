@@ -1,12 +1,15 @@
-// Friends: the #friends page, the lobby's "Add friend" buttons, and the banner that shows a friend's lobby invite.
+// Friends: the #friends page, the lobby's "Add friend" buttons and online-friends list, and the banner that shows a
+// friend's lobby invite.
 // While the site is open and the player is signed in, a heartbeat every 30 seconds marks them online, tells the server
 // which lobby they are in, and picks up invites. party.js owns the player, the lobby and joining; it passes them in.
 const BEAT = 30000;
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let hub = null, friends = null, fetchedAt = 0, beatTimer = null, sentParty, invites = [];
-const invited = new Map();
+const invited = new Map(), alerted = new Set();
 const names = () => new Set((friends ?? []).map((f) => f.name.toLowerCase()));
+// What the lobby column shows about friends: who they are and who is online.
+const lobbyView = () => (friends ?? []).map((f) => `${f.name}:${f.online}`).join("|");
 const ago = (t) => {
   if (!t) return "Offline";
   const m = Math.round((Date.now() - t) / 60000);
@@ -30,18 +33,19 @@ export function refreshFriends() {
 }
 
 async function beat() {
-  const me = hub.me();
-  if (!me || document.visibilityState !== "visible") return;
+  // A tab in the background still collects invites, so it can alert, but it doesn't mark the player online.
+  const me = hub.me(), away = document.visibilityState !== "visible";
+  if (!me) return;
   sentParty = hub.party()?.code ?? null;
-  try { ({ invites } = await hub.api("/api/presence", { party: sentParty })); } catch { return; }
+  try { ({ invites } = await hub.api("/api/presence", { party: sentParty, away })); } catch { return; }
   drawInvites();
-  await loadFriends();
+  if (!away) await loadFriends();
 }
 
 async function loadFriends() {
-  const before = [...names()].join("|");
+  const before = lobbyView();
   try { ({ friends } = await hub.api("/api/friends")); fetchedAt = Date.now(); } catch { return; }
-  if (hub.party() && [...names()].join("|") !== before) hub.renderLobby();
+  if (hub.party() && lobbyView() !== before) hub.renderLobby();
   if (location.hash === "#friends") draw();
 }
 
@@ -50,7 +54,33 @@ export function friendButton(m, p) {
   if (!hub?.me() || !m.account || m.pid === p.you) return "";
   return names().has(m.name.toLowerCase()) ? `<span class="badge quiet friend-tag">Friend</span>` : `<button class="add-friend" type="button" data-add-friend="${esc(m.pid)}" title="Add ${esc(m.name)} as a friend">Add friend</button>`;
 }
+// Under the member list: friends who are online and not connected to this lobby, each with an Invite button. It stands out when
+// the picked game is short of players.
+export function lobbyFriends(p, short) {
+  if (!hub?.me() || !friends) return "";
+  const here = new Set(p.members.filter((m) => m.online).map((m) => m.name.toLowerCase())), list = friends.filter((f) => f.online && !here.has(f.name.toLowerCase()));
+  if (!list.length) return "";
+  return `<div class="lobby-friends${short ? " short" : ""}" id="lobby-friends"><h3>${short ? "Invite a friend to fill the table" : "Online friends"}</h3>
+    <ul>${list.map((f) => `<li><span class="dot on" aria-hidden="true"></span><span class="who">${esc(f.name)}${f.inLobby ? ` <small>in a lobby</small>` : ""}</span>${inviteButton(f, "Invite")}</li>`).join("")}</ul></div>`;
+}
+const inviteButton = (f, label) => {
+  const sent = invited.get(f.id) > Date.now();
+  return `<button class="btn small" type="button" data-invite="${esc(f.id)}" ${sent ? "disabled" : ""} aria-label="${sent ? `Invited ${esc(f.name)}` : `Invite ${esc(f.name)} to this lobby`}">${sent ? "Invited" : label}</button>`;
+};
+function wireInvites(el, redraw) {
+  for (const b of el.querySelectorAll("[data-invite]")) b.onclick = async () => {
+    const f = friends.find((x) => x.id === b.dataset.invite);
+    b.disabled = true;
+    try {
+      const { expires } = await hub.api("/api/friends/invite", { id: f.id, party: hub.party().code });
+      invited.set(f.id, expires);
+      hub.toast(f.online ? `Invited ${f.name}. The invite lasts 10 minutes.` : `Invited ${f.name}. They'll see it if they open the site in the next 10 minutes.`);
+      redraw();
+    } catch (err) { b.disabled = false; hub.toast(err.message); }
+  };
+}
 export function wireFriendButtons(el) {
+  wireInvites(el, hub.renderLobby);
   for (const b of el.querySelectorAll("[data-add-friend]")) b.onclick = async () => {
     b.disabled = true;
     try {
@@ -66,6 +96,7 @@ function drawInvites() {
   const el = $("#invite-banner");
   if (!el) return;
   const live = invites.filter((i) => i.expires > Date.now());
+  for (const i of live) if (!alerted.has(i.id)) { alerted.add(i.id); hub.alertUser(`Invite from ${i.name}`); }
   el.hidden = !live.length;
   el.innerHTML = live.map((i) => `<div class="invite"><span><b>${esc(i.name)}</b> invited you to lobby <span class="code">${esc(i.party)}</span></span>
     <button class="btn small primary" type="button" data-join-invite="${esc(i.id)}">Join</button><button class="x" type="button" data-dismiss-invite="${esc(i.id)}" aria-label="Dismiss the invite from ${esc(i.name)}">×</button></div>`).join("");
@@ -103,25 +134,12 @@ function draw() {
   const el = $("#friends-page"), p = hub.party();
   if (!friends) { el.innerHTML = `<h2 class="page-title">Friends</h2><p class="muted">Loading…</p>`; return; }
   const status = (f) => (f.inLobby ? "In a lobby" : f.online ? "Online" : ago(f.lastSeen));
-  const inviteBtn = (f) => {
-    if (!p) return "";
-    const sent = invited.get(f.id) > Date.now();
-    return `<button class="btn small" type="button" data-invite="${esc(f.id)}" ${sent ? "disabled" : ""}>${sent ? "Invited" : `Invite to ${esc(p.code)}`}</button>`;
-  };
+  const inviteBtn = (f) => (p ? inviteButton(f, `Invite to ${esc(p.code)}`) : "");
   const on = friends.filter((f) => f.online).length;
   el.innerHTML = `<h2 class="page-title">Friends</h2>
     <p class="muted">${friends.length ? `${on} of ${friends.length} online now.` : "No friends yet."} In a lobby, press <b>Add friend</b> next to another player with an account; you both become friends at once.${p ? "" : " Join or start a lobby to invite friends to it."}</p>
     ${friends.length ? `<ul class="friend-list">${friends.map((f) => `<li><span class="dot ${f.online ? "on" : ""}" aria-hidden="true"></span><span class="who"><b>${esc(f.name)}</b><span class="friend-status">${esc(status(f))}</span></span>${inviteBtn(f)}<button class="link danger" type="button" data-unfriend="${esc(f.id)}" data-name="${esc(f.name)}">Remove</button></li>`).join("")}</ul>` : ""}`;
-  for (const b of el.querySelectorAll("[data-invite]")) b.onclick = async () => {
-    const f = friends.find((x) => x.id === b.dataset.invite);
-    b.disabled = true;
-    try {
-      const { expires } = await hub.api("/api/friends/invite", { id: f.id, party: hub.party().code });
-      invited.set(f.id, expires);
-      hub.toast(f.online ? `Invited ${f.name}. The invite lasts 10 minutes.` : `Invited ${f.name}. They'll see it if they open the site in the next 10 minutes.`);
-      draw();
-    } catch (err) { b.disabled = false; hub.toast(err.message); }
-  };
+  wireInvites(el, draw);
   for (const b of el.querySelectorAll("[data-unfriend]")) b.onclick = async () => {
     if (!confirm(`Remove ${b.dataset.name} from your friends? You'll also be removed from theirs.`)) return;
     try { await hub.api("/api/friends/remove", { id: b.dataset.unfriend }); await loadFriends(); } catch (err) { hub.toast(err.message); }

@@ -1,7 +1,7 @@
 // For each game running under `npm run dev -- <games>`: a lobby of the game's minimum size starts it with one Start,
 // every player redeems a ticket for a seat, and the table either begins by itself or (games with settings, marked
-// "setup") waits on its own setup screen. There, someone who joins the lobby late must get a seat at the table, or be
-// turned away from the lobby when the table is already full. Prints one line per game and exits non-zero if any failed.
+// "setup") waits on its own setup screen. There, someone who joins the lobby late must get a seat at the table, or wait
+// in the lobby as a spectator when the table is already full. Prints one line per game and exits non-zero if any failed.
 //   node scripts/e2e-games.mjs [game ...]
 // --bots N: the host plays alone with N lobby bots, and the table must show those bots.
 import fs from "node:fs";
@@ -101,9 +101,11 @@ for (const g of targets) {
       await new Promise((r) => setTimeout(r, 2500));
       const hubSaysFull = lobbies[0].frames.filter((m) => m.type === "state").at(-1)?.state.match?.full;
       if (hubSaysFull || n + bots >= seats(g.players)[1]) {
-        const refused = await joinAs(n).then(() => null, (e) => e.message);
-        if (!/full/.test(refused ?? "")) throw Error(`a full setup table should turn lobby joins away, got ${refused ?? "a seat in the lobby"}`);
-        console.log(`ok   ${g.id}: ${n} seated in its own setup (${phase}); the full table turned a lobby join away`);
+        const late = listen(`ws://localhost:8787/api/party/${host.code}/socket?token=${(await joinAs(n)).token}`);
+        open.push(late);
+        const seen = (await late.until((m) => m.type === "state" && m.state.match, "the lobby's state for the spectator")).state.match;
+        if (seen.playing || seen.ticket) throw Error("a late join to a lobby whose setup table is full should watch from the lobby, but it got a seat");
+        console.log(`ok   ${g.id}: ${n} seated in its own setup (${phase}); the table is full, so a late lobby join watches from the lobby`);
       } else {
         const late = listen(`ws://localhost:8787/api/party/${host.code}/socket?token=${(await joinAs(n)).token}`);
         open.push(late);

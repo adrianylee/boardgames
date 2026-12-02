@@ -35,7 +35,23 @@ flowchart LR
 
 **Host.** Presses "Start a lobby" (right column), copies the invite link, waits for friends to appear in the member list, and clicks a card on the left to pick the game. Anyone else in the lobby who opens a game's page suggests it: "suggests <game>" appears under their name in the member list, and the host can click it to pick that game. Picking a game clears everyone's suggestion of it. The lobby panel then shows the game and either "Start <game>" or "Set up <game>" (see below). The host can remove people from the lobby.
 
-**Inside a game.** The shelf disappears and the game fills the page under one standard banner, coloured in the game's own theme colour (its `theme` in `hub/public/games.json`, taken from the game's `<meta name="theme-color">` by `node hub/scripts/theme-colors.mjs`, with light or dark text chosen for contrast). Back in the lobby the banner is gone and the hub's own colours return. The banner always shows the hub logo, the game's name, the lobby code, who is playing, the game's own buttons (rules, sound and so on, copied from the game's hidden top bar) and the way back to the lobby. Everything below the banner is the game exactly as it looks on its own site.
+**Inside a game.** The shelf disappears and the game fills the page under one standard banner, coloured in the game's own theme colour (its `theme` in `hub/public/games.json`, taken from the game's `<meta name="theme-color">` by `node hub/scripts/theme-colors.mjs`, with light or dark text chosen for contrast). Back in the lobby the banner is gone and the hub's own colours return. Everything below the banner is the game exactly as it looks on its own site.
+
+**The banner, left to right.** The hub logo, the game's name and lobby code, the game's status chips (round, score), who is playing, then **Hub**, the way back to the lobby (see "Returning to the lobby"), and three standard buttons at the right end, the same for every game:
+
+1. **Copy lobby code.** A copy icon and the code. One click copies the invite link, and the button reads "Copied" for a moment.
+2. **Rules (?).** Presses the game's own rules or how-to-play button, which the embed script mirrors from the game's hidden top bar. A game with no such button shows the ? greyed out, with a tooltip saying so.
+3. **Settings (gear, always rightmost).** A menu with these headings:
+   - **Sound**, **Music** and **Theme** hold the game's own buttons for those, sorted by their labels (`groupItems` in `hub/public/helpers.js`). Theme also has the hub's own Light and Dark.
+   - **Display** has Fullscreen.
+   - **Alerts** has the game-alerts switch.
+   - **Game** holds any other button the game offers.
+
+   Esc or a click outside closes the menu, and focus returns to the gear. The mirror carries buttons only, so a game's volume slider stays inside the game.
+
+**Fullscreen.** The switch in Settings hides the browser's bars and the banner, so the table fills the screen. Esc brings both back. A faint button in the top right corner still opens Settings, where the switch turns it off.
+
+**Stepping out to the hub.** **Hub** (or the logo) shows the shelf, the lobby and the stats pages while the game keeps running behind them. **Return to the game** in the lobby column brings the table back as it was. The first time, a note says the table keeps going while you're away, which matters in real-time games. A new game or a rematch brings everyone back to the table.
 
 ## Accounts, usernames and passwords
 
@@ -62,15 +78,25 @@ The site has one admin, the account **adrian**. No code grants admin: sign-up an
 
 - Only signed-in players can create one. Codes are four capital letters.
 - Up to 20 people can be in a lobby. Names must be unique within the lobby.
-- **The host never changes.** If the host's connection drops, the lobby waits 30 seconds (so a page refresh is harmless), then closes for everyone. Someone makes a new lobby.
-- People who join while a game is running wait in the lobby and are in the next game.
+- **The host can change.** If the host's connection drops, the lobby waits 30 seconds (so a page refresh is harmless), then passes to the next member in the list who is connected and has an account. It closes only when no account holder is connected. The host can also hand over on purpose with **Make host** next to a connected member with an account. A host who presses **Leave lobby** hands over at once; the button reads **Close lobby** when nobody could take over. Everyone sees "<name> is the host of this lobby now."
+- **The game table keeps its own host.** A table already running was built with the host of that moment, so its host-only controls (its settings and its Start) stay with that player until the next game. The lobby says so while the two differ.
+- **Spectators.** Anyone can join a lobby at any time, even when a game is running or its setup table is full. They wait in the lobby, see a line about the game ("Azul, Round 3, 12 minutes in"), and are in the next game or rematch with everyone else.
+- **The status line.** Players at the table pass the game's status chips to the lobby, at most once every ten seconds, and the last one to report wins. The minutes count from the lobby's Start. A game that shows no chips in the banner gives just its name and the time.
+- **Reconnecting.** If the lobby connection drops, a small pill says "Reconnecting…" and the page retries after 1.5, 3, 6 and 12 seconds, then every 15. "Back online" shows when it returns. A refresh reopens the lobby and the game where they were.
 
 ## Friends and invites
 
 - **Adding a friend is one click and mutual.** In a lobby, a signed-in player sees **Add friend** next to every other member who has an account (guests have none). One click makes the two players friends both ways, with no request to accept; either one can **Remove** the other from the Friends page, which also removes them from the other's list. A friend already added shows a **Friend** tag instead of the button. The browser never sees account ids of lobby members: it names the member by their place in the lobby, and the lobby itself tells the hub which account that is, and only if the asker is in that lobby too.
 - **The Friends page** (`#friends`) lists friends by display name with a green dot for who is on the site now, "In a lobby" when they are in one, and otherwise when they were last seen.
 - **Online status.** While the site is open in a visible tab, it sends a heartbeat every 30 seconds that records the time (`users.last_seen`) and the lobby the page is in (`users.party`). A friend counts as online for 75 seconds after their last heartbeat, so closing the tab shows them offline within about a minute.
-- **Invites.** A player in a lobby can press **Invite to ABCD** next to any friend. If the friend has the site open (signed in), a banner appears at the top of their page on their next heartbeat, within 30 seconds: "<name> invited you to lobby ABCD", with **Join** and a dismiss button. Join puts them in that lobby, after asking first if they are in another one. An invite lasts 10 minutes; a new invite from the same player replaces the old one. A friend who opens the site within those 10 minutes still sees it.
+- **Online friends in the lobby.** Under the member list, the lobby shows friends who are online and not connected to it, each with an **Invite** button. The box stands out when the picked game needs more players.
+- **Invites.** A player in a lobby can press **Invite to ABCD** next to any friend on the Friends page too. If the friend has the site open (signed in), a banner appears at the top of their page on their next heartbeat, within 30 seconds: "<name> invited you to lobby ABCD", with **Join** and a dismiss button. Join puts them in that lobby, after asking first if they are in another one. An invite lasts 10 minutes; a new invite from the same player replaces the old one. A friend who opens the site within those 10 minutes still sees it.
+
+## Alerts
+
+When the hub tab is in the background, its title flashes and a soft chime plays for these events: your game is starting, a vote to leave opened, the game ended, a rematch vote reached the host, you became the host, or a friend invited you. Nothing happens while the tab is visible. One switch, **Game alerts**, turns all of it off. It is in account Settings and in the banner's Settings menu, and the choice is stored in the browser (`hub-alerts`). **Browser notifications** are a second switch, off until the player turns it on and the browser grants permission. A background tab still collects invites every 30 seconds, without marking the player online.
+
+There is no "your turn" alert: each game would have to report whose turn it is.
 
 ## Picking a game
 
@@ -91,7 +117,7 @@ Every card stays visible. When the host picks one, the lobby checks whether the 
 Every game has exactly one Start press.
 
 - **Games with settings open on their own setup screen.** The lobby's Start opens the table there (the button reads "Set up <game>"). Everyone at the table sees every setting and its value; only the host changes them, then presses the game's own Start. Games with no settings start by themselves. The hub itself no longer shows settings: it can't show what each one does.
-- **Joining during setup.** While the table is still on its setup screen, anyone who joins the lobby is seated at it, until it is full. A full table in setup turns new lobby joins away ("its table is full and the host is setting up the game"). Once the game begins, newcomers wait in the lobby for the next one.
+- **Joining during setup.** While the table is still on its setup screen, anyone who joins the lobby is seated at it, until it is full. After that, and once the game begins, newcomers wait in the lobby as spectators for the next one.
 - **How a game declares them.** Each game folder has a `party.json` (see `shared/party/README.md`, "Game settings and the setup screen"); `node hub/scripts/game-options.mjs` copies it into `games.json` and marks the game `setup`. Each table reports "open", "full" or "begun" to the hub through the same channel as results.
 - **Shadows in the Forest's board game.** The host picks "Board game" beside Team and Solo on the table's setup screen; the whole table (seats, latecomers, stats) moves to the original turn-based game. It has no bots, so a table with bots stays on the live game.
 
@@ -103,7 +129,9 @@ Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, Th
 
 ## Returning to the lobby and switching games
 
-- **After a game ends.** The banner shows "Back to lobby" to the host. One click brings everyone back to the same lobby. Everyone else sees "Game over. The host will bring everyone back." Players can also use the game's own "play again"; each finished game is recorded.
+- **After a game ends.** The host's banner shows **Play again** beside **Back to lobby**. Play again starts the same game at once with everyone connected to the lobby and the lobby's bots, spectators included; a game with settings reopens its setup screen. Everyone else sees **Rematch?** and can vote, and the tally shows under the host's button ("2 of 3 want a rematch"). The vote only informs the host. If the lobby no longer fits the game, Play again is greyed out with the reason under it. Back to lobby brings everyone back to the same lobby. A host who isn't at the table has the same two buttons in the lobby column. Players can also use the game's own "play again"; each finished game is recorded.
+- **Tonight's tally.** Under the lobby box, **Tonight** lists every game finished in this lobby, newest first, and each person's wins ("Sam 3, Alex 2, Jo 1"). Guests count here by their lobby name. A game with a bot in it is listed as played and gives nobody a point. The tally lives in the lobby and goes when the lobby closes.
+- **Guests after a game.** A guest who finished a game sees "Create an account to keep wins like this one" in the lobby, with the sign-up button. Signing up keeps their place in the lobby. The game already finished stays unrecorded for them.
 - **During a game.** Anyone playing can press "Back to lobby…", which starts a vote. It passes when a majority of the players who are connected agree (2 of 2, 2 of 3, 3 of 4, 3 of 5). Once enough players vote Stay that a majority is out of reach, the vote is dropped. A game left this way never counts toward anyone's stats.
 - **Switching games.** Once back in the lobby, the host clicks another card and presses Start (or Set up). Everyone currently connected goes to the new game together, including people who joined while the last game was running. No new link or code is needed.
 
@@ -124,6 +152,7 @@ The hub turns a report into stats with these rules:
 - **Guests.** Guests are never saved by name (a match records them as "Guest"), their games are untracked, they can't suggest games or see rankings, and a game that saves progress (The Crew) won't start while a guest is at the table. Reconnecting to a game in progress works as before.
 - **Co-op counts** when at least two people played together.
 - **Abandoned games never count.** That includes games left by vote, games still running when the host returns everyone to the lobby, and games whose lobby closed.
+- **All time, Friends, This month.** Each game's rankings have three tabs. Friends ranks only you and your friends, from your games and theirs against anyone. This month counts results since the 1st, by the viewer's own clock. Extra stats show on All time only.
 - Each leaderboard is per game, and per mode where a game has truly different modes. Boards start sorted by win rate (or furthest, or fastest); clicking any column header sorts by that column, and clicking it again flips between ascending and descending.
   - **Versus boards** show each player's record (wins and losses) and win rate, ranked by win rate, then games played. In team games every member of the winning team gets a win.
   - **Co-op boards** show how many games each player has played and the furthest their team got, ranked by furthest, then games played.
@@ -174,7 +203,7 @@ sequenceDiagram
   Lobby-->>Host: "Game over", Back to lobby
 ```
 
-1. **Lobby socket.** Each player's hub page keeps a WebSocket open to their lobby's Durable Object. Member lists, the chosen game, votes and match state all travel over it.
+1. **Lobby socket.** Each player's hub page keeps a WebSocket open to their lobby's Durable Object. Member lists, the host, the chosen game, votes, match state, tonight's tally and the running game's status line all travel over it.
 2. **Ticket.** When the host starts, the lobby signs one ticket per player. A ticket names the match, the game's room code, the full roster and that player's seat, and expires after 12 hours.
 3. **Embed.** The hub page loads the game's own site in an iframe with the ticket. The game's page loads `party-embed.js` first. It trades the ticket for a seat, saves the seat where that game's client already looks for one, hides the game's own top bar and invite links, and sends the game's buttons up to the hub banner. Then the game's own code starts, unchanged.
 4. **Seating.** The game Worker checks the ticket's signature, builds the room from the roster the first time (the lobby host is the table host) and gives the player a normal seat token. It refuses anyone not on the roster and refuses ordinary joins to a lobby's table.
@@ -216,7 +245,10 @@ Still to do:
 ## Known limits
 
 - No "forgot password" email yet.
-- Invites reach a friend only while they have the site open in a visible tab (the banner also shows over a game). There are no push notifications or emails.
+- Invites reach a friend only while they have the site open (the banner also shows over a game). A background tab alerts with its title, a chime and, if switched on, a browser notification. There are no emails, and nothing reaches a closed site.
+- No "your turn" alert yet. It needs each game to tell the hub whose turn it is.
+- A spectator sees the game's status line, not the table.
+- The Settings menu can only hold what a game shows as a button in its top bar. A game with its sound or theme elsewhere keeps it there.
 - Not yet played end to end through the live hub: most games' full playthroughs, the production addresses and Google's real sign-in. Local checks cover seating, single Start, results, renames, voting and game switching.
 - Some games show small seams inside the frame: Set up games show their own setup screen with their own host controls, and a few keep their own small chat or status panels.
 - Faraway reports its winner as soon as the game ends, while the score reveal is still animating.

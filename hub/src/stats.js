@@ -60,6 +60,18 @@ export function pickBest(row, def) {
   return { max: row.high, min: row.low, sum: row.since ?? 0 }[def.agg] ?? null;
 }
 
+// The rows behind one game's leaderboard. scope narrows it: "friends" keeps the asking player and their friends,
+// "month" keeps results after since (the start of the asker's month, in their own time zone). Anything else is all time.
+export function boardQuery(game, { scope, userId, since } = {}) {
+  const where = ["r.game = ?"], binds = [game];
+  if (scope === "friends") { where.push("(r.user_id = ? OR r.user_id IN (SELECT friend_id FROM friends WHERE user_id = ?))"); binds.push(userId, userId); }
+  if (scope === "month") { where.push("r.at > ?"); binds.push(Number.isFinite(since) && since > 0 ? since : 0); }
+  return {
+    sql: `SELECT r.mode, r.kind, COALESCE(u.display_name, u.username) AS username, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game JOIN users u ON u.id = r.user_id WHERE ${where.join(" AND ")} GROUP BY r.mode, r.kind, r.user_id`,
+    binds,
+  };
+}
+
 // Leaderboard order. Versus: win rate, then games played. Co-op: furthest reached, then games played. Solo: fastest.
 export function rank(rows) {
   const key = (r) => (r.kind === "coop" ? [r.best ?? 0, r.played] : r.kind === "solo" ? [-(r.best ?? Infinity), r.played] : [r.played ? r.wins / r.played : 0, r.played]);
