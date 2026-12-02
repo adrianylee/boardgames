@@ -1,16 +1,16 @@
 // Small pure rules shared by the banner and the lobby column, kept free of the DOM so hub/test can run them.
 
+export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 // What the game's frame offers the banner (shared/party/embed.js): the settings its page declares, each with a group
 // (its heading, or "" to go by label), then its own top-bar buttons. Each is { i, label, kind, value } with kind
 // "toggle", "range", "choice" or "action". The banner's ? button takes the first top-bar rules button. Sound, music and
 // theme labels go under those headings in the Settings menu and the rest sit under Game.
-// A frame from before settings sends { i, label, pressed }.
 const RULES = /\brules?\b|how to play|\bhelp\b|^\?$|tutorial|\bmanual\b/i, MUSIC = /music/i, SOUND = /sound|sfx|audio|\bmute|volume/i;
 const THEME = /theme|\b(dark|light|night)\b|palette|colou?r scheme/i;
 export function groupItems(items = []) {
   const out = { rules: null, sound: [], music: [], theme: [], game: [] };
-  for (const raw of items) {
-    const it = raw.kind ? raw : { ...raw, kind: raw.pressed == null ? "action" : "toggle", value: raw.pressed === "true" };
+  for (const it of items) {
     const label = String(it.label ?? "");
     if (Array.isArray(out[it.group])) out[it.group].push(it);
     else if (it.kind === "action" && it.group === undefined && RULES.test(label) && !/close/i.test(label)) { if (out.rules) out.game.push(it); else out.rules = it; }

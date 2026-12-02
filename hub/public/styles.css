@@ -70,7 +70,7 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
 :root[data-mode="dark"] .game:hover { box-shadow: 0 30px 50px -24px rgba(0,0,0,1); }
 .game:focus-visible { box-shadow: 0 0 0 3px var(--accent); }
 
-/* The screenshot sits in a mat-like frame: a hairline ring and a soft inner shadow. */
+/* The card picture sits in a mat-like frame: a hairline ring and a soft inner shadow. */
 .frame { position:relative; aspect-ratio: 16 / 10; border-radius:12px; overflow:hidden; container-type: inline-size; isolation:isolate; }
 .frame::after { content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:3;
   box-shadow: inset 0 0 0 1px rgba(0,0,0,.08), inset 0 0 18px rgba(0,0,0,.06); }
@@ -78,7 +78,7 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
 .frame picture { display:contents; }
 .art { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; transform-origin: 50% 45%;
   transition: transform 1.2s cubic-bezier(.2,.7,.2,1), filter .4s; }
-/* Hand-made covers are 4:3 art on their own background: show all of it, banded by the card colour. */
+/* A cover shows whole, banded by the card colour where its shape differs from the frame. */
 .art.cover { object-fit: contain; }
 .game:hover .art, .game:focus-visible .art { transform: scale(1.07); }
 .go { position:absolute; right:12px; bottom:12px; z-index:4; display:inline-flex; align-items:center; gap:7px; padding:8px 13px; border-radius:99px;
@@ -105,18 +105,6 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
 .soon { border:1.5px dashed var(--line); border-radius:20px; display:grid; place-items:center; text-align:center; color:var(--muted); padding:30px; min-height:280px; font-family:Fraunces,serif; font-size:20px; font-style:italic; }
 .error { grid-column:1/-1; color:var(--muted); }
 
-/* Fanned covers: three cards spread across the frame. */
-.fan { position: absolute; inset: 0; display: grid; place-items: center; }
-.fan-card { position: absolute; width: 30cqw; aspect-ratio: 5 / 6.4; border-radius: 2.8cqw; padding: 1.4cqw;
-  box-shadow: 0 2.4cqw 5cqw rgba(20, 20, 30, .28), 0 0 0 1px rgba(0,0,0,.06); transition: transform .5s cubic-bezier(.2,.7,.2,1); }
-.fan-card img { width: 100%; height: 100%; object-fit: cover; border-radius: 1.8cqw; display: block; }
-.fan-0 { transform: translate(-25cqw, 1.5cqw) rotate(-9deg); }
-.fan-1 { transform: translate(0, -2cqw); z-index: 2; }
-.fan-2 { transform: translate(25cqw, 1.5cqw) rotate(9deg); }
-.game:hover .fan-0, .game:focus-visible .fan-0 { transform: translate(-28cqw, -.5cqw) rotate(-13deg); }
-.game:hover .fan-1, .game:focus-visible .fan-1 { transform: translate(0, -4.5cqw) scale(1.04); }
-.game:hover .fan-2, .game:focus-visible .fan-2 { transform: translate(28cqw, -.5cqw) rotate(13deg); }
-
 @media (max-width: 1000px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; } }
 @media (max-width: 640px) {
   .wrap { padding: 0 16px; }
@@ -129,4 +117,4 @@ header { display:flex; align-items:center; justify-content:space-between; gap:16
   .name { font-size: 22px; }
   .soon { min-height: 140px; }
 }
-@media (prefers-reduced-motion: reduce) { .game, .fan-card, .art, .go, .dice, .mark, .note, #title { transition: none; animation: none !important; } .game:hover .art { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .game, .art, .go, .dice, .mark, .note, #title { transition: none; animation: none !important; } .game:hover .art { transform:none; } }

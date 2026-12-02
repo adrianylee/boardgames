@@ -1,5 +1,6 @@
-// End-to-end check against `npm run dev`: a host and a guest share a lobby, one Start puts both at The Mind's table
-// already playing, a rename shows up in the guest's lobby and on the leaderboard, then the name is put back.
+// End-to-end check against `node scripts/dev.mjs the-mind azul`: a host and a guest share a lobby, the lobby's Start seats
+// both at The Mind's setup screen, the table's own Start begins it, the finished game reaches the leaderboard, a rename
+// shows up in the guest's lobby and on the leaderboard, then the name is put back.
 // Uses the TEST_HOST=<username>:<password> line in hub/.dev.vars.
 //   node scripts/e2e-local.mjs
 import fs from "node:fs";
@@ -58,9 +59,10 @@ const game = origins["the-mind"];
 const seats = await Promise.all([hs, gs].map((f) => call(`${game}/api/party/seat`, { token: f.state.match.ticket }, { Cookie: "" })));
 const tables = seats.map((s) => socket(`${game.replace("http", "ws")}/api/${s.code}/socket?token=${s.token}`));
 await Promise.all(tables.map((t) => t.opened));
-const playing = await tables[1].until((m) => state(m) && m.state.phase !== "lobby", "the game to start on its own");
-assert.equal(playing.state.players.length, 2, "both lobby members are seated");
-console.log(`ok: one Start seated both players and The Mind began (phase "${playing.state.phase}")`);
+await tables[0].until((m) => state(m) && m.state.phase === "lobby" && m.state.players.length === 2, "both players on The Mind's setup screen");
+tables[0].send({ type: "start" });
+const playing = await tables[1].until((m) => state(m) && m.state.phase !== "lobby", "the host's Start on the setup screen");
+console.log(`ok: the lobby's Start seated both players on The Mind's setup screen, and its own Start began the game (phase "${playing.state.phase}")`);
 
 await assert.rejects(call(`${game}/api/${seats[0].code}/join`, { name: "Gatecrasher" }, { Cookie: "" }), /belongs to a lobby/);
 console.log("ok: the lobby's table refuses a direct join");

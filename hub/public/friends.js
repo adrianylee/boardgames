@@ -2,9 +2,10 @@
 // friend's lobby invite.
 // While the site is open and the player is signed in, a heartbeat every 30 seconds marks them online, tells the server
 // which lobby they are in, and picks up invites. party.js owns the player, the lobby and joining; it passes them in.
+import { esc } from "/helpers.js";
+
 const BEAT = 30000;
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let hub = null, friends = null, fetchedAt = 0, beatTimer = null, sentParty, invites = [];
 const invited = new Map(), alerted = new Set();
 const names = () => new Set((friends ?? []).map((f) => f.name.toLowerCase()));
@@ -118,7 +119,7 @@ function drawInvites() {
 }
 
 // ---------- friends page (#friends) ----------
-export function renderFriends(force = false) {
+function renderFriends(force = false) {
   const el = $("#friends-page");
   if (!hub || !el) return;
   if (!hub.me()) {

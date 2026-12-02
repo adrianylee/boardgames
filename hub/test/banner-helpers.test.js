@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { groupItems, segmented, percent, statusLine, backoff } from "../public/helpers.js";
 
-const items = (...labels) => labels.map((label, i) => ({ i, label, pressed: null }));
+const items = (...labels) => labels.map((label, i) => ({ i, label, kind: "action" }));
 const labels = (list) => list.map((it) => it.label);
 
 test("the banner's ? button takes the game's rules control, by any of the names games use", () => {
@@ -38,11 +38,6 @@ test("a game's declared settings go under the heading they name, or by label, an
   assert.deepEqual(labels(g.music), ["Music"]);
   assert.deepEqual(labels(g.game), ["Animations", "Show help tips"], "a declared setting named like help stays a setting");
   assert.equal(g.rules.i, 6, "the ? button is the bar's own rules button");
-});
-
-test("a frame from before settings still sorts: its pressed buttons become switches", () => {
-  const g = groupItems([{ i: 0, label: "Sound", pressed: "true" }, { i: 1, label: "Music", pressed: "false" }, { i: 2, label: "Undo", pressed: null }]);
-  assert.deepEqual([g.sound[0].kind, g.sound[0].value, g.music[0].value, g.game[0].kind], ["toggle", true, false, "action"]);
 });
 
 test("a choice is a row of buttons while its labels are short, and a slider reads as a share of its range", () => {

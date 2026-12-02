@@ -2,7 +2,7 @@
 // and everyone on the roster gets a signed ticket that seats them in that game's own Worker. If the host is gone for
 // HOST_GRACE the party passes to the next connected member with an account, and closes only when there is none.
 import { sign, gameKey } from "../../shared/party/server.js";
-import { GAMES, fits, seats, resolveOptions, resolveCosmetics } from "./games.js";
+import { GAMES, fits, seats, defaultOptions, defaultCosmetics } from "./games.js";
 
 const HOST_GRACE = 30000;
 const TICKET_TTL = 12 * 3600 * 1000;
@@ -72,9 +72,9 @@ export class Party {
   // Every ticket for a match carries the whole table as it stands, so a late seat knows its own name.
   async ticket(g, pid) {
     const m = this.p.match, byPid = new Map(this.p.members.map((x) => [x.pid, x]));
-    const cosmetics = Object.fromEntries(resolveCosmetics(g, m.roster.map((p) => ({ pid: p }))));
+    const cosmetics = defaultCosmetics(g, m.roster);
     const r = m.roster.map((p) => ({ p, n: byPid.get(p)?.name ?? "Player", c: cosmetics[p] ?? {} }));
-    return sign(await gameKey(this.env.PARTY_SECRET, g.id), { m: m.id, g: g.id, c: m.code, r, b: m.bots, bl: m.botLevel, o: resolveOptions(g), a: !g.setup, you: pid, exp: m.at + TICKET_TTL });
+    return sign(await gameKey(this.env.PARTY_SECRET, g.id), { m: m.id, g: g.id, c: m.code, r, b: m.bots, bl: m.botLevel, o: defaultOptions(g), a: !g.setup, you: pid, exp: m.at + TICKET_TTL });
   }
   // A guest who signs in or creates an account becomes that account here, keeping their place in the lobby. Their seat in
   // a game still running is credited to the account too. An older entry for the same account (another tab) gives way.
