@@ -1,6 +1,7 @@
 /* Featherfield: a naturalist's field journal. Cold-press paper, watercolour washes per habitat, pencil labels.
    The table is a fixed 1440×900 page scaled to fit the window. */
 :root {
+  --feeder-w:240px; /* width of the Birdfeeder panel at the stage's top-left; its dice are laid out by dice.css */
   --paper:#f3f1e8; --card:#fdfcf6; --ink:#3a3328; --pencil:#6d6658; --line:#d9d3c2; --blue:#2f5d7c; --accent:#2f5d7c; --bad:#a8402e; --good:#4c7a3a;
   --forest:#7fae78; --grassland:#e2c36a; --wetland:#7aa7cf; --nectar:#c55aa8;
   --hand: Caveat, "Segoe Print", cursive; --serif: "Cormorant Garamond", Georgia, serif; --body: Karla, system-ui, sans-serif;

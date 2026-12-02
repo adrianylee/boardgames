@@ -1,0 +1,2 @@
+/* Food dice: the feeder's static dice, their split faces, the thrown cubes and the glide into the feeder.
+   Owned by the dice work; style.css must not style .die, .dice, .half, .td-* or #feeder* (see scripts below for the contract). */
