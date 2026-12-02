@@ -1,7 +1,7 @@
 // Featherfield client. Renders the server's view and turns clicks into actions.
 import { BIRD, BIRDS, FOOD, HAB, HABS, EGG_COST, NEST, COLORS, CUBES, SETS, BONUS_BY, GOAL_BY, GOAL_PTS, REGIONS, matOf, inDeck, wingText, powerText, playCost, cachedFood, bonusPoints, tally } from "./rules.js";
 import { birdSVG, FOOD_SVG, NEST_SVG, rangeSVG } from "./paint.js";
-import { throwDice, lifeOf, REST_MS } from "./dice.js";
+import { throwDice, lifeOf, slotsHTML, LOOKS } from "./dice.js";
 
 const $ = (q, r = document) => r.querySelector(q);
 const $$ = (q, r = document) => [...r.querySelectorAll(q)];
@@ -173,11 +173,10 @@ const eggsHeld = (p) => HABS.reduce((n, k) => n + p.board[k].reduce((m, x) => m 
 // `only` on a prompt lists food kinds as a string; other prompts reuse the field for birds or cards.
 const fnames = (ks) => (typeof ks === "string" ? [...ks].map((k) => FOOD[k].name.toLowerCase()).join(" or ") : "food");
 /* ---------- dice throws ---------- */
-// Each roll in the server log is thrown once over the Birdfeeder. The result is already applied, so a feeder roll only hides the
-// feeder's dice until its throw has landed. Late joiners see the throw at its true age.
-const seenRolls = new Set();
-let feederHeldUntil = 0, feederHold = 0;
-// Returns the throws to start once the table is drawn. Marking feeder rolls as held first lets the feeder render hidden from its first frame.
+// Each roll in the server log is thrown once over the top row. The result is already applied, so a feeder roll only hides the feeder's
+// static dice (their slots stay) until each flat copy has glided in. Late joiners see the throw at its true age.
+const seenRolls = new Set(), flying = new Set();
+// Returns the throws to start once the table is drawn. Marking feeder slots as held first lets the feeder render them hidden from its first frame.
 function rollsIn(receivedAt) {
   const rolls = S.rolls ?? [];
   if (rolls.length && rolls.at(-1).id < Math.max(0, ...seenRolls)) seenRolls.clear();
@@ -187,23 +186,27 @@ function rollsIn(receivedAt) {
     seenRolls.add(r.id);
     const age = () => Math.max(0, S.serverNow - r.at) + (performance.now() - receivedAt);
     if (age() >= lifeOf(r)) continue;
-    if (r.kind === "feeder") {
-      const until = performance.now() + r.duration + REST_MS.feeder - age();
-      if (until > feederHeldUntil) { feederHeldUntil = until; clearTimeout(feederHold); feederHold = setTimeout(() => $("#feederBody .dice")?.classList.remove("held"), until - performance.now()); }
-    }
+    const held = r.kind === "feeder" ? r.faces.map((_, i) => i) : [];
+    held.forEach((i) => flying.add(i));
+    const land = (i) => { flying.delete(i); $(`#feeder .fslot[data-spot="${i}"]`)?.classList.remove("held"); };
     start.push(() => {
       if (age() < r.duration) window.sfxRoll?.(r.duration, age());
-      throwDice($("#feederThrow"), r, { set: S.opts.oceania ? "oceania" : "base", age });
+      throwDice($("#throwZone"), r, {
+        set: S.opts.oceania ? "oceania" : "base", age,
+        area: () => $(".top") ?? $("#feeder"),
+        slot: (i) => $(`#feeder .fslot[data-spot="${i}"]`),
+        onDock: land, onEnd: () => held.forEach(land),
+      });
     });
   }
   return start;
 }
 function renderFeeder() {
-  if (!$("#feederBody")) $("#feeder").innerHTML = '<div id="feederBody"></div><div id="feederThrow"></div>';
-  const pr = P(), live = pr.k === "food";
+  if (!$("#feederBody")) $("#feeder").innerHTML = '<div id="feederBody"></div>';
+  $("#feeder").dataset.look = LOOKS[S.opts.oceania ? "oceania" : "base"];
+  const pr = P(), live = pr.k === "food", out = 5 - S.feeder.length;
   const ok = (k) => live && (!pr.only || pr.only.includes(k));
-  const dice = S.feeder.map((f, i) => { const parts = f.split("/"); return `<div class="die ${parts.length > 1 ? "two" : ""} ${parts.some(ok) ? "live" : ""}">${parts.map((k) => `<button class="half" data-die="${i}" data-f="${k}" ${ok(k) ? "" : "tabindex=-1"} aria-label="Take ${FOOD[k].name}">${FOOD_SVG[k]}</button>`).join("")}</div>`; }).join("");
-  $("#feederBody").innerHTML = `<h4>Birdfeeder</h4><div class="dice ${performance.now() < feederHeldUntil ? "held" : ""}">${dice}</div><p class="outside">${5 - S.feeder.length} ${5 - S.feeder.length === 1 ? "die" : "dice"} outside${live && S.canReroll ? ` · <button class="icon-btn" data-act="reroll">Reroll</button>` : ""}</p>`;
+  $("#feederBody").innerHTML = `<h4 class="feed-title">Birdfeeder</h4><div class="feed-slots">${slotsHTML(S.feeder, { ok, asking: live, held: flying })}</div><p class="feed-outside">${out} ${out === 1 ? "die" : "dice"} outside${live && S.canReroll ? ` · <button class="icon-btn" data-act="reroll">Reroll</button>` : ""}</p>`;
 }
 // Can this food in the supply answer the current prompt?
 function foodLive(f) {
