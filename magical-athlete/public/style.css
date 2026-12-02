@@ -427,3 +427,8 @@ table.score tr.win td { background:var(--yellow); }
 @keyframes flame { 0% { transform:scale(.4); opacity:1; } 30% { transform:scale(1.15); opacity:.95; } 100% { transform:scale(.5) translateY(-30px); opacity:0; } }
 .racercard .live { grid-column:1 / -1; display:block; font-size:12px; font-weight:900; color:var(--ink); background:var(--baby); border:2px solid var(--ink); border-radius:8px; padding:2px 7px; justify-self:start; }
 .rcard .band s, .mini s, .racercard h3 s { text-decoration-thickness:2px; opacity:.75; }
+.bot-row { display:flex; align-items:center; gap:8px; margin-top:8px; font-weight:900; }
+.btn.small { padding:3px 10px; font-size:12px; box-shadow:2px 2px 0 var(--ink); }
+.tag.bot { background:var(--paper); }
+.lobby-players .tag.bot + .btn { margin-left:0; }
+.bot-row[hidden] { display:none; }

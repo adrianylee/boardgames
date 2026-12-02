@@ -1,6 +1,7 @@
 // Party lobby glue for this table (shared/party/README.md): seats a room from a hub ticket, starts it on the lobby's
 // single Start and reports each finished match to the hub.
 import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
+import { addBot } from '../../shared/party/bots.js';
 import { result } from './game/engine.ts';
 import { defaultRoomSettings, gameCommand, readSettings } from './worker/game-commands.ts';
 import { COLOR_COUNT, SEAT_LIMIT } from './worker/lobby.js';
@@ -46,6 +47,11 @@ function applyLobbySettings(table, o, roster) {
   const books = Object.fromEntries(['blue', 'red', 'yellow', 'green', 'purple', 'black'].map(color => [color, o[`book_${color}`]]));
   table.settings = readSettings({ ...o, books });
   roster.forEach((entry, i) => { if (Number.isInteger(entry.c?.color)) table.players[i].color = entry.c.color; });
+  // A person's pick wins: a bot holding that colour moves to a free one.
+  for (const bot of table.players.filter(entry => entry.bot)) {
+    const used = new Set(table.players.filter(entry => entry !== bot).map(entry => entry.color));
+    if (used.has(bot.color)) bot.color = Array.from({ length: COLOR_COUNT }, (_, index) => index).find(index => !used.has(index));
+  }
 }
 
 // The same seat the in-game lobby gives: the first board colour nobody has taken.
@@ -60,10 +66,12 @@ const setupState = room => ({ ...room, phase: room.game ? 'game' : 'lobby', host
 /** Returns the room this ticket seats, built from the roster the first time, with the ticket holder's credential set. */
 export function seatTicket(room, ticket, hash) {
   if (!room) {
-    if (ticket.r.length > SEAT_LIMIT) throw new SeatError(`This game seats up to ${SEAT_LIMIT} players.`, 400);
+    if (ticket.r.length + (ticket.b ?? 0) > SEAT_LIMIT) throw new SeatError(`This game seats up to ${SEAT_LIMIT} players.`, 400);
     room = seatRoom(ticket, {
       createRoom: (_code, name, id) => ({ players: [seat(name, id, 0)], chat: [], game: null, password: null, settings: defaultRoomSettings() }),
       join: (table, name, id) => table.players.push(seat(name, id, table.players.length)),
+      // The lobby's bots sit on the setup screen like everyone else and play from the room's alarm (worker/index.js).
+      addBot: table => addBot(table, partyJoin, ticket.bl),
       configure: applyLobbySettings,
     });
     room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
@@ -86,7 +94,8 @@ export function partyStep(room, online) {
   if (!room.party) return false;
   const state = setupState(room);
   const record = { party: room.party, state };
-  autoStart(record, [...online], (next, host, action) => gameCommand(next, host, action, Math.random, online));
+  const seated = new Set([...online, ...room.players.filter(entry => entry.bot).map(entry => entry.id)]);
+  autoStart(record, [...online], (next, host, action) => gameCommand(next, host, action, Math.random, seated));
   const started = record.state !== state;
   if (started) {
     room.game = record.state.game;

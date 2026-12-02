@@ -21,6 +21,7 @@ export function LobbyView({ lobby, roomId, send }: { lobby: Lobby; roomId: strin
   const me = lobby.players.find(seat => seat.id === lobby.self)!;
   const settings = lobby.settings;
   const online = lobby.players.filter(seat => seat.online).length;
+  const full = lobby.players.length >= MAX_PLAYERS;
   const [copied, setCopied] = useState(false);
   const update = (patch: Partial<RoomSettings>) => send({ type: 'settings', settings: { ...settings, ...patch } });
   const preview = previewBooks(settings);
@@ -49,15 +50,22 @@ export function LobbyView({ lobby, roomId, send }: { lobby: Lobby; roomId: strin
               <span className="name grow">{seat.name}{seat.id === lobby.self && ' (you)'}</span>
               <span className="muted small">{color.name}</span>
               {seat.id === lobby.hostId && <span className="badge pink">Host</span>}
+              {seat.bot && <span className="badge">Bot · {seat.bot === 'hard' ? 'Hard' : 'Normal'}</span>}
               {!seat.online && <span className="badge warn">Away</span>}
               {host && <>
-                <button className="icon ghost small" aria-label={`Move ${seat.name} up`} disabled={index === 0} onClick={() => send({ type: 'seat', playerId: seat.id, direction: 'up' })}><Icon name="up" size={16} /></button>
-                <button className="icon ghost small" aria-label={`Move ${seat.name} down`} disabled={index === lobby.players.length - 1} onClick={() => send({ type: 'seat', playerId: seat.id, direction: 'down' })}><Icon name="down" size={16} /></button>
-                {seat.id !== lobby.self && <button className="icon ghost small" aria-label={`Remove ${seat.name}`} onClick={() => { if (confirm(`Remove ${seat.name} from the room?`)) send({ type: 'remove', playerId: seat.id }); }}><Icon name="x" size={16} /></button>}
+                <button className="icon ghost small" aria-label={`Move ${seat.name} up`} disabled={index === 0 || (index === 1 && !!seat.bot)} onClick={() => send({ type: 'seat', playerId: seat.id, direction: 'up' })}><Icon name="up" size={16} /></button>
+                <button className="icon ghost small" aria-label={`Move ${seat.name} down`} disabled={index === lobby.players.length - 1 || (index === 0 && !!lobby.players[1]?.bot)} onClick={() => send({ type: 'seat', playerId: seat.id, direction: 'down' })}><Icon name="down" size={16} /></button>
+                {seat.id !== lobby.self && <button className="icon ghost small" aria-label={`Remove ${seat.name}`} onClick={() => { if (seat.bot || confirm(`Remove ${seat.name} from the room?`)) send({ type: 'remove', playerId: seat.id }); }}><Icon name="x" size={16} /></button>}
               </>}
             </div>;
           })}
         </div>
+        {host && <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>
+          <span className="muted small grow">Add a bot to fill a seat:</span>
+          <button className="small" disabled={full} onClick={() => send({ type: 'addBot', level: 'normal' })}>+ Normal bot</button>
+          <button className="small" disabled={full} onClick={() => send({ type: 'addBot', level: 'hard' })}>+ Hard bot</button>
+        </div>}
+        {host && <p className="muted small" style={{ marginTop: 6 }}>Normal bots make the odd mistake; Hard bots rarely do.</p>}
         <p className="muted small" style={{ marginTop: 10 }}>Seating order is clockwise: it decides neighbours (moths, essence) and shopping order.</p>
         <div className="divider" style={{ margin: '14px 0' }} />
         <h3>Your board color</h3>
@@ -163,7 +171,7 @@ export function LobbyView({ lobby, roomId, send }: { lobby: Lobby; roomId: strin
         <div style={{ marginTop: 14 }}>
           {host ? <button className="pink big" style={{ width: '100%' }} disabled={online < 2} onClick={() => send({ type: 'start' })}>Start the game</button>
             : <p className="badge" style={{ fontSize: 14 }}>Waiting for the host to start…</p>}
-          {host && online < 2 && <p className="muted small" style={{ marginTop: 8 }}>Share the invite link — you need at least one more brewer.</p>}
+          {host && online < 2 && <p className="muted small" style={{ marginTop: 8 }}>Share the invite link or add a bot — you need at least one more brewer.</p>}
         </div>
       </section>
       <ChatPanel lobby={lobby} send={send} />

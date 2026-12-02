@@ -7,7 +7,9 @@ const OPTIONS = ["oneWay", "rounds", "columns"];
 
 function shuffle(a, rng) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 60) s.events.splice(0, s.events.length - 60); };
-const newPlayer = (id, name) => ({ id, name, gifts: [], pile: [], total: 0, scores: [] });
+export const BOT_LEVELS = ["normal", "hard"];
+const BOT_NAMES = ["Dot", "Rex", "Mabel", "Gus", "Pearl", "Otis", "Hattie", "Sol"];
+const newPlayer = (id, name, bot = null) => ({ id, name, bot, gifts: [], pile: [], total: 0, scores: [] });
 // Two-gift columns are the rulebook's 2-player rule, and an optional harder mode for bigger tables.
 export const columns = (s) => s.settings.columns || s.players.length === 2;
 const seatAt = (s, from, dir) => (from + dir + s.players.length) % s.players.length;
@@ -68,10 +70,21 @@ export function act(s, id, a, rng = Math.random, now = Date.now()) {
       hostOnly(); if (s.phase !== "lobby") fail("Options are set in the lobby.");
       for (const k of OPTIONS) if (k in a) s.settings[k] = !!a[k];
       return;
+    case "addBot": {
+      hostOnly(); if (s.phase !== "lobby") fail("Bots can only be added in the lobby.");
+      if (s.players.length >= MAX_PLAYERS) fail(`The table is full (${MAX_PLAYERS} players).`);
+      if (!BOT_LEVELS.includes(a.level)) fail("Pick Normal or Hard.");
+      const name = BOT_NAMES.find((b) => !s.players.some((p) => p.name.toLowerCase() === b.toLowerCase())) ?? `Bot ${s.players.length + 1}`;
+      let id;
+      do id = "bot-" + Math.floor(rng() * 2 ** 40).toString(36); while (s.players.some((p) => p.id === id));
+      s.players.push(newPlayer(id, name, a.level));
+      return;
+    }
     case "kick": {
       hostOnly(); if (s.phase !== "lobby") fail("Players can only be removed in the lobby.");
       const k = Number(a.player);
       if (!Number.isInteger(k) || !s.players[k] || k === me) fail("Pick another player.");
+      if (s.mem) delete s.mem[s.players[k].id];
       s.players.splice(k, 1);
       return;
     }
@@ -149,7 +162,7 @@ function turnView(s) {
 export function view(s, id, online = []) {
   return {
     code: s.code, phase: s.phase, you: s.players.findIndex((p) => p.id === id), isHost: s.host === id,
-    players: s.players.map((p) => ({ name: p.name, host: p.id === s.host, online: online.includes(p.id), pile: [...p.pile], total: p.total, scores: [...p.scores],
+    players: s.players.map((p) => ({ name: p.name, host: p.id === s.host, bot: p.bot ?? null, online: !!p.bot || online.includes(p.id), pile: [...p.pile], total: p.total, scores: [...p.scores],
       gifts: p.gifts.map((c) => (c.up ? { up: true, g: c.g, dir: s.dirs[c.g] } : { up: false, dir: s.dirs[c.g] })) })),
     settings: { ...s.settings }, columns: columns(s), shop: { count: s.shop.length, top: s.shop.at(-1) ?? null }, turn: turnView(s),
     round: s.round, rounds: s.rounds, result: s.result, seq: s.seq, events: s.events, now: Date.now(), limit: PENALTY_LIMIT, maxPlayers: MAX_PLAYERS,

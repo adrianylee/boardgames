@@ -140,11 +140,13 @@ function renderLobby() {
   const host = S.host === S.you, n = S.players.length;
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li class="${p.online ? "" : "off"}"><i class="dot" style="background:${SEAT[i]}"></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${i === S.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li class="${p.online ? "" : "off"}"><i class="dot" style="background:${SEAT[i]}"></i>${esc(p.name)}${i === S.you ? " (you)" : ""}${i === S.host ? '<span class="tag">Host</span>' : ""}${p.bot ? `<span class="tag bot">bot · ${p.bot === "hard" ? "Hard" : "Normal"}</span>${host ? `<button class="btn small" type="button" data-remove-bot="${i}">Remove</button>` : ""}` : ""}</li>`).join("")
     + (n < META.max ? '<li class="off">Open seat</li>' : "");
   $("#lobbyBoards").innerHTML = S.opts.boards.map((b, i) => `<div class="slot"><b>RACE ${i + 1}</b>${host
     ? `<select data-race="${i}" aria-label="Board for race ${i + 1}">${Object.keys(META.boards).map((k) => `<option value="${k}" ${k === b ? "selected" : ""}>${esc(META.boards[k].name)}</option>`).join("")}</select>`
     : esc(META.boards[b].name)}</div>`).join("");
+  $("#botRow").hidden = !host;
+  for (const b of document.querySelectorAll("[data-add-bot]")) b.disabled = n >= META.max;
   $("#randomMaps").hidden = !host;
   $("#doubleRow").hidden = n !== 3; $("#doubleInput").checked = S.opts.double; $("#doubleInput").disabled = !host;
   customRow(); $("#customInput").checked = S.opts.custom !== false; $("#customInput").disabled = !host;
@@ -167,6 +169,8 @@ function customRow() {
     <span><b>Custom racers</b><small>Shuffle our ${n} custom racers (pink cards) into the draft alongside the base game and Second Wind.</small></span></label>`);
   $("#customInput").addEventListener("change", (e) => send({ type: "opts", custom: e.target.checked }));
 }
+$("#botRow").addEventListener("click", (e) => { const b = e.target.closest("[data-add-bot]"); if (b) send({ type: "addBot", level: b.dataset.addBot }); });
+$("#lobbyPlayers").addEventListener("click", (e) => { const b = e.target.closest("[data-remove-bot]"); if (b) send({ type: "removeBot", seat: +b.dataset.removeBot }); });
 $("#startBtn").addEventListener("click", () => send({ type: "start" }));
 $("#copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("#shareLink").value); toast("Invite link copied."); } catch { $("#shareLink").select(); } });
 
@@ -815,7 +819,7 @@ function renderNow() {
 function markTargets(keys) { for (const k of keys) el(k)?.classList.add("target"); }
 function renderNudge() {
   const w = waitingOn(), n = $("#nudge");
-  if (w < 0 || w === S.you || busy) { n.innerHTML = ""; return; }
+  if (w < 0 || w === S.you || busy || S.players[w]?.bot) { n.innerHTML = ""; return; }
   const live = Date.now() - myNudge.at < NUDGE_WINDOW && myNudge.to === w;
   n.innerHTML = `<button class="btn nudgebtn" data-act="nudge" type="button">${BELL}Nudge ${who(w)}${live ? `<span class="nudgecount" aria-hidden="true">&times;${myNudge.n}</span>` : ""}</button>`;
 }

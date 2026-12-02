@@ -13,7 +13,9 @@ export function shuffle(list, rng = Math.random) {
   for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
   return list;
 }
-const newPlayer = (id, name, n) => ({ id, name, color: SEATS[n], score: 0, lines: Array.from({ length: 5 }, () => ({ c: null, n: 0 })), wall: Array.from({ length: 5 }, () => [false, false, false, false, false]), floor: [] });
+export const BOT_LEVELS = ["normal", "hard"];
+const BOT_NAMES = ["Ana", "Bruno", "Carla", "Diogo", "Eva", "Filipe", "Graca", "Hugo"];
+const newPlayer = (id, name, n, bot) => ({ id, name, color: SEATS[n], ...(bot ? { bot } : {}), score: 0, lines: Array.from({ length: 5 }, () => ({ c: null, n: 0 })), wall: Array.from({ length: 5 }, () => [false, false, false, false, false]), floor: [] });
 const ev = (s, e) => { s.events.push({ seq: ++s.seq, ...e }); if (s.events.length > 80) s.events.splice(0, s.events.length - 80); };
 
 export function createRoom(code, name, id) {
@@ -98,6 +100,24 @@ export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id), p = s.players[pi];
   if (!p) fail("You are not seated at this table.");
   switch (a?.type) {
+    case "addBot": {
+      if (s.host !== id) fail("Only the host can add a bot.");
+      if (s.phase !== "lobby") fail("Bots can only join between games.");
+      if (s.players.length >= 4) fail("This table is full (4 players).");
+      if (!BOT_LEVELS.includes(a.level)) fail("Choose Normal or Hard.");
+      const base = BOT_NAMES.find((n) => !s.players.some((q) => q.name.toLowerCase() === `bot ${n}`.toLowerCase())) ?? "Extra";
+      s.players.push(newPlayer("bot-" + Math.floor(rng() * 2 ** 40).toString(36), `Bot ${base}`, s.players.length, a.level));
+      return;
+    }
+    case "removeBot": {
+      if (s.host !== id) fail("Only the host can remove a bot.");
+      if (s.phase !== "lobby") fail("Bots can only be removed between games.");
+      const at = a.seat;
+      if (!s.players[at]?.bot) fail("That seat is not a bot.");
+      s.players.splice(at, 1);
+      s.players.forEach((q, i) => { q.color = SEATS[i]; });
+      return;
+    }
     case "start": {
       if (s.host !== id) fail("Only the host can start.");
       if (s.phase !== "lobby") fail("The game has already started.");
@@ -144,7 +164,7 @@ export function act(s, id, a, rng = Math.random) {
     case "rematch": {
       if (s.phase !== "over") fail("The game is not over.");
       if (s.host !== id) fail("Only the host can set up a new game.");
-      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i));
+      s.players = s.players.map((q, i) => newPlayer(q.id, q.name, i, q.bot));
       Object.assign(s, { phase: "lobby", factories: [], centre: [], marker: "centre", bag: [], lid: [], round: 0, summary: null, winners: null });
       return;
     }
@@ -155,7 +175,7 @@ export function act(s, id, a, rng = Math.random) {
 export function view(s, id, online = []) {
   const { bag, lid, ...rest } = s;
   return { ...rest, you: s.players.findIndex((p) => p.id === id), isHost: s.host === id, bagCount: bag.length, lidCount: lid.length,
-    players: s.players.map((p) => ({ ...p, id: undefined, online: online.includes(p.id), host: p.id === s.host })), host: undefined };
+    players: s.players.map((p) => ({ ...p, id: undefined, online: !!p.bot || online.includes(p.id), host: p.id === s.host })), host: undefined };
 }
 
 // Party stats: every player is their own side, placed by score; the engine's winners (with the row tie-break) share 1st.

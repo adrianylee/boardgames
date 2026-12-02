@@ -121,3 +121,8 @@ form .btn { justify-content: center; margin-top: 4px; }
   .top h1 { font-size: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { .cheer svg, .tgt::after, .shake { animation: none; } }
+
+/* bots */
+.btag { font: 800 10px var(--body); text-transform: uppercase; letter-spacing: .06em; padding: 1px 6px; border-radius: 99px; background: var(--gold); color: var(--ink); margin-left: 2px; }
+.botrow { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; flex-wrap: wrap; }
+.botrow .btn { padding: 6px 14px; font-size: 14px; }

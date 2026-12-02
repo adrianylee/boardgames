@@ -47,11 +47,22 @@ export function createRoom(code, name, id) {
   };
 }
 
+export const BOT_LEVELS = ["normal", "hard"];
+const BOT_NAMES = ["Imhotep", "Nefertari", "Khufu", "Hatshepsut", "Ramses", "Tiye", "Sneferu", "Ahmose"];
+const freeColor = (s) => COLORS.find((c) => !s.players.some((p) => p.color === c));
+
 export function join(s, name, id) {
   if (s.phase !== "lobby") fail("This game has already started.");
   if (s.players.length >= 5) fail("This table is full (5 players).");
   if (s.players.some((p) => p.name.toLowerCase() === name.toLowerCase())) fail("That name is taken at this table.");
-  s.players.push({ id, name, color: COLORS[s.players.length], suns: [], tiles: {}, score: 0, crates: 0 });
+  s.players.push({ id, name, color: freeColor(s), suns: [], tiles: {}, score: 0, crates: 0 });
+}
+
+function addBot(s, level, rng) {
+  if (!BOT_LEVELS.includes(level)) fail("Pick Normal or Hard.");
+  const name = BOT_NAMES.find((b) => !s.players.some((p) => p.name.toLowerCase() === b.toLowerCase())) ?? "Bot " + (s.players.length + 1);
+  join(s, name, "bot-" + Math.floor(rng() * 2 ** 48).toString(36));
+  s.players.at(-1).bot = level;
 }
 
 function emit(s, e) {
@@ -252,7 +263,7 @@ function nextEpoch(s) {
 }
 
 // ---------- actions ----------
-export function act(s, id, a) {
+export function act(s, id, a, rng = Math.random) {
   const pi = s.players.findIndex((p) => p.id === id);
   if (pi < 0) fail("You are not seated at this table.");
   const p = s.players[pi], isHost = s.host === id;
@@ -262,9 +273,19 @@ export function act(s, id, a) {
       if (a.key !== "traders") fail("Unknown option.");
       s.options.traders = !!a.value;
       return;
+    case "addBot":
+      if (s.phase !== "lobby" || !isHost) fail("Only the host can add bots in the lobby.");
+      return addBot(s, a.level, rng);
+    case "removeBot": {
+      if (s.phase !== "lobby" || !isHost) fail("Only the host can remove bots in the lobby.");
+      const k = Number(a.seat);
+      if (!s.players[k]?.bot) fail("That seat is not a bot.");
+      s.players.splice(k, 1);
+      return;
+    }
     case "start":
       if (s.phase !== "lobby" || !isHost) fail("Only the host can start the game.");
-      return start(s);
+      return start(s, rng);
     case "next":
       if (s.phase !== "scoring") fail("Nothing to continue.");
       if (!isHost) fail("The host begins the next epoch.");
@@ -353,6 +374,14 @@ export function act(s, id, a) {
   fail("That is not possible right now.");
 }
 
+// The seat whose decision the game is waiting on, or -1 (lobby, scoring and game over wait on the host).
+export function waitingSeat(s) {
+  if (s.phase === "play") return s.turn;
+  if (s.phase === "auction") return s.auction.order[s.auction.pos] ?? -1;
+  if (s.phase === "disaster") return s.pending.player;
+  return -1;
+}
+
 // What a seated player (or spectator id) may see. Only the bag order is secret.
 export function view(s, id, online = []) {
   const { bag, ...rest } = s;
@@ -364,7 +393,7 @@ export function view(s, id, online = []) {
     isHost: s.host === id,
     bagCount: bag.length, bagLeft: left,
     mustBid: s.phase === "auction" ? mustBid(s) : false,
-    players: s.players.map((p) => ({ ...p, id: undefined, online: online.includes(p.id), host: p.id === s.host })),
+    players: s.players.map((p) => ({ ...p, id: undefined, bot: p.bot ?? null, online: !!p.bot || online.includes(p.id), host: p.id === s.host })),
     host: undefined,
   };
 }

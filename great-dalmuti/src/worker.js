@@ -3,8 +3,10 @@
 // A seat the table is waiting on whose player is offline is played automatically (a pass, or the worst cards),
 // so the table keeps moving; the player gets their seat back by reconnecting with the same token.
 import { createRoom, join, leave, act, view, waitingOn, autoMove, result } from "./engine.js";
+import { botMoves } from "./bot.js";
 import { configure } from "./party-settings.js";
 import { verify, seatRoom, seatLate, autoStart, trackResult, flushResults } from "../../shared/party/server.js";
+import { addBot, nextBotMove, BOT_DELAY } from "../../shared/party/bots.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -59,7 +61,7 @@ export class Room {
   awayWaiting() {
     const online = this.online();
     if (!online.length || !this.s || this.s.phase === "lobby" || this.s.phase === "over") return [];
-    return waitingOn(this.s).filter((id) => !online.includes(id));
+    return waitingOn(this.s).filter((id) => !online.includes(id) && !this.s.players.some((p) => p.id === id && p.bot));
   }
   async persist() {
     if (!this.record) return;
@@ -71,7 +73,10 @@ export class Room {
     await this.ctx.storage.put("room", r);
     await flushResults(r, this.env);
     await this.ctx.storage.put("room", r);
-    await this.ctx.storage.setAlarm(r.autoAt ? Math.max(r.autoAt, now + 10) : now + 60000);
+    // A bot owes a move: book it, unless nobody is watching (bots wait for people, never the other way round).
+    r.botAt = this.online().length && nextBotMove(this.s, act, botMoves) ? (r.botAt ?? now + BOT_DELAY) : null;
+    const due = [r.autoAt, r.botAt].filter(Boolean);
+    await this.ctx.storage.setAlarm(due.length ? Math.max(Math.min(...due), now + 10) : now + 60000);
   }
   broadcast() {
     const online = this.online();
@@ -104,7 +109,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => addBot(s, join, t.bl), configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.known(t.you)) { const no = seatLate(this.record, t, { join }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
@@ -208,7 +213,7 @@ export class Room {
     if (!this.record) return;
     const online = this.online();
     if (!online.length) this.record.emptyAt ??= Date.now();
-    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id)) ?? this.s.host;
+    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
     await this.persist();
     this.broadcast();
   }
@@ -221,6 +226,13 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (r.botAt && now >= r.botAt - 20) {
+      r.botAt = null;
+      const move = nextBotMove(this.s, act, botMoves);
+      if (move) r.state = move.next;
+      await this.persist();
+      return this.broadcast();
     }
     if (r.autoAt && now >= r.autoAt - 20) {
       r.autoAt = null;

@@ -108,6 +108,7 @@ body[data-screen="home"] .room-only, body[data-screen="boot"] .room-only { displ
 .seat > span:first-of-type { display: grid; flex: 1; min-width: 0; } .seat b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .seat small { color: var(--muted); font-size: 13px; }
 .seat em { font-style: normal; color: var(--muted); font-weight: 400; }
 .seat.away b { color: var(--muted); } .seat.open { border-style: dashed; background: transparent; color: var(--muted); }
+.botbar { display: flex; align-items: center; gap: 8px; margin-top: 10px; } .botbar span { font: 700 12px "Almendra SC", serif; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-right: auto; }
 .presence { width: 9px; height: 9px; border-radius: 50%; background: #8c7b69; flex: none; } .presence.on { background: #5fd38a; box-shadow: 0 0 0 3px #5fd38a33; }
 .tag { font: 700 10px/1 "Almendra SC", serif; text-transform: uppercase; letter-spacing: .1em; padding: 3px 8px; border-radius: 999px; background: var(--wall); color: var(--muted); border: 1px solid var(--line); }
 .tag.host { background: var(--gold); color: var(--gold-ink); border-color: var(--gold); }

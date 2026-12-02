@@ -1,6 +1,7 @@
 // Party lobby glue for this table (shared/party/README.md): seats a room from a hub ticket, starts it on the lobby's
 // single Start and reports each finished match to the hub.
 import { verify, seatRoom, autoStart, trackResult, flushResults } from '../../shared/party/server.js';
+import { addBot } from '../../shared/party/bots.js';
 import { result } from './game/match.ts';
 import { gameCommand } from './worker/game-commands.ts';
 import { SEAT_LIMIT } from './worker/lobby.js';
@@ -44,10 +45,13 @@ const seat = (name, id, color) => ({ id, name: String(name ?? '').trim().slice(0
 /** Returns the room this ticket seats, built from the roster the first time, with the ticket holder's credential set. */
 export function seatTicket(room, ticket, hash) {
   if (!room) {
-    if (ticket.r.length > SEAT_LIMIT) throw new SeatError(`This game seats up to ${SEAT_LIMIT} players.`, 400);
+    if (ticket.r.length + (ticket.b ?? 0) > SEAT_LIMIT) throw new SeatError(`This game seats up to ${SEAT_LIMIT} players.`, 400);
+    const join = (table, name, id) => table.players.push(seat(name, id, table.players.length));
     room = seatRoom(ticket, {
       createRoom: (_code, name, id) => ({ players: [seat(name, id, 0)], chat: [], game: null, password: null }),
-      join: (table, name, id) => table.players.push(seat(name, id, table.players.length)),
+      join,
+      // The lobby's bots sit down like everyone else and play from the room's alarm (worker/index.js).
+      addBot: table => addBot(table, join, ticket.bl),
     });
     room.party = { m: ticket.m, g: ticket.g, auto: ticket.a !== false, seq: 0, reported: false, outbox: [] };
   }

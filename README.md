@@ -24,6 +24,7 @@ that links to every game.
 | `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
 | `modern-art/` | Modern Art (Salon) | `modern-art` |
 | `avalon/` | Avalon (Dossier) | `avalon` |
+| `party-plaza/` | Party Plaza: Lantern Mansion, Candy Orchard and Plaza Chase in one room. A prototype: not on the hub, and `party-plaza/.no-deploy` keeps it from deploying | `party-plaza` |
 | `hub/` | Game Night landing site | `boardgames` |
 
 ## Working on a game

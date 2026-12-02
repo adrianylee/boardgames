@@ -131,7 +131,7 @@ function render(V, busy = false) {
   $("#table").classList.toggle("flip", V.you === 1);
   [0, 1].forEach((p) => {
     const pl = V.players[p];
-    $("#side" + p).innerHTML = `<div class="team ${V.phase === "play" && V.turn === p ? "now" : ""}">${chip(p)}<span>${pl ? esc(pl.name) : "Open seat"}${p === V.you ? " (you)" : ""}<small>${pl ? `<i class="dot ${pl.online ? "on" : ""}"></i>${["Rose", "Frost"][p]}` : "Share the room code"}</small></span></div>
+    $("#side" + p).innerHTML = `<div class="team ${V.phase === "play" && V.turn === p ? "now" : ""}">${chip(p)}<span>${pl ? esc(pl.name) : "Open seat"}${p === V.you ? " (you)" : ""}<small>${pl ? `<i class="dot ${pl.online ? "on" : ""}"></i>${["Rose", "Frost"][p]}${pl.bot ? ` <b class="btag">bot · ${pl.bot}</b>` : ""}` : "Share the room code"}</small></span></div>
       <div class="res">${V.res[p].map((r, i) => `<div class="slot" data-res="${i}" data-p="${p}">${r.n ? pcHTML({ p, s: r.s }) : ""}<div class="dots">${[0, 1, 2, 3].map((k) => `<i class="${k < r.n ? "on" : ""}"></i>`).join("")}</div></div>`).join("")}</div>`;
   });
   $("#board").innerHTML = V.cells.map((c, i) => `<div class="cell ${V.line?.includes(i) ? "win" : ""}" data-cell="${i}" role="gridcell" aria-label="${c ? `${["Rose", "Frost"][c.p]} ${SIZE[c.s]}` : "empty"}">${pcHTML(c)}</div>`).join("");
@@ -141,17 +141,20 @@ function render(V, busy = false) {
   if (!busy) markPickable(V);
 }
 
+const botOf = (V) => { const i = V.players.findIndex((p) => p.bot); return i < 0 ? "" : ` <button class="btn" data-act="removeBot" data-seat="${i}">Remove bot</button>`; };
+
 function renderStatus(V) {
   let st = "";
   const nd = V.nudge, mineN = nd && nd.from === V.you && Date.now() - nudgeAt < NUDGE_WINDOW;
   if (V.phase === "lobby") {
-    st = V.players.length < 2 ? `Send the room code <b>${V.code}</b> to a friend. <button class="btn" data-act="copy">Copy invite link</button>`
-      : V.isHost ? `<button class="btn primary" data-act="start">Start the game</button>` : `Waiting for ${esc(V.players[0].name)} to start…`;
+    const full = V.players.length >= 2, add = V.isHost ? `<span class="botrow">Add bot: ${["normal", "hard"].map((l) => `<button class="btn" data-act="addBot" data-level="${l}" ${full ? "disabled" : ""}>${l[0].toUpperCase() + l.slice(1)}</button>`).join("")}</span>` : "";
+    st = !full ? `Send the room code <b>${V.code}</b> to a friend. <button class="btn" data-act="copy">Copy invite link</button> ${add}`
+      : V.isHost ? `<button class="btn primary" data-act="start">Start the game</button>${botOf(V)} ${add}` : `Waiting for ${esc(V.players[0].name)} to start…`;
   } else if (V.phase === "play") {
     if (V.turn === V.you) st = sel ? "Now pick a square with a dashed ring." : "Your turn. Pick a doll from your shelf or the board.";
-    else st = `${who(V, V.turn)} is thinking…${V.you >= 0 ? ` <button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(V.players[V.turn].name)}${mineN && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : ""}`;
+    else st = `${who(V, V.turn)} is thinking…${V.you >= 0 && !V.players[V.turn].bot ? ` <button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(V.players[V.turn].name)}${mineN && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : ""}`;
   } else {
-    st = `${who(V, V.winner)} made four in a row.${V.you >= 0 ? ` <button class="btn primary" data-act="start">Play again</button>` : ""}`;
+    st = `${who(V, V.winner)} made four in a row.${V.you >= 0 ? ` <button class="btn primary" data-act="start">Play again</button>` : ""}${V.isHost ? botOf(V) : ""}`;
   }
   $("#status").innerHTML = st;
 }
@@ -229,6 +232,8 @@ document.addEventListener("click", (e) => {
     if (a === "copy") { navigator.clipboard?.writeText(`${location.origin}/?room=${S.code}`).then(() => toast("Invite link copied."), () => toast(`Room code: <b>${S.code}</b>`)); }
     else if (a === "close") closeModal();
     else if (a === "retake") { closeModal(); connect(); }
+    else if (a === "addBot") send({ type: a, level: b.dataset.level });
+    else if (a === "removeBot") send({ type: a, seat: +b.dataset.seat });
     else send({ type: a });
     return;
   }

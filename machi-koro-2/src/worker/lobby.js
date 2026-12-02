@@ -18,6 +18,23 @@ export function joinRoom(room, tokenHash, name) {
   return { player, joined: true };
 }
 
+const BOT_NAMES = ['Mochi', 'Taro', 'Sakura', 'Kiku', 'Hana', 'Momo', 'Ren', 'Yuzu'];
+
+export function addBot(room, hostId, level) {
+  if (room.players[0]?.id !== hostId) throw new InputError('Only the host can add a bot.');
+  if (room.game) throw new InputError('Bots can only be added before the game starts.');
+  if (level !== 'normal' && level !== 'hard') throw new InputError('Choose a bot level.');
+  if (room.players.length >= SEAT_LIMIT) throw new InputError('This room is full.');
+  const used = new Set(room.players.map((player, index) => player.color ?? index));
+  const available = Array.from({ length: SEAT_LIMIT }, (_, index) => index).filter(index => !used.has(index));
+  const names = new Set(room.players.map(player => player.name));
+  const name = BOT_NAMES.find(candidate => !names.has(candidate)) ?? `Bot ${room.players.length}`;
+  const id = `bot-${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
+  const bot = { id, name, color: available[Math.floor(Math.random() * available.length)], bot: level };
+  room.players.push(bot);
+  return bot;
+}
+
 export function addChat(room, playerId, text, timestamp) {
   if (typeof text !== 'string' || !text.trim() || text.trim().length > 400) {
     throw new InputError('Enter a message of 1 to 400 characters.');
@@ -36,6 +53,7 @@ export function removeSeat(room, hostId, targetId) {
   const index = room.players.findIndex(player => player.id === targetId);
   if (index < 1) throw new InputError('Choose another player to remove.');
   const [removed] = room.players.splice(index, 1);
+  if (removed.bot) return;
   room.removedTokens ??= [];
   room.removedTokens.push(removed.tokenHash);
   if (room.removedTokens.length > 32) room.removedTokens.shift();
@@ -44,7 +62,9 @@ export function removeSeat(room, hostId, targetId) {
 export function publicLobby(room, online) {
   return {
     hostId: room.players[0].id,
-    players: room.players.map(({ id, name, ready, color }, index) => ({ id, name, ready: ready ?? false, color: color ?? index, online: online.has(id) })),
+    players: room.players.map(({ id, name, ready, color, bot }, index) => ({
+      id, name, ready: ready ?? false, color: color ?? index, online: !!bot || online.has(id), ...(bot && { bot }),
+    })),
     chat: room.chat,
   };
 }

@@ -77,12 +77,14 @@ test("the host starts a rematch of a finished game with everyone connected", asy
 
 test("a rematch the lobby can't seat is refused and the finished game stays", async () => {
   const l = await azulLobby(), { party, say, drop, hostWs, friendWs } = l;
+  // DNUP has no bots, so one person can't fill its table (Azul's bots would).
+  await say(hostWs, { type: "pick", game: "dnup" });
   await say(hostWs, { type: "start" });
   const first = party.p.match.id;
   await finish(l);
   await drop(friendWs);
   await say(hostWs, { type: "rematch" });
-  assert.match(l.error(hostWs), /Azul is for 2–4 players/);
+  assert.match(l.error(hostWs), /DNUP is for 2–5 players/);
   assert.equal(party.p.match.id, first);
   assert.equal(party.p.match.over, true);
 });

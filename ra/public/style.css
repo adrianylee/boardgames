@@ -59,6 +59,10 @@ input:not([type=checkbox]) { font-family:var(--font-body); font-size:18px; color
 .lobby-players li { display:flex; align-items:center; gap:12px; padding:9px 13px; border:2px solid var(--line); border-left:10px solid var(--pc); border-radius:12px; background:#fff; font-family:var(--font-display); font-size:19px; animation:rise .4s both; }
 .lobby-players li.empty { border:2px dashed var(--line); color:var(--muted); justify-content:center; font-family:var(--font-body); font-size:15px; background:none; } .lobby-players li.off { opacity:.5; }
 .lobby-players em, .pname em { color:var(--muted); font-style:normal; font-size:13px; font-family:var(--font-body); }
+.lobby-players .btn.sm { font-size:14px; padding:3px 10px; border-width:2px; box-shadow:0 2px 0 var(--maroon); }
+.tag.bot { background:var(--maroon); } .tag + .btn.sm { margin-left:0; }
+.botrow { display:flex; align-items:center; gap:10px; margin:-12px 0 22px; font-family:var(--font-label); font-weight:700; font-size:13px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+.botrow .btn { font-size:16px; padding:6px 16px; } .botrow[hidden] { display:none; }
 .tag { margin-left:auto; font-family:var(--font-label); font-weight:700; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:#fff; background:var(--teal); border-radius:99px; padding:3px 10px; }
 .toggle { display:flex; gap:14px; align-items:flex-start; text-transform:none; letter-spacing:0; font-family:var(--font-body); font-weight:400; font-size:16px; color:var(--ink); cursor:pointer; margin-bottom:22px; padding:13px; border:2px solid var(--line); border-radius:12px; background:#fff; }
 .toggle input { position:absolute; opacity:0; } .toggle small { display:block; color:var(--muted); margin-top:3px; line-height:1.4; font-size:14.5px; }

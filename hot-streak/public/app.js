@@ -242,7 +242,7 @@ function render() {
   $("#mastTop").textContent = S.phase === "lobby" ? "Official program · gates open" : `Race ${S.race} of 3 · ${S.phase === "race" ? "they're off!" : S.phase === "draft" ? "betting window" : S.phase === "submit" ? "slip a card into the deck" : S.phase === "double" ? "pick a ticket to double" : S.phase === "payout" ? "payouts" : "final results"}`;
   $("#mastSide").textContent = S.sideBet != null && S.phase !== "lobby" ? `Side bet: ${S.sideBets[S.sideBet]}` : "";
   const w = waitingIdx(), nd = S.nudge, mine = nd && nd.from === S.you && Date.now() - nudgeAt < NUDGE_WINDOW;
-  $("#nudge").innerHTML = w >= 0 && w !== S.you ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
+  $("#nudge").innerHTML = w >= 0 && w !== S.you && !S.players[w].bot ? `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${esc(S.players[w].name)}${mine && nd.count > 0 ? ` ×${nd.count}` : ""}</button>` : "";
   renderField(); renderTrack(); renderFlips(); renderPanel(); renderHand(); renderPlayers(); renderLog();
 }
 function renderField() {
@@ -303,9 +303,15 @@ function renderFlips() {
   const last = S.flipped?.at(-1), fk = `${S.race}:${S.stats?.flips ?? 0}`, fresh = fk !== lastFlipKey; lastFlipKey = fk;
   $("#flips").innerHTML = `<div class="deck">${S.deckLeft}<small>cards left${S.burned ? ` · ${S.burned} burned` : ""}</small></div>${last ? cardHTML(last, fresh && !first ? "flipin" : "") : ""}${S.phase === "race" && S.isHost ? `<button class="btn" data-act="auto">${auto ? "Pause" : "Resume"}</button>${auto ? "" : `<button class="btn" data-act="flip">Flip one</button>`}` : ""}`;
 }
+function rosterHTML() {
+  const rows = S.players.map((p, i) => `<li>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.bot ? ` <span class="bottag">bot · ${p.bot}</span>` : ""}${S.isHost && p.bot ? ` <button class="btn sm" data-rmbot="${i}">Remove</button>` : ""}</li>`).join("");
+  const full = S.players.length >= 8;
+  const add = S.isHost ? `<p class="addbot">Add a bot: <button class="btn sm" data-addbot="normal" ${full ? "disabled" : ""}>Normal</button> <button class="btn sm" data-addbot="hard" ${full ? "disabled" : ""}>Hard</button></p>` : "";
+  return `<ul class="roster">${rows}</ul>${add}${S.players.length < 2 ? `<p>${S.isHost ? "Add a bot or share the invite to get a second player." : ""}</p>` : ""}`;
+}
 function renderPanel() {
   const ph = S.phase, me = S.players[S.you];
-  if (ph === "lobby" || ph === "over") { $("#panel").innerHTML = `<div class="box"><h2>${ph === "over" ? "That's the meeting!" : "Gates open"}</h2><p>${S.players.length} punter${S.players.length === 1 ? "" : "s"}: ${S.players.map((p) => esc(p.name)).join(", ")}. Everyone starts with $10.</p>${S.isHost ? `<button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>${ph === "over" ? "New meeting" : "Start the meeting"}</button>` : "<p>Waiting for the host…</p>"} <button class="btn" data-act="copy">Copy invite</button> ${ph === "over" ? `<button class="btn" data-act="results">Final results</button>` : ""}</div>`; return; }
+  if (ph === "lobby" || ph === "over") { $("#panel").innerHTML = `<div class="box"><h2>${ph === "over" ? "That's the meeting!" : "Gates open"}</h2><p>${S.players.length} punter${S.players.length === 1 ? "" : "s"}. Everyone starts with $10.</p>${rosterHTML()}${S.isHost ? `<button class="btn primary" data-act="start" ${S.players.length < 2 ? "disabled" : ""}>${ph === "over" ? "New meeting" : "Start the meeting"}</button>` : "<p>Waiting for the host…</p>"} <button class="btn" data-act="copy">Copy invite</button> ${ph === "over" ? `<button class="btn" data-act="results">Final results</button>` : ""}</div>`; return; }
   const betting = ph === "draft" || ph === "double" || ph === "submit", myTurn = ph === "draft" && S.draft.order[0] === S.you;
   const stack = (i) => {
     const st = S.stacks[i], top = st.tiers[0];
@@ -329,7 +335,7 @@ function renderHand() {
 }
 function renderPlayers() {
   const w = waitingIdx();
-  $("#players").innerHTML = S.players.map((p, i) => `<div class="pl ${i === w ? "turn" : ""}"><div class="top"><span>${esc(p.name)}${i === S.you ? " (you)" : ""} <small>${S.phase === "submit" ? (p.submitted ? "card in" : "choosing") : i === w ? "deciding…" : ""}</small></span><span class="cash">$${p.money}</span></div>${p.tickets.length ? `<div class="minis">${p.tickets.map(miniHTML).join("")}</div>` : ""}</div>`).join("");
+  $("#players").innerHTML = S.players.map((p, i) => `<div class="pl ${i === w ? "turn" : ""}"><div class="top"><span>${esc(p.name)}${i === S.you ? " (you)" : ""}${p.bot ? " <span class=\"bottag\">bot</span>" : ""} <small>${S.phase === "submit" ? (p.submitted ? "card in" : "choosing") : i === w ? "deciding…" : ""}</small></span><span class="cash">$${p.money}</span></div>${p.tickets.length ? `<div class="minis">${p.tickets.map(miniHTML).join("")}</div>` : ""}</div>`).join("");
 }
 function logLine(e) {
   const n = mname;
@@ -482,6 +488,8 @@ function toast(msg) { const t = document.createElement("div"); t.className = "to
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-draft]"); if (d) return send({ type: "draft", stack: Number(d.dataset.draft), side: d.dataset.side });
   const ch = e.target.closest("[data-cheer]"); if (ch) { if (Date.now() - lastCheer > 140) { lastCheer = Date.now(); send({ type: "cheer", m: Number(ch.dataset.cheer) }); } return; }
+  const ab = e.target.closest("[data-addbot]"); if (ab) { if (!ab.disabled) send({ type: "addBot", level: ab.dataset.addbot }); return; }
+  const rb = e.target.closest("[data-rmbot]"); if (rb) return send({ type: "removeBot", seat: Number(rb.dataset.rmbot) });
   const ft = e.target.closest("[data-fliptk]"); if (ft) return send({ type: "flipTicket", ticket: Number(ft.dataset.fliptk) });
   const db = e.target.closest("[data-double]"); if (db) return send({ type: "double", ticket: Number(db.dataset.double) });
   const cd = e.target.closest("[data-card]"); if (cd && !cd.disabled) { const id = cd.dataset.card, need = S.players.length === 2 ? 2 : 1; picks = picks.includes(id) ? picks.filter((x) => x !== id) : [...picks, id].slice(-need); renderHand(); return; }

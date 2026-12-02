@@ -390,7 +390,8 @@ function renderLobby() {
   $("#lobby").innerHTML = `
     <h2>Waiting for players</h2>
     <div class="share"><input readonly value="${esc(link)}" aria-label="Invite link" id="shareLink"><button class="btn" data-act="copy">Copy link</button></div>
-    <ul class="plist">${S.players.map((p, i) => `<li class="${p.online ? "" : "off"}"><span class="dot"></span><span class="pn">${esc(p.name)}</span>${i === S.you ? '<em>you</em>' : ""}${p.host ? "<em>host</em>" : ""}${S.isHost && i !== S.you ? `<button class="ib small" data-act="kick" data-player="${i}" title="Remove ${esc(p.name)}" aria-label="Remove ${esc(p.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    <ul class="plist">${S.players.map((p, i) => `<li class="${p.online ? "" : "off"}"><span class="dot"></span><span class="pn">${esc(p.name)}</span>${i === S.you ? '<em>you</em>' : ""}${p.host ? "<em>host</em>" : ""}${p.bot ? `<em>bot · ${p.bot}</em>` : ""}${S.isHost && i !== S.you ? `<button class="ib small" data-act="kick" data-player="${i}" title="Remove ${esc(p.name)}" aria-label="Remove ${esc(p.name)}">×</button>` : ""}</li>`).join("")}</ul>
+    ${S.isHost ? `<div class="foot"><span class="hint">Add a bot</span><button class="btn small" data-act="addBot" data-level="normal" ${n >= S.maxPlayers ? "disabled" : ""}>Normal</button><button class="btn small" data-act="addBot" data-level="hard" ${n >= S.maxPlayers ? "disabled" : ""}>Hard</button></div>` : ""}
     <p class="hint">${n} of ${S.maxPlayers} seats taken. ${n < 2 ? "You need at least 2 players." : n === 2 ? "With 2 players each of you holds a column of 2 gifts." : ""}</p>
     <h3>Options</h3>
     ${opt("oneWay", "One direction", "Every arrow points the same way. The rulebook's harder variant.")}
@@ -433,7 +434,7 @@ function renderTable() {
 }
 const BELL = `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GIFTS.find((g) => g.name === "bell").art}</svg>`;
 function nudgeHTML(i) {
-  if (i < 0 || i === S.you) return "";
+  if (i < 0 || i === S.you || S.players[i]?.bot) return "";
   const n = S.nudge, mine = n && n.from === S.you && n.to === i && Date.now() - nudgeAt < 1500;
   return `<button class="btn nudgebtn" data-act="nudge" title="Ring a bell on their screen">${BELL}Nudge ${pname(i)}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}</button>`;
 }
@@ -533,6 +534,7 @@ document.addEventListener("click", (e) => {
   else if (a === "givePick") { if (pick == null) return; $("#modal").hidden = true; move({ type: "give", name: pick }); }
   else if (a === "pick") openPicker();
   else if (a === "start" || a === "next" || a === "again" || a === "lobby") { $("#modal").hidden = true; send({ type: a }); }
+  else if (a === "addBot") send({ type: "addBot", level: el.dataset.level });
   else if (a === "kick") send({ type: "kick", player: +el.dataset.player });
   else if (a === "nudge") send({ type: "nudge" });
   else if (a === "scores") scores();

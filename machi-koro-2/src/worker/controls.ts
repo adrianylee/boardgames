@@ -31,7 +31,7 @@ interface Room {
 }
 
 interface ReplayRoom extends Room {
-  players: { id: string }[];
+  players: { id: string; bot?: 'normal' | 'hard' }[];
   nextGameVersion?: number;
 }
 
@@ -70,9 +70,10 @@ export function resolveVote(room: Room, connected: ReadonlySet<string>) {
 
 export function resolveRematch(room: ReplayRoom, connected: ReadonlySet<string>) {
   if (room.game?.phase !== 'finished') return false;
-  const seats = room.players.filter(seat => connected.has(seat.id));
+  const seats = room.players.filter(seat => seat.bot || connected.has(seat.id));
+  const humans = seats.filter(seat => !seat.bot);
   const ready = room.controls?.replayReady;
-  if (!seats.length || !ready || seats.some(seat => !ready.includes(seat.id))) return false;
+  if (!humans.length || !ready || humans.some(seat => !ready.includes(seat.id))) return false;
   room.nextGameVersion = room.game.version + 1;
   room.players = seats;
   room.game = null;
@@ -111,6 +112,7 @@ export function controlsCommand(room: Room, playerId: string, data: Record<strin
   const controls = room.controls ??= { revision: 0 };
   if (data.type === 'nudge') {
     if (playerId === target) throw new RuleError('It is your turn.');
+    if (game.bots?.[target]) throw new RuleError('Bots play without nudging.');
     const at = Date.now();
     const previous = controls.nudge;
     const count = previous?.turn === turn && at - (previous.at ?? 0) < NUDGE_STREAK_MS ? previous.count + 1 : 1;

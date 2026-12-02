@@ -129,7 +129,7 @@ function Results({ game, lobby, send }: { game: GameView; lobby: Lobby; send: (a
     </div>
     <div className="row" style={{ justifyContent: 'center' }}>
       <button className="pink" onClick={() => send({ type: 'cheer' })}>🎉 Cheer</button>
-      <button className="primary" disabled={ready.includes(lobby.self)} onClick={() => send({ type: 'rematch' })}>{ready.includes(lobby.self) ? `Ready (${ready.length}/${lobby.players.filter(seat => seat.online).length})` : 'Play again'}</button>
+      <button className="primary" disabled={ready.includes(lobby.self)} onClick={() => send({ type: 'rematch' })}>{ready.includes(lobby.self) ? `Ready (${ready.length}/${lobby.players.filter(seat => seat.online && !seat.bot).length})` : 'Play again'}</button>
     </div>
   </section>;
 }

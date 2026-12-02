@@ -1,7 +1,9 @@
 // Ra — Cloudflare Worker + one SQLite Durable Object per room.
 // Room plumbing adapted from the Decrypto table in this monorepo.
 import { createRoom, join, act, view, result } from "./engine.js";
+import { botMoves } from "./bot.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
+import { addBot, nextBotMove, BOT_DELAY } from "../../shared/party/bots.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -56,7 +58,9 @@ export class Room {
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    // A bot owes a move: book it, unless nobody is watching (bots wait for people, never the other way round).
+    this.record.botAt = this.online().length && nextBotMove(this.s, act, botMoves) ? (this.record.botAt ?? Date.now() + BOT_DELAY) : null;
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
   }
   broadcast() {
     const online = this.online();
@@ -96,7 +100,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure: (s, o) => act(s, s.host, { type: "option", key: "traders", value: !!o.traders }) }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => addBot(s, join, t.bl), configure: (s, o) => act(s, s.host, { type: "option", key: "traders", value: !!o.traders }) }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: join }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
@@ -196,6 +200,13 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20) {
+      this.record.botAt = null;
+      const move = nextBotMove(this.s, act, botMoves);
+      if (move) this.record.state = move.next;
+      await this.persist();
+      return this.broadcast();
     }
     await this.persist();
   }

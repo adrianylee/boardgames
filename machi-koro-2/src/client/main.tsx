@@ -225,6 +225,11 @@ function RoomView({ id, sound, audio, notices }: { id: string; sound: boolean; a
         <img src="/art/radio-tower.webp" alt="" />
         <div><h1>Lobby</h1><p className="eyebrow">{connected} {connected === 1 ? 'player' : 'players'} connected</p><p>{host ? 'Invite friends and start with 2–5 connected players.' : 'The host will start when the group is here.'}</p>
           {host && <button className="primary lobby-action" disabled={!canStart} onClick={() => send({ type: 'start' })}>Start game</button>}
+          {host && <div className="bot-actions" role="group" aria-label="Add a bot">
+            <span className="eyebrow">Add bot</span>
+            <button type="button" className="secondary" disabled={status !== 'online' || lobby.players.length >= 5} onClick={() => send({ type: 'addBot', level: 'normal' })}>Normal</button>
+            <button type="button" className="secondary" disabled={status !== 'online' || lobby.players.length >= 5} onClick={() => send({ type: 'addBot', level: 'hard' })}>Hard</button>
+          </div>}
         </div>
       </section>}
       <aside className="table-sidebar">
@@ -238,7 +243,7 @@ function RoomView({ id, sound, audio, notices }: { id: string; sound: boolean; a
                 style={{ '--player-color': colors[seat.color ?? index] } as CSSProperties}>
               <span className="seat-number" aria-label={`Turn order ${index + 1}`}>{index + 1}</span>
               <strong title={seat.name}>{seat.name}{seat.id === lobby.self ? ' (you)' : ''}</strong>
-              <span>{seat.online ? 'Online' : 'Away'}</span>
+              <span>{seat.bot ? <span className="bot-tag">bot · {seat.bot}</span> : seat.online ? 'Online' : 'Away'}</span>
               {!!change && <span className="roll-coin-change" data-loss={change < 0 || undefined}
                 aria-label={`${change > 0 ? 'Gained' : 'Lost'} ${Math.abs(change)} coins this roll`}>
                 {change > 0 ? '+' : '−'}<Coin value={Math.abs(change)} />

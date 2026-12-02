@@ -1,7 +1,9 @@
 // Room plumbing shared by the vanilla tables in this monorepo (copied from spot-it/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 import { createRoom, join, act, view, waitingOn, result } from "./engine.js";
+import { botMoves, botToMove, actAndWatch } from "./bot.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
+import { addBot, nextBotMove, BOT_DELAY } from "../../shared/party/bots.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
@@ -59,7 +61,19 @@ export class Room {
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    // A bot owes a move: book it, unless nobody is watching (bots wait for people, never the other way round).
+    // A bot showing the opening gift moves once everyone has had their look.
+    const showing = this.s.turn?.t === "show" && botToMove(this.s) ? this.s.turn.readyAt + 50 : null;
+    this.record.botAt = !this.online().length ? null : nextBotMove(this.s, actAndWatch, botMoves) ? (this.record.botAt ?? Date.now() + BOT_DELAY) : showing;
+    await this.ctx.storage.setAlarm(Math.min(this.record.botAt ?? Infinity, Date.now() + 60000));
+  }
+  // Takes the state after a move, a person's or a bot's, and writes a refused gift's penalty into the chat.
+  played(next, a) {
+    if (a.type === "refuse") {
+      const { loser, g, points } = next.events.findLast((event) => event.t === "refuse");
+      this.addChat({ penalty: { name: next.players[loser].name, g, points } });
+    }
+    this.record.state = next;
   }
   broadcast() {
     const online = this.online();
@@ -97,7 +111,7 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom, join, addBot: (s) => addBot(s, join, t.bl), configure }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: join }); if (no) return json({ error: no }, 403); }
         const token = crypto.randomUUID() + crypto.randomUUID();
@@ -169,12 +183,8 @@ export class Room {
         return this.broadcast();
       }
       const next = structuredClone(this.s);
-      act(next, id, a);
-      if (a.type === "refuse") {
-        const { loser, g, points } = next.events.findLast((event) => event.t === "refuse");
-        this.addChat({ penalty: { name: next.players[loser].name, g, points } });
-      }
-      this.record.state = next;
+      actAndWatch(next, id, a);
+      this.played(next, a);
       await this.persist();
       this.broadcast();
     } catch (e) {
@@ -199,6 +209,13 @@ export class Room {
       this.record = null;
       await this.ctx.storage.deleteAll();
       return;
+    }
+    if (this.record.botAt && now >= this.record.botAt - 20) {
+      this.record.botAt = null;
+      const move = nextBotMove(this.s, actAndWatch, botMoves);
+      if (move) this.played(move.next, move.a);
+      await this.persist();
+      return this.broadcast();
     }
     await this.persist();
   }

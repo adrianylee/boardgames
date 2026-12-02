@@ -368,10 +368,13 @@ function render() {
 function renderLobby() {
   $("#lobbyCode").textContent = S.code;
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
-  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}</li>`).join("")
+  $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--pc:${p.color}" class="${p.online ? "" : "off"}">${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.bot ? `<span class="tag">bot · ${p.bot}</span>${S.isHost ? `<button class="btn" type="button" data-rmbot="${i}">Remove</button>` : ""}` : ""}</li>`).join("")
     + Array.from({ length: Math.max(0, S.max - S.players.length) }, () => '<li class="empty">Open seat</li>').join("");
   const rows = [...Object.entries(EXPANSIONS), ["advanced", { name: "Advanced draft", blurb: "Deal 5 Regions each; keep 3 and shuffle the rest back." }]];
   $("#lobbyOpts").innerHTML = rows.map(([k, x]) => `<label class="opt-row ${S.isHost ? "" : "locked"}"><input type="checkbox" data-opt="${k}" ${S.opts[k] ? "checked" : ""} ${S.isHost ? "" : "disabled"}><b>${x.name}</b><span>${x.blurb}</span></label>`).join("");
+  const full = S.players.length >= S.max;
+  $("#botRow").hidden = !S.isHost;
+  for (const b of document.querySelectorAll("[data-addbot]")) b.disabled = full;
   $("#startBtn").hidden = !S.isHost;
   $("#startBtn").disabled = S.players.length < 2;
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? `Share the invite. Faraway needs 2 to ${S.max} travellers.` : "Everyone here? Start when ready.") : "Waiting for the host to choose expansions and start…";
@@ -455,7 +458,7 @@ function renderSpirits() {
 }
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
 function renderStatus() {
-  const w = waiting(), mineWait = w.includes(S.you), others = w.filter((i) => i !== S.you);
+  const w = waiting(), mineWait = w.includes(S.you), others = w.filter((i) => i !== S.you), humans = others.filter((i) => !S.players[i].bot);
   let t = "";
   if (S.phase === "keep") t = mineWait ? "Keep three of your five Regions." : `Waiting for ${others.map(pname).join(", ")}.`;
   else if (S.phase === "choose") t = mineWait ? (others.length ? `Choose a Region. ${others.length} other${others.length > 1 ? "s" : ""} still choosing.` : "Everyone else is ready. Choose a Region.") : `Waiting for ${others.map(pname).join(", ")} to explore.`;
@@ -463,9 +466,9 @@ function renderStatus() {
   else if (S.phase === "over") t = !revealing() ? "Final scores are in." : mineWait ? "Press <b>Ready for the next tile</b> when you are ready." : `Waiting for ${others.map(pname).join(", ")} to be ready.`;
   $("#status").innerHTML = t;
   const el = $("#nudge");
-  if (!others.length || mineWait) { el.innerHTML = ""; return; }
+  if (!humans.length || mineWait) { el.innerHTML = ""; return; }
   const n = S.nudge, mine = n && n.from === S.you && Date.now() - nudgeAt < 2000;
-  const who = others.length === 1 ? esc(S.players[others[0]].name) : `${others.length} travellers`;
+  const who = humans.length === 1 ? esc(S.players[humans[0]].name) : `${humans.length} travellers`;
   el.innerHTML = `<button class="btn nudgebtn" data-act="nudge">${BELL}Nudge ${who}${mine ? `<span class="nudgecount" aria-hidden="true">&times;${n.count}</span>` : ""}</button>`;
 }
 function logLine(e) {
@@ -614,6 +617,11 @@ document.addEventListener("click", (e) => {
   else if (a === "keep") send({ type: "keep", cards: keep });
   else if (a === "spiritPass") send({ type: "spirit", card: null });
   else send({ type: a });
+});
+document.addEventListener("click", (e) => {
+  const add = e.target.closest("[data-addbot]"), rm = e.target.closest("[data-rmbot]");
+  if (add && S?.isHost) send({ type: "addBot", level: add.dataset.addbot });
+  if (rm && S?.isHost) send({ type: "removeBot", id: S.players[+rm.dataset.rmbot]?.id });
 });
 document.addEventListener("change", (e) => {
   const o = e.target.closest("[data-opt]");

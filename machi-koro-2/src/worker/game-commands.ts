@@ -3,7 +3,7 @@ import type { Decision, Match } from '../game/match.ts';
 
 type Message = Record<string, unknown>;
 
-interface Seat { id: string }
+interface Seat { id: string; bot?: 'normal' | 'hard' }
 interface RoomGame { players: Seat[]; game: Match | null; nextGameVersion?: number }
 
 function readDecision(value: unknown): Decision {
@@ -27,11 +27,13 @@ export function gameCommand(room: RoomGame, playerId: string, data: Message, ran
   if (data.type === 'start') {
     if (room.players[0] !== seat) throw new RuleError('Only the host can start a game.');
     if (room.game) throw new RuleError('A game is already at this table.');
-    const players = connected ? room.players.filter(player => connected.has(player.id)) : room.players;
-    if (players.length < 2) throw new RuleError('Invite at least one other connected player.');
+    const players = connected ? room.players.filter(player => player.bot || connected.has(player.id)) : room.players;
+    if (players.length < 2) throw new RuleError('Add a bot or invite at least one other connected player.');
     const version = room.nextGameVersion ?? 0;
     room.game = startMatch(players.map(player => player.id), random);
     room.players = players;
+    const bots = players.filter(player => player.bot);
+    if (bots.length) room.game.bots = Object.fromEntries(bots.map(player => [player.id, player.bot!]));
     room.game.version = version;
     return true;
   }

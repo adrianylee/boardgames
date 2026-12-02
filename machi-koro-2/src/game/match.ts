@@ -69,6 +69,7 @@ export interface Match extends OpeningState {
   turnBeganAt?: number;
   startedAt?: number;
   finishedAt?: number;
+  bots?: Record<string, 'normal' | 'hard'>;
   choice: Choice | null;
   extraTurn: boolean;
   receivedCoins: boolean;

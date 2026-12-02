@@ -81,7 +81,7 @@ export interface GameView {
   serverNow: number;
 }
 
-function bagEntries(tokens: Token[]): BagEntry[] {
+export function bagEntries(tokens: Token[]): BagEntry[] {
   const map = new Map<string, BagEntry>();
   for (const t of tokens) {
     const k = `${t.color}:${t.value}`;

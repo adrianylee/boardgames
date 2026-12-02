@@ -3,6 +3,12 @@ import { displayName, InputError } from './protocol.js';
 export const SEAT_LIMIT = 8;
 const CHAT_LIMIT = 100;
 export const COLOR_COUNT = 8;
+const BOT_NAMES = ['Sage', 'Thistle', 'Clover', 'Fennel', 'Nettle', 'Juniper', 'Mallow', 'Tansy'];
+
+function freeColor(room) {
+  const used = new Set(room.players.map(player => player.color));
+  return Array.from({ length: COLOR_COUNT }, (_, index) => index).find(index => !used.has(index));
+}
 
 export function joinRoom(room, tokenHash, name) {
   const existing = room.players.find(player => player.tokenHash === tokenHash);
@@ -10,11 +16,19 @@ export function joinRoom(room, tokenHash, name) {
   if (room.game) throw new InputError('This game has already started.');
   if (room.players.length >= SEAT_LIMIT) throw new InputError('This room is full.');
   if (room.removedTokens?.includes(tokenHash)) throw new InputError('The host removed your seat.');
-  const used = new Set(room.players.map(player => player.color));
-  const color = Array.from({ length: COLOR_COUNT }, (_, index) => index).find(index => !used.has(index));
-  const player = { id: crypto.randomUUID(), name: displayName(name), tokenHash, color };
+  const player = { id: crypto.randomUUID(), name: displayName(name), tokenHash, color: freeColor(room) };
   room.players.push(player);
   return { player, joined: true };
+}
+
+export function addBot(room, hostId, level) {
+  if (room.players[0]?.id !== hostId) throw new InputError('Only the host can add bots.');
+  if (room.game) throw new InputError('Bots join before the game starts.');
+  if (level !== 'normal' && level !== 'hard') throw new InputError('Choose a Normal or Hard bot.');
+  if (room.players.length >= SEAT_LIMIT) throw new InputError('This room is full.');
+  const taken = new Set(room.players.map(player => player.name.toLowerCase()));
+  const name = BOT_NAMES.find(entry => !taken.has(entry.toLowerCase())) ?? `Bot ${room.players.length + 1}`;
+  room.players.push({ id: `bot-${crypto.randomUUID()}`, name, color: freeColor(room), bot: level });
 }
 
 export function chooseColor(room, playerId, color) {
@@ -40,6 +54,7 @@ export function removeSeat(room, hostId, targetId) {
   const index = room.players.findIndex(player => player.id === targetId);
   if (index < 1) throw new InputError('Choose another player to remove.');
   const [removed] = room.players.splice(index, 1);
+  if (removed.bot) return;
   room.removedTokens ??= [];
   room.removedTokens.push(removed.tokenHash);
   if (room.removedTokens.length > 32) room.removedTokens.shift();
@@ -51,13 +66,15 @@ export function moveSeat(room, hostId, targetId, direction) {
   const index = room.players.findIndex(player => player.id === targetId);
   const next = index + (direction === 'up' ? -1 : 1);
   if (index < 0 || next < 0 || next >= room.players.length) throw new InputError('That seat cannot move further.');
+  if (Math.min(index, next) === 0 && room.players[Math.max(index, next)].bot) throw new InputError('The host seat stays with a person.');
   [room.players[index], room.players[next]] = [room.players[next], room.players[index]];
 }
 
 export function publicLobby(room, online) {
   return {
     hostId: room.players[0]?.id,
-    players: room.players.map(({ id, name, color }) => ({ id, name, color, online: online.has(id) })),
+    players: room.players.map(({ id, name, color, bot }) =>
+      bot ? { id, name, color, online: true, bot } : { id, name, color, online: online.has(id) }),
     chat: room.chat,
     settings: room.settings,
   };

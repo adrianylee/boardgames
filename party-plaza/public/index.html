@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Party Plaza</title>
+<meta name="description" content="Three real-time hide, chase and collect party games for 2 to 5 players in one private room.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body data-screen="boot">
+<header class="topbar" id="topbar">
+  <div class="brand-group">
+    <a class="brand" href="/" aria-label="Party Plaza home">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="3" width="26" height="26" rx="8" fill="#1f2340"/><path d="M16 7l6 6-6 6-6-6z" fill="#ff4f7b"/><circle cx="16" cy="22.5" r="4" fill="#27b3ff"/></svg></span>
+      <b class="brand-name">Party Plaza</b>
+    </a>
+    <span class="room-pill" id="roomPill" hidden><span class="conn" id="connDot" data-state="off"></span><span id="roomCode"></span></span>
+  </div>
+  <div class="tools">
+    <button class="btn secondary small" id="endMatchBtn" type="button" hidden>End match</button>
+    <button class="btn secondary small" id="copyBtn" type="button" hidden title="Copy invite link"><span class="ico" data-icon="link"></span><span class="lbl">Copy invite link</span></button>
+    <button class="icon" id="soundBtn" type="button" aria-pressed="true" aria-label="Mute sounds" title="Mute sounds"></button>
+    <button class="icon" id="helpBtn" type="button" aria-label="How to play" title="How to play (?)"><span class="ico" data-icon="help"></span></button>
+    <button class="icon" id="leaveBtn" type="button" hidden aria-label="Leave room" title="Leave room"><span class="ico" data-icon="exit"></span></button>
+  </div>
+</header>
+
+<main id="home" class="screen" hidden>
+  <section class="landing">
+    <div class="landing-copy">
+      <p class="eyebrow">A private plaza for 2 to 5 players</p>
+      <h1 class="logo"><span>Party</span><span>Plaza</span></h1>
+      <p class="lede">One room, three real-time games. One player takes the special role, everyone else teams up against them.</p>
+      <div class="hero" aria-hidden="true">
+        <svg viewBox="0 0 420 260">
+          <defs>
+            <pattern id="tiles" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#ffe7bd"/><rect x="1" y="1" width="26" height="26" rx="6" fill="#ffefd3"/></pattern>
+            <radialGradient id="glow"><stop offset="0" stop-color="#fff6a8" stop-opacity=".95"/><stop offset="1" stop-color="#fff6a8" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect x="10" y="16" width="400" height="230" rx="34" fill="url(#tiles)" stroke="#1f2340" stroke-width="5"/>
+          <path d="M70 212 L140 120 L200 212 Z" fill="url(#glow)"/>
+          <circle cx="140" cy="120" r="22" fill="#27b3ff" stroke="#1f2340" stroke-width="5"/>
+          <rect x="128" y="88" width="24" height="16" rx="5" fill="#ffd23f" stroke="#1f2340" stroke-width="4"/>
+          <g class="hero-bob"><path d="M300 70 l30 30 -30 30 -30 -30z" fill="#ff4f7b" stroke="#1f2340" stroke-width="5"/><circle cx="292" cy="96" r="4" fill="#1f2340"/><circle cx="308" cy="96" r="4" fill="#1f2340"/></g>
+          <rect x="236" y="170" width="34" height="34" rx="10" fill="#7ee081" stroke="#1f2340" stroke-width="5" transform="rotate(-12 253 187)"/>
+          <rect x="282" y="186" width="28" height="28" rx="8" fill="#b388ff" stroke="#1f2340" stroke-width="5" transform="rotate(10 296 200)"/>
+          <circle cx="345" cy="196" r="16" fill="#ffd23f" stroke="#1f2340" stroke-width="5"/>
+          <circle cx="76" cy="70" r="18" fill="#27b3ff" stroke="#1f2340" stroke-width="5"/>
+          <circle cx="210" cy="64" r="14" fill="#27b3ff" stroke="#1f2340" stroke-width="5"/>
+        </svg>
+      </div>
+    </div>
+    <div class="card entry">
+      <div id="freshEntry">
+        <div class="entry-tabs" role="tablist" aria-label="Room options">
+          <button id="createTab" role="tab" type="button" aria-controls="entryForm">Create room</button>
+          <button id="joinTab" role="tab" type="button" aria-controls="entryForm">Join room</button>
+        </div>
+      </div>
+      <div id="inviteHead" hidden>
+        <h2 class="card-title">Join the plaza</h2>
+        <p class="invite-room">Room <span class="code-chip" id="inviteCode"></span></p>
+      </div>
+      <form id="entryForm" role="tabpanel" autocomplete="off" novalidate>
+        <label for="nameInput">Your name</label>
+        <input id="nameInput" maxlength="20" autocomplete="nickname" placeholder="e.g. Juniper" required>
+        <div id="codeField">
+          <label for="codeInput">Room code or invite link</label>
+          <input id="codeInput" maxlength="120" autocapitalize="characters" spellcheck="false" placeholder="ABCD">
+        </div>
+        <button class="btn primary big" id="entrySubmit" type="submit">Create room</button>
+        <p class="form-error" id="entryError" role="alert"></p>
+      </form>
+      <a class="quiet-link" id="resumeLink" href="#" hidden></a>
+      <a class="quiet-link" id="freshLink" href="/" hidden>Start a new room instead</a>
+    </div>
+  </section>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <section class="card lobby-card">
+    <div class="lobby-head">
+      <div>
+        <p class="eyebrow">Room</p>
+        <h1 class="room-code" id="lobbyCode"></h1>
+      </div>
+      <div class="share">
+        <input id="shareLink" readonly aria-label="Invite link">
+        <button class="btn secondary" id="shareCopy" type="button">Copy invite</button>
+      </div>
+    </div>
+    <div class="lobby-grid">
+      <div class="lobby-col">
+        <h2 class="label">At the plaza</h2>
+        <ul class="seats" id="seatList"></ul>
+      </div>
+      <div class="lobby-col">
+        <h2 class="label">Pick a game</h2>
+        <div class="game-cards" id="gameCards" role="radiogroup" aria-label="Game"></div>
+        <div class="rules-rows" id="ruleRows"></div>
+      </div>
+    </div>
+    <div class="lobby-foot">
+      <p class="note" id="lobbyNote"></p>
+      <button class="btn primary big" id="startBtn" type="button">Start game</button>
+    </div>
+  </section>
+</main>
+
+<main id="table" class="table" hidden>
+  <div class="stage" id="stage">
+    <canvas id="canvas" aria-label="Game view"></canvas>
+    <div class="vignette" id="vignette"></div>
+    <div class="hud">
+      <div class="hud-left">
+        <div class="role-banner" id="roleBanner"></div>
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="hud-center">
+        <div class="timer" id="timer"></div>
+        <div class="objective" id="objective"></div>
+        <div class="alert-line" id="alertLine" aria-live="polite"></div>
+      </div>
+      <div class="hud-right" id="scoreBox"></div>
+    </div>
+    <div class="controls-panel card" id="controlsPanel" hidden>
+      <h2 class="card-title" id="controlsTitle">Controls</h2>
+      <dl class="controls-rows" id="controlsRows"></dl>
+      <p class="muted">Press <kbd>?</kbd> to show or hide this panel.</p>
+    </div>
+    <div class="countdown" id="countdown" hidden></div>
+    <div class="overlay" id="overlay" hidden>
+      <div class="card overlay-card" id="overlayCard"></div>
+    </div>
+    <div class="status-line" id="statusLine" hidden></div>
+  </div>
+</main>
+
+<dialog class="card help" id="helpDialog">
+  <h2 class="card-title">How Party Plaza works</h2>
+  <p>Create a room and share the invite link. The host picks one of three games and who takes the special role, or leaves it to chance.</p>
+  <p>Every game is one special player against a crew of 1 to 4. Win a round with your side to score a point for everyone on it.</p>
+  <p>Play with mouse and keyboard. Each game shows its controls before the countdown, and <kbd>?</kbd> brings them back.</p>
+  <form method="dialog"><button class="btn primary">Got it</button></form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module" src="/app.js"></script>
+<script src="/legal.js" data-game="Party Plaza" defer></script>
+</body>
+</html>
