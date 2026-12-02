@@ -49,13 +49,8 @@
       </div>
     </div>
     <div class="right-tools">
-    <a class="pill stats-link" id="stats-link" href="#stats"><svg class="icon-stats" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 13V8M8 13V3M13 13v-7"/></svg><svg class="icon-back" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span id="stats-label">Stats</span></a>
-    <a class="pill stats-link" id="friends-link" href="#friends"><svg class="icon-stats" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c0-2.6 2-4.2 4.5-4.2s4.5 1.6 4.5 4.2M10.5 3.3a2.3 2.3 0 0 1 0 4.5M12.5 9.9c1.3.6 2 2 2 4.1"/></svg><svg class="icon-back" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span id="friends-label">Friends</span></a>
-    <button class="mode" id="mode" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
-      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg>
-      <span class="knob" aria-hidden="true"></span>
-      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
-    </button>
+    <a class="pill stats-link" id="stats-link" href="#stats"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 13V8M8 13V3M13 13v-7"/></svg><span>Stats</span></a>
+    <a class="pill stats-link" id="friends-link" href="#friends"><svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c0-2.6 2-4.2 4.5-4.2s4.5 1.6 4.5 4.2M10.5 3.3a2.3 2.3 0 0 1 0 4.5M12.5 9.9c1.3.6 2 2 2 4.1"/></svg><span>Friends</span></a>
     <div class="account" id="account"></div>
     </div>
   </header>
@@ -70,8 +65,28 @@
   <section class="stats-page" id="stats-page" aria-live="polite"></section>
   <section class="admin-page" id="admin-page" aria-live="polite"></section>
   <section class="friends-page" id="friends-page" aria-live="polite"></section>
+  <section class="settings-page" id="settings" aria-labelledby="settings-title">
+    <div class="settings-heading"><h1 class="page-title" id="settings-title">Settings</h1>
+    <button class="mode" id="mode" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100"/></svg>
+      <span class="knob" aria-hidden="true"></span>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/></svg>
+    </button>
+    </div>
+    <section class="settings-section" id="settings-account"></section>
+    <section class="settings-section" aria-labelledby="alert-settings-title">
+      <h2 id="alert-settings-title">Alerts</h2>
+      <div id="ac-alerts"></div>
+    </section>
+  </section>
   </div>
-  <aside class="lobby" id="lobby" aria-label="Lobby"></aside>
+  <aside class="lobby" aria-label="Lobby">
+    <div id="lobby"></div>
+    <section class="panel open-lobbies" id="open-lobbies" aria-labelledby="open-lobbies-title" hidden>
+      <h2 class="panel-title" id="open-lobbies-title">Open lobbies</h2>
+      <div id="open-lobby-list"></div>
+    </section>
+  </aside>
   </div>
 </div>
 <section class="play" id="play" hidden>
@@ -81,7 +96,6 @@
   <div class="bn-menu" id="bn-menu" role="dialog" aria-label="Settings" hidden></div>
 </section>
 <dialog class="sheet" id="auth" aria-labelledby="auth-title"></dialog>
-<dialog class="sheet wide" id="settings" aria-labelledby="settings-title"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="net-pill" id="net-pill" role="status" aria-live="polite" hidden></div>
 <script src="/app.js" defer></script>
