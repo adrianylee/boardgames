@@ -186,7 +186,9 @@ async function routes(req, env, url) {
   if (m) {
     if (m[2] === "socket") return party(env, m[1]).fetch(req);
     const b = await body(), user = await currentUser(env, req);
-    return party(env, m[1]).fetch("https://party/join", { method: "POST", body: JSON.stringify({ name: b.name, token: b.token, user }) });
+    const listed = b.listed === true;
+    if (listed && !user) return json({ error: "Sign in to join an open lobby." }, 401);
+    return party(env, m[1]).fetch("https://party/join", { method: "POST", body: JSON.stringify({ name: b.name, token: b.token, user, listed }) });
   }
 
   const user = await currentUser(env, req);
@@ -195,6 +197,17 @@ async function routes(req, env, url) {
   const social = await friendRoutes(p, req, env, user);
   if (social) return social;
 
+  if (p === "/api/parties/open" && req.method === "GET") {
+    // Resolve pre-upgrade codes through their owning objects. A stale presence
+    // entry never supplies a display name or makes a lobby visible on its own.
+    const { results: pending } = await env.DB.prepare("SELECT code FROM lobby_directory WHERE host IS NULL LIMIT 20").all();
+    await Promise.allSettled(pending.map(async ({ code }) => {
+      const res = await party(env, code).fetch("https://party/directory");
+      if (res.status === 404) await env.DB.prepare("DELETE FROM lobby_directory WHERE code = ? AND host IS NULL").bind(code).run();
+    }));
+    const { results: lobbies } = await env.DB.prepare("SELECT code, host, game, players FROM lobby_directory WHERE host IS NOT NULL ORDER BY players DESC, host COLLATE NOCASE, code").all();
+    return json({ lobbies });
+  }
   if (p === "/api/party" && req.method === "POST") {
     for (let i = 0; i < 8; i++) {
       const code = letters(4), res = await party(env, code).fetch("https://party/create", { method: "POST", body: JSON.stringify({ code, user }) });
