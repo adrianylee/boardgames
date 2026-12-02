@@ -4,24 +4,11 @@
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg>';
 const PEOPLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c0-2.6 2-4.2 4.5-4.2s4.5 1.6 4.5 4.2M10.5 3.3a2.3 2.3 0 0 1 0 4.5M12.5 9.9c1.3.6 2 2 2 4.1"/></svg>';
 const CLOCK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.3"/><path d="M8 4.6V8l2.3 1.5"/></svg>';
-const SIZES = "(max-width: 640px) calc(100vw - 32px), (max-width: 1000px) calc(50vw - 40px), 370px";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-// A screenshot of the live table (scripts/capture.mjs), or the hand-made cover for games without one.
 function media(g, eager) {
   const load = eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
-  if (g.shot) {
-    const set = (ext) => [640, 960].map((w) => `/art/${esc(g.shot)}-${w}.${ext} ${w}w`).join(", ");
-    return `<picture><source type="image/webp" srcset="${set("webp")}" sizes="${SIZES}"><img class="art" src="/art/${esc(g.shot)}-960.jpg" srcset="${set("jpg")}" sizes="${SIZES}" width="960" height="600" alt="${esc(g.name)} in play" ${load} decoding="async"></picture>`;
-  }
-  const c = g.cover || {};
-  if (c.type === "fan") {
-    const cards = c.images
-      .map((src, i) => `<span class="fan-card fan-${i}" style="background:${esc(c.card || "#fff")}"><img src="/art/${esc(src)}" alt="" ${load}></span>`)
-      .join("");
-    return `<div class="fan">${cards}</div>`;
-  }
-  return `<img class="art cover" src="/art/${esc(c.src)}" width="800" height="600" alt="" ${load} decoding="async">`;
+  return `<img class="art cover" src="/art/${esc(g.cover.src)}" width="800" height="600" alt="" ${load} decoding="async">`;
 }
 
 // "3–7" -> [3, 7], "2" -> [2, 2], "2+" -> [2, Infinity].

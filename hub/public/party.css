@@ -78,19 +78,16 @@ button.rec:hover { text-decoration:underline; }
 .chosen-art img { width:100%; height:100%; object-fit:contain; }
 .chosen b { display:block; font-family:Fraunces,serif; font-size:19px; }
 .chosen span { color:var(--muted); font-size:13px; }
-.account { margin-left:auto; }
 .pill { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px 0 6px; border-radius:99px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
 #open-auth { padding:0 16px; }
-.avatar { width:28px; height:28px; border-radius:50%; background:var(--accent); color:#fff; display:grid; place-items:center; font-size:13px; }
 .sheet { border:1px solid var(--line); border-radius:22px; padding:0; background:var(--card); color:var(--ink); width:min(440px, calc(100vw - 32px)); box-shadow: 0 30px 80px -20px rgba(0,0,0,.45); }
 .sheet.wide { width:min(620px, calc(100vw - 32px)); }
 .sheet::backdrop { background:rgba(20,14,8,.45); backdrop-filter: blur(3px); }
 .sheet-body { padding:24px; }
 .sheet h2 { font-family:Fraunces,serif; font-size:26px; font-weight:600; margin:0 0 6px; }
 .sheet h3 { font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:22px 0 10px; }
-.sheet-note { margin:0 0 8px; color:var(--muted); font-size:14.5px; line-height:1.5; }
 .sheet-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-.switch { margin:14px 0 0; font-size:14px; color:var(--muted); }
+.auth-switch { margin:14px 0 0; font-size:14px; color:var(--muted); }
 .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:50; background:var(--ink); color:var(--paper); padding:11px 18px; border-radius:99px; font-size:14.5px; font-weight:500; box-shadow:0 10px 30px rgba(0,0,0,.3); }
 .toast[hidden] { display:none; }
 @media (max-width: 1000px) {
@@ -225,7 +222,7 @@ button.rec:hover { text-decoration:underline; }
 
 /* Header: Stats link, colour switch, then the player's name or Sign in. */
 .right-tools { display:flex; align-items:center; gap:10px; margin-left:auto; flex:none; }
-.account { margin-left:0; }
+.account { display:flex; align-items:center; }
 .stats-link { padding:0 15px 0 12px; text-decoration:none; }
 .stats-link svg { width:16px; height:16px; color:var(--accent); }
 .stats-link:hover, .name-pill:hover, #open-auth:hover { border-color:var(--accent); }
@@ -263,7 +260,7 @@ button.rec:hover { text-decoration:underline; }
 #auth .sheet-body { position:relative; padding-top:30px; }
 .close-x { position:absolute; top:10px; right:10px; }
 #auth .btn.block { margin-top:10px; }
-#auth .switch { text-align:center; margin:10px 0 0; }
+#auth .auth-switch { text-align:center; margin:10px 0 0; }
 @media (max-width: 640px) { .totals { grid-template-columns:1fr; } .stats-link { padding:0 12px; } }
 
 /* Admin page (#admin), only reachable for the admin account. */
@@ -281,7 +278,6 @@ button.rec:hover { text-decoration:underline; }
 :root[data-mode="dark"] .link.danger, :root[data-mode="dark"] .danger-btn { color:#ff8a80; }
 .danger-btn { border-color:color-mix(in srgb, #c0392b 50%, var(--line)); }
 .admin-link { padding:0 14px; text-decoration:none; margin-right:10px; display:inline-flex; }
-.account { display:flex; align-items:center; }
 .board th .sort { all:unset; cursor:pointer; text-transform:inherit; letter-spacing:inherit; font:inherit; color:inherit; }
 .board th .sort:hover { color:var(--ink); }
 .board th .sort:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }

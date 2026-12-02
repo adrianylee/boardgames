@@ -1,9 +1,8 @@
 // Accounts, the lobby column, game pages with rankings, and the play view (standard banner over the game's iframe).
 import { initFriends, friendButton, wireFriendButtons, refreshFriends, lobbyFriends } from "/friends.js";
-import { groupItems, segmented, percent, statusLine, backoff } from "/helpers.js";
+import { esc, groupItems, segmented, percent, statusLine, backoff } from "/helpers.js";
 import { alertsOn, setAlerts, notifyState, setNotify, alertUser } from "/alerts.js";
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const api = async (path, body) => {
   const res = await fetch(path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
@@ -89,8 +88,8 @@ function openAuth(tab) {
       <label for="au-pass">Password</label><input id="au-pass" name="password" type="password" autocomplete="current-password" required>
       <p class="form-error" id="au-error" role="alert"></p>
       <button class="btn primary block" type="submit">Sign in</button>
-      <p class="switch"><button type="button" class="link" id="au-forgot">Forgot password?</button></p>
-      <p class="switch">Don't have an account? <button type="button" class="link" id="au-create">Create one</button></p>`,
+      <p class="auth-switch"><button type="button" class="link" id="au-forgot">Forgot password?</button></p>
+      <p class="auth-switch">Don't have an account? <button type="button" class="link" id="au-create">Create one</button></p>`,
     up: `<h2 id="auth-title" class="sr-only">Create account</h2>
       <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20" aria-describedby="au-name-note">
       <p class="hint" id="au-name-note">This is your permanent sign-in username. You will always use this to sign in. You can change your display name at any time.</p>
@@ -98,7 +97,7 @@ function openAuth(tab) {
       <p class="hint">${EASY} Your password is never stored, only a scrambled version (hash) that can't be reversed. You stay signed in on this browser for 30 days after your last visit, unless you sign out.</p>
       <p class="form-error" id="au-error" role="alert"></p>
       <button class="btn primary block" type="submit">Create account</button>
-      <p class="switch">Already have an account? <button type="button" class="link" id="au-signin">Sign in</button></p>`,
+      <p class="auth-switch">Already have an account? <button type="button" class="link" id="au-signin">Sign in</button></p>`,
     forgot: `<h2 id="auth-title">Reset your password</h2>
       <label for="au-name">Username</label><input id="au-name" name="username" autocomplete="username" required maxlength="20">
       <label for="au-answer">${esc(resetQuestion)}</label><input id="au-answer" name="answer" autocomplete="off" required>
@@ -106,7 +105,7 @@ function openAuth(tab) {
       <p class="hint">${EASY}</p>
       <p class="form-error" id="au-error" role="alert"></p>
       <button class="btn primary block" type="submit">Set new password</button>
-      <p class="switch"><button type="button" class="link" id="au-signin">Back to sign in</button></p>`,
+      <p class="auth-switch"><button type="button" class="link" id="au-signin">Back to sign in</button></p>`,
   }[tab];
   d.innerHTML = `<form method="dialog" class="sheet-body" id="auth-form" novalidate aria-labelledby="auth-title">${tabs}${body}
     ${googleOn && tab !== "forgot" ? `<p class="or">or</p><a class="btn block" href="/api/auth/google?next=${encodeURIComponent(location.pathname + location.search + location.hash)}">Continue with Google</a>` : ""}

@@ -5,7 +5,7 @@ import { historyOf } from "./history.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 // Games with long-term saves (The Crew's campaigns) are reached through a service binding named SAVES_<GAME_ID>.
-export const savesBinding = (id) => `SAVES_${id.toUpperCase().replace(/-/g, "_")}`;
+const savesBinding = (id) => `SAVES_${id.toUpperCase().replace(/-/g, "_")}`;
 const saveGames = (env) => [...GAMES.values()].filter((g) => g.saves && env[savesBinding(g.id)]);
 
 async function callSaves(env, game, action, ids) {

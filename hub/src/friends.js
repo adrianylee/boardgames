@@ -1,9 +1,9 @@
 // Friends, presence and lobby invites. Adding someone from a shared lobby makes you friends both ways at once (no
-// request to accept). An open page sends a heartbeat every HEARTBEAT seconds: it marks the player online, records the
+// request to accept). An open page sends a heartbeat every 30 seconds (public/friends.js): it marks the player online, records the
 // lobby they are in, and returns the invites waiting for them.
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
-export const ONLINE_MS = 75000;
-export const INVITE_MS = 10 * 60000;
+const ONLINE_MS = 75000;
+const INVITE_MS = 10 * 60000;
 const CODE = /^[A-Z]{4}$/;
 
 // The Party DO answers for its own roster: whether userId is a member, and (given a pid) that member's account id.

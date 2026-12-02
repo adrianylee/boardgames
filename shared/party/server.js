@@ -37,17 +37,16 @@ export function seatRoom(ticket, { createRoom, join, addBot, configure }) {
   const [host, ...rest] = ticket.r;
   const s = createRoom(ticket.c, host.n, host.p);
   for (const p of rest) join(s, p.n, p.p);
-  // Bots the host added in the hub lobby: games that support bots seat them with their own add-bot action.
   for (let i = 0; addBot && i < (ticket.b ?? 0); i++) addBot(s);
-  // Settings chosen in the hub lobby: the host's options (ticket.o) and each player's own picks (ticket.r[i].c), applied
-  // by the game before it starts, so the table opens already set up. See shared/party/README.md, "Lobby settings".
+  // The game's default settings (ticket.o) and each seat's default picks (ticket.r[i].c). The host changes them on the
+  // game's own setup screen.
   configure?.(s, ticket.o ?? {}, ticket.r);
   return s;
 }
 
-// The lobby's Start is the only Start: once every person on the roster has the table open, the table host starts the
-// game, and "play again" inside the game starts the next one the same way. A game that needs setup first (bots,
-// options) is flagged "setup" in hub/public/games.json; its ticket has a: false and its own Start stays in charge.
+// For a game with no settings the lobby's Start is the only Start: once every person on the roster has the table open,
+// the table host starts the game, and "play again" inside the game starts the next one the same way. A game with
+// settings is marked "setup" in hub/public/games.json; its ticket has a: false and its own Start stays in charge.
 export function autoStart(record, online, act) {
   const s = record.state;
   if (!record.party?.auto || s.phase !== "lobby" || !s.players.every((p) => p.bot || online.includes(p.id))) return;

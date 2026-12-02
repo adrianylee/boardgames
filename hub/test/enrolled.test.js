@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { seatRoom, autoStart, seatLate, trackResult, inSetup } from "../../shared/party/server.js";
-import { seats, resolveOptions, resolveCosmetics, optionsMisfit } from "../src/games.js";
+import { seats, defaultOptions, defaultCosmetics } from "../src/games.js";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const games = JSON.parse(fs.readFileSync(path.join(root, "hub/public/games.json"), "utf8")).filter((g) => g.party);
@@ -12,15 +12,22 @@ const embed = fs.readFileSync(path.join(root, "shared/party/embed.js"), "utf8");
 const read = (...p) => fs.readFileSync(path.join(root, ...p), "utf8");
 const exists = (...p) => fs.existsSync(path.join(root, ...p));
 
+const fix = (id) => `(node shared/party/enroll.mjs ${id} does this; see "Add a game to the hub" in shared/party/README.md)`;
+const sources = (id) => ["src", "worker"].filter((d) => exists(id, d)).flatMap((d) => fs.readdirSync(path.join(root, id, d), { recursive: true }).filter((f) => /\.(m?js|ts)$/.test(f)).map((f) => read(id, d, f))).join("\n");
+
 for (const g of games) {
-  test(`${g.id} is wired for party lobbies`, () => {
-    assert.equal(read(g.id, "public/party-embed.js"), embed, "party-embed.js matches shared/party/embed.js (rerun enroll.mjs or copy it)");
+  test(`${g.id} is wired for party lobbies`, async () => {
+    assert.equal(read(g.id, "public/party-embed.js"), embed, `${g.id}/public/party-embed.js differs from shared/party/embed.js: run node shared/party/copy-embed.mjs`);
     const html = ["public/index.html", "index.html"].filter((f) => exists(g.id, f)).map((f) => read(g.id, f)).join("\n");
-    assert.match(html, /<script src="\/party-embed\.js"[^>]*data-app=/, "the page loads the game through party-embed.js");
-    assert.ok(html.match(/<script src="\/party-embed\.js"[^>]*>/)?.[0].includes(` data-game="${g.id}"`), "the embed tag names the game, so a direct visit goes to its page on the hub (rerun node shared/party/copy-embed.mjs)");
-    assert.match(read(g.id, "wrangler.jsonc"), /"binding": "PLATFORM"/, "wrangler.jsonc binds the platform");
-    const worker = ["src", "worker"].filter((d) => exists(g.id, d)).flatMap((d) => fs.readdirSync(path.join(root, g.id, d)).filter((f) => /\.(m?js|ts)$/.test(f)).map((f) => read(g.id, d, f))).join("\n");
-    for (const hook of ["/api/party/seat", "trackResult", "flushResults", ...(g.setup ? [] : ["autoStart"])]) assert.ok(worker.includes(hook), `worker uses ${hook}`);
+    assert.match(html, /<script src="\/party-embed\.js"[^>]*data-app=/, `${g.id}'s page must load the game through <script src="/party-embed.js" data-app="..."> in place of its main script tag (node shared/party/enroll.mjs ${g.id} prints the tag to use)`);
+    assert.ok(html.match(/<script src="\/party-embed\.js"[^>]*>/)?.[0].includes(` data-game="${g.id}"`), `${g.id}'s embed tag needs data-game="${g.id}", so a direct visit goes to its page on the hub: run node shared/party/copy-embed.mjs`);
+    assert.match(read(g.id, "wrangler.jsonc"), /"binding": "PLATFORM"/, `${g.id}/wrangler.jsonc needs "services": [{ "binding": "PLATFORM", "service": "boardgames" }] to report results ${fix(g.id)}`);
+    const worker = sources(g.id);
+    for (const hook of ["/api/party/seat", "trackResult", "flushResults", ...(g.setup ? [] : ["autoStart"])]) assert.ok(worker.includes(hook), `${g.id}'s worker never uses ${hook} ${fix(g.id)}`);
+    if (g.setup) assert.match(worker, /trackResult\([^,;]+,[^,;]+,\s*[^\s)]/, `${g.id} opens on its setup screen, so its worker must call trackResult(record, result, { join }) to tell the hub when the table is open, full or begun`);
+    const enginePath = path.join(root, g.id, "src/engine.js");
+    const exported = (fs.existsSync(enginePath) && typeof (await import(pathToFileURL(enginePath))).result === "function") || /export\s+(async\s+)?(function|const)\s+result\b|export\s*\{[^}]*\bresult\b/.test(worker);
+    assert.ok(exported, `${g.id} must export result(state) from its engine, returning null mid-game and the report at the end (see "The result shape" in shared/party/README.md)`);
   });
 
   // Games on the shared engine shape can be checked without a server: seat the smallest legal table from a ticket,
@@ -31,14 +38,11 @@ for (const g of games) {
     const engine = await import(pathToFileURL(enginePath));
     if (!engine.createRoom || !engine.join || !engine.act || !engine.result) return t.skip("engine is not on the shared createRoom/join/act shape");
     const n = Math.max(2, seats(g.players)[0]);
-    // The hub refuses Start, with a reason, when the default settings don't suit the smallest table (Wavelength teams).
-    if (optionsMisfit(g, resolveOptions(g), n)) return t.skip(optionsMisfit(g, resolveOptions(g), n));
     const r = Array.from({ length: n }, (_, i) => ({ p: `p${i}`, n: `Player ${i + 1}` }));
-    // The ticket the hub sends: every option resolved to its default, each seat's picks resolved too.
-    const picks = resolveCosmetics(g, r.map((x) => ({ pid: x.p })));
-    for (const x of r) x.c = picks.get(x.p);
+    const picks = defaultCosmetics(g, r.map((x) => x.p));
+    for (const x of r) x.c = picks[x.p];
     const configure = engine.configure ?? engine.partyConfigure;
-    const record = { state: seatRoom({ c: "TEST", r, o: resolveOptions(g) }, { createRoom: engine.createRoom, join: engine.join, configure }), party: { auto: !g.setup } };
+    const record = { state: seatRoom({ c: "TEST", r, o: defaultOptions(g) }, { createRoom: engine.createRoom, join: engine.join, configure }), party: { auto: !g.setup } };
     assert.equal(engine.result(record.state), null, "no result in the lobby");
     const online = r.map((x) => x.p);
     autoStart(record, online, engine.partyAct ? (s, id, a) => engine.partyAct(s, id, a, online) : engine.act);
@@ -53,7 +57,7 @@ for (const g of games) {
     const engine = await import(pathToFileURL(enginePath));
     if (!engine.createRoom || !engine.join || !engine.act || !engine.result) return t.skip("engine is not on the shared createRoom/join/act shape");
     const [min, max] = seats(g.players), open = engine.partyOpen ?? inSetup, join = engine.partyJoin ?? engine.join;
-    const ticket = (r, you) => ({ c: "TEST", r, o: resolveOptions(g), a: false, you });
+    const ticket = (r, you) => ({ c: "TEST", r, o: defaultOptions(g), a: false, you });
     const r = [{ p: "p0", n: "Player 1" }];
     const record = { state: seatRoom(ticket(r), { createRoom: engine.createRoom, join, configure: engine.configure ?? engine.partyConfigure }), party: { m: "m1", g: g.id, auto: false, seq: 0, outbox: [] } };
     assert.ok(open(record.state), "the table opens on its setup screen");
@@ -119,4 +123,10 @@ test("every lobby game's settings in the hub match its party.json", async () => 
     assert.deepEqual([g.options ?? [], g.cosmetics ?? []], [spec.options, spec.cosmetics], `${g.id}: rerun node scripts/game-options.mjs`);
     assert.equal(!!g.setup, !!(spec.options.length || spec.cosmetics.length), `${g.id}: a game with settings opens on its own setup screen (rerun node scripts/game-options.mjs)`);
   }
+});
+
+test("every game folder that loads party-embed.js has a lobby card in hub/public/games.json", () => {
+  const listed = new Set(games.map((g) => g.id));
+  const loose = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && exists(d.name, "public/party-embed.js") && !exists(d.name, ".no-deploy")).map((d) => d.name).filter((id) => !listed.has(id));
+  assert.deepEqual(loose, [], `append a card with "party": true for each of these at the end of hub/public/games.json, since the shelf keeps that order (node shared/party/enroll.mjs <folder> does it)`);
 });

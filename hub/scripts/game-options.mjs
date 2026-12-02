@@ -33,11 +33,9 @@ export function partySettings(id) {
   };
   check(spec.options, "options", false);
   check(spec.cosmetics, "cosmetics", true);
-  // "example": a known-legal non-default combination the end-to-end test uses when flipping every option would not be.
-  for (const [k, v] of Object.entries(spec.example ?? {})) { const o = spec.options?.find((x) => x.key === k); if (!o || (o.type === "choice" ? !o.choices.some((c) => c.value === v) : o.type === "toggle" ? typeof v !== "boolean" : !Number.isFinite(v))) problems.push(`${id} example.${k}: not a valid value of an option`); }
   if (problems.length) throw Error(problems.join("\n"));
   if (spec.setup !== undefined) throw Error(`${id}: drop "setup"; a game with any settings opens on its own setup screen`);
-  return { options: spec.options ?? [], cosmetics: spec.cosmetics ?? [], example: spec.example };
+  return { options: spec.options ?? [], cosmetics: spec.cosmetics ?? [] };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
