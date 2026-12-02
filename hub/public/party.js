@@ -64,7 +64,10 @@ const EASY = "Pick something easy to remember. Please don't reuse a password fro
 // The welcome line names the player by display name, which only /api/me knows, so it is written after that loads.
 async function signedIn(tab) {
   ({ user: me } = await api("/api/me"));
-  $("#auth").close(); renderAll();
+  $("#auth").close();
+  // A guest in a lobby becomes their account there right away, keeping their place.
+  if (seat) try { await joinParty(seat.code, null, seat.token); } catch (err) { toast(err.message); }
+  renderAll();
   toast({ in: `Signed in as ${me.name}.`, up: `Welcome, ${me.name}.`, forgot: `Password changed. Signed in as ${me.name}.` }[tab]);
 }
 
@@ -288,6 +291,15 @@ async function renderStats() {
   } catch (err) { el.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
 }
 
+// Anyone in the lobby but the host can suggest the game they are looking at; nothing changes until they press it.
+function suggestButton(g) {
+  if (!me) return `<p class="pick-note">Sign in to suggest games to your host.</p>`;
+  const mine = party.members.find((m) => m.pid === party.you)?.rec === g.id;
+  return mine
+    ? `<p class="pick-note">You suggested this game. Everyone in the lobby sees it on its card.</p><button class="btn small" type="button" id="suggest" data-game="">Take back suggestion</button>`
+    : `<button class="btn small primary" type="button" id="suggest" data-game="${esc(g.id)}">Suggest this game</button>`;
+}
+
 // ---------- game page (left column) ----------
 async function renderDetail() {
   const el = $("#detail"), g = games.get(view);
@@ -297,7 +309,7 @@ async function renderDetail() {
   const picked = party?.game === g.id;
   let action = "";
   const f = party ? fit(g, n) : null;
-  if (party) action = `${picked ? "" : `<p class="pick-note">${!host && g.party && me ? "You recommended this game. Your host sees it next to your name." : ""}</p>`}${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
+  if (party) action = `${picked || host || !g.party ? "" : suggestButton(g)}${f.note ? `<p class="fit-note${f.ok ? "" : " warn"}" role="status">${esc(f.note)}</p>` : ""}${g.party ? "" : `<a class="btn small" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a>`}`;
   else if (!g.party) action = `<a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Open its own table (new tab)</a><p class="pick-note">This game is not in lobbies yet.</p>`;
   else if (!party) action = `<p class="pick-note">${me ? "Start a lobby on the right to play this with friends." : "Sign in to host a lobby, or join one with a code."}</p>`;
   el.innerHTML = `<a class="back" href="#">← All games</a>
@@ -305,6 +317,7 @@ async function renderDetail() {
       <div><h2 class="name">${esc(g.name)}</h2><p class="tag">${esc(g.blurb)}</p><p class="kind">${esc(g.kind)} · ${esc(g.players)} players · ${esc(g.time)}</p>${action}</div></div>
     <h3 class="board-title">Rankings</h3><div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
   $("#board-signin")?.addEventListener("click", () => openAuth("in"));
+  $("#suggest")?.addEventListener("click", (e) => send({ type: "recommend", game: e.currentTarget.dataset.game || null }));
   if (!me) return;
   try {
     const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}`);
@@ -478,6 +491,7 @@ addEventListener("message", (e) => {
 // lobby has some) is hidden instead.
 const connected = () => party?.members.filter((m) => m.online).length ?? 0;
 const playableCount = (n) => [...games.values()].filter((g) => fit(g, n).ok).length;
+// A game someone in the lobby suggested wears a small badge on its card, for everyone in the lobby.
 function markBotGames() {
   const on = !!party?.bots, hide = !!party?.playable, n = connected();
   for (const el of document.querySelectorAll("#grid .game")) {
@@ -485,8 +499,16 @@ function markBotGames() {
     el.classList.toggle("nobots", off);
     el.classList.toggle("unplayable", hide && !(g && fit(g, n).ok));
     el.title = off ? "Bots aren't supported for this game." : "";
+    const by = party?.members.filter((m) => m.rec === el.dataset.id).map((m) => m.name) ?? [];
+    let badge = el.querySelector(".suggest-badge");
+    if (!by.length) { badge?.remove(); continue; }
+    badge ??= el.querySelector(".frame").appendChild(Object.assign(document.createElement("span"), { className: "suggest-badge" }));
+    badge.innerHTML = `${SUGGEST_ICON}${by.length > 1 ? `<b>${by.length}</b>` : ""}`;
+    badge.title = `Suggested by ${by.join(", ")}`;
+    badge.setAttribute("aria-label", badge.title);
   }
 }
+const SUGGEST_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg>';
 
 function renderAll() {
   markBotGames();
@@ -510,7 +532,6 @@ addEventListener("hub:view", (e) => {
     if (party.bots && !games.get(view).bots) toast("Bots aren't supported for this game.");
     else send({ type: "pick", game: view });
   }
-  else if (me && view && party && party.you !== party.host && games.get(view)?.party && party.game !== view && party.members.find((m) => m.pid === party.you)?.rec !== view) send({ type: "recommend", game: view });
   if (view && !me && games.has(view)) toast("Sign in to view rankings.");
   renderDetail();
   if (view) scrollTo({ top: 0 });

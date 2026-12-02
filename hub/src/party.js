@@ -60,6 +60,22 @@ export class Party {
     const r = m.roster.map((p) => ({ p, n: byPid.get(p)?.name ?? "Player", c: cosmetics[p] ?? {} }));
     return sign(await gameKey(this.env.PARTY_SECRET, g.id), { m: m.id, g: g.id, c: m.code, r, b: m.bots, bl: m.botLevel, o: resolveOptions(g), a: !g.setup, you: pid, exp: m.at + TICKET_TTL });
   }
+  // A guest who signs in or creates an account becomes that account here, keeping their place in the lobby. Their seat in
+  // a game still running is credited to the account too. An older entry for the same account (another tab) gives way.
+  async claim(m, user) {
+    const live = this.p.match && !this.p.match.over ? this.p.match : null;
+    const other = this.p.members.find((x) => x !== m && x.userId === user.id);
+    if (other && live?.roster.includes(other.pid)) throw Error("You're already playing in this lobby on another tab.");
+    if (other) {
+      this.p.members = this.p.members.filter((x) => x !== other);
+      for (const w of this.ctx.getWebSockets()) if (w.deserializeAttachment()?.pid === other.pid) w.close(4001, "Lobby opened in another tab");
+    }
+    m.userId = user.id;
+    if (!this.p.members.some((x) => x !== m && x.name.toLowerCase() === user.name.toLowerCase())) m.name = user.name;
+    if (live?.roster.includes(m.pid)) await this.env.DB.prepare("UPDATE match_players SET user_id = ?, name = ? WHERE match_id = ? AND seat = ?").bind(user.id, m.name, live.id, m.pid).run();
+    await this.save();
+    this.broadcast();
+  }
   majority(online) { return Math.floor(this.p.match.roster.filter((pid) => online.has(pid)).length / 2) + 1; }
 
   async fetch(req) {
@@ -78,7 +94,10 @@ export class Party {
         const b = await req.json();
         if (b.token) {
           const th = await hash(b.token), m = this.p.members.find((x) => x.token === th);
-          if (m) return json({ code: this.p.code, pid: m.pid, token: b.token });
+          if (m) {
+            if (b.user && !m.userId) await this.claim(m, b.user);
+            return json({ code: this.p.code, pid: m.pid, token: b.token });
+          }
         }
         const name = b.user ? b.user.name : cleanName(b.name);
         if (!name || name.length > 20) return json({ error: "Use a name of 1 to 20 characters." }, 400);
@@ -201,7 +220,7 @@ export class Party {
         if (a.game !== null && !GAMES.get(a.game)?.party) throw Error("That game can't be played from the lobby.");
         const m = this.member(pid);
         if (!m?.userId) throw Error("Sign in to suggest games.");
-        if (m.rec === a.game || p.game === a.game) return;
+        if (m.rec === a.game || (a.game && p.game === a.game)) return;
         m.rec = a.game;
       } else if (a.type === "refresh-name") {
         const m = this.member(pid), u = m?.userId && (await this.env.DB.prepare("SELECT COALESCE(display_name, username) AS name FROM users WHERE id = ?").bind(m.userId).first());
