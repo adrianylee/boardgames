@@ -51,8 +51,8 @@ const sfx = {
   thump: () => { noise(0, 0.18, 0.7, 180, "lowpass"); tone(90, 0, 0.25, "sine", 0.35, 50); },
   gather: () => [392, 523, 659].forEach((f, i) => tone(f, i * 0.07, 0.3, "sine", 0.06)),
 };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("sf-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("sf-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 
 // ---------- three.js scene ----------
 const canvas = $("#scene");

@@ -17,6 +17,7 @@ for (const g of games) {
     assert.equal(read(g.id, "public/party-embed.js"), embed, "party-embed.js matches shared/party/embed.js (rerun enroll.mjs or copy it)");
     const html = ["public/index.html", "index.html"].filter((f) => exists(g.id, f)).map((f) => read(g.id, f)).join("\n");
     assert.match(html, /<script src="\/party-embed\.js"[^>]*data-app=/, "the page loads the game through party-embed.js");
+    assert.ok(html.match(/<script src="\/party-embed\.js"[^>]*>/)?.[0].includes(` data-game="${g.id}"`), "the embed tag names the game, so a direct visit goes to its page on the hub (rerun node shared/party/copy-embed.mjs)");
     assert.match(read(g.id, "wrangler.jsonc"), /"binding": "PLATFORM"/, "wrangler.jsonc binds the platform");
     const worker = ["src", "worker"].filter((d) => exists(g.id, d)).flatMap((d) => fs.readdirSync(path.join(root, g.id, d)).filter((f) => /\.(m?js|ts)$/.test(f)).map((f) => read(g.id, d, f))).join("\n");
     for (const hook of ["/api/party/seat", "trackResult", "flushResults", ...(g.setup ? [] : ["autoStart"])]) assert.ok(worker.includes(hook), `worker uses ${hook}`);

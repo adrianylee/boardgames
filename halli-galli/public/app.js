@@ -48,7 +48,7 @@ setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && seat && (!ws || ws.readyState > 1)) connect(); else if (!document.hidden) send({ type: "sync" }); });
 async function boot() {
   $("#hero").innerHTML = `<div class="cf">${face({ f: "strawberry", n: 3 })}</div><div class="minibell"></div><div class="cf">${face({ f: "banana", n: 2 })}</div>`;
-  $("#soundBtn").classList.toggle("on", soundOn);
+  $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
   $("#home").hidden = false; $("#nameInput").value = localStorage.getItem("hg-name") || ""; $("#codeInput").value = room; syncSeat();
@@ -93,7 +93,7 @@ const sfx = {
   nudge: () => { sfx.ding(0.12); setTimeout(() => sfx.ding(0.12), 170); },
   over: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.11, 0.5, "triangle", 0.1)),
 };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("hg-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); if (soundOn) sfx.ding(0.08); };
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("hg-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); if (soundOn) sfx.ding(0.08); };
 
 // ---------- art: chunky flat fruit, drawn here ----------
 const FRUIT = {

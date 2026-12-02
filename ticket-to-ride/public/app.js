@@ -594,7 +594,7 @@ function renderHead() {
     <button class="ib" data-act="copy" title="Copy the invite link">${ICON.link}</button>
     ${S.phase === 'over' ? `<button class="ib" data-act="results" title="Final scores">${ICON.scroll}</button>` : ''}
     <button class="ib" data-act="rules" title="Rules">${ICON.book}</button>
-    <button class="ib${soundOn ? '' : ' off'}" data-act="sound" title="Sound ${soundOn ? 'on' : 'off'}">${ICON.sound}</button>`;
+    <button class="ib${soundOn ? '' : ' off'}" data-act="sound" data-party-setting="Sound" aria-pressed="${soundOn}" title="Sound ${soundOn ? 'on' : 'off'}">${ICON.sound}</button>`;
 }
 // Who the table waits on, for the nudge button: in setup the first human still choosing, else the player to move.
 function awaited() {

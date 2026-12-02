@@ -116,8 +116,9 @@ button.rec:hover { text-decoration:underline; }
 .bn-code { display:inline-flex; align-items:center; gap:7px; letter-spacing:.12em; font-variant-numeric:tabular-nums; }
 .bn-code svg { width:15px; height:15px; flex:none; }
 .bn-code span { min-width:4.6em; text-align:center; }
-.bn-icon { width:36px; padding:0; display:inline-grid; place-items:center; font-size:16px; }
-.bn-icon svg { width:18px; height:18px; }
+/* Two classes, so the zero padding beats .bn's side padding below and the icon sits in the middle of the circle. */
+.bn.bn-icon { width:36px; padding:0; display:inline-grid; place-items:center; font-size:16px; line-height:1; }
+.bn-icon svg { display:block; width:18px; height:18px; }
 .bn:disabled, .bn[aria-disabled="true"] { opacity:.45; cursor:not-allowed; }
 .bn:disabled:hover, .bn[aria-disabled="true"]:hover { border-color:var(--line); }
 .bn { min-height:36px; padding:0 13px; border-radius:99px; border:1.5px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:13.5px; font-weight:600; cursor:pointer; white-space:nowrap; }
@@ -148,9 +149,21 @@ button.rec:hover { text-decoration:underline; }
 .menu-row { display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:38px; margin-top:4px; padding:0 12px; border-radius:11px; border:1.5px solid var(--line); background:transparent; color:inherit; font:inherit; font-weight:600; text-align:left; cursor:pointer; }
 .menu-row:hover { border-color:var(--accent); }
 .menu-row:focus-visible, .bn-menu .seg button:focus-visible, .toggle-row input:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-.menu-row[aria-pressed]::after { content:"Off"; font-size:12px; font-weight:700; color:var(--muted); }
-.menu-row[aria-pressed="true"]::after { content:"On"; color:var(--accent); }
-.menu-line { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:6px; font-weight:600; }
+.menu-row:disabled { opacity:.5; cursor:not-allowed; }
+.menu-row:disabled:hover { border-color:var(--line); }
+.menu-val { font-size:12.5px; font-weight:700; color:var(--muted); }
+.switch { flex:none; position:relative; width:34px; height:20px; border-radius:99px; background:var(--line); transition:background .15s; }
+.switch::after { content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,.35); transition:transform .15s; }
+[aria-checked="true"] > .switch { background:var(--accent); }
+[aria-checked="true"] > .switch::after { transform:translateX(14px); }
+.menu-line { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:38px; margin-top:4px; font-weight:600; }
+.menu-range { display:inline-flex; align-items:center; gap:8px; }
+.menu-range input { width:132px; margin:0; accent-color:var(--accent); }
+.menu-range output { min-width:3.2em; text-align:right; font-size:12.5px; font-weight:700; color:var(--muted); font-variant-numeric:tabular-nums; }
+.bn-menu select { max-width:170px; min-height:32px; padding:0 8px; border-radius:9px; border:1.5px solid var(--line); background:var(--card); color:inherit; font:inherit; font-size:13px; font-weight:600; }
+.menu-range input:focus-visible, .bn-menu select:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+.menu-exit { margin-top:14px; padding-top:10px; border-top:1px solid var(--line); }
+.menu-exit small { display:block; margin-top:5px; font-size:12.5px; line-height:1.4; color:var(--muted); }
 .bn-menu .seg { display:inline-flex; border:1.5px solid var(--line); border-radius:999px; overflow:hidden; }
 .bn-menu .seg button { font:inherit; font-size:13px; font-weight:600; padding:6px 13px; background:none; border:0; color:var(--muted); cursor:pointer; }
 .bn-menu .seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
@@ -162,9 +175,9 @@ button.rec:hover { text-decoration:underline; }
 /* Fullscreen: the banner goes, and a faint button in the corner still opens Settings. */
 .play:fullscreen .game-banner { display:none; }
 .play:fullscreen .bn-menu { top:54px; max-height:calc(100% - 66px); }
-.fs-gear { position:absolute; top:10px; right:10px; z-index:6; display:grid; place-items:center; width:36px; height:36px; border-radius:50%; border:0; background:rgba(20,14,8,.6); color:#fff; opacity:.3; cursor:pointer; transition:opacity .2s; }
+.fs-gear { position:absolute; top:10px; right:10px; z-index:6; display:grid; place-items:center; width:36px; height:36px; padding:0; border-radius:50%; border:0; background:rgba(20,14,8,.6); color:#fff; opacity:.3; cursor:pointer; transition:opacity .2s; }
 .fs-gear[hidden] { display:none; }
-.fs-gear svg { width:18px; height:18px; }
+.fs-gear svg { display:block; width:18px; height:18px; }
 .fs-gear:hover, .fs-gear:focus-visible, .fs-gear[aria-expanded="true"] { opacity:1; }
 .fs-gear:focus-visible { outline:3px solid #fff; outline-offset:2px; }
 

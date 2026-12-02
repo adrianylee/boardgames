@@ -351,7 +351,7 @@ function rulesHTML() {
 }
 
 // ---------- input ----------
-function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; }
+function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", String(soundOn())); }
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
   const tl = e.target.closest("[data-src] .tl[data-c]");

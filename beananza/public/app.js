@@ -810,6 +810,7 @@ function currentSkin(){const s=readPreference('bean-skin',DEFAULT_SKIN);return S
 // The classic table stays the default; other skins restyle the same markup and load their effects on demand.
 async function applySkin(){
   const name=currentSkin();
+  document.querySelectorAll('input[name="skin"]').forEach(r=>r.checked=r.value===name);
   document.documentElement.dataset.skin=name;
   skin.deactivate?.();
   for(const key of Object.keys(skin))delete skin[key];

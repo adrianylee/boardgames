@@ -26,7 +26,7 @@
   <div class="seg small" id="paceSeg" role="group" aria-label="Race pace" hidden></div>
   <button class="btn ib" id="camBtn" type="button" aria-label="Overview camera" title="Overview camera" aria-pressed="false" hidden>◎</button>
   <button class="btn ib mobile" id="boardBtn" type="button" aria-label="Your car" title="Your car" hidden>⚙</button>
-  <button class="btn ib" id="soundBtn" type="button" aria-label="Sound" title="Sound" aria-pressed="true">♪</button>
+  <button class="btn ib" id="soundBtn" data-party-setting="Sound" type="button" aria-label="Sound" title="Sound" aria-pressed="true">♪</button>
   <button class="btn ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
   <button class="btn ib" id="leaveBtn" type="button" aria-label="Leave the table" title="Leave the table" hidden>⇥</button>
 </header>
@@ -90,7 +90,7 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="finale" class="finalewrap" hidden></div>
 <div id="modal" class="modal" hidden><div class="panel mcard" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:heat-seat-{code}" data-room-param data-bar="none" data-hide="#top .brand, #roomTag, #inviteBtn, #leaveBtn, #lobby .share, #lobby .lobbyhead .code"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="heat" data-module data-seat="local:heat-seat-{code}" data-room-param data-bar="none" data-hide="#top .brand, #soundBtn, #roomTag, #inviteBtn, #leaveBtn, #lobby .share, #lobby .lobbyhead .code"></script>
 <script src="/legal.js" data-game="Heat: Pedal to the Metal" data-publisher="Days of Wonder" data-buy="https://www.daysofwonder.com/game/heat/" defer></script>
 </body>
 </html>

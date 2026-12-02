@@ -165,8 +165,8 @@
 
 <dialog id="settings" class="mbox">
   <div class="dialog-head"><h2>SETTINGS</h2><button class="pbtn" data-close>CLOSE</button></div>
-  <label class="setting-row"><input type="checkbox" id="reduce-motion"> Reduce motion</label>
-  <label class="setting-row"><input type="checkbox" id="sound"> Nudge bell</label>
+  <label class="setting-row"><input type="checkbox" id="reduce-motion" data-party-setting="Reduce motion" data-party-group="Game"> Reduce motion</label>
+  <label class="setting-row"><input type="checkbox" id="sound" data-party-setting="Nudge bell" data-party-group="Sound"> Nudge bell</label>
 </dialog>
 <dialog id="rules" class="mbox">
   <div class="dialog-head"><h2>FIELD MANUAL</h2><button class="pbtn" data-close>CLOSE</button></div>
@@ -181,6 +181,6 @@
   <p>This is an unofficial, fan-made implementation of Coup for private play. It is not affiliated with or endorsed by the game's designers or publishers.</p>
   <p>Coup and its original rules belong to their respective owners. Character art in this implementation is original. Support the published game.</p>
 </dialog>
-<script src="/party-embed.js" data-app="/app.js" data-module data-bar=".title-btns" data-seat="session:coup-seat" data-room-param data-hide="[data-cmd=copy], [data-cmd=leave]"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="coup" data-module data-bar=".title-btns" data-seat="session:coup-seat" data-room-param data-hide="[data-cmd=copy], [data-cmd=leave]"></script>
 </body>
 </html>

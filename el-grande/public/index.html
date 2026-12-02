@@ -24,11 +24,11 @@
     <button class="ib" id="labelsBtn" type="button" aria-label="Region labels" title="Region labels" aria-pressed="true" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg></button>
     <button class="ib" id="camBtn" type="button" aria-label="Reset the view" title="Reset the view" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 108-8M4 4v5h5"/></svg></button>
     <div class="soundwrap">
-      <button class="ib" id="soundBtn" type="button" aria-label="Sound and music" title="Sound and music" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="mute" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+      <button class="ib" id="soundBtn" data-party-skip type="button" aria-label="Sound and music" title="Sound and music" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/><path class="mute" d="M16 9l6 6M22 9l-6 6"/></svg></button>
       <div class="glass soundpop" id="soundPop" hidden>
-        <label class="row"><span>Sound</span><input type="checkbox" id="muteBox" checked></label>
-        <label class="row"><span>Music</span><input type="range" id="musicVol" min="0" max="100"></label>
-        <label class="row"><span>Effects</span><input type="range" id="sfxVol" min="0" max="100"></label>
+        <label class="row"><span>Sound</span><input type="checkbox" id="muteBox" data-party-setting="Sound" checked></label>
+        <label class="row"><span>Music</span><input type="range" id="musicVol" data-party-setting="Music volume" data-party-group="Music" min="0" max="100"></label>
+        <label class="row"><span>Effects</span><input type="range" id="sfxVol" data-party-setting="Effects volume" data-party-group="Sound" min="0" max="100"></label>
       </div>
     </div>
     <button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
@@ -85,6 +85,6 @@
 <div id="flash" class="flash" aria-live="assertive"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="glass modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:eg-seat-{code}" data-room-param data-bar="#banner" data-status="#status .phase > *" data-hide="#lobbyCard .share, #lobbyCard .lhead .code"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="el-grande" data-module data-seat="local:eg-seat-{code}" data-room-param data-bar="#banner" data-status="#status .phase > *" data-hide="#lobbyCard .share, #lobbyCard .lhead .code"></script>
 </body>
 </html>

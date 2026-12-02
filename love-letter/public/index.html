@@ -25,7 +25,7 @@
 </main>
 <main id="game" hidden>
   <header class="top"><h1>Love Letter</h1><span class="chip" id="roomTag"></span><span class="chip" id="roundTag"></span>
-    <div class="topr"><button class="ib on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="refBtn" type="button" title="Card reference">?</button></div></header>
+    <div class="topr"><button class="ib on" id="soundBtn" data-party-setting="Sound" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="refBtn" type="button" title="Card reference">?</button></div></header>
   <section class="desk" id="desk"></section>
   <section class="mid">
     <div class="pile" id="pile"></div>
@@ -37,7 +37,7 @@
 <div id="tip" class="tip" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-seat="local:ll-seat-{code}" data-room-param data-status="#roundTag" data-hide="[data-act=copy]"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="love-letter" data-seat="local:ll-seat-{code}" data-room-param data-status="#roundTag" data-hide="[data-act=copy]"></script>
 <script src="/legal.js" data-game="Love Letter" data-publisher="Z-Man Games" data-buy="https://zmangames.com/en/games/love-letter" defer></script>
 </body>
 </html>

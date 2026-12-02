@@ -53,11 +53,11 @@ function renderTop() {
     top.innerHTML = `<div class="brand">VOIDWAKE<small>ROOM ${esc(S.code)} · ${esc(SETUPS.find((x) => x.id === g.setup)?.name ?? '').toUpperCase()}</small></div><div class="sep"></div>
       <div class="row"><span class="h">Chapter</span><div id="chap"></div></div><div class="sep"></div>
       <div class="row"><span class="h">Renown</span><div id="track">${track}</div></div><span class="grow"></span>
-      <button class="btn sm" data-top="invite" title="Copy the invite link">Invite</button><button class="btn sm" data-top="sound"></button><div class="sep"></div>
+      <button class="btn sm" data-top="invite" title="Copy the invite link">Invite</button><button class="btn sm" data-top="sound" data-party-setting="Sound"></button><div class="sep"></div>
       <button class="btn" data-menu="guide" title="Turn-by-turn quick guide">Guide</button><button class="btn" data-menu="rules" title="The full rules">Rules</button><a class="btn" href="/" title="Leave the table">Leave</a>`;
   }
   $('#chap').innerHTML = [1, 2, 3, 4, 5].map((c) => `<span class="ch ${c < g.chapter ? 'done' : ''} ${c === g.chapter ? 'cur' : ''}">${c}</span>`).join('');
-  $('[data-top="sound"]').textContent = sound.on ? 'Sound on' : 'Sound off';
+  $('[data-top="sound"]').textContent = sound.on ? 'Sound on' : 'Sound off'; $('[data-top="sound"]').setAttribute('aria-pressed', String(sound.on));
   const seen = {};
   g.players.forEach((P, p) => {
     const v = Math.min(P.renown, g.winAt), k = (seen[v] = (seen[v] || 0) + 1) - 1, m = $(`#track .rm[data-pid="${p}"]`);

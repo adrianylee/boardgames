@@ -544,13 +544,13 @@ body.app .side .talk .log{flex:1 1 0;min-height:0;max-height:none}
     <span>Cactus</span>
   </a>
   <div class="hdr" id="hdr"></div>
-  <button class="btn sound" id="soundBtn" type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  <button class="btn sound" id="soundBtn" data-party-setting="Sound" data-party-invert type="button" aria-label="Mute sounds" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="w" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.6 7.6 0 0 1 0 11"/><path class="x" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 </header>
 <main id="app"></main>
 <div id="layer" aria-hidden="true"></div>
 <div class="scrim" id="scrim" aria-hidden="true"></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="/sound.js"></script>
-<script src="/party-embed.js" data-app="/client.js" data-seat="local:cactus-pid" data-room-param data-status="#conn" data-hide="#inviteBtn, .ticket"></script>
+<script src="/party-embed.js" data-app="/client.js" data-game="cactus" data-seat="local:cactus-pid" data-room-param data-status="#conn" data-hide="#inviteBtn, .ticket"></script>
 </body>
 </html>

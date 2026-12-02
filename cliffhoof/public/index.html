@@ -458,7 +458,7 @@
   <span class="chip" id="room-chip" hidden></span>
   <span class="net" id="net-status" role="status" hidden>Reconnecting…</span>
   <span class="spacer"></span>
-  <button class="icon-btn" id="sound-btn" type="button" aria-pressed="true" aria-label="Sound effects">
+  <button class="icon-btn" id="sound-btn" data-party-setting="Sound effects" type="button" aria-pressed="true" aria-label="Sound effects">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="M16 9l6 6M22 9l-6 6"/></svg>
   </button>
   <button class="icon-btn" id="theme-btn" type="button" aria-label="Theme: match system">
@@ -644,6 +644,6 @@
   <form method="dialog" class="dialog-actions"><button class="btn primary" type="submit">Got it</button></form>
 </dialog>
 
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:cliffhoof:seat:{code}" data-room-param data-hide="#lobby-code, #lobby .invite, #invite-url, #leave-btn, #end-home"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="cliffhoof" data-module data-seat="local:cliffhoof:seat:{code}" data-room-param data-hide="#lobby-code, #lobby .invite, #invite-url, #leave-btn, #end-home"></script>
 </body>
 </html>

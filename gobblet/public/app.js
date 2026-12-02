@@ -68,8 +68,8 @@ const sfx = {
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.16, 0.4, "triangle", 0.07)),
   bell: () => [0, 0.2].forEach((a) => tone(1046, a, 0.5, "sine", 0.1)),
 };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("gb-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("gb-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 
 // ---------- state ----------
 const tos = (V, i) => V.cells[i];

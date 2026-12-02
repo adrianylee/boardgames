@@ -37,17 +37,20 @@ flowchart LR
 
 **Inside a game.** The shelf disappears and the game fills the page under one standard banner, coloured in the game's own theme colour (its `theme` in `hub/public/games.json`, taken from the game's `<meta name="theme-color">` by `node hub/scripts/theme-colors.mjs`, with light or dark text chosen for contrast). Back in the lobby the banner is gone and the hub's own colours return. Everything below the banner is the game exactly as it looks on its own site.
 
-**The banner, left to right.** The hub logo, the game's name and lobby code, the game's status chips (round, score), who is playing, then **Hub**, the way back to the lobby (see "Returning to the lobby"), and three standard buttons at the right end, the same for every game:
+**The banner, left to right.** The hub logo, the game's name and lobby code, the game's status chips (round, score), who is playing, then **Hub** (with the leave vote or **Play again** beside it when there is one), and three standard buttons at the right end, the same for every game:
 
 1. **Copy lobby code.** A copy icon and the code. One click copies the invite link, and the button reads "Copied" for a moment.
 2. **Rules (?).** Presses the game's own rules or how-to-play button, which the embed script mirrors from the game's hidden top bar. A game with no such button shows the ? greyed out, with a tooltip saying so.
-3. **Settings (gear, always rightmost).** A menu with these headings:
-   - **Sound**, **Music** and **Theme** hold the game's own buttons for those, sorted by their labels (`groupItems` in `hub/public/helpers.js`). Theme also has the hub's own Light and Dark.
+3. **Settings (gear, always rightmost).** One flat menu. The hub draws every game's own settings in it: an on/off setting is a switch, a volume is a slider, a pick among a few options is a row of buttons or a dropdown. No game's own Settings button or dialog appears here. The headings:
+   - **Sound**, **Music** and **Theme** hold the game's settings for those (`groupItems` in `hub/public/helpers.js`). Theme also has the hub's own Light and Dark.
    - **Display** has Fullscreen.
    - **Alerts** has the game-alerts switch.
-   - **Game** holds any other button the game offers.
+   - **Game** holds the game's other settings (animation speed, graphics, hints) and any other button from its top bar.
+   - **Back to lobby** is the last row, under a line. See "Returning to the lobby".
 
-   Esc or a click outside closes the menu, and focus returns to the gear. The mirror carries buttons only, so a game's volume slider stays inside the game.
+   A change made here is made in the game the way a player would make it, so the game saves it and it is still set after a reload. Esc or a click outside closes the menu, and focus returns to the gear. A game marks its settings with `data-party-setting` (see `shared/party/README.md`); a game that marks nothing has its top-bar buttons mirrored by label.
+
+**Hub only.** A game's own address, opened directly, sends the player to that game's page on the hub. Games still open directly on `localhost` for development.
 
 **Fullscreen.** The switch in Settings hides the browser's bars and the banner, so the table fills the screen. Esc brings both back. A faint button in the top right corner still opens Settings, where the switch turns it off.
 
@@ -129,10 +132,10 @@ Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, Th
 
 ## Returning to the lobby and switching games
 
-- **After a game ends.** The host's banner shows **Play again** beside **Back to lobby**. Play again starts the same game at once with everyone connected to the lobby and the lobby's bots, spectators included; a game with settings reopens its setup screen. Everyone else sees **Rematch?** and can vote, and the tally shows under the host's button ("2 of 3 want a rematch"). The vote only informs the host. If the lobby no longer fits the game, Play again is greyed out with the reason under it. Back to lobby brings everyone back to the same lobby. A host who isn't at the table has the same two buttons in the lobby column. Players can also use the game's own "play again"; each finished game is recorded.
+- **After a game ends.** The host's banner shows **Play again**, and **Back to lobby** is the last row of the host's Settings menu. Play again starts the same game at once with everyone connected to the lobby and the lobby's bots, spectators included; a game with settings reopens its setup screen. Everyone else sees **Rematch?** and can vote, and the tally shows under the host's button ("2 of 3 want a rematch"). The vote only informs the host. If the lobby no longer fits the game, Play again is greyed out with the reason under it. Back to lobby brings everyone back to the same lobby; for everyone else that row is greyed out and says the host decides. A host who isn't at the table has Play again and Back to lobby in the lobby column. Players can also use the game's own "play again"; each finished game is recorded.
 - **Tonight's tally.** Under the lobby box, **Tonight** lists every game finished in this lobby, newest first, and each person's wins ("Sam 3, Alex 2, Jo 1"). Guests count here by their lobby name. A game with a bot in it is listed as played and gives nobody a point. The tally lives in the lobby and goes when the lobby closes.
 - **Guests after a game.** A guest who finished a game sees "Create an account to keep wins like this one" in the lobby, with the sign-up button. Signing up keeps their place in the lobby. The game already finished stays unrecorded for them.
-- **During a game.** Anyone playing can press "Back to lobby…", which starts a vote. It passes when a majority of the players who are connected agree (2 of 2, 2 of 3, 3 of 4, 3 of 5). Once enough players vote Stay that a majority is out of reach, the vote is dropped. A game left this way never counts toward anyone's stats.
+- **During a game.** Anyone playing can press "Back to lobby…" at the bottom of the Settings menu. After a confirmation it starts a vote, and the tally with **Leave** and **Stay** shows in the banner. It passes when a majority of the players who are connected agree (2 of 2, 2 of 3, 3 of 4, 3 of 5). Once enough players vote Stay that a majority is out of reach, the vote is dropped. A game left this way never counts toward anyone's stats.
 - **Switching games.** Once back in the lobby, the host clicks another card and presses Start (or Set up). Everyone currently connected goes to the new game together, including people who joined while the last game was running. No new link or code is needed.
 
 ## Results and leaderboards
@@ -205,7 +208,7 @@ sequenceDiagram
 
 1. **Lobby socket.** Each player's hub page keeps a WebSocket open to their lobby's Durable Object. Member lists, the host, the chosen game, votes, match state, tonight's tally and the running game's status line all travel over it.
 2. **Ticket.** When the host starts, the lobby signs one ticket per player. A ticket names the match, the game's room code, the full roster and that player's seat, and expires after 12 hours.
-3. **Embed.** The hub page loads the game's own site in an iframe with the ticket. The game's page loads `party-embed.js` first. It trades the ticket for a seat, saves the seat where that game's client already looks for one, hides the game's own top bar and invite links, and sends the game's buttons up to the hub banner. Then the game's own code starts, unchanged.
+3. **Embed.** The hub page loads the game's own site in an iframe with the ticket. The game's page loads `party-embed.js` first. It trades the ticket for a seat, saves the seat where that game's client already looks for one, hides the game's own top bar and invite links, and sends the game's settings and buttons up to the hub banner. Then the game's own code starts, unchanged.
 4. **Seating.** The game Worker checks the ticket's signature, builds the room from the roster the first time (the lobby host is the table host) and gives the player a normal seat token. It refuses anyone not on the roster and refuses ordinary joins to a lobby's table.
 5. **Result.** After every move the game Worker checks `result()`. The first time it returns a report, the Worker sends it to the hub through a Cloudflare service binding (an internal Worker-to-Worker link, not the public internet). If delivery fails it retries on the next change at the table. The hub accepts each report once, so a retry can't double-count.
 6. **Back to lobby.** The hub marks the match closed. Anything the game reports after that is ignored.

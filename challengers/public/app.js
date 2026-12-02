@@ -140,7 +140,7 @@ const sfx = {
   nudge: () => [0, 0.2].forEach((a) => tone(1046, a, 0.4, 'sine', 0.08)),
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, i === 3 ? 0.7 : 0.2)),
 };
-const syncSound = () => $('#soundBtn').classList.toggle('off', !soundOn);
+const syncSound = () => { $('#soundBtn').classList.toggle('off', !soundOn); $('#soundBtn').setAttribute('aria-pressed', String(soundOn)); };
 $('#soundBtn').onclick = () => { soundOn = !soundOn; store.set('sco-sound', soundOn ? 'on' : 'off'); syncSound(); };
 syncSound();
 

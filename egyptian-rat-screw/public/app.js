@@ -89,7 +89,7 @@ const sfx = {
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.45, "triangle", 0.08)),
   bell: () => { tone(1318, 0, 1.2, "sine", 0.12); tone(1760, 0, 0.9, "sine", 0.06); tone(2637, 0, 0.5, "sine", 0.03); },
 };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ers-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ers-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
 
 // ---------- helpers ----------
 const now = () => Date.now() - skew;
@@ -500,5 +500,5 @@ document.addEventListener("click", (e) => {
   else if (a === "retake") { $("#modal").hidden = true; connect(); }
   else { if (a === "start" || a === "lobby") $("#modal").hidden = true; send({ type: a }); }
 });
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 boot();

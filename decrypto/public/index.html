@@ -19,7 +19,7 @@
         <span id="seat-heading" hidden></span>
         <button id="copy-invite" class="small" hidden>Copy invite link</button>
         <button
-          id="sound-toggle"
+          id="sound-toggle" data-party-setting="Sound" data-party-invert
           class="square-toggle"
           aria-label="Mute sounds"
           title="Mute sounds"
@@ -27,7 +27,7 @@
           ♪
         </button>
         <button
-          id="theme-toggle"
+          id="theme-toggle" data-party-setting="Light mode" data-party-group="Theme"
           class="square-toggle"
           aria-label="Switch to light mode"
           title="Switch to light mode"
@@ -359,7 +359,7 @@
       </div>
     </dialog>
     <script type="module" src="/preferences.js"></script>
-    <script src="/party-embed.js" data-app="/app.js" data-module data-bar="body > header" data-seat="local:decrypto-party-{code}" data-room-param data-status="#round-heading, #seat-heading"></script>
+    <script src="/party-embed.js" data-app="/app.js" data-game="decrypto" data-module data-bar="body > header" data-seat="local:decrypto-party-{code}" data-room-param data-status="#round-heading, #seat-heading"></script>
   <script src="/legal.js" data-game="Decrypto" data-publisher="Le Scorpion Masqué" data-buy="https://artofplay.com/products/decrypto" defer></script>
 </body>
 </html>

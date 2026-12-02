@@ -50,8 +50,8 @@ const sfx = {
   whoosh: (at = 0) => noise(at, 0.35, 0.35, 1200), bounce: (at = 0) => { tone(300, at, 0.12, "triangle", 0.08); tone(220, at + 0.1, 0.15, "triangle", 0.06); },
   fanfare: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.16, i === 5 ? 1 : 0.2, "sawtooth", 0.05)); [262, 392, 523].forEach((f, i) => tone(f, i * 0.32, 0.6, "triangle", 0.08)); },
   card: () => tone(660, 0, 0.08, "triangle", 0.05), turn: () => { tone(587, 0, 0.2, "triangle"); tone(880, 0.12, 0.3, "triangle"); }, out: () => tone(180, 0, 0.4, "sawtooth", 0.05), win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.5, "triangle")), bell: () => [0, 0.2].forEach((a) => tone(1046, a, 0.5, "sine", 0.1)) };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ll-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ll-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 
 // ---------- helpers ----------
 const me = () => S.players[S.you];

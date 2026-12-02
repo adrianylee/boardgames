@@ -1,4 +1,4 @@
-import { mountLanding, FOOTER } from './landing.js';
+import { mountLanding, FOOTER, motionOn, setMotion } from './landing.js';
 import { createStage } from './stage.js';
 import { monsterKey, monsterColor, paintPortrait, drawFace, FACES } from './sprites.js';
 import { sound, music, sfx, bell } from './sound.js';
@@ -169,7 +169,7 @@ function update(old) {
   }
   updateChat();
 }
-const ctrl = (invite) => `<div class="ctrl"><button class="mini" data-ui="invite">${invite}</button><button class="mini" data-ui="rules">RULES</button><button class="mini ${sound.on ? 'on' : ''}" data-ui="sfx">SFX ${sound.on ? 'ON' : 'OFF'}</button><button class="mini ${music.on ? 'on' : ''}" data-ui="music">BGM ${music.on ? 'ON' : 'OFF'}</button><button class="mini" data-ui="leave">EXIT</button></div>`;
+const ctrl = (invite) => `<div class="ctrl"><button class="mini" data-ui="invite">${invite}</button><button class="mini" data-ui="rules">RULES</button><button class="mini ${sound.on ? 'on' : ''}" data-ui="sfx" data-party-setting="Sound effects" aria-pressed="${sound.on}">SFX ${sound.on ? 'ON' : 'OFF'}</button><button class="mini ${music.on ? 'on' : ''}" data-ui="music" data-party-setting="Music" aria-pressed="${music.on}">BGM ${music.on ? 'ON' : 'OFF'}</button><button class="mini" data-ui="leave">EXIT</button><input type="checkbox" hidden data-motion data-party-setting="Animations" data-party-group="Game" ${motionOn() ? 'checked' : ''}></div>`;
 const stageHTML = extra => `<main class="stagewrap" id="stageWrap"><div class="stage-inner"><canvas></canvas><div class="overlay"></div></div>${extra}</main>`;
 const chatHTML = () => `<div class="panel" id="chatPanel"><div class="ph"><span>MONSTER RADIO</span><span>CHAT</span></div><div id="chatMsgs"></div><form id="chatForm"><input id="chatInput" class="field" maxlength="300" placeholder="SAY SOMETHING" aria-label="Chat message" autocomplete="off"><button class="btn sm alt">SEND</button></form></div>`;
 function paintPortraits(root = document) {
@@ -814,8 +814,8 @@ const refresh = () => { if (mode === 'game') { updateDice(); updatePrompt(); } }
 const ui = {
   async invite() { try { const u = new URL(location.href); u.searchParams.set('room', state.code); await navigator.clipboard.writeText(u.toString()); toast('ROOM INVITE COPIED.'); } catch { toast(`ROOM ${state.code}: SHARE THIS PAGE URL.`); } },
   rules() { $('#help').showModal(); },
-  sfx() { sound.set(!sound.on); $$('[data-ui="sfx"]').forEach(b => { b.textContent = 'SFX ' + (sound.on ? 'ON' : 'OFF'); b.classList.toggle('on', sound.on); }); },
-  music() { music.set(!music.on); $$('[data-ui="music"]').forEach(b => { b.textContent = 'BGM ' + (music.on ? 'ON' : 'OFF'); b.classList.toggle('on', music.on); }); },
+  sfx() { sound.set(!sound.on); $$('[data-ui="sfx"]').forEach(b => { b.textContent = 'SFX ' + (sound.on ? 'ON' : 'OFF'); b.classList.toggle('on', sound.on); b.setAttribute('aria-pressed', sound.on); }); },
+  music() { music.set(!music.on); $$('[data-ui="music"]').forEach(b => { b.textContent = 'BGM ' + (music.on ? 'ON' : 'OFF'); b.classList.toggle('on', music.on); b.setAttribute('aria-pressed', music.on); }); },
   steal() { shopView = shopView === 'steal' ? 'market' : 'steal'; updateShop(); },
   cancel() { pick = chooser = null; refresh(); },
   leave, nudge
@@ -847,6 +847,8 @@ app.addEventListener('click', e => {
   else if (d.ui) ui[d.ui]();
   else if (d.zoom) { if (lastPointer !== 'mouse') zoomAnchor === t ? hideZoom() : showZoom(t); }
 });
+// The table has no Animations switch of its own (the title screen does); the lobby hub's Settings menu flips this one.
+app.addEventListener('change', e => { if ('motion' in e.target.dataset) setMotion(e.target.checked); });
 app.addEventListener('change', e => { if (e.target.id === 'wickToggle') send({ type: 'settings', wickedness: e.target.checked }); });
 app.addEventListener('submit', e => {
   if (e.target.id !== 'chatForm') return; e.preventDefault();

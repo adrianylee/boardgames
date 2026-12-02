@@ -102,7 +102,7 @@ setInterval(() => {
   while (mNext < actx.currentTime + 0.15) { playStep(musicMode, mStep++, mNext); mNext += spb; }
 }, 30);
 const setMusic = (mode) => { if (mode !== musicMode) { musicMode = mode; mStep = 0; mNext = 0; } };
-function syncToggles() { $("#soundBtn").classList.toggle("on", soundOn); $("#musicBtn").classList.toggle("on", musicOn); if (actx) { sfxBus.gain.value = soundOn ? 1 : 0; musBus.gain.value = musicOn ? 0.45 : 0; } }
+function syncToggles() { $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); $("#musicBtn").classList.toggle("on", musicOn); $("#musicBtn").setAttribute("aria-pressed", String(musicOn)); if (actx) { sfxBus.gain.value = soundOn ? 1 : 0; musBus.gain.value = musicOn ? 0.45 : 0; } }
 $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("hs-sound", soundOn ? "on" : "off"); syncToggles(); };
 $("#musicBtn").onclick = () => { musicOn = !musicOn; localStorage.setItem("hs-music", musicOn ? "on" : "off"); syncToggles(); };
 syncToggles();

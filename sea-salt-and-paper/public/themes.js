@@ -47,7 +47,7 @@
     },
     // Markup for the picker inside a settings dialog.
     pickerHTML() {
-      return `<div class="theme-list">${T.list.map((t) => `<button type="button" class="theme-opt ${t.id === T.current.id ? "on" : ""}" data-theme-id="${t.id}" aria-pressed="${t.id === T.current.id}">
+      return `<div class="theme-list">${T.list.map((t) => `<button type="button" class="theme-opt ${t.id === T.current.id ? "on" : ""}" data-theme-id="${t.id}" data-party-option="${t.name}" aria-pressed="${t.id === T.current.id}">
         <span class="swatches">${(t.swatches ?? []).map((c) => `<i style="background:${c}"></i>`).join("")}</span>
         <b>${t.name}</b><small>${t.description ?? ""}</small></button>`).join("")}</div>`;
     },

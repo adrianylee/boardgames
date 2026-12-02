@@ -25,7 +25,8 @@ setInterval(() => { if (ws?.readyState === 1) ws.send("ping"); }, 25000);
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 async function boot() {
   await Themes.init();
-  Themes.onchange = () => { render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
+  syncHubSettings();
+  Themes.onchange = () => { syncHubSettings(); render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
   const token = room && localStorage.getItem(seatKey(room));
   if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
   show("home"); $("#nameInput").value = localStorage.getItem("ssp-name") || ""; $("#codeInput").value = room; syncSeatBtn();
@@ -491,6 +492,10 @@ function awardHTML() {
     : `<b>${evn(key)}</b> is discarded: players tied for ${dir} points.`;
   return `<div class="evaward">${eventHTML(key, info)}<p>${text}${lostLine ? " " + lostLine : ""}</p></div>`;
 }
+// The lobby hub draws these settings in its own menu and presses them here (shared/party/embed.js); they are never shown.
+function syncHubSettings() {
+  $("#hubSettings").innerHTML = `<div data-party-setting="Table theme" data-party-group="Theme">${Themes.pickerHTML()}</div><button type="button" data-act="hubSound" data-party-setting="Sound" aria-pressed="${soundOn()}"></button>`;
+}
 function settingsHTML() {
   return `<h2>Settings</h2><h3>Theme</h3>${Themes.pickerHTML()}<p class="hint">Your choice is saved on this device.</p>
     <h3>Sound</h3><button class="btn" data-act="sound">${soundOn() ? "Sound is on" : "Sound is off"}<small>click to turn ${soundOn() ? "off" : "on"}</small></button>
@@ -547,7 +552,8 @@ document.addEventListener("click", (e) => {
   if (a === "settings") openModal("settings", settingsHTML());
   else if (a === "rules") openModal("rules", rulesHTML());
   else if (a === "closeModal") closeModal();
-  else if (a === "sound") { toggleSound(); openModal("settings", settingsHTML()); }
+  else if (a === "sound") { toggleSound(); syncHubSettings(); openModal("settings", settingsHTML()); }
+  else if (a === "hubSound") { toggleSound(); syncHubSettings(); }
   else if (a === "closeResult") { dismissed = S.phase + S.round; closeModal(); }
   else if (a === "showResult") { dismissed = ""; openModal("result", resultHTML()); }
   else if (a === "duo") send({ type: "duo", ids: sel });

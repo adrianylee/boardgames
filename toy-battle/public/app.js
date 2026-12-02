@@ -56,8 +56,8 @@ let actx = null;
 function tone(f, at = 0, dur = 0.18, type = "triangle", g = 0.08) { if (!soundOn) return; try { actx ??= new AudioContext(); const t = actx.currentTime + at, o = actx.createOscillator(), v = actx.createGain(); o.type = type; o.frequency.value = f; v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(v).connect(actx.destination); o.start(t); o.stop(t + dur); } catch {} }
 const sfx = { place: () => { tone(330, 0, 0.1); tone(440, 0.06, 0.12); }, medal: () => [660, 880, 1100].forEach((f, i) => tone(f, i * 0.08, 0.25, "sine")), turn: () => { tone(523, 0, 0.15); tone(784, 0.1, 0.25); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.5)), lose: () => [392, 330, 262].forEach((f, i) => tone(f, i * 0.16, 0.4)) };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("tb-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("tb-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 
 // ---------- toy facts (abilities + counts, for hover and the Toy box panel) ----------
 function counts(V, p) { // what this general's copies of each toy are doing right now

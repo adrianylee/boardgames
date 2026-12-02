@@ -130,15 +130,15 @@
 <dialog id="settings">
   <form method="dialog"><button class="icon close" aria-label="Close">×</button></form>
   <h2>Settings</h2>
-  <label class="slider"><span>Music</span><input type="range" id="musicVol" min="0" max="100" step="1"><output id="musicOut"></output></label>
-  <label class="slider"><span>Sound effects</span><input type="range" id="sfxVol" min="0" max="100" step="1"><output id="sfxOut"></output></label>
+  <label class="slider"><span>Music</span><input type="range" id="musicVol" data-party-setting="Music volume" data-party-group="Music" min="0" max="100" step="1"><output id="musicOut"></output></label>
+  <label class="slider"><span>Sound effects</span><input type="range" id="sfxVol" data-party-setting="Effects volume" data-party-group="Sound" min="0" max="100" step="1"><output id="sfxOut"></output></label>
   <div class="slider"><span>Graphics</span>
-    <div class="segmented" id="gfxPick"><button type="button" data-gfx="0">Low</button><button type="button" data-gfx="1">Medium</button><button type="button" data-gfx="2">High</button></div>
+    <div class="segmented" id="gfxPick" data-party-setting="Graphics" data-party-group="Game"><button type="button" data-gfx="0">Low</button><button type="button" data-gfx="1">Medium</button><button type="button" data-gfx="2">High</button></div>
   </div>
   <p class="small">Low keeps the bar plain for slower computers. High adds the full bar, lights and more detailed pigs.</p>
 </dialog>
 <div id="toast" class="toast" role="status" hidden></div>
-<script src="/party-embed.js" data-app="app.js" data-module data-seat="local:porkerface-seat-{code}" data-room-param data-status="#modeChip:not([hidden])" data-hide="#lobby .share, #lobbyCode"></script>
+<script src="/party-embed.js" data-app="app.js" data-game="porkerface" data-module data-seat="local:porkerface-seat-{code}" data-room-param data-status="#modeChip:not([hidden])" data-hide="#lobby .share, #lobbyCode"></script>
 <script src="legal.js" data-game="Skull and Cockroach Poker" data-publisher="Space Cowboys, Asmodee and Drei Magier Spiele" data-buy="https://www.dreimagier.de/"></script>
 </body>
 </html>

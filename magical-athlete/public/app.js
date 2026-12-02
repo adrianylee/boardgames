@@ -1008,7 +1008,7 @@ function rules() {
     <h3>TEAMS</h3><p>With 4 to 8 players (and 3 by default) everyone drafts 4 racers and sends one per race. Two players draft 8 each and send two per race. Three players can choose that too.</p>`);
 }
 $("#galleryBtn").addEventListener("click", gallery); $("#homeGallery").addEventListener("click", gallery); $("#rulesBtn").addEventListener("click", rules);
-function syncSound() { $("#soundBtn").textContent = sfxOn() ? "Sound on" : "Sound off"; }
+function syncSound() { $("#soundBtn").textContent = sfxOn() ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", String(sfxOn())); }
 $("#soundBtn").addEventListener("click", () => { sfxToggle(); syncSound(); });
 function syncSpeed() { $("#speedBtn").textContent = speed + "x"; document.documentElement.style.setProperty("--speed", speed / SLOW); }
 $("#speedBtn").addEventListener("click", () => { speed = speed === 1 ? 2 : speed === 2 ? 4 : 1; try { localStorage.setItem("ma-speed", speed); } catch {} syncSpeed(); });

@@ -33,7 +33,7 @@
     <span class="tag soft" id="roundTag"></span>
     <span class="grow"></span>
     <button class="ib" id="nudgeBtn" type="button" title="Nudge whoever the table is waiting on" hidden>Nudge</button>
-    <button class="ib" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+    <button class="ib" id="soundBtn" data-party-setting="Sound" type="button" aria-label="Sound" title="Sound">♪</button>
     <button class="ib" id="rulesBtn" type="button" aria-label="How to play" title="How to play">?</button>
   </header>
 
@@ -64,7 +64,7 @@
 <div id="peek" aria-hidden="true" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:sco-seat-{code}" data-room-param data-status="#roundTag"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="challengers" data-module data-seat="local:sco-seat-{code}" data-room-param data-status="#roundTag"></script>
 <script src="/legal.js" data-game="Challengers!" data-publisher="1 More Time Games or Z-Man Games" data-buy="https://www.zmangames.com/" defer></script>
 </body>
 </html>

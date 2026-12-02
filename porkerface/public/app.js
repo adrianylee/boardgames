@@ -601,7 +601,7 @@ function doGesture(g) {
 function syncSettings() {
   $("#musicVol").value = settings.music; $("#musicOut").textContent = settings.music + "%";
   $("#sfxVol").value = settings.sfx; $("#sfxOut").textContent = settings.sfx + "%";
-  for (const b of document.querySelectorAll("#gfxPick button")) b.classList.toggle("on", Number(b.dataset.gfx) === settings.gfx);
+  for (const b of document.querySelectorAll("#gfxPick button")) { b.classList.toggle("on", Number(b.dataset.gfx) === settings.gfx); b.setAttribute("aria-pressed", String(Number(b.dataset.gfx) === settings.gfx)); }
 }
 // The Index: a key to every Pest Poker card in this game, on a tab at the right edge, drawn on first open.
 function toggleIndex() {
@@ -614,6 +614,7 @@ function toggleIndex() {
   $("#indexTab").setAttribute("aria-expanded", open);
 }
 $("#indexTab").onclick = toggleIndex;
+syncSettings();
 $("#settingsBtn").onclick = () => { syncSettings(); $("#settings").showModal(); };
 $("#musicVol").oninput = (e) => { settings.music = Number(e.target.value); audio.unlock(); audio.setMusicVolume(settings.music / 100); localStorage.setItem(KEY.music, settings.music); syncSettings(); };
 $("#sfxVol").oninput = (e) => { settings.sfx = Number(e.target.value); audio.unlock(); audio.setSfxVolume(settings.sfx / 100); localStorage.setItem(KEY.sfx, settings.sfx); syncSettings(); };

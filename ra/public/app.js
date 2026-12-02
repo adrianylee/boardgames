@@ -64,7 +64,8 @@ const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else
 
 async function boot() {
   await Themes.init();
-  Themes.onchange = () => { if (!S) showHome(); render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
+  syncHubSettings();
+  Themes.onchange = () => { syncHubSettings(); if (!S) showHome(); render(); if (modalKind === "settings") openModal("settings", settingsHTML()); };
   const token = room && localStorage.getItem(seatKey(room));
   if (token) {
     try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); }
@@ -533,6 +534,10 @@ function bagHTML() {
 }
 
 // ---------- input ----------
+// The lobby hub draws these settings in its own menu and presses them here (shared/party/embed.js); they are never shown.
+function syncHubSettings() {
+  $("#hubSettings").innerHTML = `<div data-party-setting="Table theme" data-party-group="Theme">${Themes.pickerHTML()}</div><button type="button" data-act="hubSound" data-party-setting="Sound" aria-pressed="${soundOn()}"></button>`;
+}
 function settingsHTML() {
   return `<h2>Settings</h2><h3>Theme</h3>${Themes.pickerHTML()}<p class="sub">Your choice is saved on this device.</p>
     <h3>Sound</h3><button class="btn ghost" data-act="sound">${soundOn() ? "Sound is on — turn off" : "Sound is off — turn on"}</button>
@@ -566,7 +571,8 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.act;
   if (a === "settings") openModal("settings", settingsHTML());
-  else if (a === "sound") { toggleSound(); openModal("settings", settingsHTML()); }
+  else if (a === "sound") { toggleSound(); syncHubSettings(); openModal("settings", settingsHTML()); }
+  else if (a === "hubSound") { toggleSound(); syncHubSettings(); }
   else if (a === "godMode") { godMode = true; render(); }
   else if (a === "cancelGod") { godMode = false; render(); }
   else if (a === "closeModal") closeModal();

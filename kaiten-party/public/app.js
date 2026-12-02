@@ -602,7 +602,7 @@ document.documentElement.addEventListener("pointerleave", () => peek(null));
 addEventListener("scroll", () => peek(null), true);
 
 // ---------- input ----------
-function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; }
+function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", String(soundOn())); }
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
   if (!S) return;

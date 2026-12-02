@@ -4,7 +4,9 @@ const escape = x => String(x ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<'
 const MOTION = 'kom-motion';
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 export const FOOTER = '<footer class="legal">Not affiliated with IELLO. Made using AI assistance. Please support the original creators and buy the game here: <a href="https://boardgamegeek.com/boardgame/70323/king-of-tokyo" target="_blank" rel="noopener">King of Tokyo</a></footer>';
-document.body.classList.toggle('quiet-motion', read(MOTION) === 'off');
+export const motionOn = () => read(MOTION) !== 'off';
+export const setMotion = on => { try { localStorage.setItem(MOTION, on ? 'on' : 'off'); } catch {} document.body.classList.toggle('quiet-motion', !on); };
+document.body.classList.toggle('quiet-motion', !motionOn());
 
 // Attract screen: the city canvas fills the page and the entry form sits on top.
 export function mountLanding(o) {
@@ -25,7 +27,7 @@ export function mountLanding(o) {
   ${FOOTER}
 </div>
 <dialog id="settings-dialog" class="box"><h2>SETTINGS</h2>
-  <label class="check"><input id="set-motion" type="checkbox" ${read(MOTION) === 'off' ? '' : 'checked'}> ANIMATIONS</label>
+  <label class="check"><input id="set-motion" type="checkbox" ${motionOn() ? 'checked' : ''}> ANIMATIONS</label>
   <label class="check"><input id="set-sfx" type="checkbox" ${sound.on ? 'checked' : ''}> CHIPTUNE SOUND</label>
   <label class="check"><input id="set-music" type="checkbox" ${music.on ? 'checked' : ''}> SOUNDTRACK</label>
   <button class="btn" data-close>DONE</button></dialog>
@@ -38,7 +40,7 @@ export function mountLanding(o) {
   q('#l-rules').onclick = o.onHelp;
   q('#l-settings').onclick = () => q('#settings-dialog').showModal();
   q('#l-legal').onclick = () => q('#legal-dialog').showModal();
-  q('#set-motion').onchange = e => { try { localStorage.setItem(MOTION, e.target.checked ? 'on' : 'off'); } catch {} document.body.classList.toggle('quiet-motion', !e.target.checked); };
+  q('#set-motion').onchange = e => setMotion(e.target.checked);
   q('#set-sfx').onchange = e => sound.set(e.target.checked);
   q('#set-music').onchange = e => music.set(e.target.checked);
   q('#code').oninput = e => { e.target.value = e.target.value.toUpperCase(); };

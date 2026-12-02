@@ -45,8 +45,8 @@ const sfx = {
   wrong: () => { noise(0, 0.4, 0.4, 900, "bandpass", 0.6); tone(170, 0.05, 0.4, "sawtooth", 0.04); },
   bell: () => [0, 0.2].forEach((a) => tone(1046, a, 0.5, "sine", 0.1)), tick: () => tone(1400, 0, 0.05, "square", 0.03),
 };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("jo-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("jo-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 
 const pname = (i) => (i === S.you ? "You" : esc(S.players[i]?.name ?? "?"));
 const isGuesser = () => S.you === S.guesser;

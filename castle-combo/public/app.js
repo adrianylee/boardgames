@@ -172,7 +172,7 @@ function renderBar() {
     waiting >= 0 ? `<button class="tool nudgebtn" data-act="nudge" title="Nudge ${esc(S.players[waiting].name)}">${BELL}<span class="tl">Nudge</span>${badge}</button>` : "",
     S.phase === "over" ? '<button class="tool" data-act="results" title="Show the final scores">Results</button>' : "",
     `<button class="tool" data-act="chat" title="Chat">${CHAT}${unread ? `<span class="unread">${unread}</span>` : ""}</button>`,
-    `<button class="tool" data-act="sound" title="${soundOn() ? "Mute sounds" : "Unmute sounds"}" aria-pressed="${soundOn()}">${soundOn() ? SPK_ON : SPK_OFF}</button>`,
+    `<button class="tool" data-act="sound" data-party-setting="Sound" title="${soundOn() ? "Mute sounds" : "Unmute sounds"}" aria-pressed="${soundOn()}">${soundOn() ? SPK_ON : SPK_OFF}</button>`,
   ].join(""));
 }
 

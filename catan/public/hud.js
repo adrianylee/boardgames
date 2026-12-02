@@ -322,7 +322,7 @@ function renderTools() {
   setHTML($("#tools"), `<span class="eyebrow">Room</span><span class="code">${esc(T.S.code)}</span>
     <button class="btn" data-tool="copy" title="Copy the invite link">${ic("copy")}Invite</button>
     ${others.length && T.G.winner == null ? `<button class="btn" data-tool="nudge" title="Nudge ${others.map((s) => esc(P(s).name)).join(", ")}">${ic("bell")}Nudge</button>` : ""}
-    <button class="btn" data-tool="sound" title="Sound on or off">${ic(window.soundOn?.() ? "sound" : "mute")}</button>`);
+    <button class="btn" data-tool="sound" data-party-setting="Sound" aria-pressed="${!!window.soundOn?.()}" title="Sound on or off">${ic(window.soundOn?.() ? "sound" : "mute")}</button>`);
 }
 $("#tools").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tool]"); if (!b) return;

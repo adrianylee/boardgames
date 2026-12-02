@@ -5,7 +5,7 @@ The hub (`hub/`, Worker `boardgames`) owns accounts, lobbies and stats. Each gam
 ## How a game is played from a lobby
 
 1. The host picks a game card and presses Start. The `Party` Durable Object records a match in D1 and signs one ticket per player with that game's key. A ticket holds the match id, a 4-letter room code, the roster, the player's seat and `a` (autostart).
-2. The lobby page loads the game in an iframe at `<game origin>/?ticket=…`. `party-embed.js` posts the ticket to `/api/party/seat`. The game Worker checks the signature, builds the room from the roster the first time (the party host is the table host), and returns a normal seat token. The game client then resumes that seat as it always has. Once everyone on the roster has the table open, `autoStart` presses the game's own Start, so the lobby's Start is the only one. A game that needs setup first (adding bots, choosing options) gets `"setup": true` in `games.json`, and its own Start stays in charge.
+2. The lobby page loads the game in an iframe at `<game origin>/?ticket=…`. `party-embed.js` posts the ticket to `/api/party/seat`. (Opened on the game's own address instead, outside the hub's iframe, the same script sends the player to the game's page on the hub; see "Hub only" below.) The game Worker checks the signature, builds the room from the roster the first time (the party host is the table host), and returns a normal seat token. The game client then resumes that seat as it always has. Once everyone on the roster has the table open, `autoStart` presses the game's own Start, so the lobby's Start is the only one. A game that needs setup first (adding bots, choosing options) gets `"setup": true` in `games.json`, and its own Start stays in charge.
 3. When `result(state)` turns non-null, the game Worker sends a signed report to the hub through its `PLATFORM` service binding. It retries until delivered. A "play again" inside the game sends another report with the next `seq`.
 4. The hub turns the report into stats rows (see `hub/src/stats.js`) unless the match is closed. A match closes when the party returns to the lobby or the host leaves, so abandoned games never count.
 
@@ -40,15 +40,51 @@ The numbers travel in the same report as the result, so they cost no extra reque
 For games on the shared vanilla room plumbing (most of the shelf):
 
 1. Add `export function result(s)` to `src/engine.js`, with a test.
-2. Run `node shared/party/enroll.mjs <folder>`. It patches `src/worker.js` and `wrangler.jsonc` and copies this folder's `embed.js` into `public/party-embed.js`. Rerunning it is safe.
+2. Run `node shared/party/enroll.mjs <folder>`. It patches `src/worker.js` and `wrangler.jsonc` and copies this folder's `embed.js` into `public/party-embed.js`. Rerunning it is safe. After any later change to `embed.js`, run `node shared/party/copy-embed.mjs`: it refreshes every game's copy and gives each embed tag its `data-game`.
 3. In `public/index.html`, replace the game's main script tag:
    ```html
-   <script src="/party-embed.js" data-app="/app.js" data-seat="local:azul-seat-{code}" data-room-param data-status="#roundTag, #bagTag"></script>
+   <script src="/party-embed.js" data-game="azul" data-app="/app.js" data-seat="local:azul-seat-{code}" data-room-param data-status="#roundTag, #bagTag"></script>
    ```
-   `data-seat` says where the client keeps its seat: `local:<key>` or `session-token:<key>` store the token, `local-json:<key>` or `session:<key>` store the seat JSON. If the game's top bar shows game information (Voidwake's renown track), set `data-bar="none"` to keep it visible and list only its invite and leave controls in `data-hide`. Vite-built games register `shared/party/vite-plugin.mjs` so the embed tag survives the build. Add `data-room-param` if the client reads `?room=`, and `data-module` if the app is an ES module. `data-status` lists elements whose text becomes banner chips. `data-hide` lists the game's own invite links and room codes outside its top bar, since the lobby owns inviting.
+   `data-game` is the game's id in `hub/public/games.json`. `data-seat` says where the client keeps its seat: `local:<key>` or `session-token:<key>` store the token, `local-json:<key>` or `session:<key>` store the seat JSON. If the game's top bar shows game information (Voidwake's renown track), set `data-bar="none"` to keep it visible and list only its invite and leave controls in `data-hide`. Vite-built games register `shared/party/vite-plugin.mjs` so the embed tag survives the build. Add `data-room-param` if the client reads `?room=`, and `data-module` if the app is an ES module. `data-status` lists elements whose text becomes banner chips. `data-hide` lists the game's own invite links and room codes outside its top bar, since the lobby owns inviting.
 4. Add `"party": true` to the game in `hub/public/games.json` (and `"bots": true` if it can fill seats with bots). `hub/test/enrolled.test.js` checks every enrolled game.
 
 Games with their own worker (Catan, Decrypto, the React games and others) need the same four pieces wired by hand.
+
+## Settings in the hub's menu
+
+The hub's banner has one Settings menu for every game, and it draws each game's own settings itself. A game says which controls are settings by marking them. The marks are plain attributes, so the game's own page works as before.
+
+| Attribute | On | Meaning |
+| --- | --- | --- |
+| `data-party-setting="<label>"` | a control | The control is a setting, shown under this label. |
+| `data-party-group="Sound\|Music\|Theme\|Game"` | the same control | The menu heading. Without it the label decides (sound, music and theme words), and anything else goes under Game. |
+| `data-party-option="<label>"` | a choice's buttons or radios | Names one option. Without it every button and radio inside the marked element is an option, named by its `aria-label` or text. |
+| `data-party-invert` | a switch | The control is on when the setting is off (a Mute button), so the menu shows "Sound" the right way round. |
+| `data-party-skip` | a bar button | Keeps the button out of the banner. Use it on a button that only opens settings the page has already marked. |
+
+What the hub draws depends on the element:
+
+| Element | Drawn as | A change from the hub |
+| --- | --- | --- |
+| checkbox, `role="switch"`, or a button with `aria-pressed` | switch | clicks it, only if its state differs |
+| `<input type="range">` | slider, read as a share of its range | sets `value`, then fires `input` and `change` |
+| `<select>` | choice | sets `value`, then fires `input` and `change` |
+| any other element (a group of buttons or radios) | choice; the picked option is the one that is `checked` or has `aria-pressed`, `aria-checked` or `aria-selected` true | clicks that option |
+| any other button | button showing its own text as the value ("Animation speed", "2x") | clicks it |
+
+Rules for a game:
+
+- **The control must exist while its dialog is closed.** Mark the real control inside the dialog when the dialog's markup is in the page from the start (Porkerface, Last Call, Coup). When the game builds its dialog only on opening, keep a hidden copy that calls the same handlers (`#hubSettings` in Ra and Sea Salt & Paper, the hidden `SettingsFields` in Quacks).
+- **A switch needs its state in the DOM.** A sound button whose state is only a class or its text can't be read, so set `aria-pressed` where the game updates the button.
+- **Fill in values at startup,** not only when the dialog opens. The hub asks for the settings again each time its menu opens, which catches a slider set from script.
+- **Personal settings only:** sound, music, volume, theme, animation, hints. Host rules stay on the game's own setup screen.
+- A game that marks nothing still has its top-bar buttons mirrored by label, as before. Once a page marks any setting, a bar button labelled Settings, Options or Preferences is left out by itself.
+
+The frame publishes `{ type: "bar", items, status }` to the hub, each item `{ i, label, group, kind, value, min, max, step, options, disabled }` with `kind` one of `toggle`, `range`, `choice` or `action`; mirrored bar buttons follow the marked settings and carry no `group`. The hub answers `{ type: "set", i, label, value }` for a setting, `{ type: "click", i, label }` for a button and `{ type: "sync" }` when its menu opens. `hub/test/embed.test.js` runs the real script through each of these.
+
+## Hub only
+
+The hub is the only way to play. `party-embed.js` checks first: if the page is not inside an iframe and the host is not `localhost` or `127.0.0.1`, it replaces the page with `https://boardgames.beancryptomogul.workers.dev/#game/<data-game>` and never loads the game. Local development and the hub's iframe are untouched. A second page of a game (Shadows in the Forest's `/board/`, The Gang's `practice.html`) loads its script through the same tag with no `data-seat`, which gives it the redirect and nothing else. The game Workers keep running, since the hub's iframes load from them.
 
 ## Local development
 
@@ -94,7 +130,7 @@ cosmetics `"setup": true`; a hub test fails if they differ. The ticket then has 
 them with `seatLate(record, ticket, { join, open })` until it is full or has begun. `open(state)` is true while the table
 shows its setup screen (`inSetup`, "phase is lobby", by default). Call `trackResult(record, result, { join, open })` after
 every change: besides results, it tells the hub when the table is "open", "full" (a trial `join` on a copy fails) or
-has "begun", so the hub knows whom to send and turns new lobby joins away while a setup table is full.
+has "begun", so the hub knows whom to send. People who join the lobby while a table is full or already running stay in the lobby as spectators and are in the next game.
 
 **Bots.** Lobby bots arrive as `ticket.b` (count) and `ticket.bl` (level). They sit at the setup screen like everyone
 else and play once the host's own Start runs.

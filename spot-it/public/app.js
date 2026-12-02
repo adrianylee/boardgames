@@ -53,7 +53,7 @@ const sfx = {
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.1, 0.4, "triangle")), finish: () => [784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.3, "triangle")),
   elim: () => [440, 370, 311, 262].forEach((f, i) => tone(f, i * 0.16, 0.3, "sawtooth", 0.05)), cheer: () => { tone(420, 0, 0.3, "sawtooth", 0.05, 720); tone(210, 0, 0.3, "square", 0.03, 360); },
 };
-$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("si-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); };
+$("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("si-sound", soundOn ? "on" : "off"); $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
 
 // ---------- card layout (symbols.js): sizes 0.5×–1.5×, footprints never overlapping ----------
 const layoutCache = new Map();
@@ -271,5 +271,5 @@ document.addEventListener("click", (e) => {
   else if (a === "stop") { if (confirm("End this game now?")) send({ type: "stop" }); }
   else send({ type: a });
 });
-$("#soundBtn").classList.toggle("on", soundOn);
+$("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn));
 boot();

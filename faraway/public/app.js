@@ -597,7 +597,7 @@ function celebrate({ seed = 0, ribbons = true, sound, colors = ["#ffcb62", "#f28
 }
 
 // ---------- input ----------
-function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; }
+function syncSound() { $("#soundBtn").textContent = soundOn() ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", String(soundOn())); }
 document.addEventListener("click", (e) => {
   const tb = e.target.closest("[data-tab]"); if (tb) return setTab(tb.dataset.tab);
   const h = e.target.closest("[data-hand]");

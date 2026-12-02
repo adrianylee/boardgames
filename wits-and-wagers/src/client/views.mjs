@@ -30,16 +30,16 @@ const iconPaths = {
   exit: '<path d="M12 4H5v16h7m0-8h9m-4-4 4 4-4 4"/>',
 };
 const icon = (name) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + iconPaths[name] + '</svg>';
-function iconButton(action, image, label) {
-  return '<button type="button" class="icon" data-action="' + action + '" aria-label="' + label + '" title="' + label + '">' + icon(image) + '</button>';
+function iconButton(action, image, label, extra = '') {
+  return '<button type="button" class="icon" data-action="' + action + '" aria-label="' + label + '" title="' + label + '"' + extra + '>' + icon(image) + '</button>';
 }
 
 export function header(state, theme, muted) {
   return `<div class="top"><div class="branding"><img src="/favicon.svg" width="28" height="28" alt=""><span class="wordmark">Wits <i>&amp;</i> Wagers</span></div>
     <nav aria-label="Game controls">
     ${state ? `<button class="room-code" data-action="invite" title="Copy invite link" aria-label="Copy invite link for room ${state.code}">${state.code}${icon('copy')}</button>` : ''}
-    ${iconButton('theme', theme === 'dark' ? 'sun' : 'moon', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')}
-    ${iconButton('sound', muted ? 'mute' : 'sound', muted ? 'Turn sound on' : 'Mute sound')}
+    ${iconButton('theme', theme === 'dark' ? 'sun' : 'moon', theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode', ` data-party-setting="Dark mode" data-party-group="Theme" aria-pressed="${theme === 'dark'}"`)}
+    ${iconButton('sound', muted ? 'mute' : 'sound', muted ? 'Turn sound on' : 'Mute sound', ` data-party-setting="Sound" aria-pressed="${!muted}"`)}
     ${iconButton('rules', 'help', 'How to play')}${state ? iconButton('exit', 'exit', 'Exit lobby') : ''}</nav></div>`;
 }
 

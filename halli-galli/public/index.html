@@ -31,7 +31,7 @@
       <button class="btn sm gold" id="voteBtn" type="button" hidden></button>
       <button class="btn sm" id="nudgeBtn" type="button" hidden>Nudge</button>
       <button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
-      <button class="ib tog on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+      <button class="ib tog on" id="soundBtn" data-party-setting="Sound" type="button" aria-label="Sound" title="Sound">♪</button>
     </div>
   </header>
   <section class="lobby" id="lobby" hidden></section>
@@ -49,7 +49,7 @@
 </main>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-seat="local:hg-seat-{code}" data-room-param data-status="#modeTag" data-hide="#lobby .lobby-card > div:has(.invite)"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="halli-galli" data-seat="local:hg-seat-{code}" data-room-param data-status="#modeTag" data-hide="#lobby .lobby-card > div:has(.invite)"></script>
 <script src="/legal.js" data-game="Halli Galli" data-publisher="AMIGO" data-buy="https://www.target.com/p/amigo-games-halli-galli-game/-/A-1002760378" defer></script>
 </body>
 </html>

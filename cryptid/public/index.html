@@ -51,13 +51,13 @@
     <div class="tools hit">
       <button class="icon-btn" id="keyBtn" type="button" aria-expanded="false" aria-controls="legend">Key</button>
       <button class="icon-btn" id="rulesBtn" type="button">Rules</button>
-      <button class="icon-btn" id="soundBtn" type="button"></button>
+      <button class="icon-btn" id="soundBtn" data-party-setting="Sound" type="button"></button>
     </div>
     <ul class="team hit" id="players" aria-label="The team"></ul>
     <div class="legend hit" id="legend"></div>
     <aside class="journal hit" id="journal">
       <div class="clue" id="clueCard"><small>Your clue · keep it secret</small><b id="clueText"></b>
-        <label class="mini-toggle"><input type="checkbox" id="showMine"> Mark spaces my clue allows</label></div>
+        <label class="mini-toggle"><input type="checkbox" id="showMine" data-party-setting="Mark spaces my clue allows" data-party-group="Game"> Mark spaces my clue allows</label></div>
       <div class="now" id="nowCard"><small id="nowTitle">Now</small><p id="status" aria-live="polite"></p><div id="actions"></div><div id="nudge"></div></div>
       <div class="logcard">
         <div class="tabs" role="tablist" aria-label="Field notes and chat">
@@ -82,7 +82,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/sound.js"></script>
 <script src="/scene.js"></script>
-<script src="/party-embed.js" data-app="/app.js" data-seat="local:cryptid-seat-{code}" data-room-param data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="cryptid" data-seat="local:cryptid-seat-{code}" data-room-param data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
 <script src="/legal.js" data-game="Cryptid" data-publisher="Osprey Games" data-buy="https://boardgamebliss.com/products/cryptid" defer></script>
 </body>
 </html>

@@ -460,5 +460,5 @@ function rulesHTML() {
 
 /* ---------- misc ---------- */
 function toast(msg, kind = "") { const box = $("#toasts"); for (const o of box.children) if (o.innerHTML === msg) o.remove(); while (box.children.length > 2) box.firstChild.remove(); const t = document.createElement("div"); t.className = "toast " + kind; t.innerHTML = msg; $("#toasts").append(t); setTimeout(() => t.classList.add("out"), 3600); setTimeout(() => t.remove(), 4100); }
-function syncSound() { $("#soundBtn").textContent = window.soundOn?.() ? "Sound on" : "Sound off"; }
+function syncSound() { $("#soundBtn").textContent = window.soundOn?.() ? "Sound on" : "Sound off"; $("#soundBtn").setAttribute("aria-pressed", String(!!window.soundOn?.())); }
 boot();

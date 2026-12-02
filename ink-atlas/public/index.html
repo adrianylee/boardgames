@@ -28,8 +28,8 @@
   </div>
   <div id="menu" class="panel">
     <h2>Chart Controls</h2>
-    <div class="pace">Pace
-      <button class="btn sm on" data-sp="1">Calm</button><button class="btn sm" data-sp="3">Brisk</button><button class="btn sm" data-sp="10">Fleet</button>
+    <div class="pace" data-party-setting="Pace" data-party-group="Game">Pace
+      <button class="btn sm on" data-sp="1" aria-pressed="true">Calm</button><button class="btn sm" data-sp="3" aria-pressed="false">Brisk</button><button class="btn sm" data-sp="10" aria-pressed="false">Fleet</button>
     </div>
     <div class="pace"><button class="btn sm" id="rulesbtn">Rules</button><button class="btn sm" id="showres" hidden>Results</button></div>
   </div>
@@ -86,6 +86,6 @@
   <div class="endbtns"><button class="btn primary" id="rulesclose">Back to the map</button></div>
 </div></div>
 
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:ink-atlas-seat-{code}" data-room-param data-hide="#invite, #label"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="ink-atlas" data-module data-seat="local:ink-atlas-seat-{code}" data-room-param data-bar="#menu" data-hide="#invite, #label, #menubtn"></script>
 </body>
 </html>

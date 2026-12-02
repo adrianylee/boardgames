@@ -36,7 +36,7 @@
     <div class="players" id="players"></div>
     <div class="spacer"></div>
     <button class="btn mobile" id="boardBtn" type="button">Boards</button>
-    <button class="btn ib" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button>
+    <button class="btn ib" id="soundBtn" data-party-setting="Sound" type="button" aria-label="Sound" title="Sound">♪</button>
     <button class="btn ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button>
   </header>
   <aside class="panel board" id="board"></aside>
@@ -48,7 +48,7 @@
 <div id="nudges" aria-live="assertive"></div>
 <div id="reveal" role="status" hidden></div>
 <div id="modal" class="modal" hidden><div class="panel modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:ls-seat-{code}" data-room-param data-status="#roundInfo, #setTag, #eventTag" data-hide="#lobby [data-act=copy]"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="long-shot" data-module data-seat="local:ls-seat-{code}" data-room-param data-status="#roundInfo, #setTag, #eventTag" data-hide="#lobby [data-act=copy]"></script>
 <script src="/legal.js" data-game="Long Shot: The Dice Game" data-publisher="Perplext" data-buy="https://www.longshotdicegame.com" defer></script>
 </body>
 </html>

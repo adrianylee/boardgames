@@ -763,7 +763,7 @@ $('#zin').onclick = () => zoomBy(1.35); $('#zout').onclick = () => zoomBy(1 / 1.
 $('#rotR').onclick = () => rotate(1); $('#rotL').onclick = () => rotate(-1); $('#prev').onclick = () => rotate(1); $('#gRot').onclick = () => rotate(1);
 $('#gOk').onclick = confirmGhost; $('#gNo').onclick = cancelGhost;
 $('#menubtn').onclick = () => $('#menu').classList.toggle('open');
-document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { S.pace = S.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => x.classList.toggle('on', x === b)); });
+document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { S.pace = S.speed = +b.dataset.sp; document.querySelectorAll('[data-sp]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); });
 $('#again').onclick = () => send({ type: 'again' });
 $('#study').onclick = () => $('#end').classList.remove('show'); $('#showres').onclick = () => $('#end').classList.add('show');
 

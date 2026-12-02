@@ -314,9 +314,9 @@ function App() {
               showNotice('Copy the invite link from your address bar.');
             }
           }}>Copy invite link</button>}
-          <button className="icon-button" aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+          <button className="icon-button" data-party-setting="Dark mode" data-party-group="Theme" aria-pressed={dark} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
             onClick={() => setDark(value => !value)}><Icon name={dark ? 'sun' : 'moon'} /></button>
-          <button className="icon-button" aria-label={sound ? 'Mute game sounds' : 'Enable game sounds'}
+          <button className="icon-button" data-party-setting="Sound" aria-pressed={sound} aria-label={sound ? 'Mute game sounds' : 'Enable game sounds'}
             data-sound-toggle={sound ? 'off' : 'on'} onClick={() => setSound(value => !value)}><Icon name={sound ? 'sound' : 'muted'} /></button>
           <button className="icon-button" aria-label="How to play" onClick={() => rules.current?.showModal()}><Icon name="help" /></button>
           {room && <a className="icon-button" href="/" aria-label="Leave room"><Icon name="exit" /></a>}

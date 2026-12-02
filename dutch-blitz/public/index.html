@@ -19,7 +19,7 @@
   <div class="chips" id="chips"></div>
   <div class="tools">
     <button class="icon-btn copy" id="copyTop" type="button" hidden title="Copy invite link" aria-label="Copy invite link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Copy invite link</span></button>
-    <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button class="icon-btn" id="soundBtn" data-party-setting="Sound" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="waves" d="M16 9q2 3 0 6M18.5 6.5q4 5.5 0 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="mute" d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <button class="icon-btn" id="rulesBtn" type="button" aria-label="How to play" title="How to play"><b>?</b></button>
     <a class="icon-btn" id="leaveBtn" href="/" hidden aria-label="Leave room" title="Leave room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
   </div>
@@ -100,7 +100,7 @@
 <div class="parade" id="parade" aria-hidden="true"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="card modal-card" id="modalCard" role="dialog" aria-modal="true" aria-labelledby="modalTitle"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:db-seat-{code}" data-room-param data-status="#chips .pip" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="dutch-blitz" data-module data-seat="local:db-seat-{code}" data-room-param data-status="#chips .pip" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
 <script src="/legal.js" data-game="Dutch Blitz" data-publisher="the Dutch Blitz Game Company" data-buy="https://dutchblitz.com/products/dutch-blitz-original-deck-a-vonderful-goot-game" defer></script>
 </body>
 </html>

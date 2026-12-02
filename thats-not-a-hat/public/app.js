@@ -86,7 +86,7 @@ const sfx = {
   bell: () => { for (const [f, g] of [[1568, 0.12], [2093, 0.07], [3136, 0.04]]) { tone(f, 0, 0.9, "sine", g); tone(f, 0.22, 0.9, "sine", g * 0.8); } },
   bellSoft: () => tone(1568, 0, 0.3, "sine", 0.03),
 };
-const syncSound = () => { $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").title = soundOn ? "Sound on" : "Sound off"; };
+const syncSound = () => { $("#soundBtn").classList.toggle("on", soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); $("#soundBtn").title = soundOn ? "Sound on" : "Sound off"; };
 $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("hat-sound", soundOn ? "on" : "off"); syncSound(); if (soundOn) sfx.turn(); };
 
 // ---------- words ----------

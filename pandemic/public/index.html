@@ -18,8 +18,8 @@
     <div class="banner-tools">
       <button class="btn ghost sm copy-invite" id="copyInvite" type="button" data-banner="copy" hidden><span id="copyIcon" aria-hidden="true"></span><span class="lbl">Copy invite link</span></button>
       <button class="icon-btn" id="themeBtn" type="button" data-banner="theme" aria-label="Theme" title="Theme"></button>
-      <button class="icon-btn" id="soundBtn" type="button" data-banner="sound" aria-label="Sound effects" title="Sound effects"></button>
-      <button class="icon-btn" id="musicBtn" type="button" data-banner="music" aria-label="Music" title="Music"></button>
+      <button class="icon-btn" id="soundBtn" data-party-setting="Sound effects" type="button" data-banner="sound" aria-label="Sound effects" title="Sound effects"></button>
+      <button class="icon-btn" id="musicBtn" data-party-setting="Music" type="button" data-banner="music" aria-label="Music" title="Music"></button>
       <button class="icon-btn" id="rulesBtn" type="button" data-banner="rules" aria-label="Rules" title="Rules"></button>
       <button class="icon-btn" id="leaveBtn" type="button" data-banner="leave" aria-label="Leave room" title="Leave room" hidden></button>
     </div>
@@ -33,6 +33,6 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="legal.js" data-game="Pandemic" data-publisher="Z-Man Games" data-buy="https://www.zmangames.com/" defer></script>
-  <script src="/party-embed.js" data-app="/app.js" data-seat="local:pandemic-seat-{code}" data-room-param data-bar="header.banner" data-status="#outbreakTag, #epidemicTag" data-hide="#lobby .share, #lobby .code-box, #lobby [data-act=remove]"></script>
+  <script src="/party-embed.js" data-app="/app.js" data-game="pandemic" data-seat="local:pandemic-seat-{code}" data-room-param data-bar="header.banner" data-status="#outbreakTag, #epidemicTag" data-hide="#lobby .share, #lobby .code-box, #lobby [data-act=remove]"></script>
 </body>
 </html>

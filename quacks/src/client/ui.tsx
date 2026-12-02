@@ -83,26 +83,30 @@ export function reducedMotion(prefs: Prefs) {
   return !prefs.motion || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
 
-export function SettingsModal({ onClose }: { onClose: () => void }) {
+// The settings themselves. With `party` they carry the marks the lobby hub reads to draw them in its own Settings menu
+// (shared/party/embed.js); that copy is never shown.
+export function SettingsFields({ party = false }: { party?: boolean }) {
   const { prefs, set } = usePrefs();
-  return <Modal title="Settings" onClose={onClose}>
-    <div className="stack">
+  const mark = (label: string, group = 'Game') => (party ? { 'data-party-setting': label, 'data-party-group': group } : {});
+  return <div className="stack">
       <div className="setting"><h4>Theme</h4>
-        <div className="segmented" role="group" aria-label="Theme">
+        <div className="segmented" role="group" aria-label="Theme" {...mark('Theme', 'Theme')}>
           {(['system', 'light', 'dark'] as const).map(theme => <button key={theme} aria-pressed={prefs.theme === theme} onClick={() => set({ theme })}>
             {theme === 'system' ? 'Match device' : theme === 'light' ? 'Light' : 'Dark'}</button>)}
         </div>
       </div>
-      <label className="switch"><input type="checkbox" checked={prefs.sound} onChange={event => set({ sound: event.target.checked })} />
+      <label className="switch"><input type="checkbox" {...mark('Sound effects', 'Sound')} checked={prefs.sound} onChange={event => set({ sound: event.target.checked })} />
         <span>Sound effects<span className="hint">Bubbles, explosions, the nudge bell and the shop till.</span></span></label>
-      <label className="switch"><input type="checkbox" checked={prefs.motion} onChange={event => set({ motion: event.target.checked })} />
+      <label className="switch"><input type="checkbox" {...mark('Animations')} checked={prefs.motion} onChange={event => set({ motion: event.target.checked })} />
         <span>Animations<span className="hint">Turn off for a calmer table. Your device's reduced-motion setting is always respected.</span></span></label>
-      <label className="switch"><input type="checkbox" checked={prefs.stats} onChange={event => set({ stats: event.target.checked })} />
+      <label className="switch"><input type="checkbox" {...mark('Show my pull odds')} checked={prefs.stats} onChange={event => set({ stats: event.target.checked })} />
         <span>Show my pull odds<span className="hint">Only when the room allows statistics.</span></span></label>
-      <label className="switch"><input type="checkbox" checked={prefs.vibrate} onChange={event => set({ vibrate: event.target.checked })} />
+      <label className="switch"><input type="checkbox" {...mark('Vibrate on nudges and explosions')} checked={prefs.vibrate} onChange={event => set({ vibrate: event.target.checked })} />
         <span>Vibrate on nudges and explosions<span className="hint">Phones and tablets that support it.</span></span></label>
-    </div>
-  </Modal>;
+    </div>;
+}
+export function SettingsModal({ onClose }: { onClose: () => void }) {
+  return <Modal title="Settings" onClose={onClose}><SettingsFields /></Modal>;
 }
 
 export function Confetti() {

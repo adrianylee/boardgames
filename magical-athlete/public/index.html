@@ -53,8 +53,8 @@
     <div class="tools">
       <button class="icon-btn" id="galleryBtn" type="button">Racers</button>
       <button class="icon-btn" id="rulesBtn" type="button">Rules</button>
-      <button class="icon-btn" id="speedBtn" type="button" title="Animation speed">1x</button>
-      <button class="icon-btn" id="soundBtn" type="button"></button>
+      <button class="icon-btn" id="speedBtn" data-party-setting="Animation speed" data-party-group="Game" type="button" title="Animation speed">1x</button>
+      <button class="icon-btn" id="soundBtn" data-party-setting="Sound" type="button"></button>
     </div>
   </header>
   <div class="layout">
@@ -94,7 +94,7 @@
 <script src="/die.js"></script>
 <script src="/announce.js"></script>
 <script src="/party.js"></script>
-<script src="/party-embed.js" data-app="/app.js" data-seat="local:ma-seat-{code}" data-room-param data-status="#racePips .pip.on" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="magical-athlete" data-seat="local:ma-seat-{code}" data-room-param data-status="#racePips .pip.on" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
 <script src="/legal.js" data-game="Magical Athlete" data-publisher="CMYK" data-buy="https://www.cmyk.games/products/magical-athlete" defer></script>
 </body>
 </html>

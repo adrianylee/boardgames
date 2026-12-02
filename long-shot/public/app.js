@@ -92,7 +92,7 @@ const sfx = {
   nudge: () => [0, 0.2].forEach((a) => tone(1046, a, 0.45, "sine", 0.09)),
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.14, i === 3 ? 0.8 : 0.2, "triangle", 0.08)),
 };
-const syncSound = () => $("#soundBtn").classList.toggle("off", !soundOn);
+const syncSound = () => { $("#soundBtn").classList.toggle("off", !soundOn); $("#soundBtn").setAttribute("aria-pressed", String(soundOn)); };
 $("#soundBtn").onclick = () => { soundOn = !soundOn; localStorage.setItem("ls-sound", soundOn ? "on" : "off"); syncSound(); };
 syncSound();
 

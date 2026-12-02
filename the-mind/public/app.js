@@ -95,7 +95,7 @@ function renderBar() {
   const gear = host && hostItems ? `<details class="menu" ${menuOpen ? 'open' : ''}><summary class="icon-button" aria-label="Host options" title="Host options">${icon('gear')}</summary><div class="menu-list" role="menu">${hostItems}</div></details>` : '';
   const html = `<div class="brand"><span class="brand-tile">${icon('brand')}</span><b>The Mind</b>${room}</div>
     <div class="bar-actions">
-      ${iconButton('motion', 'motion', motion ? 'Animations on' : 'Animations off', `aria-pressed="${motion}"`)}
+      ${iconButton('motion', 'motion', motion ? 'Animations on' : 'Animations off', `aria-pressed="${motion}" data-party-setting="Animations"`)}
       ${iconButton('help', 'help', 'Rules')}
       ${gear}
       ${state ? `<button id="copy" class="secondary">${icon('copy')}<span>Copy invite</span></button>${iconButton('exit', 'exit', 'Exit room')}` : ''}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { groupItems, statusLine, backoff } from "../public/helpers.js";
+import { groupItems, segmented, percent, statusLine, backoff } from "../public/helpers.js";
 
 const items = (...labels) => labels.map((label, i) => ({ i, label, pressed: null }));
 const labels = (list) => list.map((it) => it.label);
@@ -20,6 +20,40 @@ test("sound, music and theme controls go under their Settings headings; the rest
   assert.deepEqual(labels(g.theme), ["Theme", "Switch to dark mode", "Toggle light theme", "Dark theme"]);
   assert.deepEqual(labels(g.game), ["Undo", "Highlight moves", "Standings"]);
   assert.equal(g.sound[1].i, 1, "each keeps the index the game's frame clicks by");
+});
+
+test("a game's declared settings go under the heading they name, or by label, and never take the ? button", () => {
+  const g = groupItems([
+    { i: 0, label: "Table theme", group: "theme", kind: "choice", value: "1", options: [] },
+    { i: 1, label: "Tavern ambience", group: "sound", kind: "range", value: 0.5, min: 0, max: 1, step: 0.05 },
+    { i: 2, label: "Music", group: "", kind: "range", value: 70, min: 0, max: 100, step: 1 },
+    { i: 3, label: "Animations", group: "", kind: "toggle", value: true },
+    { i: 4, label: "Show help tips", group: "", kind: "toggle", value: true },
+    { i: 5, label: "Dark mode", group: "", kind: "toggle", value: false },
+    { i: 6, label: "Rules", kind: "action" },
+    { i: 7, label: "Sound", kind: "toggle", value: true },
+  ]);
+  assert.deepEqual(labels(g.theme), ["Table theme", "Dark mode"]);
+  assert.deepEqual(labels(g.sound), ["Tavern ambience", "Sound"], "a declared heading wins over the label");
+  assert.deepEqual(labels(g.music), ["Music"]);
+  assert.deepEqual(labels(g.game), ["Animations", "Show help tips"], "a declared setting named like help stays a setting");
+  assert.equal(g.rules.i, 6, "the ? button is the bar's own rules button");
+});
+
+test("a frame from before settings still sorts: its pressed buttons become switches", () => {
+  const g = groupItems([{ i: 0, label: "Sound", pressed: "true" }, { i: 1, label: "Music", pressed: "false" }, { i: 2, label: "Undo", pressed: null }]);
+  assert.deepEqual([g.sound[0].kind, g.sound[0].value, g.music[0].value, g.game[0].kind], ["toggle", true, false, "action"]);
+});
+
+test("a choice is a row of buttons while its labels are short, and a slider reads as a share of its range", () => {
+  const opts = (...names) => names.map((label, i) => ({ value: String(i), label }));
+  assert.equal(segmented(opts("Low", "Medium", "High")), true);
+  assert.equal(segmented(opts("Auto", "High", "Medium", "Low")), true);
+  assert.equal(segmented(opts("Diorama", "Painted Papyrus", "Basalt")), false, "long names go in a dropdown");
+  assert.equal(segmented(opts("1", "2", "3", "4", "5")), false);
+  assert.equal(percent({ value: 0.45, min: 0, max: 1 }), "45%");
+  assert.equal(percent({ value: 70, min: 0, max: 100 }), "70%");
+  assert.equal(percent({ value: 75, min: 50, max: 100 }), "50%");
 });
 
 test("the lobby's line about a running game: its name, its status chips and the minutes since it started", () => {

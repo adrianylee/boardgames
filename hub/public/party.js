@@ -1,6 +1,6 @@
 // Accounts, the lobby column, game pages with rankings, and the play view (standard banner over the game's iframe).
 import { initFriends, friendButton, wireFriendButtons, refreshFriends, lobbyFriends } from "/friends.js";
-import { groupItems, statusLine, backoff } from "/helpers.js";
+import { groupItems, segmented, percent, statusLine, backoff } from "/helpers.js";
 import { alertsOn, setAlerts, notifyState, setNotify, alertUser } from "/alerts.js";
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -464,13 +464,14 @@ async function copyInvite() {
 }
 
 // After a game ends: the host can start the same game again or bring everyone back; everyone else votes for a rematch.
-// Shown in the banner (cls "bn") and, for anyone who isn't at the table, in the lobby column (cls "btn small").
+// Shown in the banner (cls "bn"), where the host's Back to lobby is the last row of the Settings menu instead, and, for
+// anyone who isn't at the table, in the lobby column (cls "btn small").
 function afterGame(g, m, cls) {
   const r = m.rematch ?? { votes: 0, mine: false };
   if (party.you !== party.host) return `<button class="${cls}${r.mine ? "" : " primary"}" type="button" data-act="rematch" data-k="rematch" aria-pressed="${r.mine}" title="${r.mine ? "Take back your rematch vote" : "Tell the host you want to play again"}">${r.mine ? "Rematch ✓" : "Rematch?"}</button><span class="bn-note">${r.votes ? `${r.votes} vote${r.votes === 1 ? "" : "s"} for a rematch. ` : ""}The host decides.</span>`;
   const f = fit(g, connected()), others = party.members.filter((x) => x.online && x.pid !== party.host).length;
   const sub = f.ok ? (r.votes ? `${r.votes} of ${others} want a rematch` : others ? "No rematch votes yet" : "") : f.note;
-  return `<span class="again"><button class="${cls} primary" type="button" data-act="again" data-k="again" ${f.ok ? "" : "disabled"} title="${esc(f.ok ? `Start ${g.name} again with everyone in the lobby` : f.note)}">Play again</button><small class="again-sub${f.ok ? "" : " warn"}">${esc(sub)}</small></span><button class="${cls}" type="button" data-act="lobby" data-k="lobby">Back to lobby</button>`;
+  return `<span class="again"><button class="${cls} primary" type="button" data-act="again" data-k="again" ${f.ok ? "" : "disabled"} title="${esc(f.ok ? `Start ${g.name} again with everyone in the lobby` : f.note)}">Play again</button><small class="again-sub${f.ok ? "" : " warn"}">${esc(sub)}</small></span>${cls === "bn" ? "" : `<button class="${cls}" type="button" data-act="lobby" data-k="lobby">Back to lobby</button>`}`;
 }
 function wireAfterGame(el) {
   el.querySelector('[data-act="again"]')?.addEventListener("click", () => send({ type: "rematch" }));
@@ -609,17 +610,17 @@ function bannerTheme(hex) {
 const COPY_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/><path d="M10.5 5.500V4A1.500 1.500 0 0 0 9 2.500H4A1.500 1.500 0 0 0 2.500 4v5A1.500 1.500 0 0 0 4 10.500h1.500"/></svg>';
 const GEAR_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.400 15a1.650 1.650 0 0 0 .330 1.820l.060.060a2 2 0 1 1-2.830 2.830l-.060-.060a1.650 1.650 0 0 0-1.820-.330 1.650 1.650 0 0 0-1 1.510V21a2 2 0 1 1-4 0v-.090a1.650 1.650 0 0 0-1.080-1.510 1.650 1.650 0 0 0-1.820.330l-.060.060a2 2 0 1 1-2.830-2.830l.060-.060a1.650 1.650 0 0 0 .330-1.820 1.650 1.650 0 0 0-1.510-1H3a2 2 0 1 1 0-4h.090a1.650 1.650 0 0 0 1.510-1.080 1.650 1.650 0 0 0-.330-1.820l-.060-.060a2 2 0 1 1 2.830-2.830l.060.060a1.650 1.650 0 0 0 1.820.330h.080a1.650 1.650 0 0 0 1-1.510V3a2 2 0 1 1 4 0v.090a1.650 1.650 0 0 0 1 1.510 1.650 1.650 0 0 0 1.820-.330l.060-.060a2 2 0 1 1 2.830 2.830l-.060.060a1.650 1.650 0 0 0-.330 1.820v.080a1.650 1.650 0 0 0 1.510 1H21a2 2 0 1 1 0 4h-.090a1.650 1.650 0 0 0-1.510 1z"/></svg>';
 
-// Left to right: the hub logo, the game and lobby, the game's status chips, who is playing, the way out (Hub, Back to
-// lobby, Play again), then the three standard buttons: copy the lobby code, rules, and Settings (always rightmost).
+// Left to right: the hub logo, the game and lobby, the game's status chips, who is playing, Hub (and the leave vote or
+// Play again when there is one), then the three standard buttons: copy the lobby code, rules, and Settings (always
+// rightmost). Back to lobby is the last row of the Settings menu.
 function renderBanner(g, m) {
   const p = party, v = m.vote, banner = $("#banner"), groups = groupItems(barItems);
   const focus = banner.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   const theme = /^#[0-9a-f]{6}$/i.test(g.theme ?? "") ? bannerTheme(g.theme) : "";
   for (const el of [banner, $("#bn-menu")]) { if (theme) el.setAttribute("style", theme); else el.removeAttribute("style"); }
-  let lobby;
+  let lobby = "";
   if (m.over) lobby = afterGame(g, m, "bn");
   else if (v) lobby = `<span class="bn-vote" role="status">Leave this game? ${v.yes} of ${v.need} needed</span>${v.mine === null ? `<button class="bn primary" data-vote="1" data-k="vote1" type="button">Leave</button><button class="bn" data-vote="0" data-k="vote0" type="button">Stay</button>` : `<span class="bn-note">You voted ${v.mine ? "leave" : "stay"}</span>`}`;
-  else lobby = `<button class="bn" id="bn-exit" data-k="exit" type="button" title="Ask the table to stop this game and go back to the lobby">Back to lobby…</button>`;
   const copied = Date.now() < copiedUntil;
   banner.innerHTML = `<button class="bn-home" id="bn-home" data-k="home" type="button" aria-label="Go to the hub. The game keeps running." title="Go to the hub. The game keeps running."><img src="/favicon.svg" alt="" width="26" height="26"></button>
     <div class="bn-title"><b>${esc(g.name)}</b><span>Lobby ${esc(p.code)}</span></div>
@@ -629,11 +630,10 @@ function renderBanner(g, m) {
     <div class="bn-tools">
       <button class="bn bn-code" id="bn-copy" data-k="copy" type="button" aria-label="Copy the invite link for lobby ${esc(p.code)}" title="Copy the invite link">${COPY_ICON}<span aria-live="polite">${copied ? "Copied" : esc(p.code)}</span></button>
       <button class="bn bn-icon" id="bn-rules" data-k="rules" type="button" ${groups.rules ? `aria-label="${esc(groups.rules.label)}" title="${esc(groups.rules.label)}"` : `aria-label="Rules (this game has no rules button)" aria-disabled="true" title="This game has no rules button"`}>?</button>
-      <button class="bn bn-icon" id="bn-gear" data-k="gear" type="button" aria-label="Settings" title="Settings: sound, music, theme, fullscreen and alerts" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="bn-menu">${GEAR_ICON}</button>
+      <button class="bn bn-icon" id="bn-gear" data-k="gear" type="button" aria-label="Settings" title="Settings: sound, music, theme, fullscreen, alerts and the way back to the lobby" aria-haspopup="dialog" aria-expanded="${menuOpen}" aria-controls="bn-menu">${GEAR_ICON}</button>
     </div>`;
   wireAfterGame(banner);
   $("#bn-home").onclick = $("#bn-hub").onclick = stepOut;
-  $("#bn-exit")?.addEventListener("click", () => { if (confirm("Start a vote to leave this game? It ends if most connected players agree, and it will not count toward anyone's stats.")) send({ type: "propose-exit" }); });
   for (const b of banner.querySelectorAll("[data-vote]")) b.onclick = () => send({ type: "vote", yes: b.dataset.vote === "1" });
   $("#bn-copy").onclick = async () => {
     if (!(await copyInvite())) return;
@@ -641,49 +641,98 @@ function renderBanner(g, m) {
     redrawBanner();
     setTimeout(redrawBanner, 1650);
   };
-  $("#bn-rules").onclick = () => { if (groups.rules) clickItem(groups.rules.i); };
+  $("#bn-rules").onclick = () => { if (groups.rules) clickItem(groups.rules); };
   $("#bn-gear").onclick = () => toggleMenu();
   if (focus) banner.querySelector(`[data-k="${focus}"]`)?.focus();
-  renderMenu(groups);
+  renderMenu(groups, m);
 }
 function redrawBanner() {
   const m = party?.match;
   if (m?.playing && m.ticket && !steppedOut) renderBanner(games.get(m.game), m);
 }
-const clickItem = (i) => $("#table").contentWindow.postMessage({ source: "party-banner", type: "click", i }, origins[party.match.game]);
+// The game's frame finds a control by its position and label. A top-bar button is pressed; a declared setting is set.
+const post = (msg) => $("#table").contentWindow.postMessage({ source: "party-banner", ...msg }, origins[party.match.game]);
+const clickItem = (it) => post({ type: "click", i: it.i, label: it.label });
+const setItem = (it, value) => post({ type: "set", i: it.i, label: it.label, value });
 
-// The Settings menu under the gear. The game's own sound, music and theme buttons (mirrored from its hidden top bar)
-// live here under their headings, with the hub's light and dark, fullscreen and alerts; any other button the game
-// offers sits under Game. It is drawn outside the banner so it still opens in fullscreen, where the banner is hidden.
-function renderMenu(groups = groupItems(barItems)) {
+// The way back to the lobby, the last row of the Settings menu: a vote while the game runs (its tally and the Leave and
+// Stay buttons show in the banner), the host's own button once the game is over.
+function exitRow(m) {
+  if (m.over) return party.you === party.host ? { label: "Back to lobby", note: "Brings everyone back to the lobby.", act: () => send({ type: "lobby" }) } : { label: "Back to lobby", note: "The host brings everyone back." };
+  if (m.vote) return { label: "Back to lobby", note: `The table is voting: ${m.vote.yes} of ${m.vote.need} needed.` };
+  return { label: "Back to lobby…", note: "Asks the table to vote on stopping this game.", act: () => { if (confirm("Start a vote to leave this game? It ends if most connected players agree, and it will not count toward anyone's stats.")) send({ type: "propose-exit" }); } };
+}
+
+// One of the game's settings, drawn by the hub: a switch, a slider, a choice (buttons or a dropdown), or a button.
+function menuControl(it) {
+  const k = `data-k="i${it.i}" data-item="${it.i}"${it.disabled ? " disabled" : ""}`, label = esc(it.label);
+  if (it.kind === "toggle") return `<button class="menu-row" type="button" role="switch" ${k} aria-checked="${!!it.value}">${label}<span class="switch" aria-hidden="true"></span></button>`;
+  if (it.kind === "range") return `<label class="menu-line"><span>${label}</span><span class="menu-range"><input type="range" ${k} min="${esc(it.min)}" max="${esc(it.max)}" step="${esc(it.step)}" value="${esc(it.value)}"><output>${percent(it)}</output></span></label>`;
+  if (it.kind !== "choice") return `<button class="menu-row" type="button" ${k}>${label}${it.value && it.value.toLowerCase() !== it.label.toLowerCase() ? `<span class="menu-val">${esc(it.value)}</span>` : ""}</button>`;
+  if (!segmented(it.options)) return `<label class="menu-line"><span>${label}</span><select ${k}>${it.options.map((o) => `<option value="${esc(o.value)}" ${o.value === it.value ? "selected" : ""}>${esc(o.label)}</option>`).join("")}</select></label>`;
+  return `<div class="menu-line"><span>${label}</span><span class="seg" role="group" aria-label="${label}">${it.options.map((o) => `<button type="button" data-k="i${it.i}-${esc(o.value)}" data-item="${it.i}" data-value="${esc(o.value)}" aria-pressed="${o.value === it.value}"${it.disabled ? " disabled" : ""}>${esc(o.label)}</button>`).join("")}</span></div>`;
+}
+// The game reports each change back. Its controls are updated where they stand, so a slider being dragged stays in hand.
+function syncControls(menu) {
+  for (const it of menuItems) for (const el of menu.querySelectorAll(`[data-item="${it.i}"]`)) {
+    if (it.kind === "toggle") el.setAttribute("aria-checked", !!it.value);
+    else if (it.kind === "range") { if (el !== document.activeElement) el.value = it.value; el.nextElementSibling.textContent = percent(it); }
+    else if (el.tagName === "SELECT") el.value = it.value;
+    else if (it.kind === "choice") el.setAttribute("aria-pressed", el.dataset.value === it.value);
+  }
+}
+
+// The Settings menu under the gear: one flat list. The game's own settings are drawn here by the hub, under Sound,
+// Music, Theme and Game, with the hub's light and dark, fullscreen and alerts; Back to lobby is the last row. It is
+// drawn outside the banner so it still opens in fullscreen, where the banner is hidden.
+let menuItems = [], menuShape = "";
+function renderMenu(groups = groupItems(barItems), m = party.match) {
   const menu = $("#bn-menu"), fs = !!document.fullscreenElement;
   $("#fs-gear").hidden = !fs;
   $("#fs-gear").setAttribute("aria-expanded", String(menuOpen));
   menu.hidden = !menuOpen;
-  if (!menuOpen) return;
+  if (!menuOpen) { menuShape = ""; return; }
   const focus = menu.contains(document.activeElement) ? document.activeElement.dataset.k : null;
-  const row = (it) => `<button class="menu-row" type="button" data-k="i${it.i}" data-item="${it.i}" ${it.pressed == null ? "" : `aria-pressed="${esc(it.pressed)}"`}>${esc(it.label)}</button>`;
-  const section = (title, body) => (body ? `<section><h3>${title}</h3>${body}</section>` : "");
-  const dark = document.documentElement.dataset.mode === "dark";
+  const dark = document.documentElement.dataset.mode === "dark", exit = exitRow(m);
+  menuItems = [groups.sound, groups.music, groups.theme, groups.game].flat();
+  const shape = JSON.stringify([fs, dark, exit.label, exit.note, !exit.act, menuItems.map(({ value, ...rest }) => (rest.kind === "action" ? { value, ...rest } : rest))]);
+  // renderBanner has just rewritten the menu's style (the game's colours), so its place is set again on every draw.
   menu.style.setProperty("--menu-top", `${$("#banner").offsetHeight + 6}px`);
-  menu.innerHTML = `<div class="menu-head"><h2>Settings</h2><button class="x" type="button" data-k="close" id="bn-menu-close" aria-label="Close settings">×</button></div>
-    ${section("Sound", groups.sound.map(row).join(""))}
-    ${section("Music", groups.music.map(row).join(""))}
-    ${section("Theme", `${groups.theme.map(row).join("")}<div class="menu-line"><span>Hub pages</span><span class="seg" role="group" aria-label="Hub theme"><button type="button" data-k="light" data-hub-mode="light" aria-pressed="${!dark}">Light</button><button type="button" data-k="dark" data-hub-mode="dark" aria-pressed="${dark}">Dark</button></span></div>`)}
-    ${section("Display", `<button class="menu-row" type="button" data-k="fs" id="bn-fs" aria-pressed="${fs}" title="Hides the browser's bars and this banner. Esc brings them back.">Fullscreen</button>`)}
-    ${section("Alerts", `<div id="bn-alerts"></div>`)}
-    ${section("Game", groups.game.map(row).join(""))}`;
+  if (shape === menuShape) syncControls(menu);
+  else {
+    menuShape = shape;
+    const section = (title, body) => (body ? `<section><h3>${title}</h3>${body}</section>` : "");
+    const controls = (list) => list.map(menuControl).join("");
+    menu.innerHTML = `<div class="menu-head"><h2>Settings</h2><button class="x" type="button" data-k="close" id="bn-menu-close" aria-label="Close settings">×</button></div>
+      ${section("Sound", controls(groups.sound))}
+      ${section("Music", controls(groups.music))}
+      ${section("Theme", `${controls(groups.theme)}<div class="menu-line"><span>Hub pages</span><span class="seg" role="group" aria-label="Hub theme"><button type="button" data-k="light" data-hub-mode="light" aria-pressed="${!dark}">Light</button><button type="button" data-k="dark" data-hub-mode="dark" aria-pressed="${dark}">Dark</button></span></div>`)}
+      ${section("Display", `<button class="menu-row" type="button" role="switch" data-k="fs" id="bn-fs" aria-checked="${fs}" title="Hides the browser's bars and this banner. Esc brings them back.">Fullscreen<span class="switch" aria-hidden="true"></span></button>`)}
+      ${section("Alerts", `<div id="bn-alerts"></div>`)}
+      ${section("Game", controls(groups.game))}
+      <div class="menu-exit"><button class="menu-row" type="button" data-k="exit" id="bn-exit" ${exit.act ? "" : "disabled"}>${exit.label}</button><small>${esc(exit.note)}</small></div>`;
+    $("#bn-menu-close").onclick = () => toggleMenu(false);
+    const item = (el) => menuItems.find((it) => it.i === Number(el.dataset.item));
+    for (const el of menu.querySelectorAll("[data-item]")) {
+      const it = item(el);
+      if (it.kind === "range") el.oninput = () => { el.nextElementSibling.textContent = percent({ ...it, value: Number(el.value) }); setItem(it, Number(el.value)); };
+      else if (el.tagName === "SELECT") el.onchange = () => setItem(it, el.value);
+      else if (it.kind === "choice") el.onclick = () => setItem(it, el.dataset.value);
+      // A switch reads its state at the click, since the game may have changed it since the menu was drawn.
+      else if (it.kind === "toggle" && it.group !== undefined) el.onclick = () => setItem(it, !item(el).value);
+      else el.onclick = () => clickItem(it);
+    }
+    for (const b of menu.querySelectorAll("[data-hub-mode]")) b.onclick = () => { if ((b.dataset.hubMode === "dark") !== dark) $("#mode").click(); renderMenu(); };
+    $("#bn-fs").onclick = toggleFullscreen;
+    $("#bn-exit").onclick = () => { toggleMenu(false); exit.act(); };
+  }
   drawAlertControls($("#bn-alerts"), focus === "alerts" || focus === "notify" ? focus : null);
-  $("#bn-menu-close").onclick = () => toggleMenu(false);
-  for (const b of menu.querySelectorAll("[data-item]")) b.onclick = () => clickItem(Number(b.dataset.item));
-  for (const b of menu.querySelectorAll("[data-hub-mode]")) b.onclick = () => { if ((b.dataset.hubMode === "dark") !== dark) $("#mode").click(); renderMenu(); };
-  $("#bn-fs").onclick = toggleFullscreen;
   if (focus) menu.querySelector(`[data-k="${focus}"]`)?.focus();
 }
 function toggleMenu(open = !menuOpen) {
   menuOpen = open;
   redrawBanner();
-  if (open) $("#bn-menu").querySelector(".menu-row, .seg button")?.focus();
+  if (open) { post({ type: "sync" }); $("#bn-menu").querySelector(".menu-row, .seg button, input, select")?.focus(); }
   else (document.fullscreenElement ? $("#fs-gear") : $("#bn-gear"))?.focus();
 }
 // One click hides the browser's bars and the banner (party.css hides it while #play is fullscreen).

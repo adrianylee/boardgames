@@ -27,7 +27,7 @@
 <main id="game" hidden>
   <header class="top">
     <h1>Gobblet</h1><span class="chip" id="roomTag"></span><span class="chip" id="scoreTag"></span>
-    <div class="topr"><button class="ib on" id="soundBtn" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button></div>
+    <div class="topr"><button class="ib on" id="soundBtn" data-party-setting="Sound" type="button" aria-label="Sound" title="Sound">♪</button><button class="ib" id="rulesBtn" type="button" aria-label="Rules" title="Rules">?</button></div>
   </header>
   <div class="table" id="table">
     <section class="side s0" id="side0"></section>
@@ -40,7 +40,7 @@
 <div class="flylayer" id="fly"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
-<script src="/party-embed.js" data-app="/app.js" data-seat="local:gb-seat-{code}" data-room-param data-status="#scoreTag"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="gobblet" data-seat="local:gb-seat-{code}" data-room-param data-status="#scoreTag"></script>
 <script src="/legal.js" data-game="Gobblet" data-publisher="Blue Orange Games" data-buy="https://www.blueorangegames.com/" defer></script>
 </body>
 </html>

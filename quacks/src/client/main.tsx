@@ -15,7 +15,7 @@ import { Cauldron } from './art/Cauldron.tsx';
 import { LobbyView } from './Lobby.tsx';
 import { GameTable } from './Game.tsx';
 import { RulesModal } from './Rules.tsx';
-import { Icon, PrefsProvider, SettingsModal, reducedMotion, usePrefs } from './ui.tsx';
+import { Icon, PrefsProvider, SettingsFields, SettingsModal, reducedMotion, usePrefs } from './ui.tsx';
 import { play, unlockAudio, vibrate } from './sound.ts';
 import type { Color } from '../game/data.ts';
 
@@ -36,11 +36,12 @@ function Header({ status, roomId, onLeave }: { status?: 'connecting' | 'online' 
     {status && <span className={`conn ${status === 'online' ? '' : 'off'}`} title={status === 'online' ? 'Connected' : 'Reconnecting'} aria-label={status === 'online' ? 'Connected' : 'Reconnecting'} />}
     <span className="spacer" />
     <button className="icon ghost" aria-label="How to play" onClick={() => setRules(true)}><Icon name="help" /></button>
-    <button className="icon ghost hide-narrow" aria-label={prefs.sound ? 'Mute sounds' : 'Unmute sounds'} onClick={() => { set({ sound: !prefs.sound }); unlockAudio(); }}><Icon name={prefs.sound ? 'sound' : 'muted'} /></button>
-    <button className="icon ghost hide-narrow" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => set({ theme: dark ? 'light' : 'dark' })}><Icon name={dark ? 'sun' : 'moon'} /></button>
+    <button className="icon ghost hide-narrow" data-party-skip aria-label={prefs.sound ? 'Mute sounds' : 'Unmute sounds'} onClick={() => { set({ sound: !prefs.sound }); unlockAudio(); }}><Icon name={prefs.sound ? 'sound' : 'muted'} /></button>
+    <button className="icon ghost hide-narrow" data-party-skip aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => set({ theme: dark ? 'light' : 'dark' })}><Icon name={dark ? 'sun' : 'moon'} /></button>
     <button className="icon ghost" aria-label="Settings" onClick={() => setSettings(true)}><Icon name="gear" /></button>
     {onLeave && <button className="icon ghost" aria-label="Leave room" onClick={onLeave}><Icon name="exit" /></button>}
   </header>
+    <div hidden><SettingsFields party /></div>
     {settings && <SettingsModal onClose={() => setSettings(false)} />}
     {rules && <RulesModal onClose={() => setRules(false)} />}
   </>;

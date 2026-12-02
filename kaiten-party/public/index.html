@@ -48,7 +48,7 @@
     <div class="chip" id="roundTag"></div>
     <div class="chip" id="deckTag"></div>
     <button class="icon-btn" id="rulesBtn" type="button">How to play</button>
-    <button class="icon-btn" id="soundBtn" type="button"></button>
+    <button class="icon-btn" id="soundBtn" data-party-setting="Sound" type="button"></button>
   </header>
   <div class="mid">
     <section class="belt" id="belt" aria-label="The belt: every diner's dishes this round">
@@ -82,7 +82,7 @@
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
 
 <script src="/sound.js"></script>
-<script src="/party-embed.js" data-app="/app.js" data-module data-seat="local:kaiten-seat-{code}" data-room-param data-status="#roundTag, #deckTag" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
+<script src="/party-embed.js" data-app="/app.js" data-game="kaiten-party" data-module data-seat="local:kaiten-seat-{code}" data-room-param data-status="#roundTag, #deckTag" data-hide="#lobby .share, #lobby .sub:has(#lobbyCode)"></script>
 <script src="/legal.js" data-game="Sushi Go Party!" data-publisher="Gamewright" data-buy="https://gamewright.com/product/Sushi-Go-Party" defer></script>
 </body>
 </html>
