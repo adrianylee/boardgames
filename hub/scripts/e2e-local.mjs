@@ -44,6 +44,7 @@ function socket(url) {
 const state = (m) => m.type === "state";
 
 await call(`${HUB}/api/login`, { username: user, password: pass });
+const name = (await call(`${HUB}/api/me`)).user.name;
 const host = await call(`${HUB}/api/party`, {});
 const guestSeat = await fetch(`${HUB}/api/party/${host.code}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "E2E Guest" }) }).then((r) => r.json());
 const H = socket(`ws://localhost:8787/api/party/${host.code}/socket?token=${host.token}`);
@@ -67,7 +68,7 @@ console.log(`ok: the lobby's Start seated both players on The Mind's setup scree
 await assert.rejects(call(`${game}/api/${seats[0].code}/join`, { name: "Gatecrasher" }, { Cookie: "" }), /belongs to a lobby/);
 console.log("ok: the lobby's table refuses a direct join");
 
-const mindRow = async () => (await call(`${HUB}/api/leaderboard?game=the-mind`)).rows.find((r) => r.username === user);
+const mindRow = async () => (await call(`${HUB}/api/leaderboard?game=the-mind`)).rows.find((r) => r.username === name);
 const before = (await mindRow())?.played ?? 0;
 const latest = (t) => t.frames.filter(state).at(-1)?.state;
 const acted = new Set();
@@ -92,15 +93,15 @@ assert.equal(row.unit, "levels", "co-op rows carry their unit");
 assert.ok(row.best >= ended.level - 1, "the furthest level is at least this game's");
 console.log(`ok: a finished Mind game counted (${row.played} games, furthest ${row.best} ${row.unit})`);
 
-const renamed = `${user}-e2e`.slice(0, 20);
+const renamed = `${name}-e2e`.slice(0, 20);
 try {
-  await call(`${HUB}/api/account`, { username: renamed });
+  await call(`${HUB}/api/account`, { name: renamed });
   H.send({ type: "refresh-name" });
   await G.until((m) => state(m) && m.state.members.some((x) => x.name === renamed), "the guest to see the new name");
   console.log("ok: the rename reached the guest's lobby without a reload");
   const board = await call(`${HUB}/api/leaderboard?game=the-mind`);
   assert.ok(board.rows.some((r) => r.username === renamed), "leaderboard shows the new name");
-  assert.ok(!board.rows.some((r) => r.username === user), "and not the old one");
+  assert.ok(!board.rows.some((r) => r.username === name), "and not the old one");
   console.log("ok: The Mind leaderboard shows the new name");
 
   H.send({ type: "lobby" });
@@ -110,7 +111,7 @@ try {
   await Promise.all([H, G].map((s) => s.until((m) => state(m) && m.state.match?.game === "azul" && m.state.match.ticket, "an Azul ticket")));
   console.log("ok: after The Mind ended, Back to lobby and one Start moved the whole lobby to Azul");
 } finally {
-  await call(`${HUB}/api/account`, { username: user });
+  await call(`${HUB}/api/account`, { name });
   for (const s of [H, G, ...tables]) s.ws.close();
   console.log("name restored, sockets closed");
 }

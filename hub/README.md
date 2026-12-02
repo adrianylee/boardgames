@@ -1,67 +1,25 @@
 # Game Night hub
 
-The landing site that links to every game. Static assets only, served by the
-`boardgames` Cloudflare Worker.
+The lobby site, served by the `boardgames` Cloudflare Worker. `src/` is the Worker (accounts, lobbies, stats), `public/` the page, `migrations/` the D1 database and `scripts/` the tools below. `docs/party-platform.md` explains how it works, and "Add a game to the hub" in `shared/party/README.md` adds a game.
 
-## Add a game
+```sh
+npm ci
+npm test                         # also runs before every deploy
+node scripts/dev.mjs azul        # the hub on :8787 with the named games
+```
 
-1. Put cover art in `public/art/` — either one full-bleed image (4:3, SVG or
-   raster) or three card images for a fanned cover.
-2. Add an entry to `public/games.json`:
+## The shelf
 
-   ```json
-   {
-     "id": "my-game", "name": "My Game", "kind": "Genre",
-     "blurb": "One sentence.", "players": "2–5", "time": "30 min",
-     "url": "https://my-game.example.workers.dev/",
-     "bg": "#123456",
-     "cover": { "type": "image", "src": "my-game.svg" }
-   }
-   ```
+`public/games.json` lists the games, in the order they were added, and the shelf keeps that order. A card shows the game's cover, `public/art/covers/<id>.webp`, made with `/hubimage`. Add `"dev": "Lots of bugs, in development"` to flag an unfinished game: the card gets the warning badge (`public/art/warning.png`) and that note above the blurb.
 
-   Add `"dev": "Lots of bugs, in development"` to flag an unfinished game: the card gets the
-   warning badge (`public/art/warning.png`) on its picture and that note above the blurb.
+Scripts that write into `games.json`:
 
-   For a fanned cover use
-   `"cover": { "type": "fan", "card": "#fff", "images": ["a.jpg", "b.jpg", "c.jpg"] }`.
-3. Deploy: `npx wrangler deploy` from this folder.
+- `node scripts/game-options.mjs` copies each game's `party.json` settings in.
+- `node scripts/theme-colors.mjs` sets each game's `theme`, the banner colour, from its page's `<meta name="theme-color">`.
+- `node scripts/build-selected-covers.mjs` (from the repository root) rebuilds the Modern Art and Avalon SVG covers from those games' own artwork.
 
 ## Extras page
 
-The dice button at the top left (labelled "Extras") switches the grid to a second page of links to sites other
-people made. The view lives in the URL hash: `/#extras` is the Extras page, no hash is the games, so the browser
-Back button and shared links work. The page title and heading follow the view. Search works on both pages. The
-player-count menu only applies to games, so it is disabled on Extras (those sites have no seat count here).
+The dice button at the top left (labelled "Extras") switches the grid to a page of links to sites other people made. The view lives in the URL hash: `/#extras` is the Extras page and no hash is the games, so the Back button and shared links work. Search works on both pages. The player-count menu is disabled on Extras, since those sites have no seat count here.
 
-Extras come from `public/extras.json`, not `games.json`. Each entry has `id`, `name`, `kind`, `blurb`, `url`,
-`bg` and `cover`, with no `players` or `time`. Cards show an "External site" tag and a "Visit" hover label, and open
-in a new tab. Covers are 16:10 WebP in `public/art/covers/` (hanabi, carcassonne, bga, yucata).
-
-## Screenshots of the live games
-
-A card shows a screenshot of the real table when its entry has a `"shot"` field;
-otherwise it shows the cover (4:3 art is shown whole, banded by `bg`).
-`scripts/capture.mjs` makes those screenshots from production:
-
-```sh
-node scripts/capture.mjs                 # every game with a recipe
-node scripts/capture.mjs sea-salt-and-paper   # just one
-```
-
-It opens a throwaway room on the live game, seats bots that play until the
-table looks like a game in progress, screenshots it from one seat in a private
-headless Chrome (or Edge), and writes `public/art/shots/<id>-{640,960}.{webp,jpg}`.
-It adds the `"shot"` line to `games.json` the first time. The bots disconnect
-when the shot is taken, and the empty room expires on its own.
-
-To capture another game, add a recipe to `scripts/recipes.mjs`: the seat
-storage key, the players, and a `policy(state)` that returns each bot's next
-move until `done(states)` holds.
-
-`prototypes/` holds the three design explorations; design A was chosen.
-
-## Selected game covers
-
-Modern Art links directly to the Salon table. Avalon links to the Dossier table. Their standalone SVG covers include the game name and embedded artwork from those presentations. Rebuild both with `node hub/scripts/build-selected-covers.mjs` from the repository root.
-
-Secret Hitler remains an external site under Extras, with its original cover and URL.
+Extras come from `public/extras.json`. Each entry has `id`, `name`, `kind`, `blurb`, `url`, `bg` and `cover`, with no `players` or `time`. Cards show an "External site" tag and a "Visit" label, and open in a new tab.

@@ -1,10 +1,10 @@
 # How the Board Games site works
 
-This explains the lobby platform on the `party-platform-slice` branch: what players see, how the pieces connect, and how each game is handled. It is written for the site owner and for whoever works on the code next. Nothing here is deployed yet.
+This explains the lobby platform: what players see, how the pieces connect, and how each game is handled. It is written for the site owner and for whoever works on the code next. To add a game, follow "Add a game to the hub" in `shared/party/README.md`.
 
 ## In one paragraph
 
-Everyone visits one address, the hub. The hub shows the shelf of 55 games, handles accounts and keeps the lobbies. A signed-in host opens a lobby, friends join with a link (no account needed), and the host picks a game card. When the host starts it, every player's screen switches to that game, played inside the hub page. The game still runs on its own Cloudflare Worker with its own look, rules and sound. When a game ends, the game's Worker tells the hub who won, and the hub updates that game's leaderboard. The host can then bring everyone back to the same lobby and pick another game.
+Everyone visits one address, the hub. The hub shows the shelf of games, handles accounts and keeps the lobbies. A signed-in host opens a lobby, friends join with a link (no account needed), and the host picks a game card. When the host starts it, every player's screen switches to that game, played inside the hub page. The game still runs on its own Cloudflare Worker with its own look, rules and sound. When a game ends, the game's Worker tells the hub who won, and the hub updates that game's leaderboard. The host can then bring everyone back to the same lobby and pick another game.
 
 ## The pieces
 
@@ -13,8 +13,8 @@ Everyone visits one address, the hub. The hub shows the shelf of 55 games, handl
 | Hub Worker (`boardgames`) | `hub/` | Serves the shelf page, accounts, lobbies and leaderboards. |
 | Accounts and stats database (D1) | `hub/migrations/` | Users, sign-in sessions, matches, results. |
 | Lobby (`Party` Durable Object) | `hub/src/party.js` | One per lobby code. Members, host, chosen game, the running match, the leave vote. |
-| Game Workers | one folder per game | Unchanged games, plus a small lobby entrance and a `result()` function. |
-| The contract | `shared/party/` | Ticket signing, the embed script, the enroll script. Shared by every game. |
+| Game Workers | one folder per game | Each game's own Worker, plus a lobby entrance and a `result()` function. |
+| The contract | `shared/party/` | Ticket signing, the embed script, result reporting, bots and the enroll script. Shared by every game. |
 
 ```mermaid
 flowchart LR
@@ -111,24 +111,24 @@ Every card stays visible. When the host picks one, the lobby checks whether the 
 | Fewer than the minimum, game has bots | Start is enabled. A note says bots will fill the remaining seats at the table. |
 | Fewer than the minimum, no bots | Start is disabled. A note says how many more people are needed. |
 | Bots in the lobby, game has no bots | The game is greyed out on the shelf and can't be picked. Opening it shows "Bots aren't supported for this game." |
+| More than the maximum | Start is disabled with "Too many players". Someone leaves or the host removes them. |
 
 **Playable games only.** Any lobby member can tick this under the bot controls, and it applies to everyone in the lobby. While it is on, the shelf shows only games the lobby could start right now, by the same rules as the table above. It counts connected people plus bots, and hides games that seat fewer, games that need more and can't fill seats with bots, and games without bots when the lobby has bots. A line under it says how many games fit.
-| More than the maximum | Start is disabled with "Too many players". Someone leaves or the host removes them. |
 
 ## Starting: "Start" games and "Set up" games
 
 Every game has exactly one Start press.
 
-- **Games with settings open on their own setup screen.** The lobby's Start opens the table there (the button reads "Set up <game>"). Everyone at the table sees every setting and its value; only the host changes them, then presses the game's own Start. Games with no settings start by themselves. The hub itself no longer shows settings: it can't show what each one does.
+- **Games with settings open on their own setup screen.** The lobby's Start opens the table there (the button reads "Set up <game>"). Everyone at the table sees every setting and its value. Only the host changes them, then presses the game's own Start. Games with no settings start by themselves. The hub shows no game settings of its own, since only the game can show what each one does.
 - **Joining during setup.** While the table is still on its setup screen, anyone who joins the lobby is seated at it, until it is full. After that, and once the game begins, newcomers wait in the lobby as spectators for the next one.
 - **How a game declares them.** Each game folder has a `party.json` (see `shared/party/README.md`, "Game settings and the setup screen"); `node hub/scripts/game-options.mjs` copies it into `games.json` and marks the game `setup`. Each table reports "open", "full" or "begun" to the hub through the same channel as results.
 - **Shadows in the Forest's board game.** The host picks "Board game" beside Team and Solo on the table's setup screen; the whole table (seats, latecomers, stats) moves to the original turn-based game. It has no bots, so a table with bots stays on the live game.
 
-Games that fill seats with bots: Shadows in the Forest, Last Call, Long Shot, The Estates, Ticket to Ride, Architects, Sandcastle Open, Porkerface, El Grande, Voidwake, Heat, No Thanks!, Coup, Splendor & Spirits, Modern Art, King of Tokyo, Kaiten Party, Avalon, Tiny Towns, Featherfield and Cliffhoof (Cliffhoof is not on the house template, so its room wires the same loop by hand in `cliffhoof/src/room.js`).
+Games that fill seats with bots have `"bots": true` in `hub/public/games.json`.
 
-**Server-side bots for house-template games.** `shared/party/bots.js` gives any game on the house room template (see `no-thanks/src/worker.js`) Normal and Hard bots. The game's engine (or the module its worker imports `act` from) exports `botMoves(state, id, level, rng)`: the moves that seat could make now, best first, reading only what that seat could see. `node shared/party/wire-bots.mjs <worker file>` adds the room loop: lobby bots join through the game's own `join`, and the room's alarm plays one bot move about a second apart while a person is connected, taking the first suggestion the rules accept. `node shared/party/bot-sim.mjs <engine> [players] [games]` plays whole games with bots in every seat, fails on any stall, and reports Hard's and Normal's win rates, which is how each game's Hard was tuned to beat its Normal.
+**Server-side bots for house-template games.** `shared/party/bots.js` gives any game on the house room template (see `no-thanks/src/worker.js`) Normal and Hard bots. The game's engine (or the module its worker imports `act` from) exports `botMoves(state, id, level, rng)`: the moves that seat could make now, best first, reading only what that seat could see. `node shared/party/wire-bots.mjs <worker file>` adds the room loop. Lobby bots join through the game's own `join`, and the room's alarm plays one bot move about a second apart while a person is connected, taking the first suggestion the rules accept. `node shared/party/bot-sim.mjs <engine> [players] [games]` plays whole games with bots in every seat, fails on any stall, and reports Hard's and Normal's win rates. That is how each game's Hard was tuned to beat its Normal. A game off the template (Cliffhoof's `src/room.js`) wires the same loop by hand.
 
-**Lobby bots.** The host sets a bot count with the − and + under the member list, and Normal or Hard beside it (the ticket carries the level as `bl`). Bots count toward the game's seats. The ticket carries the count as `b`, and each game seats that many with its own add-bot action through the `addBot` hook of `seatRoom` (El Grande and Last Call do the same in their own seating code). Architects and Sandcastle Open choose their bot seats by their own rules (Architects in its setup, Sandcastle Open's robot fills an odd seat), so they ignore the lobby count. While bots are in the lobby, games without bots are greyed out and can't be picked, and bots can't be added while such a game is picked. `node scripts/e2e-games.mjs --bots 2` checks every bot game end to end.
+**Lobby bots.** The host sets a bot count with the − and + under the member list, and Normal or Hard beside it (the ticket carries the level as `bl`). Bots count toward the game's seats. The ticket carries the count as `b`, and each game seats that many with its own add-bot action through the `addBot` hook of `seatRoom` (El Grande and Last Call do the same in their own seating code). Architects and Sandcastle Open choose their bot seats by their own rules (Architects in its setup, Sandcastle Open's robot fills an odd seat), so they ignore the lobby count. While bots are in the lobby, games without bots are greyed out and can't be picked, and bots can't be added while such a game is picked. `node hub/scripts/e2e-games.mjs --bots 2` checks that each running bot game seats the lobby's bots.
 
 ## Returning to the lobby and switching games
 
@@ -149,7 +149,7 @@ The hub turns a report into stats with these rules:
 
 - Only accounts get stats. Guests count as real opponents but have no record.
 - **Games with bots don't count.** Any bot in the game, from the lobby or added at the table, means the game counts for nobody. A versus game also needs at least one other person (guest or account) on another side.
-- **One leaderboard per way of playing.** A game lists its genuinely different modes as boards in `games.json` (`"boards": [{ id, label, modes }]`, main board first). Porkerface (Pepper, Pest Poker, Hogshit), Spot It (party games, time trial), Shadows in the Forest (team, every shadow for itself), Last Call (cards, dice, Gilded Bid) and Wavelength (teams, co-op) have several. Any other mode a game reports (an expansion, a variant, a difficulty) folds into its main board. Results keep the mode they were reported with, and boards are folded when read, so regrouping never rewrites stored data.
+- **One leaderboard per way of playing.** A game lists its genuinely different modes as boards in `games.json` (`"boards": [{ id, label, modes }]`, main board first). Porkerface, Spot It, Shadows in the Forest, Last Call, Wavelength and Challengers have several. Any other mode a game reports (an expansion, a variant, a difficulty) folds into its main board. Results keep the mode they were reported with, and boards are folded when read, so regrouping never rewrites stored data.
 - **Columns.** Leaderboards show games played, wins and win rate as separate columns, plus furthest (co-op), fastest (solo, where every run is a win, so wins and win rate are left out) or the game's own score.
 - **Your stats.** A summary (games played; win rate, which a click turns into total wins; how many of the hub's games you've played, which a click turns into the list you haven't) and **History**: every game you finished, newest first, scrollable, including bot games and solo runs, which still don't count for rankings. Each row shows the game with its board and type of play (solo, multiplayer or bots), the players you played with, the winner, your score in the game's unit, and your place (win or 1st in green, a loss or dead last in red). History lives in the `history` table (migration 0010), one row per signed-in player per finished game, with the game's seats and winners kept as seats, so names are read when shown: accounts by their current display name, guests always as "Guest", bots as "Bot". The admin can open any player's history from the Players list, which shows only the games, their modes and dates, with Back to return.
 - **Guests.** Guests are never saved by name (a match records them as "Guest"), their games are untracked, they can't suggest games or see rankings, and a game that saves progress (The Crew) won't start while a guest is at the table. Reconnecting to a game in progress works as before.
@@ -161,7 +161,7 @@ The hub turns a report into stats with these rules:
   - **Co-op boards** show how many games each player has played and the furthest their team got, ranked by furthest, then games played.
   - **Score column.** Games with open-ended money or points add one more figure on the same line: best coins (Beananza), best money (Wits & Wagers, Modern Art, Hot Streak), best score (Cliffhoof, Scrabble, The Estates, Tiny Towns, Featherfield, El Grande), best total (Long Shot), lowest score (No Thanks!, where low wins).
   - **Cactus lifetime points.** Cactus counts every round as a game and adds up each player's round points (low is good). On the Stats page a player can reset only their own Cactus lifetime points, after an "Are you sure?" prompt; their wins and games played stay. Every other leaderboard is lifetime and can't be reset.
-  - **Spot It Time Trial.** One player races the standard 55-card deck (a wrong tap costs a 2-second lockout). Fastest times sit on a second "Time Trial" tab of the Spot It leaderboard, beside the regular Rankings tab. Spot It's card now reads 1 to 8 players.
+  - **Spot It Time Trial.** One player races the standard 55-card deck (a wrong tap costs a 2-second lockout). Fastest times sit on a second "Time Trial" tab of the Spot It leaderboard, beside the regular Rankings tab.
   - **Rounds as games.** Bomb Busters and The Crew count every mission played as one game.
 
 **What "furthest" means in each co-op game:**
@@ -178,8 +178,6 @@ The hub turns a report into stats with these rules:
 **Extra stats.** A game can also show its own numbers under its rankings. Dice Mogul 2 shows each player's total coins stolen, coins earned and buildings built, and their fastest win. They arrive in the same report as the result, so they add no requests. Other games can switch this on one at a time (see `shared/party/README.md`).
 
 **Team versus games:** Cryptobreak, Avalon (good against evil, with the Rogue rules), Wavelength versus mode, Shadows in the Forest team mode.
-
-**Separate leaderboards by mode:** Wavelength (versus, co-op), Shadows in the Forest (team, solo), Catan (base, Seafarers, Cities & Knights, both), Spot It! (each mini-game), Porkerface (its three games), Last Call (Cards, Dice, Gilded Bid), Cryptid (advanced), Cryptobreak (three-player, laser), Ra (Traders), Beananza (expansion), Wits & Wagers (PvP).
 
 **Games that report more than once per sitting:** Cactus has no final round, so each finished round is one result. The Crew and Bomb Busters report each mission. Spot It! tournaments report each mini-game.
 
@@ -222,8 +220,9 @@ sequenceDiagram
 - Every game is still its own Worker with its own deploy. The deploy workflow only redeploys folders that changed. A broken deploy breaks only that game's frame inside the hub; the shelf, accounts, lobbies and every other game keep working.
 - Removing `"party": true` from a game in `games.json` takes it out of lobbies at once (its card then opens its own site), without touching the game.
 - Every game's own site still works for standalone tables, exactly as before. Those tables don't use accounts or count toward stats.
-- `hub/test/enrolled.test.js` checks every enrolled game's wiring and its single Start. `hub/scripts/e2e-games.mjs` runs a real lobby through any set of running games (`npm run dev -- <games>` starts just those).
-- **Adding a game:** write its `result()` with a test, run `node shared/party/enroll.mjs <folder>` (or wire the same pieces by hand for a custom worker), set the embed tag in its page, and add `"party": true` to its card. `shared/party/README.md` has the steps.
+- `hub/test/enrolled.test.js` checks every lobby game's wiring and its single Start, and says how to fix each missing piece. `hub/scripts/e2e-games.mjs` runs a real lobby through any set of games running under `node hub/scripts/dev.mjs <games>`.
+- **Adding a game:** follow "Add a game to the hub" in `shared/party/README.md`. `node shared/party/enroll.mjs <folder>` does the mechanical part.
+- **Prototypes:** a top-level folder with a `.no-deploy` file is never deployed (see the root `README.md`).
 
 ## Your data and deploys
 
@@ -233,18 +232,12 @@ Accounts, sessions and every leaderboard live in the D1 database `boardgames`, w
 - **Restore point.** Every hub deploy prints a Time Travel bookmark before applying migrations. If something ever goes wrong, `npx wrangler d1 time-travel restore boardgames --bookmark=<id>` puts the data back as it was. Cloudflare keeps this history automatically.
 - **Local development** uses its own local copy of the database and never touches production.
 
-## Before the first deploy
+## Keys and sign-in
 
-Done already:
+- The hub's master `PARTY_SECRET` is set on the `boardgames` Worker and kept locally in `hub/.env.production` (gitignored). Keep a copy somewhere safe, since every game's key is derived from it.
+- After a new game's first deploy, run `node scripts/set-game-keys.mjs <game>` from `hub/` to give its Worker its key.
+- Google sign-in is optional. Create a Web OAuth client in Google Cloud, add `https://<hub host>/api/auth/google/callback` as a redirect URI, and set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub. Without them the Google button stays hidden.
 
-1. The production D1 database `boardgames` exists (id in `hub/wrangler.jsonc`) with every migration applied.
-2. The hub's master `PARTY_SECRET` is set on the `boardgames` Worker and kept locally in `hub/.env.production` (gitignored; keep a copy somewhere safe, since new games' keys are derived from it). Each game Worker that already exists on the account has its own derived key.
-
-Still to do:
-
-3. Merge this branch and let the deploy workflow ship the hub first (games bind to it), then the games. Cactus, Cliffhoof and Last Call had no Worker on the account yet, so after their first deploy run `node scripts/set-game-keys.mjs cactus last-call cliffhoof` from `hub/`.
-4. Sign up as **adrian** straight after the hub's first deploy, so nobody else claims the admin name.
-5. Optional: Google sign-in (create a Web OAuth client, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the hub).
 ## Known limits
 
 - No "forgot password" email yet.
