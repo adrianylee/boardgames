@@ -44,7 +44,7 @@ test('every hub option reaches a table that waits for the host\'s own Start, and
   assert.equal(s.players.every(p => p.tool), true, 'tools were dealt');
   assert.equal(s.vaultDeck.length, 5, 'vault deck built');
   assert.equal(s.mode.specialistStack.length > 0, true, 'advanced mode set up its specialist stack');
-  assert.equal(s.players[0].pocket.length >= 4, true, 'omaha deals four or more pocket cards');
+  assert.equal(Math.max(...s.players.map(p => p.pocket.length)), 4, 'omaha deals four pocket cards (an advanced-mode card can take one away)');
 });
 
 test('configure works at a table smaller than the three crew a shift needs, and Start still insists on them', async () => {
