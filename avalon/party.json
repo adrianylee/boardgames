@@ -196,10 +196,5 @@
       ],
       "help": "An included Evil role can double as the Assassin."
     }
-  ],
-  "example": {
-    "lady": true,
-    "percival": true,
-    "morgana": true
-  }
+  ]
 }
