@@ -1,48 +1,26 @@
 # Board Games
 
-A monorepo of private online board game tables. Each game lives in its own
-folder and deploys as its own Cloudflare Worker. `hub/` is the landing site
-that links to every game.
+A monorepo of private online board game tables. `hub/` is the lobby site: accounts, lobbies, leaderboards and the shelf of games. Every other top-level folder with a `wrangler.jsonc` is one game, deployed as its own Cloudflare Worker and played inside the hub.
 
-| Folder | Game | Worker |
-| --- | --- | --- |
-| `beananza/` | Beananza | `bean-table` |
-| `decrypto/` | Decrypto | `decrypto` |
-| `machi-koro-2/` | Machi Koro 2 | `machikoro2` |
-| `quacks/` | Quacks All In | `quacks` |
-| `wits-and-wagers/` | Wits & Wagers | `wits-and-wagers` |
-| `ra/` | Ra (with Traders expansion) | `ra` |
-| `sea-salt-and-paper/` | Sea Salt & Paper | `sea-salt-and-paper` |
-| `azul/` | Azul | `azul` |
-| `cryptid/` | Cryptid | `cryptid` |
-| `bomb-busters/` | Bomb Busters | `bomb-busters` |
-| `gobblet/` | Gobblet | `gobblet` |
-| `no-thanks/` | No Thanks! | `no-thanks` |
-| `porkerface/` | Porkerface (Skull and Cockroach Poker) | `porkerface` |
-| `toy-battle/` | Toy Battle (as Toybox Skirmish) | `toybox-skirmish` |
-| `wingspan/` | Featherfield (Wingspan with Europe and Oceania) | `featherfield` |
-| `the-crew/` | The Crew: Mission Deep Sea | `the-crew-deep-sea` |
-| `modern-art/` | Modern Art (Salon) | `modern-art` |
-| `avalon/` | Avalon (Dossier) | `avalon` |
-| `hub/` | Game Night landing site | `boardgames` |
+- `hub/public/games.json` lists the games on the shelf, in the order they were added.
+- `shared/party/` is the contract between the hub and a game: tickets, the embed script, result reporting and bots. Its README has the steps to add a game to the hub.
+- `docs/party-platform.md` explains how the hub and the games work together.
 
 ## Working on a game
 
 ```bash
 cd <folder>
 npm install
-npm run dev      # local table
+npm run dev      # the game on its own, on localhost
 npm test
-npm run deploy   # wrangler deploy to that game's Worker
 ```
 
-## Adding a new game
+To play it through a local hub, run `node scripts/dev.mjs <game>` from `hub/` (see `shared/party/README.md`).
 
-1. Create a new folder for the game with its own `wrangler.jsonc`.
-2. Deploy it as its own Worker.
-3. Add an entry to `hub/games.json` (name, URL, tagline, art) and redeploy the hub.
+## Deploys
 
-The games were imported from their original standalone repositories
-(`bean-table`, `eucalyptus-mosquito`, `machikoro2`, `quacks`, `wits-and-wagers`).
-The per-game `.github/workflows` files are kept for reference; GitHub only runs
-workflows from the repository root, so they are inactive here.
+`.github/workflows/deploy.yml` deploys on every push to `main`. It deploys each top-level folder that changed and has a wrangler config, plus every folder that imports `shared/` when code in `shared/` changed (a change to its Markdown docs alone deploys nothing). Run the workflow by hand from the Actions tab to deploy named folders or `all`.
+
+A folder that contains a `.no-deploy` file is never deployed, on a push or a manual run. Use it for a prototype that lives in the repo but should not go live. The workflow log lists the folders it skipped. Delete the file to deploy the folder.
+
+Per-game `.github/workflows` folders are inactive, since GitHub runs workflows only from the repository root.
