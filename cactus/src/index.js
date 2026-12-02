@@ -6,6 +6,9 @@ import SOUNDS_HTML from "../public/sounds.html";
 import PARTY_EMBED from "../public/party-embed.js";
 import { act, join, nudgeTargets, view, ensureDeck, cleanName, newGame } from "./rules.js";
 import { seatRoute, seatTable, claimSeat, seatOf, settle, flush } from "./party.js";
+import { localRequest } from "../../shared/party/server.js";
+
+const LOBBY_ONLY = "Play this game from the hub lobby.";
 
 // One Durable Object per table code. It holds the whole game and sends each
 // player a personal view, so nobody's browser ever receives other hidden cards.
@@ -68,6 +71,7 @@ export class Game extends DurableObject {
     await this.ctx.storage.put("code", code);
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
+    server.serializeAttachment({ local: localRequest(req) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -89,9 +93,11 @@ export class Game extends DurableObject {
     if (m.type === "hello") {
       const pid = typeof m.pid === "string" && /^[a-z0-9]{12,40}$/.test(m.pid) ? m.pid : null;
       if (!pid) return this.send(ws, { type: "error", msg: "Bad player id. Reload the page." });
-      ws.serializeAttachment({ pid: seatOf(this.party, pid) });
+      const local = ws.deserializeAttachment()?.local;
+      ws.serializeAttachment({ local, pid: seatOf(this.party, pid) });
       if (!s) {
         if (!m.create) return this.send(ws, { type: "missing" });
+        if (!local) return this.send(ws, { type: "error", msg: LOBBY_ONLY });
         const name = cleanName(m.name) || "Host";
         this.s = newGame({ code: await this.ctx.storage.get("code"), hostId: pid, name });
       }
@@ -130,6 +136,7 @@ export class Game extends DurableObject {
     }
     if (m.type === "join") {
       if (this.party && !s.players.some((p) => p.id === pid)) return this.send(ws, { type: "error", msg: "This table belongs to a lobby. Ask the host for the lobby link." });
+      if (!ws.deserializeAttachment()?.local && !s.players.some((p) => p.id === pid)) return this.send(ws, { type: "error", msg: LOBBY_ONLY });
       const err = join(s, pid, m.name);
       if (err) return this.send(ws, { type: "error", msg: err });
     } else {

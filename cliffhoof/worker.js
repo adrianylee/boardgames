@@ -1,6 +1,7 @@
 import FILES from './src/generated/files.js';
 import { CODE_RE, randomCode } from './src/room-logic.js';
 import { partySeat } from './src/party.js';
+import { localRequest } from '../shared/party/server.js';
 
 export { Room } from './src/room.js';
 
@@ -43,7 +44,7 @@ export default {
     const { pathname } = new URL(request.url);
 
     if (method === 'POST') {
-      if (pathname === '/api/rooms') return createRoom(env);
+      if (pathname === '/api/rooms') return localRequest(request) ? createRoom(env) : json(403, { error: 'Play this game from the hub lobby.' });
       if (pathname === '/api/party/seat') return partySeat(request, env);
       return text(404, 'Not found');
     }

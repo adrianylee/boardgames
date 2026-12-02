@@ -7,6 +7,7 @@ import { addBot, addChat, joinRoom, publicLobby, removeSeat } from './lobby.js';
 import { botMove, botToMove } from '../game/bot.ts';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
 import { PARTY_SEAT, partySeat, partyStep, reportResults, SeatError, seatTicket } from '../party.js';
+import { localRequest } from '../../../shared/party/server.js';
 
 const ROOM_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 import {
@@ -36,6 +37,7 @@ export default {
       const key = `machikoro2:${route}:${request.headers.get('CF-Connecting-IP')}`;
       if (!(await env.ROOM_LIMIT.limit({ key })).success) return json({ error: 'Too many requests. Try again in a minute.' }, 429);
     }
+    if (isCreate && !localRequest(request)) return json({ error: 'Play this game from the hub lobby.' }, 403);
     if (isCreate) {
       for (let attempt = 0; attempt < 10; attempt++) {
         const id = randomRoomCode();
@@ -97,7 +99,7 @@ export class Room extends DurableObject {
       return json({ error: 'Too many open connections.' }, 429);
     }
     const { 0: client, 1: server } = new WebSocketPair();
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, localRequest(request) ? ['local'] : []);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -123,6 +125,9 @@ export class Room extends DurableObject {
         }
         if (room.party && !room.players.some(player => player.tokenHash === hash)) {
           throw new InputError('This table belongs to a lobby. Ask the host for the lobby link.');
+        }
+        if (!this.ctx.getTags(socket).includes('local') && !room.players.some(player => player.tokenHash === hash)) {
+          throw new InputError('Play this game from the hub lobby.');
         }
         const { player, joined } = joinRoom(room, hash, data.name);
         socket.serializeAttachment(player.id);

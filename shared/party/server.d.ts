@@ -20,6 +20,7 @@ type Join<S> = (state: S, name: string, id: string) => unknown;
 
 export function sign(secret: string, payload: unknown): Promise<string>;
 export function gameKey(master: string, game: string): Promise<string>;
+export function localRequest(req: Request): boolean;
 export function peek(token: string): any;
 export function verify(secret: string | undefined, token: unknown): Promise<any>;
 export function seatRoom<S>(ticket: PartyTicket, game: { createRoom: (code: string, name: string, id: string) => S; join: Join<S>; addBot?: (state: S) => unknown; configure?: (state: S, options: Record<string, unknown>, roster: PartyTicket["r"]) => unknown }): S;

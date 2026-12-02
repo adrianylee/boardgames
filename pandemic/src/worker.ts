@@ -2,7 +2,7 @@
 // Wire format: docs/PROTOCOL.md. Hub lobby seating and result reports: docs/PARTY.md.
 import * as R from './room/room.ts';
 import type { Room as RoomState } from './room/room.ts';
-import { flushResults, seatLate, seatRoom, trackResult, verify } from '../../shared/party/server.js';
+import { flushResults, seatLate, seatRoom, trackResult, verify, localRequest } from '../../shared/party/server.js';
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -64,6 +64,7 @@ export default {
           new Request(`${url.origin}/api/${ticket.c}/party`, { method: 'POST', body: JSON.stringify(ticket) }),
         );
       }
+      if (/^\/api\/(create|[A-Z]{4}\/join)$/.test(url.pathname) && !localRequest(req)) return json({ error: 'Play this game from the hub lobby.' }, 403);
       if (url.pathname === '/api/create' && req.method === 'POST') {
         const body = await req.text();
         for (let attempt = 0; attempt < 8; attempt++) {

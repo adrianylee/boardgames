@@ -1,7 +1,7 @@
 // One SQLite Durable Object per table (Room) plus one global Registry that enforces the
 // three-saved-lobbies limit. Rules live in ./engine.js. See PROTOCOL.md for the wire format.
 import { createRoom, join, act, configure, partyAct, view, waitingOn, result } from "./engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate, localRequest } from "../../shared/party/server.js";
 
 const MAX_SAVED = 3;
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -48,6 +48,7 @@ export default {
         }
         return json({ wiped: codes.length });
       }
+      if (/^\/api\/(create|[A-Z]{4}\/(join|claim))$/.test(url.pathname) && !localRequest(req)) return json({ error: "Play this game from the hub lobby." }, 403);
       if (url.pathname === "/api/create" && req.method === "POST") {
         const body = await req.clone().json().catch(() => ({}));
         for (let attempt = 0; attempt < 8; attempt++) {

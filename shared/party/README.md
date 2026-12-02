@@ -86,6 +86,8 @@ The frame publishes `{ type: "bar", items, status }` to the hub, each item `{ i,
 
 The hub is the only way to play. `party-embed.js` checks first: if the page is not inside an iframe and the host is not `localhost` or `127.0.0.1`, it replaces the page with `https://boardgames.beancryptomogul.workers.dev/#game/<data-game>` and never loads the game. Local development and the hub's iframe are untouched. A second page of a game (Shadows in the Forest's `/board/`, The Gang's `practice.html`) loads its script through the same tag with no `data-seat`, which gives it the redirect and nothing else. The game Workers keep running, since the hub's iframes load from them.
 
+The game Workers enforce the same rule. A game Worker serves standalone create or join (a table or seat without a lobby ticket) only for local development, when `localRequest(req)` from `server.js` says the request came to `localhost`, `127.0.0.1` or `[::1]`. Everywhere else those routes answer 403 `{ error: "Play this game from the hub lobby." }`, and players are seated only through `/api/party/seat`. Resume, sockets for seats that already exist, and internal routes stay open.
+
 ## Local development
 
 `cd hub && npm install && npm run dev` starts the hub on :8787 and every enrolled game on its own port, connected through wrangler's dev registry. It writes the hub's `PARTY_SECRET` and each game's own derived key into their `.dev.vars`. `node scripts/e2e-local.mjs` then checks the lobby end to end (one Start, a rename reaching the lobby and leaderboard, switching games).

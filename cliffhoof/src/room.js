@@ -5,6 +5,7 @@ import {
   botOwes, botStep, handle, isBot, markDisconnected, newRoom, partyRoom, parseMessage, roomInfo, seatOf, viewFor,
 } from './room-logic.js';
 import { flushResults, partyCommit } from './party.js';
+import { localRequest } from '../../shared/party/server.js';
 
 const MAX_SOCKETS = 40;
 
@@ -63,7 +64,7 @@ export class Room extends DurableObject {
     if (this.ctx.getWebSockets().length >= MAX_SOCKETS) return new Response('Room is busy', { status: 503 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ token: null, hello: false });
+    server.serializeAttachment({ token: null, hello: false, local: localRequest(request) });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -75,7 +76,7 @@ export class Room extends DurableObject {
       const now = Date.now();
       const result = handle(this.room, msg, {
         token: attachment.token, now, connected: this.connected, skipAfterMs: this.skipAfterMs,
-        seed: crypto.getRandomValues(new Uint32Array(1))[0], nudgedAt: attachment.nudgedAt,
+        seed: crypto.getRandomValues(new Uint32Array(1))[0], nudgedAt: attachment.nudgedAt, lobbyOnly: !attachment.local,
       });
       if (result.welcome) {
         ws.serializeAttachment({ ...attachment, token: result.welcome.token, hello: true });

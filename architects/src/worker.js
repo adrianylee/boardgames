@@ -1,7 +1,7 @@
 // Room plumbing in the house pattern (catan/src/worker.js): one SQLite Durable Object per room, WebSocket play.
 // The rules engine is ./engine.js; ./table.js holds the seats, the shared log and the bots for one game.
 import { startTable, act, setAuto, autoDue, autoStep, seatFrame, waitingOn, pidOf, result } from './table.js';
-import { verify, seatRoom, trackResult, flushResults } from '../../shared/party/server.js';
+import { verify, seatRoom, trackResult, flushResults, localRequest } from '../../shared/party/server.js';
 import { MIN_SEATS, MAX_SEATS } from '../public/scenario.js';
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -23,6 +23,7 @@ export default {
         const ticket = await verify(env.PARTY_SECRET, (await req.json()).token);
         return env.ROOMS.get(env.ROOMS.idFromName(ticket.c)).fetch(new Request(`${url.origin}/api/${ticket.c}/party`, { method: 'POST', body: JSON.stringify(ticket) }));
       }
+      if (/^\/api\/(create|[A-Z]{4}\/join)$/.test(url.pathname) && !localRequest(req)) return json({ error: 'Play this game from the hub lobby.' }, 403);
       if (url.pathname === '/api/create' && req.method === 'POST') {
         for (let attempt = 0; attempt < 8; attempt++) {
           const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), (v) => String.fromCharCode(65 + (v % 26))).join('');

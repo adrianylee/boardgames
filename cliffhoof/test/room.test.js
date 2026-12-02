@@ -67,6 +67,12 @@ test('a token reclaims its seat and clears the away clock; a wrong token does no
   assert.deepEqual(handle(started, { t: 'hello', name: 'X', token: 'bogus' }, ctx(null)).welcome, { token: null, seat: null });
 });
 
+test('off localhost a stranger only watches a table no lobby opened, while a seated token still reclaims its seat', () => {
+  const { room, tokens } = lobby(['A']);
+  assert.deepEqual(handle(room, { t: 'hello', name: 'B', token: null }, ctx(null, { lobbyOnly: true })).welcome, { token: null, seat: null });
+  assert.deepEqual(handle(room, { t: 'hello', name: '', token: tokens[0] }, ctx(null, { lobbyOnly: true })).welcome, { token: tokens[0], seat: 0 });
+});
+
 test('only the host starts, and only with two or more players', () => {
   const one = lobby(['A']);
   assert.throws(() => handle(one.room, { t: 'start' }, ctx(one.tokens[0])), /at least 2/);

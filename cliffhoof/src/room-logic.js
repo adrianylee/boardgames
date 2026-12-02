@@ -132,7 +132,8 @@ function requireLeader(room, seat, ctx) {
 const gamePlayers = (seats) => seats.map(({ name, color }) => ({ name, color }));
 
 /**
- * Applies one validated client message. ctx: { token, now, connected(token), skipAfterMs, seed, nudgedAt? }.
+ * Applies one validated client message. ctx: { token, now, connected(token), skipAfterMs, seed, nudgedAt?, lobbyOnly? }.
+ * lobbyOnly (a socket from off localhost) lets a stranger watch a table that no lobby opened, never take a seat at it.
  * Returns { room, welcome?, left?, nudge? } where room is the next room, or null when nothing changed.
  */
 export function handle(room, msg, ctx) {
@@ -145,7 +146,7 @@ export function handle(room, msg, ctx) {
         next.seats[seat].disconnectedAt = null;
         return { room: next, welcome: { token: claimed, seat } };
       }
-      if (!room.party && room.phase === 'lobby' && room.seats.length < MAX_PLAYERS && msg.name.trim() !== '') {
+      if (!room.party && !ctx.lobbyOnly && room.phase === 'lobby' && room.seats.length < MAX_PLAYERS && msg.name.trim() !== '') {
         const name = cleanName(msg.name);
         const token = crypto.randomUUID();
         const used = new Set(room.seats.map((s) => s.color));

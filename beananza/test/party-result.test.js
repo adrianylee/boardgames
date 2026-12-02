@@ -42,7 +42,7 @@ test('a lobby ticket seats the roster, refuses ordinary joins and reports the fi
       }
       const e=rooms.get(code);await e.ctx.ready;return e.room.fetch(req);
     }})}};
-  const req=async(path,b,token)=>{const r=await worker.fetch(new Request('https://bean.example'+path,{method:b===undefined?'GET':'POST',headers:token?{Authorization:`Bearer ${token}`}:{},body:b===undefined?undefined:JSON.stringify(b)}),env);return {status:r.status,...await r.json()};};
+  const req=async(path,b,token)=>{const r=await worker.fetch(new Request('http://localhost:8787'+path,{method:b===undefined?'GET':'POST',headers:token?{Authorization:`Bearer ${token}`}:{},body:b===undefined?undefined:JSON.stringify(b)}),env);return {status:r.status,...await r.json()};};
   const roster=[{p:'u1',n:'Ann'},{p:'u2',n:'Bo'},{p:'u3',n:'Cy'}];
   const seat=async you=>req('/api/party/seat',{token:await sign('test-key',{c:'BEAN',m:'match-1',g:'beananza',a:false,r:roster,you,exp:Date.now()+60000})});
   const seats=[];for(const p of roster)seats.push(await seat(p.p));
