@@ -1,4 +1,5 @@
-// Renders the shelf from games.json and the Extras page from extras.json. To add a game, add an entry to games.json.
+// Renders the shelf from games.json and the Extras page from extras.json. The shelf keeps games.json order, which is the
+// order games were added: put a new game's entry at the end of games.json.
 // A card opens that game's page (#game/<id>), which party.js fills with the game, its rankings and, for a host, the lobby pick.
 const ARROW = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M6 4h6v6"/></svg>';
 const PEOPLE = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 14c0-2.6 2-4.2 4.5-4.2s4.5 1.6 4.5 4.2M10.5 3.3a2.3 2.3 0 0 1 0 4.5M12.5 9.9c1.3.6 2 2 2 4.1"/></svg>';

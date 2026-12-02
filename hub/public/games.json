@@ -152,21 +152,6 @@
     "cover": { "type": "image", "src": "bomb-busters.svg" }
   },
   {
-    "id": "pandemic",
-    "party": true,
-    "setup": true,
-    "options": [{"key":"difficulty","label":"Difficulty","type":"choice","default":"standard","help":"Epidemic cards shuffled into the player deck.","choices":[{"value":"introductory","label":"Introductory (4 epidemics)"},{"value":"standard","label":"Standard (5 epidemics)"},{"value":"heroic","label":"Heroic (6 epidemics)"}]},{"key":"roleMode","label":"Role selection","type":"choice","default":"random","choices":[{"value":"random","label":"Randomized"},{"value":"draft","label":"Draft pick"},{"value":"choose","label":"Choose roles"}]},{"key":"touchMove","label":"Touch move","type":"toggle","default":false}],
-    "name": "Pandemic",
-    "kind": "Cooperative",
-    "blurb": "Race around a spinning globe to cure four diseases before outbreaks overrun the world.",
-    "players": "2–4",
-    "time": "60 min",
-    "url": "https://pandemic.beancryptomogul.workers.dev/",
-    "bg": "#0a0f16",
-    "theme": "#0a0f16",
-    "cover": { "type": "image", "src": "covers/pandemic.webp" }
-  },
-  {
     "id": "spot-it",
     "scoreModes": { "time-trial": { "label": "Fastest", "agg": "min", "format": "duration" } },
     "party": true,
@@ -888,6 +873,21 @@
     "bg": "#0a1414",
     "theme": "#04070a",
     "cover": { "type": "image", "src": "covers/the-gang.webp" }
+  },
+  {
+    "id": "pandemic",
+    "party": true,
+    "setup": true,
+    "options": [{"key":"difficulty","label":"Difficulty","type":"choice","default":"standard","help":"Epidemic cards shuffled into the player deck.","choices":[{"value":"introductory","label":"Introductory (4 epidemics)"},{"value":"standard","label":"Standard (5 epidemics)"},{"value":"heroic","label":"Heroic (6 epidemics)"}]},{"key":"roleMode","label":"Role selection","type":"choice","default":"random","choices":[{"value":"random","label":"Randomized"},{"value":"draft","label":"Draft pick"},{"value":"choose","label":"Choose roles"}]},{"key":"touchMove","label":"Touch move","type":"toggle","default":false}],
+    "name": "Pandemic",
+    "kind": "Cooperative",
+    "blurb": "Race around a spinning globe to cure four diseases before outbreaks overrun the world.",
+    "players": "2–4",
+    "time": "60 min",
+    "url": "https://pandemic.beancryptomogul.workers.dev/",
+    "bg": "#0a0f16",
+    "theme": "#0a0f16",
+    "cover": { "type": "image", "src": "covers/pandemic.webp" }
   },
   {
     "id": "ink-atlas",
