@@ -9,6 +9,42 @@
     "cover": { "type": "image", "src": "covers/hanabi.webp" }
   },
   {
+    "id": "eternal-sevens",
+    "name": "Eternal Sevens",
+    "kind": "Card shedding",
+    "blurb": "Build suit rows from the sevens, race to empty your hand, or complete rows to claim stars.",
+    "url": "https://deckades.net/Sevens/",
+    "bg": "#171725",
+    "cover": { "type": "image", "src": "covers/eternal-sevens.webp" }
+  },
+  {
+    "id": "gachapon-trick",
+    "name": "Gachapon Trick",
+    "kind": "Trick-taking",
+    "blurb": "Win tricks to buy collectible toys, and watch your budget as you build sets.",
+    "url": "https://deckades.net/Gachapon/",
+    "bg": "#262140",
+    "cover": { "type": "image", "src": "covers/gachapon-trick.webp" }
+  },
+  {
+    "id": "tricktakers",
+    "name": "Tricktakers",
+    "kind": "Trick-taking",
+    "blurb": "Draft a character each round and play tricks toward a goal unique to that character.",
+    "url": "https://deckades.net/Tricktakers/",
+    "bg": "#262036",
+    "cover": { "type": "image", "src": "covers/tricktakers.webp" }
+  },
+  {
+    "id": "vegetable-stock",
+    "name": "Vegetable Stock",
+    "kind": "Card drafting",
+    "blurb": "Draft vegetables and watch the cards left behind drive prices up or crash the market.",
+    "url": "https://deckades.net/Veggie/",
+    "bg": "#213824",
+    "cover": { "type": "image", "src": "covers/vegetable-stock.webp" }
+  },
+  {
     "id": "carcassonne",
     "name": "Carcassonne",
     "kind": "Tile laying",
