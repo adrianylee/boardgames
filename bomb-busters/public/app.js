@@ -2,7 +2,7 @@
 const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let S = null, ws = null, seat = null, lastSeq = 0, first = true, retry = 0, retryT = 0, lastMsg = Date.now();
-let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, nudgeAt = 0, pickMission = null, resultShown = "", modalKind = "";
+let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, nudgeAt = 0, modalKind = "", lobbyCards = "";
 let sel = {}, eqMode = null, xtra = {};
 let swapIds = [], peekC = false, lastBot = null, lastBotDir = null;
 const ROBOT = '<svg viewBox="0 0 64 78" aria-hidden="true"><line x1="32" y1="11" x2="32" y2="3" stroke="#3b4252" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="4" r="3.6" fill="#ff5d5d"/><rect x="9" y="10" width="46" height="31" rx="13" fill="#e9eef7" stroke="#3b4252" stroke-width="3"/><rect x="15" y="16" width="34" height="19" rx="8" fill="#24324a"/><circle cx="28" cy="25" r="4" fill="#7ee0ff"/><circle cx="43" cy="25" r="4" fill="#7ee0ff"/><path d="M30 31q6 3 12 0" stroke="#7ee0ff" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 50l-8 5M49 50l8-5" stroke="#3b4252" stroke-width="3" stroke-linecap="round"/><rect x="15" y="43" width="34" height="21" rx="7" fill="#f2b632" stroke="#3b4252" stroke-width="3"/><circle cx="32" cy="53.5" r="4.2" fill="#fff" stroke="#3b4252" stroke-width="2"/><rect x="13" y="65" width="38" height="9" rx="4.5" fill="#3b4252"/><circle cx="22" cy="69.5" r="2.4" fill="#9aa3b5"/><circle cx="32" cy="69.5" r="2.4" fill="#9aa3b5"/><circle cx="42" cy="69.5" r="2.4" fill="#9aa3b5"/></svg>';
@@ -72,7 +72,7 @@ const findTile = (id) => { for (let pi = 0; pi < S.players.length; pi++) for (co
 const pend = () => S.pending;
 const myPending = () => S.phase !== "lobby" && pend() && pend().by === S.you;
 const myTurn = () => S.phase === "play" && !pend() && S.turn === S.you;
-const mySetup = () => S.phase === "setup" && S.queue?.[0] === S.you;
+const mySetup = () => S.phase === "setup" && S.queue?.includes(S.you);
 const isRedish = (t) => t.kind === "red" || (M().asRed != null && t.kind === "blue" && t.n === M().asRed);
 const need = () => (sel.tool === "double" ? 2 : sel.tool === "triple" ? 3 : sel.tool === "super" ? -1 : 1);
 const fmtV = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
@@ -103,15 +103,14 @@ function onState(next) {
   const cid = S.chat?.at(-1)?.id ?? 0;
   if (!first && cid > lastChat && S.chat.at(-1).p !== S.you) sfx("chat");
   lastChat = cid;
-  const leftNow = S.maxMistakes - S.mistakes;
-  setTension(S.phase === "play" ? Math.max(0, 4 - leftNow) : 0);
+  setTension(S.phase === "play" ? Math.max(0, S.mistakes - (C().dialStart ?? 0)) : null);
+  if (S.phase === "lobby" && prev && prev.phase !== "lobby") closeModal();
   render();
   const evs = S.events.filter((e) => e.seq > lastSeq);
   lastSeq = S.seq;
   if (!first) animate(evs, prev);
   if (!first && prev) {
-    if (prev.phase !== "setup" && S.phase === "setup") flashBig("Setup: place info tokens", mySetup() ? `${setupHead()} ${setupText()}` : `${who(S.queue?.[0])} goes first, then everyone in turn. ${setupHead()} Do not say anything about your wires!`);
-    else if (S.phase === "setup" && prev.queue?.[0] !== S.queue?.[0] && mySetup()) flashBig("Your turn: info token", `${setupHead()} ${setupText()}`);
+    if (prev.phase !== "setup" && mySetup()) flashBig("Setup: place info tokens", `${setupHead()} ${setupText()}`);
   }
   first = false;
   syncModal();
@@ -141,12 +140,11 @@ function animate(evs, prev) {
       case "walkieAsk": if (e.to === S.you) setTimeout(() => { sfx("alarm"); toast(`${who(e.by)} wants to swap a wire — choose one of yours to give.`); }, at); break;
       case "accuse": setTimeout(() => toast(e.right ? `${who(e.by)} unmasked the weakest link!` : `${who(e.by)} guessed wrong.`, e.right ? "good" : "bad"), at); break;
       case "spoke": setTimeout(() => toast(`${who(e.by)} said a number! The dial advances.`, "bad"), at); break;
-      case "mission": setTimeout(() => { sfx("arm"); resultShown = ""; if (modalKind === "result") closeModal(); syncModal(); }, at); break;
+      case "mission": setTimeout(() => { sfx("arm"); syncModal(); }, at); break;
     }
   }
   const was = prev && prev.phase === "play" && !prev.pending && prev.turn === prev.you;
   if (myTurn() && !was) sfx("fuse", delay + 150);
-  if ((S.phase === "won" || S.phase === "lost") && resultShown !== S.seq + S.phase) setTimeout(() => { resultShown = S.seq + S.phase; openModal(resultHTML(), "result"); }, delay + 400);
 }
 const radarText = (r) => `General Radar · ${valText(r.v)}: ` + r.has.map((h, i) => `${pname(i)} ${h ? "✔" : "✘"}`).join(" · ");
 const tileEl = (id) => document.querySelector(`.w[data-id="${id}"]`);
@@ -163,17 +161,18 @@ function render() {
   if (S.phase === "lobby") { show("lobby"); renderLobby(); return; }
   show("game");
   $("#roomTag").textContent = `Room ${S.code} · ${S.players.length} experts`;
-  renderBoard(); renderMates(); renderHand(); renderNow(); renderActions(); renderLog(); renderChat(); renderGuide();
+  renderBoard(); renderMates(); renderHand(); renderNow(); renderActions(); renderTurnOrder(); renderLog(); renderChat(); renderGuide();
+  $("#abandonCard").hidden = !S.isHost || !["pick", "setup", "play"].includes(S.phase);
 }
-function missionCards(selN, clickable) {
+function missionCards() {
   const groups = {};
   for (const m of S.missions) (groups[m.level] ??= []).push(m);
   return Object.entries(groups).map(([lvl, list]) => `<div class="mgroup"><h4>${esc(lvl)}</h4><div class="mgrid">${list.map((m) => {
     const rec = S.record[m.n], off = !!m.unavailable || (m.min && S.players.length < m.min);
     const r = m.red?.[1] ? `<span class="rq r">${m.red[0] === m.red[1] ? m.red[0] : `${m.red[0]}/${m.red[1]}`} red</span>` : "";
     const y = m.yel === "players" ? `<span class="rq y">1 yellow each</span>` : m.yel?.[1] ? `<span class="rq y">${m.yel[0] === m.yel[1] ? m.yel[0] : `${m.yel[0]}/${m.yel[1]}`} yellow</span>` : "";
-    const wish = S.players.filter((p) => p.wish === m.n); void clickable;
-    return `<button class="mcard ${m.n === selN ? "sel" : ""} ${off ? "off" : ""} ${wish.length ? "wished" : ""}" data-mission="${m.n}" ${!m.unavailable ? "" : "disabled"} title="${esc(m.unavailable || (m.min && S.players.length < m.min ? `Needs ${m.min}+ experts` : m.brief || ""))}"><i>${m.n}</i>${wish.length ? `<span class="wishers">${wish.map((p) => `<em style="--c:${p.color}" title="${esc(p.name)} would like this mission">${esc(p.name.slice(0, 1).toUpperCase())}</em>`).join("")}</span>` : ""}<b>${esc(m.name)}</b><p>${esc(m.unavailable || m.brief || "")}</p>
+    const wish = S.players.filter((p) => p.wish === m.n);
+    return `<button class="mcard ${off ? "off" : ""} ${wish.length ? "wished" : ""}" data-mission="${m.n}" aria-pressed="false" ${!m.unavailable ? "" : "disabled"} title="${esc(m.unavailable || (m.min && S.players.length < m.min ? `Needs ${m.min}+ experts` : m.brief || ""))}"><span class="mcard-top"><i>${m.n}</i>${wish.length ? `<span class="wishers">${wish.map((p) => `<em style="--c:${p.color}" title="${esc(p.name)} would like this mission">${esc(p.name.slice(0, 1).toUpperCase())}</em>`).join("")}</span>` : ""}</span><b>${esc(m.name)}</b><p>${esc(m.unavailable || m.brief || "")}</p>
       <span class="reqs-mini">${r}${y}${m.eq ? "<span>+ equipment</span>" : ""}${m.provisional ? '<span class="prov">provisional</span>' : ""}</span>
       ${rec ? `<span class="rec">${rec.won ? `<span class="w">${rec.won}✔</span> ` : ""}${rec.lost ? `<span class="l">${rec.lost}✘</span>` : ""}</span>` : ""}</button>`;
   }).join("")}</div></div>`).join("");
@@ -183,7 +182,26 @@ function renderLobby() {
   $("#shareLink").value = `${location.origin}/?room=${S.code}`;
   $("#lobbyPlayers").innerHTML = S.players.map((p, i) => `<li style="--c:${p.color}" class="${p.online ? "" : "off"}">${avatarHTML(p)}${esc(p.name)}${i === S.you ? " <em>(you)</em>" : ""}${p.host ? '<span class="tag">Host</span>' : ""}${p.wish ? `<span class="tag wish">wants #${p.wish}</span>` : ""}</li>`).join("")
     + Array.from({ length: 5 - S.players.length }, () => '<li class="empty">Open seat</li>').join("");
-  $("#missions").innerHTML = missionCards(S.mission, S.isHost);
+  const list = $("#missions"), cards = missionCards();
+  if (cards !== lobbyCards) {
+    const scrollTop = list.scrollTop, focused = list.contains(document.activeElement) && document.activeElement.dataset.mission;
+    list.innerHTML = lobbyCards = cards;
+    if (focused) list.querySelector(`[data-mission="${focused}"]`)?.focus({ preventScroll: true });
+    list.scrollTop = scrollTop;
+  }
+  const previous = list.querySelector(".mcard.sel"), selected = list.querySelector(`[data-mission="${S.mission}"]`);
+  if (previous !== selected) {
+    previous?.classList.remove("sel");
+    previous?.setAttribute("aria-pressed", "false");
+    selected?.classList.add("sel");
+    selected?.setAttribute("aria-pressed", "true");
+  }
+  const result = $("#lobbyResult");
+  result.hidden = !S.result;
+  if (S.result) {
+    const outcome = S.result.won ? "complete" : S.result.why === "abandoned" ? "abandoned" : "failed";
+    result.textContent = `Mission ${S.result.mission} ${outcome}. ${S.mistakes} of ${S.maxMistakes} mistakes used.`;
+  }
   renderOpts();
   $("#startBtn").hidden = !S.isHost; $("#startBtn").disabled = S.players.length < 2;
   $("#lobbyNote").textContent = S.isHost ? (S.players.length < 2 ? "Bomb Busters needs 2 to 5 experts. Share the invite." : `Mission ${S.mission} selected. Start when everyone is here.`) : "Waiting for the host to start. Click a mission to suggest it: your pick shows next to your name and on the card.";
@@ -207,14 +225,14 @@ function missionWidgets() {
   if (m.carry != null) out.push(`<div class="mw"><small>Oxygen carried</small><b class="big">${m.carry}</b><em>reserve ${m.reserve}</em></div>`);
   if (m.reserve != null && m.carry == null) out.push(`<div class="mw"><small>Oxygen reserve</small><b class="big">${m.reserve}</b></div>`);
   if (m.visible !== undefined && ["captain", "rotate", "paired"].includes(c.constraints)) out.push(`<div class="mw wide"><small>Active constraint${m.cdeck != null ? ` · ${m.cdeck} in deck` : ""}</small>${m.visible ? constraintCard(m.visible) : "<em>none yet</em>"}</div>`);
-  if (m.pairs) out.push(`<div class="mw wide"><small>Number → constraint</small><div class="row tiny">${Object.entries(m.pairs).map(([v, l]) => `<span class="pair" title="${esc(S.constraintsInfo[l])}">${v}<b>${l}</b></span>`).join("")}</div></div>`);
+  if (m.pairs) out.push(`<div class="mw wide"><small>Number → constraint</small><div class="row tiny">${Object.entries(m.pairs).map(([v, l]) => `<span class="pair" tabindex="0" data-constraint="${l}" aria-label="${v}, constraint ${l}. ${esc(S.constraintsInfo[l])}">${v}<b>${l}</b></span>`).join("")}</div></div>`);
   if (m.ch) out.push(`<div class="mw wide"><small>Doctor Nope's challenges · each moves the dial back 1</small>${m.ch.map((id) => `<div class="chal"><b>${id}</b> ${esc(S.challengesInfo[id])}${id === 8 ? ` ${m.ch8.map((v) => numCard(v)).join(" ")}` : ""}</div>`).join("") || "<em>all done!</em>"}</div>`);
   if (m.roulette) out.push(`<div class="mw"><small>Finish one: dial back 1</small><div class="row">${m.roulette.map((v) => numCard(v, "hot")).join("")}</div></div>`);
   if (c.constraints === "weakest") out.push(`<div class="mw"><small>The weakest link</small>${m.revealed ? `<b>${who(m.weakest ?? 0)} — found!</b>` : m.weakest === S.you ? "<b>It's you. Shh.</b>" : "<b>Unknown</b>"}</div>`);
   if (c.guessing) out.push(`<div class="mw"><small>Number deck</small><b class="big">${m.deck ?? 0}</b>${m.guess ? `<em>${who(m.guess.from)} hid a card${m.guess.v != null ? ` (${m.guess.v})` : ""}</em>` : ""}</div>`);
   return out.join("");
 }
-const constraintCard = (L, cls = "") => `<span class="ccard ${cls}" title="${esc(S.constraintsInfo[L] ?? "")}"><b>${L}</b><span>${esc(S.constraintsInfo[L] ?? "")}</span></span>`;
+const constraintCard = (L, cls = "") => `<span class="ccard ${cls}" ${cls === "big" ? "" : `tabindex="0" data-constraint="${L}" aria-label="Constraint ${L}. ${esc(S.constraintsInfo[L] ?? "")}"`}><b>${L}</b><span>${esc(S.constraintsInfo[L] ?? "")}</span></span>`;
 function renderBoard() {
   const m = mission(), c = C(), left = S.maxMistakes - S.mistakes;
   const red = c.red?.[1] ? `<span class="req"><i class="rw red"></i><b>${c.red[0] === c.red[1] ? c.red[0] : `${c.red[0]} of ${c.red[1]}`}</b> red</span>` : "";
@@ -225,7 +243,7 @@ function renderBoard() {
     const n = k + 1, inPlay = n >= lo && n <= hi, cuts = allTiles().filter((t) => t.cut && t.kind === "blue" && t.n === n).length;
     const mkh = (x) => `<i class="mk ${x.sure ? "" : "maybe"} ${x.kind === "red" ? "r" : "y"}" title="${x.sure ? "A" : "Possibly a"} ${x.kind} wire worth ${fmtV(x.v)}${x.sure ? "" : " (not certain)"}">${fmtV(x.v)}${x.sure ? "" : "<u>?</u>"}</i>`;
     const reds = S.markers.filter((x) => Math.floor(x.v) === n && x.kind === "red").map(mkh).join(""), yels = S.markers.filter((x) => Math.floor(x.v) === n && x.kind !== "red").map(mkh).join("");
-    return `<span class="tcol"><span class="mks top">${reds}</span><span class="n ${inPlay ? "" : "off"} ${S.validated.includes(n) ? "done" : ""}" data-n="${n}">${n}${inPlay && !c.blackest ? `<span class="cnt">${cuts}/4</span>` : ""}</span><span class="mks bot">${yels}</span></span>`;
+    return `<span class="tcol"><span class="mks top">${reds}</span><span class="n ${inPlay ? "" : "off"} ${S.validated.includes(n) ? "done" : ""}" data-n="${n}">${n}${inPlay && !c.blackest ? `<span class="cnt">${cuts}/4</span>` : ""}</span><span class="mks below">${yels}</span></span>`;
   }).join("");
   const equip = S.equipment.length ? S.equipment.map((e) => {
     if (e.state === "hidden") return `<button class="eq hidden" disabled><i>?</i><b>Face down</b><small>flips when a number is finished</small></button>`;
@@ -259,7 +277,8 @@ function tileHTML(t, pi, mine) {
     sel.mine === t.id || sel.second === t.id || eqMode?.picks?.includes(t.id) ? "sel" : "", sel.targets.includes(t.id) ? "target" : "", clickable(t, pi) ? "can" : "", t.flip ? "flip" : "", t.x ? "xw" : ""].join(" ");
   const face = shown ? (t.kind === "blue" ? `<b>${t.n}</b>` : `<i class='core'></i><small class="dec">${fmtV(t.v)}</small>`) : "";
   const badges = `${t.x ? '<span class="badge x" title="X wire: not in order">X</span>' : ""}${t.flip ? `<span class="badge fl" title="${mine ? "Flipped: only your teammates can see it" : "Flipped toward you: its owner cannot see it"}">↻</span>` : ""}${t.trip && mine ? '<span class="badge tr" title="Your tripwire">T</span>' : ""}`;
-  return `<button class="${cls}" data-id="${t.id}" data-p="${pi}" ${clickable(t, pi) ? "" : 'tabindex="-1"'} aria-label="${shown ? valText(v) : "hidden"} wire${t.cut ? ", cut" : ""}">${face}${tags}${lbl}${badges}</button>`;
+  const label = t.kind === "yellow" ? `yellow ${fmtV(t.v)}` : shown ? valText(v) : "hidden";
+  return `<button class="${cls}" data-id="${t.id}" data-p="${pi}" ${clickable(t, pi) ? "" : 'tabindex="-1"'} aria-label="${label} wire${t.cut ? ", cut" : ""}">${face}${tags}${lbl}${badges}</button>`;
 }
 function clickable(t, pi) {
   if (t.cut) return !!eqMode && (eqMode.id === "1" || eqMode.id === "12" || eqMode.id === "SL") && pi === S.you;
@@ -277,7 +296,7 @@ function clickable(t, pi) {
   if (pi === S.you) return !(t.kind && isRedish(t));
   return true;
 }
-const standsHTML = (p, pi, mine) => `<div class="stands" data-scroll>${p.stands.map((st) => `<div class="stand">${st.map((t) => tileHTML(t, pi, mine)).join("")}</div>`).join("")}</div>`;
+const standsHTML = (p, pi, mine) => `<div class="stands ${S.players.length === 2 && p.stands.length === 2 ? "stacked" : ""}" data-scroll>${p.stands.map((st) => `<div class="stand">${st.map((t) => tileHTML(t, pi, mine)).join("")}</div>`).join("")}</div>`;
 function charBadge(p) {
   if (!p.char) return `<span class="charbadge none" title="No personal equipment">—</span>`;
   if (p.char === "hidden") return `<span class="charbadge none" title="Characters are face down">?</span>`;
@@ -297,12 +316,12 @@ function renderMates() {
   const n = S.players.length, order = Array.from({ length: n - 1 }, (_, k) => (S.you + 1 + k) % n).filter((i) => i >= 0);
   const scroll = keepScroll("#mates");
   $("#mates").innerHTML = order.map((i) => {
-    const p = S.players[i], turn = (S.phase === "play" && !pend() && S.turn === i) || (pend()?.by === i) || (S.phase === "setup" && S.queue?.[0] === i);
+    const p = S.players[i], turn = (S.phase === "play" && !pend() && S.turn === i) || (pend()?.by === i) || (S.phase === "setup" && S.queue?.includes(i));
     const radar = S.radar ? `<span class="radar ${S.radar.has[i] ? "yes" : "no"}" title="General radar: ${valText(S.radar.v)}">${valText(S.radar.v)} ${S.radar.has[i] ? "✔" : "✘"}</span>` : "";
-    const role = [i === S.captain ? "Captain" : "", M().rookie === i ? "Rookie" : "", M().rhett === i ? "Rhett Herrings" : ""].filter(Boolean).map((r) => `<span class="flag">${r}</span>`).join("");
+    const role = [p.host ? "Host" : "", i === S.captain ? "Captain" : "", M().rookie === i ? "Rookie" : "", M().rhett === i ? "Rhett Herrings" : ""].filter(Boolean).map((r) => `<span class="flag">${r}</span>`).join(" ");
     return `<div class="mate ${turn ? "turn" : ""} ${p.online ? "" : "off"} ${p.left ? "" : "empty"}" style="--c:${p.color}">${avatarHTML(p)}
       <div class="mh"><b>${esc(p.name)}</b><small>${p.left} wire${p.left === 1 ? "" : "s"} left${radar}</small>${role}</div>
-      ${standsHTML(p, i, false)}${cline(p)}${charBadge(p)}${sideHTML(p)}</div>`;
+      ${standsHTML(p, i, false)}${charBadge(p)}${cline(p)}${sideHTML(p)}</div>`;
   }).join("");
   scroll();
 }
@@ -314,7 +333,7 @@ function renderHand() {
   const useOn = ch?.tool && sel.src === "char";
   const btn = !ch ? "" : ch.tool ? `<button class="use ${useOn ? "on" : ""}" type="button" data-tool="${ch.tool}" data-src="char" ${canUse && myTurn() ? "" : "disabled"}>${p.charUsed ? "Used this mission" : useOn ? "On — point at the wires" : "Use on this cut"}</button>`
     : `<button class="use" type="button" data-charuse="${ch.use}" ${canUse ? "" : "disabled"}>${p.charUsed ? "Used this mission" : "Use now"}</button>`;
-  const roles = [S.captain === S.you ? "Captain" : "", M().rookie === S.you ? "the rookie" : "", M().rhett === S.you ? "Rhett Herrings (your tokens lie)" : ""].filter(Boolean).join(" · ");
+  const roles = [p.host ? "Host" : "", S.captain === S.you ? "Captain" : "", M().rookie === S.you ? "the rookie" : "", M().rhett === S.you ? "Rhett Herrings (your tokens lie)" : ""].filter(Boolean).join(" · ");
   $("#handrow").innerHTML = `<section class="hand"><div class="hand-h">${avatarHTML(p)}<b>Your stand${p.stands.length > 1 ? "s" : ""}</b><span>${roles ? roles + " · " : ""}only you can see these${p.stands.length > 1 ? " · your two stands form one hand" : ""}</span></div>
     <div class="mine">${standsHTML(p, S.you, true)}</div>${cline(p)}${sideHTML(p)}${p.hand?.length ? `<div class="mside"><small>Your number cards</small>${p.hand.map((v) => numCard(v)).join("")}</div>` : ""}</section>
     <aside class="charcard ${p.charUsed ? "used" : ""} ${ch ? "" : "nochar"}" aria-label="Your character"><small>Your ability</small>${ch ? `<div class="char-art">${charArt(p.char)}<span class="x2">${ch.mark}</span></div><b>${esc(ch.name)}</b><p>${esc(ch.text)}</p>${btn}` : `<p>${p.char === "hidden" ? "Characters are face down." : "No personal equipment this mission."}</p>`}</aside>`;
@@ -326,14 +345,41 @@ function keepScroll(root) {
 }
 const BELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>';
 function waitingIdx() { if (pend()) return pend().type === "volunteer" ? S.captain : pend().by; if (S.phase === "setup") return S.queue?.[0]; if (S.phase === "play") return S.turn; return -1; }
+function renderTurnOrder() {
+  const el = $("#turnOrder"), c = C(), pd = pend(), current = S.turn;
+  el.hidden = !["pick", "setup", "play"].includes(S.phase);
+  if (el.hidden) return;
+  if (S.phase === "setup") {
+    const seats = S.players.map((p, i) => `<li style="--c:${p.color}">${pname(i)} <span>${S.queue.includes(i) ? "Placing tokens" : "Ready"}</span></li>`);
+    el.innerHTML = `<small>Setup progress</small><ul>${seats.join("")}</ul>`;
+    return;
+  }
+
+  let order = [], note = "", label = "Turn order";
+  if (S.phase === "pick") {
+    label = "Setup order";
+    order = S.queue?.length ? S.queue : pd?.by == null ? [] : [pd.by];
+  } else if (c.freeOrder || c.volunteers || c.bat || c.sir) {
+    if (pd?.type === "designate") note = `${pname(pd.by)} chooses who plays next.`;
+    else if (pd?.type === "volunteer" || current == null) note = "Waiting for a player to volunteer.";
+    else order = [current];
+  } else {
+    order = S.players.map((_, k) => (current + k) % S.players.length)
+      .filter((i) => i === current || S.players[i].left > 0);
+    if (pd && pd.by !== current && S.players[pd.by]) note = `Waiting for ${pname(pd.by)} before play continues.`;
+  }
+
+  const seats = order.map((i, k) => `<li style="--c:${S.players[i].color}" ${k === 0 ? 'aria-current="step"' : ""}>${pname(i)}${k === 0 ? ' <span>Now</span>' : k === 1 ? ' <span>Next</span>' : ""}</li>`);
+  el.innerHTML = `<small>${label}</small>${seats.length ? `<ol>${seats.join("")}</ol>` : ""}${note ? `<p>${note}</p>` : ""}`;
+}
 function renderNow() {
   let title = "", head = "", text = "";
   const c = C(), m = M(), pd = pend();
   if (S.phase === "pick") { title = "Mission setup"; head = myPending() ? "Your choice." : `${who(pd?.by)} is choosing…`; text = "Starting with the captain, everyone makes their choice."; }
   else if (S.phase === "setup") {
     title = "Setup · info tokens";
-    head = mySetup() ? setupHead() : `${who(S.queue?.[0])} is placing info tokens.`;
-    text = mySetup() ? setupText() : "Starting with the captain, each expert places their setup tokens.";
+    head = mySetup() ? setupHead() : "Your setup is ready.";
+    text = mySetup() ? setupText() : "Play starts when everyone finishes placing their tokens.";
   } else if (S.phase === "play") {
     if (pd) { title = "Waiting"; head = pendingHead(pd); text = myPending() ? "" : "Hang on for their choice."; }
     else if (c.freeOrder && S.turn == null) { title = "Open floor"; head = "Anyone can take the next turn — press Snip!"; text = m.lastActor != null && S.players.length > 2 ? `${who(m.lastActor)} just played and must wait one turn.` : ""; }
@@ -345,7 +391,7 @@ function renderNow() {
       else if (!sel.mine) { head = "Pick one of your wires, then point at a teammate's wire."; text = "Or choose a solo cut below if you hold every remaining copy of a value."; }
       else { const t = findTile(sel.mine)?.t; const v = t.flip ? sel.value : valOf(t); head = v == null ? "Name the value of your flipped wire." : `You're cutting ${valText(v)}${sel.second ? ` or ${valText(valOf(findTile(sel.second).t))}` : ""}.`; text = sel.tool === "super" ? "Click any wire in a teammate's stand to point at the whole stand." : `Point at ${need()} of a teammate's wire${need() > 1 ? "s" : ""}.`; }
     } else { title = "Waiting"; head = `${who(S.turn)} is taking a turn.`; text = c.noSpeak ? "No numbers in chat this mission!" : "No talking about the wires in your hand!"; }
-  } else { title = S.phase === "won" ? "Mission complete" : "Mission failed"; head = S.phase === "won" ? "The bomb is defused." : S.result?.why === "abandoned" ? "The mission was abandoned." : "The bomb exploded."; text = (S.phase === "lost" ? "Every stand is now revealed. " : "") + (S.isHost ? "Choose the next mission." : "Waiting for the host."); }
+  } else { title = S.phase === "won" ? "Mission complete" : "Mission failed"; head = S.phase === "won" ? "The bomb is defused." : S.result?.why === "abandoned" ? "The mission was abandoned." : "The bomb exploded."; text = "Returning everyone to the lobby…"; }
   $("#nowTitle").textContent = title; $("#nowHead").innerHTML = head; $("#nowText").innerHTML = text;
   $("#now").classList.toggle("pulse", myTurn() || mySetup() || myPending());
   const w = waitingIdx(), el = $("#nudge");
@@ -388,12 +434,11 @@ const specialName = (k) => ({ reds: "Cut the 3 red wires", yellows: "Cut the 3 y
 function renderActions() {
   const el = $("#actionCard"), c = C(), m = M();
   el.hidden = false;
-  if (S.phase === "won" || S.phase === "lost") { el.innerHTML = `<button class="act go" data-act="results"><b>Mission report</b><small>${S.isHost ? "pick the next mission" : "see how it went"}</small></button>`; return; }
-  const host = S.isHost && ["pick", "setup", "play"].includes(S.phase) ? `<button class="act danger" data-act="abandon"><b>Abandon mission</b><small>counts as a failure</small></button>` : "";
+  if (S.phase === "won" || S.phase === "lost") { el.innerHTML = ""; el.hidden = true; return; }
   const any = anyTimeButtons();
-  if (pend()?.type === "volunteer" && S.you >= 0 && me().left) { el.innerHTML = `<div class="acts"><button class="act go big" data-act="snip"><b>Snip!</b><small>I'll cut the ${pend().v}s</small></button>${S.captain === S.you ? `<button class="act" data-act="openDesignate"><b>Choose someone</b><small>nobody volunteered</small></button>` : ""}</div>${host}`; return; }
-  if (S.phase === "play" && c.freeOrder && S.turn == null && !pend()) { el.innerHTML = `<div class="acts"><button class="act go big" data-act="snip" ${me().left && !(S.players.length > 2 && m.lastActor === S.you) ? "" : "disabled"}><b>Snip!</b><small>take the next turn</small></button>${any}</div>${host}`; return; }
-  if (!myTurn()) { el.innerHTML = (any ? `<div class="acts">${any}</div>` : "") + host; el.hidden = !el.innerHTML; return; }
+  if (pend()?.type === "volunteer" && S.you >= 0 && me().left) { el.innerHTML = `<div class="acts"><button class="act go big" data-act="snip"><b>Snip!</b><small>I'll cut the ${pend().v}s</small></button>${S.captain === S.you ? `<button class="act" data-act="openDesignate"><b>Choose someone</b><small>nobody volunteered</small></button>` : ""}</div>`; return; }
+  if (S.phase === "play" && c.freeOrder && S.turn == null && !pend()) { el.innerHTML = `<div class="acts"><button class="act go big" data-act="snip" ${me().left && !(S.players.length > 2 && m.lastActor === S.you) ? "" : "disabled"}><b>Snip!</b><small>take the next turn</small></button>${any}</div>`; return; }
+  if (!myTurn()) { el.innerHTML = any ? `<div class="acts">${any}</div>` : ""; el.hidden = !any; return; }
   if (eqMode) { el.innerHTML = `<div class="acts">${(eqMode.id === "2" || eqMode.id === "walkie") && eqMode.picks.length ? `<small>Swap with…</small><div class="btnrow">${S.players.map((p, i) => (i === S.you || !p.left ? "" : `<button class="btn" data-walkieto="${i}" style="border-left:6px solid ${p.color}">${esc(p.name)}</button>`)).join("")}</div>` : ""}<button class="act" data-act="cancelEq"><b>Cancel</b><small>keep it for later</small></button></div>`; return; }
   if (sel.special) { el.innerHTML = `<div class="acts"><button class="act go" data-act="doSpecial" ${sel.targets.length === sel.special.n ? "" : "disabled"}><b>${specialName(sel.special.kind)}</b><small>${sel.targets.length}/${sel.special.n} wires chosen</small></button><button class="act" data-act="cancelSpecial"><b>Cancel</b></button></div>`; return; }
   const force = m.force;
@@ -431,7 +476,7 @@ function renderActions() {
     ${force && c.volunteers ? `<button class="act" data-act="decline"><b>Back out</b><small>the dial advances</small></button>` : ""}
     ${any}
     <button class="act subtle" data-act="skip"><b>Pass</b><small>${c.calc ? "dial +1" : "only if you cannot play"}</small></button>
-    </div>${host}`;
+    </div>`;
 }
 function turnExtrasNote() {
   const c = C(), m = M();
@@ -574,19 +619,10 @@ function pendingModal(pd) {
   }
   return "";
 }
-function resultHTML() {
-  const won = S.phase === "won", m = mission();
-  pickMission ??= won ? Math.min(65, S.mission + 1) : S.mission;
-  return `<div class="${won ? "result-won" : "result-lost"}"><h2>${won ? "Mission complete!" : S.result?.why === "abandoned" ? "Mission abandoned" : "BOOM — mission failed"}</h2>
-    <p class="sub">Mission ${m.n} · ${esc(m.name)} · ${S.mistakes} of ${S.maxMistakes} mistakes used.${!won ? " Every stand is revealed on the board." : ""}</p>
-    <h3>Next mission</h3><div class="missions">${missionCards(pickMission, S.isHost)}</div>
-    <p class="sub">The captain passes to the left for the next mission.</p>
-    <div class="modal-foot">${S.isHost ? `<button class="btn primary" data-act="next">Start mission ${pickMission}</button>` : '<p class="sub">Waiting for the host…</p>'}<button class="btn" data-act="closeModal">View the board</button></div></div>`;
-}
 function rulesHTML() {
   return `<h2>How to play</h2><div class="rules">
     <p><b>Goal.</b> Work together to cut every wire. The bomb explodes if anyone points at a red wire, or if the detonator dial reaches the skull.</p>
-    <p><b>Setup.</b> Starting with the captain, everyone places an info token (the mission may change how).</p>
+    <p><b>Setup.</b> Everyone can place their info token at the same time. Play starts when all required tokens are placed.</p>
     <p><b>On your turn</b> do one thing:</p><ul>
     <li><b>Dual cut</b> — pick a value in your hand, point at a teammate's wire and ask "is this a 7?" If yes, both wires are cut. If not, the dial ticks and they get an info token. If it was red, the bomb explodes.</li>
     <li><b>Solo cut</b> — if every remaining wire of a value is in your hand (the last 2, or all 4), cut them.</li>
@@ -663,8 +699,7 @@ document.addEventListener("click", (e) => {
   const ccut = e.target.closest("[data-choosecut]"); if (ccut) { send({ type: "chooseCut", id: ccut.dataset.choosecut }); closeModal(); return; }
   const eqs = e.target.closest("[data-equipset]"); if (eqs && !eqs.disabled) { send({ type: "opts", equip: eqs.dataset.equipset }); return; }
   const mc = e.target.closest("[data-mission]");
-  if (mc && !mc.disabled && !S.isHost) { send({ type: "wish", n: Number(mc.dataset.mission) }); return; }
-  if (mc && !mc.disabled) { const n = Number(mc.dataset.mission); if (S.phase === "lobby") send({ type: "mission", n }); else { pickMission = n; openModal(resultHTML(), "result"); } return; }
+  if (mc && !mc.disabled) { send({ type: S.isHost ? "mission" : "wish", n: Number(mc.dataset.mission) }); return; }
   const eq = e.target.closest("[data-eq]"); if (eq && !eq.disabled) return onEquip(eq.dataset.eq);
   const tool = e.target.closest("[data-tool]"); if (tool && !tool.disabled) return onTool(tool.dataset.tool, tool.dataset.src);
   const cu = e.target.closest("[data-charuse]"); if (cu && !cu.disabled) {
@@ -713,8 +748,6 @@ document.addEventListener("click", (e) => {
   else if (a === "toggleFace") { xtra.face = !xtra.face; render(); }
   else if (a === "openDesignate") openModal(pendingModal({ type: "designate", v: pend().v }), "pending");
   else if (a === "openAccuse") openModal(`<h2>Accuse the weakest link</h2><p>Who is it, and what is their constraint? Wrong guesses advance the dial.</p>${S.players.map((p, i) => (i === S.you ? "" : `<div class="accrow"><b style="color:${p.color}">${esc(p.name)}</b>${["A", "B", "C", "D", "E"].map((L) => `<button class="chip" data-accuse="${i}:${L}" title="${esc(S.constraintsInfo[L])}">${L}</button>`).join("")}</div>`)).join("")}<div class="modal-foot"><button class="btn" data-act="closeModal">Cancel</button></div>`, "accuse");
-  else if (a === "results") openModal(resultHTML(), "result");
-  else if (a === "next") { send({ type: "mission", n: pickMission }); send({ type: "start" }); pickMission = null; closeModal(); }
   else if (a === "closeModal") closeModal();
   else if (a === "retake") { closeModal(); connect(); }
   else if (a === "abandon") { if (confirm("Abandon this mission? It counts as a failure.")) send({ type: "abandon" }); }
@@ -797,11 +830,18 @@ function flashBig(title, text) {
   const f = document.createElement("div"); f.className = "flashbig"; f.innerHTML = `<b>${title}</b><span>${text}</span>`;
   document.body.append(f); sfx("arm"); setTimeout(() => f.remove(), 3900);
 }
-function tipEl() { let t = $("#eqtip"); if (!t) { t = document.createElement("div"); t.id = "eqtip"; t.hidden = true; document.body.append(t); } return t; }
-document.addEventListener("mouseover", (e) => {
-  const el = e.target.closest?.("[data-eqtip],[data-chartip]"), tip = tipEl();
+function positionTip(tip, x, below, above) {
+  tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, x)) + "px";
+  tip.style.top = Math.max(8, below + tip.offsetHeight > innerHeight - 8 ? above - tip.offsetHeight : below) + "px";
+}
+function showTip(e) {
+  const tip = $("#eqtip");
+  const el = e.target.closest?.("[data-eqtip],[data-chartip],[data-constraint]");
   if (!el || !S) { tip.hidden = true; return; }
-  if (el.dataset.eqtip) {
+  if (el.dataset.constraint) {
+    const letter = el.dataset.constraint;
+    tip.innerHTML = `<b>Constraint ${esc(letter)}</b><p>${esc(S.constraintsInfo[letter])}</p>`;
+  } else if (el.dataset.eqtip) {
     const info = S.equipmentInfo[el.dataset.eqtip]; if (!info) { tip.hidden = true; return; }
     const unlock = info.unlock === "Y" ? `Unlocks after ${info.need} yellow wires are cut` : info.need === 4 ? `Unlocks when all four ${info.unlock}s are cut` : `Unlocks when two ${info.unlock}s are cut`;
     const when = { any: "Use at any time", turn: "Use on your turn", start: "Use at the start of your turn", instant: "Takes effect as soon as it unlocks" }[info.when] ?? "";
@@ -811,8 +851,14 @@ document.addEventListener("mouseover", (e) => {
     tip.innerHTML = `<b>${esc(ch.name)}</b><small>Personal ability · once per mission</small><p>${esc(ch.text)}</p>`;
   }
   tip.hidden = false;
-});
-document.addEventListener("mousemove", (e) => { const tip = $("#eqtip"); if (!tip || tip.hidden) return; tip.style.left = Math.min(innerWidth - 340, e.clientX + 16) + "px"; tip.style.top = Math.min(innerHeight - 180, e.clientY + 18) + "px"; });
+  const rect = el.getBoundingClientRect();
+  if (e.type === "focusin") positionTip(tip, rect.left, rect.bottom + 8, rect.top - 8);
+  else positionTip(tip, e.clientX + 16, e.clientY + 18, e.clientY - 8);
+}
+document.addEventListener("mouseover", showTip);
+document.addEventListener("focusin", showTip);
+document.addEventListener("focusout", () => { $("#eqtip").hidden = true; });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#eqtip").hidden = true; });
 for (const [id, read, set] of [["soundVolume", effectsVolume, setEffectsVolume], ["musicVolume", musicVolume, setMusicVolume]]) {
   const slider = $("#" + id);
   slider.value = String(read());

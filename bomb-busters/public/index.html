@@ -36,6 +36,7 @@
       <div><small>The team</small><ul id="lobbyPlayers" class="lobby-players"></ul></div>
       <div><small>Choose a mission</small><div class="missions" id="missions"></div></div>
     </div>
+    <p class="sub" id="lobbyResult" role="status" hidden></p>
     <div class="lobby-foot"><button class="btn primary" id="startBtn" type="button">Start mission</button><p class="sub" id="lobbyNote"></p></div>
   </div>
 </main>
@@ -46,6 +47,7 @@
   <aside class="panel">
     <div class="now" id="now"><small id="nowTitle"></small><b class="head" id="nowHead"></b><p id="nowText"></p><div id="nudge"></div></div>
     <div id="actionCard"></div>
+    <section id="turnOrder" class="turn-order" aria-label="Turn order" hidden></section>
     <div class="logcard">
       <div class="tabs" role="tablist" aria-label="Log and chat">
         <button type="button" role="tab" data-tab="log" aria-selected="true">Log</button>
@@ -57,6 +59,7 @@
         <form id="chatForm" autocomplete="off"><input id="chatInput" maxlength="300" placeholder="General tactics only!" aria-label="Chat message"><button class="btn primary" type="submit">Send</button></form>
       </div>
     </div>
+    <div id="abandonCard" hidden><button class="act danger" type="button" data-act="abandon"><b>Abandon mission</b><small>counts as a failure</small></button></div>
   </aside>
   <main class="sheet">
     <section class="board" id="board"></section>
@@ -70,6 +73,7 @@
 <div id="confetti" aria-hidden="true"></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="modal" class="modal" hidden><div class="modal-card" id="modalCard" role="dialog" aria-modal="true"></div></div>
+<div id="eqtip" role="tooltip" hidden></div>
 
 <script src="/art.js"></script>
 <script src="/sound.js"></script>

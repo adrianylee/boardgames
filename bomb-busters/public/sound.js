@@ -13,7 +13,7 @@
   try { if (localStorage.getItem("bb-sound") === "off") legacyEffects = 0; } catch {}
   let effectsLevel = readVolume("bb-effects-volume", legacyEffects);
   let musicLevel = readVolume("bb-music-volume", 0);
-  let ctx = null, effectsBus = null, musicBus = null, musicTimer = 0, step = 0, tension = 0;
+  let ctx = null, effectsBus = null, musicBus = null, musicTimer = 0, step = 0, tension = null;
   function ac() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -81,27 +81,29 @@
     if (effectsBus) effectsBus.gain.setTargetAtTime(level / 100, ctx.currentTime, .015);
   };
 
-  // Music: a driving bass line up front, a quiet clock tick behind it; tempo rises as the dial nears the skull.
-  const BASS = [55, 55, 65.4, 55, 73.4, 65.4, 49, 58.3];
-  const LEAD = [220, 0, 261.6, 0, 246.9, 0, 196, 0, 220, 0, 293.7, 261.6, 246.9, 0, 196, 0];
+  // A countdown pulse over a low heartbeat and an intermittent dissonant drone.
   function beat() {
-    if (!musicLevel) return;
-    const bpm = 104 + tension * 16, spb = 60 / bpm / 2;
-    if (step % 2 === 0) { const f = BASS[(step / 2) % BASS.length]; tone(f, { dur: spb * 1.7, type: "sawtooth", gain: 0.06, out: musicBus }); tone(f, { dur: spb * 1.7, type: "triangle", gain: 0.16, out: musicBus }); }
-    const ld = LEAD[step % LEAD.length]; if (ld) tone(ld, { dur: spb * 0.9, type: "triangle", gain: 0.05, out: musicBus });
-    if (step % 4 === 0) noise({ dur: 0.08, gain: 0.12, freq: 120, type: "lowpass", out: musicBus });
-    noise({ dur: 0.015, gain: step % 4 === 0 ? 0.018 : 0.009, freq: 6000, out: musicBus });
-    if (step % 16 === 0 && tension > 1) tone(880 + tension * 110, { dur: spb * 14, gain: 0.008 * tension, out: musicBus });
+    const interval = 60 / (76 + tension * 18);
+    const accent = step % 4 === 0;
+    noise({ dur: 0.035, gain: 0.07, freq: 2700, q: 5, out: musicBus });
+    tone(accent ? 1320 : 990, { dur: 0.055, type: "triangle", gain: accent ? 0.065 : 0.038, out: musicBus });
+    if (step % 2 === 0) {
+      tone(56, { dur: 0.14, gain: 0.15, slide: -24, out: musicBus });
+      tone(48, { at: interval * 0.26, dur: 0.12, gain: 0.09, slide: -19, out: musicBus });
+    }
+    if (step % 8 === 0) {
+      tone(55, { dur: interval * 4, type: "triangle", gain: 0.028, out: musicBus });
+      tone(58.3, { dur: interval * 3.7, type: "triangle", gain: 0.022, out: musicBus });
+    }
     step++;
-    musicTimer = setTimeout(beat, spb * 1000);
+    musicTimer = setTimeout(beat, interval * 1000);
   }
   function startMusic() {
-    if (!musicLevel || musicTimer) return;
+    if (!musicLevel || tension == null || musicTimer) return;
     try {
       const context = ac();
       const start = () => {
-        if (!musicLevel || musicTimer || context.state !== "running") return;
-        step = 0;
+        if (!musicLevel || tension == null || musicTimer || context.state !== "running") return;
         beat();
       };
       if (context.state === "running") start();
@@ -119,5 +121,12 @@
     if (level) startMusic();
     else { clearTimeout(musicTimer); musicTimer = 0; }
   };
-  window.setTension = (t) => { tension = Math.max(0, Math.min(4, t)); };
+  window.setTension = (next) => {
+    if (next === tension) return;
+    if (tension == null) step = 0;
+    tension = next;
+    clearTimeout(musicTimer);
+    musicTimer = 0;
+    startMusic();
+  };
 })();

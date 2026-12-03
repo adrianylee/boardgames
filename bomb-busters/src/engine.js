@@ -23,6 +23,13 @@ export function join(s, name, id) {
   s.players.push(newPlayer(id, name, s.players.length));
 }
 
+export const missionEnded = (s) => s.phase === "won" || s.phase === "lost";
+
+export function returnToLobby(s) {
+  s.result = { ...s.result, mission: s.cfg?.n ?? s.mission };
+  s.phase = "lobby";
+}
+
 // ---------- wire helpers ----------
 export const tiles = (p) => p.stands.flat();
 export const live = (p) => tiles(p).filter((t) => !t.cut);
@@ -906,9 +913,9 @@ function dispatch(s, id, a, rng) {
     }
     case "start": {
       if (!isHost) fail("Only the host can start.");
-      if (!["lobby", "won", "lost"].includes(s.phase)) fail("A mission is already running.");
+      if (s.phase !== "lobby") fail("Start the next mission from the lobby.");
       if (s.players.length < 2) fail("Bomb Busters needs 2 to 5 experts.");
-      s.captain = s.captain == null ? Math.floor(rng() * s.players.length) : (s.captain + (s.phase === "lobby" ? 0 : 1)) % s.players.length;
+      s.captain = s.captain == null ? Math.floor(rng() * s.players.length) : (s.captain + 1) % s.players.length;
       return startMission(s, rng);
     }
     case "abandon": {
@@ -1124,7 +1131,8 @@ function pickAction(s, pi, a, rng) {
 
 function setupAction(s, pi, a) {
   const c = s.cfg, p = s.players[pi];
-  if (pi !== s.queue[0]) fail("Wait for your turn to place an info token.");
+  const queueIndex = s.queue.indexOf(pi);
+  if (queueIndex === -1) fail("You have no setup tokens left to place.");
   if (a?.type !== "info") fail("Place your setup info token first.");
   if (c.info === "negative") {
     const v = a.value === "Y" ? "Y" : Number(a.value);
@@ -1146,7 +1154,7 @@ function setupAction(s, pi, a) {
     ev(s, { t: "info", by: pi, v: c.info === "evenodd" ? (t.n % 2 ? "odd" : "even") : t.n, setup: true, beside: !!c.blackest });
   }
   p.setupLeft--;
-  if (p.setupLeft <= 0) s.queue.shift();
+  if (p.setupLeft <= 0) s.queue.splice(queueIndex, 1);
   if (!s.queue.length) goPlay(s);
 }
 
@@ -1160,7 +1168,7 @@ export function chatPenalty(s, id, text) {
 
 // ---------- view ----------
 export function view(s, id, online = []) {
-  const you = s.players.findIndex((p) => p.id === id), done = s.phase === "won" || s.phase === "lost", c = s.cfg, m = s.m ?? {};
+  const you = s.players.findIndex((p) => p.id === id), done = missionEnded(s), c = s.cfg, m = s.m ?? {};
   const show = (t, mine) => {
     const vis = done || t.cut || (mine ? !t.flip : t.flip);
     const base = { id: t.id, cut: t.cut, tags: t.tags ?? [], x: t.x, flip: t.flip, pin: t.pin, trip: c?.tripwires && t.trip && !mine ? undefined : t.trip };
@@ -1201,6 +1209,7 @@ export function view(s, id, online = []) {
 // Party stats: the team wins or loses together, and a won mission's number is the furthest the team got. A mission the
 // host abandons does not count.
 export function result(s) {
-  if (s.phase !== "won" && !(s.phase === "lost" && s.result?.why !== "abandoned")) return null;
-  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: s.phase === "won", reached: s.phase === "won" ? s.mission : 0, unit: "mission", goal: 0, of: 0 };
+  if (!s.result || s.result.why === "abandoned") return null;
+  const { won, mission = s.cfg?.n ?? s.mission } = s.result;
+  return { kind: "coop", mode: null, players: s.players.map((p) => p.id), success: won, reached: won ? mission : 0, unit: "mission", goal: 0, of: 0 };
 }

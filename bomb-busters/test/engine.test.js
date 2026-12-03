@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createRoom, join, act, view, live, value, tiles, MISSIONS, allCut, result } from "../src/engine.js";
+import { createRoom, join, act, view, live, value, tiles, MISSIONS, allCut, result, returnToLobby } from "../src/engine.js";
 
 let seed = 1;
 const rng = () => { seed ^= seed << 13; seed >>>= 0; seed ^= seed >>> 17; seed ^= seed << 5; seed >>>= 0; return seed / 2 ** 32; };
@@ -43,16 +43,47 @@ test("missions build the right wires; 'x out of y' marks y values but deals only
   }
 });
 
-test("setup: each expert places one info token on a blue wire, starting with the captain", () => {
+test("setup: experts can place tokens in any order before the captain's first turn", () => {
   const s = team(3, 2);
   assert.equal(s.phase, "setup");
-  assert.equal(s.queue[0], s.captain);
   const p = s.players[s.captain], y = live(p).find((t) => t.kind === "yellow");
   if (y) assert.throws(() => act(s, p.id, { type: "info", tile: y.id }), /blue/);
+  const last = s.queue.at(-1);
+  const expert = s.players[last];
+  const a = { type: "info", tile: live(expert).find((t) => t.kind === "blue").id };
+  act(s, expert.id, a);
+  assert.equal(s.phase, "setup");
+  assert.ok(!s.queue.includes(last));
+  assert.ok(s.queue.includes(s.captain));
+  assert.throws(() => act(s, expert.id, a), /no setup tokens left/);
   doSetup(s);
   assert.equal(s.phase, "play");
   assert.equal(s.turn, s.captain);
   assert.equal(s.players.flatMap(tiles).filter((t) => t.tags.length).length, 3);
+});
+
+test("setup: players needing two tokens can interleave placements in a saved room", () => {
+  const s = team(4, 22);
+  const [first, second] = s.queue;
+  const values = (pi) => {
+    const held = new Set(live(s.players[pi]).map(value));
+    return Array.from({ length: 12 }, (_, i) => i + 1).filter((n) => !held.has(n));
+  };
+  const place = (state, pi, v) => act(state, state.players[pi].id, { type: "info", value: v });
+  place(s, first, values(first)[0]);
+  place(s, second, values(second)[0]);
+  const resumed = JSON.parse(JSON.stringify(s));
+  assert.equal(view(resumed, resumed.players[second].id).players[second].setupLeft, 1);
+  place(resumed, second, values(second)[1]);
+  assert.ok(!resumed.queue.includes(second));
+  assert.ok(resumed.queue.includes(first));
+  for (const pi of [...resumed.queue].reverse()) {
+    const picks = values(pi).slice(pi === first ? 1 : 0, 2);
+    for (const v of picks) place(resumed, pi, v);
+  }
+  assert.equal(resumed.phase, "play");
+  assert.equal(resumed.turn, resumed.captain);
+  assert.ok(resumed.players.every((p) => p.side.length === 2 && p.setupLeft === 0));
 });
 
 test("dual cut: a match cuts both wires; a miss advances the dial and shows the real value", () => {
@@ -185,6 +216,8 @@ test("between missions the host picks any mission and the captain passes left", 
   const s = team(3, 1); doSetup(s);
   act(s, "id0", { type: "abandon" });
   const cap = s.captain;
+  assert.throws(() => act(s, "id0", { type: "start" }, rng), /from the lobby/);
+  returnToLobby(s);
   act(s, "id0", { type: "mission", n: 8 });
   act(s, "id0", { type: "start" }, rng);
   assert.equal(s.mission, 8);

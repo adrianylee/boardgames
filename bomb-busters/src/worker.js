@@ -1,6 +1,6 @@
 // Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
-import { createRoom, join, act, view, waitingOn, chatPenalty, result, configure } from "./engine.js";
+import { createRoom, join, act, view, waitingOn, chatPenalty, result, configure, missionEnded, returnToLobby } from "./engine.js";
 import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate, localRequest } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
@@ -8,6 +8,7 @@ const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, "0")).join("");
 const EMPTY_TTL = 30 * 60 * 1000;
+const RESULT_DURATION = 5000;
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 
 export default {
@@ -52,12 +53,13 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
-    autoStart(this.record, this.online(), act);
-    trackResult(this.record, result, { join: join });
+    if (!this.s.result) autoStart(this.record, this.online(), act);
+    trackResult(this.record, result, { join });
+    if (missionEnded(this.s)) this.record.lobbyAt ??= Date.now() + RESULT_DURATION;
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.ctx.storage.setAlarm(this.record.lobbyAt ?? Date.now() + 60000);
   }
   broadcast() {
     const online = this.online();
@@ -176,9 +178,7 @@ export class Room {
   async webSocketClose(ws) {
     try { ws.close(); } catch {}
     if (!this.record) return;
-    const online = this.online();
-    if (!online.length) this.record.emptyAt ??= Date.now();
-    else if (!online.includes(this.s.host)) this.s.host = online.find((id) => this.s.players.some((p) => p.id === id && !p.bot)) ?? this.s.host;
+    if (!this.online().length) this.record.emptyAt ??= Date.now();
     await this.persist();
     this.broadcast();
   }
@@ -192,6 +192,12 @@ export class Room {
       await this.ctx.storage.deleteAll();
       return;
     }
+    const returned = missionEnded(this.s) && now >= (this.record.lobbyAt ?? now);
+    if (returned) {
+      returnToLobby(this.s);
+      delete this.record.lobbyAt;
+    }
     await this.persist();
+    if (returned) this.broadcast();
   }
 }
