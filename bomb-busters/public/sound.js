@@ -81,22 +81,22 @@
     if (effectsBus) effectsBus.gain.setTargetAtTime(level / 100, ctx.currentTime, .015);
   };
 
-  // A countdown pulse over a low heartbeat and an intermittent dissonant drone.
+  const BASS = [55, 55, 65.4, 55, 73.4, 65.4, 49, 58.3];
+  const LEAD = [220, 0, 261.6, 0, 246.9, 0, 196, 0, 220, 0, 293.7, 261.6, 246.9, 0, 196, 0];
+
   function beat() {
-    const interval = 60 / (76 + tension * 18);
-    const accent = step % 4 === 0;
-    noise({ dur: 0.035, gain: 0.07, freq: 2700, q: 5, out: musicBus });
-    tone(accent ? 1320 : 990, { dur: 0.055, type: "triangle", gain: accent ? 0.065 : 0.038, out: musicBus });
+    const eighth = 30 / (104 + tension * 16);
     if (step % 2 === 0) {
-      tone(56, { dur: 0.14, gain: 0.15, slide: -24, out: musicBus });
-      tone(48, { at: interval * 0.26, dur: 0.12, gain: 0.09, slide: -19, out: musicBus });
+      const bass = BASS[(step / 2) % BASS.length];
+      tone(bass, { dur: eighth * 1.7, type: "sawtooth", gain: 0.06, out: musicBus });
+      tone(bass, { dur: eighth * 1.7, type: "triangle", gain: 0.16, out: musicBus });
     }
-    if (step % 8 === 0) {
-      tone(55, { dur: interval * 4, type: "triangle", gain: 0.028, out: musicBus });
-      tone(58.3, { dur: interval * 3.7, type: "triangle", gain: 0.022, out: musicBus });
-    }
+    const lead = LEAD[step % LEAD.length];
+    if (lead) tone(lead, { dur: eighth * 0.9, type: "triangle", gain: 0.05, out: musicBus });
+    if (step % 4 === 0) noise({ dur: 0.08, gain: 0.12, freq: 120, type: "lowpass", out: musicBus });
+    noise({ dur: 0.015, gain: step % 4 === 0 ? 0.018 : 0.009, freq: 6000, out: musicBus });
     step++;
-    musicTimer = setTimeout(beat, interval * 1000);
+    musicTimer = setTimeout(beat, eighth * 1000);
   }
   function startMusic() {
     if (!musicLevel || tension == null || musicTimer) return;
