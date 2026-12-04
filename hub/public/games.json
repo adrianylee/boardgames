@@ -920,5 +920,26 @@
     "bg": "#e8d8ac",
     "theme": "#7a2e1e",
     "cover": { "type": "image", "src": "covers/ink-atlas.webp" }
+  },
+  {
+    "id": "tideworks",
+    "party": true,
+    "bots": true,
+    "score": {
+      "label": "Best score",
+      "agg": "max"
+    },
+    "name": "Tideworks",
+    "kind": "Tile laying",
+    "blurb": "Draft docks, claim buoys, and score by connecting your harbor.",
+    "players": "2–4",
+    "time": "15 min",
+    "url": "https://tideworks.beancryptomogul.workers.dev/",
+    "bg": "#0c2731",
+    "theme": "#0c2731",
+    "cover": {
+      "type": "image",
+      "src": "covers/tideworks.webp"
+    }
   }
 ]
