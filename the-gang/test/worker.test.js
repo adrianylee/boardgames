@@ -21,7 +21,7 @@ test('Durable Object persists valid game transitions, resumes spent tools, and p
   const state = createRoom('TEST', 'Host', 'p0'); join(state, 'Second', 'p1'); join(state, 'Third', 'p2');
   act(state, 'p0', {type: 'configure', config: {tools: true, toolDeck: Array(10).fill('goggles')}});
   const ctx = context({state, sessions: {}, chat: [], emptyAt: null});
-  const room = new Room(ctx); await ctx.initialized;
+  const room = new Room(ctx, {}); await ctx.initialized;
   await room.webSocketMessage(ctx.sockets[0], JSON.stringify({type:'start'}));
   assert.equal(ctx.values.get('room').state.phase, 'prepare');
   const card = room.s.players[0].pocket[0].id;
@@ -35,7 +35,7 @@ test('Durable Object persists valid game transitions, resumes spent tools, and p
   assert.equal(secondFrame.state.deck, undefined);
   assert.doesNotThrow(() => JSON.parse(JSON.stringify(ctx.values.get('room'))));
 
-  const resumed = new Room(ctx); await ctx.initialized;
+  const resumed = new Room(ctx, {}); await ctx.initialized;
   const before = structuredClone(resumed.s);
   await resumed.webSocketMessage(ctx.sockets[0], JSON.stringify({type:'goggles',card}));
   assert.match(ctx.sockets[0].messages.at(-1).message, /already/);
