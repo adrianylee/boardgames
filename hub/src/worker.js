@@ -1,7 +1,7 @@
 // The platform: the shelf (static assets), accounts, parties and stats. Games stay in their own Workers; they meet the
 // platform only through signed tickets (party -> game) and signed results (game -> platform).
 import { verify, peek, gameKey } from "../../shared/party/server.js";
-import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, seatOutcomes, winnerSeats, boardQuery } from "./stats.js";
+import { parseResult, outcomes, rank, statRows, foldStats, scoreDef, pickBest, foldBoards, seatOutcomes, winnerSeats, boardQuery, afterLeaderboardReset } from "./stats.js";
 import { GAMES } from "./games.js";
 import * as google from "./google.js";
 import { adminRoutes, resetPrompt } from "./admin.js";
@@ -53,12 +53,12 @@ async function renewSession(env, req) {
   const renewed = await env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ? AND expires_at > ? AND expires_at < ?").bind(expires, await sha(token), Date.now(), expires - 86400000).run();
   return renewed.meta?.changes ? sessionCookie(req, token, SESSION_DAYS * 86400) : null;
 }
-async function currentUser(env, req) {
+async function currentUser(env, req, { touchPresence = true } = {}) {
   const token = cookie(req, "sid");
   if (!token) return null;
   const u = await env.DB.prepare("SELECT u.id, u.username, u.display_name, u.email, u.pw_hash != '' AS has_password, u.google_sub IS NOT NULL AS google, u.is_admin, u.last_seen FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?").bind(await sha(token), Date.now()).first();
   if (!u) return null;
-  if (!u.last_seen || Date.now() - u.last_seen > 5 * 60000) await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(Date.now(), u.id).run();
+  if (touchPresence && (!u.last_seen || Date.now() - u.last_seen > 5 * 60000)) await env.DB.prepare("UPDATE users SET last_seen = ? WHERE id = ?").bind(Date.now(), u.id).run();
   return { id: u.id, username: u.username, name: u.display_name ?? u.username, email: u.email, hasPassword: !!u.has_password, google: !!u.google, admin: !!u.is_admin };
 }
 
@@ -155,7 +155,10 @@ async function routes(req, env, url) {
     // A table on its own setup screen says whether it is open to latecomers, full, or has begun.
     if (t.table) {
       const live = await env.DB.prepare("SELECT party FROM matches WHERE id = ? AND game = ? AND status = 'live'").bind(t.match, t.game).first();
-      if (live) await party(env, live.party).fetch("https://party/table", { method: "POST", body: JSON.stringify({ match: t.match, table: t.table }) });
+      if (live) {
+        const res = await party(env, live.party).fetch("https://party/table", { method: "POST", body: JSON.stringify({ match: t.match, table: t.table }) });
+        if (!res.ok && res.status !== 404) return json({ error: "Could not update the lobby table." }, 503);
+      }
       return json({ ok: true });
     }
     const match = await env.DB.prepare("SELECT * FROM matches WHERE id = ?").bind(t.match).first();
@@ -182,16 +185,18 @@ async function routes(req, env, url) {
     return json({ ok: true, counted: rows.length });
   }
 
-  const m = p.match(/^\/api\/party\/([A-Z]{4})\/(join|socket)$/);
+  const m = p.match(/^\/api\/party\/([A-Z]{4})\/(join|resume|socket)$/);
   if (m) {
     if (m[2] === "socket") return party(env, m[1]).fetch(req);
+    if (m[2] === "resume" && req.method === "POST") return party(env, m[1]).fetch(req);
+    if (m[2] !== "join" || req.method !== "POST") return json({ error: "POST required." }, 405);
     const b = await body(), user = await currentUser(env, req);
     const listed = b.listed === true;
     if (listed && !user) return json({ error: "Sign in to join an open lobby." }, 401);
     return party(env, m[1]).fetch("https://party/join", { method: "POST", body: JSON.stringify({ name: b.name, token: b.token, user, listed }) });
   }
 
-  const user = await currentUser(env, req);
+  const user = await currentUser(env, req, { touchPresence: p !== "/api/presence" && p !== "/api/parties/open" });
   if (!user) return json({ error: "Sign in first." }, 401);
   if (p.startsWith("/api/admin/")) return adminRoutes(p, req, env, user, url);
   const social = await friendRoutes(p, req, env, user);
@@ -234,28 +239,29 @@ async function routes(req, env, url) {
     return json({ user: await currentUser(env, req) });
   }
   if (p === "/api/stats/me") {
-    const { results } = await env.DB.prepare("SELECT r.game, r.mode, r.kind, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game WHERE r.user_id = ? GROUP BY r.game, r.mode, r.kind ORDER BY r.game, r.mode").bind(user.id).all();
+    const { results } = await env.DB.prepare(`SELECT r.game, r.mode, r.kind, SUM(r.won) AS wins, COUNT(*) AS played, MAX(r.score) AS high, MIN(r.score) AS low, SUM(CASE WHEN r.at > COALESCE(x.reset_at, 0) THEN r.score END) AS since, MAX(r.unit) AS unit FROM results r LEFT JOIN stat_resets x ON x.user_id = r.user_id AND x.game = r.game WHERE r.user_id = ? AND ${afterLeaderboardReset("r")} GROUP BY r.game, r.mode, r.kind ORDER BY r.game, r.mode`).bind(user.id).all();
     const boards = [...new Set(results.map((r) => r.game))].flatMap((g) => foldBoards(results.filter((r) => r.game === g), GAMES.get(g), () => g));
     for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(r.game), r.mode));
-    const { results: extra } = await env.DB.prepare("SELECT s.game, COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? GROUP BY s.game, s.key").bind(user.id).all();
+    const { results: extra } = await env.DB.prepare(`SELECT s.game, COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.user_id = ? AND ${afterLeaderboardReset("s")} GROUP BY s.game, s.key`).bind(user.id).all();
     const mine = {};
     for (const game of new Set(extra.map((r) => r.game))) mine[game] = foldStats(extra.filter((r) => r.game === game), GAMES.get(game)?.stats)[user.name] ?? {};
     return json({ stats: boards, extras: mine, history: await historyOf(env, user.id) });
   }
   if (p === "/api/stats/reset" && req.method === "POST") {
-    const game = String((await body()).game ?? "");
-    if (!GAMES.get(game)?.score?.resettable) return json({ error: "Only Cactus lifetime points can be reset." }, 400);
-    await env.DB.prepare("INSERT INTO stat_resets (user_id, game, reset_at) VALUES (?, ?, ?) ON CONFLICT (user_id, game) DO UPDATE SET reset_at = excluded.reset_at").bind(user.id, game, Date.now()).run();
+    const { game, confirmed } = await body();
+    if (!GAMES.has(game)) return json({ error: "Unknown game." }, 400);
+    if (confirmed !== true) return json({ error: "Confirm the leaderboard reset first." }, 400);
+    await env.DB.prepare("INSERT INTO leaderboard_resets (user_id, game, reset_at) VALUES (?, ?, ?) ON CONFLICT (user_id, game) DO UPDATE SET reset_at = MAX(leaderboard_resets.reset_at, excluded.reset_at)").bind(user.id, game, Date.now()).run();
     return json({ ok: true });
   }
-  if (p === "/api/leaderboard") {
+  if (p === "/api/leaderboard" && req.method === "GET") {
     const game = url.searchParams.get("game");
-    const q = boardQuery(game, { scope: url.searchParams.get("scope"), userId: user.id, since: Number(url.searchParams.get("since")) });
+    const q = boardQuery(game);
     const { results } = await env.DB.prepare(q.sql).bind(...q.binds).all();
     const boards = foldBoards(results, GAMES.get(game));
     for (const r of boards) r.best = pickBest(r, scoreDef(GAMES.get(game), r.mode));
     const defs = GAMES.get(game)?.stats;
-    const extras = defs ? foldStats((await env.DB.prepare("SELECT COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? GROUP BY s.user_id, s.key").bind(game).all()).results, defs) : {};
+    const extras = defs ? foldStats((await env.DB.prepare(`SELECT COALESCE(u.display_name, u.username) AS username, s.key, SUM(s.value) AS total, MAX(s.value) AS high, MIN(s.value) AS low, AVG(s.value) AS mean FROM result_stats s JOIN users u ON u.id = s.user_id WHERE s.game = ? AND ${afterLeaderboardReset("s")} GROUP BY s.user_id, s.key`).bind(game).all()).results, defs) : {};
     return json({ rows: rank(boards, GAMES.get(game)), extras });
   }
   return json({ error: "Not found" }, 404);

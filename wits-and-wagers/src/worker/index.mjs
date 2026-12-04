@@ -11,7 +11,7 @@ const ARENA_SAVE_MS = 2_000;
 const INPUT_BURST = 60;
 const INPUTS_PER_SECOND = 40;
 const MAX_BODY = 4_096;
-const IDLE_MS = 48 * 60 * 60 * 1_000;
+import { roomExpiry, scheduleRoomAlarm } from "../../../shared/party/idle-room.js";
 const WS_PROTOCOL = 'wits.v1';
 const ROOM_KEY = 'room';
 
@@ -186,7 +186,9 @@ export class Room extends DurableObject {
 
   async expire(room, now) {
     if (!room) return false;
-    if (now >= room.touchedAt + IDLE_MS) {
+    const expiresAt = roomExpiry(room, [...this.online()], now);
+    if (expiresAt !== null && now >= expiresAt) {
+      this.syncLoop(null);
       this.ctx.storage.kv.delete(ROOM_KEY);
       for (const ws of this.ctx.getWebSockets()) ws.close(1008, 'Room expired');
       return true;
@@ -200,16 +202,16 @@ export class Room extends DurableObject {
 
   async save(room) {
     partyStep(room, this.online(), Date.now(), dependencies);
+    const expiresAt = roomExpiry(room, [...this.online()]);
     this.ctx.storage.kv.put(ROOM_KEY, room);
-    const target = Math.min(room.deadline ?? Infinity, room.touchedAt + IDLE_MS);
-    if (await this.ctx.storage.getAlarm() !== target) await this.ctx.storage.setAlarm(target);
+    await scheduleRoomAlarm(this.ctx.storage, expiresAt, room.deadline ?? null);
     this.syncLoop(room);
     // Not awaited: the table should not wait on the hub before it hears the final scores.
     this.ctx.waitUntil(reportResults(this.ctx.storage.kv, ROOM_KEY, this.env));
   }
 
   online() {
-    return new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => ws.deserializeAttachment()?.id));
+    return new Set(this.ctx.getWebSockets().filter((ws) => ws.readyState === 1).map((ws) => ws.deserializeAttachment()?.id).filter(Boolean));
   }
 
   send(ws, payload) {
@@ -288,7 +290,7 @@ export class Room extends DurableObject {
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id: player.id });
     const present = updatePresence(latest, this.online(), now, dependencies);
-    if (partyStep(latest, this.online(), now, dependencies) || present) await this.save(latest);
+    if (partyStep(latest, this.online(), now, dependencies) || present || latest.emptyAt != null) await this.save(latest);
     else this.syncLoop(latest);
     this.broadcast(latest);
     return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': WS_PROTOCOL } });
@@ -336,7 +338,7 @@ export class Room extends DurableObject {
       const online = this.online();
       const id = ws.deserializeAttachment()?.id;
       if (this.live && !online.has(id)) queueInput(this.live.inputs, id, { dir: { x: 0, y: 0 } });
-      if (updatePresence(room, online, Date.now(), dependencies) || (this.live && !online.size)) await this.save(room);
+      if (updatePresence(room, online, Date.now(), dependencies) || !online.size) await this.save(room);
       this.broadcast(room);
     }
   }

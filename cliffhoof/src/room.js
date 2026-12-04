@@ -1,11 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { publicView } from './rules.js';
 import {
-  BOT_DELAY_MS, IllegalAction, RoomError, ROOM_TTL_MS, SKIP_AFTER_MS,
+  BOT_DELAY_MS, IllegalAction, RoomError, SKIP_AFTER_MS,
   botOwes, botStep, handle, isBot, markDisconnected, newRoom, partyRoom, parseMessage, roomInfo, seatOf, viewFor,
 } from './room-logic.js';
 import { flushResults, partyCommit } from './party.js';
 import { localRequest } from '../../shared/party/server.js';
+import { roomExpiry, scheduleRoomAlarm } from '../../shared/party/idle-room.js';
 
 const MAX_SOCKETS = 40;
 
@@ -33,7 +34,7 @@ export class Room extends DurableObject {
   }
 
   connected = (token, except = null) =>
-    token != null && this.ctx.getWebSockets().some((ws) => ws !== except && ws.deserializeAttachment()?.token === token);
+    token != null && this.ctx.getWebSockets().some((ws) => ws !== except && ws.readyState === WebSocket.OPEN && ws.deserializeAttachment()?.token === token);
 
   async create(code) {
     if (this.room) return false;
@@ -131,8 +132,9 @@ export class Room extends DurableObject {
     }
     // A bot owes a move: book it, unless nobody is watching.
     room.botAt = botOwes(room) && this.watched(room) ? (room.botAt ?? now + BOT_DELAY_MS) : null;
+    const expiresAt = roomExpiry(room, room.seats.filter((seat) => !isBot(seat) && this.connected(seat.token, except)), now);
     await this.ctx.storage.put('room', room);
-    await this.ctx.storage.setAlarm(Math.min(room.botAt ?? Infinity, now + ROOM_TTL_MS));
+    await scheduleRoomAlarm(this.ctx.storage, expiresAt, room.botAt);
     this.room = room;
     if (bump) this.broadcast(except);
     if (room.party?.outbox.length) {
@@ -170,9 +172,10 @@ export class Room extends DurableObject {
       await this.commit(next ?? idle, { bump: next != null });
       return;
     }
-    const expires = this.room.lastActivity + ROOM_TTL_MS;
-    if (now < expires) {
-      await this.ctx.storage.setAlarm(Math.min(this.room.botAt ?? Infinity, expires));
+    const expires = roomExpiry(this.room, this.room.seats.filter((seat) => !isBot(seat) && this.connected(seat.token)), now);
+    if (expires === null || now < expires) {
+      await this.ctx.storage.put('room', this.room);
+      await scheduleRoomAlarm(this.ctx.storage, expires, this.room.botAt);
       return;
     }
     for (const ws of this.ctx.getWebSockets()) {

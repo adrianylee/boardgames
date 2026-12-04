@@ -1,3 +1,4 @@
+import { RoomStore } from "../../shared/party/room-store.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRoom,join,act,result} from '../src/engine.js';
@@ -20,10 +21,11 @@ test('Merlin escaping the Assassin ranks Good first',()=>{
  assert.deepEqual(result(s).sides,[{players:ids(s,'good'),place:1},{players:ids(s,'evil'),place:2}]);
 });
 test('party seat builds the council from the roster and reports the finished game once',async()=>{
- const reports=[],online=[];const r=Object.create(Room.prototype);r.record=null;r.rate=new Map();
- r.ctx={getWebSockets:()=>online.map(id=>({readyState:1,deserializeAttachment:()=>({id}),send(){}})),storage:{put:async()=>{},setAlarm:async()=>{}}};
+ const reports=[],online=[];const r=Object.create(Room.prototype);r.rate=new Map();
+ r.ctx={getWebSockets:()=>online.map(id=>({readyState:1,deserializeAttachment:()=>({id}),send(){}})),storage:{put:async()=>{},setAlarm:async()=>{},getAlarm:async()=>null,deleteAlarm:async()=>{}}};
  r.env={PARTY_SECRET:'k',PLATFORM:{fetch:async(_,init)=>{reports.push(JSON.parse(init.body).token);return new Response('{}');}}};
- const roster=['u1','u2','u3','u4','u5'].map((p,i)=>({n:`P${i}`,p}));
+ r.rooms = new RoomStore(r.ctx.storage, r.env ?? {});
+  const roster=['u1','u2','u3','u4','u5'].map((p,i)=>({n:`P${i}`,p}));
  const seat=await(await r.fetch(new Request('https://x/api/ABCD/party',{method:'POST',body:JSON.stringify({m:'m1',g:'avalon',c:'ABCD',a:false,you:'u3',r:roster})}))).json();
  assert.deepEqual([seat.code,seat.id,r.s.host,r.s.players.length],['ABCD','u3','u1',5]);
  assert.equal((await r.fetch(new Request('https://x/api/ABCD/join',{method:'POST',body:JSON.stringify({name:'Zed'})}))).status,403);

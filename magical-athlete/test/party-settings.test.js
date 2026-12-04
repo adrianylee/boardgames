@@ -18,7 +18,7 @@ async function open(n = 2, o = defaults) {
   globalThis.WebSocketRequestResponsePair ??= class {};
   const sockets = ids(12).map((id) => ({ readyState: 1, deserializeAttachment: () => ({ id }), send() {}, close() {} }));
   const room = new Room({
-    storage: { async get() {}, async put() {}, async setAlarm() {} },
+    storage: { async get() {}, async put() {}, async setAlarm() {}, async getAlarm() { return null; }, async deleteAlarm() {} },
     getWebSockets: () => sockets, setWebSocketAutoResponse() {}, blockConcurrencyWhile(f) { this.ready = f(); },
   }, {});
   await room.ctx.ready;

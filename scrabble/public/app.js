@@ -5,6 +5,7 @@ const $=s=>document.querySelector(s),app=$('#app'),topbar=$('#topbar');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let s=null,seat=null,ws=null,retry=0,retryTimer=null,leaving=false,staged=[],selected=null,exchange=false,exchangeIds=new Set(),demo=false,toastTimer=null,submitting=false;
 let tab='log',seenChat=0,rackOrder=[],lastCells=new Set(),conn={state:'off',text:'Not connected'},drag=null,scorePops=new Map(),menuOpen=false;
+const MAX_RETRIES=6;
 const MOTION_KEY='Scrabble-motion';
 let motion=(()=>{try{return localStorage.getItem(MOTION_KEY)!=='off';}catch{return true;}})();
 document.body.classList.toggle('quiet-motion',!motion);
@@ -24,7 +25,7 @@ const MODES=[['ospd','OSPD'],['table','Challenge'],['house','House']];
 function toast(t){const el=$('#toast');clearTimeout(toastTimer);el.textContent=t;el.classList.add('show');toastTimer=setTimeout(()=>el.classList.remove('show'),5000);}
 function setConn(state,text){conn={state,text};renderTopbar();}
 function send(a){if(demo){toast('Sample table only');return;}if(ws?.readyState===1){ws.send(JSON.stringify(a));if(a.type==='play'){submitting=true;render();}}else toast('Reconnecting');}
-async function post(url,b){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),v=await r.json();if(!r.ok)throw Error(v.error||'Request failed.');return v;}
+async function post(url,b){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}),v=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(Error(v.error||'Request failed.'),{status:r.status});return v;}
 
 function resetTurnState(){staged=[];selected=null;exchange=false;exchangeIds.clear();}
 function trackChanges(previous){
@@ -34,18 +35,43 @@ function trackChanges(previous){
  for(const p of s.players){const before=previous.players.find(q=>q.id===p.id);if(before&&p.score>before.score)pops.push({id:p.id,delta:p.score-before.score});}
  return pops;
 }
+const seatExpired=error=>[403,404,410].includes(error.status);
+function leaveTable(forget=false){
+ leaving=true;clearTimeout(retryTimer);if(!demo)ws?.close();ws=null;
+ if(forget){seat=null;sessionStorage.removeItem('scrabble-seat');}
+ s=null;demo=false;menuOpen=false;submitting=false;resetTurnState();setConn('off','Not connected');render();
+}
+function retrySocket(sock){
+ if(leaving||ws!==sock||retryTimer||!seat||document.hidden)return;
+ if(retry>=MAX_RETRIES){leaveTable();toast('Connection lost. Use Resume to try again.');return;}
+ const checkSeat=retry===0;
+ retryTimer=setTimeout(async()=>{
+  retryTimer=null;
+  const current=seat;
+  if(!current||leaving||ws!==sock||document.hidden)return;
+  retry++;
+  if(checkSeat){
+   try{await post('/api/'+current.code+'/resume',{token:current.token});}
+   catch(error){
+    if(seat===current&&ws===sock&&seatExpired(error)){leaveTable(true);toast(error.message);return;}
+   }
+  }
+  if(seat===current&&ws===sock&&!leaving&&!document.hidden)connect(current);
+ },Math.min(15000,1000*2**retry));
+}
 function connect(credentials){
- seat=credentials;sessionStorage.setItem('scrabble-seat',JSON.stringify(seat));clearTimeout(retryTimer);leaving=false;demo=false;
+ seat=credentials;sessionStorage.setItem('scrabble-seat',JSON.stringify(seat));clearTimeout(retryTimer);retryTimer=null;leaving=false;demo=false;
  if(ws){ws.onclose=null;ws.close();}
- ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/'+seat.code+'/socket?token='+encodeURIComponent(seat.token));
+ const sock=ws=new WebSocket((location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/api/'+seat.code+'/socket?token='+encodeURIComponent(seat.token));
  setConn('wait','Connecting');
- ws.onopen=()=>{retry=0;setConn('ok','Connected');};
- ws.onmessage=e=>{
+ sock.onmessage=e=>{
+  if(ws!==sock)return;
   if(e.data==='pong')return;
   const m=JSON.parse(e.data);
   if(m.type==='error'){submitting=false;toast(m.message);render();}
   if(m.type==='state'){
-   submitting=false;const previous=s&&s.code===m.state.code?s:null;s=m.state;
+   if(conn.state!=='ok')setConn('ok','Connected');
+   retry=0;submitting=false;const previous=s&&s.code===m.state.code?s:null;s=m.state;
    if(!previous)seenChat=(s.chat||[]).length;
    const pops=trackChanges(previous);
    if(s.phase!=='playing'||previous?.turn!==s.turn||staged.some(p=>!currentRack().some(t=>t.id===p.tileId)))resetTurnState();
@@ -53,10 +79,17 @@ function connect(credentials){
    render();pops.forEach(({id})=>bump(id));
   }
  };
- ws.onclose=e=>{setConn('off','Connection lost');if(leaving)return;if(e.code===4001){toast('This seat was opened in another tab.');return;}retryTimer=setTimeout(()=>connect(seat),Math.min(15000,1000*2**retry++));};
- ws.onerror=()=>{};
+ sock.onclose=e=>{
+  if(leaving||ws!==sock)return;
+  setConn('off','Connection lost');
+  if(e.code===4001){leaveTable();toast('This seat was opened in another tab.');return;}
+  if(e.code===4002||e.code===4003){leaveTable(true);toast('This seat has closed. Start or join another table.');return;}
+  retrySocket(sock);
+ };
 }
 setInterval(()=>{if(ws?.readyState===1)ws.send('ping');},25000);
+document.addEventListener('visibilitychange',()=>{if(ws?.readyState===3)retrySocket(ws);});
+window.addEventListener('online',()=>{if(ws?.readyState===3)retrySocket(ws);});
 
 function art(){
  const tiles={'2,1':'C','2,2':'A','2,3':'N','2,4':'D','2,5':'Y','3,4':'O','4,4':'T'};
@@ -66,8 +99,8 @@ function art(){
  for(let r=0;r<7;r++)for(let c=0;c<7;c++){const k=r+','+c,l=tiles[k];cells+=l?'<div class="t" style="--d:'+(120+(n++)*90)+'ms">'+l+'<small>'+VALUES[l]+'</small></div>':'<div class="c '+(type[k]||'')+'"></div>';}
  return '<div class="hero-board"><div class="hero-grid">'+cells+'</div></div>';
 }
-function landing(){mountLanding({root:app,title:'Scrabble',image:art(),room:new URLSearchParams(location.search).get('room'),resume:seat?.code,onCreate:()=>enter(false),onJoin:()=>enter(true),onResume:()=>connect(seat),onPreview:previewTable});}
-async function enter(joining){try{const name=$('#name').value.trim(),code=$('#code').value.trim().toUpperCase();if(!name)throw Error('Enter your name.');if(joining&&!/^[A-Z]{4}$/.test(code))throw Error('Use a four-letter room code.');connect(await post(joining?'/api/'+code+'/join':'/api/create',{name}));}catch(e){toast(e.message);}}
+function landing(){mountLanding({root:app,title:'Scrabble',image:art(),room:new URLSearchParams(location.search).get('room'),resume:seat?.code,onCreate:()=>enter(false),onJoin:()=>enter(true),onResume:()=>{retry=0;connect(seat);},onPreview:previewTable});}
+async function enter(joining){try{const name=$('#name').value.trim(),code=$('#code').value.trim().toUpperCase();if(!name)throw Error('Enter your name.');if(joining&&!/^[A-Z]{4}$/.test(code))throw Error('Use a four-letter room code.');retry=0;connect(await post(joining?'/api/'+code+'/join':'/api/create',{name}));}catch(e){toast(e.message);}}
 function previewTable(){
  demo=true;
  s={code:'DEMO',me:'demo',host:'demo',players:[{id:'demo',name:'You',color:PLAYER_COLORS[0],score:24,rack:'CANDY?S'.split('').map((letter,i)=>({id:i+1,letter,value:VALUES[letter],blank:letter==='?'})),rackCount:7,online:true},{id:'sample',name:'Margot',color:PLAYER_COLORS[4],score:31,rackCount:7,online:true}],board:Array(225).fill(null),phase:'playing',turn:0,bagCount:69,log:[],history:[],chat:[],challengeMode:true};
@@ -107,7 +140,7 @@ function renderTopbar(){
  const mode=$('#dictionarymode');if(mode){mode.value=s.dictionaryMode||'ospd';mode.onchange=e=>send({type:'configure',dictionaryMode:e.target.value});}
  if($('#restart'))$('#restart').onclick=()=>{menuOpen=false;send({type:'restart'});};
  if($('#copy'))$('#copy').onclick=async()=>{const u=new URL(location);u.searchParams.set('room',s.code);u.searchParams.set('mode','join');try{await navigator.clipboard.writeText(u.href);toast('Invite copied');}catch{toast(u.href);}};
- if($('#leave'))$('#leave').onclick=()=>{leaving=true;clearTimeout(retryTimer);if(!demo)ws?.close();s=null;demo=false;menuOpen=false;resetTurnState();setConn('off','Not connected');render();};
+ if($('#leave'))$('#leave').onclick=()=>leaveTable();
 }
 document.addEventListener('click',()=>{if(menuOpen){menuOpen=false;renderTopbar();}});
 
@@ -274,4 +307,15 @@ function render(){
  if(tab==='chat')seenChat=(s.chat||[]).length;
 }
 render();
-try{const saved=JSON.parse(sessionStorage.getItem('scrabble-seat'));if(saved&&!new URLSearchParams(location.search).has('room'))post('/api/'+saved.code+'/resume',{token:saved.token}).then(connect).catch(()=>sessionStorage.removeItem('scrabble-seat'));}catch{}
+try{
+ const saved=JSON.parse(sessionStorage.getItem('scrabble-seat'));
+ if(saved&&!new URLSearchParams(location.search).has('room')){
+  seat=saved;
+  post('/api/'+saved.code+'/resume',{token:saved.token}).then(value=>{if(seat===saved&&!ws)connect(value);}).catch(error=>{
+   if(seat!==saved||ws)return;
+   if(seatExpired(error))leaveTable(true);
+   else render();
+   toast(error.message);
+  });
+ }
+}catch{}

@@ -1,3 +1,4 @@
+import { RoomStore } from "../../shared/party/room-store.js";
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Room} from '../src/worker.js';
@@ -10,8 +11,9 @@ function worker() {
   let persisted;
   room.ctx = {
     getWebSockets:() => [socket],
-    storage:{put:async (_,value) => { persisted = structuredClone(value); },setAlarm:async () => {}},
+    storage:{put:async (_,value) => { persisted = structuredClone(value); },setAlarm:async()=>{},getAlarm:async()=>null,deleteAlarm:async()=>{}},
   };
+  room.rooms = new RoomStore(room.ctx.storage, room.env ?? {});
   room.record = {state:createRoom('TEST','Host','host'),sessions:{},chat:[]};
   room.rate = new Map();
   return {room,socket,sent,stored:() => persisted};

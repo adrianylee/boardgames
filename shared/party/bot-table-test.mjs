@@ -17,8 +17,9 @@ export async function playBotTable({ Room, act, result, botMoves, game, people =
   globalThis.WebSocketRequestResponsePair ??= class {};
   const roster = Array.from({ length: people }, (_, i) => ({ p: "p" + i, n: "P" + i, c: {} }));
   const socket = (id, errors = []) => ({ readyState: 1, deserializeAttachment: () => ({ id }), send(m) { try { const f = JSON.parse(m); if (f.type === "error") errors.push(f.message); } catch {} }, close() {} });
+  let scheduled = null;
   const room = new Room({
-    storage: { async get() {}, async put() {}, async setAlarm() {}, async deleteAll() {} },
+    storage: { async get() {}, async put() {}, async setAlarm(at) { scheduled = at; }, async getAlarm() { return scheduled; }, async deleteAlarm() { scheduled = null; }, async deleteAll() {} },
     getWebSockets: () => roster.map((x) => socket(x.p)), setWebSocketAutoResponse() {}, acceptWebSocket() {}, blockConcurrencyWhile(f) { this.ready = f(); },
   }, env);
   await room.ctx.ready;

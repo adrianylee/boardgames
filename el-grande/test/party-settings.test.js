@@ -1,3 +1,4 @@
+import { RoomStore } from "../../shared/party/room-store.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../src/worker.js';
@@ -19,9 +20,10 @@ test('house rules and colours picked in the hub reach the room', () => {
 const makeRoom = () => {
   const online = [], sent = [];
   const r = Object.create(Room.prototype);
-  r.record = null; r.rate = new Map(); r.cheer = { n: 0, at: 0, by: new Map() };
-  r.ctx = { getWebSockets: () => online.map((id) => ({ readyState: 1, deserializeAttachment: () => ({ id }), send() {} })), storage: { put: async () => {}, setAlarm: async () => {} } };
+   r.rate = new Map(); r.cheer = { n: 0, at: 0, by: new Map() };
+  r.ctx = { getWebSockets: () => online.map((id) => ({ readyState: 1, deserializeAttachment: () => ({ id }), send() {} })), storage: { put: async () => {}, setAlarm: async () => {}, getAlarm: async () => null, deleteAlarm: async () => {} } };
   r.env = {};
+  r.rooms = new RoomStore(r.ctx.storage, r.env ?? {});
   return { r, online, outbox: () => r.record.party.outbox.map((o) => o.table) };
 };
 const open = (r, ticket) => r.fetch(new Request('https://x/api/ABCD/party', { method: 'POST', body: JSON.stringify(ticket) }));

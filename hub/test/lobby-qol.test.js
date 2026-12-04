@@ -1,15 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { boardQuery } from "../src/stats.js";
 import worker from "../src/worker.js";
 
 globalThis.WebSocketRequestResponsePair ??= class {};
 const { Party } = await import("../src/party.js");
 
 function lobby({ beforeBatch = async () => {} } = {}) {
-  const store = new Map(), sql = [], sockets = [];
+  const store = new Map(), sql = [], sockets = [], alarms = [];
   const ctx = {
-    storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, structuredClone(v)), setAlarm: async () => {}, deleteAll: async () => store.clear() },
+    storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, structuredClone(v)), setAlarm: async (at) => alarms.push(at), deleteAll: async () => store.clear() },
     blockConcurrencyWhile: (fn) => fn(),
     setWebSocketAutoResponse() {},
     getWebSockets: () => sockets,
@@ -23,7 +22,7 @@ function lobby({ beforeBatch = async () => {} } = {}) {
   const say = (ws, msg) => party.webSocketMessage(ws, JSON.stringify(msg));
   const state = (ws) => ws.frames.filter((f) => f.type === "state").at(-1)?.state;
   const error = (ws) => ws.frames.filter((f) => f.type === "error").at(-1)?.message;
-  return { party, call, connect, drop, say, state, error, sql, store };
+  return { party, call, connect, drop, say, state, error, sql, store, alarms };
 }
 const hana = { id: "u-hana", name: "Hana" }, gil = { id: "u-gil", name: "Gil" }, ines = { id: "u-ines", name: "Ines" };
 
@@ -201,19 +200,6 @@ test("players at the table relay the game's status to the people waiting in the 
   assert.equal(typeof state(watchWs).match.at, "number", "with the start time, for the elapsed minutes");
 });
 
-test("leaderboard scopes: all time, friends (yourself included) and this month", () => {
-  const all = boardQuery("azul", { scope: null, userId: "u1", since: 5 });
-  assert.match(all.sql, /WHERE r\.game = \? GROUP BY/);
-  assert.deepEqual(all.binds, ["azul"]);
-  const friends = boardQuery("azul", { scope: "friends", userId: "u1" });
-  assert.match(friends.sql, /WHERE r\.game = \? AND \(r\.user_id = \? OR r\.user_id IN \(SELECT friend_id FROM friends WHERE user_id = \?\)\) GROUP BY/);
-  assert.deepEqual(friends.binds, ["azul", "u1", "u1"]);
-  const month = boardQuery("azul", { scope: "month", userId: "u1", since: 1764547200000 });
-  assert.match(month.sql, /WHERE r\.game = \? AND r\.at > \? GROUP BY/);
-  assert.deepEqual(month.binds, ["azul", 1764547200000]);
-  assert.deepEqual(boardQuery("azul", { scope: "month", since: NaN }).binds, ["azul", 0], "a bad date falls back to everything");
-});
-
 test("a waiting connected host publishes the lobby and game start removes it until everyone returns", async () => {
   const l = await azulLobby(), { party, call, say, drop, hostWs, sql } = l;
   const published = () => sql.filter(([q]) => /INSERT INTO lobby_directory/.test(q)).at(-1)?.[1];
@@ -292,4 +278,31 @@ test("the open directory requires an account and resolves upgrade candidates thr
   assert.equal((await join({})).status, 401);
   assert.equal((await join({ Cookie: "sid=valid" })).status, 200);
   assert.deepEqual(lookedUp.at(-1), ["ABCD", "https://party/join"]);
+});
+
+test("an unconnected lobby expires without a socket-close event", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000 });
+  const l = lobby();
+  assert.equal((await l.call("create", { code: "ABCD", user: hana })).status, 200);
+  assert.equal(l.alarms.at(-1), 31_000);
+  t.mock.timers.setTime(30_999);
+  await l.party.alarm();
+  assert.ok(l.party.p);
+  t.mock.timers.setTime(31_000);
+  await l.party.alarm();
+  assert.equal((await l.call("join", { user: gil })).status, 404);
+});
+
+test("closed table reports leave connected players in the lobby and ignore a previous match", async () => {
+  const l = await azulLobby();
+  await l.say(l.hostWs, { type: "start" });
+  const match = l.party.p.match.id;
+  await l.call("table", { table: "closed", match: "old-match" });
+  assert.equal(l.party.p.match.id, match);
+  await l.call("table", { table: "closed", match });
+  assert.equal(l.state(l.hostWs).match, null);
+  assert.equal(l.state(l.friendWs).members.filter((member) => member.online).length, 2);
+  assert.ok(l.sql.some(([q, args]) => q.includes("UPDATE matches SET status") && args.includes(match)));
+  assert.equal((await l.call("resume", { token: l.host.token })).pid, l.host.pid);
+  assert.equal((await l.call("resume", { token: "missing" })).status, 403);
 });

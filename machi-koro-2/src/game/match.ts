@@ -68,7 +68,6 @@ export interface Match extends OpeningState {
   turnStartedAt?: number;
   turnBeganAt?: number;
   startedAt?: number;
-  finishedAt?: number;
   bots?: Record<string, 'normal' | 'hard'>;
   choice: Choice | null;
   extraTurn: boolean;
@@ -529,7 +528,6 @@ function performBuild(game: Match, cardId: string | null, delay: number) {
       if (active.landmarks.length === 3 || card.effect.kind === 'win') {
         game.phase = 'finished';
         game.winner = active.id;
-        game.finishedAt = Date.now();
         log(game, active, 'wins the game!', 'win');
         return;
       }
@@ -578,10 +576,9 @@ export function drawMatch(game: Match) {
 export function result(game: Match) {
   if (game.phase !== 'finished' || !game.winner) return null;
   // Per-player numbers for the hub's stats table; their labels and totals are declared in hub/public/games.json.
-  const seconds = game.startedAt && game.finishedAt ? Math.round((game.finishedAt - game.startedAt) / 1000) : null;
   const stats = Object.fromEntries(game.players.map(player => {
     const s = playerStats(game, player.id);
-    return [player.id, { stolen: s.stolen, earned: s.earned, built: s.built ?? 0, ...(player.id === game.winner && seconds !== null ? { fastestWin: seconds } : {}) }];
+    return [player.id, { stolen: s.stolen, earned: s.earned, built: s.built ?? 0 }];
   }));
   return {
     kind: 'versus' as const, mode: null,

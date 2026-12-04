@@ -8,7 +8,7 @@ const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-C
 const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, "0")).join("");
-const EMPTY_TTL = 30 * 60 * 1000;
+import { roomExpiry } from "../../shared/party/idle-room.js";
 const HOST_GRACE = 45000;
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
 const cleanLobby = (v) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, 28);
@@ -114,15 +114,19 @@ export class Room {
   }
   async persist() {
     if (!this.record) return;
-    autoStart(this.record, this.online(), partyAct);
+    const online = this.online();
+    if (online.length) this.record.parked = false;
+    const closesAt = roomExpiry(this.record, online);
+    autoStart(this.record, online, partyAct);
     trackResult(this.record, result, { join: partyJoin });
     await this.ctx.storage.put("room", this.record);
     await flushResults(this.record, this.env);
     await this.ctx.storage.put("room", this.record);
     const g = this.s.game, deadline = g?.stage === "play" && g.timer?.running ? g.timer.deadline : null;
-    const casual = !this.s.lobby.persistent ? Date.now() + 60000 : null;
-    const hostGone = this.record.hostLeftAt ? this.record.hostLeftAt + HOST_GRACE + 1000 : null;
-    const next = [deadline, casual, hostGone].filter(Boolean);
+    const parked = this.record.parked && this.s.lobby.persistent;
+    const hostGone = online.length && this.record.hostLeftAt ? this.record.hostLeftAt + HOST_GRACE + 1000 : null;
+    const retryAt = this.record.party?.outbox?.length ? Date.now() + 60_000 : null;
+    const next = [parked ? null : deadline, parked ? null : closesAt, hostGone, retryAt].filter(Boolean);
     if (next.length) await this.ctx.storage.setAlarm(Math.min(...next));
     if (this.s.lobby.persistent) {
       const sum = this.summary(), key = JSON.stringify({ ...sum, lastPlayed: 0 });
@@ -312,7 +316,21 @@ export class Room {
   async webSocketError(ws) { return this.webSocketClose(ws); }
   async alarm() {
     if (!this.record) return;
-    const now = Date.now();
+    const now = Date.now(), on = this.online();
+    const closesAt = roomExpiry(this.record, on, now);
+    if (closesAt !== null && closesAt <= now) {
+      if (!this.s.lobby.persistent) {
+        this.record = null;
+        await this.ctx.storage.deleteAll();
+        return;
+      }
+      // Keep explicitly saved progress while taking the inactive table off its live timers.
+      if (!this.record.parked || this.record.party?.outbox?.length) {
+        this.record.parked = true;
+        await this.persist();
+      }
+      return;
+    }
     const g = this.s.game;
     if (g?.stage === "play" && g.timer?.running && now >= g.timer.deadline) {
       const next = structuredClone(this.s);
@@ -320,15 +338,8 @@ export class Room {
       this.record.state = next;
       this.broadcast();
     }
-    const on = this.online();
     if (on.length && !on.includes(this.s.host)) this.promoteIfHostGone(on[0]);
-    if (!on.length) this.record.emptyAt ??= now;
     if (on.length) this.broadcast();
-    if (!this.s.lobby.persistent && this.record.emptyAt && now - this.record.emptyAt >= EMPTY_TTL) {
-      this.record = null;
-      await this.ctx.storage.deleteAll();
-      return;
-    }
     await this.persist();
   }
 }

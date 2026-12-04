@@ -1,3 +1,4 @@
+import { RoomStore } from "../../shared/party/room-store.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRoom,join,act,waitingOn,result} from '../src/engine.js';
@@ -13,10 +14,11 @@ test('party result ranks every collector by final money, ties sharing a place',(
  act(s,'p0',{type:'restart'});assert.equal(result(s),null);
 });
 test('party seat builds the table from the roster, auto-starts, and reports the finished game once',async()=>{
- const reports=[],online=[];const r=Object.create(Room.prototype);r.record=null;r.rate=new Map();
- r.ctx={getWebSockets:()=>online.map(id=>({readyState:1,deserializeAttachment:()=>({id}),send(){}})),storage:{put:async()=>{},setAlarm:async()=>{}}};
+ const reports=[],online=[];const r=Object.create(Room.prototype);r.rate=new Map();
+ r.ctx={getWebSockets:()=>online.map(id=>({readyState:1,deserializeAttachment:()=>({id}),send(){}})),storage:{put:async()=>{},setAlarm:async()=>{},getAlarm:async()=>null,deleteAlarm:async()=>{}}};
  r.env={PARTY_SECRET:'k',PLATFORM:{fetch:async(_,init)=>{reports.push(JSON.parse(init.body).token);return new Response('{}');}}};
- const t={m:'m1',g:'modern-art',c:'ABCD',a:true,you:'u2',r:[{n:'Ann',p:'u1'},{n:'Ben',p:'u2'},{n:'Cy',p:'u3'}]};
+ r.rooms = new RoomStore(r.ctx.storage, r.env ?? {});
+  const t={m:'m1',g:'modern-art',c:'ABCD',a:true,you:'u2',r:[{n:'Ann',p:'u1'},{n:'Ben',p:'u2'},{n:'Cy',p:'u3'}]};
  const seat=await(await r.fetch(new Request('https://x/api/ABCD/party',{method:'POST',body:JSON.stringify(t)}))).json();
  assert.deepEqual([seat.code,seat.id,r.s.host,r.s.phase],['ABCD','u2','u1','lobby']);
  assert.equal((await r.fetch(new Request('https://x/api/ABCD/join',{method:'POST',body:JSON.stringify({name:'Zed'})}))).status,403);

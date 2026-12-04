@@ -1,6 +1,6 @@
 import { esc } from "/helpers.js";
 
-const REFRESH_MS = 15000;
+const REFRESH_MS = 60000;
 
 export function openLobbyPanel({ owner, load, join, gameName, showError }) {
   const panel = document.querySelector("#open-lobbies");

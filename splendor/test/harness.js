@@ -27,7 +27,7 @@ export async function openRoom(env) {
     storage: {
       get: async (k) => structuredClone(store.get(k)),
       put: async (k, v) => { store.set(k, structuredClone(v)); },
-      setAlarm: async () => {},
+      setAlarm: async () => {}, getAlarm: async () => null, deleteAlarm: async () => {},
       deleteAll: async () => store.clear(),
     },
     blockConcurrencyWhile: (fn) => fn(),

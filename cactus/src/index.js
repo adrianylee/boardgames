@@ -5,8 +5,10 @@ import SOUND_JS from "../public/sound.js.txt";
 import SOUNDS_HTML from "../public/sounds.html";
 import PARTY_EMBED from "../public/party-embed.js";
 import { act, join, nudgeTargets, view, ensureDeck, cleanName, newGame } from "./rules.js";
-import { seatRoute, seatTable, claimSeat, seatOf, settle, flush } from "./party.js";
+import { seatRoute, seatTable, claimSeat, seatOf, settle } from "./party.js";
 import { localRequest } from "../../shared/party/server.js";
+
+import { RoomStore } from "../../shared/party/room-store.js";
 
 const LOBBY_ONLY = "Play this game from the hub lobby.";
 
@@ -33,30 +35,41 @@ export default {
 
 
 export class Game extends DurableObject {
-  async load() {
-    if (this.s === undefined) {
-      this.s = (await this.ctx.storage.get("s")) ?? null;
-      this.party = (await this.ctx.storage.get("party")) ?? null;
-    }
-    return this.s;
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.rooms = new RoomStore(ctx.storage, env);
+    ctx.blockConcurrencyWhile(async () => {
+      await this.rooms.restore();
+      const legacy = await ctx.storage.get("s");
+      if (!legacy) return;
+      if (!this.rooms.record && !this.rooms.retired.length) {
+        this.rooms.record = { state: legacy, party: await ctx.storage.get("party") };
+        await this.rooms.save([...this.online()]);
+      }
+      await ctx.storage.delete(["s", "party"]);
+    });
   }
 
-  online() { return new Set(this.ctx.getWebSockets().map((w) => w.deserializeAttachment()?.pid).filter(Boolean)); }
+  get s() { return this.rooms.record?.state; }
+  get party() { return this.rooms.record?.party; }
 
-  async save() {
-    if (this.party) settle(this.s, this.party, this.online());
-    await this.ctx.storage.put(this.party ? { s: this.s, party: this.party } : { s: this.s });
+  online(except) {
+    const seats = this.s?.players ?? [];
+    return new Set(this.ctx.getWebSockets().filter((w) => w !== except && w.readyState === WebSocket.OPEN)
+      .map((w) => w.deserializeAttachment()?.pid).filter((pid) => seats.some((seat) => seat.id === pid)));
   }
 
-  async report() {
-    if (!this.party?.outbox.length) return;
-    await flush(this.party, this.env);
-    await this.ctx.storage.put("party", this.party);
+  async save(except) {
+    const online = this.online(except);
+    if (this.party) settle(this.s, this.party, online);
+    await this.rooms.save([...online]);
   }
 
   async seatParty(t) {
-    if (!(await this.load())) {
-      ({ s: this.s, party: this.party } = seatTable(t));
+    if (this.rooms.rejects(t.m)) return Response.json({ error: "This table has closed." }, { status: 410 });
+    if (!this.s) {
+      const { s: state, party } = seatTable(t);
+      this.rooms.record = { state, party: { ...party, expiresAt: t.exp } };
       await this.ctx.storage.put("code", t.c);
     }
     const seat = claimSeat(this.s, this.party, t);
@@ -65,7 +78,10 @@ export class Game extends DurableObject {
     return Response.json({ code: t.c, token: seat.pid });
   }
 
-  async fetch(req) {
+  fetch(req) { return this.rooms.run(() => this.handleFetch(req)); }
+
+  async handleFetch(req) {
+    if (this.rooms.retireIfEmpty([...this.online()])) await this.rooms.save([]);
     const path = new URL(req.url).pathname, code = path.split("/").pop();
     if (path.startsWith("/party/")) return this.seatParty(await req.json());
     await this.ctx.storage.put("code", code);
@@ -85,10 +101,12 @@ export class Game extends DurableObject {
     for (const w of socks) this.send(w, { type: "state", state: view(this.s, w.deserializeAttachment()?.pid, online) });
   }
 
-  async webSocketMessage(ws, raw) {
+  webSocketMessage(ws, raw) { return this.rooms.run(() => this.handleMessage(ws, raw)); }
+
+  async handleMessage(ws, raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== "object") return;
-    const s = await this.load();
+    const s = this.s;
 
     if (m.type === "hello") {
       const pid = typeof m.pid === "string" && /^[a-z0-9]{12,40}$/.test(m.pid) ? m.pid : null;
@@ -99,11 +117,11 @@ export class Game extends DurableObject {
         if (!m.create) return this.send(ws, { type: "missing" });
         if (!local) return this.send(ws, { type: "error", msg: LOBBY_ONLY });
         const name = cleanName(m.name) || "Host";
-        this.s = newGame({ code: await this.ctx.storage.get("code"), hostId: pid, name });
+        this.rooms.record = { state: newGame({ code: await this.ctx.storage.get("code"), hostId: pid, name }) };
       }
-      if (!s || this.party) await this.save();
+      await this.save();
       this.broadcast();
-      return this.report();
+      return;
     }
 
     if (!s) return this.send(ws, { type: "missing" });
@@ -116,7 +134,7 @@ export class Game extends DurableObject {
       if (Array.isArray(m.next)) s.deck = [...s.deck.filter((c) => !m.next.includes(c)), ...[...m.next].reverse()];
       if (m.hands) for (const [idx, cards] of Object.entries(m.hands)) if (s.players[idx]) s.players[idx].hand = cards;
       if (Array.isArray(m.discard)) s.discard = m.discard;
-      await this.ctx.storage.put("s", s);
+      await this.save();
       return this.broadcast();
     }
     // Ephemeral: no state change, no storage write, no broadcast of state.
@@ -148,9 +166,24 @@ export class Game extends DurableObject {
     }
     await this.save();
     this.broadcast();
-    await this.report();
   }
 
-  async webSocketClose(ws) { await this.load(); if (this.s) this.broadcast(ws); }
-  async webSocketError(ws) { await this.load(); if (this.s) this.broadcast(ws); }
+  webSocketClose(ws) {
+    return this.rooms.run(async () => {
+      if (!this.s) return;
+      await this.save(ws);
+      this.broadcast(ws);
+    });
+  }
+  webSocketError(ws) { return this.webSocketClose(ws); }
+
+  alarm() {
+    return this.rooms.run(async () => {
+      const online = [...this.online()];
+      if (this.rooms.retireIfEmpty(online)) {
+        for (const ws of this.ctx.getWebSockets()) try { ws.close(4004, "This table has closed."); } catch {}
+      }
+      await this.rooms.save(online);
+    });
+  }
 }

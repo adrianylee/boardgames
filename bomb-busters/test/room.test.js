@@ -1,3 +1,4 @@
+import { RoomStore } from "../../shared/party/room-store.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { act, createRoom, join, live } from "../src/engine.js";
@@ -9,16 +10,19 @@ function roomWithTwoPlayers() {
   join(s, "Guest", "guest");
   const writes = {};
   const room = Object.assign(Object.create(Room.prototype), {
-    record: { state: s, emptyAt: null },
     rate: new Map(),
     ctx: {
       getWebSockets: () => sockets,
       storage: {
         async put(_, record) { writes.record = structuredClone(record); },
         async setAlarm(at) { writes.alarm = at; },
+        async getAlarm() { return writes.alarm ?? null; },
+        async deleteAlarm() { delete writes.alarm; },
       },
     },
   });
+  room.rooms = new RoomStore(room.ctx.storage, {});
+  room.record = { state: s, emptyAt: null };
   const socket = (id) => ({
     readyState: 1,
     deserializeAttachment: () => ({ id }),
@@ -92,7 +96,7 @@ test("a party seats the ticket's host and publishes the result once before the n
   const { room, sockets: [host, guest] } = roomWithTwoPlayers();
   const reports = [];
   room.record = null;
-  room.env = {
+  room.rooms.env = room.env = {
     PARTY_SECRET: "party-test-key",
     PLATFORM: {
       async fetch(_url, request) {
