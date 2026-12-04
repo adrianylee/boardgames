@@ -1,16 +1,16 @@
+import { GameRoom } from "../../shared/party/game-room.js";
 // Room plumbing shared by the vanilla tables in this monorepo (see ra/src/worker.js).
 // One SQLite Durable Object per room; the rules live in ./engine.js.
 // While a game runs the room ticks the world 20 times a second and streams a small snapshot to every seat.
 // The original turn-based board game lives at /board/ with its own rooms (BoardRoom, /api/b/...).
 import * as REALTIME from "./engine.js";
 import * as BOARD from "./board/engine.js";
-import { verify, seatRoom, autoStart, trackResult, flushResults, seatLate, localRequest } from "../../shared/party/server.js";
+import { verify, seatRoom, autoStart, trackResult, seatLate, localRequest } from "../../shared/party/server.js";
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { "Cache-Control": "no-store" } });
 const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, "0")).join("");
-const EMPTY_TTL = 30 * 60 * 1000;
 const TICK_MS = 50, SAVE_MS = 2000;
 const running = (s) => s?.phase === "ready" || s?.phase === "play";
 const cleanName = (v) => String(v ?? "").replace(/\s+/g, " ").trim();
@@ -44,16 +44,15 @@ export default {
   },
 };
 
-export class Room {
+export class Room extends GameRoom {
   get E() { return REALTIME; }
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
+    super(ctx, env);
     this.rate = new Map();
     this.loop = null;
-    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get("room")) ?? null; this.syncLoop(); });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
+  afterRestore() { this.syncLoop(); }
   get s() { return this.record?.state; }
   online() {
     return [...new Set(this.ctx.getWebSockets().filter((w) => w.readyState === 1).map((w) => w.deserializeAttachment()?.id).filter(Boolean))];
@@ -63,10 +62,7 @@ export class Room {
     autoStart(this.record, this.online(), this.E.act);
     this.syncLoop();
     trackResult(this.record, this.E.result, { join: this.E.join });
-    await this.ctx.storage.put("room", this.record);
-    await flushResults(this.record, this.env);
-    await this.ctx.storage.put("room", this.record);
-    await this.ctx.storage.setAlarm(Date.now() + 60000);
+    await this.rooms.save(Array.from(this.online()), Date.now());
   }
   broadcast() {
     const online = this.online();
@@ -85,22 +81,28 @@ export class Room {
   }
   waitingOn() { return this.E.waitingOn(this.s); }
   syncLoop() {
-    if (running(this.s) && !this.loop) { this.last = Date.now(); this.savedAt = this.last; this.loop = setInterval(() => this.step(), TICK_MS); }
-    else if (!running(this.s) && this.loop) { clearInterval(this.loop); this.loop = null; }
+    const live = running(this.s) && this.online().length > 0;
+    if (live && !this.loop) { this.last = Date.now(); this.savedAt = this.last; this.loop = setInterval(() => this.queueStep(), TICK_MS); }
+    else if (!live && this.loop) { clearInterval(this.loop); this.loop = null; }
   }
-  step() {
+  queueStep() {
+    if (this.stepPending) return;
+    this.stepPending = true;
+    this.rooms.run(() => this.step()).catch((error) => console.error("Room tick failed", error)).finally(() => { this.stepPending = false; });
+  }
+  async step() {
     const s = this.s; if (!s) return this.syncLoop();
     const now = Date.now(), dt = Math.min(0.1, (now - this.last) / 1000), online = this.online(), phase = s.phase;
     this.last = now;
     this.E.tick(s, dt, s.players.filter((p) => !online.includes(p.id)).map((p) => p.id));
-    if (s.phase !== phase) { this.broadcast(); this.persist(); this.syncLoop(); return; }
+    if (s.phase !== phase) { this.broadcast(); await this.persist(); this.syncLoop(); return; }
     for (const w of this.ctx.getWebSockets()) {
       try { const a = w.deserializeAttachment(); w.send(JSON.stringify({ type: "tick", state: this.E.snap(s, a.id, s.seq - 12) })); } catch {}
     }
-    if (now - this.savedAt > SAVE_MS) { this.savedAt = now; this.persist(); }
+    if (now - this.savedAt > SAVE_MS) { this.savedAt = now; await this.persist(); }
   }
   seat(id, token) { return json({ code: this.s.code, id, token }); }
-  async fetch(req) {
+  async handleFetch(req) {
     try {
       const url = new URL(req.url), [, , code, action] = url.pathname.split("/");
       if (action === "create") {
@@ -114,7 +116,8 @@ export class Room {
       }
       if (action === "party") {
         const t = await req.json();
-        if (!this.record) this.record = { state: seatRoom(t, { createRoom: this.E.createRoom, join: this.E.join, addBot: (s) => this.E.act(s, s.host, { type: "addBot", level: t.bl }), configure: (s, o) => { this.E.act(s, s.host, { type: "mode", mode: o.mode }); this.E.act(s, s.host, { type: "settings", lampRatio: o.lampSpeed / 100 }); } }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+        if (this.rooms.rejects(t.m)) return json({ error: "This table has already closed." }, 410);
+        if (!this.record) this.record = { state: seatRoom(t, { createRoom: this.E.createRoom, join: this.E.join, addBot: (s) => this.E.act(s, s.host, { type: "addBot", level: t.bl }), configure: (s, o) => { this.E.act(s, s.host, { type: "mode", mode: o.mode }); this.E.act(s, s.host, { type: "settings", lampRatio: o.lampSpeed / 100 }); } }), sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, expiresAt: t.exp, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         if (this.record.party?.m !== t.m) return json({ error: "That room code is busy. Return to the lobby and start again." }, 409);
         if (this.record.moved) return this.forwardToBoard(t);
         if (!this.s.players.some((p) => p.id === t.you)) { const no = seatLate(this.record, t, { join: this.E.join }); if (no) return json({ error: no }, 403); }
@@ -168,7 +171,7 @@ export class Room {
       return json({ error: e.message }, 400);
     }
   }
-  async webSocketMessage(ws, message) {
+  async handleMessage(ws, message) {
     try {
       if (typeof message !== "string" || message.length > 2000) throw Error("Message too large.");
       if (!this.s) throw Error("Table closed.");
@@ -234,7 +237,7 @@ export class Room {
     if (res.ok) { this.record.sessions[await hash(seat.token)] = seat.id; await this.persist(); }
     return json(seat, res.status);
   }
-  async webSocketClose(ws) {
+  async handleClose(ws) {
     try { ws.close(); } catch {}
     if (!this.record) return;
     const online = this.online();
@@ -243,16 +246,9 @@ export class Room {
     await this.persist();
     this.broadcast();
   }
-  async webSocketError(ws) { return this.webSocketClose(ws); }
-  async alarm() {
+  async handleAlarm() {
     if (!this.record) return;
     const now = Date.now();
-    if (!this.online().length) this.record.emptyAt ??= now;
-    if (this.record.emptyAt && now - this.record.emptyAt >= EMPTY_TTL) {
-      this.record = null;
-      await this.ctx.storage.deleteAll();
-      return;
-    }
     await this.persist();
   }
 }

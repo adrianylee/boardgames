@@ -23,7 +23,8 @@ for (const g of games) {
     assert.ok(html.match(/<script src="\/party-embed\.js"[^>]*>/)?.[0].includes(` data-game="${g.id}"`), `${g.id}'s embed tag needs data-game="${g.id}", so a direct visit goes to its page on the hub: run node shared/party/copy-embed.mjs`);
     assert.match(read(g.id, "wrangler.jsonc"), /"binding": "PLATFORM"/, `${g.id}/wrangler.jsonc needs "services": [{ "binding": "PLATFORM", "service": "boardgames" }] to report results ${fix(g.id)}`);
     const worker = sources(g.id);
-    for (const hook of ["/api/party/seat", "trackResult", "flushResults", ...(g.setup ? [] : ["autoStart"])]) assert.ok(worker.includes(hook), `${g.id}'s worker never uses ${hook} ${fix(g.id)}`);
+    for (const hook of ["/api/party/seat", "trackResult", ...(g.setup ? [] : ["autoStart"])]) assert.ok(worker.includes(hook), `${g.id}'s worker never uses ${hook} ${fix(g.id)}`);
+    assert.match(worker, /\b(?:flushResults|GameRoom|RoomStore)\b/, `${g.id} must deliver queued results ${fix(g.id)}`);
     if (g.setup) assert.match(worker, /trackResult\([^,;]+,[^,;]+,\s*[^\s)]/, `${g.id} opens on its setup screen, so its worker must call trackResult(record, result, { join }) to tell the hub when the table is open, full or begun`);
     const enginePath = path.join(root, g.id, "src/engine.js");
     const exported = (fs.existsSync(enginePath) && typeof (await import(pathToFileURL(enginePath))).result === "function") || /export\s+(async\s+)?(function|const)\s+result\b|export\s*\{[^}]*\bresult\b/.test(worker);

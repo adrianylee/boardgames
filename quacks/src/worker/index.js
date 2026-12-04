@@ -6,13 +6,13 @@ import { controlsCommand, resolveRematch, resolveVote } from './controls.ts';
 import { addBot, addChat, chooseColor, joinRoom, moveSeat, publicLobby, removeSeat } from './lobby.js';
 import { botMove, botsToMove } from './bots.ts';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
-import { PARTY_SEAT, partySeat, partyStep, reportResults, SeatError, seatTicket } from '../party.js';
+import { PARTY_SEAT, partySeat, partyStep, SeatError, seatTicket } from '../party.js';
 import { localRequest } from '../../../shared/party/server.js';
+import { RoomStore } from '../../../shared/party/room-store.js';
 import {
   displayName, InputError, json, parseMessage, randomRoomCode, requestMessage, ROOM_ID, tokenHash,
 } from './protocol.js';
 
-const ROOM_LIFETIME = 30 * 24 * 60 * 60 * 1000;
 const BOT_DELAY = [700, 1500];
 const withBots = (room, online) => new Set([...online, ...room.players.filter(seat => seat.bot).map(seat => seat.id)]);
 
@@ -55,20 +55,31 @@ export default {
 export class Room extends DurableObject {
   authenticating = new WeakSet();
 
-  async fetch(request) {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.rooms = new RoomStore(ctx.storage, env);
+    ctx.blockConcurrencyWhile(async () => {
+      await this.rooms.restore();
+      const room = this.rooms.record;
+      if (room && room.emptyAt === undefined && !this.onlinePlayers().size) room.emptyAt = room.lastActivity;
+    });
+  }
+
+  fetch(request) { return this.rooms.run(() => this.handleFetch(request)); }
+
+  async handleFetch(request) {
     const { pathname } = new URL(request.url);
-    const storage = this.ctx.storage.kv;
+    await this.expireRoom();
     if (pathname === '/initialize' && request.method === 'POST') {
       try {
         const body = await requestMessage(request);
         const name = displayName(body.name);
         const hash = await tokenHash(body.token);
         const password = await makeRoomPassword(body.password);
-        if (storage.get('room')) return json({ error: 'Room already exists.' }, 409);
-        const room = { players: [], chat: [], game: null, password, settings: defaultRoomSettings(), lastActivity: Date.now() };
+        if (this.rooms.record) return json({ error: 'Room already exists.' }, 409);
+        const room = { players: [], chat: [], game: null, password, settings: defaultRoomSettings() };
         joinRoom(room, hash, name);
-        storage.put('room', room);
-        await this.ctx.storage.setAlarm(room.lastActivity + ROOM_LIFETIME);
+        await this.save(room);
         return json({ ok: true }, 201);
       } catch (error) {
         if (!(error instanceof InputError)) throw error;
@@ -77,43 +88,46 @@ export class Room extends DurableObject {
     }
     if (pathname === '/party' && request.method === 'POST') {
       const { ticket, hash } = await request.json();
+      if (this.rooms.rejects(ticket.m)) return json({ error: 'This room has expired.' }, 410);
       try {
-        const room = seatTicket(storage.get('room'), ticket, hash);
+        const room = seatTicket(this.rooms.record, ticket, hash);
+        room.party.expiresAt = Math.max(room.party.expiresAt ?? 0, ticket.exp);
         partyStep(room, this.onlinePlayers());
-        this.save(room);
-        await reportResults(storage, this.env);
-        await this.ctx.storage.setAlarm(room.lastActivity + ROOM_LIFETIME);
+        await this.save(room);
         return json({ ok: true });
       } catch (error) {
         if (!(error instanceof SeatError)) throw error;
         return json({ error: error.message }, error.status);
       }
     }
-    if (!storage.get('room')) return json({ error: 'Room not found.' }, 404);
+    if (!this.rooms.record) return json({ error: 'Room not found.' }, 404);
     if (this.ctx.getWebSockets().length >= 32) return json({ error: 'Too many open connections.' }, 429);
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server, localRequest(request) ? ['local'] : []);
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  async webSocketMessage(socket, message) {
+  webSocketMessage(socket, message) { return this.rooms.run(() => this.handleWebSocketMessage(socket, message)); }
+
+  async handleWebSocketMessage(socket, message) {
     try {
       const data = parseMessage(message);
       const playerId = socket.deserializeAttachment();
-      const storage = this.ctx.storage.kv;
       if (!playerId) {
         if (this.authenticating.has(socket)) return;
         this.authenticating.add(socket);
         if (data.type !== 'hello') throw new InputError('Connect to the room first.');
         const hash = await tokenHash(data.token);
         if (socket.readyState !== WebSocket.OPEN || socket.deserializeAttachment()) return;
-        let room = storage.get('room');
+        if (await this.expireRoom()) return;
+        let room = this.rooms.record;
         if (!room) throw new InputError('This room has expired.');
         if (room.password && !room.players.some(entry => entry.tokenHash === hash)) {
           const permitted = await verifyRoomPassword(room.password, data.password);
           if (socket.readyState !== WebSocket.OPEN || socket.deserializeAttachment()) return;
           if (!permitted) throw new InputError('Enter the room password to join.');
-          room = storage.get('room');
+          if (await this.expireRoom()) return;
+          room = this.rooms.record;
           if (!room) throw new InputError('This room has expired.');
         }
         if (room.party && !room.players.some(entry => entry.tokenHash === hash)) {
@@ -122,17 +136,16 @@ export class Room extends DurableObject {
         if (!this.ctx.getTags(socket).includes('local') && !room.players.some(entry => entry.tokenHash === hash)) {
           throw new InputError('Play this game from the hub lobby.');
         }
-        const { player, joined } = joinRoom(room, hash, data.name);
+        const { player } = joinRoom(room, hash, data.name);
         socket.serializeAttachment(player.id);
-        const started = partyStep(room, this.onlinePlayers());
-        if (joined || started) this.save(room);
-        await this.planBot(room);
+        partyStep(room, this.onlinePlayers());
+        this.planBot(room);
+        await this.save(room);
         this.broadcast(room);
-        await reportResults(storage, this.env);
         return;
       }
 
-      const room = storage.get('room');
+      const room = this.rooms.record;
       if (!room) throw new InputError('This room has expired.');
       if (!room.players.some(entry => entry.id === playerId)) throw new InputError('This seat is no longer in the room.');
       const online = this.onlinePlayers();
@@ -157,10 +170,9 @@ export class Room extends DurableObject {
       }
       partyStep(room, online);
       if (room.game && data.type !== 'chat') room.game.version = room.game.version ?? 0;
-      this.save(room);
-      await this.planBot(room);
+      this.planBot(room);
+      await this.save(room);
       this.broadcast(room);
-      await reportResults(storage, this.env);
     } catch (error) {
       if (!(error instanceof InputError) && !(error instanceof RuleError)) throw error;
       if (socket.readyState === WebSocket.OPEN) {
@@ -170,19 +182,24 @@ export class Room extends DurableObject {
     }
   }
 
-  save(room) {
-    room.lastActivity = Date.now();
-    this.ctx.storage.kv.put('room', room);
+  async save(room, online = this.onlinePlayers()) {
+    this.rooms.record = room;
+    await this.rooms.save([...online], Date.now(), room?.botAt ?? null);
   }
 
-  async alarm() {
-    const room = this.ctx.storage.kv.get('room');
-    if (!room) return;
-    if (room.lastActivity + ROOM_LIFETIME <= Date.now()) {
-      this.ctx.storage.kv.delete('room');
-      for (const socket of this.ctx.getWebSockets()) socket.close(4004, 'This room has expired.');
-      return;
-    }
+  async expireRoom(online = this.onlinePlayers()) {
+    if (!this.rooms.retireIfEmpty([...online])) return false;
+    for (const socket of this.ctx.getWebSockets()) socket.close(4004, 'This room has expired.');
+    await this.save(null, online);
+    return true;
+  }
+
+  alarm() { return this.rooms.run(() => this.handleAlarm()); }
+
+  async handleAlarm() {
+    if (await this.expireRoom()) return;
+    const room = this.rooms.record;
+    if (!room) return this.save(null);
     if (room.botAt && Date.now() >= room.botAt - 20) {
       room.botAt = null;
       let moved = false;
@@ -197,24 +214,18 @@ export class Room extends DurableObject {
       }
       if (moved) {
         partyStep(room, this.onlinePlayers());
-        this.save(room);
-        await this.planBot(room);
+        this.planBot(room);
         this.broadcast(room);
-        await reportResults(this.ctx.storage.kv, this.env);
-        return;
       }
-      this.ctx.storage.kv.put('room', room);
     }
-    await this.ctx.storage.setAlarm(Math.min(room.botAt ?? Infinity, room.lastActivity + ROOM_LIFETIME));
+    await this.save(room);
   }
 
   /** Books the next bot move unless one is already booked. Bots only play while a person is connected. */
-  async planBot(room, closedSocket) {
+  planBot(room, closedSocket) {
     const due = botsToMove(room).length > 0 && this.onlinePlayers(closedSocket).size > 0;
     if (!due) room.botAt = null;
     else if (!room.botAt) room.botAt = Date.now() + BOT_DELAY[0] + Math.floor(Math.random() * (BOT_DELAY[1] - BOT_DELAY[0]));
-    this.ctx.storage.kv.put('room', room);
-    await this.ctx.storage.setAlarm(Math.min(room.botAt ?? Infinity, room.lastActivity + ROOM_LIFETIME));
   }
 
   onlinePlayers(closedSocket) {
@@ -224,14 +235,22 @@ export class Room extends DurableObject {
     }));
   }
 
-  async webSocketClose(socket) {
+  webSocketClose(socket) { return this.rooms.run(() => this.handleWebSocketClose(socket)); }
+
+  async handleWebSocketClose(socket) {
     if (!socket.deserializeAttachment()) return;
-    const room = this.ctx.storage.kv.get('room');
+    const room = this.rooms.record;
     if (!room) return;
     const online = this.onlinePlayers(socket);
-    if (resolveVote(room, online) || resolveRematch(room, online)) this.save(room);
-    await this.planBot(room, socket);
+    resolveVote(room, online) || resolveRematch(room, online);
+    this.planBot(room, socket);
+    await this.save(room, online);
     this.broadcast(room, socket);
+  }
+
+  webSocketError(socket) {
+    socket.close();
+    return this.webSocketClose(socket);
   }
 
   broadcast(room, closedSocket) {

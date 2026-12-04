@@ -1,14 +1,15 @@
+import { GameRoom } from "../../shared/party/game-room.js";
 // Room plumbing in the house pattern (catan/src/worker.js): one SQLite Durable Object per room, WebSocket play.
 // The rules engine is ./engine.js; ./table.js holds the seats, the shared log and the bots for one game.
 import { startTable, act, setAuto, autoDue, autoStep, seatFrame, waitingOn, pidOf, result } from './table.js';
-import { verify, seatRoom, trackResult, flushResults, localRequest } from '../../shared/party/server.js';
+import { verify, seatRoom, trackResult, localRequest } from '../../shared/party/server.js';
 import { MIN_SEATS, MAX_SEATS } from '../public/scenario.js';
 
 const json = (v, status = 200) => Response.json(v, { status, headers: { 'Cache-Control': 'no-store' } });
 const hash = async (s) =>
   Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))))
     .map((x) => x.toString(16).padStart(2, '0')).join('');
-const EMPTY_TTL = 30 * 60 * 1000, NUDGE_WINDOW = 1500, IDLE_ALARM = 60000;
+const NUDGE_WINDOW = 1500;
 const cleanName = (v) => String(v ?? '').replace(/\s+/g, ' ').trim();
 const fail = (m) => { throw Error(m); };
 const normalizeOpts = (o = {}) => ({ seats: Math.min(MAX_SEATS, Math.max(MIN_SEATS, Number.isInteger(o.seats) ? o.seats : 3)) });
@@ -79,12 +80,10 @@ const LOBBY = {
   },
 };
 
-export class Room {
+export class Room extends GameRoom {
   constructor(ctx, env) {
-    this.ctx = ctx;
-    this.env = env;
+    super(ctx, env);
     this.rate = new Map();
-    ctx.blockConcurrencyWhile(async () => { this.record = (await ctx.storage.get('room')) ?? null; });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   get players() { return this.record.lobby.players; }
@@ -103,10 +102,8 @@ export class Room {
     const r = this.record, due = r.game && !r.stuck ? autoDue(r.game) : null, now = Date.now();
     r.autoAt = due === null ? null : r.autoAt ?? now + due;
     if (r.party) trackResult({ party: r.party, state: r.game }, result);
-    await this.ctx.storage.put('room', r);
-    if (r.party?.outbox.length) { await flushResults(r, this.env); await this.ctx.storage.put('room', r); }
     // Bots wait while nobody is connected, so a table left alone does not play itself out.
-    await this.ctx.storage.setAlarm(r.autoAt && this.online().length ? Math.max(r.autoAt, now + 10) : now + IDLE_ALARM);
+    await this.rooms.save(Array.from(this.online()), Date.now(), r.autoAt && this.online().length ? Math.max(r.autoAt, now + 10) : Infinity);
   }
   send(ws, message) { try { ws.send(JSON.stringify(message)); } catch {} }
   broadcast() {
@@ -133,7 +130,7 @@ export class Room {
     return waitingOn(g).filter((pid) => online.has(pid));
   }
   seat(id, token) { return json({ code: this.record.lobby.code, id, token }); }
-  async fetch(req) {
+  async handleFetch(req) {
     try {
       const url = new URL(req.url), [, , code, action] = url.pathname.split('/');
       if (action === 'create') {
@@ -147,9 +144,10 @@ export class Room {
       }
       if (action === 'party') {
         const t = await req.json();
+        if (this.rooms.rejects(t.m)) return json({ error: "This table has already closed." }, 410);
         if (!this.record) {
           const lobby = seatRoom(t, { createRoom: (c, name, id) => newLobby(c, id, name), join: (l, name, id) => joinLobby(l, id, name), configure: (l) => configure(l, t.b) });
-          this.record = { lobby, game: null, gameNo: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+          this.record = { lobby, game: null, gameNo: 0, sessions: {}, emptyAt: Date.now(), party: { m: t.m, g: t.g, expiresAt: t.exp, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
         if (this.seatOf(t.you) < 0) return json({ error: 'You are not seated in this game.' }, 403);
@@ -220,7 +218,7 @@ export class Room {
     }
     return null;
   }
-  async webSocketMessage(ws, message) {
+  async handleMessage(ws, message) {
     try {
       if (typeof message !== 'string' || message.length > 4000) throw Error('Message too large.');
       if (!this.record) throw Error('Table closed.');
@@ -258,7 +256,7 @@ export class Room {
       this.send(ws, { type: 'error', message: e.message });
     }
   }
-  async webSocketClose(ws) {
+  async handleClose(ws) {
     try { ws.close(); } catch {}
     if (!this.record) return;
     const online = this.online(), lobby = this.record.lobby;
@@ -267,17 +265,10 @@ export class Room {
     await this.persist();
     this.broadcast();
   }
-  async webSocketError(ws) { return this.webSocketClose(ws); }
   // Bots and automatic resolutions run here, one step per alarm, so every screen sees each move land.
-  async alarm() {
+  async handleAlarm() {
     if (!this.record) return;
     const now = Date.now(), r = this.record;
-    if (!this.online().length) r.emptyAt ??= now;
-    if (r.emptyAt && now - r.emptyAt >= EMPTY_TTL) {
-      this.record = null;
-      await this.ctx.storage.deleteAll();
-      return;
-    }
     let moved = false;
     if (r.game && r.autoAt && now >= r.autoAt - 20 && this.online().length) {
       r.autoAt = null;

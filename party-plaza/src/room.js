@@ -9,7 +9,9 @@ export const COUNTDOWN_MS = 3000;
 export const HOST_GRACE_MS = 5000;
 export const MATCH_GRACE_MS = 20000;
 export const LOBBY_GRACE_MS = 90000;
-export const EMPTY_TTL_MS = 30 * 60 * 1000;
+import { ROOM_IDLE_MS as EMPTY_TTL_MS } from "../../shared/party/idle-room.js";
+export { EMPTY_TTL_MS };
+
 
 /** @param {Phase} phase @returns {phase is Extract<Phase, {kind: LiveKind}>} */
 export const isLive = (phase) => phase.kind === "countdown" || phase.kind === "playing" || phase.kind === "roundEnd";

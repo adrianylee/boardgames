@@ -73,7 +73,7 @@ export default {
     } catch(e) {return json({error:e.message},400);}
   }
 };
-export const EMPTY_GRACE_MS=60000, PRESENCE_TIMEOUT_MS=90000;
+export const EMPTY_GRACE_MS=60000, PRESENCE_TIMEOUT_MS=60000;
 export class BeanRoom {
   constructor(ctx,env) {
     this.ctx=ctx;this.env=env;this.room=null;this.queue=Promise.resolve();this.attempts=new Map();

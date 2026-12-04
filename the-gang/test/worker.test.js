@@ -7,7 +7,7 @@ function context(record) {
   const values = new Map([['room', structuredClone(record)]]);
   const sockets = record.state.players.map(player => ({messages: [], readyState: 1, deserializeAttachment: () => ({id: player.id}), send(message) { this.messages.push(JSON.parse(message)); }}));
   const ctx = {
-    storage: {async get(key) { return structuredClone(values.get(key)); }, async put(key, value) { values.set(key, structuredClone(value)); }, async setAlarm() {}},
+    storage: {async get(key) { return structuredClone(values.get(key)); }, async put(key, value) { values.set(key, structuredClone(value)); }, async setAlarm() {}, async getAlarm() { return null; }, async deleteAlarm() {}},
     getWebSockets: () => sockets,
     setWebSocketAutoResponse() {},
     blockConcurrencyWhile(callback) { this.initialized = callback(); },

@@ -1,3 +1,4 @@
+import { RoomStore } from "../../shared/party/room-store.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Room} from '../src/worker.js';
@@ -6,8 +7,9 @@ import {createRoom,join} from '../src/engine.js';
 function worker(){
  const sent=[];const socket={readyState:1,deserializeAttachment:()=>({id:'p0'}),send:message=>sent.push(JSON.parse(message))};
  const room=Object.create(Room.prototype);let persisted;
- room.ctx={getWebSockets:()=>[socket],storage:{put:async(_,value)=>{persisted=structuredClone(value);},setAlarm:async()=>{}}};
- room.record={state:createRoom('TEST','Host','p0'),sessions:{},chat:[]};room.rate=new Map();
+ room.ctx={getWebSockets:()=>[socket],storage:{put:async(_,value)=>{persisted=structuredClone(value);},setAlarm:async()=>{},getAlarm:async()=>null,deleteAlarm:async()=>{}}};
+ room.rooms = new RoomStore(room.ctx.storage, room.env ?? {});
+  room.record={state:createRoom('TEST','Host','p0'),sessions:{},chat:[]};room.rate=new Map();
  return {room,socket,sent,stored:()=>persisted};
 }
 test('Worker persists lobby settings and legal commands, preserving private projections after reload',async()=>{

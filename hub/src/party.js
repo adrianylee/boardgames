@@ -162,7 +162,11 @@ export class Party {
         if (this.p) return json({ error: "Code occupied" }, 409);
         const b = await req.json();
         const pid = crypto.randomUUID(), token = crypto.randomUUID() + crypto.randomUUID();
-        this.p = { code: b.code, host: pid, game: null, match: null, hostGoneAt: null, members: [{ pid, name: b.user.name, userId: b.user.id, token: await hash(token) }] };
+        const tokenHash = await hash(token);
+        if (this.p) return json({ error: "Code occupied" }, 409);
+        const hostGoneAt = Date.now();
+        this.p = { code: b.code, host: pid, game: null, match: null, hostGoneAt, members: [{ pid, name: b.user.name, userId: b.user.id, token: tokenHash }] };
+        await this.ctx.storage.setAlarm(hostGoneAt + HOST_GRACE);
         await this.save();
         return json({ code: b.code, pid, token });
       }
@@ -170,6 +174,12 @@ export class Party {
       if (action === "directory") {
         await this.syncDirectory(this.p.code);
         return json({ ok: true });
+      }
+      if (action === "resume") {
+        const { token } = await req.json();
+        const tokenHash = typeof token === "string" && await hash(token);
+        const member = this.p?.members.find((entry) => entry.token === tokenHash);
+        return member ? json({ code: this.p.code, pid: member.pid, token }) : json({ error: "This lobby seat has expired." }, 403);
       }
       if (action === "join") {
         const b = await req.json(), listed = b.listed === true;
@@ -219,7 +229,10 @@ export class Party {
       if (action === "table") {
         // Once a table has begun it stays closed to latecomers; until then it may fill and free up as the host changes mode.
         const b = await req.json(), m = this.p.match;
-        if (m?.id === b.match && m.open && !m.over) {
+        if (m?.id === b.match && b.table === "closed") {
+          await this.endMatch();
+          await this.save(); this.broadcast();
+        } else if (m?.id === b.match && m.open && !m.over) {
           m.open = b.table !== "begun"; m.full = b.table === "full";
           await this.seatLatecomers();
           await this.save(); this.broadcast();
@@ -368,7 +381,7 @@ export class Party {
   async endMatch() {
     const m = this.p.match;
     await this.env.DB.prepare("UPDATE matches SET status = 'closed', closed_at = ? WHERE id = ? AND status = 'live'").bind(Date.now(), m.id).run();
-    this.p.match = null;
+    if (this.p?.match === m) this.p.match = null;
   }
 
   async webSocketClose(ws) {

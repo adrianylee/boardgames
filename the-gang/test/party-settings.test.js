@@ -12,7 +12,7 @@ const ticket = (o, n = 4, you = 'p0', r = roster(n)) => ({m: 'm1', g: 'the-gang'
 function newRoom() {
   globalThis.WebSocketRequestResponsePair ??= class {};
   const room = new Room({
-    storage: {async get() {}, async put() {}, async setAlarm() {}},
+    storage: {async get() {}, async put() {}, async setAlarm() {}, async getAlarm() { return null; }, async deleteAlarm() {}},
     getWebSockets: () => [], setWebSocketAutoResponse() {}, blockConcurrencyWhile(f) { this.ready = f(); },
   }, {});
   return room;

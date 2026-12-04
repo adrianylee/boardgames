@@ -13,7 +13,7 @@ const ticket = (n, o = {}) => ({ m: "m1", g: GAME, c: "ABCD", r: people(n), b: 0
 async function table() {
   globalThis.WebSocketRequestResponsePair ??= class {};
   const room = new Room({
-    storage: { async get() {}, async put() {}, async setAlarm() {} },
+    storage: { async get() {}, async put() {}, async setAlarm() {}, async getAlarm() { return null; }, async deleteAlarm() {} },
     getWebSockets: () => [], setWebSocketAutoResponse() {}, blockConcurrencyWhile(f) { this.ready = f(); },
   }, {});
   await room.ctx.ready;

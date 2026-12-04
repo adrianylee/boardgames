@@ -10,7 +10,9 @@ import { localRequest } from '../../../shared/party/server.js';
 
 const KEY = 'room';
 const PARTY = 'party';
-const IDLE_CLEANUP_MS = 60 * 60 * 1000;
+import { ROOM_IDLE_MS, scheduleRoomAlarm } from '../../../shared/party/idle-room.js';
+
+const EMPTY_SINCE = 'emptySince';
 
 export class TableRoom extends DurableObject {
   constructor(ctx, env) {
@@ -46,7 +48,14 @@ export class TableRoom extends DurableObject {
     if (this.party) this.report(saved);
     if (this.room.isAbandoned() && this.room.phase !== 'lobby') return this.discard();
     this.ctx.storage.put(KEY, saved);
-    if (this.room.connectedHumans() === 0) this.ctx.storage.setAlarm(Date.now() + IDLE_CLEANUP_MS);
+    if (!this.room.connectedHumans()) {
+      const since = this.ctx.storage.kv.get(EMPTY_SINCE) ?? Date.now();
+      this.ctx.storage.kv.put(EMPTY_SINCE, since);
+      this.ctx.waitUntil(scheduleRoomAlarm(this.ctx.storage, since + ROOM_IDLE_MS));
+    } else if (this.ctx.storage.kv.get(EMPTY_SINCE) != null) {
+      this.ctx.storage.kv.delete(EMPTY_SINCE);
+      this.ctx.waitUntil(scheduleRoomAlarm(this.ctx.storage, null));
+    }
   }
 
   async discard() {
@@ -132,6 +141,9 @@ export class TableRoom extends DurableObject {
   async webSocketError(ws) { this.room?.disconnect(ws.deserializeAttachment().id); }
 
   async alarm() {
-    if (this.room && this.room.connectedHumans() === 0) await this.discard();
+    if (!this.room || this.room.connectedHumans()) return;
+    const since = this.ctx.storage.kv.get(EMPTY_SINCE) ?? Date.now();
+    if (Date.now() >= since + ROOM_IDLE_MS) await this.discard();
+    else { this.ctx.storage.kv.put(EMPTY_SINCE, since); await scheduleRoomAlarm(this.ctx.storage, since + ROOM_IDLE_MS); }
   }
 }

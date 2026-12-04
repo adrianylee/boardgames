@@ -46,7 +46,7 @@ function fit(g, people) {
 let me = null, googleOn = false, resetQuestion = "What is the Discord username of this site's creator?", origins = {}, games = new Map(), view = null, boardTab = "rankings", sorts = {};
 let party = null, ws = null, seat = null, barItems = [], barStatus = [], tableSrc = "";
 // steppedOut: the player is looking at the hub while their table keeps running. retries: failed socket reconnects so far.
-let steppedOut = false, menuOpen = false, copiedUntil = 0, retries = 0, nudgeOff = false, boardScope = "all", detailFocus = null;
+let steppedOut = false, menuOpen = false, copiedUntil = 0, retries = 0, nudgeOff = false;
 
 // ---------- account ----------
 // The account links are permanent hub tabs.
@@ -261,6 +261,14 @@ async function showSaves(game) {
 
 // ---------- personal stats page (#stats) ----------
 const statsView = { wins: false, unplayed: false };
+let statsRequest = null;
+function loadStats() {
+  if (statsRequest?.user === me) return statsRequest;
+  const request = { user: me, promise: api("/api/stats/me") };
+  statsRequest = request;
+  request.promise.catch(() => { if (statsRequest === request) statsRequest = null; });
+  return request;
+}
 async function renderStats() {
   const el = $("#stats-page");
   if (!me) {
@@ -269,9 +277,10 @@ async function renderStats() {
     return;
   }
   el.innerHTML = `<h2 class="page-title">Your stats</h2><p class="muted">Loading…</p>`;
+  const request = loadStats();
   try {
-    const { stats, extras = {}, history = [] } = await api("/api/stats/me");
-    if (!location.hash.startsWith("#stats")) return;
+    const { stats, extras = {}, history = [] } = await request.promise;
+    if (request !== statsRequest || !location.hash.startsWith("#stats")) return;
     const versus = stats.filter((r) => r.kind === "versus"), wins = versus.reduce((n, r) => n + r.wins, 0), vgames = versus.reduce((n, r) => n + r.played, 0);
     const lobbyGames = [...games.values()].filter((g) => g.party), played = new Set(history.map((h) => h.game));
     const unplayed = lobbyGames.filter((g) => !played.has(g.id)).map((g) => g.name).sort((x, y) => x.localeCompare(y));
@@ -301,7 +310,7 @@ async function renderStats() {
         <button type="button" class="total-toggle" id="toggle-wins" aria-pressed="${statsView.wins}">${statsView.wins ? `<b>${wins}</b><span>competitive wins (click for win rate)</span>` : `<b>${pct(wins, vgames)}</b><span>win rate in competitive games (click for wins)</span>`}</button>
         <button type="button" class="total-toggle${statsView.unplayed ? " wide" : ""}" id="toggle-unplayed" aria-pressed="${statsView.unplayed}">${statsView.unplayed ? `<span class="unplayed">${unplayed.length ? `Not played yet: ${esc(unplayed.join(", "))}` : "You have played every game on the hub."}</span>` : `<b>${played.size} / ${lobbyGames.length}</b><span>different games (click for the ones you haven't played)</span>`}</button>
       </div>
-      ${resettable.map((r) => `<p class="stat-line">${esc(games.get(r.game)?.name ?? r.game)} ${esc(scoreOf(games.get(r.game), r.mode).label.toLowerCase())}: ${esc(statValue(scoreOf(games.get(r.game), r.mode), r.best))} <button class="link small-link" type="button" data-reset="${esc(r.game)}">Reset</button></p>`).join("")}
+      ${resettable.map((r) => `<p class="stat-line">${esc(games.get(r.game)?.name ?? r.game)} ${esc(scoreOf(games.get(r.game), r.mode).label.toLowerCase())}: ${esc(statValue(scoreOf(games.get(r.game), r.mode), r.best))}</p>`).join("")}
       ${extraLines}
       <h3 class="board-title">History</h3>
       ${history.length ? `<div class="history-scroll"><table class="board history"><thead><tr><th scope="col">Game</th><th scope="col">Players</th><th scope="col">Winner</th><th scope="col">Your score</th><th scope="col">Your place</th><th scope="col">When</th></tr></thead>
@@ -309,11 +318,6 @@ async function renderStats() {
       : `<p class="muted">No finished games yet. Every game you finish shows here, with bots or without.</p>`}`;
     $("#toggle-wins").onclick = () => { statsView.wins = !statsView.wins; renderStats(); };
     $("#toggle-unplayed").onclick = () => { statsView.unplayed = !statsView.unplayed; renderStats(); };
-    for (const b of el.querySelectorAll("[data-reset]")) b.onclick = async () => {
-      const name = games.get(b.dataset.reset)?.name ?? b.dataset.reset;
-      if (!confirm(`Reset your ${name} lifetime points to 0? Your wins and games played stay. This can't be undone.`)) return;
-      try { await api("/api/stats/reset", { game: b.dataset.reset }); toast(`Your ${name} lifetime points are back to 0.`); renderStats(); } catch (err) { toast(err.message); }
-    };
   } catch (err) { el.innerHTML = `<p class="muted">${esc(err.message)}</p>`; }
 }
 
@@ -325,8 +329,16 @@ function suggestButton(g) {
 }
 
 // ---------- game page (left column) ----------
-const SCOPES = [["all", "All time"], ["friends", "Friends"], ["month", "This month"]];
-const NO_GAMES = { all: "No ranked games yet.", friends: "No ranked games between you and your friends yet.", month: "No ranked games this month yet." };
+let rankingRequest = null;
+const rankingResets = new Set();
+function loadRankings(game) {
+  if (rankingRequest?.game === game && rankingRequest.user === me) return rankingRequest.promise;
+  const request = { game, user: me, promise: api(`/api/leaderboard?game=${encodeURIComponent(game)}`) };
+  rankingRequest = request;
+  request.promise.catch(() => { if (rankingRequest === request) rankingRequest = null; });
+  return request.promise;
+}
+
 async function renderDetail() {
   const el = $("#detail"), g = games.get(view);
   if (!g) { el.innerHTML = ""; return; }
@@ -343,13 +355,27 @@ async function renderDetail() {
   el.innerHTML = `<a class="back" href="#">← All games</a>
     <div class="detail-head"><div class="detail-art" style="background:${esc(g.bg)}"><img src="/art/${esc(g.shot ? `${g.shot}-960.jpg` : g.cover?.src ?? "")}" alt=""></div>
       <div><h2 class="name">${esc(g.name)}</h2><p class="tag">${esc(g.blurb)}</p><p class="kind">${esc(g.kind)} · ${esc(g.players)} players · ${esc(g.time)}</p>${action}</div></div>
-    <div class="rankings-head"><h3 class="board-title">Rankings</h3>
+    <div class="rankings-head"><h3 class="board-title">All-time rankings</h3>
+      ${me ? `<button class="link small-link" type="button" id="reset-rankings"${rankingResets.has(g.id) ? " disabled" : ""}>Reset my stats</button>` : ""}
       ${tabs.length > 1 ? `<div class="mode-tabs" role="group" aria-label="${esc(g.name)} leaderboard modes">
-        ${tabs.map((tab) => `<button class="btn small" type="button" data-board-tab="${esc(tab.id)}" aria-pressed="${tab.id === boardTab}" aria-controls="board">${esc(tab.label)}</button>`).join("")}</div>` : ""}</div>${me ? `<div class="tabs board-tabs" role="tablist" aria-label="Whose results to rank">${SCOPES.map(([id, label]) => `<button type="button" role="tab" data-scope="${id}" aria-selected="${id === boardScope}">${label}</button>`).join("")}</div>` : ""}<div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
+        ${tabs.map((tab) => `<button class="btn small" type="button" data-board-tab="${esc(tab.id)}" aria-pressed="${tab.id === boardTab}" aria-controls="board">${esc(tab.label)}</button>`).join("")}</div>` : ""}</div><div id="board">${me ? "Loading…" : `<p class="muted">Rankings are for players with an account. <button class="link" type="button" id="board-signin">Sign in</button></p>`}</div>`;
   $("#board-signin")?.addEventListener("click", () => openAuth("in"));
+  $("#reset-rankings")?.addEventListener("click", async (event) => {
+    if (rankingResets.has(g.id) || !confirm(`Permanently reset your ${g.name} leaderboard stats? Your match history stays. Only matches started after the reset count toward your rankings.`)) return;
+    rankingResets.add(g.id);
+    event.currentTarget.disabled = true;
+    try {
+      await api("/api/stats/reset", { game: g.id, confirmed: true });
+      if (rankingRequest?.game === g.id) rankingRequest = null;
+      statsRequest = null;
+      toast(`Your ${g.name} leaderboard stats were reset.`);
+    } catch (err) { toast(err.message); }
+    finally {
+      rankingResets.delete(g.id);
+      if (view === g.id) renderDetail();
+    }
+  });
   $("#suggest")?.addEventListener("click", (e) => send({ type: "recommend", game: e.currentTarget.dataset.game || null }));
-  for (const b of el.querySelectorAll("[data-scope]")) b.onclick = () => { boardScope = b.dataset.scope; detailFocus = `[data-scope="${boardScope}"]`; renderDetail(); };
-  if (detailFocus) { el.querySelector(detailFocus)?.focus(); detailFocus = null; }
   const board = el.querySelector("#board");
   const modeButtons = el.querySelectorAll("[data-board-tab]");
   let drawBoard;
@@ -360,9 +386,7 @@ async function renderDetail() {
   };
   if (!me) return;
   try {
-    // "This month" starts at midnight on the 1st in the player's own time zone.
-    const scope = boardScope, month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
-    const { rows, extras = {} } = await api(`/api/leaderboard?game=${encodeURIComponent(g.id)}${scope === "all" ? "" : `&scope=${scope}`}${scope === "month" ? `&since=${month.getTime()}` : ""}`);
+    const { rows, extras = {} } = await loadRankings(g.id);
     if (!board.isConnected) return;
     const statTable = g.stats && Object.keys(extras).length
       ? `<h3 class="board-title">Stats</h3><table class="board"><caption class="sr-only">${esc(g.name)} stats</caption><thead><tr><th scope="col">Player</th>${g.stats.map((s) => `<th scope="col">${esc(s.label)}</th>`).join("")}</tr></thead>
@@ -371,9 +395,9 @@ async function renderDetail() {
     drawBoard = () => {
       const tab = tabs.find((tab) => tab.id === boardTab);
       const all = rows.filter((row) => row.mode === tab.id);
-      const extra = tab === tabs[0] && scope === "all" ? statTable : "";
+      const extra = tab === tabs[0] ? statTable : "";
       if (!all.length) {
-        board.innerHTML = `<p class="muted">${NO_GAMES[scope]}</p>${extra}`;
+        board.innerHTML = `<p class="muted">No ranked games yet.</p>${extra}`;
         return;
       }
       const { kind } = all[0], def = scoreOf(g, tab.id);
@@ -408,6 +432,7 @@ async function renderDetail() {
 }
 
 // ---------- lobby (right column) ----------
+const MAX_LOBBY_RETRIES = 6;
 const saved = () => { try { return JSON.parse(sessionStorage.getItem("party-seat")); } catch { return null; } };
 async function joinParty(code, name, token, { listed = false } = {}) {
   seat = await api(`/api/party/${code}/join`, { name, token, ...(listed ? { listed: true } : {}) });
@@ -445,17 +470,24 @@ function connect() {
     clearInterval(ping);
     if (ws !== sock) return;
     if (e.code >= 4001 && e.code <= 4003) { toast(e.reason || "You left the lobby."); return leaveParty(); }
+    if (retries >= MAX_LOBBY_RETRIES) {
+      pill("Lobby connection lost. ");
+      const button = Object.assign(document.createElement("button"), { type: "button", className: "link", textContent: "Reconnect" });
+      button.onclick = () => { retries = 1; pill("Reconnecting…"); reconnect(); };
+      $("#net-pill").append(button);
+      return;
+    }
     pill("Reconnecting…");
     setTimeout(() => ws === sock && seat && reconnect(), backoff(retries++));
   };
 }
-// After a few failed tries, ask whether the lobby still exists, so a closed lobby isn't retried forever.
+// Check the seat once after losing the socket. The resume route cannot create a lobby member.
 async function reconnect() {
   const mine = seat;
-  if (retries > 2) {
-    const res = await fetch(`/api/party/${mine.code}/join`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: mine.token }) }).catch(() => null);
+  if (retries === 1) {
+    const result = await fetch(`/api/party/${mine.code}/resume`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: mine.token }) }).catch(() => null);
     if (seat !== mine) return;
-    if (res?.status === 404) { toast("That lobby has closed."); return leaveParty(); }
+    if (result?.status === 404 || result?.status === 403) { toast("That lobby or seat has closed."); return leaveParty(); }
   }
   connect();
 }
@@ -470,6 +502,10 @@ function leaveParty() {
 // What changed between two lobby states that the player should hear about: a toast when they can see the page, and an
 // alert (alerts.js) when the tab is in the background.
 function noticeChanges(before, now) {
+  const lastResultAt = before?.tonight?.games.at(-1)?.at ?? 0;
+  const results = now.tonight?.games.filter((row) => row.at > lastResultAt) ?? [];
+  if (results.length) statsRequest = null;
+  if (rankingRequest && results.some((row) => row.game === rankingRequest.game && !row.bots)) rankingRequest = null;
   if (!before) return;
   const was = before.match, m = now.match, name = (pid) => now.members.find((x) => x.pid === pid)?.name;
   if (m?.ticket && m.ticket !== was?.ticket) { steppedOut = false; alertUser("Your game is starting"); }
@@ -606,7 +642,10 @@ function renderPlay() {
     menuOpen = false; $("#bn-menu").hidden = true;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     $("#banner").removeAttribute("style");
-    if (!seated) { tableSrc = ""; $("#table").src = "about:blank"; barItems = []; barStatus = []; }
+    if (!seated) {
+      tableSrc = ""; barItems = []; barStatus = [];
+      if ($("#table").getAttribute("src") !== "about:blank") $("#table").src = "about:blank";
+    }
     return;
   }
   const g = games.get(m.game), src = `${origins[m.game]}/?ticket=${encodeURIComponent(m.ticket)}`;
@@ -852,12 +891,18 @@ function renderAll() {
 }
 
 addEventListener("hub:view", (e) => {
-  if (view !== e.detail.game) boardTab = "rankings";
+  if (view !== e.detail.game) {
+    boardTab = "rankings";
+    rankingRequest = null;
+  }
   view = e.detail.game;
   if (e.detail.route !== "admin") adminPlayer = null;
   renderAccount();
   renderSettings();
-  if (e.detail.route === "stats") renderStats();
+  if (e.detail.route === "stats") {
+    statsRequest = null;
+    renderStats();
+  }
   if (e.detail.route === "admin") renderAdmin();
   if (["stats", "friends", "admin", "settings"].includes(e.detail.route)) scrollTo({ top: 0 });
   if (view && party && party.you === party.host && games.has(view) && party.game !== view && !party.match) {

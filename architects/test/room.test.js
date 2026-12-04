@@ -7,7 +7,7 @@ const { Room } = await import('../src/worker.js');
 function fakeRoom(env = {}) {
   const data = new Map(), sockets = [];
   const ctx = {
-    storage: { get: async (k) => structuredClone(data.get(k)), put: async (k, v) => { data.set(k, structuredClone(v)); }, setAlarm: async () => {}, deleteAll: async () => data.clear() },
+    storage: { get: async (k) => structuredClone(data.get(k)), put: async (k, v) => { data.set(k, structuredClone(v)); }, setAlarm: async () => {}, getAlarm: async () => null, deleteAlarm: async () => {}, deleteAll: async () => data.clear() },
     blockConcurrencyWhile: (fn) => fn(),
     setWebSocketAutoResponse: () => {},
     getWebSockets: () => sockets,

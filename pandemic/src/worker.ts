@@ -2,7 +2,7 @@
 // Wire format: docs/PROTOCOL.md. Hub lobby seating and result reports: docs/PARTY.md.
 import * as R from './room/room.ts';
 import type { Room as RoomState } from './room/room.ts';
-import { flushResults, seatLate, seatRoom, trackResult, verify, localRequest } from '../../shared/party/server.js';
+import { seatLate, seatRoom, trackResult, verify, localRequest } from '../../shared/party/server.js';
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -29,14 +29,14 @@ interface Party {
   m: string;
   g: string;
   auto: boolean;
+  expiresAt?: number;
   table?: string;
   seq: number;
   reported: boolean;
   outbox: unknown[];
 }
 
-const IDLE_TTL = 12 * 60 * 60 * 1000;
-const REPORT_RETRY_MS = 60_000;
+import { RoomStore } from "../../shared/party/room-store.js";
 const REPORT_TIMEOUT_MS = 10_000;
 const json = (v: unknown, status = 200): Response => Response.json(v, { status, headers: { 'Cache-Control': 'no-store' } });
 const hash = async (s: string): Promise<string> =>
@@ -90,6 +90,7 @@ interface Saved {
   /** sha256(token) to seat id */
   sessions: { [tokenHash: string]: string };
   lastActive: number;
+  emptyAt?: number | null;
   /** present only on a table seated from a hub lobby ticket */
   party?: Party;
 }
@@ -97,16 +98,21 @@ interface Saved {
 export class Room {
   ctx: DoState;
   env: Env;
-  record: Saved | null = null;
+  rooms: RoomStore<Saved>;
+  get record(): Saved | null { return this.rooms.record; }
+  set record(value: Saved | null) { this.rooms.record = value; }
   rate = new Map<string, { time: number; n: number }>();
-  flushing = false;
 
   constructor(ctx: DoState, env: Env) {
     this.ctx = ctx;
     this.env = env;
+    this.rooms = new RoomStore(ctx.storage, this.reportEnv());
     ctx.blockConcurrencyWhile(async () => {
-      this.record = (await ctx.storage.get<Saved>('room')) ?? null;
-      if (this.record) R.upgrade(this.record.room);
+      await this.rooms.restore();
+      if (this.record) {
+        R.upgrade(this.record.room);
+        if (this.record.emptyAt === undefined && !this.online().length) this.record.emptyAt = this.record.lastActive;
+      }
     });
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
@@ -124,21 +130,9 @@ export class Room {
     const rec = this.record;
     if (!rec) return;
     if (rec.party) trackResult({ state: rec.room, party: rec.party }, R.result, { join: R.join });
-    await this.ctx.storage.put('room', rec);
-    // Other messages run while a report is in flight; a second flush then would send and drop the same report twice.
-    if (rec.party?.outbox.length && !this.flushing) {
-      this.flushing = true;
-      try {
-        await flushResults(rec, this.reportEnv());
-      } finally {
-        this.flushing = false;
-      }
-      await this.ctx.storage.put('room', rec);
-    }
-    const at = [rec.lastActive + IDLE_TTL];
-    if (rec.room.hostGoneAt !== null) at.push(rec.room.hostGoneAt + R.HOST_GRACE_MS + 1000);
-    if (rec.party?.outbox.length) at.push(Date.now() + REPORT_RETRY_MS);
-    await this.ctx.storage.setAlarm(Math.min(...at));
+    const online = this.online();
+    const hostAt = online.length && rec.room.hostGoneAt !== null ? rec.room.hostGoneAt + R.HOST_GRACE_MS + 1000 : null;
+    await this.rooms.save(online, Date.now(), hostAt);
   }
 
   /** A hub call that hangs would hold the flush guard; give up on it and let the next change or alarm retry. */
@@ -201,7 +195,14 @@ export class Room {
     return id && rec.room.seats.some((s) => s.id === id) ? id : null;
   }
 
-  async fetch(req: Request): Promise<Response> {
+  fetch(req: Request): Promise<Response> {
+    return this.rooms.run(async () => {
+      if (this.rooms.retireIfEmpty(this.online())) await this.rooms.save([]);
+      return this.handleFetch(req);
+    });
+  }
+
+  async handleFetch(req: Request): Promise<Response> {
     try {
       const url = new URL(req.url);
       const action = url.pathname.split('/')[3];
@@ -219,9 +220,10 @@ export class Room {
       if (action === 'party') {
         // The first ticket redeemed builds the table from the lobby roster; later ones only hand out seats.
         const t = (await req.json()) as Ticket;
+        if (this.rooms.rejects(t.m)) return json({ error: "This table has closed." }, 410);
         if (!this.record) {
           const room = seatRoom(t, { createRoom: R.createRoom, join: R.join, addBot: undefined }) as RoomState;
-          this.record = { room, sessions: {}, lastActive: Date.now(), party: { m: t.m, g: t.g, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
+          this.record = { room, sessions: {}, lastActive: Date.now(), party: { m: t.m, g: t.g, expiresAt: t.exp, auto: t.a !== false, seq: 0, reported: false, outbox: [] } };
         }
         if (this.record.party?.m !== t.m) return json({ error: 'That room code is busy. Return to the lobby and start again.' }, 409);
         if (!this.record.room.seats.some((s) => s.id === t.you)) {
@@ -273,7 +275,11 @@ export class Room {
     }
   }
 
-  async webSocketMessage(ws: DoSocket, message: string | ArrayBuffer): Promise<void> {
+  webSocketMessage(ws: DoSocket, message: string | ArrayBuffer): Promise<void> {
+    return this.rooms.run(() => this.handleMessage(ws, message));
+  }
+
+  async handleMessage(ws: DoSocket, message: string | ArrayBuffer): Promise<void> {
     try {
       if (typeof message !== 'string' || message.length > 4000) throw new R.RoomError('Message too large.');
       const rec = this.record;
@@ -330,11 +336,15 @@ export class Room {
 
   async close(): Promise<void> {
     for (const w of this.ctx.getWebSockets()) w.close(4003, 'Table closed');
-    this.record = null;
-    await this.ctx.storage.deleteAll();
+    this.rooms.retire();
+    await this.rooms.save([]);
   }
 
-  async webSocketClose(ws: DoSocket): Promise<void> {
+  webSocketClose(ws: DoSocket): Promise<void> {
+    return this.rooms.run(() => this.handleClose(ws));
+  }
+
+  async handleClose(ws: DoSocket): Promise<void> {
     try {
       ws.close();
     } catch {}
@@ -347,16 +357,16 @@ export class Room {
     return this.webSocketClose(ws);
   }
 
-  async alarm(): Promise<void> {
-    const rec = this.record;
-    if (!rec) return;
-    const now = Date.now();
-    if (now - rec.lastActive >= IDLE_TTL) {
-      await this.close();
-      return;
-    }
-    R.syncOnline(rec.room, this.online(), now);
-    if (R.promoteHost(rec.room, now)) this.broadcast();
-    await this.persist();
+  alarm(): Promise<void> {
+    return this.rooms.run(async () => {
+      if (this.rooms.retireIfEmpty(this.online()) || !this.record) {
+        await this.rooms.save([]);
+        return;
+      }
+      const now = Date.now();
+      R.syncOnline(this.record.room, this.online(), now);
+      if (R.promoteHost(this.record.room, now)) this.broadcast();
+      await this.persist();
+    });
   }
 }

@@ -8,7 +8,7 @@ const { Room, BoardRoom } = await import("../src/worker.js");
 function fakeCtx() {
   const store = new Map();
   return {
-    storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, structuredClone(v)), setAlarm: async () => {}, deleteAll: async () => store.clear() },
+    storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, structuredClone(v)), setAlarm: async () => {}, getAlarm: async () => null, deleteAlarm: async () => {}, deleteAll: async () => store.clear() },
     getWebSockets: () => [],
     blockConcurrencyWhile: (fn) => fn(),
     setWebSocketAutoResponse() {},

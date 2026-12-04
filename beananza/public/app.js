@@ -956,7 +956,6 @@ window.addEventListener('pointercancel',finishPlantDrag);
 setInterval(updateTimers,250);
 $('full-turn-steps').innerHTML=turnSteps();
 loadPlantedArtwork();
-setInterval(pruneSavedSeats,30000);
 window.addEventListener('focus',pruneSavedSeats);
 const initialRoom=new URLSearchParams(location.search).get('room')?.toUpperCase();
 landing();if(initialRoom&&(sessionStorage.getItem('bean-table-seat-'+initialRoom)||stored()[initialRoom]))restore(initialRoom,sessionStorage.getItem('bean-table-seat-'+initialRoom)||stored()[initialRoom].token);

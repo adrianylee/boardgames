@@ -1,16 +1,19 @@
 // Friends: the #friends page, the lobby's "Add friend" buttons and online-friends list, and the banner that shows a
 // friend's lobby invite.
-// While the site is open and the player is signed in, a heartbeat every 30 seconds marks them online, tells the server
-// which lobby they are in, and picks up invites. party.js owns the player, the lobby and joining; it passes them in.
+// The hub heartbeat fetches invites and the friends roster together.
 import { esc } from "/helpers.js";
 
-const BEAT = 30000;
+const ACTIVE_BEAT = 60000;
+const IDLE_BEAT = 5 * 60000;
 const $ = (s) => document.querySelector(s);
-let hub = null, friends = null, fetchedAt = 0, beatTimer = null, sentParty, invites = [];
+let hub = null, viewer = null, friends = null, invites = [];
+let beatTimer, lastActivity = 0, sentParty, pending = false, queued = false;
 const invited = new Map(), alerted = new Set();
 const names = () => new Set((friends ?? []).map((f) => f.name.toLowerCase()));
-// What the lobby column shows about friends: who they are and who is online.
-const lobbyView = () => (friends ?? []).map((f) => `${f.name}:${f.online}`).join("|");
+// What the lobby column shows about friends: who they are, who is online and whether they're in a lobby.
+const lobbyView = () => (friends ?? []).map((f) => [f.id, f.name, f.online, f.inLobby].join(":")).join("|");
+const away = () => document.hidden ||
+  (!hub.party() && location.hash !== "#friends" && Date.now() - lastActivity >= IDLE_BEAT);
 const ago = (t) => {
   if (!t) return "Offline";
   const m = Math.round((Date.now() - t) / 60000);
@@ -20,34 +23,73 @@ const ago = (t) => {
 export function initFriends(h) {
   hub = h;
   document.body.insertAdjacentHTML("beforeend", `<div class="invite-banner" id="invite-banner" role="status" aria-live="polite" hidden></div>`);
-  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && beat());
-  addEventListener("hashchange", () => location.hash === "#friends" && renderFriends(true));
+  const wakeOnActivity = () => {
+    const wasAway = away();
+    lastActivity = Date.now();
+    if (wasAway && !document.hidden) beat();
+  };
+  document.addEventListener("pointerdown", wakeOnActivity);
+  document.addEventListener("keydown", wakeOnActivity);
+  addEventListener("focus", wakeOnActivity);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) scheduleBeat();
+    else { lastActivity = Date.now(); beat(); }
+  });
+  addEventListener("hashchange", () => {
+    lastActivity = Date.now();
+    if (location.hash === "#friends") { renderFriends(); beat(); }
+  });
 }
 
-// Called on every render of the page: starts or stops the heartbeat with the sign-in, and beats again when the lobby changes.
+// Called on render so sign-in, sign-out and switching lobbies update presence right away.
 export function refreshFriends() {
-  const me = hub.me(), code = hub.party()?.code ?? null;
-  if (!me) { clearInterval(beatTimer); beatTimer = null; friends = null; invites = []; drawInvites(); return; }
-  if (!beatTimer) { beatTimer = setInterval(beat, BEAT); beat(); }
-  else if (code !== sentParty) beat();
+  const id = hub.me()?.id ?? null;
+  if (id !== viewer) {
+    clearTimeout(beatTimer);
+    viewer = id;
+    sentParty = undefined;
+    friends = null;
+    invites = [];
+    invited.clear();
+    alerted.clear();
+    lastActivity = Date.now();
+    drawInvites();
+  }
+  if (viewer && (hub.party()?.code ?? null) !== sentParty) beat();
   if (location.hash === "#friends") renderFriends();
 }
 
-async function beat() {
-  // A tab in the background still collects invites, so it can alert, but it doesn't mark the player online.
-  const me = hub.me(), away = document.visibilityState !== "visible";
-  if (!me) return;
-  sentParty = hub.party()?.code ?? null;
-  try { ({ invites } = await hub.api("/api/presence", { party: sentParty, away })); } catch { return; }
-  drawInvites();
-  if (!away) await loadFriends();
+function scheduleBeat() {
+  clearTimeout(beatTimer);
+  if (viewer) beatTimer = setTimeout(beat, away() ? IDLE_BEAT : ACTIVE_BEAT);
 }
 
-async function loadFriends() {
-  const before = lobbyView();
-  try { ({ friends } = await hub.api("/api/friends")); fetchedAt = Date.now(); } catch { return; }
-  if (hub.party() && lobbyView() !== before) hub.renderLobby();
-  if (location.hash === "#friends") draw();
+async function beat() {
+  if (!viewer) return;
+  clearTimeout(beatTimer);
+  if (pending) { queued = true; return; }
+
+  const account = viewer, isAway = away();
+  sentParty = hub.party()?.code ?? null;
+  pending = true;
+  try {
+    const data = await hub.api("/api/presence", { party: sentParty, away: isAway, includeFriends: !isAway });
+    if (viewer !== account) return;
+    invites = data.invites;
+    drawInvites();
+    if (data.friends) {
+      const before = lobbyView();
+      friends = data.friends;
+      if (hub.party() && lobbyView() !== before) hub.renderLobby();
+      if (location.hash === "#friends") draw();
+    }
+  } catch {
+    // Keep cached friends and invites through temporary connection failures.
+  } finally {
+    pending = false;
+    if (queued) { queued = false; beat(); }
+    else scheduleBeat();
+  }
 }
 
 // ---------- lobby member list ----------
@@ -87,7 +129,7 @@ export function wireFriendButtons(el) {
     try {
       const { friend } = await hub.api("/api/friends/add", { party: hub.party().code, pid: b.dataset.addFriend });
       hub.toast(`You and ${friend.name} are friends now.`);
-      await loadFriends();
+      await beat();
     } catch (err) { b.disabled = false; hub.toast(err.message); }
   };
 }
@@ -119,7 +161,7 @@ function drawInvites() {
 }
 
 // ---------- friends page (#friends) ----------
-function renderFriends(force = false) {
+function renderFriends() {
   const el = $("#friends-page");
   if (!hub || !el) return;
   if (!hub.me()) {
@@ -127,7 +169,6 @@ function renderFriends(force = false) {
     $("#friends-signin").onclick = () => hub.openAuth("in");
     return;
   }
-  if (force || !friends || Date.now() - fetchedAt > BEAT) loadFriends();
   draw();
 }
 
@@ -143,6 +184,6 @@ function draw() {
   wireInvites(el, draw);
   for (const b of el.querySelectorAll("[data-unfriend]")) b.onclick = async () => {
     if (!confirm(`Remove ${b.dataset.name} from your friends? You'll also be removed from theirs.`)) return;
-    try { await hub.api("/api/friends/remove", { id: b.dataset.unfriend }); await loadFriends(); } catch (err) { hub.toast(err.message); }
+    try { await hub.api("/api/friends/remove", { id: b.dataset.unfriend }); await beat(); } catch (err) { hub.toast(err.message); }
   };
 }

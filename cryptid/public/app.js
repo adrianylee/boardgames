@@ -4,9 +4,10 @@ const $ = (q) => document.querySelector(q);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const TERR = { water: "Water", mountain: "Mountain", forest: "Forest", swamp: "Swamp", desert: "Desert" };
 const NUDGE_WINDOW = 1500;
+const MAX_RETRIES = 6;
 
 let S = null, ws = null, seat = null, lastSeq = 0, first = true, retry = 0, sel = null, dismissed = false;
-let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, retryT = 0, lastMsg = Date.now();
+let LOG = [], logSeq = 0, tab = "log", chatSeen = 0, lastChat = 0, lastNudge = 0, retryT = 0, retryPaused = false, lastMsg = Date.now();
 let table = null, tableKey = "", myNudge = { n: 0, at: 0, t: 0 };
 let showMine = false;
 try { showMine = localStorage.getItem("cryptid-shade") === "1"; } catch {}
@@ -18,42 +19,95 @@ const seatKey = (code) => "cryptid-seat-" + code;
 async function post(path, body) {
   const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Error(j.error || "Something went wrong.");
+  if (!r.ok) throw Object.assign(Error(j.error || "Something went wrong."), { status: r.status });
   return j;
 }
-function enter(j) { seat = j; room = j.code; localStorage.setItem(seatKey(j.code), j.token); history.replaceState(null, "", "/?room=" + j.code); connect(); }
+const seatExpired = (err) => [403, 404, 410].includes(err.status);
+function enter(j) {
+  seat = j; room = j.code; retry = 0; retryPaused = false;
+  localStorage.setItem(seatKey(j.code), j.token); history.replaceState(null, "", "/?room=" + j.code); connect();
+}
+function endSeat() {
+  localStorage.removeItem(seatKey(room));
+  seat = null; ws = null;
+  clearTimeout(retryT); retryT = 0;
+  room = ""; S = null;
+  history.replaceState(null, "", "/");
+  dropTable(); closeModal();
+  showHome("This expedition has closed. Start or join another table.");
+}
+function retrySocket(sock) {
+  if (!seat || ws !== sock || retryPaused || retryT || document.hidden) return;
+  if (retry >= MAX_RETRIES) {
+    retryPaused = true;
+    openModal('<h2>Connection lost</h2><p>Reconnect to your expedition when you are online.</p><div class="modal-foot"><button class="btn primary" data-act="retake">Try again</button></div>');
+    return;
+  }
+  const checkSeat = retry === 0;
+  retryT = setTimeout(async () => {
+    retryT = 0;
+    const current = seat;
+    if (!current || ws !== sock || retryPaused || document.hidden) return;
+    retry++;
+    if (checkSeat) {
+      try { await post("/api/" + current.code + "/resume", { token: current.token }); }
+      catch (err) {
+        if (seat === current && ws === sock && seatExpired(err)) return endSeat();
+      }
+    }
+    if (seat === current && ws === sock && !retryPaused && !document.hidden) connect();
+  }, Math.min(8000, 600 * 2 ** retry));
+}
 function connect() {
-  clearTimeout(retryT);
+  clearTimeout(retryT); retryT = 0;
   const old = ws;
   if (old) { old.onclose = old.onmessage = null; try { old.close(); } catch {} }
   const sock = (ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/api/${room}/socket?token=${encodeURIComponent(seat.token)}`));
-  sock.onopen = () => { retry = 0; lastMsg = Date.now(); };
+  sock.onopen = () => { lastMsg = Date.now(); };
   sock.onmessage = (e) => {
     lastMsg = Date.now();
     if (e.data === "pong") return;
     const m = JSON.parse(e.data);
-    if (m.type === "state") onState(m.state); else if (m.type === "error") toast(esc(m.message), "bad");
+    if (m.type === "state") { retry = 0; onState(m.state); } else if (m.type === "error") toast(esc(m.message), "bad");
   };
   sock.onclose = (e) => {
     if (ws !== sock) return;
-    if (e.code === 4001) return openModal(`<h2>Seat opened elsewhere</h2><p>This seat is now being played from another tab. Tabs in the same browser share one seat; use a private window or another browser for a second player.</p><div class="modal-foot"><button class="btn primary" data-act="retake">Play here instead</button></div>`);
-    retryT = setTimeout(connect, Math.min(8000, 600 * 2 ** retry++));
+    if (e.code === 4001) {
+      retryPaused = true;
+      return openModal('<h2>Seat opened elsewhere</h2><p>This seat is now being played from another tab. Tabs in the same browser share one seat.</p><div class="modal-foot"><button class="btn primary" data-act="retake">Play here instead</button></div>');
+    }
+    if (e.code === 4002 || e.code === 4003) return endSeat();
+    retrySocket(sock);
   };
 }
 setInterval(() => {
-  if (!seat || ws?.readyState !== 1) return;
-  ws.send("ping");
-  setTimeout(() => { if (ws?.readyState === 1 && Date.now() - lastMsg > 12000) connect(); }, 6000);
+  const sock = ws;
+  if (!seat || sock?.readyState !== 1) return;
+  sock.send("ping");
+  setTimeout(() => { if (ws === sock && sock.readyState === 1 && Date.now() - lastMsg > 12000) sock.close(); }, 6000);
 }, 15000);
-function resync() { if (!seat || document.hidden) return; if (!ws || ws.readyState > 1) connect(); else if (ws.readyState === 1) ws.send(JSON.stringify({ type: "sync" })); }
+function resync() { if (!seat || document.hidden) return; if (!ws || ws.readyState > 1) retrySocket(ws); else if (ws.readyState === 1) ws.send(JSON.stringify({ type: "sync" })); }
 document.addEventListener("visibilitychange", resync); window.addEventListener("online", resync); window.addEventListener("pageshow", resync);
 window.addEventListener("pagehide", (e) => { if (!e.persisted) dropTable(); });
 const send = (a) => { if (ws?.readyState === 1) ws.send(JSON.stringify(a)); else toast("Reconnecting…", "bad"); };
 
 async function boot() {
   const token = room && localStorage.getItem(seatKey(room));
-  if (token) { try { return enter(await post(`/api/${room}/resume`, { token })); } catch { localStorage.removeItem(seatKey(room)); } }
-  show("home"); $("#nameInput").value = localStorage.getItem("cryptid-name") || ""; $("#codeInput").value = room; syncSeatBtn();
+  if (token) {
+    try { return enter(await post("/api/" + room + "/resume", { token })); }
+    catch (err) {
+      if (seatExpired(err)) {
+        localStorage.removeItem(seatKey(room));
+        room = ""; history.replaceState(null, "", "/");
+      }
+      return showHome(err.message);
+    }
+  }
+  showHome();
+}
+function showHome(error = "") {
+  show("home"); $("#nameInput").value = localStorage.getItem("cryptid-name") || "";
+  $("#codeInput").value = room; $("#homeErr").textContent = error; syncSeatBtn();
 }
 const syncSeatBtn = () => { $("#seatBtn").textContent = $("#codeInput").value.trim() ? "Join the expedition" : "Start an expedition"; };
 $("#codeInput").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); syncSeatBtn(); });
@@ -348,7 +402,7 @@ document.addEventListener("click", (e) => {
   else if (a === "searchDisc") { send({ type: "searchDisc", at: sel }); sel = null; }
   else if (a === "results") { dismissed = false; openModal(resultHTML()); }
   else if (a === "closeModal") { dismissed = true; closeModal(); }
-  else if (a === "retake") { closeModal(); connect(); }
+  else if (a === "retake") { closeModal(); retry = 0; retryPaused = false; connect(); }
   else if (a === "nudge") {
     const now = Date.now(), w = actor();
     myNudge = { n: now - myNudge.at < NUDGE_WINDOW && myNudge.to === w ? myNudge.n + 1 : 1, at: now, to: w };
