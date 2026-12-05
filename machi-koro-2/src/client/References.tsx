@@ -45,8 +45,8 @@ function Odds({ game, self }: { game?: GameView; self: string }) {
       <span aria-label={`Percentage of payout: ${(payoutChance * 100).toFixed(1)}%`}>
         {(payoutChance * 100).toFixed(1)}%<span className="panel odds-stat-tooltip" aria-hidden="true">Percentage of payout</span>
       </span>
-      <span aria-label={`Expected value: ${expected.toFixed(1)} coins`}>
-        {expected.toFixed(1)} <span className="coin" aria-hidden="true">¢</span><span className="panel odds-stat-tooltip" aria-hidden="true">Expected value</span>
+      <span aria-label={`Expected establishment payout: ${expected.toFixed(1)} coins`}>
+        {expected.toFixed(1)} <span className="coin" aria-hidden="true">¢</span><span className="panel odds-stat-tooltip" aria-hidden="true">Expected establishment payout</span>
       </span>
     </span>}</summary>
     <div className="odds-tables">
@@ -74,6 +74,7 @@ function Odds({ game, self }: { game?: GameView; self: string }) {
       </tr>)}</tbody>
     </table>)}
     </div>
+    <p className="muted">Doubles occur on 16.7% of two-die rolls.</p>
   </details>;
 }
 

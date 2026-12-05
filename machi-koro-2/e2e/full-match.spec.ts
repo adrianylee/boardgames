@@ -115,10 +115,6 @@ for (const seats of [2, 3, 4, 5]) test(`${seats} independent connections complet
     peers.at(-1)!.send({ type: 'congratulate', version });
     await peers[0].wait(state => state.controls?.celebrations?.at(-1)?.count === 2);
     peers[0].send({ type: 'rematch', version });
-    await peers[0].wait(state => state.game?.phase === 'finished' && state.controls?.replayReady?.length === 1);
-    for (const peer of peers.slice(1)) peer.send({ type: 'rematch', version });
-    await peers[0].wait(state => !state.game);
-    peers[0].send({ type: 'start' });
     const rematch = await peers[0].wait(state => state.game?.version === version + 1);
     expect(rematch.game?.phase).toBe('opening');
     expect(rematch.game?.cities.map(city => city.coins)).toEqual(Array(seats).fill(5));

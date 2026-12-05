@@ -110,14 +110,13 @@ function Congratulations({ controls, serverNow, disabled, send }: { controls?: T
   </>;
 }
 
-export function Results({ game, self, online, rematch, congratulate, controls, colors }: {
-  game: GameView; self: string; online: boolean;
+export function Results({ game, self, online, canRematch, rematch, congratulate, controls, colors }: {
+  game: GameView; self: string; online: boolean; canRematch: boolean;
   rematch: () => boolean; congratulate: () => boolean; controls?: TableControls; colors: SeatColors;
 }) {
   const [sort, setSort] = useState<{ key: string; ascending: boolean }>();
   const panel = useRef<HTMLElement>(null);
   const details = useRef<HTMLDialogElement>(null);
-  const waiting = controls?.replayReady?.includes(self) ?? false;
   useEffect(() => {
     const delay = game.events.at(-2)?.purchase && !matchMedia('(prefers-reduced-motion: reduce)').matches ? PURCHASE_FLIGHT_MS : 0;
     const timer = setTimeout(() => panel.current?.scrollIntoView({ block: 'start' }), delay);
@@ -169,7 +168,7 @@ export function Results({ game, self, online, rematch, congratulate, controls, c
       </li>;
     })}</ol>
     <div className="results-actions">
-      <button className="primary" disabled={!online || waiting} onClick={rematch}>{waiting ? 'Waiting...' : 'Play again'}</button>
+      {canRematch && <button className="primary" disabled={!online} onClick={rematch}>Play again</button>}
       <button className="secondary" onClick={() => details.current?.showModal()}>Show detailed statistics</button>
     </div>
     <dialog className="panel stats-dialog" ref={details} aria-label="Detailed statistics">

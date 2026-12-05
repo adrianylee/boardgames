@@ -1,10 +1,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import { gameCommand } from './game-commands.ts';
 import { advanceResolution, playerStats, RuleError } from '../game/match.ts';
-import { controlsCommand, postgameCommand, resolveRematch, resolveVote, syncControls } from './controls.ts';
+import { controlsCommand, postgameCommand, resolveVote, syncControls } from './controls.ts';
 import { matchView } from '../game/view.ts';
 import { addBot, addChat, joinRoom, publicLobby, removeSeat } from './lobby.js';
 import { botMove, botToMove } from '../game/bot.ts';
+import { gameRandom } from '../game/random.ts';
 import { makeRoomPassword, verifyRoomPassword } from './password.ts';
 import { PARTY_SEAT, partySeat, partyStep, SeatError, seatTicket } from '../party.js';
 import { localRequest } from '../../../shared/party/server.js';
@@ -171,7 +172,7 @@ export class Room extends DurableObject {
         postgameCommand(room, playerId, data, online);
       } else if (data.type === 'nudge' || data.type === 'vote-start' || data.type === 'vote-cast') {
         controlsCommand(room, playerId, data, online);
-      } else if (!gameCommand(room, playerId, data, Math.random, this.resolutionDelay(), online)) {
+      } else if (!gameCommand(room, playerId, data, gameRandom, this.resolutionDelay(), online)) {
         return;
       }
       partyStep(room, online, this.resolutionDelay());
@@ -219,7 +220,7 @@ export class Room extends DurableObject {
     if (online.size === 0) return false;
     try {
       const action = botMove(game, seat);
-      gameCommand(room, game.players[seat].id, { ...action, version: game.version }, Math.random, this.resolutionDelay(), online);
+      gameCommand(room, game.players[seat].id, { ...action, version: game.version }, gameRandom, this.resolutionDelay(), online);
     } catch (error) {
       if (!(error instanceof RuleError)) throw error;
       console.error('Bot move rejected:', error.message);
@@ -262,7 +263,7 @@ export class Room extends DurableObject {
     const room = this.rooms.record;
     if (!room) return;
     const online = this.onlinePlayers(socket);
-    resolveVote(room, online) || resolveRematch(room, online);
+    resolveVote(room, online);
     if (online.size === 0) room.botAt = null;
     else this.planBot(room);
     await this.save(room, online);

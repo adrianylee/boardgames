@@ -10,6 +10,22 @@ test('one and two dice produce totals and only two dice can be doubles', () => {
   assert.throws(() => rollDice(3, () => 0), /one or two/);
 });
 
+test('two dice admit all 36 ordered outcomes and six doubles', () => {
+  const pairs = new Set();
+  const totals = Array(13).fill(0);
+  let doubles = 0;
+  for (let first = 0; first < 6; first++) for (let second = 0; second < 6; second++) {
+    const values = [(first + 0.5) / 6, (second + 0.5) / 6];
+    const roll = rollDice(2, () => values.shift());
+    pairs.add(roll.dice.join(','));
+    totals[roll.total]++;
+    if (roll.doubles) doubles++;
+  }
+  assert.equal(pairs.size, 36);
+  assert.equal(doubles, 6);
+  assert.deepEqual(totals.slice(2), [1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]);
+});
+
 test('activation plans respect color, turn ownership, copies and reverse payment order', () => {
   const catalog = {
     cafe: { color: 'red', numbers: [3] },

@@ -16,7 +16,7 @@ test('special effect choices, congratulations and results use the game command p
     stats: { aki: { nudges: 729, stolen: 15, earned: 42, diceTotal: 18, diceCount: 5, rollCount: 3, thinking: 1208000, chats: 3, built: 4 } },
   };
   const commands: unknown[] = [];
-  const controls = { revision: 0, replayReady: [] as string[], celebrations: [] as { id: number; count: number; at: number; sound: number }[] };
+  const controls = { revision: 0, celebrations: [] as { id: number; count: number; at: number; sound: number }[] };
   await page.routeWebSocket(`**/api/rooms/${roomId}`, socket => {
     const emit = () => socket.send(JSON.stringify({
       type: 'room', self: 'aki', hostId: 'aki', chat: [],
@@ -33,8 +33,6 @@ test('special effect choices, congratulations and results use the game command p
         game.choice = null;
         game.phase = 'finished';
         game.winner = 'aki';
-      } else if (command.type === 'rematch') {
-        controls.replayReady = ['aki'];
       } else if (command.type === 'congratulate') {
         const count = controls.celebrations.length + 1;
         controls.celebrations.push({ id: count, count, at: Date.now(), sound: 0 });
@@ -97,7 +95,6 @@ test('special effect choices, congratulations and results use the game command p
   await page.getByRole('button', { name: 'Congratulate' }).click();
   await expect(page.locator('.confetti-full[data-burst]')).toHaveCount(2);
   await page.getByRole('button', { name: 'Play again' }).click();
-  await expect(page.getByRole('button', { name: 'Waiting...' })).toBeDisabled();
   expect(commands).toEqual([
     { type: 'choose', version: 23, decision: { kind: 'exchange', give: 'business-center', take: 'bakery', opponentId: 'ren' } },
     { type: 'choose', version: 24, decision: { kind: 'move', cardId: 'business-center' } },

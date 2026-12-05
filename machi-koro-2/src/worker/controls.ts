@@ -1,5 +1,7 @@
 import { drawMatch, playerStats, RuleError, skipTurn } from '../game/match.ts';
 import type { Match } from '../game/match.ts';
+import { gameRandom } from '../game/random.ts';
+import { gameCommand } from './game-commands.ts';
 
 export type VoteKind = 'skip' | 'draw';
 interface Vote {
@@ -20,7 +22,6 @@ export interface TableControls {
   vote?: Vote;
   nudge?: { target: string; count: number; turn: number; at?: number };
   nudgeNotices?: { id: number; senderId: string; target: string; at: number }[];
-  replayReady?: string[];
   celebrations?: Celebration[];
   result?: { revision: number; text: string; at: number };
 }
@@ -33,6 +34,7 @@ interface Room {
 interface ReplayRoom extends Room {
   players: { id: string; bot?: 'normal' | 'hard' }[];
   nextGameVersion?: number;
+  party?: unknown;
 }
 
 export function syncControls(room: Room) {
@@ -72,25 +74,25 @@ export function resolveRematch(room: ReplayRoom, connected: ReadonlySet<string>)
   if (room.game?.phase !== 'finished') return false;
   const seats = room.players.filter(seat => seat.bot || connected.has(seat.id));
   const humans = seats.filter(seat => !seat.bot);
-  const ready = room.controls?.replayReady;
-  if (!humans.length || !ready || humans.some(seat => !ready.includes(seat.id))) return false;
+  if (!humans.length) return false;
   room.nextGameVersion = room.game.version + 1;
-  room.players = seats;
+  room.players = seats[0].bot ? [humans[0], ...seats.filter(seat => seat !== humans[0])] : seats;
   room.game = null;
   delete room.controls;
+  if (!room.party && room.players.length >= 2) gameCommand(room, room.players[0].id, { type: 'start' }, gameRandom, 0, connected);
   return true;
 }
 
 export function postgameCommand(room: ReplayRoom, playerId: string, data: Record<string, unknown>, connected: ReadonlySet<string>) {
   const game = room.game;
   if (game?.phase !== 'finished' || data.version !== game.version) throw new RuleError('The game must be finished.');
-  const controls = room.controls ??= { revision: 0 };
   if (data.type === 'rematch') {
-    const ready = controls.replayReady ??= [];
-    if (!ready.includes(playerId)) ready.push(playerId);
+    const host = room.players.find(seat => !seat.bot && connected.has(seat.id));
+    if (playerId !== host?.id) throw new RuleError('Only the host can play again.');
     resolveRematch(room, connected);
     return;
   }
+  const controls = room.controls ??= { revision: 0 };
   if (!game.winner) throw new RuleError('There is no winner to congratulate.');
   const events = controls.celebrations ??= [];
   const previous = events.at(-1);

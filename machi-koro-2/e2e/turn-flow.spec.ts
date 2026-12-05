@@ -77,11 +77,11 @@ test('a two-player lobby can throw a die, skip by majority, and end by draw vote
     await expect(page.getByRole('heading', { name: 'Final leaderboard · Game drawn' })).toBeVisible();
     await expect(guest.getByRole('heading', { name: 'Final leaderboard · Game drawn' })).toBeVisible();
     await page.screenshot({ path: info.outputPath('draw-rankings.png') });
-    await guest.getByRole('button', { name: 'Play again' }).click();
-    await expect(guest.getByRole('button', { name: 'Waiting...' })).toBeDisabled();
+    await expect(guest.getByRole('button', { name: 'Play again' })).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'Final leaderboard · Game drawn' })).toBeVisible();
     await page.getByRole('button', { name: 'Play again' }).click();
-    await expect(guest.getByRole('heading', { name: 'Lobby' })).toBeVisible();
+    await expect(guest.getByRole('heading', { name: 'Final leaderboard · Game drawn' })).toHaveCount(0);
+    await expect(guest.getByRole('region', { name: 'Turn controls' })).toBeVisible();
   } finally {
     await guestContext.close();
   }

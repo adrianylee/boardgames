@@ -57,7 +57,7 @@ test('the lobby Start begins the game once everyone is at the table, and one rep
   }
   assert.ok(report.result.stats[winner].built >= 1, 'the winning build is counted');
 
-  for (const id of everyone) postgameCommand(room, id, { type: 'rematch', version: room.game.version }, everyone);
+  postgameCommand(room, room.players[0].id, { type: 'rematch', version: room.game.version }, everyone);
   assert.equal(room.game, null);
   assert.equal(partyStep(room, everyone, 0), true);
   winByThirdLandmark(room.game);

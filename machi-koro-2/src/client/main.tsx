@@ -215,6 +215,7 @@ function RoomView({ id, sound, audio, notices }: { id: string; sound: boolean; a
     {error && <p className="form-error" role="alert">{error}</p>}
     <div className="table-grid">
       {lobby.game ? <GameTable game={lobby.game} self={lobby.self} cityId={cityId} online={status === 'online'}
+        canRematch={lobby.players.find(seat => seat.online && !seat.bot)?.id === lobby.self}
         send={action => send({ ...action, version: lobby.game!.version })}
         nudge={active && <button type="button" className="secondary roster-nudge" disabled={status !== 'online'} onClick={sendNudge}>
           Nudge: {active.name}{nudge && nudge.turn === turn && <span className="nudge-counter" aria-hidden="true" key={nudge.at}>×{nudge.count}</span>}

@@ -58,11 +58,12 @@ function TurnClock({ start, serverNow }: { start: number; serverNow?: number }) 
   return <time className="turn-clock" aria-label="Elapsed turn time">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</time>;
 }
 
-export function GameTable({ game, self, cityId, online, send, rematch, congratulate, controls, colors, nudge: nudgeButton }: {
+export function GameTable({ game, self, cityId, online, canRematch, send, rematch, congratulate, controls, colors, nudge: nudgeButton }: {
   game: GameView;
   self: string;
   cityId: string;
   online: boolean;
+  canRematch: boolean;
   send: (action: MatchAction | { type: 'dice-select'; dice: 1 | 2 }) => boolean;
   rematch: () => boolean;
   congratulate: () => boolean;
@@ -127,7 +128,7 @@ export function GameTable({ game, self, cityId, online, send, rematch, congratul
   const canBuild = online && isActive && (game.phase === 'opening' || game.phase === 'build');
 
   return <div className="game-stage" ref={stage}>
-    {game.phase === 'finished' ? <Results game={game} self={self} online={online} rematch={rematch} congratulate={congratulate} controls={controls} colors={colors} /> : <section className="panel turn-controls" aria-label="Turn controls">
+    {game.phase === 'finished' ? <Results game={game} self={self} online={online} canRematch={canRematch} rematch={rematch} congratulate={congratulate} controls={controls} colors={colors} /> : <section className="panel turn-controls" aria-label="Turn controls">
       <div className="turn-heading">
         <div className="turn-title">
           <h2>{isActive ? 'Your turn' : `${activeCity?.name ?? 'Another player'}’s turn`}</h2>
